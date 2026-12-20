@@ -71,7 +71,7 @@ public sealed class CountryCodeOrderTests
     [Fact]
     public void Zimbabwe_is_last_and_the_first_name_is_afghanistan()
     {
-        // Assert
+        // Act, Assert
         CountryCode.AllByEnglishName[^1].Value.ShouldBe("ZW");
         CountryCode.AllByEnglishName[0].Value.ShouldBe("AF");
     }

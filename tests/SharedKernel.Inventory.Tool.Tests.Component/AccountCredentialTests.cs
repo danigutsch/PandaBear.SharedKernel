@@ -16,10 +16,15 @@ public sealed class AccountCredentialTests
     [InlineData("tokenRef: two words", ReferenceMessage)]
     public async Task Authentik_refuses_an_unusable_account_or_reference_with_the_reason(string replacement, string message)
     {
+        // Arrange
         ArgumentNullException.ThrowIfNull(replacement);
         using var f = new AuthentikFixture();
         var from = replacement.StartsWith("account", StringComparison.Ordinal) ? "account: operator-example" : "tokenRef: AK_TOKEN_REF";
+
+        // Act
         var result = await f.Run("audit", "verify", AuthentikFixture.Declaration.Replace(from, replacement, StringComparison.Ordinal));
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.Trim().ShouldBe("Invalid Authentik site declaration: " + message);
         f.SecretReads.ShouldBe(0);
@@ -35,10 +40,15 @@ public sealed class AccountCredentialTests
     [InlineData("tokenRef: two words", ReferenceMessage)]
     public async Task Forgejo_refuses_an_unusable_account_or_reference_with_the_reason(string replacement, string message)
     {
+        // Arrange
         ArgumentNullException.ThrowIfNull(replacement);
         using var f = new ForgejoFixture();
         var from = replacement.StartsWith("account", StringComparison.Ordinal) ? "account: operator-example" : "tokenRef: FORGE_TOKEN_REF";
+
+        // Act
         var result = await f.Run("protection", "plan", ForgejoFixture.Declaration.Replace(from, replacement, StringComparison.Ordinal));
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.Trim().ShouldBe("Invalid Forgejo site declaration: " + message);
         f.SecretReads.ShouldBe(0);
@@ -48,8 +58,13 @@ public sealed class AccountCredentialTests
     [Fact]
     public async Task A_declaration_without_an_operator_is_refused_by_both_services()
     {
+        // Arrange
         using var authentik = new AuthentikFixture();
+
+        // Act
         var noAuthentik = AuthentikFixture.Declaration.Replace("operator:\n  account: operator-example\n  tokenRef: AK_TOKEN_REF\n", string.Empty, StringComparison.Ordinal);
+
+        // Assert
         noAuthentik.ShouldNotBe(AuthentikFixture.Declaration);
         (await authentik.Run("audit", "verify", noAuthentik)).ExitCode.ShouldBe(2);
         using var forgejo = new ForgejoFixture();

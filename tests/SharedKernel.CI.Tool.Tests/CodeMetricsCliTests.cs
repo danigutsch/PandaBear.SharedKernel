@@ -10,6 +10,7 @@ public sealed class CodeMetricsCliTests
     [InlineData(false)]
     public async Task Measures_and_compares_partial_and_file_local_types(bool compare)
     {
+        // Arrange
         var ct = TestContext.Current.CancellationToken;
         using var scope = new TemporaryDirectory();
         var framework = FormattableString.Invariant($"net{Environment.Version.Major}.0");
@@ -36,7 +37,11 @@ public sealed class CodeMetricsCliTests
             }
             public partial class Ledger { public partial void Credit() => balance++; }
             """, ct);
+
+        // Act
         var restore = await CodeMetricsProcess.Run(scope.Path, "restore", "Sample.csproj");
+
+        // Assert
         restore.ExitCode.ShouldBe(0, restore.Error);
         var measured = await CodeMetricsProcess.RunTool(scope.Path, "Sample.csproj", framework, "report.json");
         measured.ExitCode.ShouldBe(0, measured.Error);
@@ -69,13 +74,18 @@ public sealed class CodeMetricsCliTests
     [Fact]
     public async Task Check_preserves_policy_when_output_resolves_to_input()
     {
+        // Arrange
         var ct = TestContext.Current.CancellationToken;
         using var scope = new TemporaryDirectory();
         var policy = Path.Combine(scope.Path, "targets.json");
         const string contents = """{"methods":{"min":1}}""";
         await File.WriteAllTextAsync(policy, contents, ct);
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "report.json"), "[]", ct);
+
+        // Act
         var result = await CodeMetricsProcess.RunTool(scope.Path, "check", "report.json", "./targets.json", policy);
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         var preserved = await File.ReadAllTextAsync(policy, ct);
         preserved.ShouldBe(contents);

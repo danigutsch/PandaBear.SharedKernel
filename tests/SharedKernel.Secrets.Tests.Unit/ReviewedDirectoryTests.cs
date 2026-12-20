@@ -10,6 +10,7 @@ public sealed class ReviewedDirectoryTests
     [LinuxFact]
     public void An_unavailable_directory_identity_or_deleted_parent_refuses_staging()
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         string name = Path.Join(root.Path, "retired");
         Directory.CreateDirectory(name);
@@ -20,6 +21,7 @@ public sealed class ReviewedDirectoryTests
         Action identify = () => MoveNative.Identity(unavailable);
         Action stage = () => { using var file = MoveNative.CreateTemporary(directory, out _); };
 
+        // Act, Assert
         identify.ShouldThrow<IOException>();
         stage.ShouldThrow<IOException>();
         Directory.EnumerateFileSystemEntries(root.Path).ShouldBeEmpty();
@@ -28,6 +30,7 @@ public sealed class ReviewedDirectoryTests
     [LinuxFact]
     public void Cleanup_accepts_missing_files_and_preserves_a_directory_at_the_staging_name()
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         using var directory = MoveNative.OpenUnix(Libc.AT_FDCWD, root.Path, directory: true);
         string existing = Path.Join(root.Path, "existing");
@@ -38,7 +41,10 @@ public sealed class ReviewedDirectoryTests
         MoveNative.Remove(directory, "absent");
         Action remove = () => MoveNative.Remove(directory, "existing");
 
+        // Act
         var refusal = remove.ShouldThrow<IOException>();
+
+        // Assert
         refusal.Message.ShouldContain("Inspect existing", StringComparison.Ordinal);
         File.ReadAllText(marker).ShouldBe("retained");
         Directory.EnumerateFileSystemEntries(root.Path).ShouldHaveSingleItem();
@@ -47,6 +53,7 @@ public sealed class ReviewedDirectoryTests
     [Fact]
     public async Task A_new_directory_at_the_old_path_does_not_redirect_the_captured_publication()
     {
+        // Arrange
         if (OperatingSystem.IsWindows())
         {
             return; // Windows denies the directory rename, exercised by the creation-rule entry test.
@@ -66,7 +73,11 @@ public sealed class ReviewedDirectoryTests
         await held.ReplaceReviewed("document.age", Encoding.UTF8.GetBytes("original"), "saved", token);
 
         string reviewed = await File.ReadAllTextAsync(Path.Join(moved, "document.age"), token);
+
+        // Act
         string incoming = await File.ReadAllTextAsync(Path.Join(working, "document.age"), token);
+
+        // Assert
         reviewed.ShouldBe("saved");
         incoming.ShouldBe("original");
         Directory.EnumerateFiles(moved).ShouldHaveSingleItem();

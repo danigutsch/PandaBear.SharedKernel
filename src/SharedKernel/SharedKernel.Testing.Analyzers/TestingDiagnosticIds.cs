@@ -105,4 +105,7 @@ public static class TestingDiagnosticIds
 
     /// <summary>Diagnostic for a finite Thread.Sleep or Task.Delay in test code.</summary>
     public const string FixedDurationDelay = "SKTEST026";
+
+    /// <summary>Diagnostic emitted when an xUnit test method has no <c>// Act</c> marker.</summary>
+    public const string XunitActMarker = "SKTEST027";
 }

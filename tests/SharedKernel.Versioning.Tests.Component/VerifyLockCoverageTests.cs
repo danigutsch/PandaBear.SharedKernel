@@ -218,7 +218,7 @@ public static class VerifyLockCoverageTests
         Action blank = () => LockFilePolicy.Verify(" ");
         Action missing = () => LockFilePolicy.Verify(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")));
 
-        // Act & Assert
+        // Act, Assert
         blank.ShouldThrow<ArgumentException>();
         missing.ShouldThrow<ArgumentException>();
     }

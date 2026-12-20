@@ -7,7 +7,7 @@ public sealed class TextListTests : BunitContext
     [Fact]
     public void A_text_list_is_an_unordered_list_of_its_lines_by_default()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<TextList>(parameters => parameters.Add(component => component.Items, ["Guide", "Breakfast", "<b>Transfers</b>"]));
 
         // Assert
@@ -21,7 +21,7 @@ public sealed class TextListTests : BunitContext
     [Fact]
     public void An_ordered_text_list_is_an_ordered_list()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<TextList>(parameters => parameters
             .Add(component => component.Items, ["Book", "Pay the deposit"])
             .Add(component => component.Ordered, true));
@@ -36,7 +36,7 @@ public sealed class TextListTests : BunitContext
     [Fact]
     public void An_empty_text_list_renders_nothing()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<TextList>(parameters => parameters.Add(component => component.Items, []));
 
         // Assert
@@ -46,7 +46,7 @@ public sealed class TextListTests : BunitContext
     [Fact]
     public void Class_and_attributes_reach_the_list()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<TextList>(parameters => parameters
             .Add(component => component.Items, ["Guide"])
             .Add(component => component.Class, "included")
@@ -63,7 +63,7 @@ public sealed class TextListTests : BunitContext
     [InlineData(" ")]
     public void A_blank_line_is_refused(string line)
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<TextList>(parameters => parameters.Add(component => component.Items, ["Guide", line]));
 
         // Assert
@@ -73,7 +73,7 @@ public sealed class TextListTests : BunitContext
     [Fact]
     public void A_missing_list_is_refused()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<TextList>(parameters => parameters.Add(component => component.Items, null!));
 
         // Assert

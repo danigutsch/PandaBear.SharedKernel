@@ -17,6 +17,7 @@ public sealed class PaperlessDatabaseIdentityTests
     [InlineData("directory-link", false)]
     public async Task The_deployment_retains_a_complete_primary_control_file_from_the_qualified_major(string scenario, bool valid)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var data = Path.Join(root.Path, "pg");
         var global = Directory.CreateDirectory(Path.Join(data, "global"));
@@ -44,7 +45,11 @@ public sealed class PaperlessDatabaseIdentityTests
 
         var command = ServiceGuest.Script(GuestPaperlessFiles.Inspect + "\npaperless_database_id \"$1\"", data);
         command.RedirectStandardOutput = true;
+
+        // Act
         var result = await new SystemProcessRunner().Run(command, null, TestContext.Current.CancellationToken);
+
+        // Assert
         result.ExitCode.ShouldBe(valid ? 0 : 1);
         result.StandardOutput.ShouldBe(valid ? identifier.ToString(CultureInfo.InvariantCulture) : "");
     }

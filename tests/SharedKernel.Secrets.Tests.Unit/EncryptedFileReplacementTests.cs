@@ -48,11 +48,13 @@ public sealed class EncryptedFileReplacementTests
     [InlineData(true)]
     public async Task Cancellation_before_publication_preserves_the_current_file(bool competingWriter)
     {
+        // Arrange
         using var directory = new TemporaryDirectory();
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         var file = Path.Combine(directory.Path, "vault.age");
         await File.WriteAllTextAsync(file, "old", cancellation.Token);
 
+        // Act
         var replace = async () => await EncryptedFileReplacement.Replace(
             file, "old"u8.ToArray(), "new", TimeSpan.FromSeconds(5), () =>
             {
@@ -64,6 +66,7 @@ public sealed class EncryptedFileReplacementTests
                 cancellation.Cancel();
             }, cancellation.Token);
 
+        // Assert
         await replace.ShouldThrowAssignableTo<OperationCanceledException>();
         var current = await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken);
         current.ShouldBe(competingWriter ? "writer" : "old");

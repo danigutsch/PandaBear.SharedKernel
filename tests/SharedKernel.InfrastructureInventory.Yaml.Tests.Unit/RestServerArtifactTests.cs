@@ -28,7 +28,10 @@ public sealed class RestServerArtifactTests
     [InlineData("malformed", false)]
     public async Task Only_accepts_the_declared_append_only_backup_service(string change, bool valid)
     {
+        // Act
         var parsed = await InventoryYamlReader.ReadFile(Path.Join(AppContext.BaseDirectory, "Sites", "rest-server.yaml"), TestContext.Current.CancellationToken);
+
+        // Assert
         var site = parsed.ShouldBeSuccess();
         var server = (RestServerService)site.Services.ShouldHaveSingleItem();
         var native = new JsonObject

@@ -8,9 +8,13 @@ public sealed class MetricsTokenRequestTests
     [Fact]
     public async Task Verify_sends_one_bearer_get_for_metrics_then_bodyless_posts_to_both_privileged_endpoints()
     {
+        // Arrange
         using var fixture = new MetricsTokenFixture();
+
+        // Act
         var token = fixture.Server.Issue("metrics");
 
+        // Assert
         await fixture.Verify(token);
 
         var probes = fixture.Server.Requests.Where(request => request.Path is not ("user/login" or "user/logout")).ToList();
@@ -26,11 +30,15 @@ public sealed class MetricsTokenRequestTests
     [Fact]
     public async Task Mint_creates_the_user_grants_dashboard_view_and_requests_the_named_token_with_exact_forms()
     {
+        // Arrange
         using var fixture = new MetricsTokenFixture();
 
         await fixture.Mint();
 
+        // Act
         var create = fixture.Server.Requests.Where(request => request.Path == "admin/users/create").ShouldHaveSingleItem().Form;
+
+        // Assert
         create["user"].ShouldBe("metrics");
         create["pass"].ShouldBe(MetricsTokenFixture.GeneratedPassword);
         create["displayName"].ShouldBe("Metrics scrape");
@@ -48,12 +56,16 @@ public sealed class MetricsTokenRequestTests
     [Fact]
     public async Task A_discarded_token_is_revoked_by_its_first_sixteen_characters_only_and_the_user_is_deleted()
     {
+        // Arrange
         using var fixture = new MetricsTokenFixture();
         fixture.Server.MayReadAdministration = true;
 
         await fixture.Mint();
 
+        // Act
         var revoke = fixture.Server.Requests.Where(request => request.Path == "admin/sessions/delete").ShouldHaveSingleItem().Form;
+
+        // Assert
         revoke["partialToken"].ShouldBe("fixture-metrics-");
         revoke.Count.ShouldBe(1);
         var delete = fixture.Server.Requests.Where(request => request.Path == "admin/users/delete").ShouldHaveSingleItem().Form;
@@ -64,12 +76,15 @@ public sealed class MetricsTokenRequestTests
     [Fact]
     public async Task A_privileged_answer_on_a_failed_status_is_never_read_as_the_token_holding_rights()
     {
+        // Arrange
         using var fixture = new MetricsTokenFixture();
         fixture.Server.Overrides["settings/get"] = (HttpStatusCode.InternalServerError, """{"status":"ok"}""");
         var token = fixture.Server.Issue("metrics");
 
+        // Act
         var result = await fixture.Verify(token);
 
+        // Assert
         result.Exit.ShouldBe(2);
         result.Error.ShouldBe("UNPROVEN Technitium did not give a recognisable answer, so the token's rights were not measured.\n");
     }
@@ -77,12 +92,15 @@ public sealed class MetricsTokenRequestTests
     [Fact]
     public async Task An_oversized_metrics_body_is_not_a_read()
     {
+        // Arrange
         using var fixture = new MetricsTokenFixture();
         fixture.Server.MetricsBody = new string('m', 4_194_305);
         var token = fixture.Server.Issue("metrics");
 
+        // Act
         var result = await fixture.Verify(token);
 
+        // Assert
         result.Exit.ShouldBe(1);
         result.Error.ShouldBe("The token cannot read the metrics endpoint.\n");
     }
@@ -90,12 +108,15 @@ public sealed class MetricsTokenRequestTests
     [Fact]
     public async Task An_unrecognised_privileged_error_message_is_not_read_as_a_refusal()
     {
+        // Arrange
         using var fixture = new MetricsTokenFixture();
         fixture.Server.PrivilegedBody = """{"status":"error","errorMessage":"something else"}""";
         var token = fixture.Server.Issue("metrics");
 
+        // Act
         var result = await fixture.Verify(token);
 
+        // Assert
         result.Error.ShouldBe("UNPROVEN Technitium did not give a recognisable answer, so the token's rights were not measured.\n");
     }
 }

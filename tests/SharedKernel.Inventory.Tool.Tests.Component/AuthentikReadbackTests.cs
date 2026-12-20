@@ -17,10 +17,13 @@ public sealed class AuthentikReadbackTests
     [Fact]
     public void Exposes_readback_of_the_selected_site_and_identity_provider()
     {
+        // Arrange
         var root = InventoryCommandLine.Create();
 
+        // Act
         var command = root.Parse(["identity", "verify", "--site", "lab.yaml", "--service", "lab-id", "--age-identity", "owner.age"]);
 
+        // Assert
         command.Errors.ShouldBeEmpty();
         command.CommandResult.Command.Name.ShouldBe("verify");
     }
@@ -41,6 +44,7 @@ public sealed class AuthentikReadbackTests
     [InlineData(302, "https://notebook.example.test/changed?code=ok&state=state", false)]
     public void Judges_query_and_fragment_against_the_exact_registered_callback(int status, string? location, bool accepted)
     {
+        // Act, Assert
         AuthentikAuthorization.Accepted(Origin, Callback, (HttpStatusCode)status, location is null ? null : new Uri(location, UriKind.RelativeOrAbsolute), "state").ShouldBe(accepted);
     }
 
@@ -59,6 +63,7 @@ public sealed class AuthentikReadbackTests
     [InlineData("denied-grant", false)]
     public async Task Bears_the_token_only_to_the_declared_operator_endpoint(string scenario, bool accepted)
     {
+        // Arrange
         var result = await InventoryYamlReader.ReadFile(Path.Join(AppContext.BaseDirectory, "Sites", "authentik.yaml"), TestContext.Current.CancellationToken);
         var service = result.ShouldBeSuccess().Services.OfType<AuthentikService>().ShouldHaveSingleItem();
         using var token = SecretBytes.CopyOf(Encoding.UTF8.GetBytes(scenario == "token" ? "bad\nheader" : "test-token"));
@@ -103,8 +108,10 @@ public sealed class AuthentikReadbackTests
         });
         using var http = new HttpClient(handler);
 
+        // Act
         var checkedIdentity = await AuthentikReadback.Check(http, service, token, TestContext.Current.CancellationToken);
 
+        // Assert
         checkedIdentity.IsSuccess.ShouldBe(accepted);
     }
 }

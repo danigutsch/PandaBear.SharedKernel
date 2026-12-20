@@ -7,7 +7,7 @@ public sealed class SiteFooterStylesheetTests
     [Fact]
     public void A_primary_footer_is_a_full_width_band_of_the_primary_colour_in_the_light_scheme()
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
         var rule = SiteFiles.Rule(css, ".site-footer--primary");
 
@@ -24,7 +24,7 @@ public sealed class SiteFooterStylesheetTests
     [Fact]
     public void The_footer_spaces_its_lines_with_a_gap_and_sets_an_address_upright()
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
 
         // Assert
@@ -36,7 +36,7 @@ public sealed class SiteFooterStylesheetTests
     [Fact]
     public void Separated_items_stay_together_and_the_bar_has_empty_alternative_text()
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
         var item = SiteFiles.Rule(css, ".site-separated-list__item");
         var bar = SiteFiles.Rule(css, ".site-separated-list__item + .site-separated-list__item::before");

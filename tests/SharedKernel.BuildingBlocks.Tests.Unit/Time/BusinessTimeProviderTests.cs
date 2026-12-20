@@ -58,7 +58,7 @@ public sealed class BusinessTimeProviderTests
         Action noZone = () => _ = new BusinessTimeProvider(null!);
         Action noProvider = () => _ = TimeProviderExtensions.Today(null!);
 
-        // Act & Assert
+        // Act, Assert
         noZone.ShouldThrow<ArgumentNullException>();
         noProvider.ShouldThrow<ArgumentNullException>();
     }

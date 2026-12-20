@@ -6,9 +6,12 @@ public sealed class JellyfinLibraryTests
     [Fact]
     public async Task A_missing_library_is_created_with_its_declared_type_and_folder()
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Converge();
         f.Server.ClearLibraries();
+
+        // Act, Assert
         (await f.Run("plan")).Output.ShouldContain("PENDING library Films: missing, declared at /media/Films", StringComparison.Ordinal);
         var result = await f.Run("apply");
         result.ExitCode.ShouldBe(0, result.Output);
@@ -21,10 +24,15 @@ public sealed class JellyfinLibraryTests
     [Fact]
     public async Task A_name_that_needs_escaping_is_sent_escaped()
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Converge();
         f.Server.ClearLibraries();
+
+        // Act
         var data = JellyfinFixture.Declaration.Replace("name: Films", "name: 'Home & Away'", StringComparison.Ordinal);
+
+        // Assert
         (await f.Run("apply", data)).ExitCode.ShouldBe(0);
         f.Server.Writes.ShouldHaveSingleItem().Path.ShouldContain("name=Home%20%26%20Away&", StringComparison.Ordinal);
     }
@@ -34,11 +42,16 @@ public sealed class JellyfinLibraryTests
     [InlineData("movies", "/media/Elsewhere", "/media/Films is not one of its folders")]
     public async Task A_library_of_another_type_or_folder_is_reported_and_apply_changes_nothing(string type, string location, string expected)
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Converge();
         f.Server.ClearLibraries();
         f.Server.AddLibrary("Films", type, location);
+
+        // Act
         var plan = await f.Run("plan");
+
+        // Assert
         plan.ExitCode.ShouldBe(0);
         plan.Output.ShouldContain(expected, StringComparison.Ordinal);
         var apply = await f.Run("apply");
@@ -51,10 +64,15 @@ public sealed class JellyfinLibraryTests
     [Fact]
     public async Task A_library_nobody_declared_is_left_alone()
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Converge();
         f.Server.AddLibrary("Home videos", "homevideos", "/media/Home");
+
+        // Act
         var result = await f.Run("verify");
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
     }
 }

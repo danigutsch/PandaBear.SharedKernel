@@ -12,7 +12,7 @@ public sealed class ToastNotificationTests : BunitContext
     [Fact]
     public void The_container_is_rendered_before_any_toast_arrives()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ToastNotification>(parameters => parameters.AddUnmatched("data-test", "x"));
 
         // Assert

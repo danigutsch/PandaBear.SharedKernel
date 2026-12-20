@@ -94,7 +94,7 @@ public sealed partial class SiteStylesheetTests
     [Fact]
     public void Button_hover_uses_the_hover_tokens_instead_of_a_filter()
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
 
         // Assert
@@ -109,7 +109,7 @@ public sealed partial class SiteStylesheetTests
     [InlineData("h6", "--site-font-size-sm")]
     public void Small_headings_are_not_smaller_than_their_documented_size(string heading, string token)
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
 
         // Assert
@@ -146,7 +146,7 @@ public sealed partial class SiteStylesheetTests
     [InlineData(".site-nav a", "font-size: var(--site-nav-font-size, inherit)")]
     public void Per_role_variables_fall_back_to_the_values_used_before_themes(string selector, string declaration)
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
 
         // Assert
@@ -156,7 +156,7 @@ public sealed partial class SiteStylesheetTests
     [Fact]
     public void Links_inside_headings_keep_the_heading_typography()
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
         var rule = SiteFiles.Rule(css, ":is(h1, h2, h3, h4, h5, h6) a");
 
@@ -169,7 +169,7 @@ public sealed partial class SiteStylesheetTests
     [Fact]
     public void Links_in_the_card_body_stay_clickable_above_the_title_link_overlay()
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
         var rule = SiteFiles.Rule(css, ".site-card__body a:not(.site-card__title a)");
 
@@ -182,7 +182,7 @@ public sealed partial class SiteStylesheetTests
     [Fact]
     public void Card_shows_its_focus_ring_only_for_keyboard_focus()
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
 
         // Assert
@@ -193,7 +193,7 @@ public sealed partial class SiteStylesheetTests
     [Fact]
     public void Navigation_groups_show_their_own_disclosure_marker_that_turns_when_open()
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
 
         // Assert
@@ -209,7 +209,7 @@ public sealed partial class SiteStylesheetTests
     [Fact]
     public void The_group_of_the_current_page_is_styled_like_the_current_link()
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
         var selectors = Regex.Match(css, @"^\.site-nav a\[aria-current=""page""\][^{]*\{", RegexOptions.Multiline, TimeSpan.FromSeconds(1)).Value;
 
@@ -220,7 +220,7 @@ public sealed partial class SiteStylesheetTests
     [Fact]
     public void An_open_navigation_group_stacks_the_navigation_below_the_breakpoint()
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
 
         // Assert
@@ -241,7 +241,7 @@ public sealed partial class SiteStylesheetTests
     [Fact]
     public void A_card_grid_keeps_empty_columns_so_a_lone_card_has_the_width_of_one_column()
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
 
         // Assert
@@ -267,7 +267,7 @@ public sealed partial class SiteStylesheetTests
     [Fact]
     public void Stylesheet_honours_reduced_motion_and_keyboard_focus_and_loads_nothing_external()
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
 
         // Assert
@@ -282,7 +282,7 @@ public sealed partial class SiteStylesheetTests
     [Fact]
     public void Photo_scrims_use_the_computed_theme_tokens_instead_of_fixed_opacities()
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
 
         // Assert
@@ -299,7 +299,7 @@ public sealed partial class SiteStylesheetTests
     [InlineData(".site-hero--cover")]
     public void Bands_on_the_primary_colour_or_a_photo_use_the_light_scheme_and_the_on_primary_colour(string selector)
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
         var rule = SiteFiles.Rule(css, selector);
 
@@ -312,7 +312,7 @@ public sealed partial class SiteStylesheetTests
     [Fact]
     public void A_start_split_moves_its_media_only_visually_and_only_from_the_breakpoint_on()
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
 
         // Assert
@@ -328,7 +328,7 @@ public sealed partial class SiteStylesheetTests
     [Fact]
     public void Fact_grid_column_modifiers_set_the_row_length_only_from_the_breakpoint_on()
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
         var modifiers = Regex.Matches(css, @"site-fact-grid--columns-(\d+)", RegexOptions.None, TimeSpan.FromSeconds(1)).Select(match => match.Groups[1].Value).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
         var breakpoint = css.IndexOf("@media (min-width: 48rem) {", StringComparison.Ordinal);
@@ -353,7 +353,7 @@ public sealed partial class SiteStylesheetTests
     [Fact]
     public void A_fact_label_takes_the_on_primary_colour_on_the_primary_colour_or_a_photo()
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
         var rule = Regex.Match(css, @"^:is\(\.site-band--primary, \.site-band--image, \.site-hero--cover, \.site-footer--primary\) :is\(h1(?<list>[^{]*)\{(?<body>[^}]*)\}", RegexOptions.Multiline, TimeSpan.FromSeconds(1));
 
@@ -366,7 +366,7 @@ public sealed partial class SiteStylesheetTests
     [Fact]
     public void A_section_eyebrow_is_small_spaced_text_in_the_primary_colour_and_on_primary_on_the_primary_colour_or_a_photo()
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
         var eyebrow = SiteFiles.Rule(css, ".site-section__eyebrow");
         var band = Regex.Match(css, @"^:is\(\.site-band--primary, \.site-band--image, \.site-hero--cover, \.site-footer--primary\) :is\(h1(?<list>[^{]*)\{(?<body>[^}]*)\}", RegexOptions.Multiline, TimeSpan.FromSeconds(1));

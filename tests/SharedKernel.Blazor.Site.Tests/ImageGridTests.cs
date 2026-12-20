@@ -9,7 +9,7 @@ public sealed class ImageGridTests : BunitContext
     [Fact]
     public void Each_image_is_a_figure_with_alt_dimensions_and_an_optional_caption()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ImageGrid>(parameters => parameters.Add(component => component.Images, Images(2)));
 
         // Assert
@@ -27,7 +27,7 @@ public sealed class ImageGridTests : BunitContext
     [Fact]
     public void Images_are_lazy_except_the_first_eager_count()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ImageGrid>(parameters => parameters
             .Add(component => component.Images, Images(4))
             .Add(component => component.EagerCount, 2));
@@ -39,7 +39,7 @@ public sealed class ImageGridTests : BunitContext
     [Fact]
     public void A_prioritized_first_image_is_eager_with_high_fetch_priority()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ImageGrid>(parameters => parameters
             .Add(component => component.Images, Images(2))
             .Add(component => component.PrioritizeFirstImage, true));
@@ -55,7 +55,7 @@ public sealed class ImageGridTests : BunitContext
     [Fact]
     public void Every_image_is_lazy_by_default()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ImageGrid>(parameters => parameters.Add(component => component.Images, Images(2)));
 
         // Assert
@@ -65,7 +65,7 @@ public sealed class ImageGridTests : BunitContext
     [Fact]
     public void A_gallery_entry_without_an_image_fails_to_render()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<ImageGrid>(parameters => parameters
             .Add(component => component.Images, [new GalleryImage(null!)]));
 
@@ -76,7 +76,7 @@ public sealed class ImageGridTests : BunitContext
     [Fact]
     public void A_responsive_image_keeps_the_eager_count_on_its_img_inside_the_picture()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ImageGrid>(parameters => parameters
             .Add(component => component.Images, [new GalleryImage(PictureImage()), new GalleryImage(PictureImage())])
             .Add(component => component.EagerCount, 1));
@@ -89,7 +89,7 @@ public sealed class ImageGridTests : BunitContext
     [Fact]
     public void A_decorative_image_has_an_empty_alt()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ImageGrid>(parameters => parameters
             .Add(component => component.Images, [new GalleryImage(Image("/a.jpg", ImageAlternative.Decorative()))]));
 
@@ -100,7 +100,7 @@ public sealed class ImageGridTests : BunitContext
     [Fact]
     public void Negative_eager_count_is_rejected()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<ImageGrid>(parameters => parameters
             .Add(component => component.Images, Images(1))
             .Add(component => component.EagerCount, -1));
@@ -112,7 +112,7 @@ public sealed class ImageGridTests : BunitContext
     [Fact]
     public void Extra_attributes_and_class_are_passed_to_the_grid()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ImageGrid>(parameters => parameters
             .Add(component => component.Images, Images(1))
             .Add(component => component.Class, "extra")
@@ -127,7 +127,7 @@ public sealed class ImageGridTests : BunitContext
     [Fact]
     public void The_default_layout_is_the_grid()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ImageGrid>(parameters => parameters.Add(component => component.Images, Images(2)));
 
         // Assert
@@ -137,7 +137,7 @@ public sealed class ImageGridTests : BunitContext
     [Fact]
     public void The_mosaic_layout_keeps_every_figure_lazy_and_in_order()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ImageGrid>(parameters => parameters
             .Add(component => component.Images, Images(3))
             .Add(component => component.Layout, ImageGridLayout.Mosaic));
@@ -153,7 +153,7 @@ public sealed class ImageGridTests : BunitContext
     [Fact]
     public void An_undefined_layout_is_rejected()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<ImageGrid>(parameters => parameters
             .Add(component => component.Images, Images(1))
             .Add(component => component.Layout, (ImageGridLayout)9));
@@ -165,7 +165,7 @@ public sealed class ImageGridTests : BunitContext
     [Fact]
     public void The_thumbnail_layout_keeps_every_figure_in_order_with_its_size()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ImageGrid>(parameters => parameters
             .Add(component => component.Images, Images(3))
             .Add(component => component.Layout, ImageGridLayout.Thumbnails));
@@ -220,7 +220,7 @@ public sealed class ImageGridTests : BunitContext
     [Fact]
     public void Thumbnails_tell_the_browser_the_tile_size_instead_of_each_image_s_own_sizes()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ImageGrid>(parameters => parameters
             .Add(component => component.Images, [new GalleryImage(PictureImage())])
             .Add(component => component.Layout, ImageGridLayout.Thumbnails));
@@ -236,7 +236,7 @@ public sealed class ImageGridTests : BunitContext
     [InlineData(ImageGridLayout.Mosaic)]
     public void Whole_photo_layouts_keep_each_image_s_own_sizes(ImageGridLayout layout)
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ImageGrid>(parameters => parameters
             .Add(component => component.Images, [new GalleryImage(PictureImage())])
             .Add(component => component.Layout, layout));
@@ -272,7 +272,7 @@ public sealed class ImageGridTests : BunitContext
     [InlineData("50vw\n100vw")]
     public void Blank_or_multi_line_sizes_are_rejected(string sizes)
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<ImageGrid>(parameters => parameters
             .Add(component => component.Images, Images(1))
             .Add(component => component.Sizes, sizes));

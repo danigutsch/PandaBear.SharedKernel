@@ -13,11 +13,17 @@ public sealed class RecoveryTotpTests
     [InlineData(1234567890L, "005924")]
     [InlineData(2000000000L, "279037")]
     public void Codes_match_the_rfc_vectors_for_the_sha1_secret(long seconds, string expected)
-        => RecoveryTotp.Code(Rfc6238Secret, DateTimeOffset.FromUnixTimeSeconds(seconds)).ShouldBe(expected);
+    {
+        // Act, Assert
+        RecoveryTotp.Code(Rfc6238Secret, DateTimeOffset.FromUnixTimeSeconds(seconds)).ShouldBe(expected);
+    }
 
     [Fact]
     public void A_lower_case_secret_gives_the_same_code()
-        => RecoveryTotp.Code(Rfc6238Secret.ToUpperInvariant(), DateTimeOffset.FromUnixTimeSeconds(59)).ShouldBe(RecoveryTotp.Code("gezdgnbvgy3tqojqgezdgnbvgy3tqojq", DateTimeOffset.FromUnixTimeSeconds(59)));
+    {
+        // Act, Assert
+        RecoveryTotp.Code(Rfc6238Secret.ToUpperInvariant(), DateTimeOffset.FromUnixTimeSeconds(59)).ShouldBe(RecoveryTotp.Code("gezdgnbvgy3tqojqgezdgnbvgy3tqojq", DateTimeOffset.FromUnixTimeSeconds(59)));
+    }
 
     [Theory]
     [InlineData("JBSWY3DPEHPK3PXP", true)]
@@ -27,7 +33,10 @@ public sealed class RecoveryTotpTests
     [InlineData("TODO", false)]
     [InlineData("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567", true)]
     public void Only_a_base32_secret_of_sensible_length_is_accepted(string value, bool expected)
-        => RecoveryTotp.IsSecret(value).ShouldBe(expected);
+    {
+        // Act, Assert
+        RecoveryTotp.IsSecret(value).ShouldBe(expected);
+    }
 
     [Theory]
     [InlineData(128, true)]
@@ -35,11 +44,15 @@ public sealed class RecoveryTotpTests
     [InlineData(15, false)]
     [InlineData(16, true)]
     public void The_length_of_a_secret_is_bounded_on_both_sides(int length, bool expected)
-        => RecoveryTotp.IsSecret(new string('A', length)).ShouldBe(expected);
+    {
+        // Act, Assert
+        RecoveryTotp.IsSecret(new string('A', length)).ShouldBe(expected);
+    }
 
     [Fact]
     public void A_longer_secret_decodes_to_the_full_key_for_the_code()
     {
+        // Act, Assert
         // Reference values computed independently with the standard library of another language: a 10-byte key and a 40-byte key.
         RecoveryTotp.Code("JBSWY3DPEHPK3PXP", DateTimeOffset.FromUnixTimeSeconds(1_700_000_000)).ShouldBe("324550");
         RecoveryTotp.Code(Rfc6238Secret + Rfc6238Secret, DateTimeOffset.FromUnixTimeSeconds(59)).ShouldBe("440963");
@@ -50,7 +63,10 @@ public sealed class RecoveryTotpTests
     [InlineData(29_900, 0.2)]
     [InlineData(15_000, 15.1)]
     public void The_wait_ends_just_after_the_next_step_begins(long milliseconds, double seconds)
-        => RecoveryTotp.UntilFreshStep(DateTimeOffset.FromUnixTimeMilliseconds(milliseconds)).TotalSeconds.ShouldBeInRange(seconds - 0.001, seconds + 0.001);
+    {
+        // Act, Assert
+        RecoveryTotp.UntilFreshStep(DateTimeOffset.FromUnixTimeMilliseconds(milliseconds)).TotalSeconds.ShouldBeInRange(seconds - 0.001, seconds + 0.001);
+    }
 
     [Theory]
     [InlineData(true, 16, 16, 32, true)]
@@ -60,7 +76,10 @@ public sealed class RecoveryTotpTests
     [InlineData(true, 16, 16, 31, false)]
     public void An_encrypted_string_must_have_the_shape_of_type_2(bool typed, int iv, int body, int mac, bool expected)
     {
+        // Act
         var value = (typed ? "2." : "1.") + Convert.ToBase64String(new byte[iv]) + "|" + Convert.ToBase64String(new byte[body]) + "|" + Convert.ToBase64String(new byte[mac]);
+
+        // Assert
         RecoveryEncString.IsWellFormed(value).ShouldBe(expected);
     }
 
@@ -72,5 +91,8 @@ public sealed class RecoveryTotpTests
     [InlineData("2.AAAA|BBBB")]
     [InlineData("2.!!!|???|***")]
     public void Anything_else_is_not_an_encrypted_string(string? value)
-        => RecoveryEncString.IsWellFormed(value).ShouldBeFalse();
+    {
+        // Act, Assert
+        RecoveryEncString.IsWellFormed(value).ShouldBeFalse();
+    }
 }

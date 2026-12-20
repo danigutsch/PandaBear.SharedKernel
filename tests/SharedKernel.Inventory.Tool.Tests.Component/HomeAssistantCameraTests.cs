@@ -6,8 +6,13 @@ public sealed class HomeAssistantCameraTests
     [Fact]
     public async Task Plan_and_verify_report_a_missing_entry_without_starting_a_flow()
     {
+        // Arrange
         using var f = new HomeAssistantApplianceFixture();
+
+        // Act
         var plan = await f.Run("camera", "plan");
+
+        // Assert
         plan.ExitCode.ShouldBe(0, plan.Output);
         plan.Output.ShouldContain("create: camera entry", StringComparison.Ordinal);
         (await f.Run("camera", "verify")).ExitCode.ShouldBe(1);
@@ -18,8 +23,13 @@ public sealed class HomeAssistantCameraTests
     [Fact]
     public async Task Apply_creates_the_entry_from_the_declaration_and_a_rerun_is_a_no_op()
     {
+        // Arrange
         using var f = new HomeAssistantApplianceFixture();
+
+        // Act
         var result = await f.Run("camera", "apply");
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("Camera verified.", StringComparison.Ordinal);
         f.Appliance.Entries.ShouldBe([("mjpeg", "Hall camera")]);
@@ -41,8 +51,11 @@ public sealed class HomeAssistantCameraTests
     [Fact]
     public async Task Only_the_entries_of_the_camera_handler_count_and_foreign_flows_are_never_touched()
     {
+        // Arrange
         using var f = new HomeAssistantApplianceFixture();
         f.Appliance.Entries.Add(("other", "Hall camera"));
+
+        // Act, Assert
         (await f.Run("camera", "apply")).ExitCode.ShouldBe(0);
         f.Appliance.Entries.Count.ShouldBe(2);
         f.Appliance.Requests.ShouldNotContain(static request => request.StartsWith("GET /api/config/config_entries/flow", StringComparison.Ordinal));
@@ -53,9 +66,14 @@ public sealed class HomeAssistantCameraTests
     [Fact]
     public async Task A_camera_the_appliance_cannot_reach_creates_nothing_and_aborts_only_the_started_flow()
     {
+        // Arrange
         using var f = new HomeAssistantApplianceFixture();
         f.Appliance.RefuseCamera = true;
+
+        // Act
         var result = await f.Run("camera", "apply");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         f.Appliance.Entries.ShouldBeEmpty();
         f.Appliance.Requests.ShouldContain("DELETE /api/config/config_entries/flow/abc123");
@@ -64,8 +82,11 @@ public sealed class HomeAssistantCameraTests
     [Fact]
     public async Task An_acknowledged_but_missing_entry_fails_the_independent_readback()
     {
+        // Arrange
         using var f = new HomeAssistantApplianceFixture();
         f.Appliance.IgnoreWrites = true;
+
+        // Act, Assert
         (await f.Run("camera", "apply")).ExitCode.ShouldBe(1);
     }
 
@@ -74,8 +95,11 @@ public sealed class HomeAssistantCameraTests
     [InlineData("ADMIN_CREDENTIAL")]
     public async Task A_missing_credential_is_refused_before_any_request(string reference)
     {
+        // Arrange
         using var f = new HomeAssistantApplianceFixture();
         f.Secrets.Remove(reference);
+
+        // Act, Assert
         (await f.Run("camera", "apply")).ExitCode.ShouldBe(2);
         f.Appliance.Requests.ShouldBeEmpty();
     }
@@ -83,9 +107,14 @@ public sealed class HomeAssistantCameraTests
     [Fact]
     public async Task The_declared_port_paths_and_certificate_check_are_the_ones_submitted()
     {
+        // Arrange
         using var f = new HomeAssistantApplianceFixture();
+
+        // Act
         var camera = HomeAssistantApplianceFixture.Camera.Replace("4444", "8443", StringComparison.Ordinal).Replace("/video/mjpeg", "/live", StringComparison.Ordinal)
             .Replace("/video/snapshot", "/still.jpg", StringComparison.Ordinal).Replace("verifyCertificate: false", "verifyCertificate: true", StringComparison.Ordinal);
+
+        // Assert
         (await f.Run("camera", "apply", f.Declaration(camera: camera))).ExitCode.ShouldBe(0);
         var values = f.Appliance.Submitted.ShouldHaveSingleItem();
         values["mjpeg_url"]!.GetValue<string>().ShouldBe("https://camera.fixture.test:8443/live");
@@ -119,9 +148,14 @@ public sealed class HomeAssistantCameraTests
     [InlineData("address: camera.fixture.test", "address: 'bad host'")]
     public async Task An_incomplete_or_unusable_camera_declaration_is_refused_before_any_credential_or_request(string source, string replacement)
     {
+        // Arrange
         using var f = new HomeAssistantApplianceFixture();
         var declaration = f.Declaration(camera: HomeAssistantApplianceFixture.Camera.Replace(source, replacement, StringComparison.Ordinal));
+
+        // Act
         var result = await f.Run("camera", "apply", declaration);
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         f.SecretReads.ShouldBeEmpty();
         f.Appliance.Requests.ShouldBeEmpty();
@@ -130,8 +164,13 @@ public sealed class HomeAssistantCameraTests
     [Fact]
     public async Task A_site_without_a_camera_section_is_refused_by_the_camera_commands_only()
     {
+        // Arrange
         using var f = new HomeAssistantApplianceFixture();
+
+        // Act
         var declaration = f.Declaration(camera: string.Empty);
+
+        // Assert
         (await f.Run("camera", "apply", declaration)).ExitCode.ShouldBe(2);
         f.Appliance.Requests.ShouldBeEmpty();
         (await f.Run("accounts", "plan", declaration)).ExitCode.ShouldBe(0);

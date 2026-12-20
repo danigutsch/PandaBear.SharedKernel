@@ -12,7 +12,7 @@ public sealed class BandTests : BunitContext
     [InlineData(BandTone.Primary, "site-band site-band--primary")]
     public void A_band_is_a_plain_division_with_its_tone_class_around_its_content(BandTone tone, string classes)
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Band>(parameters => parameters
             .Add(component => component.Tone, tone)
             .AddChildContent("<p id=\"tagline\">Travel with feeling.</p>"));
@@ -31,7 +31,7 @@ public sealed class BandTests : BunitContext
     [Fact]
     public void The_default_tone_is_default()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Band>(parameters => parameters.AddChildContent("x"));
 
         // Assert
@@ -41,7 +41,7 @@ public sealed class BandTests : BunitContext
     [Fact]
     public void An_image_band_renders_its_lazy_image_after_the_content()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Band>(parameters => parameters
             .Add(component => component.Tone, BandTone.Image)
             .Add(component => component.Image, Image("/band.jpg", ImageAlternative.Decorative()))
@@ -80,7 +80,7 @@ public sealed class BandTests : BunitContext
     [Fact]
     public void An_image_band_without_an_image_is_rejected()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<Band>(parameters => parameters.Add(component => component.Tone, BandTone.Image));
 
         // Assert
@@ -93,7 +93,7 @@ public sealed class BandTests : BunitContext
     [InlineData(BandTone.Primary)]
     public void An_image_on_a_band_of_another_tone_is_rejected_instead_of_ignored(BandTone tone)
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<Band>(parameters => parameters
             .Add(component => component.Tone, tone)
             .Add(component => component.Image, Image("/band.jpg")));
@@ -105,7 +105,7 @@ public sealed class BandTests : BunitContext
     [Fact]
     public void An_undefined_tone_is_rejected()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<Band>(parameters => parameters.Add(component => component.Tone, (BandTone)12));
 
         // Assert
@@ -115,7 +115,7 @@ public sealed class BandTests : BunitContext
     [Fact]
     public void A_section_inside_a_band_keeps_its_own_landmark_semantics()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Band>(parameters => parameters
             .Add(component => component.Tone, BandTone.Muted)
             .AddChildContent<Section>(section => section
@@ -129,7 +129,7 @@ public sealed class BandTests : BunitContext
     [Fact]
     public void Extra_attributes_and_class_are_passed_to_the_band()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Band>(parameters => parameters
             .Add(component => component.Class, "extra")
             .AddUnmatched("lang", "pt-BR")
@@ -147,7 +147,7 @@ public sealed class BandTests : BunitContext
     [InlineData(SiteAlignment.Center, "site-band site-band--muted site-band--text-center extra")]
     public void The_text_alignment_inherits_by_default_and_otherwise_sets_a_class_after_the_tone(SiteAlignment? alignment, string classes)
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Band>(parameters => parameters
             .Add(component => component.Tone, BandTone.Muted)
             .Add(component => component.TextAlignment, alignment)
@@ -161,7 +161,7 @@ public sealed class BandTests : BunitContext
     [Fact]
     public void An_undefined_text_alignment_is_rejected()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<Band>(parameters => parameters
             .Add(component => component.TextAlignment, (SiteAlignment)5)
             .AddChildContent("x"));

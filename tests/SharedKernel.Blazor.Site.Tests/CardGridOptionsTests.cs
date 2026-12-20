@@ -7,7 +7,7 @@ public sealed class CardGridOptionsTests : BunitContext
     [Fact]
     public void A_default_grid_has_no_modifier_class()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<CardGrid>();
 
         // Assert
@@ -21,7 +21,7 @@ public sealed class CardGridOptionsTests : BunitContext
     [InlineData(CardColumnWidth.Narrow, null, SiteSpace.None, "site-card-grid site-card-grid--gap-0")]
     public void Column_widths_and_gap_are_modifier_classes(CardColumnWidth min, CardColumnWidth? max, SiteSpace gap, string expected)
     {
-        // Arrange & Act
+        // Act
         var cut = Render<CardGrid>(parameters => parameters
             .Add(component => component.MinColumnWidth, min)
             .Add(component => component.MaxColumnWidth, max)
@@ -35,7 +35,7 @@ public sealed class CardGridOptionsTests : BunitContext
     [Fact]
     public void Centred_items_add_their_modifier_class()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<CardGrid>(parameters => parameters.Add(component => component.ItemAlignment, SiteAlignment.Center));
 
         // Assert
@@ -48,7 +48,7 @@ public sealed class CardGridOptionsTests : BunitContext
     [InlineData(CardColumnWidth.Wide, CardColumnWidth.Narrow)]
     public void A_maximum_below_the_minimum_is_refused(CardColumnWidth min, CardColumnWidth max)
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<CardGrid>(parameters => parameters
             .Add(component => component.MinColumnWidth, min)
             .Add(component => component.MaxColumnWidth, max));
@@ -60,7 +60,7 @@ public sealed class CardGridOptionsTests : BunitContext
     [Fact]
     public void Undefined_options_are_refused()
     {
-        // Arrange & Act
+        // Act
         Action[] renders =
         [
             () => Render<CardGrid>(parameters => parameters.Add(component => component.MinColumnWidth, (CardColumnWidth)9)),

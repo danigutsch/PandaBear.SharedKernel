@@ -10,12 +10,15 @@ public sealed class RegistryTokenTests
     [InlineData(299)]
     public async Task A_registry_that_answers_the_ping_with_success_needs_no_token_and_no_realm_is_called(int status)
     {
+        // Arrange
         var registry = new FakeRegistry { PingStatus = status };
 
         using var token = new RegistryTokenHarness(registry);
 
+        // Act
         var (value, answer) = await token.Read();
 
+        // Assert
         value.ShouldBeNull();
         answer.ShouldBeNull();
         registry.Requests.ShouldBe(["GET https://registry.example.test/v2/"]);
@@ -29,12 +32,15 @@ public sealed class RegistryTokenTests
     [InlineData(500, "Unusable")]
     public async Task A_ping_that_is_neither_success_nor_a_challenge_ends_the_read_with_the_refusal(int status, string outcome)
     {
+        // Arrange
         var registry = new FakeRegistry { PingStatus = status };
 
         using var token = new RegistryTokenHarness(registry);
 
+        // Act
         var (value, answer) = await token.Read();
 
+        // Assert
         value.ShouldBeNull();
         answer.ShouldBe(RegistryAnswer.Refused(status));
         answer!.Outcome.ToString().ShouldBe(outcome);
@@ -44,12 +50,15 @@ public sealed class RegistryTokenTests
     [Fact]
     public async Task A_challenge_header_on_a_successful_ping_is_ignored()
     {
+        // Arrange
         var registry = new FakeRegistry { PingStatus = 200, RequireToken = true, ChallengeHeader = "Bearer realm=\"https://auth.example.test/token\",service=\"s\"" };
 
         using var token = new RegistryTokenHarness(registry);
 
+        // Act
         var (value, answer) = await token.Read();
 
+        // Assert
         value.ShouldBeNull();
         answer.ShouldBeNull();
         registry.Requests.Count.ShouldBe(1);
@@ -58,11 +67,14 @@ public sealed class RegistryTokenTests
     [Fact]
     public async Task A_registry_that_does_not_answer_the_ping_is_unreachable_and_asked_once()
     {
+        // Arrange
         var registry = new FakeRegistry { Silent = true };
         using var token = new RegistryTokenHarness(registry, TimeSpan.FromMilliseconds(100));
 
+        // Act
         var (value, answer) = await token.Read("team/web");
 
+        // Assert
         value.ShouldBeNull();
         answer.ShouldBe(RegistryAnswer.Unreachable());
         registry.Requests.Count.ShouldBe(1);
@@ -71,11 +83,14 @@ public sealed class RegistryTokenTests
     [Fact]
     public async Task A_realm_that_does_not_answer_is_unreachable()
     {
+        // Arrange
         var registry = new FakeRegistry { RequireToken = true, SilentContaining = "auth.example.test" };
         using var token = new RegistryTokenHarness(registry, TimeSpan.FromMilliseconds(100));
 
+        // Act
         var (value, answer) = await token.Read("team/web");
 
+        // Assert
         value.ShouldBeNull();
         answer.ShouldBe(RegistryAnswer.Unreachable());
     }
@@ -88,12 +103,16 @@ public sealed class RegistryTokenTests
     [InlineData((HttpStatusCode)300)]
     public async Task A_realm_answer_that_is_not_success_is_refused_and_not_cached(HttpStatusCode status)
     {
+        // Arrange
         var registry = new FakeRegistry { RequireToken = true, TokenStatus = status };
         using var token = new RegistryTokenHarness(registry, TimeSpan.FromSeconds(5));
 
         var first = await token.Read("team/web");
+
+        // Act
         var second = await token.Read("team/web");
 
+        // Assert
         first.Value.ShouldBeNull();
         first.Answer.ShouldBe(RegistryAnswer.Refused((int)status));
         second.Answer.ShouldBe(RegistryAnswer.Refused((int)status));
@@ -105,12 +124,15 @@ public sealed class RegistryTokenTests
     [InlineData(299)]
     public async Task A_realm_answer_with_a_success_status_is_read(int status)
     {
+        // Arrange
         var registry = new FakeRegistry { RequireToken = true, TokenStatus = (HttpStatusCode)status };
 
         using var token = new RegistryTokenHarness(registry);
 
+        // Act
         var (value, answer) = await token.Read();
 
+        // Assert
         value.ShouldBe(FakeRegistry.Token);
         answer.ShouldBeNull();
     }
@@ -130,12 +152,15 @@ public sealed class RegistryTokenTests
     [InlineData("", null)]
     public async Task The_token_is_the_first_non_empty_string_of_token_or_access_token(string body, string? expected)
     {
+        // Arrange
         var registry = new FakeRegistry { RequireToken = true, TokenBody = body };
 
         using var token = new RegistryTokenHarness(registry);
 
+        // Act
         var (value, answer) = await token.Read();
 
+        // Assert
         value.ShouldBe(expected);
         answer.ShouldBeNull();
     }
@@ -143,13 +168,17 @@ public sealed class RegistryTokenTests
     [Fact]
     public async Task A_token_is_asked_once_per_repository_and_the_challenge_once_per_registry()
     {
+        // Arrange
         var registry = new FakeRegistry { RequireToken = true };
         using var token = new RegistryTokenHarness(registry, TimeSpan.FromSeconds(5));
 
         await token.Read("team/web");
         await token.Read("team/web");
+
+        // Act
         await token.Read("team/api");
 
+        // Assert
         registry.Requests.ShouldBe(
         [
             "GET https://registry.example.test/v2/",
@@ -161,12 +190,16 @@ public sealed class RegistryTokenTests
     [Fact]
     public async Task A_registry_that_needs_no_token_is_pinged_once()
     {
+        // Arrange
         var registry = new FakeRegistry();
         using var token = new RegistryTokenHarness(registry, TimeSpan.FromSeconds(5));
 
         await token.Read("team/web");
+
+        // Act
         await token.Read("team/api");
 
+        // Assert
         registry.Requests.Count.ShouldBe(1);
     }
 
@@ -175,12 +208,15 @@ public sealed class RegistryTokenTests
     [InlineData("https://auth.example.test/token", "GET https://auth.example.test/token?scope=repository%3Ateam%2Fweb%3Apull&service=registry.example.test")]
     public async Task The_scope_and_service_are_appended_to_the_realm_query(string realm, string expected)
     {
+        // Arrange
         var registry = new FakeRegistry { RequireToken = true, Realm = realm };
 
         using var token = new RegistryTokenHarness(registry);
 
+        // Act
         await token.Read();
 
+        // Assert
         registry.Requests[1].ShouldBe(expected);
     }
 
@@ -195,12 +231,15 @@ public sealed class RegistryTokenTests
     [InlineData("Bearer realm=\"\",service=\"s\"", false)]
     public async Task Only_a_bearer_challenge_with_an_absolute_realm_is_followed(string challenge, bool followed)
     {
+        // Arrange
         var registry = new FakeRegistry { RequireToken = true, ChallengeHeader = challenge };
 
         using var token = new RegistryTokenHarness(registry);
 
+        // Act
         var (value, answer) = await token.Read();
 
+        // Assert
         answer.ShouldBeNull();
         value.ShouldBe(followed ? FakeRegistry.Token : null);
         registry.Requests.Count.ShouldBe(followed ? 2 : 1);
@@ -209,12 +248,15 @@ public sealed class RegistryTokenTests
     [Fact]
     public async Task A_challenge_without_a_service_asks_with_an_empty_service()
     {
+        // Arrange
         var registry = new FakeRegistry { RequireToken = true, ChallengeHeader = "Bearer realm=\"https://auth.example.test/token\"" };
 
         using var token = new RegistryTokenHarness(registry);
 
+        // Act
         await token.Read();
 
+        // Assert
         registry.Requests[1].ShouldBe("GET https://auth.example.test/token?scope=repository%3Ateam%2Fweb%3Apull&service=");
     }
 
@@ -227,12 +269,15 @@ public sealed class RegistryTokenTests
     [InlineData("wss://auth.example.test/token")]
     public async Task A_realm_with_a_credential_a_fragment_or_a_scheme_that_is_not_safe_is_refused_without_a_request(string realm)
     {
+        // Arrange
         var registry = new FakeRegistry { RequireToken = true, ChallengeHeader = $"Bearer realm=\"{realm}\",service=\"s\"" };
 
         using var token = new RegistryTokenHarness(registry);
 
+        // Act
         var (value, answer) = await token.Read();
 
+        // Assert
         value.ShouldBeNull();
         answer.ShouldBe(RegistryAnswer.Unusable("the token realm is not an https address"));
         registry.Requests.Count.ShouldBe(1);
@@ -243,12 +288,15 @@ public sealed class RegistryTokenTests
     [InlineData("http://localhost/token")]
     public async Task A_realm_on_a_loopback_address_may_use_HTTP(string realm)
     {
+        // Arrange
         var registry = new FakeRegistry { RequireToken = true, Realm = realm };
 
         using var token = new RegistryTokenHarness(registry);
 
+        // Act
         var (value, answer) = await token.Read();
 
+        // Assert
         value.ShouldBe(FakeRegistry.Token);
         answer.ShouldBeNull();
     }

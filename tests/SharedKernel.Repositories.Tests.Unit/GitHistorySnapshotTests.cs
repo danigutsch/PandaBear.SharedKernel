@@ -10,6 +10,7 @@ public sealed class GitHistorySnapshotTests
     [Fact]
     public async Task Archived_tag_and_remote_tips_survive_in_an_isolated_working_tree()
     {
+        // Arrange
         using var repository = new TemporaryGitRepository();
         var ct = TestContext.Current.CancellationToken;
         await repository.Initialize(ct);
@@ -24,6 +25,8 @@ public sealed class GitHistorySnapshotTests
         await repository.RunGit(["replace", archived, basis], ct);
 
         string temporary;
+
+        // Act
         using (var all = await GitHistorySnapshot.OpenAll(repository.RootPath, Git, ct))
         {
             all.Revision.ShouldBe("--all");
@@ -36,6 +39,7 @@ public sealed class GitHistorySnapshotTests
             content.StandardOutput.ShouldBe("historical fixture");
         }
 
+        // Assert
         Directory.Exists(temporary).ShouldBeFalse();
         await repository.RunGit(["tag", "-d", "fixture"], ct);
         await repository.RunGit(["update-ref", "refs/remotes/origin/secondary", archived], ct);
@@ -50,6 +54,7 @@ public sealed class GitHistorySnapshotTests
     [Fact]
     public async Task Event_ranges_bind_the_checkout_and_refuse_missing_or_non_commit_bases()
     {
+        // Arrange
         using var repository = new TemporaryGitRepository();
         var ct = TestContext.Current.CancellationToken;
         await repository.Initialize(ct);
@@ -58,7 +63,11 @@ public sealed class GitHistorySnapshotTests
         await repository.Commit("tracked", "after", "Head", ct);
         var head = (await repository.RunGit(["rev-parse", "HEAD"], ct)).Trim();
         var blob = (await repository.RunGit(["rev-parse", "HEAD:tracked"], ct)).Trim();
+
+        // Act
         using var range = await GitHistorySnapshot.OpenRange(repository.RootPath, Git, basis, head, ct);
+
+        // Assert
         range.Revision.ShouldBe(basis + ".." + head);
         range.CommitCount.ShouldBe(1);
         using var unchanged = await GitHistorySnapshot.OpenRange(repository.RootPath, Git, head, head, ct);
@@ -80,6 +89,7 @@ public sealed class GitHistorySnapshotTests
     [InlineData("objects/pack/fixture.promisor")]
     public async Task Incomplete_or_externalized_object_stores_are_refused(string marker)
     {
+        // Arrange
         using var repository = new TemporaryGitRepository();
         var ct = TestContext.Current.CancellationToken;
         await repository.Initialize(ct);
@@ -87,8 +97,10 @@ public sealed class GitHistorySnapshotTests
         var head = await repository.RunGit(["rev-parse", "HEAD"], ct);
         await File.WriteAllTextAsync(Path.Join(repository.RootPath, ".git", marker), marker == "shallow" ? head : "", ct);
 
+        // Act
         Func<Task> open = async () => await GitHistorySnapshot.OpenAll(repository.RootPath, Git, ct);
 
+        // Assert
         await open.ShouldThrow<InvalidDataException>();
     }
 }

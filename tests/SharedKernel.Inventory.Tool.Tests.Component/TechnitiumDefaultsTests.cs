@@ -9,10 +9,13 @@ public sealed class TechnitiumDefaultsTests
     [InlineData("apply")]
     public async Task Adblock_reads_the_process_environment_and_fails_closed_on_an_unreachable_endpoint(string verb)
     {
+        // Arrange
         using var fixture = new TechnitiumDefaultsFixture(present: true);
 
+        // Act
         var result = await fixture.Run("adblock", verb);
 
+        // Assert
         result.Exit.ShouldBe(2);
         result.Error.ShouldContain("did not confirm", StringComparison.Ordinal);
     }
@@ -20,10 +23,13 @@ public sealed class TechnitiumDefaultsTests
     [Fact]
     public async Task Adblock_without_the_environment_credential_stops_before_connecting()
     {
+        // Arrange
         using var fixture = new TechnitiumDefaultsFixture(present: false);
 
+        // Act
         var result = await fixture.Run("adblock", "verify");
 
+        // Assert
         result.Exit.ShouldBe(2);
         result.Error.ShouldContain("did not confirm", StringComparison.Ordinal);
     }
@@ -31,10 +37,13 @@ public sealed class TechnitiumDefaultsTests
     [Fact]
     public async Task Mint_uses_the_environment_and_fails_closed_on_an_unreachable_endpoint()
     {
+        // Arrange
         using var fixture = new TechnitiumDefaultsFixture(present: true);
 
+        // Act
         var result = await fixture.Run("metrics-token", "mint", "--output", fixture.TokenFile);
 
+        // Assert
         result.Exit.ShouldBe(2);
         result.Error.ShouldContain("did not complete", StringComparison.Ordinal);
         File.Exists(fixture.TokenFile).ShouldBeFalse();
@@ -43,10 +52,13 @@ public sealed class TechnitiumDefaultsTests
     [Fact]
     public async Task Mint_without_the_environment_credential_stops_before_connecting()
     {
+        // Arrange
         using var fixture = new TechnitiumDefaultsFixture(present: false);
 
+        // Act
         var result = await fixture.Run("metrics-token", "mint", "--output", fixture.TokenFile);
 
+        // Assert
         result.Exit.ShouldBe(2);
         result.Error.ShouldContain("credential is missing", StringComparison.Ordinal);
     }
@@ -54,10 +66,13 @@ public sealed class TechnitiumDefaultsTests
     [Fact]
     public async Task Verify_reads_the_token_from_the_process_environment_and_does_not_keep_an_unmeasured_token()
     {
+        // Arrange
         using var fixture = new TechnitiumDefaultsFixture(present: true);
 
+        // Act
         var result = await fixture.Run("metrics-token", "verify", "--token-env", fixture.Variable);
 
+        // Assert
         result.Exit.ShouldBe(1);
         result.Error.ShouldContain("cannot read the metrics endpoint", StringComparison.Ordinal);
     }

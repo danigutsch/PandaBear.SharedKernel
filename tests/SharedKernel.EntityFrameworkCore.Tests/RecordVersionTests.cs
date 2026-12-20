@@ -394,7 +394,7 @@ public sealed class RecordVersionTests
             () => RecordVersionEntryExtensions.MarkRecordChanged(null!),
         ];
 
-        // Act & Assert
+        // Act, Assert
         foreach (var call in calls)
         {
             call.ShouldThrow<ArgumentNullException>();

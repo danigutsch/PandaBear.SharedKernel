@@ -10,8 +10,10 @@ public sealed class OpenCloudDeclarationTests
     [InlineData("server: http://cloud.example.test/")]
     public async Task Garbage_is_refused(string text)
     {
+        // Act
         using var fixture = new OpenCloudFixture();
 
+        // Assert
         await fixture.ShouldRefuse(text);
     }
 
@@ -38,18 +40,23 @@ public sealed class OpenCloudDeclarationTests
     [InlineData("impersonation:\n", "unexpected: 1\nimpersonation:\n")]
     public async Task A_malformed_field_is_refused(string valid, string replacement)
     {
+        // Act
         using var fixture = new OpenCloudFixture();
 
+        // Assert
         await fixture.ShouldRefuse(OpenCloudFixture.Declaration.Replace(valid, replacement, StringComparison.Ordinal));
     }
 
     [Fact]
     public async Task A_loopback_HTTP_server_is_accepted_for_a_scratch_instance()
     {
+        // Arrange
         using var fixture = new OpenCloudFixture();
 
+        // Act
         var result = await fixture.Mint("alice", declaration: OpenCloudFixture.Declaration.Replace("https://cloud.example.test/", "http://127.0.0.1:9200/", StringComparison.Ordinal));
 
+        // Assert
         result.Exit.ShouldBe(0, result.Error);
         fixture.Server.Requests.ShouldNotBeEmpty();
     }
@@ -57,11 +64,15 @@ public sealed class OpenCloudDeclarationTests
     [Fact]
     public async Task An_oversized_or_missing_declaration_is_refused()
     {
+        // Arrange
         using var fixture = new OpenCloudFixture();
 
         var oversized = await fixture.Run("token", "mint", "--site", await fixture.Write("big.yml", new string('#', 70_000)), "--user", "alice", "--output", fixture.InDirectory("a.token"));
+
+        // Act
         var missing = await fixture.Run("token", "mint", "--site", fixture.InDirectory("absent.yml"), "--user", "alice", "--output", fixture.InDirectory("a.token"));
 
+        // Assert
         oversized.Exit.ShouldBe(2);
         missing.Exit.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
@@ -71,8 +82,10 @@ public sealed class OpenCloudDeclarationTests
     [Fact]
     public async Task The_commands_are_listed_under_the_opencloud_group()
     {
+        // Act
         var (exit, output, error) = await InventoryCommandHarness.Invoke("opencloud", "--help");
 
+        // Assert
         exit.ShouldBe(0, error);
         output.ShouldContain("token", StringComparison.Ordinal);
         output.ShouldContain("restore", StringComparison.Ordinal);

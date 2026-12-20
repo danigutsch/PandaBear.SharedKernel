@@ -23,6 +23,7 @@ public sealed class CsvRfc4180ParsingTests
     [InlineData("Name,Note\nab\"c\"d,x", "ab\"c\"d", "x")]
     public void A_field_is_read_by_the_rfc_4180_rules(string content, string first, string second)
     {
+        // Act, Assert
         foreach (var document in CsvParsing.ParseBoth(content))
         {
             // Assert
@@ -38,6 +39,7 @@ public sealed class CsvRfc4180ParsingTests
     [InlineData(" Name , Note \na,b")]
     public void Headers_follow_the_same_rules_and_a_byte_order_mark_is_removed(string content)
     {
+        // Act, Assert
         foreach (var document in CsvParsing.ParseBoth(content))
         {
             // Assert
@@ -50,6 +52,7 @@ public sealed class CsvRfc4180ParsingTests
     [InlineData("Name,Note\r\na,b\r\n")]
     public void A_final_line_break_ends_the_last_record_and_adds_none(string content)
     {
+        // Act, Assert
         foreach (var document in CsvParsing.ParseBoth(content, new CsvParseOptions { SkipBlankLines = false }))
         {
             // Assert
@@ -63,6 +66,7 @@ public sealed class CsvRfc4180ParsingTests
     [InlineData("Name,Note\na,\"b\" \r")]
     public void A_lone_carriage_return_at_the_end_ends_the_last_record_whether_or_not_the_field_is_quoted(string content)
     {
+        // Act, Assert
         foreach (var document in CsvParsing.ParseBoth(content))
         {
             // Assert
@@ -75,9 +79,10 @@ public sealed class CsvRfc4180ParsingTests
     [Fact]
     public void Blank_lines_are_skipped_by_default_and_line_numbers_still_count_them()
     {
-        // Arrange
+        // Act
         const string content = "\n\nName,Note\n\na,b\n   \n\"x\ny\",z\n";
 
+        // Assert
         foreach (var document in CsvParsing.ParseBoth(content))
         {
             // Assert
@@ -92,6 +97,7 @@ public sealed class CsvRfc4180ParsingTests
     [Fact]
     public void A_quoted_empty_field_is_not_a_blank_line()
     {
+        // Act, Assert
         foreach (var document in CsvParsing.ParseBoth("Name\n\"\"\nb"))
         {
             // Assert
@@ -145,6 +151,7 @@ public sealed class CsvRfc4180ParsingTests
     [Fact]
     public void Multibyte_text_around_quotes_is_decoded_per_field()
     {
+        // Act, Assert
         foreach (var document in CsvParsing.ParseBoth("Nome,Cidade\n\"São, Paulo\",Zürich"))
         {
             // Assert

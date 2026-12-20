@@ -12,7 +12,7 @@ public sealed class TitleLanguageTests : BunitContext
     [Fact]
     public void A_card_marks_only_its_heading_with_the_title_language()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Card>(parameters => parameters
             .Add(card => card.Heading, "Patagonia")
             .Add(card => card.TitleLanguage, "en")
@@ -27,7 +27,7 @@ public sealed class TitleLanguageTests : BunitContext
     [Fact]
     public void A_section_marks_only_its_heading_with_the_title_language()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Section>(parameters => parameters
             .Add(section => section.Heading, "Patagonia")
             .Add(section => section.TitleLanguage, "en")
@@ -42,7 +42,7 @@ public sealed class TitleLanguageTests : BunitContext
     [Fact]
     public void Without_a_title_language_no_lang_is_written()
     {
-        // Arrange & Act
+        // Act
         var card = Render<Card>(parameters => parameters.Add(component => component.Heading, "Patagônia"));
         var section = Render<Section>(parameters => parameters.Add(component => component.Heading, "Patagônia"));
 
@@ -69,7 +69,7 @@ public sealed class TitleLanguageTests : BunitContext
         var card = () => Render<Card>(parameters => parameters.Add(component => component.Heading, "A").Add(component => component.TitleLanguage, tag));
         var section = () => Render<Section>(parameters => parameters.Add(component => component.Heading, "A").Add(component => component.TitleLanguage, tag));
 
-        // Act & Assert
+        // Act, Assert
         card.ShouldThrow<ArgumentException>();
         section.ShouldThrow<ArgumentException>();
     }
@@ -81,7 +81,7 @@ public sealed class TitleLanguageTests : BunitContext
     [InlineData("es-419")]
     public void Common_language_tags_are_accepted(string tag)
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Card>(parameters => parameters.Add(component => component.Heading, "A").Add(component => component.TitleLanguage, tag));
 
         // Assert

@@ -23,6 +23,7 @@ public sealed class SyncthingReadbackTests
     [InlineData("offline-control", false)]
     public async Task Effective_state_matches_only_the_approved_identity_routes_and_folder_grants(string change, bool expected)
     {
+        // Arrange
         var service = new SyncthingService("cloud", "lab", "/srv/files", new("local", new("cert", "ref#cert"), new("key", "ref#key")),
             "lan", 22000, [new("remote", "tcp://peer.test:22000")], [new("records", "mine", ["remote"]) { Mode = change is "receiveonly" or "wrong-mode" ? SyncthingFolderMode.ReceiveOnly : SyncthingFolderMode.SendReceive }]);
         var observer = ScriptedProcessRunner.Answering(run =>
@@ -48,8 +49,10 @@ public sealed class SyncthingReadbackTests
             };
         });
 
+        // Act
         var result = await SyncthingReadback.Check(observer, service, "test-container", TestContext.Current.CancellationToken);
 
+        // Assert
         result.ShouldBe(expected);
         string[] prefix = ["exec", "test-container", "syncthing", "cli", "--home=/dev/shm/site-syncthing"];
         observer.Runs.ShouldNotContain(run => run.Forward != null || !run.Arguments.Take(prefix.Length).SequenceEqual(prefix));

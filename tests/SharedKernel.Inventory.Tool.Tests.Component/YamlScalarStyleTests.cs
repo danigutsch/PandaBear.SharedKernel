@@ -100,5 +100,8 @@ public sealed class YamlScalarStyleTests
     [InlineData("=x", "=x")]
     [InlineData("\\", "\\")]
     public void A_value_is_plain_only_when_that_cannot_change_its_meaning(string value, string expected)
-        => YamlScalarStyle.Write(value).ShouldBe(expected);
+    {
+        // Act, Assert
+        YamlScalarStyle.Write(value).ShouldBe(expected);
+    }
 }

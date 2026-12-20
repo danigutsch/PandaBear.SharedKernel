@@ -29,7 +29,7 @@ public sealed class DispositionScopeTests
     [InlineData("naïve")]
     public void From_rejects_values_that_could_carry_free_text_or_personal_data(string key)
     {
-        // Arrange, Act
+        // Act
         Action create = () => DispositionScope.From("document", key);
 
         // Assert

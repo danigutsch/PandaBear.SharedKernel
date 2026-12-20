@@ -17,7 +17,10 @@ public sealed class PaperlessGuestReadbackTests
     [InlineData("403", "missing", false)]
     public async Task Only_a_protected_socket_and_the_declared_native_original_satisfy_readback(string status, string original, bool expected)
     {
+        // Act
         var loaded = await InventoryYamlReader.ReadFile(Path.Join(AppContext.BaseDirectory, "Sites", "paperless.yaml"), TestContext.Current.CancellationToken);
+
+        // Assert
         var site = loaded.ShouldBeSuccess();
         var archive = site.Services.OfType<PaperlessService>().ShouldHaveSingleItem();
         var nativeReads = 0;

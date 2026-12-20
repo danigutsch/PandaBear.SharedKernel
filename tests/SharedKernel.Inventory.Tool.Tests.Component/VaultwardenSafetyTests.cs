@@ -8,8 +8,13 @@ public sealed class VaultwardenSafetyTests
     [Fact]
     public async Task A_failed_self_test_stops_apply_before_any_request_or_registration()
     {
+        // Arrange
         using var f = new VaultwardenFixture { SelfTest = static () => false };
+
+        // Act
         var result = await f.Run("apply");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("self-test", StringComparison.OrdinalIgnoreCase);
         f.Server.Requests.ShouldBeEmpty();
@@ -19,8 +24,11 @@ public sealed class VaultwardenSafetyTests
     [Fact]
     public async Task The_self_test_runs_on_every_apply_and_the_real_one_passes()
     {
+        // Arrange
         var runs = 0;
         using var f = new VaultwardenFixture { SelfTest = () => ++runs > 0 };
+
+        // Act, Assert
         (await f.Run("apply")).ExitCode.ShouldBe(0);
         (await f.Run("apply")).ExitCode.ShouldBe(0);
         runs.ShouldBe(2);
@@ -31,7 +39,10 @@ public sealed class VaultwardenSafetyTests
     [Fact]
     public async Task A_wrong_master_password_is_tried_once_and_never_registers_or_changes_anything()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
+
+        // Act, Assert
         (await f.Run("apply")).ExitCode.ShouldBe(0);
         f.Variables["MASTER_REF"] = "wrong-secret-value";
         f.Server.Writes.Clear();
@@ -47,9 +58,14 @@ public sealed class VaultwardenSafetyTests
     [Fact]
     public async Task Without_registration_a_refused_credential_is_a_failure_and_nothing_is_registered()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
         var declaration = VaultwardenFixture.Declaration.Replace("register: true", "register: false", StringComparison.Ordinal);
+
+        // Act
         var result = await f.Run("apply", declaration);
+
+        // Assert
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAILED", StringComparison.Ordinal);
         f.Server.Registrations.ShouldBe(0);
@@ -59,8 +75,11 @@ public sealed class VaultwardenSafetyTests
     [Fact]
     public async Task Registration_that_needs_mail_or_is_closed_is_reported_and_not_retried()
     {
+        // Arrange
         using var mail = new VaultwardenFixture();
         mail.Server.MailVerification = true;
+
+        // Act, Assert
         (await mail.Run("apply")).ExitCode.ShouldBe(1);
         mail.Server.Registrations.ShouldBe(0);
         using var closed = new VaultwardenFixture();
@@ -73,7 +92,10 @@ public sealed class VaultwardenSafetyTests
     [Fact]
     public async Task A_server_that_announces_other_key_derivation_settings_receives_no_password_derived_value()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
+
+        // Act, Assert
         (await f.Run("apply")).ExitCode.ShouldBe(0);
         f.Server.Requests.Clear();
         f.Server.PreloginOverride = new JsonObject { ["kdf"] = 0, ["kdfIterations"] = 100_000 };
@@ -92,9 +114,14 @@ public sealed class VaultwardenSafetyTests
     [InlineData("""{"kdf":0,"kdfIterations":"many"}""")]
     public async Task Malformed_key_derivation_settings_are_refused_before_any_derivation_or_sign_in(string announced)
     {
+        // Arrange
         using var f = new VaultwardenFixture();
         f.Server.PreloginOverride = JsonNode.Parse(announced)!.AsObject();
+
+        // Act
         var result = await f.Run("apply");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         f.Server.Requests.ShouldBe(["POST identity/accounts/prelogin"]);
         f.Server.Registrations.ShouldBe(0);
@@ -109,9 +136,14 @@ public sealed class VaultwardenSafetyTests
     [InlineData("""{"kdf":0,"kdfIterations":5000}""")]
     public async Task Settings_that_the_tool_would_never_accept_are_only_a_mismatch_and_nothing_is_derived_under_them(string announced)
     {
+        // Arrange
         using var f = new VaultwardenFixture();
         f.Server.PreloginOverride = JsonNode.Parse(announced)!.AsObject();
+
+        // Act
         var plan = await f.Run("plan");
+
+        // Assert
         plan.ExitCode.ShouldBe(0);
         plan.Output.ShouldContain("PENDING account", StringComparison.Ordinal);
         f.Server.Requests.ShouldBe(["POST identity/accounts/prelogin"]);
@@ -124,9 +156,14 @@ public sealed class VaultwardenSafetyTests
     [Fact]
     public async Task A_server_that_masks_an_unknown_address_with_invented_settings_still_gets_the_declared_account_registered()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
         f.Server.PreloginOverride = new JsonObject { ["kdf"] = 0, ["kdfIterations"] = 5000 };
+
+        // Act
         var result = await f.Run("apply");
+
+        // Assert
         result.ExitCode.ShouldBe(0);
         f.Server.Registrations.ShouldBe(1);
         f.Server.Account!["kdf"]!.GetValue<int>().ShouldBe(1);
@@ -137,7 +174,10 @@ public sealed class VaultwardenSafetyTests
     [Fact]
     public async Task A_missing_organization_without_permission_to_create_one_is_a_failure_that_names_the_remedy()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
+
+        // Act, Assert
         (await f.Run("apply")).ExitCode.ShouldBe(0);
         var declaration = VaultwardenFixture.Declaration.Replace("name: Home", "name: Elsewhere", StringComparison.Ordinal).Replace("create: true", "create: false", StringComparison.Ordinal);
         f.Server.Writes.Clear();
@@ -151,9 +191,14 @@ public sealed class VaultwardenSafetyTests
     [Fact]
     public async Task An_organization_is_created_only_when_the_declaration_allows_it()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
         var declaration = VaultwardenFixture.Declaration.Replace("create: true", "create: false", StringComparison.Ordinal);
+
+        // Act
         var result = await f.Run("apply", declaration);
+
+        // Assert
         result.ExitCode.ShouldBe(1);
         f.Server.OrganizationId.ShouldBeNull();
         var plan = await f.Run("plan");
@@ -166,8 +211,13 @@ public sealed class VaultwardenSafetyTests
     [InlineData(System.Net.HttpStatusCode.Redirect)]
     public async Task A_server_error_stops_the_run_with_no_secret_in_the_message(System.Net.HttpStatusCode status)
     {
+        // Arrange
         using var f = new VaultwardenFixture { Failure = status };
+
+        // Act
         var result = await f.Run("apply");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("stopped without further changes", StringComparison.Ordinal);
     }
@@ -175,7 +225,10 @@ public sealed class VaultwardenSafetyTests
     [Fact]
     public async Task A_server_that_returns_unusable_keys_is_refused_without_naming_which_part_failed()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
+
+        // Act, Assert
         (await f.Run("apply")).ExitCode.ShouldBe(0);
         f.Server.Account!["userSymmetricKey"] = "2.AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
         var result = await f.Run("verify");
@@ -186,7 +239,10 @@ public sealed class VaultwardenSafetyTests
     [Fact]
     public async Task The_runtime_objects_that_hold_keys_never_print_them()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
+
+        // Act, Assert
         (await f.Run("apply")).ExitCode.ShouldBe(0);
         using var key = f.OrganizationKey();
         var organization = new VaultwardenOrganization("id", key.Bytes);

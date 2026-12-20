@@ -9,7 +9,7 @@ public sealed class SeparatedListTests : BunitContext
     [Fact]
     public void Items_are_list_items_of_a_list_that_keeps_its_role()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<SeparatedList>(parameters => parameters
             .Add(component => component.Class, "extra")
             .AddUnmatched("aria-label", "Contact")
@@ -39,7 +39,7 @@ public sealed class SeparatedListTests : BunitContext
     [Fact]
     public void An_item_outside_a_separated_list_is_refused()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<SeparatedListItem>(parameters => parameters.AddChildContent("x"));
 
         // Assert

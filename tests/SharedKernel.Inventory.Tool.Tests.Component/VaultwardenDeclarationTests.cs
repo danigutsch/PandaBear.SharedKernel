@@ -38,8 +38,13 @@ public sealed class VaultwardenDeclarationTests
     [InlineData("email: sync@example.test", "email: \"\"", "Invalid vault declaration")]
     public async Task An_unsafe_declaration_is_refused_before_a_secret_is_read_or_a_request_is_sent(string find, string replace, string expected)
     {
+        // Arrange
         using var f = new VaultwardenFixture();
+
+        // Act
         var result = await f.Run("apply", VaultwardenFixture.Declaration.Replace(find, replace, StringComparison.Ordinal));
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain(expected, StringComparison.Ordinal);
         f.StoreReads.ShouldBe(0);
@@ -50,9 +55,14 @@ public sealed class VaultwardenDeclarationTests
     [Fact]
     public async Task Memory_above_the_declared_ceiling_is_refused()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
         var declaration = VaultwardenFixture.Declaration.Replace("register: true", "register: true\n  maxMemoryMiB: 32", StringComparison.Ordinal).Replace("memoryMiB: 16", "memoryMiB: 64", StringComparison.Ordinal);
+
+        // Act
         var result = await f.Run("apply", declaration);
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("outside the supported ranges", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
@@ -61,9 +71,14 @@ public sealed class VaultwardenDeclarationTests
     [Fact]
     public async Task A_declaration_without_items_is_refused()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
         var declaration = VaultwardenFixture.Declaration[..VaultwardenFixture.Declaration.IndexOf("items:", StringComparison.Ordinal)] + "items: []\n";
+
+        // Act
         var result = await f.Run("plan", declaration);
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("between 1 and 500", StringComparison.Ordinal);
     }
@@ -71,16 +86,26 @@ public sealed class VaultwardenDeclarationTests
     [Fact]
     public async Task A_loopback_endpoint_without_tls_is_accepted_for_a_local_server()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
+
+        // Act
         var result = await f.Run("plan", VaultwardenFixture.Declaration.Replace("https://vault.example.test", "http://127.0.0.1:8080", StringComparison.Ordinal));
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
     }
 
     [Fact]
     public async Task A_missing_declaration_is_reported_without_a_path_or_content()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
+
+        // Act
         var result = await f.Run("plan", "version: 1\nunknown: [\n");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         f.Server.Requests.ShouldBeEmpty();
     }
@@ -88,9 +113,14 @@ public sealed class VaultwardenDeclarationTests
     [Fact]
     public async Task A_missing_master_password_variable_stops_before_any_request()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
         f.Variables.Clear();
+
+        // Act
         var result = await f.Run("apply");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("MASTER_REF is not set", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
@@ -99,9 +129,14 @@ public sealed class VaultwardenDeclarationTests
     [Fact]
     public async Task A_missing_item_value_names_the_item_and_stops_before_any_request()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
         f.Stored.Remove("app.sops.yaml#vault.beta");
+
+        // Act
         var result = await f.Run("apply");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("item 'beta login'", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
@@ -110,8 +145,11 @@ public sealed class VaultwardenDeclarationTests
     [Fact]
     public async Task An_empty_item_value_is_refused()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
         f.Stored["app.sops.yaml#vault.alpha"] = string.Empty;
+
+        // Act, Assert
         (await f.Run("apply")).ExitCode.ShouldBe(2);
         f.Server.Requests.ShouldBeEmpty();
     }
@@ -119,10 +157,15 @@ public sealed class VaultwardenDeclarationTests
     [Fact]
     public async Task The_master_password_can_come_from_the_encrypted_store()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
         f.Stored["app.sops.yaml#vault.master"] = VaultwardenFixture.MasterPassword;
         var declaration = VaultwardenFixture.Declaration.Replace("passwordRef: MASTER_REF", "passwordSecret: \"app.sops.yaml#vault.master\"", StringComparison.Ordinal);
+
+        // Act
         var result = await f.Run("apply", declaration);
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         f.Variables.Clear();
         (await f.Run("verify", declaration)).ExitCode.ShouldBe(0);
@@ -131,9 +174,14 @@ public sealed class VaultwardenDeclarationTests
     [Fact]
     public async Task An_unreadable_master_password_in_the_store_stops_before_any_request()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
         var declaration = VaultwardenFixture.Declaration.Replace("passwordRef: MASTER_REF", "passwordSecret: \"app.sops.yaml#vault.master\"", StringComparison.Ordinal);
+
+        // Act
         var result = await f.Run("apply", declaration);
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("master password could not be read", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
@@ -142,8 +190,13 @@ public sealed class VaultwardenDeclarationTests
     [Fact]
     public async Task A_pbkdf2_account_is_accepted_with_the_documented_default_rounds()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
+
+        // Act
         var declaration = VaultwardenFixture.Declaration.Replace("kdf: {type: argon2id, iterations: 2, memoryMiB: 16, parallelism: 1}", "kdf: {type: pbkdf2, iterations: 100000}", StringComparison.Ordinal);
+
+        // Assert
         (await f.Run("apply", declaration)).ExitCode.ShouldBe(0);
         f.Server.Account!["kdf"]!.GetValue<int>().ShouldBe(0);
         f.Server.Account["kdfIterations"]!.GetValue<int>().ShouldBe(100_000);

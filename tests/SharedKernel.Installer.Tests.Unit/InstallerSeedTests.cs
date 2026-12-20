@@ -15,17 +15,21 @@ public sealed class InstallerSeedTests
     [InlineData("ssh-rsa AAAA")]
     public void Commissioned_ubuntu_refuses_invalid_or_mismatched_wire_key_blobs(string invalid)
     {
+        // Act
         var seed = UbuntuAutoinstall.Render(Ubuntu, new("disk", "host", "guest", invalid), new("disk", "unlock", "hash"));
 
+        // Assert
         seed.Status.ShouldBe(ResultStatus.Invalid);
     }
 
     [Fact]
     public void A_private_nocloud_seed_must_check_unique_live_disks_before_storage()
     {
+        // Act
         var seed = UbuntuAutoinstall.Render("#cloud-config\nautoinstall:\n  version: 1\n" + string.Join('\n', Ubuntu.Split('\n').Where(static s => s.Length > 0).Select(static s => "  " + s)),
             new("disk", "host", "guest", Key), new("disk", "unlock", "hash"));
 
+        // Assert
         seed.Value.ShouldContain("early-commands:", StringComparison.Ordinal);
         seed.Value.ShouldContain("udevadm", StringComparison.Ordinal);
     }
@@ -52,6 +56,7 @@ public sealed class InstallerSeedTests
     [InlineData(1, true, 1)]
     public async Task Native_guard_requires_one_matching_whole_disk_and_a_complete_enumeration(int matches, bool interrupted, int expected)
     {
+        // Arrange
         const string record = "E: SUBSYSTEM=block\nE: DEVTYPE=disk\nE: ID_SERIAL=target\nE: ID_SERIAL_SHORT=target\n\n";
         using var directory = new TemporaryDirectory();
         var records = string.Concat(Enumerable.Repeat(record, matches)) + record.Replace("DEVTYPE=disk", "DEVTYPE=partition", StringComparison.Ordinal)
@@ -70,8 +75,10 @@ public sealed class InstallerSeedTests
             start.ArgumentList.Add(argument);
         }
 
+        // Act
         var result = await new Processes.SystemProcessRunner().Run(start, null, TestContext.Current.CancellationToken);
 
+        // Assert
         result.ExitCode.ShouldBe(expected);
         File.Exists(Path.Combine(directory.Path, "snapshot")).ShouldBeFalse();
     }
@@ -82,9 +89,12 @@ public sealed class InstallerSeedTests
     [InlineData("early-commands:\n  - site-command")]
     public void Live_disk_check_precedes_existing_site_commands(string existing)
     {
+        // Act
         var seed = UbuntuAutoinstall.Render(existing + "\n" + Ubuntu, new("disk", "host", "guest", Key), new("disk", "unlock", "hash"));
 
         var value = seed.Value;
+
+        // Assert
         value.Split("early-commands:").Length.ShouldBe(2);
         value.IndexOf("udevadm", StringComparison.Ordinal).ShouldBeGreaterThan(0);
         if (existing is not null && existing.Contains("site-command", StringComparison.Ordinal))
@@ -99,8 +109,10 @@ public sealed class InstallerSeedTests
     [InlineData("#cloud-config")]
     public void Refuses_ambiguous_installer_commands(string prefix)
     {
+        // Act
         var seed = UbuntuAutoinstall.Render(prefix + "\n" + Ubuntu, new("disk", "host", "guest", Key), new("disk", "unlock", "hash"));
 
+        // Assert
         seed.Status.ShouldBe(ResultStatus.Invalid);
     }
 

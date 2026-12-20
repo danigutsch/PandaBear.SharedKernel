@@ -14,6 +14,7 @@ public sealed class ServiceAcceptanceTests
     [InlineData("digest\ncredentials\n-\ndigest:credentials", false)]
     public async Task Journal_commissioning_requires_a_completed_readback_for_the_selected_inputs(string markers, bool needsReadback)
     {
+        // Arrange
         var host = ServiceArtifactFixture.Site().Hosts[0];
         var logs = new VictoriaLogsService("journal", host.Id, "/srv/test/journal", 14, 1_000_000_000, "reader",
             new("log-password", "site.sops.yaml#password"));
@@ -23,7 +24,10 @@ public sealed class ServiceAcceptanceTests
 
         var result = await ServiceObservation.Read(host, observer, inputs, [logs], TestContext.Current.CancellationToken);
 
+        // Act
         var differences = result.ShouldBeSuccess().Changes;
+
+        // Assert
         differences.Contains("finish independent service readback", StringComparer.Ordinal).ShouldBe(needsReadback);
         differences.ShouldContain("start service journal");
     }

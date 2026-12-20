@@ -24,7 +24,7 @@ public sealed class InteractiveMarkerTests : BunitContext
     [Fact]
     public void The_ready_selector_names_the_attribute_the_marker_renders()
     {
-        // Assert
+        // Act, Assert
         InteractiveMarker.ReadySelector.ShouldBe($"[{InteractiveMarker.AttributeName}='true']");
     }
 }

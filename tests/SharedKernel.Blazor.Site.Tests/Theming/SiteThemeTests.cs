@@ -48,7 +48,7 @@ public sealed class SiteThemeTests
     [Fact]
     public void The_review_checks_fourteen_pairs_in_each_scheme_and_the_photo_scrim_in_the_light_scheme()
     {
-        // Arrange & Act
+        // Act
         var contrast = SiteTheme.Default.Review().Contrast;
 
         // Assert
@@ -421,7 +421,7 @@ public sealed class SiteThemeTests
     [Fact]
     public void Themes_with_the_same_values_are_equal()
     {
-        // Arrange & Act
+        // Act
         var first = SiteTheme.Create(SiteTheme.Default.Colors, SiteTheme.Default.Typography, [ThemeFixtures.Font("brand", "Inter")]).ShouldBeSuccess();
         var second = SiteTheme.Create(SiteTheme.Default.Colors, SiteTheme.Default.Typography, [ThemeFixtures.Font("brand", "Inter")]).ShouldBeSuccess();
 

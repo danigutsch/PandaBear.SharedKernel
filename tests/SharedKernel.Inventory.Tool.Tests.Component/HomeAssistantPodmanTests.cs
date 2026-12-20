@@ -8,6 +8,7 @@ public sealed class HomeAssistantPodmanTests
     [Fact]
     public async Task Cancellation_uses_a_fresh_token_to_clean_the_owned_container()
     {
+        // Arrange
         using var stopped = new CancellationTokenSource();
         await stopped.CancelAsync();
         var calls = new List<string>();
@@ -17,7 +18,11 @@ public sealed class HomeAssistantPodmanTests
             ct.ThrowIfCancellationRequested();
             return Task.FromResult(new CapturedProcessOutput(0, default, ""));
         });
+
+        // Act
         Func<Task> run = async () => await engine.Check([], default, HomeAssistantValidators.Http, stopped.Token);
+
+        // Assert
         await run.ShouldThrow<OperationCanceledException>();
         calls.ShouldBe(["run", "rm"]);
     }
@@ -28,6 +33,7 @@ public sealed class HomeAssistantPodmanTests
     [InlineData(false, 0, true)]
     public async Task Timeouts_and_failed_cleanup_cannot_supply_a_native_acceptance(bool timeout, int cleanupExit, bool cleanupThrows)
     {
+        // Arrange
         var calls = new List<string>();
         var engine = new HomeAssistantPodman("/podman", (start, input, ct) =>
         {
@@ -42,7 +48,11 @@ public sealed class HomeAssistantPodmanTests
             }
             return Task.FromResult(calls.Count == 1 ? new CapturedProcessOutput(0, "Home Assistant HTTP storage schema accepted the input"u8.ToArray(), "") : new(cleanupExit, default, ""));
         });
+
+        // Act
         var result = await engine.Check([], default, HomeAssistantValidators.Http, TestContext.Current.CancellationToken);
+
+        // Assert
         result.ShouldBe(SmokeVerdict.Unproven("validator unavailable"));
         calls.ShouldBe(["run", "rm"]);
     }

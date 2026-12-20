@@ -7,7 +7,7 @@ public sealed class HeroTitleScaleTests : BunitContext
     [Fact]
     public void A_hero_title_has_the_regular_scale_and_no_scale_class_by_default()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Hero>(parameters => parameters.Add(component => component.Heading, "Discover"));
 
         // Assert
@@ -19,7 +19,7 @@ public sealed class HeroTitleScaleTests : BunitContext
     [InlineData(HeroLayout.Cover, CoverHeight.Landing, "site-hero site-hero--cover site-hero--landing site-hero--title-large")]
     public void A_large_title_adds_its_class_in_any_layout(HeroLayout layout, CoverHeight height, string classes)
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Hero>(parameters => parameters
             .Add(component => component.Heading, "Discover")
             .Add(component => component.Layout, layout)
@@ -34,7 +34,7 @@ public sealed class HeroTitleScaleTests : BunitContext
     [Fact]
     public void An_undefined_title_scale_is_refused()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<Hero>(parameters => parameters
             .Add(component => component.Heading, "Discover")
             .Add(component => component.TitleScale, (HeroTitleScale)9));

@@ -27,3 +27,4 @@ SKTEST023 | Testing | Disabled | Move direct test-body dependency injection oper
 SKTEST024 | Testing | Disabled | Wait for observable browser conditions instead of fixed Playwright page and frame delays in suites that opt in
 SKTEST025 | Testing | Warning | Skip a test or data row only under a SkipUnless or SkipWhen condition
 SKTEST026 | Testing | Warning | Wait for a condition instead of a fixed Thread.Sleep or Task.Delay in test code
+SKTEST027 | Testing | Disabled | xUnit test methods should mark their Act phase

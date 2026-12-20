@@ -18,8 +18,10 @@ public sealed class DnsOwnerRuleTests
     [InlineData("lease-[]]", "lease-]", "A", true)]
     public void Only_the_declared_type_and_matching_owner_are_allowed(string pattern, string owner, string type, bool allowed)
     {
+        // Arrange
         var rule = new UnmanagedDnsRule(pattern, "A", "DHCP");
 
+        // Act, Assert
         rule.Matches(owner, type).ShouldBe(allowed);
     }
 }

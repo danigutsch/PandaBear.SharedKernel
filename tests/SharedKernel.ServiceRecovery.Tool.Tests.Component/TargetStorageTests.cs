@@ -6,12 +6,15 @@ public sealed class TargetStorageTests
     [Fact]
     public async Task Refuses_ambiguous_transaction_helpers_before_starting_any_container()
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var runtime = new ScriptedDocker(root.Path, "CONTAINER ID\n" + new string('a', 64) + "\n" + new string('b', 64));
         var site = runtime.Instance();
 
+        // Act
         Func<Task> open = async () => await TargetStorage.Open(site, "synthetic-run", TestContext.Current.CancellationToken);
 
+        // Assert
         await open.ShouldThrow<RecoveryException>();
         runtime.Requests.ShouldHaveSingleItem();
     }
@@ -21,12 +24,15 @@ public sealed class TargetStorageTests
     [InlineData("")]
     public async Task Rejects_existing_or_unobserved_repository_contents_before_extracting_anything(string contents)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var runtime = new ScriptedDocker(root.Path, "", contents);
         var storage = new TargetStorage(runtime.Instance(), "helper", "/site/.stage");
 
+        // Act
         Func<Task> prepare = async () => await storage.Prepare(root.Path, "run", TestContext.Current.CancellationToken);
 
+        // Assert
         await prepare.ShouldThrow<RecoveryException>();
         runtime.Requests.Count.ShouldBe(2);
         runtime.Requests.Any(request => request.Arguments.Contains("cp")).ShouldBeFalse();
@@ -35,12 +41,15 @@ public sealed class TargetStorageTests
     [Fact]
     public async Task Rejects_a_mount_that_became_occupied_immediately_before_the_swap()
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var runtime = new ScriptedDocker(root.Path, "occupied");
         var storage = new TargetStorage(runtime.Instance(), "helper", "/site/.stage");
 
+        // Act
         Func<Task> install = async () => await storage.Install(TestContext.Current.CancellationToken);
 
+        // Assert
         await install.ShouldThrow<RecoveryException>();
         runtime.Requests.ShouldHaveSingleItem();
     }
@@ -50,6 +59,7 @@ public sealed class TargetStorageTests
     [InlineData(true)]
     public async Task Recovers_only_owned_directory_renames_in_reverse_order(bool owns)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var ct = TestContext.Current.CancellationToken;
         var operation = Guid.NewGuid().ToString("N");
@@ -61,8 +71,11 @@ public sealed class TargetStorageTests
         var storage = await TargetStorage.Open(runtime.Instance(), operation, ct);
 
         await storage.Rollback(ct);
+
+        // Act
         await storage.Cleanup();
 
+        // Assert
         runtime.Requests[^1].Arguments[^1].ShouldBe(helper);
         if (owns)
         {

@@ -6,12 +6,15 @@ public sealed class ForgejoRunnerMintTests
     [Fact]
     public async Task An_organization_mint_writes_the_token_to_an_owner_only_file_and_prints_only_the_uuid()
     {
+        // Arrange
         using var f = new ForgejoFixture();
         using var dir = new TemporaryDirectory();
         var file = Path.Join(dir.Path, "token");
 
+        // Act
         var result = await ForgejoRunnerSteps.Mint(f, "acme", "ci", file);
 
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         var row = f.Forge.Runners.Named("org:acme", "ci").ShouldHaveSingleItem();
         result.Output.ShouldContain($"OK acme/ci: registered as {row["uuid"]}", StringComparison.Ordinal);
@@ -26,6 +29,7 @@ public sealed class ForgejoRunnerMintTests
     [Fact]
     public async Task A_second_mint_deletes_the_earlier_row_of_that_name_and_only_that_row()
     {
+        // Arrange
         using var f = new ForgejoFixture();
         using var dir = new TemporaryDirectory();
         var first = f.Forge.Runners.AddRunner("org:acme", "ci", "idle", "docker");
@@ -33,8 +37,10 @@ public sealed class ForgejoRunnerMintTests
         var other = f.Forge.Runners.AddRunner("org:acme", "build", "idle", "docker");
         f.Forge.Runners.AddRunner("org:other", "ci", "idle", "docker");
 
+        // Act
         var result = await ForgejoRunnerSteps.Mint(f, "acme", "ci", Path.Join(dir.Path, "token"));
 
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("Deleted the earlier registration of acme/ci", StringComparison.Ordinal);
         var kept = f.Forge.Runners.Named("org:acme", "ci").ShouldHaveSingleItem();
@@ -47,11 +53,14 @@ public sealed class ForgejoRunnerMintTests
     [Fact]
     public async Task A_user_mint_registers_with_a_temporary_token_that_is_deleted_again_and_never_printed()
     {
+        // Arrange
         using var f = new ForgejoFixture();
         using var dir = new TemporaryDirectory();
 
+        // Act
         var result = await ForgejoRunnerSteps.Mint(f, "dave", "personal", Path.Join(dir.Path, "token"));
 
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         f.Forge.Runners.Named("user:dave", "personal").ShouldHaveSingleItem();
         f.Forge.Runners.TemporaryTokens.ShouldBe(0);
@@ -64,12 +73,15 @@ public sealed class ForgejoRunnerMintTests
     [Fact]
     public async Task A_user_mint_that_fails_still_deletes_the_temporary_token()
     {
+        // Arrange
         using var f = new ForgejoFixture();
         using var dir = new TemporaryDirectory();
         f.Forge.Fail("POST", "/user/actions/runners", System.Net.HttpStatusCode.InternalServerError);
 
+        // Act
         var result = await ForgejoRunnerSteps.Mint(f, "dave", "personal", Path.Join(dir.Path, "token"));
 
+        // Assert
         result.ExitCode.ShouldBe(2, result.Output);
         f.Forge.Runners.TemporaryTokens.ShouldBe(0);
         File.Exists(Path.Join(dir.Path, "token")).ShouldBeFalse();
@@ -78,12 +90,15 @@ public sealed class ForgejoRunnerMintTests
     [Fact]
     public async Task A_temporary_token_that_cannot_be_deleted_fails_the_mint_by_name()
     {
+        // Arrange
         using var f = new ForgejoFixture();
         using var dir = new TemporaryDirectory();
         f.Forge.Fail("DELETE", "/admin/users/dave/tokens", System.Net.HttpStatusCode.InternalServerError);
 
+        // Act
         var result = await ForgejoRunnerSteps.Mint(f, "dave", "personal", Path.Join(dir.Path, "token"));
 
+        // Assert
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain("The temporary token runner-register of user dave was not deleted", StringComparison.Ordinal);
     }
@@ -91,13 +106,16 @@ public sealed class ForgejoRunnerMintTests
     [Fact]
     public async Task A_registration_without_a_token_fails_and_says_the_earlier_row_is_already_gone()
     {
+        // Arrange
         using var f = new ForgejoFixture();
         using var dir = new TemporaryDirectory();
         f.Forge.Runners.OmitToken = true;
         f.Forge.Runners.AddRunner("org:acme", "ci", "idle", "docker");
 
+        // Act
         var result = await ForgejoRunnerSteps.Mint(f, "acme", "ci", Path.Join(dir.Path, "token"));
 
+        // Assert
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain("returned no uuid and token. Any earlier registration of that name was already deleted", StringComparison.Ordinal);
         File.Exists(Path.Join(dir.Path, "token")).ShouldBeFalse();
@@ -106,13 +124,16 @@ public sealed class ForgejoRunnerMintTests
     [Fact]
     public async Task A_token_that_cannot_be_written_is_reported_as_lost_without_printing_it()
     {
+        // Arrange
         using var f = new ForgejoFixture();
         using var dir = new TemporaryDirectory();
         var file = Path.Join(dir.Path, "token");
         f.Forge.Runners.OnRegister = () => File.WriteAllText(file, "someone else's file");
 
+        // Act
         var result = await ForgejoRunnerSteps.Mint(f, "acme", "ci", file);
 
+        // Assert
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain("the token could not be written to the output file and is lost", StringComparison.Ordinal);
         var kept = await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken);
@@ -122,14 +143,18 @@ public sealed class ForgejoRunnerMintTests
     [Fact]
     public async Task Minting_on_the_runner_host_or_inside_a_ci_job_is_refused_before_any_request()
     {
+        // Arrange
         using var f = new ForgejoFixture();
         using var dir = new TemporaryDirectory();
         f.HostName = "Runner-Host.lan";
         var onHost = await ForgejoRunnerSteps.Mint(f, "acme", "ci", Path.Join(dir.Path, "a"));
         f.HostName = "operator-laptop";
         f.Environment["GITEA_ACTIONS"] = "true";
+
+        // Act
         var inCi = await ForgejoRunnerSteps.Mint(f, "acme", "ci", Path.Join(dir.Path, "b"));
 
+        // Assert
         onHost.ExitCode.ShouldBe(2);
         onHost.Output.ShouldContain("REFUSING: this host is Runner-Host", StringComparison.Ordinal);
         inCi.ExitCode.ShouldBe(2);
@@ -142,6 +167,7 @@ public sealed class ForgejoRunnerMintTests
     [InlineData("missing-directory")]
     public async Task An_output_that_exists_or_has_no_directory_is_refused_before_any_request(string flaw)
     {
+        // Arrange
         using var f = new ForgejoFixture();
         using var dir = new TemporaryDirectory();
         var file = flaw == "existing" ? Path.Join(dir.Path, "token") : Path.Join(dir.Path, "nowhere", "token");
@@ -150,8 +176,10 @@ public sealed class ForgejoRunnerMintTests
             await File.WriteAllTextAsync(file, "keep", TestContext.Current.CancellationToken);
         }
 
+        // Act
         var result = await ForgejoRunnerSteps.Mint(f, "acme", "ci", file);
 
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("an existing file is never replaced", StringComparison.Ordinal);
         f.Forge.Requests.Where(static r => r.Path != "/api/v1/user").ShouldBeEmpty();
@@ -165,12 +193,16 @@ public sealed class ForgejoRunnerMintTests
     [Fact]
     public async Task A_registration_that_is_not_declared_or_a_declaration_without_runners_is_refused()
     {
+        // Arrange
         using var f = new ForgejoFixture();
         using var dir = new TemporaryDirectory();
 
         var unknown = await ForgejoRunnerSteps.Mint(f, "acme", "other", Path.Join(dir.Path, "token"));
+
+        // Act
         var none = await ForgejoRunnerSteps.Mint(f, "acme", "ci", Path.Join(dir.Path, "token"), ForgejoFixture.Declaration);
 
+        // Assert
         unknown.ExitCode.ShouldBe(2);
         unknown.Output.ShouldContain("no registration with that owner and name", StringComparison.Ordinal);
         none.ExitCode.ShouldBe(2);
@@ -181,13 +213,16 @@ public sealed class ForgejoRunnerMintTests
     [Fact]
     public async Task A_wrong_credential_changes_nothing_and_the_retry_succeeds()
     {
+        // Arrange
         using var f = new ForgejoFixture();
         using var dir = new TemporaryDirectory();
         var file = Path.Join(dir.Path, "token");
         f.Forge.Runners.AddRunner("org:acme", "ci", "idle", "docker");
 
+        // Act
         var wrong = await ForgejoRunnerSteps.Mint(f, "acme", "ci", file, delegateToken: "wrong-token");
 
+        // Assert
         wrong.ExitCode.ShouldBe(2);
         f.Forge.Runners.Rows.ShouldHaveSingleItem()["id"]!.GetValue<long>().ShouldBe(1);
         File.Exists(file).ShouldBeFalse();

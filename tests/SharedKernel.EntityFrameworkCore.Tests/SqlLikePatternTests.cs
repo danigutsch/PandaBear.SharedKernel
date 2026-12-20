@@ -15,7 +15,7 @@ public sealed class SqlLikePatternTests
     [InlineData("", "%%")]
     public void A_contains_pattern_escapes_metacharacters_and_preserves_the_other_text(string text, string expected)
     {
-        // Arrange & Act
+        // Act
         var pattern = SqlLikePattern.ContainsLiteral(text);
 
         // Assert
@@ -29,7 +29,7 @@ public sealed class SqlLikePatternTests
         // Arrange
         Action buildPattern = () => SqlLikePattern.ContainsLiteral(null!);
 
-        // Act & Assert
+        // Act, Assert
         buildPattern.ShouldThrow<ArgumentNullException>().ParamName.ShouldBe("text");
     }
 }

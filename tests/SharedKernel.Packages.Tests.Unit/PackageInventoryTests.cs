@@ -235,7 +235,7 @@ public sealed class PackageInventoryTests
         Action noRunner = static () => _ = new PackageInventory(null!, All);
         Action noExecutables = static () => _ = new PackageInventory(ScriptedProcessRunner.ByFileName([]), null!);
 
-        // Act and assert
+        // Act, Assert
         noRunner.ShouldThrow<ArgumentNullException>();
         noExecutables.ShouldThrow<ArgumentNullException>();
     }

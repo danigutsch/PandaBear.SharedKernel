@@ -175,7 +175,7 @@ public sealed class OfferingLifecycleTests
         var stored = Valid(FullTour(null), _images).ToDefinition();
         var portuguese = stored.Translations![0];
 
-        // Act & Assert
+        // Act, Assert
         ShouldNotRestore(stored with { Translations = [portuguese, portuguese] });
         ShouldNotRestore(stored with { Translations = [portuguese with { Culture = "not a culture!" }] });
         ShouldNotRestore(stored with { Translations = [portuguese with { Status = (PublicationStatus)7 }] });

@@ -9,6 +9,7 @@ public sealed class DnsTransferPairTests
     [Fact]
     public void Accepts_separate_standard_port_ipv4_and_ipv6_authorities()
     {
+        // Act, Assert
         Pair.IsValid().ShouldBeTrue();
         (Pair with { PrimaryAddress = "2001:db8::1", SecondaryAddress = "2001:db8::2" }).IsValid().ShouldBeTrue();
     }
@@ -23,7 +24,10 @@ public sealed class DnsTransferPairTests
     [InlineData("ff02::1")]
     [InlineData("not-an-address")]
     public void Refuses_an_ambiguous_primary_listener(string value)
-        => (Pair with { PrimaryAddress = value }).IsValid().ShouldBeFalse();
+    {
+        // Act, Assert
+        (Pair with { PrimaryAddress = value }).IsValid().ShouldBeFalse();
+    }
 
     [Theory]
     [InlineData("")]
@@ -32,11 +36,15 @@ public sealed class DnsTransferPairTests
     [InlineData("a_b")]
     [InlineData("dots.")]
     public void Rejects_unsafe_native_key_setting_names(string key)
-        => (Pair with { KeyName = key }).IsValid().ShouldBeFalse();
+    {
+        // Act, Assert
+        (Pair with { KeyName = key }).IsValid().ShouldBeFalse();
+    }
 
     [Fact]
     public void Refuses_embedded_credentials_identical_origins_and_empty_users()
     {
+        // Act, Assert
         (Pair with { PrimaryOrigin = "http://user:pass@example.test" }).IsValid().ShouldBeFalse();
         (Pair with { PrimaryOrigin = Pair.SecondaryOrigin }).IsValid().ShouldBeFalse();
         (Pair with { PrimaryUser = " " }).IsValid().ShouldBeFalse();

@@ -60,7 +60,7 @@ public sealed class AlbumTests
     [Fact]
     public void An_album_without_photos_has_no_cover()
     {
-        // Arrange & Act
+        // Act
         var album = Album.Create(Definition([]), Rules, _library).ShouldBeSuccess();
 
         // Assert
@@ -99,7 +99,7 @@ public sealed class AlbumTests
     [Fact]
     public void Translations_must_use_the_album_cultures_once_each_and_include_the_default_culture()
     {
-        // Arrange & Act
+        // Act
         var unknown = Album.Create(Definition([], Translation("pt-BR", "A"), Translation("fr", "B")), Rules, _library);
         var twice = Album.Create(Definition([], Translation("pt-BR", "A"), Translation("PT-br", "B")), Rules, _library);
         var noDefault = Album.Create(Definition([], Translation("en", "A")), Rules, _library);
@@ -116,7 +116,7 @@ public sealed class AlbumTests
     [InlineData("0123456789012345678901234567890123456789X", "Title cannot exceed 40 characters.")]
     public void A_missing_or_long_title_is_refused_on_its_culture(string? title, string message)
     {
-        // Arrange & Act
+        // Act
         var result = Album.Create(Definition([], Translation("pt-BR", title, slug: "album")), Rules, _library);
 
         // Assert
@@ -126,7 +126,7 @@ public sealed class AlbumTests
     [Fact]
     public void A_given_slug_must_be_a_valid_slug_and_a_missing_one_comes_from_the_title()
     {
-        // Arrange & Act
+        // Act
         var derived = Album.Create(Definition([], Translation("pt-BR", "Viagem à Patagônia, 2027!")), Rules, _library).ShouldBeSuccess();
         var invalid = Album.Create(Definition([], Translation("pt-BR", "Viagem", slug: "a/b")), Rules, _library);
         var noLatinLetters = Album.Create(Definition([], Translation("pt-BR", "東京")), Rules, _library);
@@ -140,7 +140,7 @@ public sealed class AlbumTests
     [Fact]
     public void An_undefined_status_is_refused()
     {
-        // Arrange & Act
+        // Act
         var result = Album.Create(Definition([], Translation("pt-BR", "A", (PublicationStatus)7)), Rules, _library);
 
         // Assert
@@ -150,7 +150,7 @@ public sealed class AlbumTests
     [Fact]
     public void A_published_translation_needs_a_photo()
     {
-        // Arrange & Act
+        // Act
         var result = Album.Create(Definition([], Translation("pt-BR", "A", PublicationStatus.Published)), Rules, _library);
 
         // Assert
@@ -211,7 +211,7 @@ public sealed class AlbumTests
     [Fact]
     public void Missing_lists_count_as_empty()
     {
-        // Arrange & Act
+        // Act
         var noTranslations = Album.Create(new AlbumDefinition<Guid, Guid>(0, null, null, null, null), Rules, _library);
 
         // Assert
@@ -231,7 +231,7 @@ public sealed class AlbumTests
         Action noTitle = () => _ = new AlbumRules(Cultures, 1) { MaxTitleLength = 0 };
         Action noSlug = () => _ = new AlbumRules(Cultures, 1) { MaxSlugLength = 0 };
 
-        // Act & Assert
+        // Act, Assert
         noDefinition.ShouldThrow<ArgumentNullException>();
         noRules.ShouldThrow<ArgumentNullException>();
         noLibrary.ShouldThrow<ArgumentNullException>();
@@ -244,7 +244,7 @@ public sealed class AlbumTests
     [Fact]
     public void Field_paths_of_a_culture_start_with_the_culture_name()
     {
-        // Arrange & Act
+        // Act
         var path = AlbumFields.Of(Portuguese, AlbumFields.Title);
 
         // Assert

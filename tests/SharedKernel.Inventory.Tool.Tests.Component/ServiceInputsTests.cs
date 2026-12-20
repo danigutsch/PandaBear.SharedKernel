@@ -12,11 +12,15 @@ public sealed class ServiceInputsTests
     [Fact]
     public async Task Refuses_ordinary_guest_activation_before_reading_any_retained_input()
     {
+        // Arrange
         var peer = new RetainedSyncthingService("archive", "host", "/srv/native", "/srv/content", "/shared", "previous-device",
             "operator/config.xml", new string('A', 64), new("lan", 8384), "operator", "lan", 22000, []);
         var site = ServiceArtifactFixture.Site() with { Services = [peer] };
+
+        // Act
         var result = await ServiceInputs.Read(site, "host", "absent", "absent.yaml", new string('B', 64), TestContext.Current.CancellationToken);
 
+        // Assert
         result.IsFailure.ShouldBeTrue();
         result.ErrorDetails!.Detail.ShouldContain("independently fenced activation", StringComparison.Ordinal);
     }
@@ -26,6 +30,7 @@ public sealed class ServiceInputsTests
     [InlineData(false)]
     public async Task Reads_only_the_verified_scrape_files_into_the_guest_transfer(bool changed)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var token = TestContext.Current.CancellationToken;
         const string config = "scrape_configs: []\n";
@@ -57,8 +62,10 @@ public sealed class ServiceInputsTests
         await File.WriteAllTextAsync(Path.Join(root.Path, target.Path), changed ? "[]\n" : discovery, token);
         var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(compose)));
 
+        // Act
         var result = await ServiceInputs.Read(site, "host", root.Path, "compose.yaml", digest, token);
 
+        // Assert
         result.IsSuccess.ShouldBe(!changed);
         if (!changed)
         {
@@ -78,6 +85,7 @@ public sealed class ServiceInputsTests
     [InlineData("missing-file")]
     public async Task Reading_inputs_revalidates_the_approved_bytes_and_exact_secret_recipients(string fault)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var token = TestContext.Current.CancellationToken;
         var samples = Path.Combine(RepositoryRoot.Locate("SharedKernel.slnx"), "samples", "homelab");
@@ -101,8 +109,11 @@ public sealed class ServiceInputsTests
         var bytes = Encoding.UTF8.GetBytes(fault == "wrong-service" ? "{}" : ServiceArtifactFixture.Compose);
         await File.WriteAllBytesAsync(Path.Combine(root.Path, "compose.yaml"), bytes, token);
         var digest = fault == "wrong-digest" ? new string('0', 64) : Convert.ToHexString(SHA256.HashData(bytes));
+
+        // Act
         var result = await ServiceInputs.Read(site, "host", root.Path, fault == "unsafe-path" ? "../compose.yaml" : "compose.yaml", digest, token);
 
+        // Assert
         if (fault == "matched")
         {
             using var inputs = result.ShouldBeSuccess();

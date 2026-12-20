@@ -14,7 +14,7 @@ public sealed class CountrySelectorTests : BunitContext
     [Fact]
     public void A_closed_selector_shows_the_placeholder_and_no_list()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderSelector(configure: parameters => parameters.Add(component => component.Id, "country"));
 
         // Assert
@@ -81,7 +81,7 @@ public sealed class CountrySelectorTests : BunitContext
     [Fact]
     public void A_chosen_country_is_named_on_the_button_and_described_by_it()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderSelector("BR", configure: parameters => parameters.Add(component => component.Id, "country"));
 
         // Assert

@@ -10,7 +10,7 @@ public sealed class AlbumSectionTests : BunitContext
     [Fact]
     public void The_section_is_named_by_its_heading_whose_ID_comes_from_the_slug()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderAlbum(PageWindow.Create(1, 6, 6), Images(6));
 
         // Assert
@@ -24,7 +24,7 @@ public sealed class AlbumSectionTests : BunitContext
     [Fact]
     public void The_photos_are_a_grid_whose_first_row_of_four_loads_eagerly_and_the_rest_lazily_with_their_size()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderAlbum(PageWindow.Create(1, 6, 6), Images(6));
 
         // Assert
@@ -39,7 +39,7 @@ public sealed class AlbumSectionTests : BunitContext
     [Fact]
     public void Thumbnails_are_opted_into_and_load_their_first_row_of_six_eagerly()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderAlbum(PageWindow.Create(1, 8, 8), Images(8), parameters => parameters.Add(album => album.Layout, ImageGridLayout.Thumbnails));
 
         // Assert
@@ -51,7 +51,7 @@ public sealed class AlbumSectionTests : BunitContext
     [Fact]
     public void The_number_of_eager_photos_and_the_layout_can_be_chosen()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderAlbum(PageWindow.Create(1, 6, 3), Images(3), parameters => parameters
             .Add(album => album.EagerCount, 1)
             .Add(album => album.Layout, ImageGridLayout.Mosaic));
@@ -64,7 +64,7 @@ public sealed class AlbumSectionTests : BunitContext
     [Fact]
     public void The_pager_follows_the_photos_and_links_every_page()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderAlbum(PageWindow.Create(2, 2, 5), Images(2), parameters => parameters.Add(album => album.PageLabelFormat, "Página {0}"));
 
         // Assert
@@ -81,7 +81,7 @@ public sealed class AlbumSectionTests : BunitContext
     [Fact]
     public void A_single_page_has_no_pager()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderAlbum(PageWindow.Create(1, 6, 6), Images(6));
 
         // Assert
@@ -91,7 +91,7 @@ public sealed class AlbumSectionTests : BunitContext
     [Fact]
     public void The_intro_level_content_and_attributes_are_applied()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderAlbum(PageWindow.Create(1, 6, 1), Images(1), parameters => parameters
             .Add(album => album.Level, 1)
             .Add(album => album.Intro, "Oito dias no fim do mundo.")
@@ -124,7 +124,7 @@ public sealed class AlbumSectionTests : BunitContext
         var noPhotos = () => this.RenderAlbum(PageWindow.Create(1, 6, 1), null!);
         var negative = () => this.RenderAlbum(PageWindow.Create(1, 6, 1), Images(1), parameters => parameters.Add(album => album.EagerCount, -1));
 
-        // Act & Assert
+        // Act, Assert
         noSlug.ShouldThrow<ArgumentNullException>();
         noPhotos.ShouldThrow<ArgumentNullException>();
         negative.ShouldThrow<ArgumentOutOfRangeException>();
@@ -133,7 +133,7 @@ public sealed class AlbumSectionTests : BunitContext
     [Fact]
     public void Only_the_heading_of_an_album_in_another_language_carries_lang()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderAlbum(PageWindow.Create(1, 2, 4), Images(2), parameters => parameters
             .Add(album => album.TitleLanguage, "en")
             .Add(album => album.ChildContent, "<p class=\"tour-link\">Ver a viagem</p>"));

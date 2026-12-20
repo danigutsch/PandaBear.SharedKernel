@@ -18,7 +18,10 @@ public sealed class BrowserReviewSessionTests
     [Fact]
     public async Task Cancelling_the_sops_child_review_discards_revealed_changes()
     {
+        // Arrange
         bool revealed = false;
+
+        // Act
         string? replacement = await BrowserSession.Drive(
             () => Task.FromResult(BrowserEdit.ReviewText("SOPS document", () => { revealed = true; return "initial"; })),
             app =>
@@ -34,6 +37,7 @@ public sealed class BrowserReviewSessionTests
                 HeadlessTerminal.Press(app, Key.Esc);
             });
 
+        // Assert
         revealed.ShouldBeTrue();
         replacement.ShouldBeNull();
     }
@@ -41,6 +45,7 @@ public sealed class BrowserReviewSessionTests
     [Fact]
     public async Task Cancelling_the_rule_review_after_initialization_preserves_the_original()
     {
+        // Arrange
         string config = TestRecipients.Config(1, TestRecipients.First);
         using var root = CreateRepository(config);
         var repository = Engine(root.Path);
@@ -48,6 +53,7 @@ public sealed class BrowserReviewSessionTests
         stop.CancelAfter(TimeSpan.FromSeconds(15));
         bool seen = false;
 
+        // Act
         Func<Task> review = async () => await BrowserSession.Drive(
             async () => await BrowserEdit.Rules(repository, stop.Token),
             app =>
@@ -59,6 +65,7 @@ public sealed class BrowserReviewSessionTests
                 }
             });
 
+        // Assert
         await review.ShouldThrow<OperationCanceledException>();
         seen.ShouldBeTrue();
         var original = await ReadText(root.Path, SecretsConfigurationFile.RelativePath);
@@ -70,6 +77,7 @@ public sealed class BrowserReviewSessionTests
     [InlineData(false)]
     public async Task Cancelling_before_or_during_the_recipient_prompt_preserves_the_original(bool beforeInput)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         stop.CancelAfter(TimeSpan.FromSeconds(15));
@@ -78,6 +86,7 @@ public sealed class BrowserReviewSessionTests
         var prior = await File.ReadAllBytesAsync(path, stop.Token);
         bool opened = false;
 
+        // Act
         Func<Task> review = async () => await BrowserSession.Drive(
             async () => await AgeBrowserEditor.Run(setup.Repository, "sample.age", setup.Key, (_, reveal) => reveal() + " edited", TextWriter.Null, stop.Token),
             app =>
@@ -90,6 +99,7 @@ public sealed class BrowserReviewSessionTests
             },
             initialized: beforeInput ? stop.Cancel : null);
 
+        // Assert
         await review.ShouldThrow<OperationCanceledException>();
         opened.ShouldBe(!beforeInput);
         var after = await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken);
@@ -99,6 +109,7 @@ public sealed class BrowserReviewSessionTests
     [RealAgeFact]
     public async Task Browser_saves_for_the_confirmed_reader_and_keeps_the_renamed_file_selected()
     {
+        // Arrange
         using var root = CreateRepository(TestRecipients.Config(1, TestRecipients.First));
         using var keys = new TemporaryDirectory();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -110,7 +121,11 @@ public sealed class BrowserReviewSessionTests
         var recipient = (await provider.GenerateIdentity(key, token)).Value;
         const string original = "standalone.age";
         const string moved = "moved.age";
+
+        // Act
         using var ciphertext = await runner.Run(new ToolRequest(RealPrograms.Find("age")!, ["-r", recipient.Value], standardInput: "fixture note"u8.ToArray()), token);
+
+        // Assert
         ciphertext.ExitCode.ShouldBe(0);
         await File.WriteAllBytesAsync(Path.Join(root.Path, original), ciphertext.StandardOutput.AsSpan().ToArray(), token);
         string previousRules = await ReadText(root.Path, SecretsConfigurationFile.RelativePath);

@@ -17,13 +17,16 @@ public sealed class TechnitiumHiddenZoneTests
     [InlineData("apply")]
     public async Task Dns_records_refuses_a_zone_the_account_may_not_view_instead_of_planning_to_create_it(string mode)
     {
+        // Arrange
         using var f = new DnsRecordFixture();
         f.Login();
         f.HiddenZone();
         f.Ok();
 
+        // Act
         var (exit, report, error) = await f.Invoke(mode);
 
+        // Assert
         exit.ShouldBe(2);
         report.Count.ShouldBe(0);
         error.ShouldBe(Hidden + "\n");
@@ -35,6 +38,7 @@ public sealed class TechnitiumHiddenZoneTests
     [Fact]
     public async Task The_absence_probe_reads_exactly_the_declared_zone()
     {
+        // Arrange
         using var f = new DnsRecordFixture();
         f.Login();
         f.HiddenZone();
@@ -42,7 +46,10 @@ public sealed class TechnitiumHiddenZoneTests
 
         await f.Invoke("plan");
 
+        // Act
         var probe = f.Api.Requests[2];
+
+        // Assert
         probe.PathAndQuery.ShouldBe("/api/zones/records/get");
         probe.Body!.Split('&').Order(StringComparer.Ordinal).ToArray().ShouldBe(["domain=workshop.test", "listZone=true", "zone=workshop.test"]);
     }
@@ -50,13 +57,16 @@ public sealed class TechnitiumHiddenZoneTests
     [Fact]
     public async Task Dns_records_plans_to_create_a_zone_the_server_says_does_not_exist()
     {
+        // Arrange
         using var f = new DnsRecordFixture();
         f.Login();
         f.Zones(null);
         f.Ok();
 
+        // Act
         var (exit, report, error) = await f.Invoke("plan");
 
+        // Assert
         exit.ShouldBe(0, error);
         report["plan"]!["missing_zones"]!.AsArray().Select(zone => (string?)zone!["zone"]).ShouldBe(["workshop.test"]);
         f.Api.Requests.Select(r => r.PathAndQuery).ShouldBe(["/api/user/login", "/api/zones/list", "/api/zones/records/get", "/api/user/logout"]);
@@ -67,13 +77,16 @@ public sealed class TechnitiumHiddenZoneTests
     [InlineData("""{"status":"ok","response":{"zone":{"name":"Test."},"records":[]}}""")]
     public async Task Dns_records_plans_to_create_a_zone_whose_read_is_answered_by_an_enclosing_zone(string answer)
     {
+        // Arrange
         using var f = new DnsRecordFixture();
         f.Login();
         f.UnlistedZoneAnswer(answer);
         f.Ok();
 
+        // Act
         var (exit, report, error) = await f.Invoke("plan");
 
+        // Assert
         exit.ShouldBe(0, error);
         report["plan"]!["missing_zones"]!.AsArray().Select(zone => (string?)zone!["zone"]).ShouldBe(["workshop.test"]);
     }
@@ -93,13 +106,16 @@ public sealed class TechnitiumHiddenZoneTests
     [InlineData("""["status","error"]""")]
     public async Task Any_other_answer_about_an_unlisted_zone_fails_without_creating_it(string answer)
     {
+        // Arrange
         using var f = new DnsRecordFixture();
         f.Login();
         f.UnlistedZoneAnswer(answer);
         f.Ok();
 
+        // Act
         var (exit, report, error) = await f.Invoke("apply");
 
+        // Assert
         exit.ShouldBe(2);
         report.Count.ShouldBe(0);
         error.ShouldBe("DNS reconciliation failed. Check administration access, the native response and the independent DNS listener.\n");
@@ -109,14 +125,17 @@ public sealed class TechnitiumHiddenZoneTests
     [Fact]
     public async Task An_unreadable_answer_about_an_unlisted_zone_fails_without_creating_it()
     {
+        // Arrange
         using var f = new DnsRecordFixture();
         f.Login();
         f.Api.EnqueueJson(HttpStatusCode.OK, """{"status":"ok","response":{"zones":[]}}""");
         f.Api.EnqueueJson(HttpStatusCode.InternalServerError, """{"status":"error","errorMessage":"No such zone was found for: workshop.test"}""");
         f.Ok();
 
+        // Act
         var (exit, _, _) = await f.Invoke("apply");
 
+        // Assert
         exit.ShouldBe(2);
         f.Api.Requests.Select(r => r.PathAndQuery).ShouldNotContain("/api/zones/create");
     }
@@ -126,12 +145,15 @@ public sealed class TechnitiumHiddenZoneTests
     [InlineData("apply")]
     public async Task Dns_recovery_refuses_a_child_zone_the_account_may_not_view(string verb)
     {
+        // Arrange
         using var fixture = new DnsRecoveryFixture();
         fixture.Server.Add("vault.example.test");
         fixture.Server.Hidden.Add("vault.example.test");
 
+        // Act
         var result = await fixture.Run(verb, ack: verb == "apply");
 
+        // Assert
         result.Exit.ShouldBe(2);
         result.Error.ShouldBe("Refused before any change: DNS account 'admin' may not view zone 'vault.example.test' or the zone that encloses it, so the zone cannot be compared or created. "
             + "Grant the account View on that zone, or on the enclosing zone when the declared zone does not exist yet.\n");
@@ -145,12 +167,15 @@ public sealed class TechnitiumHiddenZoneTests
     [InlineData("apply")]
     public async Task Dns_recovery_refuses_an_absent_child_zone_whose_enclosing_zone_the_account_may_not_view(string verb)
     {
+        // Arrange
         using var fixture = new DnsRecoveryFixture();
         fixture.Server.Add("example.test");
         fixture.Server.Hidden.Add("example.test");
 
+        // Act
         var result = await fixture.Run(verb, ack: verb == "apply");
 
+        // Assert
         result.Exit.ShouldBe(2);
         result.Error.ShouldBe("Refused before any change: DNS account 'admin' may not view zone 'vault.example.test' or the zone that encloses it, so the zone cannot be compared or created. "
             + "Grant the account View on that zone, or on the enclosing zone when the declared zone does not exist yet.\n");
@@ -162,11 +187,14 @@ public sealed class TechnitiumHiddenZoneTests
     [Fact]
     public async Task Dns_recovery_creates_an_absent_child_zone_under_a_visible_enclosing_zone()
     {
+        // Arrange
         using var fixture = new DnsRecoveryFixture();
         fixture.Server.Add("example.test");
 
+        // Act
         var result = await fixture.Run("apply", ack: true);
 
+        // Assert
         result.Exit.ShouldBe(0, result.Error);
         fixture.Server.Requests.Where(request => request.Path == "zones/create").Select(request => request.Form["zone"]).ShouldBe(["vault.example.test"]);
     }
@@ -174,10 +202,13 @@ public sealed class TechnitiumHiddenZoneTests
     [Fact]
     public async Task Dns_recovery_still_creates_a_child_zone_the_server_says_does_not_exist()
     {
+        // Arrange
         using var fixture = new DnsRecoveryFixture();
 
+        // Act
         var result = await fixture.Run("apply", ack: true);
 
+        // Assert
         result.Exit.ShouldBe(0, result.Error);
         fixture.Server.Requests.Count(request => request.Path == "zones/create").ShouldBe(1);
     }

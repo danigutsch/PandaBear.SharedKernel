@@ -28,6 +28,7 @@ public sealed class HomeAssistantValidationTests
     public async Task Runs_both_schemas_with_isolated_inputs_and_requires_their_own_verdicts(bool selftest, int fileCode, string fileOut,
         int httpCode, string httpOut, string httpErr, int expected)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var configuration = Path.Join(root.Path, "source.yml");
         var http = Path.Join(root.Path, "settings.json");
@@ -78,7 +79,11 @@ public sealed class HomeAssistantValidationTests
         {
             args.Add("--expect-rejection");
         }
+
+        // Act
         var code = await command.Parse(args).InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, token);
+
+        // Assert
         code.ShouldBe(expected, error.ToString());
         seen.ShouldBe(["run", "rm", "run", "rm"]);
         owners.Distinct(StringComparer.Ordinal).Count().ShouldBe(2);

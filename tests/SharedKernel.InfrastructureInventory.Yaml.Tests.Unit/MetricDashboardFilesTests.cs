@@ -21,6 +21,7 @@ public sealed class MetricDashboardFilesTests
     [InlineData("", null)]
     public async Task The_actual_scrape_file_supplies_the_rate_interval(string duration, string? expected)
     {
+        // Arrange
         ArgumentNullException.ThrowIfNull(duration);
         using var root = new TemporaryDirectory();
         var directory = Directory.CreateDirectory(Path.Join(root.Path, "boards"));
@@ -30,7 +31,11 @@ public sealed class MetricDashboardFilesTests
         await File.WriteAllBytesAsync(Path.Join(root.Path, "scrape.yml"), config, TestContext.Current.CancellationToken);
         var source = new MetricDashboardSource("boards", "24h", [], []);
         var scrape = new MetricsScrapeFile("scrape.yml", Convert.ToHexString(SHA256.HashData(config)));
+
+        // Act
         var result = await MetricDashboardFiles.Read(root.Path, source, scrape, TestContext.Current.CancellationToken);
+
+        // Assert
         result.IsSuccess.ShouldBe(expected is not null);
         if (expected is not null)
         {
@@ -50,6 +55,7 @@ public sealed class MetricDashboardFilesTests
     [InlineData("aggregate", false)]
     public async Task A_reviewed_source_must_be_readable_and_fit_the_per_file_and_aggregate_limits(string issue, bool ok)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var directory = Directory.CreateDirectory(Path.Join(root.Path, "boards"));
         var config = "global: {scrape_interval: 30s}"u8.ToArray();
@@ -71,7 +77,10 @@ public sealed class MetricDashboardFilesTests
             }
         }
 
+        // Act
         var result = await MetricDashboardFiles.Read(root.Path, source, scrape, TestContext.Current.CancellationToken);
+
+        // Assert
         result.IsSuccess.ShouldBe(ok);
         if (ok)
         {

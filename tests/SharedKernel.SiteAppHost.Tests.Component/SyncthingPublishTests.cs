@@ -11,11 +11,14 @@ public sealed class SyncthingPublishTests
     [Fact]
     public async Task Publishes_only_the_transfer_listener_and_sites_declared_shares()
     {
+        // Arrange
         using var output = new TemporaryDirectory();
         var site = Path.Join(AppContext.BaseDirectory, "Sites", "syncthing.yaml");
 
+        // Act
         var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", output.Path, "--site", site, "--site-host", "amber"]);
 
+        // Assert
         exit.ShouldBe(0);
         var compose = await File.ReadAllTextAsync(Path.Join(output.Path, "docker-compose.yaml"), TestContext.Current.CancellationToken);
         compose.ShouldContain("docker.io/syncthing/syncthing@sha256:2b71da7c0d0a91a6ae5285ad079226fecc0a365d08b27720e1f7037b018f7546", StringComparison.Ordinal);
@@ -34,8 +37,13 @@ public sealed class SyncthingPublishTests
     [InlineData(false)]
     public async Task Run_mode_uses_only_the_selected_peers_storage(bool disposable)
     {
+        // Arrange
         var path = Path.Join(AppContext.BaseDirectory, "Sites", "syncthing.yaml");
+
+        // Act
         var parsed = await InventoryYamlReader.ReadFile(path, TestContext.Current.CancellationToken);
+
+        // Assert
         var site = parsed.ShouldBeSuccess();
         var builder = DistributedApplication.CreateBuilder([]);
 

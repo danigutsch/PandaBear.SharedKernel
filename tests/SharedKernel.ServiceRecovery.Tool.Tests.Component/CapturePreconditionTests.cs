@@ -11,6 +11,7 @@ public sealed class CapturePreconditionTests
     [InlineData("true", "t", "t")]
     public async Task Refuses_a_stopped_writer_inaccessible_database_or_permanent_fence(string running, string connections, string fenced)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var scenario = new ScriptedDocker(root.Path, "f", running, connections, "t", fenced);
         var instance = scenario.Instance();
@@ -19,7 +20,10 @@ public sealed class CapturePreconditionTests
 
         Func<Task> capture = async () => await RecoveryCapture.Capture(instance, tools, output, "unresolved", false, TestContext.Current.CancellationToken);
 
+        // Act
         var refusal = await capture.ShouldThrow<RecoveryException>();
+
+        // Assert
         refusal.Message.ShouldContain("original running writer", StringComparison.Ordinal);
         File.Exists(output).ShouldBeFalse();
         scenario.Requests.Any(request => request.Arguments.Contains("stop")).ShouldBeFalse();
@@ -31,6 +35,7 @@ public sealed class CapturePreconditionTests
     [InlineData("existing-file")]
     public async Task Existing_or_relative_destinations_never_receive_an_archive(string shape)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var scenario = new ScriptedDocker(root.Path, "f");
         var instance = scenario.Instance();
@@ -42,8 +47,11 @@ public sealed class CapturePreconditionTests
         }
 
         var tools = new ProcessAgeTool(scenario, Path.Join(root.Path, "age"), Path.Join(root.Path, "age-keygen"));
+
+        // Act
         Func<Task> capture = async () => await RecoveryCapture.Capture(instance, tools, path, "", false, ct);
 
+        // Assert
         await capture.ShouldThrow<IOException>();
         if (shape == "existing-file")
         {
@@ -55,6 +63,7 @@ public sealed class CapturePreconditionTests
     [Fact]
     public async Task A_sealed_interrupted_final_capture_refuses_a_restarted_original_writer()
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var scenario = new ScriptedDocker(root.Path, "true");
         var instance = scenario.Instance();
@@ -65,7 +74,10 @@ public sealed class CapturePreconditionTests
 
         Func<Task> publish = async () => await journal.Publish(ct);
 
+        // Act
         var refusal = await publish.ShouldThrow<RecoveryException>();
+
+        // Assert
         refusal.Message.ShouldContain("resumed", StringComparison.Ordinal);
         scenario.Requests.ShouldHaveSingleItem();
     }

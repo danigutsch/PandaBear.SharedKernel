@@ -13,13 +13,17 @@ public sealed class CiConfigurationConventionTests
     [Fact]
     public async Task Each_service_test_project_requests_only_the_outputs_its_fixtures_borrow()
     {
+        // Arrange
         var root = PackagingConventionTestFiles.GetRepositoryRoot();
         var configuration = await CiConfigurationFile.Read(root, TestContext.Current.CancellationToken);
         var graph = SolutionGraph.Load(root, configuration.Solution);
         var helpers = SharedServiceHelpers.Find(root, configuration, graph);
         var slice = configuration.Slices.ShouldHaveSingleItem(static slice => slice.Name == "services");
+
+        // Act
         var requirements = slice.Service.ShouldNotBeNull().ProjectVariables.ShouldNotBeNull();
 
+        // Assert
         foreach (var project in slice.Projects)
         {
             requirements[project].ShouldBe(SharedServiceHelpers.Borrowed(root, project, helpers));
@@ -218,11 +222,15 @@ public sealed class CiConfigurationConventionTests
     [Fact]
     public async Task A_change_to_the_syncthing_sample_selects_only_its_native_fixture_in_the_services_slice()
     {
+        // Arrange
         var root = PackagingConventionTestFiles.GetRepositoryRoot();
         var configuration = await CiConfigurationFile.Read(root, TestContext.Current.CancellationToken);
         var graph = SolutionGraph.Load(root, configuration.Solution);
+
+        // Act
         var plan = ProjectSelector.Select(configuration, graph, ["samples/homelab/apphost/syncthing.yaml"], null, null);
 
+        // Assert
         plan.FullValidation.ShouldBeFalse();
         var native = plan.Slices.ShouldHaveSingleItem(slice => slice.Name == "services");
         native.Tests.Select(test => test.Project).ShouldBe(

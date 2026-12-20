@@ -4,7 +4,8 @@ Mark the phases of every test with `// Arrange`, `// Act`, and `// Assert` comme
 with a blank line before `// Act` and `// Assert`. Omit `// Arrange` when a test needs no setup. Keep the result of the
 act in a named local and check it under `// Assert`; an exception assertion that returns the exception belongs under
 `// Act`. Use a single `// Act, Assert` line only when one call both acts and asserts and nothing else is checked.
-`SKTEST007` reports a complete marker set out of order.
+`SKTEST007` reports a complete marker set out of order. `SKTEST027` reports a test without
+an `// Act` marker.
 
 State why an assertion holds in its message instead of a comment. Every `Should*` assertion in
 `SharedKernel.Testing.Assertions`, `SharedKernel.Testing.Http`, and `SharedKernel.Testing.Playwright` takes the reason as

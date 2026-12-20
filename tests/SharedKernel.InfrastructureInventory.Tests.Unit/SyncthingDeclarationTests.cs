@@ -14,14 +14,17 @@ public sealed class SyncthingDeclarationTests
     [Fact]
     public void Accepts_an_ipv6_peer_with_an_explicit_trust_relationship()
     {
+        // Act, Assert
         InventoryValidator.Validate(InventoryFixture.WithServices(Node)).Status.ShouldBe(ResultStatus.Ok);
     }
 
     [Fact]
     public void Exposes_the_certificate_and_private_key_as_independent_credential_bindings()
     {
+        // Act
         var node = Node;
 
+        // Assert
         node.Credentials.ShouldBe([node.Identity.Certificate, node.Identity.PrivateKey]);
     }
 
@@ -44,6 +47,7 @@ public sealed class SyncthingDeclarationTests
     [InlineData("duplicate-binding", "identity")]
     public void Refuses_ambiguous_routes_identity_and_folder_permissions(string defect, string field)
     {
+        // Arrange
         var node = Node;
         var folder = node.Folders[0];
         var invalid = defect switch
@@ -67,7 +71,10 @@ public sealed class SyncthingDeclarationTests
         };
         var site = defect == "duplicate-identity" ? InventoryFixture.WithServices(invalid, node with { Id = "second" }) : InventoryFixture.WithServices(invalid);
 
+        // Act
         var expectedField = (defect == "duplicate-identity" ? "services[1]." : "services[0].") + field;
+
+        // Assert
         InventoryValidator.Validate(site).ValidationErrors().Keys.ShouldContain(expectedField);
     }
 }

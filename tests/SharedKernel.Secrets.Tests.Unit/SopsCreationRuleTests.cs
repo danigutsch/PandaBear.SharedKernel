@@ -7,7 +7,7 @@ public sealed class SopsCreationRuleTests
     [Fact]
     public void A_rule_matches_paths_by_an_unanchored_expression()
     {
-        // Arrange
+        // Act
         var rule = TestRecipients.Rule(@"secrets/.*\.sops\.ya?ml$", 2, TestRecipients.First, TestRecipients.Second);
 
         // Assert
@@ -25,6 +25,8 @@ public sealed class SopsCreationRuleTests
         var general = TestRecipients.Rule(@"^secrets/", 1, TestRecipients.Third);
         var ordered = SopsCreationRuleSet.Create([specific, general]).ShouldBeSuccess();
         var reversed = SopsCreationRuleSet.Create([general, specific]).ShouldBeSuccess();
+
+        // Act
         var path = TestRecipients.File("secrets/prod/app.sops.yaml");
 
         // Assert
@@ -40,6 +42,8 @@ public sealed class SopsCreationRuleTests
     {
         // Arrange
         var one = TestRecipients.Set(TestRecipients.First);
+
+        // Act
         var two = TestRecipients.Set(TestRecipients.First, TestRecipients.Second);
 
         // Assert
@@ -120,7 +124,7 @@ public sealed class SopsCreationRuleTests
     [Fact]
     public void Rules_with_the_same_pattern_recipients_and_minimum_are_equal()
     {
-        // Assert
+        // Act, Assert
         TestRecipients.Rule("x", 1, TestRecipients.First).ShouldBe(TestRecipients.Rule("x", 1, TestRecipients.First));
         TestRecipients.Rule("x", 1, TestRecipients.First).ShouldNotBe(TestRecipients.Rule("y", 1, TestRecipients.First));
         TestRecipients.Rule("x", 1, TestRecipients.First).ShouldNotBe(TestRecipients.Rule("x", 1, TestRecipients.Second));
@@ -129,7 +133,7 @@ public sealed class SopsCreationRuleTests
     [Fact]
     public void A_rule_set_rejects_null_and_null_rules_and_may_be_empty()
     {
-        // Assert
+        // Act, Assert
         SopsCreationRuleSet.Create(null).IsFailure.ShouldBeTrue();
         SopsCreationRuleSet.Create([null]).IsFailure.ShouldBeTrue();
         SopsCreationRuleSet.Create([]).ShouldBeSuccess().FirstMatch(TestRecipients.File("a.sops.yaml")).ShouldBeNull();
@@ -138,7 +142,7 @@ public sealed class SopsCreationRuleTests
     [Fact]
     public void Matching_rejects_null()
     {
-        // Assert
+        // Act, Assert
         Action act1 = () => TestRecipients.Rule("x", 1, TestRecipients.First).Matches(null!);
         act1.ShouldThrow<ArgumentNullException>();
         Action act2 = () => SopsCreationRuleSet.Create([]).ShouldBeSuccess().FirstMatch(null!);

@@ -68,7 +68,7 @@ public sealed class AgeIdentityRefTests
     [Fact]
     public void Equal_paths_are_equal()
     {
-        // Assert
+        // Act, Assert
         AgeIdentityRef.Create("/k").ShouldBeSuccess().ShouldBe(AgeIdentityRef.Create("/k").ShouldBeSuccess());
     }
 }

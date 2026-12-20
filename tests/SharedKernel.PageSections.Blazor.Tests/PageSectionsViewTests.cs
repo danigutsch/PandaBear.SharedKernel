@@ -14,7 +14,7 @@ public sealed class PageSectionsViewTests : BunitContext
     [Fact]
     public void A_section_shows_its_parts_in_order_on_its_image_band_with_the_images_beside_the_text()
     {
-        // Arrange & Act
+        // Act
         var main = Html(this.RenderSections([Rich()]));
 
         // Assert
@@ -114,7 +114,7 @@ public sealed class PageSectionsViewTests : BunitContext
     [Fact]
     public void A_caption_resolver_captions_only_the_mosaic_and_missing_credit_keeps_all_images_credit_free()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderSections([Rich()], parameters => parameters
             .Add(view => view.ImageCaption, Caption));
 
@@ -180,7 +180,7 @@ public sealed class PageSectionsViewTests : BunitContext
     [Fact]
     public void A_credit_without_its_text_is_refused()
     {
-        // Arrange & Act
+        // Act
         var render = () => this.RenderSections(
             [Plain(new() { ImageIds = [Photo] })],
             parameters => parameters.Add(view => view.ImageCredit, _ => new ImageCreditLine(" ")));
@@ -256,7 +256,7 @@ public sealed class PageSectionsViewTests : BunitContext
     [Fact]
     public void Without_a_text_language_the_sections_carry_none()
     {
-        // Arrange & Act
+        // Act
         var main = Html(this.RenderSections([Plain(new() { Text = "Texto." })]));
 
         // Assert
@@ -373,7 +373,7 @@ public sealed class PageSectionsViewTests : BunitContext
     [Fact]
     public void The_heading_ID_format_names_the_headings()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderSections(
             [Plain(new() { Heading = "Quem somos", Text = "Somos uma agência." })],
             parameters => parameters.Add(view => view.HeadingIdFormat, "about-{0}"));
@@ -410,7 +410,7 @@ public sealed class PageSectionsViewTests : BunitContext
     [Fact]
     public void By_default_bands_inherit_their_alignment_and_a_split_starts_at_the_top()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderSections([Plain(new() { Text = "Viaje diferente!", ImageIds = [Photo], ImageLayout = SectionImageLayout.BesideText })]);
 
         // Assert
@@ -421,7 +421,7 @@ public sealed class PageSectionsViewTests : BunitContext
     [Fact]
     public void No_sections_render_an_empty_container()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderSections<NoExtra>([]);
 
         // Assert
@@ -435,7 +435,7 @@ public sealed class PageSectionsViewTests : BunitContext
     [InlineData("section-{{0}}")]
     public void A_heading_ID_format_that_is_blank_gives_white_space_or_one_ID_for_every_section_is_refused(string format)
     {
-        // Arrange & Act
+        // Act
         var render = () => this.RenderSections([Rich()], parameters => parameters.Add(view => view.HeadingIdFormat, format));
 
         // Assert
@@ -447,7 +447,7 @@ public sealed class PageSectionsViewTests : BunitContext
     [InlineData("section-{0")]
     public void A_heading_ID_format_that_is_not_a_composite_format_is_an_argument_error_rather_than_a_format_error(string format)
     {
-        // Arrange & Act
+        // Act
         var render = () => this.RenderSections([Rich()], parameters => parameters.Add(view => view.HeadingIdFormat, format));
 
         // Assert
@@ -459,7 +459,7 @@ public sealed class PageSectionsViewTests : BunitContext
     [Fact]
     public void A_missing_heading_ID_format_is_a_null_argument()
     {
-        // Arrange & Act
+        // Act
         var render = () => this.RenderSections([Rich()], parameters => parameters.Add(view => view.HeadingIdFormat, null!));
 
         // Assert
@@ -469,7 +469,7 @@ public sealed class PageSectionsViewTests : BunitContext
     [Fact]
     public void A_video_hint_format_that_is_not_a_composite_format_is_an_argument_error_rather_than_a_format_error()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<PageSectionsView<int, string, NoExtra>>(parameters => parameters
             .Add(view => view.Sections, [Rich()])
             .Add(view => view.Image, Image)
@@ -502,7 +502,7 @@ public sealed class PageSectionsViewTests : BunitContext
     [Fact]
     public void A_blank_video_hint_format_is_refused()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<PageSectionsView<int, string, NoExtra>>(parameters => parameters
             .Add(view => view.Sections, [Rich()])
             .Add(view => view.Image, Image)
@@ -516,7 +516,7 @@ public sealed class PageSectionsViewTests : BunitContext
     [Fact]
     public void An_undefined_alignment_is_refused()
     {
-        // Arrange & Act
+        // Act
         var text = () => this.RenderSections([Rich()], parameters => parameters.Add(view => view.TextAlignment, (SiteAlignment)7));
         var split = () => this.RenderSections([Rich()], parameters => parameters.Add(view => view.SplitAlignment, (SiteAlignment)7));
 
@@ -528,7 +528,7 @@ public sealed class PageSectionsViewTests : BunitContext
     [Fact]
     public void Missing_sections_or_resolvers_are_refused()
     {
-        // Arrange & Act
+        // Act
         var sections = () => Render<PageSectionsView<int, string, NoExtra>>(parameters => parameters
             .Add(view => view.Sections, [null!])
             .Add(view => view.Image, Image)

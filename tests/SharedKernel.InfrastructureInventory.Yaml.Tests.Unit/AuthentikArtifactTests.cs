@@ -6,14 +6,17 @@ public sealed class AuthentikArtifactTests
     [Fact]
     public async Task Maps_all_images_and_accepts_reordered_equivalent_mounts()
     {
+        // Arrange
         var (site, native) = await AuthentikArtifactFixture.Load(TestContext.Current.CancellationToken);
         var mounts = native["services"]!["identity"]!["volumes"]!.AsArray();
         var last = mounts[^1]!.DeepClone();
         mounts.RemoveAt(mounts.Count - 1);
         mounts.Insert(0, last);
 
+        // Act
         var approved = InventoryComposeInspector.Images(site, "lab-cedar", native.ToJsonString());
 
+        // Assert
         approved.ShouldBeSuccess().Keys.Order(StringComparer.Ordinal).ToArray().ShouldBe(["identity", "identity-db", "identity-worker"]);
     }
 
@@ -46,21 +49,28 @@ public sealed class AuthentikArtifactTests
     [InlineData("configs", "{}")]
     public async Task Refuses_native_drift_before_any_guest_operations(string path, string? json)
     {
+        // Arrange
         ArgumentNullException.ThrowIfNull(path);
         var (site, native) = await AuthentikArtifactFixture.Load(TestContext.Current.CancellationToken);
         ComposeArtifactMutation.Change(native, path, json);
 
+        // Act
         var approved = InventoryComposeInspector.Images(site, "lab-cedar", native.ToJsonString());
 
+        // Assert
         approved.IsFailure.ShouldBeTrue();
     }
 
     [Fact]
     public async Task Refuses_a_missing_postgres_declaration_even_when_the_native_database_is_present()
     {
+        // Arrange
         var (site, native) = await AuthentikArtifactFixture.Load(TestContext.Current.CancellationToken);
+
+        // Act
         var missing = site with { Services = [.. site.Services.OfType<AuthentikService>()] };
 
+        // Assert
         InventoryComposeInspector.Images(missing, "lab-cedar", native.ToJsonString()).IsFailure.ShouldBeTrue();
     }
 }

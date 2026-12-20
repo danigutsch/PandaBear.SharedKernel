@@ -6,11 +6,13 @@ public sealed class RequiredOptionTests
     [Fact]
     public void The_required_options_of_every_command_are_exactly_the_declared_set()
     {
+        // Act
         var required = CommandTree.Flatten(InventoryCommandLine.Create())
             .SelectMany(static node => node.Command.Options.Where(static option => option.Required).Select(option => $"{node.Path[node.Path.IndexOf(' ', StringComparison.Ordinal)..].TrimStart()} {option.Name}"))
             .Order(StringComparer.Ordinal)
             .ToArray();
 
+        // Assert
         required.ShouldBe(Expected.ReplaceLineEndings("\n").Split('\n'));
     }
 

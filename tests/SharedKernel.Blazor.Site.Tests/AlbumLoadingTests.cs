@@ -10,7 +10,7 @@ public sealed class AlbumLoadingTests : BunitContext
     [Fact]
     public void A_card_loads_its_image_eagerly_only_when_asked()
     {
-        // Arrange & Act
+        // Act
         var lazy = Render<Card>(parameters => parameters.Add(card => card.Heading, "A").Add(card => card.Image, Image("/a.jpg")));
         var eager = Render<Card>(parameters => parameters.Add(card => card.Heading, "A").Add(card => card.Image, Image("/a.jpg")).Add(card => card.EagerImage, true));
 
@@ -22,7 +22,7 @@ public sealed class AlbumLoadingTests : BunitContext
     [Fact]
     public void The_covers_of_the_first_row_of_the_index_load_eagerly()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<AlbumIndex>(parameters => parameters.Add(index => index.Albums, AlbumRendering.Summaries(6)));
 
         // Assert
@@ -33,7 +33,7 @@ public sealed class AlbumLoadingTests : BunitContext
     [Fact]
     public void The_number_of_eager_covers_can_be_chosen()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<AlbumIndex>(parameters => parameters.Add(index => index.Albums, AlbumRendering.Summaries(3)).Add(index => index.EagerCount, 0));
 
         // Assert
@@ -43,7 +43,7 @@ public sealed class AlbumLoadingTests : BunitContext
     [Fact]
     public void An_album_without_a_cover_has_no_media_box()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<AlbumIndex>(parameters => parameters.Add(index => index.Albums, [new AlbumSummary("Andes", Link("/andes"))]));
 
         // Assert
@@ -57,7 +57,7 @@ public sealed class AlbumLoadingTests : BunitContext
         var noHref = () => Render<AlbumIndex>(parameters => parameters.Add(index => index.Albums, [new AlbumSummary("Andes", null!)]));
         var negative = () => Render<AlbumIndex>(parameters => parameters.Add(index => index.Albums, AlbumRendering.Summaries(1)).Add(index => index.EagerCount, -1));
 
-        // Act & Assert
+        // Act, Assert
         noHref.ShouldThrow<ArgumentNullException>();
         negative.ShouldThrow<ArgumentOutOfRangeException>();
     }
@@ -65,7 +65,7 @@ public sealed class AlbumLoadingTests : BunitContext
     [Fact]
     public void A_mosaic_loads_only_its_first_photo_eagerly_by_default_because_its_columns_run_down_the_page()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderAlbum(PageWindow.Create(1, 6, 6), Images(6), parameters => parameters.Add(album => album.Layout, ImageGridLayout.Mosaic));
 
         // Assert
@@ -76,7 +76,7 @@ public sealed class AlbumLoadingTests : BunitContext
     [Fact]
     public void An_explicit_eager_count_also_applies_to_a_mosaic()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderAlbum(PageWindow.Create(1, 6, 4), Images(4), parameters => parameters
             .Add(album => album.Layout, ImageGridLayout.Mosaic)
             .Add(album => album.EagerCount, 3));
@@ -88,7 +88,7 @@ public sealed class AlbumLoadingTests : BunitContext
     [Fact]
     public void The_first_photo_can_be_the_page_s_main_image()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderAlbum(PageWindow.Create(1, 6, 3), Images(3), parameters => parameters
             .Add(album => album.PrioritizeFirstImage, true)
             .Add(album => album.EagerCount, 0));
@@ -103,7 +103,7 @@ public sealed class AlbumLoadingTests : BunitContext
     [Fact]
     public void The_surrounding_pages_reach_the_pager()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderAlbum(PageWindow.Create(10, 1, 20), Images(1), parameters => parameters.Add(album => album.SurroundingPages, 0));
 
         // Assert
@@ -113,7 +113,7 @@ public sealed class AlbumLoadingTests : BunitContext
     [Fact]
     public void An_album_without_photos_renders_its_section_without_a_grid_item_or_a_pager()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderAlbum(PageWindow.Create(1, 6, 0), []);
 
         // Assert

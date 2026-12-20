@@ -37,7 +37,7 @@ public sealed class HoldTests
     [Fact]
     public void Place_rejects_an_empty_identifier()
     {
-        // Arrange, Act
+        // Act
         Action emptyId = () => HoldTestData.Place(id: Guid.Empty);
 
         // Assert
@@ -47,7 +47,7 @@ public sealed class HoldTests
     [Fact]
     public void Place_rejects_a_default_scope_and_an_undefined_basis()
     {
-        // Arrange, Act
+        // Act
         Action defaultScope = () => HoldTestData.Place(scope: default(DispositionScope));
         Action undefinedBasis = () => HoldTestData.Place(basis: (HoldBasis)99);
 
@@ -62,7 +62,7 @@ public sealed class HoldTests
     [InlineData("matter@example.org")]
     public void Place_rejects_free_text_identifiers(string value)
     {
-        // Arrange, Act
+        // Act
         Action purpose = () => HoldTestData.Place(purposeCode: value);
         Action authority = () => HoldTestData.Place(authorityReference: value);
         Action actor = () => HoldTestData.Place(placedBy: value);
@@ -76,7 +76,7 @@ public sealed class HoldTests
     [Fact]
     public void Place_rejects_dates_that_are_not_ordered()
     {
-        // Arrange, Act
+        // Act
         Action reviewNotAfterEffective = () => HoldTestData.Place(reviewDueAt: Effective);
         Action expiryNotAfterEffective = () => HoldTestData.Place(expiresAt: Effective);
 

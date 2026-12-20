@@ -7,7 +7,7 @@ public sealed class HeroTests : BunitContext
     [Fact]
     public void Hero_has_one_level_one_heading_subtitle_and_actions()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Hero>(parameters => parameters
             .Add(component => component.Heading, "Discover")
             .Add(component => component.Subtitle, "Small groups")
@@ -52,7 +52,7 @@ public sealed class HeroTests : BunitContext
     [InlineData("Small groups")]
     public void The_actions_directly_follow_the_heading_so_their_margin_meets_the_heading_margin(string? subtitle)
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Hero>(parameters => parameters
             .Add(component => component.Heading, "Discover")
             .Add(component => component.Subtitle, subtitle)
@@ -67,7 +67,7 @@ public sealed class HeroTests : BunitContext
     [Fact]
     public void Eyebrow_comes_before_the_heading_and_subtitle_after_it_in_one_hgroup()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Hero>(parameters => parameters
             .Add(component => component.Eyebrow, "Since 2004")
             .Add(component => component.Heading, "Discover")
@@ -88,7 +88,7 @@ public sealed class HeroTests : BunitContext
     [Fact]
     public void Eyebrow_alone_is_grouped_before_the_heading()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Hero>(parameters => parameters
             .Add(component => component.Eyebrow, "Since 2004")
             .Add(component => component.Heading, "Discover"));
@@ -102,7 +102,7 @@ public sealed class HeroTests : BunitContext
     [Fact]
     public void Subtitle_alone_is_grouped_after_the_heading()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Hero>(parameters => parameters
             .Add(component => component.Heading, "Discover")
             .Add(component => component.Subtitle, "Small groups"));
@@ -119,7 +119,7 @@ public sealed class HeroTests : BunitContext
     [InlineData(" ", "\t")]
     public void Without_an_eyebrow_or_subtitle_the_heading_stands_alone(string? eyebrow, string? subtitle)
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Hero>(parameters => parameters
             .Add(component => component.Eyebrow, eyebrow)
             .Add(component => component.Heading, "Discover")
@@ -134,7 +134,7 @@ public sealed class HeroTests : BunitContext
     [Fact]
     public void Eyebrow_and_subtitle_text_is_encoded()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Hero>(parameters => parameters
             .Add(component => component.Eyebrow, "<b>New</b> & safe")
             .Add(component => component.Heading, "Discover")
@@ -150,7 +150,7 @@ public sealed class HeroTests : BunitContext
     [Fact]
     public void Image_is_rendered_eagerly_with_its_alt_and_dimensions()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Hero>(parameters => parameters
             .Add(component => component.Heading, "Discover")
             .Add(component => component.Image, ResponsiveImage.Create(LinkTarget.FromString("/hero.jpg"), 1600, 900, ImageAlternative.Describe("A lake"))));
@@ -169,7 +169,7 @@ public sealed class HeroTests : BunitContext
     [Fact]
     public void Extra_attributes_and_class_are_passed_to_the_root()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Hero>(parameters => parameters
             .Add(component => component.Heading, "Discover")
             .Add(component => component.Class, "extra")
@@ -184,7 +184,7 @@ public sealed class HeroTests : BunitContext
     [Fact]
     public void The_default_layout_is_split_and_adds_no_layout_class()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Hero>(parameters => parameters.Add(component => component.Heading, "Discover"));
 
         // Assert
@@ -194,7 +194,7 @@ public sealed class HeroTests : BunitContext
     [Fact]
     public void A_cover_hero_lays_its_text_over_the_eager_image_that_follows_it()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Hero>(parameters => parameters
             .Add(component => component.Heading, "Discover")
             .Add(component => component.Layout, HeroLayout.Cover)
@@ -212,7 +212,7 @@ public sealed class HeroTests : BunitContext
     [Fact]
     public void A_cover_hero_without_an_image_is_a_band_without_media()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Hero>(parameters => parameters
             .Add(component => component.Heading, "Discover")
             .Add(component => component.Layout, HeroLayout.Cover));
@@ -225,7 +225,7 @@ public sealed class HeroTests : BunitContext
     [Fact]
     public void An_undefined_layout_is_rejected()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<Hero>(parameters => parameters
             .Add(component => component.Heading, "Discover")
             .Add(component => component.Layout, (HeroLayout)7));
@@ -237,7 +237,7 @@ public sealed class HeroTests : BunitContext
     [Fact]
     public void A_cover_hero_is_a_page_cover_by_default_and_a_landing_cover_on_request()
     {
-        // Arrange & Act
+        // Act
         var page = Render<Hero>(parameters => parameters
             .Add(component => component.Heading, "Tours")
             .Add(component => component.Layout, HeroLayout.Cover));
@@ -254,7 +254,7 @@ public sealed class HeroTests : BunitContext
     [Fact]
     public void A_landing_height_on_a_split_hero_is_rejected_instead_of_ignored()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<Hero>(parameters => parameters
             .Add(component => component.Heading, "Tours")
             .Add(component => component.CoverHeight, CoverHeight.Landing));
@@ -266,7 +266,7 @@ public sealed class HeroTests : BunitContext
     [Fact]
     public void An_undefined_cover_height_is_rejected()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<Hero>(parameters => parameters
             .Add(component => component.Heading, "Tours")
             .Add(component => component.Layout, HeroLayout.Cover)

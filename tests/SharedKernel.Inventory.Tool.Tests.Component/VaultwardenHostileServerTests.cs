@@ -23,7 +23,10 @@ public sealed class VaultwardenHostileServerTests
     [MemberData(nameof(Hostile))]
     public async Task A_malformed_answer_is_refused_and_nothing_is_written(string path, string shape, string message)
     {
+        // Arrange
         using var f = new VaultwardenFixture();
+
+        // Act, Assert
         (await f.Run("apply")).ExitCode.ShouldBe(0);
         f.Rewrite = (requested, body) => requested.EndsWith(path, StringComparison.Ordinal) ? VaultwardenAnswers.Corrupt(shape, body) : body;
         var writes = f.Server.Writes.Count;
@@ -41,8 +44,13 @@ public sealed class VaultwardenHostileServerTests
     [InlineData("notes")]
     public async Task A_live_difference_is_named_by_the_plan_and_the_value_is_not(string difference)
     {
+        // Arrange
         using var f = new VaultwardenFixture();
+
+        // Act
         var declaration = VaultwardenFixture.Declaration.Replace("username: svc,", "username: svc, notes: declared note,", StringComparison.Ordinal);
+
+        // Assert
         (await f.Run("apply", declaration)).ExitCode.ShouldBe(0);
         using var key = f.OrganizationKey();
         f.Rewrite = (requested, body) =>
@@ -65,7 +73,10 @@ public sealed class VaultwardenHostileServerTests
     [Fact]
     public async Task A_trashed_item_is_not_taken_for_the_declared_one()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
+
+        // Act, Assert
         (await f.Run("apply")).ExitCode.ShouldBe(0);
         f.Rewrite = (requested, body) =>
         {

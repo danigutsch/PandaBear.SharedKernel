@@ -11,6 +11,7 @@ public sealed class SyncthingConvergenceTests(SyncthingFixture fixture)
     [Fact]
     public async Task Published_peers_require_matching_pins_and_preserve_both_versions_across_replacement()
     {
+        // Arrange
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         deadline.CancelAfter(TimeSpan.FromMinutes(5));
         var ct = deadline.Token;
@@ -19,7 +20,11 @@ public sealed class SyncthingConvergenceTests(SyncthingFixture fixture)
         var site = await File.ReadAllTextAsync(Path.Join(deployment.Root, "indigo", "site.yaml"), ct);
         var rejected = await File.ReadAllTextAsync(Path.Join(deployment.Root, "rejected-site.yaml"), ct);
         var declared = InventoryYamlReader.Read(site).ShouldBeSuccess().Services.Cast<SyncthingService>().ToArray();
+
+        // Act
         var wrongPeer = InventoryYamlReader.Read(rejected).ShouldBeSuccess().Services.Cast<SyncthingService>().First();
+
+        // Assert
         declared[0].Identity.DeviceId.ShouldNotBe(declared[1].Identity.DeviceId);
         await SyncthingObservation.Ready(runtime, deployment.First, declared[0].Identity.DeviceId, ct);
         await SyncthingObservation.Ready(runtime, deployment.Second, declared[1].Identity.DeviceId, ct);

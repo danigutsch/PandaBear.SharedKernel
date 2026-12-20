@@ -10,6 +10,7 @@ public sealed class RealStoreTests
     [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.Available), Skip = Skip)]
     public async Task A_credential_is_read_from_the_working_copy_and_from_the_committed_revision()
     {
+        // Arrange
         using var site = new RealSite();
         await site.Start();
         await site.Encrypt("secrets/app.sops.yaml", "service:\n  token: fixture-committed\n");
@@ -20,8 +21,11 @@ public sealed class RealStoreTests
 
         var now = SiteCustody.Read("FIXTURE_NOW");
         var before = SiteCustody.Read("FIXTURE_BEFORE");
+
+        // Act
         var absent = SiteCustody.Read("FIXTURE_ABSENT");
 
+        // Assert
         now.ShouldBe("fixture-rotated");
         before.ShouldBe("fixture-committed");
         absent.ShouldBeNull();
@@ -30,6 +34,7 @@ public sealed class RealStoreTests
     [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.Available), Skip = Skip)]
     public async Task A_corrupted_file_is_refused_not_skipped_and_the_reason_holds_no_value()
     {
+        // Arrange
         using var site = new RealSite();
         await site.Start();
         await site.Encrypt("secrets/app.sops.yaml", "service:\n  token: fixture-current\n");
@@ -38,28 +43,34 @@ public sealed class RealStoreTests
         using var scope = site.Custody("version: 1\ncredentials:\n  FIXTURE_NOW:\n    secret: secrets/app.sops.yaml#service.token\n    optional: true\n").Enter();
         Action read = () => SiteCustody.Read("FIXTURE_NOW");
 
+        // Act
         var refusal = read.ShouldThrow<CustodyRefusalException>();
 
+        // Assert
         refusal.Message.ShouldBe("Credential FIXTURE_NOW: An encrypted file exists but cannot be decrypted with the supplied identity.");
     }
 
     [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.Available), Skip = Skip)]
     public async Task A_roster_in_the_real_store_expands_a_declaration()
     {
+        // Arrange
         using var site = new RealSite();
         await site.Start();
         await site.Encrypt("people.sops.yaml", RosterSite.People + "\n");
         using var scope = site.Custody("version: 1\n").Enter();
         var builder = new System.Text.StringBuilder();
 
+        // Act
         TemplateData.Write(builder, TemplateData.From(SiteYaml.Read("names:\n  each:\n    from:\n      secret: people.sops.yaml#people\n    where:\n      authentik_groups: family\n    as: \"{username}\"\n")));
 
+        // Assert
         builder.ToString().ShouldBe("{\"names\": [\"alice\", \"bob\"]}");
     }
 
     [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.Available), Skip = Skip)]
     public async Task A_value_is_stored_in_the_real_file_and_the_other_keys_and_the_recipients_stay()
     {
+        // Arrange
         using var site = new RealSite();
         await site.Start();
         await site.Encrypt("secrets/app.sops.yaml", "service:\n  keep: fixture-kept\n");
@@ -69,7 +80,10 @@ public sealed class RealStoreTests
 
         await store.Store(reference, "fixture-minted \"quoted\" é", TestContext.Current.CancellationToken);
 
+        // Act
         var after = site.Read("secrets/app.sops.yaml");
+
+        // Assert
         after.ShouldNotBe(before);
         after.ShouldNotContain("fixture-minted", StringComparison.Ordinal);
         using var scope = site.Custody("version: 1\ncredentials:\n  FIXTURE_MINTED:\n    secret: secrets/app.sops.yaml#service.minted\n  FIXTURE_KEPT:\n    secret: secrets/app.sops.yaml#service.keep\n").Enter();
@@ -80,6 +94,7 @@ public sealed class RealStoreTests
     [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.Available), Skip = Skip)]
     public async Task A_declared_recipient_policy_is_enforced_before_any_read_or_write()
     {
+        // Arrange
         using var site = new RealSite();
         await site.Start();
         await site.Encrypt("secrets/app.sops.yaml", "service:\n  token: fixture-current\n");
@@ -95,8 +110,11 @@ public sealed class RealStoreTests
 
         var value = await store.Read(declared, null, TestContext.Current.CancellationToken);
         await store.Store(declared, "fixture-stored", TestContext.Current.CancellationToken);
+
+        // Act
         var stored = await store.Read(declared, null, TestContext.Current.CancellationToken);
 
+        // Assert
         value.ShouldBe("fixture-current");
         stored.ShouldBe("fixture-stored");
         (await readUndeclared.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("An encrypted file is not declared in the site's recipient policy.");
@@ -107,6 +125,7 @@ public sealed class RealStoreTests
     [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.Available), Skip = Skip)]
     public async Task A_file_whose_recipients_differ_from_the_declared_group_is_refused_for_every_operation_and_revision()
     {
+        // Arrange
         using var site = new RealSite();
         await site.Start();
         await site.Encrypt("secrets/app.sops.yaml", "service:\n  token: fixture-current\n");
@@ -120,6 +139,7 @@ public sealed class RealStoreTests
         Func<Task> revision = async () => await store.Read(reference, "HEAD", TestContext.Current.CancellationToken);
         Func<Task> write = async () => await store.Store(reference, "x", TestContext.Current.CancellationToken);
 
+        // Act, Assert
         (await read.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("An encrypted file does not match the site's declared recipient policy.");
         (await revision.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("An encrypted file does not match the site's declared recipient policy.");
         (await write.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("An encrypted file does not match the site's declared recipient policy.");
@@ -129,16 +149,21 @@ public sealed class RealStoreTests
     [Fact]
     public async Task An_unreadable_or_invalid_site_declaration_is_refused_when_the_policy_is_loaded()
     {
+        // Arrange
         using var directory = new TemporaryDirectory();
         await File.WriteAllTextAsync(Path.Join(directory.Path, "bad.yml"), "schemaVersion: 7\n", TestContext.Current.CancellationToken);
+
+        // Act
         Func<Task> load = async () => await SitePolicy.Load(Path.Join(directory.Path, "bad.yml"), TestContext.Current.CancellationToken);
 
+        // Assert
         (await load.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("The site declaration named by the credentials document cannot be read or is invalid.");
     }
 
     [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.Available), Skip = Skip)]
     public async Task A_declared_file_that_is_not_a_sops_file_is_refused_as_unreadable_metadata()
     {
+        // Arrange
         using var site = new RealSite();
         await site.Start();
         Directory.CreateDirectory(Path.Join(site.Root, "secrets"));
@@ -146,14 +171,18 @@ public sealed class RealStoreTests
         site.Declare("site.yml", ["secrets/app.sops.yaml"]);
         var policy = await SitePolicy.Load(Path.Join(site.Root, "site.yml"), TestContext.Current.CancellationToken);
         var store = new SiteStore(site.Root, AgeIdentityRef.Create(site.Identity).Value, SiteStoreTools.System) { Policy = policy };
+
+        // Act
         Func<Task> read = async () => await store.Read(SecretRef.Create("secrets/app.sops.yaml#service.token").Value, null, TestContext.Current.CancellationToken);
 
+        // Assert
         (await read.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("The recipient metadata of an encrypted file cannot be read.");
     }
 
     [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.Available), Skip = Skip)]
     public async Task A_new_version_that_is_encrypted_to_other_recipients_is_refused_before_it_replaces_the_file()
     {
+        // Arrange
         using var site = new RealSite();
         await site.Start();
         await site.Encrypt("secrets/app.sops.yaml", "service:\n  token: fixture-current\n");
@@ -167,8 +196,10 @@ public sealed class RealStoreTests
         var store = new SiteStore(site.Root, AgeIdentityRef.Create(site.Identity).Value, new SiteStoreTools(() => custody.Sops, () => null, custody.Git)) { Policy = policy };
         Func<Task> keep = async () => await store.Store(SecretRef.Create("secrets/app.sops.yaml#service.token").Value, "fixture-new", TestContext.Current.CancellationToken);
 
+        // Act
         var refusal = await keep.ShouldThrow<CustodyRefusalException>();
 
+        // Assert
         refusal.Message.ShouldBe("An encrypted file does not match the site's declared recipient policy.");
         site.Read("secrets/app.sops.yaml").ShouldBe(before);
     }
@@ -176,6 +207,7 @@ public sealed class RealStoreTests
     [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.Available), Skip = Skip)]
     public async Task A_store_into_a_file_that_violates_the_policy_never_reaches_sops()
     {
+        // Arrange
         using var site = new RealSite();
         await site.Start();
         var other = await site.OtherRecipient();
@@ -185,8 +217,11 @@ public sealed class RealStoreTests
         var policy = await SitePolicy.Load(Path.Join(site.Root, "site.yml"), TestContext.Current.CancellationToken);
         var store = new SiteStore(site.Root, AgeIdentityRef.Create(site.Identity).Value, new SiteStoreTools(() => custody.Sops, () => null, custody.Git)) { Policy = policy };
         var reference = SecretRef.Create("secrets/app.sops.yaml#service.token").Value;
+
+        // Act
         Func<Task> keep = async () => await store.StoreMany([(reference, [1, 2, 3])], TestContext.Current.CancellationToken);
 
+        // Assert
         (await keep.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("An encrypted file does not match the site's declared recipient policy.");
         custody.Sops.Set.ShouldBeEmpty();
     }

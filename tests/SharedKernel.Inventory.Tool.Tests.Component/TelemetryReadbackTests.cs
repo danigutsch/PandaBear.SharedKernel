@@ -26,6 +26,7 @@ public sealed class TelemetryReadbackTests
     [InlineData(false, "OK", "200", "92", false)]
     public async Task Private_readback_validates_application_content_and_rechecks_the_container_namespace(bool metrics, string health, string query, string lastPid, bool valid)
     {
+        // Arrange
         var host = ServiceArtifactFixture.Site().Hosts[0];
         InventoryService service = metrics ? new VictoriaMetricsService("metrics", "site", "/data", 10)
             : new VictoriaLogsService("journal", "site", "/data", 10, 1_000_000_000, "reader", new("logs-password", "site.sops.yaml#password"));
@@ -42,8 +43,10 @@ public sealed class TelemetryReadbackTests
             return new ProcessOutput(0, run.Arguments[^1].EndsWith("/health", StringComparison.Ordinal) ? health : query);
         });
 
+        // Act
         var result = await TelemetryReadback.Check(observer, host, service, "0123456789ab", TestContext.Current.CancellationToken);
 
+        // Assert
         result.ShouldBe(valid);
         observer.Runs.ShouldContain(run => run.FileName == "/usr/bin/nsenter" && run.Arguments.Contains("--net"));
         observer.Runs.ShouldNotContain(run => run.Arguments.Contains("exec"));
@@ -54,12 +57,17 @@ public sealed class TelemetryReadbackTests
     [InlineData(false, false)]
     public async Task Explicit_apply_sends_the_protected_query_credential_only_on_stdin_and_clears_the_frame(bool accepts, bool success)
     {
+        // Arrange
         var host = ServiceArtifactFixture.Site().Hosts[0];
         var service = new VictoriaLogsService("journal", "site", "/data", 10, 1_000_000_000, "reader", new("logs-password", "site.sops.yaml#password"));
         var observer = ScriptedProcessRunner.Answering(_ => new ProcessOutput(0, "93"));
         var retained = Array.Empty<byte>();
         var ct = TestContext.Current.CancellationToken;
+
+        // Act
         var opened = await ServicePasswords.Read([service], (_, _) => Task.FromResult(Result.Ok(SecretBytes.CopyOf("separate-test-value"u8))), ct);
+
+        // Assert
         using var passwords = opened.ShouldBeSuccess();
         var guest = new ServiceGuest(observer, (command, bytes, _) =>
         {
@@ -84,12 +92,17 @@ public sealed class TelemetryReadbackTests
     [InlineData(1, "93")]
     public async Task Private_listener_refuses_an_unusable_container_pid_before_starting_any_query(int status, string pid)
     {
+        // Arrange
         var host = ServiceArtifactFixture.Site().Hosts[0];
         var service = new VictoriaLogsService("journal", "site", "/data", 10, 1_000_000_000, "reader", new("logs-password", "site.sops.yaml#password"));
         var observer = ScriptedProcessRunner.Answering(_ => new ProcessOutput(status, pid));
         var guest = new ServiceGuest(observer, (_, _, _) => throw new InvalidOperationException("No authenticated query may be sent."));
         var token = TestContext.Current.CancellationToken;
+
+        // Act
         var empty = await ServicePasswords.Read([], "missing-snapshot", "missing-identity", token);
+
+        // Assert
         using var passwords = empty.ShouldBeSuccess();
 
         var anonymous = await TelemetryReadback.Check(observer, host, service, "0123456789ab", token);
@@ -103,12 +116,15 @@ public sealed class TelemetryReadbackTests
     [Fact]
     public async Task Published_readback_uses_the_declared_address_and_does_not_enter_a_container()
     {
+        // Arrange
         var host = ServiceArtifactFixture.Site().Hosts[0];
         var service = new VictoriaMetricsService("metrics", "site", "/data", 10) { Http = new(host.Addresses[0].NetworkId, 8102) };
         var observer = ScriptedProcessRunner.Answering(run => new ProcessOutput(0, run.Arguments[^1].EndsWith("/health", StringComparison.Ordinal) ? "OK" : Vector));
 
+        // Act
         var result = await TelemetryReadback.Check(observer, host, service, "0123456789ab", TestContext.Current.CancellationToken);
 
+        // Assert
         result.ShouldBeTrue();
         observer.Runs.ShouldAllSatisfy(run => run.FileName.ShouldBe("/usr/bin/curl"));
         observer.Runs[1].Arguments[^1].ShouldContain(":8102/api/v1/query", StringComparison.Ordinal);

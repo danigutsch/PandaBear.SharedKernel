@@ -44,6 +44,8 @@ public sealed class PlaywrightMcpTerminationTests
 
         // Assert: the streams reach their end only once the runtime is gone.
         const int killedBySignal = 128 + 9;
+
+        // Assert
         result.ExitCode.ShouldBe(killedBySignal);
         result.StandardOutput.ShouldBeEmpty();
         result.StandardError.ShouldBeEmpty();

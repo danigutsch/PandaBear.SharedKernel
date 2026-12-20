@@ -194,7 +194,7 @@ public sealed class ImageCreditAttributionTests
         // Arrange
         Action convert = () => ContentAttribution.FromImageCredit(null!, ContentLicenseKind.Unknown);
 
-        // Act & Assert
+        // Act, Assert
         convert.ShouldThrow<ArgumentNullException>();
     }
 }

@@ -106,7 +106,7 @@ public sealed class SaveAsResultTests
         Func<Task> noParser = async () => await new AccountDbContext(new DbContextOptions<AccountDbContext>()).SaveChangesAsResult(null!, SaveResults.UnexpectedRule, TestContext.Current.CancellationToken);
         Func<Task> noMapping = async () => await new AccountDbContext(new DbContextOptions<AccountDbContext>()).SaveChangesAsResult(Parser, null!, TestContext.Current.CancellationToken);
 
-        // Act & Assert
+        // Act, Assert
         await noContext.ShouldThrow<ArgumentNullException>();
         await noParser.ShouldThrow<ArgumentNullException>();
         await noMapping.ShouldThrow<ArgumentNullException>();

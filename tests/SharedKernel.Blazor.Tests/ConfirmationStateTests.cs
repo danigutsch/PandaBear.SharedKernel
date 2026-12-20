@@ -7,7 +7,7 @@ public sealed class ConfirmationStateTests
     [Fact]
     public void Nothing_is_pending_at_first()
     {
-        // Arrange
+        // Act
         var state = new ConfirmationState<Guid>();
 
         // Assert

@@ -12,7 +12,10 @@ public sealed class MetricAssessmentTests
     public void Reads_the_site_operators_in_invariant_notation(string domain, string comparison, string threshold,
         MetricDomain values, MetricComparison operation, double limit)
     {
+        // Act
         var rule = MetricHealthRule.Parse(domain, comparison, threshold);
+
+        // Assert
         rule.Domain.ShouldBe(values);
         rule.Comparison.ShouldBe(operation);
         rule.Threshold.ShouldBe(limit);
@@ -25,7 +28,10 @@ public sealed class MetricAssessmentTests
     [InlineData("finite", "equal", "1,25")]
     public void Refuses_ambiguous_or_nonfinite_site_rules(string domain, string comparison, string threshold)
     {
+        // Act
         Action read = () => _ = MetricHealthRule.Parse(domain, comparison, threshold);
+
+        // Assert
         read.ShouldThrow<FormatException>();
     }
 
@@ -45,14 +51,17 @@ public sealed class MetricAssessmentTests
     public void Assesses_the_source_clock_domain_and_site_limit(MetricDomain domain, MetricComparison comparison,
         double threshold, double value, double timestamp, MetricStatus expected)
     {
+        // Arrange
         var rule = new MetricHealthRule(domain, comparison, threshold);
         var rules = new Dictionary<string, MetricHealthRule>(StringComparer.Ordinal) { ["ready"] = rule };
         var policy = new MetricAssessmentPolicy(45, 2, rules);
         rules.Clear();
         var samples = new Dictionary<string, MetricSample?>(StringComparer.Ordinal) { ["ready"] = new(value, timestamp) };
 
+        // Act
         var result = policy.Evaluate(samples, Now);
 
+        // Assert
         result.Signals["ready"].ShouldBe(expected);
         result.Status.ShouldBe(expected == MetricStatus.Invalid ? MetricStatus.Unknown : expected);
         policy.Signals["ready"].Domain.ShouldBe(domain);
@@ -65,12 +74,16 @@ public sealed class MetricAssessmentTests
     [Fact]
     public void Requires_every_selected_signal_before_returning_a_known_health_state()
     {
+        // Arrange
         var rule = new MetricHealthRule(MetricDomain.Binary, MetricComparison.Equal, 1);
         var rules = new Dictionary<string, MetricHealthRule>(StringComparer.Ordinal) { ["alpha"] = rule, ["beta"] = rule };
         var policy = new MetricAssessmentPolicy(0, 0, rules);
         var samples = new Dictionary<string, MetricSample?>(StringComparer.Ordinal) { ["alpha"] = new(0, 100.25), ["spare"] = null };
 
+        // Act
         var partial = policy.Evaluate(samples, Now);
+
+        // Assert
         partial.Signals.Count.ShouldBe(2);
         partial.Signals["beta"].ShouldBe(MetricStatus.Unknown);
         partial.Signals["alpha"].ShouldBe(MetricStatus.Unhealthy);
@@ -87,7 +100,10 @@ public sealed class MetricAssessmentTests
     [InlineData(MetricDomain.Binary, MetricComparison.Equal, double.PositiveInfinity)]
     public void Rejects_unsupported_predicates(MetricDomain domain, MetricComparison comparison, double threshold)
     {
+        // Act
         Action create = () => _ = new MetricHealthRule(domain, comparison, threshold);
+
+        // Assert
         create.ShouldThrow<ArgumentOutOfRangeException>();
     }
 
@@ -99,9 +115,14 @@ public sealed class MetricAssessmentTests
     [InlineData(0, 0, 1, "-")]
     public void Rejects_ambiguous_names_empty_policies_and_negative_durations(int age, int tolerance, int count, string prefix)
     {
+        // Arrange
         var rule = new MetricHealthRule(MetricDomain.Finite, MetricComparison.Below, 2);
         var rules = Enumerable.Range(0, count).ToDictionary(index => prefix + index, _ => rule, StringComparer.Ordinal);
+
+        // Act
         var exception = Record.Exception(() => new MetricAssessmentPolicy(age, tolerance, rules));
+
+        // Assert
         exception.ShouldBeAssignableTo<ArgumentException>();
     }
 }

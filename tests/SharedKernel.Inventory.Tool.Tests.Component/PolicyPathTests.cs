@@ -12,8 +12,13 @@ public sealed class PolicyPathTests
     [InlineData("[]", "", "", "")]
     public void A_path_is_written_dotted_indexed_and_as_an_identity_that_tells_a_name_from_an_index(string json, string dotted, string indexed, string identity)
     {
+        // Arrange
         ArgumentNullException.ThrowIfNull(json);
+
+        // Act
         var steps = PolicyPath.Parse(JsonNode.Parse(json))!;
+
+        // Assert
         PolicyPath.Dotted(steps).ShouldBe(dotted);
         PolicyPath.Indexed(steps).ShouldBe(indexed);
         PolicyPath.Identity(steps).ShouldBe(identity);
@@ -28,14 +33,20 @@ public sealed class PolicyPathTests
     [InlineData("null")]
     public void Anything_but_a_list_of_names_and_whole_indexes_is_not_a_path(string json)
     {
+        // Act
         ArgumentNullException.ThrowIfNull(json);
+
+        // Assert
         PolicyPath.Parse(JsonNode.Parse(json)).ShouldBeNull();
     }
 
     [Fact]
     public void A_walk_reports_where_it_stopped()
     {
+        // Act
         var root = JsonNode.Parse("""{"a": [{"b": 1}]}""");
+
+        // Assert
         PolicyPath.Walk(root, PolicyPath.Parse(JsonNode.Parse("""["a", 0, "b"]"""))!).Error.ShouldBeNull();
         PolicyPath.Walk(root, PolicyPath.Parse(JsonNode.Parse("""[0]"""))!).Error.ShouldBe("expected list at <root>");
         PolicyPath.Walk(JsonNode.Parse("[1]"), PolicyPath.Parse(JsonNode.Parse("""["a"]"""))!).Error.ShouldBe("expected mapping at <root>");

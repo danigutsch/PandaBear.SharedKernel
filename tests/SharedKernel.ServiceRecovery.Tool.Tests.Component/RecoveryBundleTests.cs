@@ -8,6 +8,7 @@ public sealed class RecoveryBundleTests
     [Fact]
     public async Task Round_trips_the_database_repository_configuration_and_versioned_manifest()
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var input = Directory.CreateDirectory(Path.Join(root.Path, "capture")).FullName;
         var output = Directory.CreateDirectory(Path.Join(root.Path, "restore")).FullName;
@@ -24,7 +25,11 @@ public sealed class RecoveryBundleTests
         var manifest = await RecoveryBundle.Unpack(archive, output, ct);
 
         var version = (int?)manifest["version"];
+
+        // Act
         var database = await File.ReadAllTextAsync(Path.Join(output, RecoveryBundle.Database), ct);
+
+        // Assert
         version.ShouldBe(1);
         database.ShouldBe("pg-archive-content");
         foreach (var member in new[] { RecoveryBundle.Config, RecoveryBundle.Data })
@@ -40,6 +45,7 @@ public sealed class RecoveryBundleTests
     [InlineData("repeated")]
     public async Task Refuses_noncanonical_member_sets(string shape)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var path = Path.Join(root.Path, "input.tar");
         var entries = shape switch
@@ -50,18 +56,25 @@ public sealed class RecoveryBundleTests
         };
         RecoveryTar.Write(path, entries);
 
+        // Act
         Func<Task> unpack = async () => await RecoveryBundle.Unpack(path, root.Path, TestContext.Current.CancellationToken);
+
+        // Assert
         await unpack.ShouldThrow<RecoveryException>();
     }
 
     [Fact]
     public async Task Refuses_a_filesystem_link_in_repository_data_before_encryption()
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         RecoveryTar.Write(Path.Join(root.Path, RecoveryBundle.Data), new PaxTarEntry(TarEntryType.SymbolicLink, "shortcut") { LinkName = "another-file" });
         var destination = Path.Join(root.Path, "bundle.tar");
 
+        // Act
         Func<Task> pack = async () => await RecoveryBundle.Pack(root.Path, destination, TestContext.Current.CancellationToken);
+
+        // Assert
         await pack.ShouldThrow<RecoveryException>();
 
         File.Exists(destination).ShouldBeFalse();

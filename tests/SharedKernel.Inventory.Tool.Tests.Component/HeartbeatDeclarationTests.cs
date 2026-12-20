@@ -16,10 +16,13 @@ public sealed class HeartbeatDeclarationTests
     [InlineData("\ngroup: recovery", "")]
     public async Task A_malformed_declaration_sends_nothing(string original, string replacement)
     {
+        // Arrange
         using var fixture = new HeartbeatFixture();
 
+        // Act
         var result = await fixture.Run(declaration: HeartbeatFixture.Declaration.Replace(original, replacement, StringComparison.Ordinal));
 
+        // Assert
         result.Exit.ShouldBe(2);
         result.Error.ShouldContain("Invalid heartbeat declaration", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldBeEmpty();
@@ -31,10 +34,13 @@ public sealed class HeartbeatDeclarationTests
     [InlineData("extra: 1")]
     public async Task An_invalid_optional_field_sends_nothing(string line)
     {
+        // Arrange
         using var fixture = new HeartbeatFixture();
 
+        // Act
         var result = await fixture.Run(declaration: HeartbeatFixture.Declaration + "\n" + line + "\n");
 
+        // Assert
         result.Exit.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -42,10 +48,13 @@ public sealed class HeartbeatDeclarationTests
     [Fact]
     public async Task A_valid_pinned_address_is_accepted()
     {
+        // Arrange
         using var fixture = new HeartbeatFixture();
 
+        // Act
         var result = await fixture.Run(declaration: HeartbeatFixture.Declaration + "\naddress: 192.0.2.33\n");
 
+        // Assert
         result.Exit.ShouldBe(0, result.Error);
     }
 }

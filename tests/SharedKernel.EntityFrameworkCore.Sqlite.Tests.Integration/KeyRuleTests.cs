@@ -103,7 +103,7 @@ public sealed class KeyRuleTests : IAsyncLifetime
         var builder = new ModelBuilder().Entity<Account>().HasKey(account => account.Id);
         Action act = () => builder.HasUniqueRule(rule);
 
-        // Act & Assert
+        // Act, Assert
         act.ShouldThrow<ArgumentException>();
     }
 
@@ -113,7 +113,7 @@ public sealed class KeyRuleTests : IAsyncLifetime
         // Arrange
         Action act = () => UniqueRuleBuilderExtensions.HasUniqueRule(null!, "rule");
 
-        // Act & Assert
+        // Act, Assert
         act.ShouldThrow<ArgumentNullException>();
     }
 }

@@ -49,7 +49,7 @@ public sealed class ImagePickerTests : BunitContext
     [Fact]
     public void The_picker_is_a_group_named_by_its_legend_described_by_its_help_and_messages_with_one_atomic_polite_status()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderPicker(_library, parameters => parameters
             .Add(picker => picker.Catalog, PickerLibrary.Catalog())
             .Add(picker => picker.Values, [])
@@ -290,7 +290,7 @@ public sealed class ImagePickerTests : BunitContext
     [Fact]
     public void A_chosen_image_that_left_the_library_is_named_as_such()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderPicker(_library, parameters => parameters
             .Add(picker => picker.Catalog, PickerLibrary.Catalog())
             .Add(picker => picker.Value, 99));
@@ -375,7 +375,7 @@ public sealed class ImagePickerTests : BunitContext
     [Fact]
     public void The_texts_replace_the_english_copy()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderPicker(_library, parameters => parameters
             .Add(picker => picker.Catalog, PickerLibrary.Catalog(1))
             .Add(picker => picker.Values, [1])
@@ -390,7 +390,7 @@ public sealed class ImagePickerTests : BunitContext
     [Fact]
     public void Setting_both_modes_or_a_multiple_mode_option_in_single_mode_is_refused()
     {
-        // Arrange & Act
+        // Act
         var both = () => this.RenderPicker(_library, parameters => parameters
             .Add(picker => picker.Catalog, PickerLibrary.Catalog())
             .Add(picker => picker.Value, 1)
@@ -408,7 +408,7 @@ public sealed class ImagePickerTests : BunitContext
     [Fact]
     public void A_list_that_repeats_a_key_is_refused()
     {
-        // Arrange & Act
+        // Act
         var render = () => this.RenderPicker(_library, parameters => parameters
             .Add(picker => picker.Catalog, PickerLibrary.Catalog())
             .Add(picker => picker.Values, [1, 2, 1]));
@@ -420,7 +420,7 @@ public sealed class ImagePickerTests : BunitContext
     [Fact]
     public void An_ID_with_white_space_or_a_missing_catalog_is_refused()
     {
-        // Arrange & Act
+        // Act
         var id = () => Render<ImagePicker<int, PickerImage>>(parameters => parameters
             .Add(picker => picker.Id, "my photos")
             .Add(picker => picker.Label, "Photos")
@@ -437,7 +437,7 @@ public sealed class ImagePickerTests : BunitContext
     [Fact]
     public void A_missing_clock_is_refused()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<ImagePicker<int, PickerImage>>(parameters => parameters
             .Add(picker => picker.Id, Id)
             .Add(picker => picker.Label, "Photos")

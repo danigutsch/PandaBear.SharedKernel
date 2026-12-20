@@ -61,7 +61,7 @@ public sealed class PackagesConfigurationTests
         // Arrange
         Func<Task> read = static async () => await PackagesConfiguration.Read(null!, Cancel);
 
-        // Act and assert
+        // Act, Assert
         await read.ShouldThrow<ArgumentNullException>();
     }
 }

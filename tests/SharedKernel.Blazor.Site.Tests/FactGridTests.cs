@@ -11,7 +11,7 @@ public sealed class FactGridTests : BunitContext
     [Fact]
     public void A_fact_grid_is_a_description_list_of_cards_with_a_term_and_a_definition_per_value()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<FactGrid>(parameters => parameters.Add(component => component.Cards,
         [
             new FactCard("Duration", [new("8 days"), new("7 nights")]),
@@ -33,7 +33,7 @@ public sealed class FactGridTests : BunitContext
     [Fact]
     public void An_icon_is_hidden_from_assistive_technology_inside_the_term_before_the_label()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<FactGrid>(parameters => parameters.Add(component => component.Cards, [new FactCard("Duration", [new("8 days")], ClockIcon)]));
 
         // Assert
@@ -50,7 +50,7 @@ public sealed class FactGridTests : BunitContext
     [Fact]
     public void A_linked_value_is_a_link_in_its_definition_that_opens_in_the_same_tab()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<FactGrid>(parameters => parameters.Add(component => component.Cards,
         [
             new FactCard("E-mail", [new("info@example.org", LinkTarget.FromString("mailto:info@example.org"))]),
@@ -72,7 +72,7 @@ public sealed class FactGridTests : BunitContext
     [Fact]
     public void Plain_and_linked_values_can_share_a_card_and_a_plain_value_has_no_link()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<FactGrid>(parameters => parameters.Add(component => component.Cards,
         [
             new FactCard("Office", [new("Mon to Fri, 9 a.m.–6 p.m."), new("Directions", LinkTarget.FromString("/contact#map"))]),
@@ -86,7 +86,7 @@ public sealed class FactGridTests : BunitContext
     [Fact]
     public void Value_text_is_encoded_with_or_without_a_link()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<FactGrid>(parameters => parameters.Add(component => component.Cards,
         [
             new FactCard("Note", [new("<b>Free</b> & open"), new("<i>Map</i>", LinkTarget.FromString("/map"))]),
@@ -100,7 +100,7 @@ public sealed class FactGridTests : BunitContext
     [Fact]
     public void A_card_without_an_icon_renders_no_icon_element()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<FactGrid>(parameters => parameters.Add(component => component.Cards, [new FactCard("Group", [new("Up to 12")])]));
 
         // Assert
@@ -111,7 +111,7 @@ public sealed class FactGridTests : BunitContext
     [Fact]
     public void A_grid_without_cards_is_an_empty_list()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<FactGrid>(parameters => parameters.Add(component => component.Cards, []));
 
         // Assert
@@ -150,7 +150,7 @@ public sealed class FactGridTests : BunitContext
     [InlineData(" ")]
     public void A_card_without_a_label_is_rejected(string label)
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<FactGrid>(parameters => parameters.Add(component => component.Cards, [new FactCard(label, [new("8 days")])]));
 
         // Assert
@@ -160,7 +160,7 @@ public sealed class FactGridTests : BunitContext
     [Fact]
     public void A_card_without_values_is_rejected()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<FactGrid>(parameters => parameters.Add(component => component.Cards, [new FactCard("Duration", [])]));
 
         // Assert
@@ -172,7 +172,7 @@ public sealed class FactGridTests : BunitContext
     [InlineData(" ")]
     public void A_card_with_a_blank_value_is_rejected_instead_of_rendering_an_empty_definition(string value)
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<FactGrid>(parameters => parameters.Add(component => component.Cards, [new FactCard("Duration", [new("8 days"), new(value)])]));
 
         // Assert
@@ -182,7 +182,7 @@ public sealed class FactGridTests : BunitContext
     [Fact]
     public void A_missing_card_or_value_list_is_rejected()
     {
-        // Arrange & Act
+        // Act
         var renderNullCards = () => Render<FactGrid>(parameters => parameters.Add(component => component.Cards, null!));
         var renderNullCard = () => Render<FactGrid>(parameters => parameters.Add(component => component.Cards, [null!]));
         var renderNullValues = () => Render<FactGrid>(parameters => parameters.Add(component => component.Cards, [new FactCard("Duration", null!)]));
@@ -200,7 +200,7 @@ public sealed class FactGridTests : BunitContext
     [Fact]
     public void Extra_attributes_and_class_are_passed_to_the_list()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<FactGrid>(parameters => parameters
             .Add(component => component.Cards, [new FactCard("Duration", [new("8 days")])])
             .Add(component => component.Class, "extra")
@@ -215,7 +215,7 @@ public sealed class FactGridTests : BunitContext
     [Fact]
     public void An_e_mail_value_may_break_only_before_its_at_sign_and_its_dots()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<FactGrid>(parameters => parameters.Add(component => component.Cards,
         [
             new FactCard("E-mail", [new("info.desk@example.org", LinkTarget.FromString("mailto:info.desk@example.org")), new("Write to a.b@c.org")]),
@@ -234,7 +234,7 @@ public sealed class FactGridTests : BunitContext
     [Fact]
     public void A_value_without_an_at_sign_keeps_its_dots_unbroken_and_its_text_encoded()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<FactGrid>(parameters => parameters.Add(component => component.Cards,
         [
             new FactCard("Distance", [new("8.5 km a day. <b>Flat</b>"), new("<i>x</i>@y.z")]),
@@ -249,7 +249,7 @@ public sealed class FactGridTests : BunitContext
     [Fact]
     public void A_dot_that_ends_an_address_or_comes_before_closing_punctuation_gets_no_break()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<FactGrid>(parameters => parameters.Add(component => component.Cards,
         [
             new FactCard("E-mail", [new("Write to a.b@c.org."), new("(x@y.org.)"), new("x@y.org...")]),

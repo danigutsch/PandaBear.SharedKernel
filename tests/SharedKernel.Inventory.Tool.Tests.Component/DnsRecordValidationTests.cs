@@ -23,12 +23,15 @@ public sealed class DnsRecordValidationTests
     [InlineData("name: workshop.test\n", "name: work..test\n")]
     public async Task Invalid_declarations_refuse_the_operation_before_credential_resolution(string find, string replacement)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var path = Path.Join(root.Path, "bad.yml");
         await File.WriteAllTextAsync(path, DnsRecordFixture.Yaml.Replace(find, replacement, StringComparison.Ordinal), TestContext.Current.CancellationToken);
 
+        // Act
         var result = await Invoke("dns-records", "summary", "--records", path);
 
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldBeEmpty();
         result.Error.ShouldContain("DNS declaration", StringComparison.Ordinal);
@@ -48,9 +51,13 @@ public sealed class DnsRecordValidationTests
     public void Readback_requires_the_untruncated_authoritative_answer_for_the_exact_owner_class_type_ttl_and_bytes(
         string flags, string status, string answer, bool valid)
     {
+        // Arrange
         var record = new AuthoritativeDnsRecord("node.test", new DnsAddressData("192.0.2.11"), 360, false, null);
+
+        // Act
         var text = $";; ->>HEADER<<- opcode: QUERY, status: {status}, id: 21\n;; flags: qr {flags}; QUERY: 1\n;; ANSWER SECTION:\n{answer}";
 
+        // Assert
         AuthoritativeDnsReadback.Matches(text, "test", record).ShouldBe(valid);
     }
 
@@ -61,9 +68,13 @@ public sealed class DnsRecordValidationTests
     [InlineData("SERVFAIL", "test.", false)]
     public void Disabled_records_require_authoritative_negative_evidence_for_the_selected_zone(string status, string authority, bool valid)
     {
+        // Arrange
         var record = new AuthoritativeDnsRecord("node.test", new DnsAddressData("192.0.2.11"), 360, true, null);
+
+        // Act
         var text = $";; ->>HEADER<<- opcode: QUERY, status: {status}, id: 21\n;; flags: qr aa; QUERY: 1\n;; AUTHORITY SECTION:\n{authority} 360 CLASS1 TYPE6 \\# 28 026E7300027270000000000100000002000000030000000400000005";
 
+        // Assert
         AuthoritativeDnsReadback.Matches(text, "test", record).ShouldBe(valid);
     }
 }

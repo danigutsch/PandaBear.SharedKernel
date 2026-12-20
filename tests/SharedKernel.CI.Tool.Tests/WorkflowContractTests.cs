@@ -178,10 +178,14 @@ public sealed class WorkflowContractTests
     [Fact]
     public void Repository_quality_enforces_the_production_metrics_policy()
     {
+        // Arrange
         var root = PackagingConventionTestFiles.GetRepositoryRoot();
         var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+
+        // Act
         var quality = WorkflowJobs.Read(workflow, "repository-quality");
 
+        // Assert
         quality.ShouldContain("git ls-files 'src/**/*.csproj' 'tools/**/*.csproj'", StringComparison.Ordinal);
         quality.ShouldContain(".buildProjects[] | select(startswith(\"src/\") or startswith(\"tools/\"))", StringComparison.Ordinal);
         quality.ShouldContain("-- scan \"$inventory\" .config/code-metrics/targets.json .config/code-metrics/allowances TestResults/code-metrics", StringComparison.Ordinal);

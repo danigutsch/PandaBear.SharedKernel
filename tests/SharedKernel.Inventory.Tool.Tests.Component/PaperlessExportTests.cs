@@ -28,6 +28,7 @@ public sealed class PaperlessExportTests
     [InlineData("traversal", false)]
     public async Task Validates_native_files_and_independent_source_evidence(string fault, bool valid)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         const string original = "Synthetic original";
         const string pdf = "Synthetic OCR PDF";
@@ -65,9 +66,12 @@ public sealed class PaperlessExportTests
         }
 
         await PaperlessExportFixture.Write(root.Path, "One archive.pdf", fault == "archive" ? "changed" : pdf);
+
+        // Act
         var result = await PaperlessExportAudit.Check(root.Path, receipt, PaperlessExportFixture.Digest(fault == "manifest-hash" ? "other" : entries),
             PaperlessExportFixture.Digest(fault == "metadata-hash" ? "other" : metadata.ToJsonString()), fault switch { "expected-zero" => 0, "count" => 1, _ => 2 }, TestContext.Current.CancellationToken);
 
+        // Assert
         result.IsSuccess.ShouldBe(valid);
     }
 }

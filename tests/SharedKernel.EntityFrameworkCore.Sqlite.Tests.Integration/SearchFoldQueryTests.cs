@@ -184,7 +184,7 @@ public sealed class SearchFoldQueryTests
         Action noModel = () => SearchFoldModelBuilderExtensions.HasSearchFoldFunction(null!);
         Action noConnection = () => SearchFold.Register(null!);
 
-        // Act & Assert
+        // Act, Assert
         noOptions.ShouldThrow<ArgumentNullException>();
         noTypedOptions.ShouldThrow<ArgumentNullException>();
         noModel.ShouldThrow<ArgumentNullException>();

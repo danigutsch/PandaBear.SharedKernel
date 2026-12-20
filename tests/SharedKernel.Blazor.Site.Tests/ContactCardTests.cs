@@ -10,7 +10,7 @@ public sealed class ContactCardTests : BunitContext
     [Fact]
     public void Card_shows_the_address_and_builds_phone_email_and_whatsapp_links()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ContactCard>(parameters => parameters
             .Add(component => component.Heading, "Contact")
             .Add(component => component.AddressLines, ["Rua A, 1", "Sao Paulo"])
@@ -35,7 +35,7 @@ public sealed class ContactCardTests : BunitContext
     [Fact]
     public void The_whatsapp_link_text_can_be_translated()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ContactCard>(parameters => parameters
             .Add(component => component.WhatsApp, Phone("5511999990000"))
             .Add(component => component.WhatsAppLabel, "Fale pelo WhatsApp"));
@@ -48,7 +48,7 @@ public sealed class ContactCardTests : BunitContext
     [Fact]
     public void Missing_channels_and_title_render_nothing()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ContactCard>(parameters => parameters.Add(component => component.Email, Email("hello@example.org")));
 
         // Assert
@@ -60,7 +60,7 @@ public sealed class ContactCardTests : BunitContext
     [Fact]
     public void Without_lines_and_channels_no_address_is_rendered()
     {
-        // Arrange & Act
+        // Act
         var titleOnly = Render<ContactCard>(parameters => parameters.Add(component => component.Heading, "Contact"));
         var emptyLines = Render<ContactCard>(parameters => parameters.Add(component => component.AddressLines, []));
 
@@ -73,7 +73,7 @@ public sealed class ContactCardTests : BunitContext
     [Fact]
     public void Lines_without_channels_render_no_empty_list()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ContactCard>(parameters => parameters.Add(component => component.AddressLines, ["Rua A, 1"]));
 
         // Assert
@@ -84,7 +84,7 @@ public sealed class ContactCardTests : BunitContext
     [Fact]
     public void Phone_shows_its_display_text_while_the_link_uses_the_digits()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ContactCard>(parameters => parameters
             .Add(component => component.Phone, Phone("+55 (11) 99999-0000"))
             .Add(component => component.PhoneText, "+55 (11) 99999-0000"));
@@ -100,7 +100,7 @@ public sealed class ContactCardTests : BunitContext
     [InlineData("call us")]
     public void Phone_text_that_is_not_the_same_number_is_rejected(string text)
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<ContactCard>(parameters => parameters
             .Add(component => component.Phone, Phone("+55 (11) 99999-0000"))
             .Add(component => component.PhoneText, text));
@@ -115,7 +115,7 @@ public sealed class ContactCardTests : BunitContext
     [InlineData("a&b@c.example")]
     public void Restored_email_with_characters_unsafe_in_mailto_is_rejected(string stored)
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<ContactCard>(parameters => parameters.Add(component => component.Email, EmailAddress.Restore(stored)));
 
         // Assert
@@ -125,7 +125,7 @@ public sealed class ContactCardTests : BunitContext
     [Fact]
     public void An_email_address_with_an_international_domain_shows_as_written_and_links_to_its_punycode_form()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ContactCard>(parameters => parameters.Add(component => component.Email, Email("contato@viajantés.com.br")));
 
         // Assert
@@ -139,7 +139,7 @@ public sealed class ContactCardTests : BunitContext
     [InlineData("javascript:alert(1)")]
     public void Restored_phone_that_is_not_digits_is_rejected_for_tel_and_whatsapp(string stored)
     {
-        // Arrange & Act
+        // Act
         var phone = () => Render<ContactCard>(parameters => parameters.Add(component => component.Phone, PhoneNumber.Restore(stored)));
         var whatsApp = () => Render<ContactCard>(parameters => parameters.Add(component => component.WhatsApp, PhoneNumber.Restore(stored)));
 
@@ -151,7 +151,7 @@ public sealed class ContactCardTests : BunitContext
     [Fact]
     public void Extra_attributes_and_class_are_passed_to_the_root()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ContactCard>(parameters => parameters
             .Add(component => component.Email, Email("hello@example.org"))
             .Add(component => component.Class, "extra")

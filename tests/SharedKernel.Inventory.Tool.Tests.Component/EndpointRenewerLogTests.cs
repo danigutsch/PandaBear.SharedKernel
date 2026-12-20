@@ -11,7 +11,10 @@ public sealed class EndpointRenewerLogTests
     [InlineData("/bin/sh: lego: not found\nacme: renewal is not needed\n", "renewal loop alive: acme: renewal is not needed")]
     public async Task A_log_that_ends_in_a_decision_passes(string log, string expected)
     {
+        // Act
         var result = await EndpointRenewerHarness.Run(log);
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain(expected, StringComparison.Ordinal);
     }
@@ -24,7 +27,10 @@ public sealed class EndpointRenewerLogTests
     [InlineData("starting\nsleeping\n", "no renewer decision in the last 200 log lines: nothing proves renewal ever runs; last line 'sleeping'")]
     public async Task A_log_without_a_current_decision_fails_by_name(string log, string expected)
     {
+        // Act
         var result = await EndpointRenewerHarness.Run(log);
+
+        // Assert
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain(expected, StringComparison.Ordinal);
         result.Output.ShouldContain("the certificate covers", StringComparison.Ordinal);
@@ -33,20 +39,28 @@ public sealed class EndpointRenewerLogTests
     [Fact]
     public async Task An_error_that_the_loop_has_since_recovered_from_is_not_a_failure()
     {
+        // Act
         var result = await EndpointRenewerHarness.Run("/bin/sh: lego: not found\nserver responded with a certificate\n");
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
     }
 
     [Fact]
     public async Task Declared_fragments_decide_and_only_the_last_200_lines_are_judged()
     {
+        // Arrange
         using var f = new EndpointsFixture();
         using var pki = new EndpointPki("Lab CA", f.Now);
         using var server = new TlsEndpoint(pki.Issue(f.Now.AddDays(-1), f.Now.AddDays(80), "app.example.test"));
         f.Write("pki/ca.pem", pki.AuthorityPem);
         f.Write("logs/renewer.log", "cycle complete\n" + string.Concat(Enumerable.Repeat("idle\n", 200)));
         var declaration = EndpointDeclarations.Certificate(server.Port, extra: EndpointRenewerHarness.RenewerFile + "\n        decisions: [cycle complete]\n        errors: [boom]");
+
+        // Act
         var result = await f.Run("certificates", declaration);
+
+        // Assert
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("no renewer decision in the last 200 log lines", StringComparison.Ordinal);
         f.Write("logs/renewer.log", "cycle complete\n");
@@ -56,11 +70,16 @@ public sealed class EndpointRenewerLogTests
     [Fact]
     public async Task A_log_that_cannot_be_read_leaves_the_renewer_unproven()
     {
+        // Arrange
         using var f = new EndpointsFixture();
         using var pki = new EndpointPki("Lab CA", f.Now);
         using var server = new TlsEndpoint(pki.Issue(f.Now.AddDays(-1), f.Now.AddDays(80), "app.example.test"));
         f.Write("pki/ca.pem", pki.AuthorityPem);
+
+        // Act
         var result = await f.Run("certificates", EndpointDeclarations.Certificate(server.Port, extra: Renewer));
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("the renewer log logs/renewer.log could not be read", StringComparison.Ordinal);
         result.Output.ShouldContain("the renewal loop is unproven", StringComparison.Ordinal);
@@ -74,8 +93,13 @@ public sealed class EndpointRenewerLogTests
     [InlineData("\n        decisions: [done]\n        errors: []")]
     public async Task A_renewer_log_without_its_decision_and_error_fragments_is_refused_before_any_connection(string fragments)
     {
+        // Arrange
         using var f = new EndpointsFixture();
+
+        // Act
         var result = await f.Run("certificates", EndpointDeclarations.Certificate(1, extra: EndpointRenewerHarness.RenewerFile + fragments));
+
+        // Assert
         result.ExitCode.ShouldBe(2);
     }
 }

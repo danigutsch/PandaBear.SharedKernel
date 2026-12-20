@@ -43,6 +43,7 @@ public sealed class BrowserActionTests
     [InlineData(false)]
     public void Move_requires_a_selected_file_and_space_for_the_destination_prompt(bool present)
     {
+        // Arrange
         using var root = CreateRepository(null);
         if (present)
         {
@@ -51,7 +52,11 @@ public sealed class BrowserActionTests
 
         var repository = Engine(root.Path);
         var token = TestContext.Current.CancellationToken;
+
+        // Act
         using var app = HeadlessTerminal.Start();
+
+        // Assert
         app.Driver.ShouldNotBeNull().SetScreenSize(42, 10);
         using var window = new SecretsBrowserWindow(repository, repository.BrowseFiles(token), null, "Select a file.", token);
         var running = app.Begin(window).ShouldNotBeNull();

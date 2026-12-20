@@ -89,7 +89,7 @@ public sealed class PrerenderedComponentStateTests
         // Arrange
         var html = PrerenderedComponentState.WebAssemblyStateMarker + new string('A', 100) + "-->";
 
-        // Act & Assert
+        // Act, Assert
         PrerenderedComponentState.ShouldKeepServerStateBelow(html, 10);
     }
 
@@ -115,7 +115,7 @@ public sealed class PrerenderedComponentStateTests
         var noHtmlAssert = () => PrerenderedComponentState.ShouldKeepServerStateBelow(null!);
         var zeroLimit = () => PrerenderedComponentState.ShouldKeepServerStateBelow("<p></p>", 0);
 
-        // Act & Assert
+        // Act, Assert
         noHtml.ShouldThrow<ArgumentNullException>();
         noHtmlAssert.ShouldThrow<ArgumentNullException>();
         zeroLimit.ShouldThrow<ArgumentOutOfRangeException>();

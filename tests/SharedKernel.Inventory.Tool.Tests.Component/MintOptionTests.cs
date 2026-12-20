@@ -14,8 +14,10 @@ public sealed class MintOptionTests
     [InlineData("a.sops.yaml#x", "plain.yaml#y", "x", "The certificate and private key options are")]
     public void A_wrong_target_has_its_message(string? certificate, string? key, string? kind, string message)
     {
+        // Act
         var target = StoreTarget.Read(certificate, key);
 
+        // Assert
         if (kind is null && certificate is null && key is null)
         {
             target.ShouldBeNull();
@@ -29,8 +31,10 @@ public sealed class MintOptionTests
     [Fact]
     public void A_pair_of_keys_in_one_file_is_a_target()
     {
+        // Act
         var target = StoreTarget.Read("a.sops.yaml#x", "a.sops.yaml#y");
 
+        // Assert
         target!.Problem.ShouldBeNull();
         target.Reference!.Value.Certificate.ToString().ShouldBe("a.sops.yaml#x");
         target.Reference.Value.Key.ToString().ShouldBe("a.sops.yaml#y");

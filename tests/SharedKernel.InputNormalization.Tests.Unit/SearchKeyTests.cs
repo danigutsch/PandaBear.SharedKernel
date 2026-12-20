@@ -23,7 +23,7 @@ public sealed class SearchKeyTests
     [InlineData("", "")]
     public void The_key_drops_marks_lowercases_and_collapses_white_space_and_keeps_every_letter_and_digit(string text, string expected)
     {
-        // Arrange & Act
+        // Act
         var key = SearchKey.Of(text);
 
         // Assert
@@ -33,7 +33,7 @@ public sealed class SearchKeyTests
     [Fact]
     public void A_missing_text_has_an_empty_key()
     {
-        // Arrange & Act
+        // Act
         var key = SearchKey.Of(null);
 
         // Assert
@@ -43,7 +43,7 @@ public sealed class SearchKeyTests
     [Fact]
     public void A_lone_surrogate_becomes_the_replacement_character_instead_of_failing()
     {
-        // Arrange & Act
+        // Act
         var key = SearchKey.Of("A\uD800B\uDC00");
 
         // Assert

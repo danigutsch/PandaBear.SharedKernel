@@ -11,11 +11,14 @@ public sealed class AptBootstrapTests
     [InlineData("libc6:amd64", "libc6", false)]
     public async Task Native_architecture_alone_satisfies_a_native_requirement(string desired, string installed, bool missing)
     {
+        // Arrange
         var runner = ScriptedProcessRunner.Answering(run => new ProcessOutput(0, run.FileName == "/usr/bin/dpkg" ? "amd64\n" : installed + "\t1.2\tii \n"));
         var declaration = PackageSet.Create([PackageFactory.Require(desired)]).Value;
 
+        // Act
         var result = await new AptBootstrap(runner, runner).Plan(declaration, TestContext.Current.CancellationToken);
 
+        // Assert
         var changes = result.ShouldBeSuccess();
         changes.Count.ShouldBe(missing ? 1 : 0);
     }
@@ -23,12 +26,15 @@ public sealed class AptBootstrapTests
     [Fact]
     public async Task A_foreign_architecture_request_is_refused_before_any_privileged_process()
     {
+        // Arrange
         var observer = ScriptedProcessRunner.Answering(run => new ProcessOutput(0, run.FileName == "/usr/bin/dpkg" ? "amd64\n" : "libc6:i386\t1.2\tii \n"));
         var elevated = ScriptedProcessRunner.Returning(new ProcessOutput(0, ""));
         var declaration = PackageSet.Create([PackageFactory.Require("libc6:i386")]).Value;
 
+        // Act
         var result = await new AptBootstrap(observer, elevated).Apply(declaration, cancellationToken: TestContext.Current.CancellationToken);
 
+        // Assert
         result.IsFailure.ShouldBeTrue();
         result.ErrorDetails!.Detail.ShouldContain("native architecture", StringComparison.Ordinal);
         elevated.Runs.ShouldBeEmpty();
@@ -37,6 +43,7 @@ public sealed class AptBootstrapTests
     [Fact]
     public async Task Online_pins_never_install_a_named_repository_candidate_after_only_inspecting_metadata()
     {
+        // Arrange
         var digest = new string('a', 64);
         var pin = PackagePin.Create(PackageFactory.Version("1.2"), "sha256:" + digest).Value;
         var desired = PackageSet.Create([PackageRequirement.Pinned(PackageFactory.Name("engine"), pin)]).Value;
@@ -48,8 +55,10 @@ public sealed class AptBootstrapTests
             _ => new ProcessOutput(0, ""),
         });
 
+        // Act
         var result = await new AptBootstrap(observer, elevated).Apply(desired, cancellationToken: TestContext.Current.CancellationToken);
 
+        // Assert
         result.IsFailure.ShouldBeTrue();
         elevated.Runs.ShouldNotContain(static r => r.Arguments.Contains("install") && !r.Arguments.Contains("--download-only"));
     }
@@ -61,6 +70,7 @@ public sealed class AptBootstrapTests
     [InlineData("foreign-dependency")]
     public async Task Pinned_online_install_uses_the_verified_files_and_an_empty_install_cache(string scenario)
     {
+        // Arrange
         const string directory = "/var/tmp/apt-bootstrap.0123456789";
         var digest = new string('a', 64);
         var pin = PackagePin.Create(PackageFactory.Version("1.2"), "sha256:" + digest).Value;
@@ -79,7 +89,10 @@ public sealed class AptBootstrapTests
 
         var result = await new AptBootstrap(observer, elevated).Apply(desired, cancellationToken: TestContext.Current.CancellationToken);
 
+        // Act
         var installs = elevated.Runs.Where(static run => run.Arguments.Contains("install") && !run.Arguments.Contains("--download-only")).ToArray();
+
+        // Assert
         if (scenario == "ok")
         {
             result.IsSuccess.ShouldBeTrue();
@@ -100,11 +113,15 @@ public sealed class AptBootstrapTests
     [Fact]
     public async Task Planning_a_clean_guest_is_read_only_and_applying_an_already_met_requirement_changes_nothing()
     {
+        // Arrange
         var elevated = ScriptedProcessRunner.Returning(new ProcessOutput(1, ""));
         var observe = ScriptedProcessRunner.Returning(new ProcessOutput(0, "docker.io\t1.2\tii \n"));
         var bootstrap = new AptBootstrap(observe, elevated);
 
+        // Act
         var plan = await bootstrap.Plan(Desired, TestContext.Current.CancellationToken);
+
+        // Assert
         plan.ShouldBeSuccess().ShouldBeEmpty();
         (await bootstrap.Apply(Desired, cancellationToken: TestContext.Current.CancellationToken)).IsSuccess.ShouldBeTrue();
 
@@ -114,10 +131,12 @@ public sealed class AptBootstrapTests
     [Fact]
     public async Task Failed_index_refresh_prevents_install()
     {
+        // Arrange
         var observe = ScriptedProcessRunner.Returning(new ProcessOutput(0, ""));
         var elevated = ScriptedProcessRunner.Returning(new ProcessOutput(100, ""));
         var bootstrap = new AptBootstrap(observe, elevated);
 
+        // Act, Assert
         (await bootstrap.Apply(Desired, cancellationToken: TestContext.Current.CancellationToken)).IsFailure.ShouldBeTrue();
         elevated.Runs.Count.ShouldBe(1);
         elevated.Runs[0].Arguments.ShouldContain("update");
@@ -131,10 +150,14 @@ public sealed class AptBootstrapTests
     [InlineData("UPPER")]
     public async Task Apt_rejects_manager_specific_selector_syntax_before_observation(string name)
     {
+        // Arrange
         var runner = ScriptedProcessRunner.Returning(new ProcessOutput(0, ""));
         var bootstrap = new AptBootstrap(runner, runner);
+
+        // Act
         var desired = PackageSet.Create([PackageFactory.Require(name)]).Value;
 
+        // Assert
         (await bootstrap.Apply(desired, cancellationToken: TestContext.Current.CancellationToken)).IsFailure.ShouldBeTrue();
 
         runner.Runs.ShouldBeEmpty();
@@ -143,12 +166,15 @@ public sealed class AptBootstrapTests
     [Fact]
     public async Task Online_install_uses_an_exact_repository_candidate_and_rechecks_state()
     {
+        // Arrange
         var observer = ScriptedProcessRunner.InOrder(new ProcessOutput(0, ""), new ProcessOutput(0, "docker.io\t1.2\tii \n"));
         var elevated = ScriptedProcessRunner.InOrder(new ProcessOutput(0, ""), new ProcessOutput(0, "Package: docker.io\nVersion: 1.2\n"), new ProcessOutput(0, ""));
         var service = new AptBootstrap(observer, elevated);
 
+        // Act
         var result = await service.Apply(Desired, cancellationToken: TestContext.Current.CancellationToken);
 
+        // Assert
         result.IsSuccess.ShouldBeTrue();
         elevated.Runs[^1].Arguments.ShouldContain("--no-remove");
         elevated.Runs[^1].Arguments.ShouldContain("docker.io=1.2");
@@ -158,12 +184,15 @@ public sealed class AptBootstrapTests
     [Fact]
     public async Task A_resolver_pattern_matching_another_package_cannot_install_it()
     {
+        // Arrange
         var observer = ScriptedProcessRunner.Returning(new ProcessOutput(0, ""));
         var elevated = ScriptedProcessRunner.InOrder(new ProcessOutput(0, ""), new ProcessOutput(0, "Package: docker-io\nVersion: 1.2\n"));
         var service = new AptBootstrap(observer, elevated);
 
+        // Act
         var result = await service.Apply(Desired, cancellationToken: TestContext.Current.CancellationToken);
 
+        // Assert
         result.IsFailure.ShouldBeTrue();
         elevated.Runs.Count.ShouldBe(2);
     }
@@ -186,6 +215,7 @@ public sealed class AptBootstrapTests
     [InlineData("")]
     public async Task Offline_install_verifies_a_private_snapshot_before_install_and_reads_back_afterwards(string failure)
     {
+        // Arrange
         const string scratch = "/var/tmp/apt-bootstrap.0123456789";
         var checksum = new string('a', 64);
         var pin = PackagePin.Create(PackageFactory.Version("1.2"), "sha256:" + checksum).Value;
@@ -214,8 +244,10 @@ public sealed class AptBootstrapTests
             return Task.FromResult(new ProcessOutput(0, output));
         });
 
+        // Act
         var result = await new AptBootstrap(observer, privileged).Apply(Desired, bundle, TestContext.Current.CancellationToken);
 
+        // Assert
         result.IsSuccess.ShouldBe(string.IsNullOrEmpty(failure));
         var install = privileged.Runs.SingleOrDefault(static r => r.FileName == "/usr/bin/env");
         if (failure is "" or "readback" or "rm")
@@ -237,13 +269,16 @@ public sealed class AptBootstrapTests
     [InlineData("relative", "engine.deb")]
     public async Task Unsafe_bundle_paths_fail_before_elevated_execution(string directory, string filename)
     {
+        // Arrange
         var pin = PackagePin.Create(PackageFactory.Version("1.2"), "sha256:" + new string('a', 64)).Value;
         var bundle = new AptBundle(directory, [new AptArchive(filename, PackageFactory.Name("docker.io"), "amd64", pin)]);
         var elevated = ScriptedProcessRunner.Returning(new ProcessOutput(0, ""));
         var service = new AptBootstrap(ScriptedProcessRunner.Returning(new ProcessOutput(0, "")), elevated);
 
+        // Act
         var result = await service.Apply(Desired, bundle, TestContext.Current.CancellationToken);
 
+        // Assert
         result.IsFailure.ShouldBeTrue();
         elevated.Runs.ShouldBeEmpty();
     }
@@ -256,12 +291,15 @@ public sealed class AptBootstrapTests
     [InlineData("lib32c++-dev", "1/*", false)]
     public async Task Debian_version_and_name_syntax_is_checked_before_query(string name, string version, bool valid)
     {
+        // Arrange
         var runner = ScriptedProcessRunner.Returning(new ProcessOutput(0, ""));
         var service = new AptBootstrap(runner, runner);
         var declaration = PackageSet.Create([PackageFactory.Require(name, version)]).Value;
 
+        // Act
         var result = await service.Plan(declaration, TestContext.Current.CancellationToken);
 
+        // Assert
         result.IsSuccess.ShouldBe(valid);
         runner.Runs.Count.ShouldBe(valid ? 1 : 0);
     }
@@ -273,14 +311,17 @@ public sealed class AptBootstrapTests
     [InlineData("missing-installed-state")]
     public async Task An_unreadable_or_ambiguous_pinned_package_cannot_be_applied(string reason)
     {
+        // Arrange
         var pin = PackagePin.Create(PackageFactory.Version("1.2"), "sha256:" + new string('a', 64)).Value;
         var desired = PackageSet.Create([PackageRequirement.Pinned(PackageFactory.Name("docker.io"), pin)]).Value;
         var observer = ScriptedProcessRunner.Returning(new ProcessOutput(reason == "missing-installed-state" ? 1 : 0, ""));
         var candidate = reason == "no-candidate" ? "" : "Package: docker.io\nVersion: 1.2\nSHA256: " + new string('b', 64);
         var elevated = ScriptedProcessRunner.InOrder(new ProcessOutput(0, ""), new ProcessOutput(reason == "missing-metadata" ? 1 : 0, candidate));
 
+        // Act
         var result = await new AptBootstrap(observer, elevated).Apply(desired, cancellationToken: TestContext.Current.CancellationToken);
 
+        // Assert
         result.IsFailure.ShouldBeTrue();
         elevated.Runs.ShouldNotContain(static r => r.FileName == "/usr/bin/env");
     }
@@ -288,13 +329,16 @@ public sealed class AptBootstrapTests
     [Fact]
     public async Task A_reviewed_bundle_for_another_version_cannot_install_or_create_a_temporary_directory()
     {
+        // Arrange
         var pin = PackagePin.Create(PackageFactory.Version("1.1"), "sha256:" + new string('a', 64)).Value;
         var bundle = new AptBundle("/var/tmp/upload", [new AptArchive("engine.deb", PackageFactory.Name("docker.io"), "all", pin)]);
         var elevated = ScriptedProcessRunner.Returning(new ProcessOutput(1, ""));
         var observer = ScriptedProcessRunner.Returning(new ProcessOutput(0, ""));
 
+        // Act
         var result = await new AptBootstrap(observer, elevated).Apply(Desired, bundle, TestContext.Current.CancellationToken);
 
+        // Assert
         result.IsFailure.ShouldBeTrue();
         elevated.Runs.ShouldBeEmpty();
     }

@@ -8,8 +8,13 @@ public sealed class HomeAssistantHttpStoreTests
     [Fact]
     public void The_payload_keeps_what_the_store_holds_drops_its_bookkeeping_and_lets_the_declaration_win()
     {
+        // Arrange
         var stable = JsonNode.Parse("""{"server_port":8123,"ssl_profile":"modern","use_x_forwarded_for":false,"created_at":"x","error":null,"error_message":"y"}""")!.AsObject();
+
+        // Act
         var settings = JsonNode.Parse("""{"use_x_forwarded_for":true,"trusted_proxies":["192.0.2.1"]}""")!.AsObject();
+
+        // Assert
         HomeAssistantHttpStore.Payload(stable, settings).ToJsonString().ShouldBe("""{"server_port":8123,"ssl_profile":"modern","use_x_forwarded_for":true,"trusted_proxies":["192.0.2.1"]}""");
         stable.ContainsKey("created_at").ShouldBeTrue();
     }
@@ -29,7 +34,10 @@ public sealed class HomeAssistantHttpStoreTests
     [InlineData("""{"name":"host.example.test"}""", """{"name":"host.example.test"}""", true)]
     public void Settings_are_in_step_when_every_declared_key_matches_after_the_appliance_normalises_addresses(string stored, string declared, bool expected)
     {
+        // Act
         var (stable, settings) = (JsonNode.Parse(stored)!.AsObject(), JsonNode.Parse(declared)!.AsObject());
+
+        // Assert
         HomeAssistantHttpStore.InStep(stable, settings).ShouldBe(expected);
     }
 }

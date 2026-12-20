@@ -8,11 +8,14 @@ public sealed class AdminPasswordFailureTests
     [InlineData("")]
     public async Task An_unset_or_empty_desired_reference_stops_before_any_request(string? value)
     {
+        // Arrange
         using var fixture = new AdminPasswordFixture(AdminPasswordFixture.Old);
         fixture.Environment["TECHNITIUM_NEW_PASSWORD"] = value;
 
+        // Act
         var result = await fixture.Run("apply");
 
+        // Assert
         result.Exit.ShouldBe(2);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldBe("The reference of the desired password is unset or empty.\n");
@@ -24,10 +27,13 @@ public sealed class AdminPasswordFailureTests
     [InlineData("""{"status":"ok"}""")]
     public async Task An_unrecognisable_answer_is_reported_with_advice_and_proves_nothing(string loginBody)
     {
+        // Arrange
         using var fixture = new AdminPasswordFixture(AdminPasswordFixture.Old) { Server = { LoginBody = loginBody } };
 
+        // Act
         var result = await fixture.Run("verify");
 
+        // Assert
         result.Exit.ShouldBe(2);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldBe("UNPROVEN Technitium did not give a recognisable answer. Check the server and whether the password was changed before retrying.\n");

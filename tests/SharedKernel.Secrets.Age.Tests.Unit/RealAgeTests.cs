@@ -13,6 +13,7 @@ public sealed class RealAgeTests
     [RealAgeFact]
     public async Task Backup_files_roundtrip_without_overwriting_existing_data_or_publishing_on_failure()
     {
+        // Arrange
         using var directory = new TemporaryDirectory();
         var ct = TestContext.Current.CancellationToken;
         var (identity, recipient) = await RealTools.NewKey(directory.Path, "restore.key", ct);
@@ -30,8 +31,11 @@ public sealed class RealAgeTests
         var denied = await tool.DecryptFile(wrong, encrypted, restored, ct);
         var partial = File.Exists(restored);
         var recovered = await tool.DecryptFile(identity, encrypted, restored, ct);
+
+        // Act
         var duplicate = await tool.DecryptFile(identity, encrypted, restored, ct);
 
+        // Assert
         captured.ShouldBeSuccess();
         denied.IsFailure.ShouldBeTrue();
         partial.ShouldBeFalse();

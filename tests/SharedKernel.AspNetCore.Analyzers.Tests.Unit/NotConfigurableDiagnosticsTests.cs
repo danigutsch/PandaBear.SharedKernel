@@ -33,7 +33,7 @@ public sealed class NotConfigurableDiagnosticsTests
     [InlineData(Attempt.EditorConfigCategoryNone)]
     public async Task A_cross_service_call_is_still_reported_when_the_project_tries_to_configure_the_rule_away(Attempt attempt)
     {
-        // Arrange & Act
+        // Act
         var diagnostics = await Run(attempt);
 
         // Assert
@@ -51,7 +51,7 @@ public sealed class NotConfigurableDiagnosticsTests
     [InlineData(Attempt.EditorConfigCategoryNone)]
     public async Task An_invalid_catalog_is_still_reported_when_the_project_tries_to_configure_the_rule_away(Attempt attempt)
     {
-        // Arrange & Act
+        // Act
         var diagnostics = await Run(attempt, InvalidCatalog);
 
         // Assert
@@ -61,7 +61,7 @@ public sealed class NotConfigurableDiagnosticsTests
     [Fact]
     public async Task A_pragma_does_not_hide_the_rule()
     {
-        // Arrange & Act
+        // Act
         var diagnostics = await Run(Attempt.Pragma);
 
         // Assert
@@ -73,7 +73,7 @@ public sealed class NotConfigurableDiagnosticsTests
     [InlineData(Attempt.SuppressMessageGlobal)]
     public async Task SuppressMessage_still_hides_the_rule_which_the_repository_verifier_rejects(Attempt attempt)
     {
-        // Arrange & Act
+        // Act
         var diagnostics = await Run(attempt);
 
         // Assert

@@ -229,7 +229,7 @@ public sealed class RevisionTests
         Func<Task> captured = async () => await RevisionOutcomes.Unused().IncrementRevision<NoteRevision>(_ => outside.Value, TestContext.Current.CancellationToken);
         Func<Task> saved = async () => await RevisionOutcomes.Unused().SaveChangesIncrementingRevision<NoteRevision>(_ => 5L, _ => Task.FromResult(0), TestContext.Current.CancellationToken);
 
-        // Act & Assert
+        // Act, Assert
         await constant.ShouldThrow<ArgumentException>();
         await computed.ShouldThrow<ArgumentException>();
         await captured.ShouldThrow<ArgumentException>();
@@ -246,7 +246,7 @@ public sealed class RevisionTests
         Func<Task> saveNoSelector = async () => await RevisionOutcomes.Unused().SaveChangesIncrementingRevision<NoteRevision>(null!, _ => Task.FromResult(0), TestContext.Current.CancellationToken);
         Func<Task> saveNoSave = async () => await RevisionOutcomes.Unused().SaveChangesIncrementingRevision<NoteRevision>(revision => revision.Value, null!, TestContext.Current.CancellationToken);
 
-        // Act & Assert
+        // Act, Assert
         await incrementNoContext.ShouldThrow<ArgumentNullException>();
         await incrementNoSelector.ShouldThrow<ArgumentNullException>();
         await saveNoContext.ShouldThrow<ArgumentNullException>();

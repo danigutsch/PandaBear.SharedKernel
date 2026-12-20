@@ -35,6 +35,7 @@ public sealed class EndpointDeclarationTests
     [InlineData("version: 1\nlinks:\n  domain: example.test\n  items:\n    - url: https://a.example.test/\n      status: 42\n")]
     public async Task An_invalid_declaration_fails_before_any_probe_for_every_command(string declaration)
     {
+        // Act
         foreach (var kind in Kinds)
         {
             var (result, transports) = await EndpointInvalidRun.Run(kind, declaration);
@@ -50,6 +51,7 @@ public sealed class EndpointDeclarationTests
     [InlineData("links")]
     public async Task A_command_whose_section_is_not_declared_proves_nothing_and_fails(string kind)
     {
+        // Arrange
         using var f = new EndpointsFixture();
         var others = Kinds.First(name => name != kind);
         var declaration = others switch
@@ -58,7 +60,11 @@ public sealed class EndpointDeclarationTests
             "listeners" => EndpointDeclarations.Ports([1], []),
             _ => EndpointDeclarations.Links("    - url: https://a.example.test/")
         };
+
+        // Act
         var result = await f.Run(kind, declaration);
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain($"The declaration has no {kind} section, so nothing is proven.", StringComparison.Ordinal);
     }
@@ -66,7 +72,10 @@ public sealed class EndpointDeclarationTests
     [Fact]
     public async Task A_missing_declaration_and_an_unusable_timeout_fail_without_a_probe()
     {
+        // Arrange
         using var f = new EndpointsFixture();
+
+        // Act, Assert
         (await f.Run("links", string.Empty, missing: true)).ExitCode.ShouldBe(2);
         var result = await f.Run("links", EndpointDeclarations.Links("    - url: https://a.example.test/"), "NaN");
         result.ExitCode.ShouldBe(2);
@@ -76,10 +85,15 @@ public sealed class EndpointDeclarationTests
     [Fact]
     public async Task A_trust_bundle_that_is_missing_or_holds_no_certificate_fails_before_any_connection()
     {
+        // Arrange
         using var f = new EndpointsFixture();
         using var pki = new EndpointPki("Lab CA", f.Now);
         using var server = new TlsEndpoint(pki.Issue(f.Now.AddDays(-1), f.Now.AddDays(80), "app.example.test"));
+
+        // Act
         var missing = await f.Run("certificates", EndpointDeclarations.Certificate(server.Port));
+
+        // Assert
         missing.ExitCode.ShouldBe(2);
         missing.Output.ShouldContain("Invalid endpoints declaration input", StringComparison.Ordinal);
         f.Write("pki/ca.pem", "this is not a certificate");

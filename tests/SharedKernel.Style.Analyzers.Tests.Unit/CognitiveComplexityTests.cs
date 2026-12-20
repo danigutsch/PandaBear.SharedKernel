@@ -16,18 +16,28 @@ public sealed class CognitiveComplexityTests
     [InlineData("void Local() { if (a) {} } System.Action x = () => { if (b) {} };", 0)]
     public void Scores_control_flow_in_the_owning_routine(string statements, int expected)
     {
+        // Arrange
         var tree = CSharpSyntaxTree.ParseText("class Sample { void Run() { " + statements + " } }", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Act
         var method = tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<MethodDeclarationSyntax>().ShouldHaveSingleItem();
+
+        // Assert
         CognitiveComplexity.Measure(method).Sum(point => point.Cost).ShouldBe(expected);
     }
 
     [Fact]
     public async Task Diagnostic_respects_tree_threshold_and_points_to_both_decisions()
     {
+        // Arrange
         const string id = "SKSTYLE020";
         var compilation = AnalyzerTestHarness.CreateCompilation("class Sample { void Run(bool flag) { if (flag) { while (flag) break; } } }");
         var analyzer = new CognitiveComplexityAnalyzer();
+
+        // Act
         var disabled = await compilation.WithAnalyzers([analyzer]).GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
+
+        // Assert
         disabled.ShouldBeEmpty();
 
         compilation = compilation.WithOptions(compilation.Options.WithSpecificDiagnosticOptions(

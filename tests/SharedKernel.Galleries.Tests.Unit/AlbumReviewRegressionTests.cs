@@ -64,7 +64,7 @@ public sealed class AlbumReviewRegressionTests
         Action foreignCover = () => Album.Restore<Guid, Guid>(0, null, [Guid.CreateVersion7()], Guid.CreateVersion7(), []);
         Action undefinedStatus = () => AlbumTranslation.Restore(Portuguese, "A", Slug.Restore("a"), (PublicationStatus)7);
 
-        // Act & Assert
+        // Act, Assert
         foreignCover.ShouldThrow<ArgumentException>().ParamName.ShouldBe("coverId");
         undefinedStatus.ShouldThrow<ArgumentOutOfRangeException>().ParamName.ShouldBe("status");
     }
@@ -119,7 +119,7 @@ public sealed class AlbumReviewRegressionTests
         Action noCulture = () => AlbumPublishing.FindIneligible([Guid.CreateVersion7()], null!, _library);
         Action noLibrary = () => AlbumPublishing.FindIneligible([Guid.CreateVersion7()], Portuguese, null!);
 
-        // Act & Assert
+        // Act, Assert
         noPhotos.ShouldThrow<ArgumentNullException>();
         noCulture.ShouldThrow<ArgumentNullException>();
         noLibrary.ShouldThrow<ArgumentNullException>();

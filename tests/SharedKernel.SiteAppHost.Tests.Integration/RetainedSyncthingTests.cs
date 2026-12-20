@@ -15,6 +15,7 @@ public sealed class RetainedSyncthingTests(SyncthingFixture fixture)
     [Fact]
     public async Task Published_retained_writer_preserves_native_identity_authentication_folder_and_both_transports()
     {
+        // Arrange
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         limit.CancelAfter(TimeSpan.FromMinutes(5));
         var ct = limit.Token;
@@ -30,7 +31,11 @@ public sealed class RetainedSyncthingTests(SyncthingFixture fixture)
         var gui = retained.Gui.Port;
         var transfer = retained.SyncPort;
         var xml = await File.ReadAllTextAsync(Path.Join(directory, "review.xml"), ct);
+
+        // Act
         var verified = await RetainedSyncthingConfiguration.Verify(directory, retained, ct);
+
+        // Assert
         verified.ShouldBeSuccess();
         var publishedDirectory = Path.Join(directory, "published");
         var compose = await File.ReadAllTextAsync(Path.Join(publishedDirectory, "docker-compose.yaml"), ct);

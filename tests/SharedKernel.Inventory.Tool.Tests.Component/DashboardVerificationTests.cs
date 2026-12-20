@@ -18,13 +18,17 @@ public sealed class DashboardVerificationTests
     public async Task Configured_panels_are_observed_with_their_own_window_and_distinct_empty_policies(
         bool required, bool temporary, bool quiet, int exit, string expected)
     {
+        // Arrange
         using var native = new TestHttpMessageHandler();
         foreach (var full in new[] { required, temporary, quiet })
         {
             native.Enqueue(MetricInspectionFixture.Reply(full ? Data : Empty));
         }
 
+        // Act
         var result = await MetricInspectionFixture.Invoke(native, ["dashboards"], Site);
+
+        // Assert
         result.Exit.ShouldBe(exit, result.Error);
         var diagnostic = result.Output + result.Error;
         diagnostic.ShouldContain(expected, StringComparison.Ordinal);
@@ -38,11 +42,16 @@ public sealed class DashboardVerificationTests
     [Fact]
     public async Task A_native_scalar_read_is_observed_as_a_populated_target()
     {
+        // Arrange
         using var native = new TestHttpMessageHandler();
         native.Enqueue(MetricInspectionFixture.Reply("""{"resultType":"scalar","result":[12,"7"]}"""));
         native.Enqueue(MetricInspectionFixture.Reply(Empty));
         native.Enqueue(MetricInspectionFixture.Reply(Empty));
+
+        // Act
         var result = await MetricInspectionFixture.Invoke(native, ["dashboards"], Site);
+
+        // Assert
         result.Exit.ShouldBe(0, result.Error);
         result.Output.ShouldContain("1 of 3", StringComparison.Ordinal);
     }
@@ -52,11 +61,16 @@ public sealed class DashboardVerificationTests
     [InlineData(503, 2, "UNPROVEN", 1)]
     public async Task A_refused_query_allows_remaining_targets_to_be_checked_and_an_unavailable_store_stops_the_run(int code, int exit, string message, int count)
     {
+        // Arrange
         using var native = new TestHttpMessageHandler();
         native.Enqueue(new HttpResponseMessage((HttpStatusCode)code));
         native.Enqueue(MetricInspectionFixture.Reply(Empty));
         native.Enqueue(MetricInspectionFixture.Reply(Empty));
+
+        // Act
         var result = await MetricInspectionFixture.Invoke(native, ["dashboards"], Site);
+
+        // Assert
         result.Exit.ShouldBe(exit);
         result.Error.ShouldContain(message, StringComparison.Ordinal);
         native.Requests.Count.ShouldBe(count);
@@ -78,9 +92,14 @@ public sealed class DashboardVerificationTests
     [InlineData("{}")]
     public async Task Unexpected_instant_results_never_prove_a_panel(string data)
     {
+        // Arrange
         using var native = new TestHttpMessageHandler();
         native.Enqueue(MetricInspectionFixture.Reply(data));
+
+        // Act
         var result = await MetricInspectionFixture.Invoke(native, ["dashboards"], Site);
+
+        // Assert
         result.Exit.ShouldBe(2);
         result.Error.ShouldContain("UNPROVEN", StringComparison.Ordinal);
         native.Requests.Count.ShouldBe(1);
@@ -93,6 +112,7 @@ public sealed class DashboardVerificationTests
     [InlineData("{", "invalid JSON", 2)]
     public async Task Missing_or_unresolved_targets_and_orphaned_exceptions_are_actionable(string? board, string diagnostic, int exit)
     {
+        // Arrange
         using var folder = new TemporaryDirectory();
         Directory.CreateDirectory(Path.Join(folder.Path, "boards"));
         File.Copy(Path.Join(Path.GetDirectoryName(Site), "scrape.yml"), Path.Join(folder.Path, "scrape.yml"));
@@ -102,7 +122,11 @@ public sealed class DashboardVerificationTests
         }
 
         using var native = new TestHttpMessageHandler();
+
+        // Act
         var result = await MetricInspectionFixture.Invoke(native, ["dashboards", "--root", folder.Path], Site);
+
+        // Assert
         result.Exit.ShouldBe(exit);
         result.Error.ShouldContain(diagnostic, StringComparison.Ordinal);
         if (board != "{")
@@ -116,8 +140,13 @@ public sealed class DashboardVerificationTests
     [Fact]
     public async Task The_operator_requires_the_selected_store_to_declare_its_dashboard_source()
     {
+        // Arrange
         using var native = new TestHttpMessageHandler();
+
+        // Act
         var result = await MetricInspectionFixture.Invoke(native, ["dashboards"]);
+
+        // Assert
         result.Exit.ShouldBe(2);
         result.Error.ShouldContain("Declare the provisioned dashboard", StringComparison.Ordinal);
         native.Requests.ShouldBeEmpty();

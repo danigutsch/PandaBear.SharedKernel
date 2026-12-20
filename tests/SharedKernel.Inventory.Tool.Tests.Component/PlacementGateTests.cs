@@ -25,8 +25,10 @@ public sealed class PlacementGateTests
     [InlineData("{why: nothing pins it}", "unconstrained", "beta", "default")]
     public async Task The_first_gate_that_answers_decides(string facts, string mode, string host, string gate)
     {
+        // Act
         var run = await PlacementSite.Advise(facts, mode);
 
+        // Assert
         run.ExitCode.ShouldBe(0, run.Error);
         run.Output.ShouldBe($"svc: {host} ({mode}, gate {gate})\n");
     }
@@ -37,16 +39,20 @@ public sealed class PlacementGateTests
     [InlineData("{replication_primary: true, essential: true}", "alpha", "replication-direction")]
     public async Task Recoverability_outranks_deployability_and_the_household_in_the_mode_where_they_disagree(string facts, string host, string gate)
     {
+        // Act
         var run = await PlacementSite.Advise(facts, "constrained");
 
+        // Assert
         run.Output.ShouldBe($"svc: {host} (constrained, gate {gate})\n");
     }
 
     [Fact]
     public async Task A_primary_that_merely_has_an_addon_may_be_cpu_heavy()
     {
+        // Act
         var run = await PlacementSite.Advise("{cpu_heavy: true, addon: community}");
 
+        // Assert
         run.Output.ShouldBe("svc: beta (unconstrained, gate cpu)\n");
     }
 
@@ -57,8 +63,10 @@ public sealed class PlacementGateTests
     [InlineData("{addon: community}")]
     public async Task Household_facing_beside_a_fact_naming_the_same_host_is_allowed(string same)
     {
+        // Act
         var run = await PlacementSite.Advise("{household_facing: true, " + same[1..]);
 
+        // Assert
         run.ExitCode.ShouldBe(0, run.Error);
     }
 
@@ -87,8 +95,10 @@ public sealed class PlacementGateTests
     [InlineData("{[a]: b}", "a fact is named by a word, not a list")]
     public async Task Facts_that_cannot_be_placed_are_refused_and_never_guessed(string facts, string reason)
     {
+        // Act
         var run = await PlacementSite.Advise(facts);
 
+        // Assert
         run.ExitCode.ShouldBe(2);
         run.Output.ShouldBeEmpty();
         run.Error.ShouldContain(reason, StringComparison.Ordinal);
@@ -104,6 +114,7 @@ public sealed class PlacementGateTests
     [InlineData("addon: appliance")]
     public async Task Cpu_heavy_is_never_silently_outranked(string clash)
     {
+        // Act, Assert
         foreach (var mode in PlacementModes.Names)
         {
             var run = await PlacementSite.Advise("{cpu_heavy: true, " + clash + "}", mode);
@@ -121,8 +132,10 @@ public sealed class PlacementGateTests
     [InlineData("addon: appliance", "addon on the appliance")]
     public async Task Household_facing_is_never_silently_outranked(string clash, string named)
     {
+        // Act
         var run = await PlacementSite.Advise("{household_facing: true, " + clash + "}");
 
+        // Assert
         run.ExitCode.ShouldBe(2);
         run.Error.ShouldContain("household_facing cannot be combined with", StringComparison.Ordinal);
         run.Error.ShouldContain(named, StringComparison.Ordinal);
@@ -131,16 +144,20 @@ public sealed class PlacementGateTests
     [Fact]
     public async Task The_cpu_clash_names_every_fact_that_collides()
     {
+        // Act
         var run = await PlacementSite.Advise("{cpu_heavy: true, essential: true, pin: pool_data}");
 
+        // Assert
         run.Error.ShouldContain("['essential', 'pin']", StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task Asking_for_a_service_without_facts_points_at_the_declaration_and_answers_nothing()
     {
+        // Act
         var run = await PlacementSite.Run(PlacementSite.Document(PlacementSite.Row("known", "{}")), "advise", "--service", "no-such-service\u001b[2J");
 
+        // Assert
         run.ExitCode.ShouldBe(2);
         run.Output.ShouldBeEmpty();
         run.Error.ShouldContain("no-such-service?[2J: no placement facts", StringComparison.Ordinal);
@@ -150,8 +167,10 @@ public sealed class PlacementGateTests
     [Fact]
     public async Task The_JSON_answer_says_which_mode_produced_it()
     {
+        // Act
         var run = await PlacementSite.Run(PlacementSite.Document(PlacementSite.Row("svc", "{pin: igpu_transcode}"), mode: "mode: constrained"), "advise", "--service", "svc", "--json");
 
+        // Assert
         run.ExitCode.ShouldBe(0, run.Error);
         run.Output.ShouldBe("{\"service\":\"svc\",\"host\":\"beta\",\"gate\":\"ram:transcode\",\"mode\":\"constrained\"}\n");
     }

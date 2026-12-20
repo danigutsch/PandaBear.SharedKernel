@@ -18,7 +18,7 @@ public sealed class OptionPickerTests : BunitContext
     [Fact]
     public void The_first_search_runs_after_the_first_render_and_lists_the_options()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderPicker();
 
         // Assert
@@ -33,7 +33,7 @@ public sealed class OptionPickerTests : BunitContext
     [Fact]
     public void A_required_picker_marks_the_select_and_hides_the_star_from_assistive_technology()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderPicker(configure: parameters => parameters.Add(component => component.Required, true));
 
         // Assert
@@ -129,7 +129,7 @@ public sealed class OptionPickerTests : BunitContext
     [Fact]
     public void A_saved_choice_outside_the_results_stays_selectable_with_the_label_the_form_gave()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderPicker(value: 99, configure: parameters => parameters.Add(component => component.SelectedLabel, "Zed Zimmer"));
 
         // Assert
@@ -141,7 +141,7 @@ public sealed class OptionPickerTests : BunitContext
     [Fact]
     public void A_saved_choice_outside_the_results_is_found_by_its_key_when_no_label_was_given()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderPicker(value: 99, configure: parameters => parameters
             .Add(component => component.Find, (key, _) => Task.FromResult<PickerOption?>(new PickerOption(key, "Zed Zimmer"))));
 
@@ -152,7 +152,7 @@ public sealed class OptionPickerTests : BunitContext
     [Fact]
     public void A_saved_choice_that_cannot_be_found_shows_the_fallback_label()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderPicker(value: 99);
 
         // Assert
@@ -206,7 +206,7 @@ public sealed class OptionPickerTests : BunitContext
     [Fact]
     public void Results_that_do_not_fit_the_limit_hint_to_narrow_the_search_in_the_given_language()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderPicker(
             configure: parameters => parameters
                 .Add(component => component.Limit, 2)
@@ -234,7 +234,7 @@ public sealed class OptionPickerTests : BunitContext
     [Fact]
     public void A_picker_needs_its_load_and_its_ID_and_operation_name()
     {
-        // Arrange & Act
+        // Act
         var model = new PickerFormModel();
         var render = () => Render<OptionPicker<int, PickerOption>>(parameters => parameters
             .Add(component => component.ValueExpression, () => model.Choice)

@@ -74,7 +74,7 @@ public sealed class PathRequestLocalizationTests
         var withoutTags = () => app.UsePathRequestLocalization((CultureLanguageTags)null!);
         var withoutCultures = () => app.UsePathRequestLocalization((SupportedCultures)null!);
 
-        // Act & Assert
+        // Act, Assert
         withoutAppTags.ShouldThrow<ArgumentNullException>();
         withoutAppCultures.ShouldThrow<ArgumentNullException>();
         withoutTags.ShouldThrow<ArgumentNullException>();

@@ -41,7 +41,7 @@ public sealed class MoneyTests
     [Fact]
     public void Well_known_currencies_are_available()
     {
-        // Assert
+        // Act, Assert
         Currency.Brl.Code.ShouldBe("BRL");
         Currency.Eur.Code.ShouldBe("EUR");
         Currency.Usd.Code.ShouldBe("USD");
@@ -105,7 +105,7 @@ public sealed class MoneyTests
         var five = Money.Create(5m, Currency.Eur).ShouldBeSuccess();
         var dollars = Money.Create(5m, Currency.Usd).ShouldBeSuccess();
 
-        // Act & Assert
+        // Act, Assert
         ten.Add(five).ShouldBeSuccess().Amount.ShouldBe(15m);
         ten.Add(dollars).Status.ShouldBe(ResultStatus.Invalid);
         Action addNull = () => ten.Add(null!);

@@ -9,8 +9,13 @@ public sealed class GeneratorCheckTests
     [InlineData(2)]
     public async Task A_fresh_page_passes_and_a_one_character_edit_fails_without_being_rewritten(int index)
     {
+        // Arrange
         var (command, output) = GeneratorCommands.Catalogs[index];
+
+        // Act
         using var fixture = GeneratorFixture.For(SyntheticSites.Named("alpha"));
+
+        // Assert
         (await fixture.Run(command)).Exit.ShouldBe(0);
         var fresh = await fixture.Run([.. command, "--check"]);
         fresh.Exit.ShouldBe(0, fresh.Transcript);
@@ -29,10 +34,13 @@ public sealed class GeneratorCheckTests
     [Fact]
     public async Task A_missing_page_fails_the_check_and_is_not_created()
     {
+        // Arrange
         using var fixture = GeneratorFixture.For(SyntheticSites.Named("bravo"));
 
+        // Act
         var run = await fixture.Run("catalog", "portal", "--check");
 
+        // Assert
         run.Exit.ShouldBe(1);
         run.Error.ShouldContain("is missing", StringComparison.Ordinal);
         fixture.Exists("compose/homepage/config/services.yaml").ShouldBeFalse();
@@ -41,10 +49,13 @@ public sealed class GeneratorCheckTests
     [Fact]
     public async Task A_profile_check_fails_after_an_edit_and_the_render_repairs_it()
     {
+        // Arrange
         var site = SyntheticSites.Named("alpha");
         using var fixture = GeneratorFixture.For(site);
         await fixture.Run("profile", "bookmarks", "--person", site.Person);
         var path = $"tmp/{site.Person}.floccus.export.json";
+
+        // Act, Assert
         (await fixture.Run("profile", "bookmarks", "--person", site.Person, "--check")).Exit.ShouldBe(0);
 
         fixture.Edit(path, "\"xbel\"", "\"html\"");
@@ -59,13 +70,16 @@ public sealed class GeneratorCheckTests
     [Fact]
     public async Task A_render_that_fails_leaves_the_committed_page_untouched()
     {
+        // Arrange
         using var fixture = GeneratorFixture.For(SyntheticSites.Named("alpha"));
         await fixture.Run("catalog", "portal");
         var before = fixture.Snapshot();
         fixture.Edit("inventory/group_vars/nas/portal-catalog.yml", "    slug: wiki\n", string.Empty);
 
+        // Act
         var run = await fixture.Run("catalog", "portal");
 
+        // Assert
         run.Exit.ShouldBe(2);
         fixture.Snapshot().Where(pair => pair.Key.StartsWith("compose", StringComparison.Ordinal)).ShouldBe(before.Where(pair => pair.Key.StartsWith("compose", StringComparison.Ordinal)));
     }

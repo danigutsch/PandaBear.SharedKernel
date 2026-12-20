@@ -15,10 +15,13 @@ public sealed class ConnectionCheckTests
     [InlineData(ModelProviderKind.ZAi, "POST", "https://api.z.ai/api/paas/v4/chat/completions")]
     public async Task A_check_asks_for_something_small(ModelProviderKind kind, string method, string address)
     {
+        // Arrange
         using var handler = TestProviders.Answer("{}");
 
+        // Act
         await TestProviders.Create(TestProviders.Settings(kind), handler).CheckConnection(TestContext.Current.CancellationToken);
 
+        // Assert
         var request = handler.Requests.ShouldHaveSingleItem();
         request.Method.Method.ShouldBe(method);
         request.Message.RequestUri.ShouldBe(new Uri(address));
@@ -28,10 +31,13 @@ public sealed class ConnectionCheckTests
     [Fact]
     public async Task Kilo_without_a_key_is_only_read()
     {
+        // Arrange
         using var handler = TestProviders.Answer("{}");
 
+        // Act
         await TestProviders.Create(new("one", ModelProviderKind.Kilo), handler).CheckConnection(TestContext.Current.CancellationToken);
 
+        // Assert
         handler.Requests.ShouldHaveSingleItem().Message.RequestUri.ShouldBe(new Uri("https://ai-gateway.kilo.ai/api/v1/models"));
     }
 
@@ -39,10 +45,13 @@ public sealed class ConnectionCheckTests
     [Fact]
     public async Task An_empty_key_is_not_sent()
     {
+        // Arrange
         using var handler = TestProviders.Answer("""{"data":[{"id":"paid"}]}""");
 
+        // Act
         var models = await TestProviders.Create(new("one", ModelProviderKind.Kilo) { Key = "" }, handler).ListModels(TestContext.Current.CancellationToken);
 
+        // Assert
         models.ShouldBeEmpty();
         handler.LastRequest.ShouldNotBeNull().Message.Headers.Authorization.ShouldBeNull();
     }
@@ -51,10 +60,13 @@ public sealed class ConnectionCheckTests
     [Fact]
     public async Task A_refused_key_is_told()
     {
+        // Arrange
         using var handler = TestProviders.Answer("{}", HttpStatusCode.Unauthorized);
 
+        // Act
         var act = async () => await TestProviders.Create(TestProviders.Settings(ModelProviderKind.OpenRouter), handler).CheckConnection(TestContext.Current.CancellationToken);
 
+        // Assert
         (await act.ShouldThrow<ModelRequestException>()).Problem.ShouldBe(ModelProblem.KeyRefused);
     }
 
@@ -64,10 +76,13 @@ public sealed class ConnectionCheckTests
     [InlineData(ModelProviderKind.ZAi, "glm-4.5-flash")]
     public async Task A_check_asks_a_free_model_for_one_word(ModelProviderKind kind, string model)
     {
+        // Arrange
         using var handler = TestProviders.Answer("{}");
 
+        // Act
         await TestProviders.Create(TestProviders.Settings(kind), handler).CheckConnection(TestContext.Current.CancellationToken);
 
+        // Assert
         handler.LastRequest.ShouldNotBeNull().Body.ShouldBeJson($$"""{"model":"{{model}}","messages":[{"role":"user","content":"Say hi."}],"max_tokens":1}""");
     }
 }

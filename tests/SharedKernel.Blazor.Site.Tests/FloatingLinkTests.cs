@@ -9,7 +9,7 @@ public sealed class FloatingLinkTests : BunitContext
     [Fact]
     public void A_floating_link_is_named_by_its_label_and_hides_its_icon()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<FloatingLink>(parameters => parameters
             .Add(component => component.Href, Link("https://wa.me/5511999990000"))
             .Add(component => component.Label, "Chat on WhatsApp")
@@ -30,7 +30,7 @@ public sealed class FloatingLinkTests : BunitContext
     [InlineData(" ")]
     public void A_floating_link_without_a_label_is_rejected(string label)
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<FloatingLink>(parameters => parameters
             .Add(component => component.Href, Link("/contact"))
             .Add(component => component.Label, label));
@@ -42,7 +42,7 @@ public sealed class FloatingLinkTests : BunitContext
     [Fact]
     public void A_floating_link_without_an_address_is_rejected()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<FloatingLink>(parameters => parameters.Add(component => component.Label, "Chat"));
 
         // Assert
@@ -52,7 +52,7 @@ public sealed class FloatingLinkTests : BunitContext
     [Fact]
     public void Extra_attributes_and_class_are_passed_to_the_link()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<FloatingLink>(parameters => parameters
             .Add(component => component.Href, Link("/contact"))
             .Add(component => component.Label, "Contact")

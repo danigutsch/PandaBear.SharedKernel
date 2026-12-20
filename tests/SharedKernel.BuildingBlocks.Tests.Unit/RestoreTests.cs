@@ -136,7 +136,7 @@ public sealed class RestoreTests
         // Arrange
         var restore = () => Money.Restore(1m, null!);
 
-        // Act & Assert
+        // Act, Assert
         restore.ShouldThrow<ArgumentNullException>();
     }
 
@@ -313,7 +313,7 @@ public sealed class RestoreTests
         var postalCode = () => PostalAddress.Restore("Rua A", null, null, input, "Sao Paulo", null, CountryCode.Restore("BR"));
         var city = () => PostalAddress.Restore("Rua A", null, null, "01000", input, null, CountryCode.Restore("BR"));
 
-        // Act & Assert
+        // Act, Assert
         cpf.ShouldThrow<ArgumentException>();
         iban.ShouldThrow<ArgumentException>();
         bic.ShouldThrow<ArgumentException>();
@@ -345,7 +345,7 @@ public sealed class RestoreTests
         var city = () => PostalAddress.Restore("Rua A", null, null, "01000", null!, null, CountryCode.Restore("BR"));
         var addressCountry = () => PostalAddress.Restore("Rua A", null, null, "01000", "Sao Paulo", null, null!);
 
-        // Act & Assert
+        // Act, Assert
         cpf.ShouldThrow<ArgumentNullException>();
         iban.ShouldThrow<ArgumentNullException>();
         bic.ShouldThrow<ArgumentNullException>();

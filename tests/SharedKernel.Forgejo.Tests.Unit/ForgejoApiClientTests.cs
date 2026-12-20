@@ -43,8 +43,11 @@ public sealed class ForgejoApiClientTests
     [InlineData("https://forge.example/git", "https://forge.example/git/api/v1/")]
     [InlineData("https://forge.example/git/", "https://forge.example/git/api/v1/")]
     [InlineData("https://forge.example:8443", "https://forge.example:8443/api/v1/")]
-    public void The_API_endpoint_keeps_the_path_of_an_instance_behind_a_sub_path(string server, string expected) =>
+    public void The_API_endpoint_keeps_the_path_of_an_instance_behind_a_sub_path(string server, string expected)
+    {
+        // Act, Assert
         ForgejoApiClient.ApiBase(new Uri(server)).ToString().ShouldBe(expected);
+    }
 
     [Theory]
     [InlineData("http://forge.example")]

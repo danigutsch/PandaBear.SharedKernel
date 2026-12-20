@@ -9,9 +9,14 @@ public sealed class ForgejoRecoveryTests
     [Fact]
     public async Task Repository_content_survives_restart_and_a_restore_into_an_independent_service()
     {
+        // Arrange
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(TimeSpan.FromMinutes(8));
+
+        // Act
         var ct = timeout.Token;
+
+        // Assert
         if (Environment.GetEnvironmentVariable(ForgejoRecovery.ConnectionVariable) is { } borrowed)
         {
             await ForgejoRecovery.Verify(borrowed, ct);

@@ -145,6 +145,7 @@ public sealed class AnsibleInventoryRendererTests
     [Fact]
     public void Renders_declared_address_variables_from_separate_networks()
     {
+        // Arrange
         var host = Host("first", "192.0.2.10") with
         {
             Addresses = [new("example-net", "192.0.2.10"), new("second-net", "198.51.100.10")]
@@ -156,8 +157,10 @@ public sealed class AnsibleInventoryRendererTests
             AnsibleAddressVariables = new Dictionary<string, string> { ["workload_address"] = "second-net", ["ansible_host"] = "example-net" }
         };
 
+        // Act
         var rendered = AnsibleInventoryRenderer.Render(inventory).ShouldBeSuccess();
 
+        // Assert
         rendered.ShouldContain("\"ansible_host\": \"192.0.2.10\"", StringComparison.Ordinal);
         rendered.ShouldContain("\"workload_address\": \"198.51.100.10\"", StringComparison.Ordinal);
         AnsibleInventoryRenderer.Render(inventory, "example-net").ShouldBeSuccess().ShouldBe(rendered);
@@ -170,11 +173,13 @@ public sealed class AnsibleInventoryRendererTests
     [InlineData("workload_address", "unknown")]
     public void Rejects_invalid_address_projections(string variable, string network)
     {
+        // Act
         var inventory = ValidInventory() with
         {
             AnsibleAddressVariables = new Dictionary<string, string> { [variable] = network }
         };
 
+        // Assert
         InventoryValidator.Validate(inventory).Status.ShouldBe(ResultStatus.Invalid);
         AnsibleInventoryRenderer.Render(inventory).Status.ShouldBe(ResultStatus.Invalid);
     }

@@ -13,7 +13,7 @@ public sealed class HeadingColorTests
     [InlineData(ThemeColorRole.Muted)]
     public void A_style_takes_a_colour_whose_contrast_the_theme_checks(ThemeColorRole color)
     {
-        // Arrange & Act
+        // Act
         var style = TypographyStyle.Create(color: color).ShouldBeSuccess();
 
         // Assert
@@ -26,7 +26,7 @@ public sealed class HeadingColorTests
     [InlineData((ThemeColorRole)40)]
     public void Any_other_colour_is_an_error_on_the_colour_field(ThemeColorRole color)
     {
-        // Arrange & Act
+        // Act
         var result = TypographyStyle.Create(color: color);
 
         // Assert
@@ -121,7 +121,7 @@ public sealed class HeadingColorTests
     [Fact]
     public void The_preview_colours_its_sample_headings_and_card_title_by_their_roles()
     {
-        // Arrange & Act
+        // Act
         var css = SiteThemeStylesheet.RenderScoped(SiteTheme.Default, "preview-1");
 
         // Assert

@@ -45,7 +45,7 @@ public sealed class BrandingLogoTests
     [InlineData(null, false)]
     public void IsContentAddress_accepts_only_lowercase_hex_sha256(string? value, bool expected)
     {
-        // Arrange & Act
+        // Act
         var actual = BrandingLogoPath.IsContentAddress(value);
 
         // Assert

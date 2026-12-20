@@ -103,7 +103,7 @@ public sealed class SaveConflictTranslationTests
         Func<Task> noContext = async () => await DbContextUniqueViolationExtensions.SaveChangesTranslatingConflicts(null!, Parser, TestContext.Current.CancellationToken);
         Func<Task> noParser = async () => await new AccountDbContext(new DbContextOptions<AccountDbContext>()).SaveChangesTranslatingConflicts(null!, TestContext.Current.CancellationToken);
 
-        // Act & Assert
+        // Act, Assert
         await noContext.ShouldThrow<ArgumentNullException>();
         await noParser.ShouldThrow<ArgumentNullException>();
     }

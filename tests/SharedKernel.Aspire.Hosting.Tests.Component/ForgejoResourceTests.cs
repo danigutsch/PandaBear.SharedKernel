@@ -11,12 +11,16 @@ public sealed class ForgejoResourceTests
     [Fact]
     public void Adds_the_pinned_rootless_server_waiting_for_its_database()
     {
+        // Arrange
         var builder = DistributedApplication.CreateBuilder([]);
         var database = builder.AddPostgres("postgres").AddDatabase("git-db", "repositories");
 
         var forgejo = builder.AddForgejo("git", database);
 
+        // Act
         var image = forgejo.Resource.Annotations.OfType<ContainerImageAnnotation>().ShouldHaveSingleItem();
+
+        // Assert
         image.Registry.ShouldBe("codeberg.org");
         image.Image.ShouldBe("forgejo/forgejo");
         image.SHA256.ShouldBe("5ef02fbcf22beef56b8c844952ffad58cfe177b6f98e46e6abb5df90b88dc8d3");
@@ -31,6 +35,7 @@ public sealed class ForgejoResourceTests
     [Fact]
     public void Persists_both_configuration_and_repository_data_and_publishes_the_selected_ssh_port()
     {
+        // Arrange
         var builder = DistributedApplication.CreateBuilder([]);
         var database = builder.AddPostgres("pg").AddDatabase("repo");
 
@@ -38,7 +43,10 @@ public sealed class ForgejoResourceTests
             .WithDataVolumes("example-data", "example-config")
             .WithSshEndpoint("git.example", 4022);
 
+        // Act
         var volumes = forgejo.Resource.Annotations.OfType<ContainerMountAnnotation>().ToDictionary(mount => mount.Target, mount => mount.Source);
+
+        // Assert
         volumes["/var/lib/gitea"].ShouldBe("example-data");
         volumes["/etc/gitea"].ShouldBe("example-config");
         var ssh = forgejo.Resource.Annotations.OfType<EndpointAnnotation>().ShouldHaveSingleItem(endpoint => endpoint.Name == "ssh");
@@ -49,6 +57,7 @@ public sealed class ForgejoResourceTests
     [Fact]
     public void Refuses_overlapping_volumes_and_invalid_ssh_endpoints()
     {
+        // Arrange
         var builder = DistributedApplication.CreateBuilder([]);
         var forgejo = builder.AddForgejo("git", builder.AddPostgres("pg").AddDatabase("repo"));
 
@@ -57,6 +66,7 @@ public sealed class ForgejoResourceTests
         Action lowPort = () => forgejo.WithSshEndpoint("git.example.test", 0);
         Action highPort = () => forgejo.WithSshEndpoint("git.example.test", 65536);
 
+        // Act, Assert
         sameVolume.ShouldThrow<ArgumentException>().ParamName.ShouldBe("configVolume");
         invalidHost.ShouldThrow<ArgumentException>().ParamName.ShouldBe("host");
         lowPort.ShouldThrow<ArgumentOutOfRangeException>().ParamName.ShouldBe("port");

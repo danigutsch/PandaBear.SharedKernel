@@ -23,8 +23,13 @@ public sealed class DnsRecoveryDeclarationTests
     [InlineData("names:\n  vault: vault.example.test\n  auth: auth.example.test", "names: []")]
     public async Task A_malformed_declaration_is_refused_without_a_credential_or_a_request(string original, string replacement)
     {
+        // Arrange
         using var fixture = new DnsRecoveryFixture();
+
+        // Act
         var declaration = DnsRecoveryFixture.Declaration.Replace(original, replacement, StringComparison.Ordinal);
+
+        // Assert
         declaration.ShouldNotBe(DnsRecoveryFixture.Declaration);
 
         var result = await fixture.Run("plan", declaration: declaration);
@@ -38,11 +43,14 @@ public sealed class DnsRecoveryDeclarationTests
     [Fact]
     public async Task Loopback_HTTP_is_accepted_for_a_tunnel()
     {
+        // Arrange
         using var fixture = new DnsRecoveryFixture();
         var declaration = DnsRecoveryFixture.Declaration.Replace("https://dns2.example.test:5443", "http://127.0.0.1:5380", StringComparison.Ordinal);
 
+        // Act
         var result = await fixture.Run("plan", declaration: declaration);
 
+        // Assert
         result.Exit.ShouldBe(0, result.Error);
     }
 }
