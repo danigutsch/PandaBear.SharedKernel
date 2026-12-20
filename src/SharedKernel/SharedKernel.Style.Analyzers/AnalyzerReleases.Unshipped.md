@@ -33,3 +33,4 @@ SKSTYLE028 | Style | Warning | Production code should drive Task.Delay and Threa
 SKSTYLE029 | Style | Warning | RuleExemption attributes should name the rule and state a real reason
 SKSTYLE030 | Design | Warning | InternalsVisibleTo should name only test assemblies
 SKSTYLE031 | Style | Disabled | Comments inside bodies restate code; name the code, or start the comment with WHY: or WORKAROUND: and the reason
+SKSTYLE032 | Style | Disabled | Members of types hidden from other assemblies should be public rather than internal

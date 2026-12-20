@@ -51,6 +51,7 @@ for the files it matches.
 | `SKSTYLE029` | Warning | Name a rule that reads exemptions and give a reason in a `[RuleExemption]`. |
 | `SKSTYLE030` | Warning | Grant `InternalsVisibleTo` only to test assemblies. |
 | `SKSTYLE031` | Disabled; opt-in warning | Do not write a `//` or `/* */` comment inside a body unless it starts with `WHY:` or `WORKAROUND:` and gives the reason. |
+| `SKSTYLE032` | Disabled; opt-in warning | Declare the members of a type other assemblies cannot see `public`, not `internal`. |
 
 ## Configuration
 
@@ -773,4 +774,28 @@ separated; the texts are matched in full and without regard to case, the prefixe
 dotnet_diagnostic.SKSTYLE031.severity = warning
 sharedkernel_style_inline_comment_allowed = Arrange, Act, Assert
 sharedkernel_style_inline_comment_prefixes = WHY, WORKAROUND
+```
+
+## SKSTYLE032
+
+A member of a type that other assemblies cannot see must not be declared `internal`. The type already limits who can
+reach it, so `public` marks the type's intended surface. A public type keeps `internal` members: they are the part of it
+that only its own assembly may call.
+
+```csharp
+internal sealed class Catalog { internal void Add(Item item) { } } // reported
+internal sealed class Catalog { public void Add(Item item) { } }   // compliant
+```
+
+Not reported: `protected internal`, `private protected`, overrides, and nested types.
+
+The code fix writes `public`, or drops `internal` from an accessor. No fix is offered for a `virtual` or `abstract`
+member, whose overrides must change with it, or for a member that would start implementing an interface member. The fix
+changes only the modifier. Where code reads public members by reflection, such as dependency injection choosing a
+constructor or a serializer writing properties, configure that where it happens, with a factory registration, a contract
+type or a resolver, rather than by putting attributes on the type.
+
+```ini
+[*.cs]
+dotnet_diagnostic.SKSTYLE032.severity = warning
 ```

@@ -118,4 +118,7 @@ public static class StyleDiagnosticIds
 
     /// <summary>Diagnostic emitted for a <c>//</c> or <c>/* */</c> comment inside a member body, accessor, initializer or top-level statement.</summary>
     public const string InlineComment = "SKSTYLE031";
+
+    /// <summary>Diagnostic emitted for an <c>internal</c> member of a type that other assemblies cannot see.</summary>
+    public const string InternalMemberOfInternalType = "SKSTYLE032";
 }
