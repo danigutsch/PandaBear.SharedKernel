@@ -14,7 +14,7 @@ public sealed class PostgreSqlTestCleanupFailureTests
         var succeeding = new TrackingCleanupAction("second", cleanupOrder);
 
         // Act
-        Func<Task> cleanup = () => PostgreSqlTestCleanup.Run(
+        Func<Task> cleanup = async () => await PostgreSqlTestCleanup.Run(
             operationFailure,
             failing.Invoke,
             succeeding.Invoke);
@@ -37,7 +37,7 @@ public sealed class PostgreSqlTestCleanupFailureTests
         var succeeding = new TrackingCleanupAction("succeeding", cleanupOrder);
 
         // Act
-        Func<Task> cleanup = () => PostgreSqlTestCleanup.Run(
+        Func<Task> cleanup = async () => await PostgreSqlTestCleanup.Run(
             operationFailure: null,
             failing.Invoke,
             succeeding.Invoke);
@@ -57,7 +57,7 @@ public sealed class PostgreSqlTestCleanupFailureTests
         var succeeding = new TrackingCleanupAction("succeeding", cleanupOrder);
 
         // Act
-        Func<Task> cleanup = () => PostgreSqlTestCleanup.Run(operationFailure, succeeding.Invoke);
+        Func<Task> cleanup = async () => await PostgreSqlTestCleanup.Run(operationFailure, succeeding.Invoke);
         var exception = await cleanup.ShouldThrow<InvalidOperationException>();
 
         // Assert

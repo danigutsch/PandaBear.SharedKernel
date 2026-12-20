@@ -18,7 +18,7 @@ internal sealed class ForgeHttp(string operation, int maxResponseBytes, TimeProv
     /// <exception cref="InvalidOperationException">The forge refuses the request, its answer is too large, or the transport fails.</exception>
     /// <exception cref="OperationCanceledException">The caller cancelled.</exception>
     /// <exception cref="TimeoutException">The forge does not answer within 30 seconds.</exception>
-    internal async Task<ForgeAnswer> Send(HttpClient client, ForgeRequest request, CancellationToken cancellationToken)
+    public async Task<ForgeAnswer> Send(HttpClient client, ForgeRequest request, CancellationToken cancellationToken)
     {
         using var message = Message(request);
         using var timeout = new CancellationTokenSource(RequestTimeout, timeProvider);

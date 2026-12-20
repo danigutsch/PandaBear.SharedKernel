@@ -4,28 +4,28 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class ForgejoProtectionPlan
 {
     /// <summary>Gets the reasons an apply is refused: unsafe or unverifiable state that writing a rule would only entrench.</summary>
-    internal List<string> Problems { get; } = [];
+    public List<string> Problems { get; } = [];
 
     /// <summary>Gets the declared rules that do not exist yet.</summary>
-    internal List<ForgejoRule> Creates { get; } = [];
+    public List<ForgejoRule> Creates { get; } = [];
 
     /// <summary>Gets the live rules that differ from the declaration.</summary>
-    internal List<ForgejoChange> Updates { get; } = [];
+    public List<ForgejoChange> Updates { get; } = [];
 
     /// <summary>Gets the repositories whose merged-branch deletion setting differs from the declaration.</summary>
-    internal List<ForgejoChange> Settings { get; } = [];
+    public List<ForgejoChange> Settings { get; } = [];
 
     /// <summary>Gets the declared repositories whose rule and setting match, as positive evidence.</summary>
-    internal List<string> Matching { get; } = [];
+    public List<string> Matching { get; } = [];
 
     /// <summary>Gets the live rules that the declaration does not mention. They are reported and never deleted.</summary>
-    internal List<string> Undeclared { get; } = [];
+    public List<string> Undeclared { get; } = [];
 
     /// <summary>Gets a value indicating whether nothing is refused and nothing differs.</summary>
-    internal bool Converged => Problems.Count == 0 && Creates.Count == 0 && Updates.Count == 0 && Settings.Count == 0;
+    public bool Converged => Problems.Count == 0 && Creates.Count == 0 && Updates.Count == 0 && Settings.Count == 0;
 
     /// <summary>Writes one line per finding.</summary>
-    internal async Task Report(TextWriter output, CancellationToken ct)
+    public async Task Report(TextWriter output, CancellationToken ct)
     {
         foreach (var problem in Problems)
         {

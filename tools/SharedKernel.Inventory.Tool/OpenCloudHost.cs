@@ -11,20 +11,20 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class OpenCloudHost(Func<HttpMessageHandler>? openTransport = null, Func<string, string?>? readSecret = null, IExecutableResolver? executables = null, IProcessRunner? processes = null)
 {
     /// <summary>Opens a transport that sends credentials only to the declared origin and follows no redirect.</summary>
-    internal HttpMessageHandler Transport() => (openTransport ?? OperatorHttp.Handler)();
+    public HttpMessageHandler Transport() => (openTransport ?? OperatorHttp.Handler)();
 
     /// <summary>Reads the secret that an environment reference names.</summary>
-    internal string? Secret(string reference) => (readSecret ?? SiteCustody.Read)(reference);
+    public string? Secret(string reference) => (readSecret ?? SiteCustody.Read)(reference);
 
     /// <summary>Resolves the declared switch commands, or returns <see langword="null"/> when one cannot be found.</summary>
-    internal OpenCloudSwitchRunner? Switches(OpenCloudSwitch plan, string withheldVariable)
+    public OpenCloudSwitchRunner? Switches(OpenCloudSwitch plan, string withheldVariable)
         => OpenCloudSwitchRunner.Create(plan, withheldVariable, executables ?? PathExecutableResolver.Default, processes ?? new BoundedProcessRunner(TimeSpan.FromMinutes(10)));
 
     /// <summary>Reports a refusal on the error stream.</summary>
-    internal static async Task Refuse(InvocationConfiguration io, string message, CancellationToken ct)
+    public static async Task Refuse(InvocationConfiguration io, string message, CancellationToken ct)
         => await io.Error.WriteLineAsync(message.AsMemory(), ct).ConfigureAwait(false);
 
     /// <summary>Reports a result on the output stream.</summary>
-    internal static async Task Report(InvocationConfiguration io, string message, CancellationToken ct)
+    public static async Task Report(InvocationConfiguration io, string message, CancellationToken ct)
         => await io.Output.WriteLineAsync(message.AsMemory(), ct).ConfigureAwait(false);
 }

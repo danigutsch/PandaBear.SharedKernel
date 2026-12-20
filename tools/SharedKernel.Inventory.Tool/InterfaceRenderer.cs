@@ -14,7 +14,7 @@ internal static class InterfaceRenderer
     /// <param name="domain">The public domain.</param>
     /// <returns>The JSON text with line feeds and a final line feed.</returns>
     /// <exception cref="FormatException">An endpoint names a host that the portal catalog does not publish.</exception>
-    internal static string Render(InterfaceDeclaration declaration, InterfaceCatalog catalog, PortalCatalog portal, string domain)
+    public static string Render(InterfaceDeclaration declaration, InterfaceCatalog catalog, PortalCatalog portal, string domain)
     {
         var gates = portal.Entries.ToDictionary(static entry => entry.Host, static entry => entry.Auth, StringComparer.Ordinal);
         var missing = catalog.Endpoints.FirstOrDefault(endpoint => !gates.ContainsKey(endpoint.Host));

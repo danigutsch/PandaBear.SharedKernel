@@ -14,7 +14,7 @@ internal sealed class SopsTrialRun(IToolRunner runner, ProcessSopsTool tool)
     /// <param name="absoluteFile">The encrypted file.</param>
     /// <param name="identity">The age identity to try.</param>
     /// <param name="cancellationToken">Cancels the run.</param>
-    internal async Task<SopsTrial> Run(string absoluteFile, AgeIdentityRef identity, CancellationToken cancellationToken)
+    public async Task<SopsTrial> Run(string absoluteFile, AgeIdentityRef identity, CancellationToken cancellationToken)
     {
         var invalid = ToolRuns.CheckFileArgument(absoluteFile);
         if (invalid is not null)

@@ -20,7 +20,7 @@ internal sealed class ReplicatedProcess(string name, string command, string work
     /// <param name="line">The line each replica writes.</param>
     /// <param name="replicas">The number of replicas.</param>
     /// <param name="healthy">Whether its health check reports healthy.</param>
-    internal static void Add(IDistributedApplicationTestingBuilder builder, string name, string line, int replicas, bool healthy)
+    public static void Add(IDistributedApplicationTestingBuilder builder, string name, string line, int replicas, bool healthy)
     {
         var check = name + "-check";
         _ = builder.Services.AddHealthChecks().AddCheck(check, () => healthy ? HealthCheckResult.Healthy() : HealthCheckResult.Unhealthy());

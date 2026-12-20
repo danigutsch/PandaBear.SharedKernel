@@ -18,7 +18,7 @@ internal static class PortableSourceLink
 
     /// <summary>Validates a caller pattern and binds its revision segment to the candidate.</summary>
     /// <exception cref="ArgumentException">The requested Source Link URL pattern is invalid.</exception>
-    internal static Uri Bind(string pattern, string revision)
+    public static Uri Bind(string pattern, string revision)
     {
         const string placeholder = "/{revision}/";
         var index = pattern.IndexOf(placeholder, StringComparison.Ordinal);
@@ -34,7 +34,7 @@ internal static class PortableSourceLink
     }
 
     /// <summary>Returns the bounded result for one exact assembly and symbol ZIP entry.</summary>
-    internal static async Task<string> Check(ZipArchiveEntry assembly, ZipArchiveEntry symbols, Uri sourcePrefix, CancellationToken ct)
+    public static async Task<string> Check(ZipArchiveEntry assembly, ZipArchiveEntry symbols, Uri sourcePrefix, CancellationToken ct)
     {
         try
         {

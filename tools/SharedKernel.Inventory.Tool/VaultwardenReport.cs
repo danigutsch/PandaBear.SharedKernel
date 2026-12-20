@@ -6,7 +6,7 @@ internal static class VaultwardenReport
     /// <summary>Writes the lines of a plan and returns whether any item needs work.</summary>
     /// <param name="output">The destination.</param>
     /// <param name="plan">The plan.</param>
-    internal static async Task<bool> Write(TextWriter output, VaultwardenPlan plan)
+    public static async Task<bool> Write(TextWriter output, VaultwardenPlan plan)
     {
         foreach (var change in plan.Changes)
         {

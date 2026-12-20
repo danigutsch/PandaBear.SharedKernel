@@ -11,10 +11,10 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record ForgejoAccessPlan(long TeamId, IReadOnlyList<string> Add, IReadOnlyList<string> Pending, IReadOnlyList<string> Present, IReadOnlyList<string> Undeclared, ForgejoKeyPlan? Keys = null)
 {
     /// <summary>Gets a value indicating whether every declared person who has an account is in the team and holds every declared key.</summary>
-    internal bool Converged => Add.Count == 0 && (Keys?.Converged ?? true);
+    public bool Converged => Add.Count == 0 && (Keys?.Converged ?? true);
 
     /// <summary>Writes one line per finding.</summary>
-    internal async Task Report(TextWriter output, ForgejoOwnersDeclaration declaration, CancellationToken ct)
+    public async Task Report(TextWriter output, ForgejoOwnersDeclaration declaration, CancellationToken ct)
     {
         var team = $"{declaration.Organization}/{declaration.Team}";
         foreach (var login in Add)

@@ -12,7 +12,7 @@ internal sealed class JellyfinReconciliation(JellyfinApi api, JellyfinSite site,
     /// <param name="ct">Cancels the run.</param>
     /// <exception cref="InvalidDataException">The credential is refused.</exception>
     /// <exception cref="ReadbackMismatchException">The readback after <c>apply</c> still differs.</exception>
-    internal async Task<int> Execute(TextWriter output, string verb, CancellationToken ct)
+    public async Task<int> Execute(TextWriter output, string verb, CancellationToken ct)
     {
         var apply = verb == "apply";
         if (await api.WizardPending(ct).ConfigureAwait(false))

@@ -13,7 +13,7 @@ internal static class ResourceBudgetProcessFixture
 
     /// <summary>Opens an owned child's stat entry, reaps the child, and transfers the retained descriptor.</summary>
     /// <returns>The open descriptor, which the caller disposes.</returns>
-    internal static async Task<FileStream> OpenReapedStat()
+    public static async Task<FileStream> OpenReapedStat()
     {
         using var child = ProcessTree.Start(new ProcessStartInfo("/bin/sleep")
         {
@@ -41,7 +41,7 @@ internal static class ResourceBudgetProcessFixture
     }
 
     /// <summary>Stops the command after its marker confirms the descendant was launched.</summary>
-    internal static async Task<ChildResult> RunUntilDescendantStarts(string directory, CancellationToken ct) =>
+    public static async Task<ChildResult> RunUntilDescendantStarts(string directory, CancellationToken ct) =>
         await RunUntilMarker(directory, async (ready, token) =>
         {
             var startInfo = new ProcessStartInfo("/bin/sh") { WorkingDirectory = directory, UseShellExecute = false };
@@ -54,9 +54,9 @@ internal static class ResourceBudgetProcessFixture
         }, ct);
 
     /// <summary>Stops the CLI invocation after the owned shell writes its descendant marker.</summary>
-    internal static async Task<int> RunBudgetCommandUntilDescendantStarts(
+    public static async Task<int> RunBudgetCommandUntilDescendantStarts(
         string directory, string reportPath, bool cooperate, CancellationToken ct) =>
-        await RunUntilMarker(directory, (ready, token) => RepoConfigToolRunner.Run(
+        await RunUntilMarker(directory, async (ready, token) => await RepoConfigToolRunner.Run(
             [
                 "run-with-budget", "--working-directory", directory, "--scratch", directory, "--report", reportPath,
                 "--minimum-host-memory-mib", "1", "--minimum-scratch-mib", "1", "--sample-seconds", "1",
@@ -66,7 +66,7 @@ internal static class ResourceBudgetProcessFixture
             TextWriter.Null, TextWriter.Null, directory, token), ct);
 
     /// <summary>Advances a cooperative deadline while retaining an exact owned child for the process boundary.</summary>
-    internal static async Task<(ResourceBudgetPodmanAbort.Outcome Outcome, bool ChildAlive)> TripPodmanDeadline(
+    public static async Task<(ResourceBudgetPodmanAbort.Outcome Outcome, bool ChildAlive)> TripPodmanDeadline(
         ResourceBudgetPodmanAbort rendezvous, ProcessStartInfo start, TimeSpan advance, CancellationToken ct)
     {
         var child = ProcessTree.Start(start);

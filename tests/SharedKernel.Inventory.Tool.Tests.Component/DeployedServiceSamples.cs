@@ -7,19 +7,19 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class DeployedServiceSamples
 {
     /// <summary>Gets the managed host that the services are placed on.</summary>
-    internal static InventoryHost Host { get; } = ServiceArtifactFixture.Site().Hosts[0];
+    public static InventoryHost Host { get; } = ServiceArtifactFixture.Site().Hosts[0];
 
     private static ServicePassword Password { get; } = new("password", "site.sops.yaml#password");
 
     /// <summary>Gets an active identity service.</summary>
-    internal static AuthentikService Identity { get; } = new("identity", "host", "/srv/identity", "store", new("web", 9000), new Uri("https://id.example.test"),
+    public static AuthentikService Identity { get; } = new("identity", "host", "/srv/identity", "store", new("web", 9000), new Uri("https://id.example.test"),
         new("admin@example.test", "operator-example", new("sign", "vault.yaml#sign"), [], [], []));
 
     /// <summary>Gets the published scrape configuration of the metrics store.</summary>
-    internal static MetricsScrapeConfiguration Scrape { get; } = new(new("scrape.yml", new string('a', 64)), [], []);
+    public static MetricsScrapeConfiguration Scrape { get; } = new(new("scrape.yml", new string('a', 64)), [], []);
 
     /// <summary>Declares one service of a kind.</summary>
-    internal static InventoryService Declared(string kind) => kind switch
+    public static InventoryService Declared(string kind) => kind switch
     {
         "postgres" => new PostgresService("store", "host", "/srv/store", "repos", "db-pass", "site.sops.yaml#db"),
         "forgejo" => new ForgejoService("forge", "host", "/srv/forge", "store", "web", 8181),
@@ -33,7 +33,7 @@ internal static class DeployedServiceSamples
     };
 
     /// <summary>Lists the mounts and then the published ports that a process must have, each in name order.</summary>
-    internal static string Describe(DeployedService service, string process)
+    public static string Describe(DeployedService service, string process)
     {
         var layout = new ServiceLayout(Host);
         service.Describe(process, layout);

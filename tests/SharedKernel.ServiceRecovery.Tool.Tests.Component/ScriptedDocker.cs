@@ -11,13 +11,13 @@ internal sealed class ScriptedDocker(string directory, params string[] responses
     private readonly Queue<string> _responses = new(responses);
 
     /// <summary>Gets the native requests in the order issued.</summary>
-    internal List<ToolRequest> Requests { get; } = [];
+    public List<ToolRequest> Requests { get; } = [];
 
     /// <summary>Gets copied standard input while the caller owns the original buffer.</summary>
-    internal List<string> Inputs { get; } = [];
+    public List<string> Inputs { get; } = [];
 
     /// <summary>Opens a synthetic, fully declared Forgejo service and PostgreSQL instance.</summary>
-    internal RecoveryInstance Instance(string? managedProject = null)
+    public RecoveryInstance Instance(string? managedProject = null)
     {
         var site = InventoryYamlReader.Read("""
             schemaVersion: 1

@@ -6,5 +6,5 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record OpenCloudMintOutcome(OpenCloudMinted? Token, string? Failure)
 {
     /// <summary>Creates a failed outcome.</summary>
-    internal static OpenCloudMintOutcome Failed(string reason) => new(null, reason);
+    public static OpenCloudMintOutcome Failed(string reason) => new(null, reason);
 }

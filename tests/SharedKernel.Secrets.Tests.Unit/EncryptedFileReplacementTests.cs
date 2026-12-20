@@ -33,7 +33,7 @@ public sealed class EncryptedFileReplacementTests
         await File.WriteAllTextAsync(file, "changed by someone else", TestContext.Current.CancellationToken);
 
         // Act
-        var replace = () => EncryptedFileReplacement.Replace(file, Encoding.UTF8.GetBytes("old"), "new", TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        var replace = async () => await EncryptedFileReplacement.Replace(file, Encoding.UTF8.GetBytes("old"), "new", TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await replace.ShouldThrow<InvalidOperationException>();
@@ -53,7 +53,7 @@ public sealed class EncryptedFileReplacementTests
         var file = Path.Combine(directory.Path, "vault.age");
         await File.WriteAllTextAsync(file, "old", cancellation.Token);
 
-        var replace = () => EncryptedFileReplacement.Replace(
+        var replace = async () => await EncryptedFileReplacement.Replace(
             file, "old"u8.ToArray(), "new", TimeSpan.FromSeconds(5), () =>
             {
                 if (competingWriter)
@@ -115,7 +115,7 @@ public sealed class EncryptedFileReplacementTests
         var theirs = Path.Combine(directory.Path, "theirs.tmp");
 
         // Act
-        var replace = () => EncryptedFileReplacement.Replace(
+        var replace = async () => await EncryptedFileReplacement.Replace(
             file,
             Encoding.UTF8.GetBytes("old"),
             "new",
@@ -143,7 +143,7 @@ public sealed class EncryptedFileReplacementTests
         await File.WriteAllTextAsync(file, "old", TestContext.Current.CancellationToken);
 
         // Act
-        var replace = () => EncryptedFileReplacement.Replace(file, Encoding.UTF8.GetBytes("old"), "new", TimeSpan.FromSeconds(5), () => File.WriteAllText(file, "theirs"), TestContext.Current.CancellationToken);
+        var replace = async () => await EncryptedFileReplacement.Replace(file, Encoding.UTF8.GetBytes("old"), "new", TimeSpan.FromSeconds(5), () => File.WriteAllText(file, "theirs"), TestContext.Current.CancellationToken);
 
         // Assert
         await replace.ShouldThrow<InvalidOperationException>();

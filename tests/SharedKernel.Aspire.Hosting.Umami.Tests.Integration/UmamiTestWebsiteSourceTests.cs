@@ -45,7 +45,7 @@ public sealed class UmamiTestWebsiteSourceTests
             UmamiTestEnvironment.WithWebsite(null));
 
         // Act
-        var demands = Enumerable.Range(0, 8).Select(_ => Task.Run(() => source.Get(ct), ct)).ToArray();
+        var demands = Enumerable.Range(0, 8).Select(_ => Task.Run(async () => await source.Get(ct), ct)).ToArray();
         started.SetResult(new StartedUmamiTestWebsite(Owned, () =>
         {
             Interlocked.Increment(ref stops);
@@ -75,8 +75,8 @@ public sealed class UmamiTestWebsiteSourceTests
             UmamiTestEnvironment.WithWebsite(null));
 
         // Act
-        Func<Task> first = () => source.Get(ct);
-        Func<Task> second = () => source.Get(ct);
+        Func<Task> first = async () => await source.Get(ct);
+        Func<Task> second = async () => await source.Get(ct);
         var firstFailure = await first.ShouldThrow<TimeoutException>();
         var secondFailure = await second.ShouldThrow<TimeoutException>();
         await source.DisposeAsync();
@@ -101,8 +101,8 @@ public sealed class UmamiTestWebsiteSourceTests
             UmamiTestEnvironment.WithWebsite(UmamiTestWebsite.Unavailable));
 
         // Act
-        Func<Task> first = () => source.Get(ct);
-        Func<Task> second = () => source.Get(ct);
+        Func<Task> first = async () => await source.Get(ct);
+        Func<Task> second = async () => await source.Get(ct);
         _ = await first.ShouldThrow<InvalidOperationException>();
         _ = await second.ShouldThrow<InvalidOperationException>();
 

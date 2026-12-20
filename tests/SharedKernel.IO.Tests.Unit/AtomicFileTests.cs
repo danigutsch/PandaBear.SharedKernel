@@ -88,7 +88,7 @@ public sealed class AtomicFileTests : IDisposable
         await File.WriteAllBytesAsync(path, [1], ct);
 
         // Act
-        Func<Task> replace = () => AtomicFile.Replace(path, async (stream, token) =>
+        Func<Task> replace = async () => await AtomicFile.Replace(path, async (stream, token) =>
         {
             await stream.WriteAsync(new byte[] { 2 }, token);
             throw new InvalidDataException("Checksum did not match.");
@@ -109,7 +109,7 @@ public sealed class AtomicFileTests : IDisposable
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
         // Act
-        Func<Task> create = () => AtomicFile.CreateIfAbsent(path, async (stream, token) =>
+        Func<Task> create = async () => await AtomicFile.CreateIfAbsent(path, async (stream, token) =>
         {
             await stream.WriteAsync(new byte[] { 1 }, token);
             await cancellation.CancelAsync();
@@ -162,8 +162,8 @@ public sealed class AtomicFileTests : IDisposable
         var path = Path.Combine(temporaryDirectory.Path, "image.webp");
 
         // Act
-        Func<Task> replace = () => AtomicFile.Replace(path, prefix, (stream, token) =>
-            stream.WriteAsync(new byte[] { 1 }, token), TestContext.Current.CancellationToken).AsTask();
+        Func<Task> replace = async () => await AtomicFile.Replace(path, prefix, async (stream, token) =>
+            await stream.WriteAsync(new byte[] { 1 }, token), TestContext.Current.CancellationToken).AsTask();
 
         // Assert
         await replace.ShouldThrow<ArgumentException>();

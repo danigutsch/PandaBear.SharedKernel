@@ -12,7 +12,7 @@ internal sealed class RadicaleSmokeProbe(SmokeClient client, RadicaleSmokeSite s
     /// collection proves that authentication is on, and a 401 cannot be an unmatched virtual host's empty 200.
     /// </summary>
     /// <param name="ct">Cancels the request.</param>
-    internal async Task<SmokeVerdict> Anonymous(CancellationToken ct)
+    public async Task<SmokeVerdict> Anonymous(CancellationToken ct)
     {
         var url = new Uri(site.Origin, "/" + site.Shared[0] + "/");
         var answer = await client.Get(url, null, ct).ConfigureAwait(false);
@@ -27,7 +27,7 @@ internal sealed class RadicaleSmokeProbe(SmokeClient client, RadicaleSmokeSite s
 
     /// <summary>The well-known CalDAV address must redirect to <c>/</c>, so that discovery is Radicale's own answer; a proxy-side rewrite is the classic way to break a client setup.</summary>
     /// <param name="ct">Cancels the request.</param>
-    internal async Task<SmokeVerdict> Discovery(CancellationToken ct)
+    public async Task<SmokeVerdict> Discovery(CancellationToken ct)
     {
         var answer = await client.Get(new Uri(site.Origin, "/.well-known/caldav"), null, ct).ConfigureAwait(false);
         var target = answer.Location?.AbsoluteUri ?? string.Empty;
@@ -40,7 +40,7 @@ internal sealed class RadicaleSmokeProbe(SmokeClient client, RadicaleSmokeSite s
 
     /// <summary>Lists the collection paths that one account must be able to read: its home, each collection that the configuration lane renders in it, the linked shared collection and the shared collection itself.</summary>
     /// <param name="user">The account name.</param>
-    internal IEnumerable<string> Paths(string user)
+    public IEnumerable<string> Paths(string user)
         => new[] { $"/{Seg(user)}/" }.Concat(site.Collections.Select(name => $"/{Seg(user)}/{name}/")).Append($"/{Seg(user)}/{site.Link}/").Append("/" + string.Join('/', site.Shared) + "/");
 
     /// <summary>Sends a depth-zero PROPFIND as one account; 207 proves that the account's password verifies and that its rights cover the path.</summary>
@@ -48,7 +48,7 @@ internal sealed class RadicaleSmokeProbe(SmokeClient client, RadicaleSmokeSite s
     /// <param name="account">The account.</param>
     /// <param name="password">The password; it is sent and never printed.</param>
     /// <param name="ct">Cancels the request.</param>
-    internal async Task<(SmokeVerdict Verdict, bool Answered)> PropFind(string path, RadicaleSmokeAccount account, string password, CancellationToken ct)
+    public async Task<(SmokeVerdict Verdict, bool Answered)> PropFind(string path, RadicaleSmokeAccount account, string password, CancellationToken ct)
     {
         var answer = await client.PropFind(new Uri(site.Origin, path), Auth(account, password), ct).ConfigureAwait(false);
         return answer.Status switch
@@ -66,7 +66,7 @@ internal sealed class RadicaleSmokeProbe(SmokeClient client, RadicaleSmokeSite s
     /// <param name="account">The account.</param>
     /// <param name="password">The password; it is sent and never printed.</param>
     /// <param name="ct">Cancels the request.</param>
-    internal async Task<SmokeVerdict> Canary(RadicaleSmokeAccount account, string password, CancellationToken ct)
+    public async Task<SmokeVerdict> Canary(RadicaleSmokeAccount account, string password, CancellationToken ct)
     {
         var path = $"/{Seg(account.User)}/{site.Link}/{site.Canary}";
         var answer = await client.Get(new Uri(site.Origin, path), Auth(account, password), ct).ConfigureAwait(false);

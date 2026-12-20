@@ -17,7 +17,7 @@ internal sealed class RecoveryVaultwardenVerifier(OriginSession session, Recover
     private const string Device = "inventory-recovery-verification";
 
     /// <summary>Runs every proof, stopping at the first that fails because each depends on the one before.</summary>
-    internal async Task<IReadOnlyList<SmokeVerdict>> Run(CancellationToken ct)
+    public async Task<IReadOnlyList<SmokeVerdict>> Run(CancellationToken ct)
     {
         try
         {

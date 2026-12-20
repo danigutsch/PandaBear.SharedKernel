@@ -25,12 +25,12 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
         // Act
         var result = await scenario.Finalize(command, ct);
         var receipt = result.ShouldBeSuccess();
-        var loaded = await scenario.Read(reader => reader.LoadByRevision(command.RevisionId, ct));
+        var loaded = await scenario.Read(async reader => await reader.LoadByRevision(command.RevisionId, ct));
         var finalized = loaded.ShouldBeSuccess();
         var revision = finalized.Lineage.GetRevision(command.RevisionId).ShouldNotBeNull();
         var finalizedStatus = revision.Status;
         finalized.Lineage.Void(command.RevisionId, "administrative", Context(5)).ShouldBeSuccess();
-        var voided = await scenario.Run(store => store.Save(finalized.Lineage, finalized.Version, ct));
+        var voided = await scenario.Run(async store => await store.Save(finalized.Lineage, finalized.Version, ct));
         var replay = await scenario.Finalize(command, ct);
         var changedVersion = await scenario.Finalize(command with { ExpectedVersion = command.ExpectedVersion + 1 }, ct);
         var changedActor = await scenario.Finalize(command with { ActorPseudonym = "another-operator" }, ct);
@@ -112,7 +112,7 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
 
         // Act
         var rejected = await scenario.Finalize(incomplete, ct);
-        var unchanged = await scenario.Read(reader => reader.LoadByRevision(request.RevisionId, ct));
+        var unchanged = await scenario.Read(async reader => await reader.LoadByRevision(request.RevisionId, ct));
         var audit = await scenario.ReadAudit(ct);
 
         // Assert
@@ -143,7 +143,7 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
 
         // Act
         var rejected = await scenario.Finalize(invalid, ct);
-        var unchanged = await scenario.Read(reader => reader.LoadByRevision(request.RevisionId, ct));
+        var unchanged = await scenario.Read(async reader => await reader.LoadByRevision(request.RevisionId, ct));
         var auditBeforeRetry = await scenario.ReadAudit(ct);
         var retry = await scenario.Finalize(request, ct);
         var committedAudit = await scenario.ReadAudit(ct);
@@ -194,9 +194,9 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
         var request = ToRequest(approved);
 
         // Act
-        Func<Task> finalize = () => scenario.FinalizeWithoutTransaction(request, ct);
+        Func<Task> finalize = async () => await scenario.FinalizeWithoutTransaction(request, ct);
         await finalize.ShouldThrow<InvalidOperationException>();
-        var unchanged = await scenario.Read(reader => reader.LoadByRevision(request.RevisionId, ct));
+        var unchanged = await scenario.Read(async reader => await reader.LoadByRevision(request.RevisionId, ct));
 
         // Assert
         unchanged.ShouldBeSuccess().Version.ShouldBe(approved.Version);
@@ -238,13 +238,13 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
         approved.Lineage.RequestChanges(request.RevisionId, request.Reviewed, "withdrawn", Context(2)).ShouldBeSuccess();
         artifacts.DuringWrite = async token =>
         {
-            var withdrawn = await scenario.Run(store => store.Save(approved.Lineage, approved.Version, token));
+            var withdrawn = await scenario.Run(async store => await store.Save(approved.Lineage, approved.Version, token));
             withdrawn.ShouldBeSuccess();
         };
 
         // Act
         var lost = await scenario.Finalize(request, ct);
-        var loaded = await scenario.Read(reader => reader.LoadByRevision(request.RevisionId, ct));
+        var loaded = await scenario.Read(async reader => await reader.LoadByRevision(request.RevisionId, ct));
         var audit = await scenario.ReadAudit(ct);
 
         // Assert
@@ -269,9 +269,9 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
         scenario.FailNextAudit();
 
         // Act
-        Func<Task> send = () => scenario.Finalize(command, ct).AsTask();
+        Func<Task> send = async () => await scenario.Finalize(command, ct).AsTask();
         var failure = await send.ShouldThrow<InvalidOperationException>();
-        var restored = await scenario.Read(reader => reader.LoadByRevision(command.RevisionId, ct));
+        var restored = await scenario.Read(async reader => await reader.LoadByRevision(command.RevisionId, ct));
         var rolledBackAudit = await scenario.ReadAudit(ct);
         var retry = await scenario.Finalize(command, ct);
         var replay = await scenario.Finalize(command, ct);

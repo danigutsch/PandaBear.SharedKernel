@@ -21,7 +21,7 @@ internal static class StoreGit
     /// <param name="maxBytes">The largest ciphertext that is accepted.</param>
     /// <param name="ct">Cancels the read.</param>
     /// <exception cref="CustodyRefusalException">git is missing or fails, or the file is too large.</exception>
-    internal static async Task<SecretBytes?> ReadFile(SiteStoreTools tools, string root, string file, string revision, int maxBytes, CancellationToken ct)
+    public static async Task<SecretBytes?> ReadFile(SiteStoreTools tools, string root, string file, string revision, int maxBytes, CancellationToken ct)
     {
         var git = tools.FindGit() ?? throw new CustodyRefusalException("git was not found on the path.");
         var path = "./" + file;

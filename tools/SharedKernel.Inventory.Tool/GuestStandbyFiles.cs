@@ -6,7 +6,7 @@ internal static class GuestStandbyFiles
     // PostgreSQL stores the unsigned system identifier first in its host-native control file.
     // The pinned database entrypoint repeats this check with pg_controldata before launching PostgreSQL.
     /// <summary>Requires the pinned major, cluster identifier and native standby signal through physical paths.</summary>
-    internal const string Inspect = """
+    public const string Inspect = """
         standby_storage() (
           storage=$1; expected=$2; base=$storage/18/docker
           for directory in "$storage" "$storage/18" "$base" "$base/global"; do

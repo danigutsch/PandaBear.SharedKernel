@@ -8,6 +8,6 @@ internal static class SmokeSecret
     /// <summary>Returns the credential, or <see langword="null"/> when the variable is unset, blank or still a placeholder.</summary>
     /// <param name="read">Reads one environment variable.</param>
     /// <param name="reference">The variable name from the declaration.</param>
-    internal static string? Read(Func<string, string?> read, string reference)
+    public static string? Read(Func<string, string?> read, string reference)
         => read(reference) is { } value && !Placeholders.Contains(value.Trim().ToUpperInvariant(), StringComparer.Ordinal) ? value : null;
 }

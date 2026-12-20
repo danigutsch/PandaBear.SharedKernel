@@ -13,7 +13,7 @@ internal sealed class ImmichApi
     private readonly HttpClient http;
 
     /// <summary>Creates a client for the instance whose origin is <paramref name="server"/>; the transport must not follow a redirect that could forward a credential.</summary>
-    internal ImmichApi(HttpClient http, Uri server)
+    public ImmichApi(HttpClient http, Uri server)
     {
         this.http = http;
         http.BaseAddress = new Uri(server.GetLeftPart(UriPartial.Authority) + "/api/");
@@ -22,14 +22,14 @@ internal sealed class ImmichApi
     }
 
     /// <summary>Gets or sets the access token of a login session, sent as a bearer credential.</summary>
-    internal string? Bearer { get; set; }
+    public string? Bearer { get; set; }
 
     /// <summary>Gets or sets an API key, sent in its own header.</summary>
-    internal string? ApiKey { get; set; }
+    public string? ApiKey { get; set; }
 
     /// <summary>Sends one JSON request and returns the status with the JSON of the response, without treating a refusal as a failure.</summary>
     /// <exception cref="InvalidDataException">The response is larger than the bound or is not JSON.</exception>
-    internal async Task<(HttpStatusCode Status, JsonNode? Body)> Try(HttpMethod method, string path, JsonObject? body, CancellationToken ct)
+    public async Task<(HttpStatusCode Status, JsonNode? Body)> Try(HttpMethod method, string path, JsonObject? body, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(method, path.TrimStart('/'));
         if (body is not null)
@@ -43,7 +43,7 @@ internal sealed class ImmichApi
     /// <summary>Sends one JSON request and returns the JSON of the response, or <see langword="null"/> for an empty body.</summary>
     /// <exception cref="HttpRequestException">Immich did not answer or refused the request.</exception>
     /// <exception cref="InvalidDataException">The response is larger than the bound or is not JSON.</exception>
-    internal async Task<JsonNode?> Send(HttpMethod method, string path, JsonObject? body, CancellationToken ct)
+    public async Task<JsonNode?> Send(HttpMethod method, string path, JsonObject? body, CancellationToken ct)
     {
         var (status, node) = await Try(method, path, body, ct).ConfigureAwait(false);
         return (int)status is >= 200 and < 300 ? node : throw new HttpRequestException("Immich refused the request.", null, status);
@@ -52,7 +52,7 @@ internal sealed class ImmichApi
     /// <summary>Sends a prepared body, such as one file, with its own deadline, and the checksum the server verifies the received bytes against.</summary>
     /// <exception cref="HttpRequestException">Immich did not answer or refused the request.</exception>
     /// <exception cref="InvalidDataException">The response is larger than the bound or is not JSON.</exception>
-    internal async Task<JsonNode?> Post(string path, HttpContent content, string checksum, TimeSpan timeout, CancellationToken ct)
+    public async Task<JsonNode?> Post(string path, HttpContent content, string checksum, TimeSpan timeout, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, path.TrimStart('/')) { Content = content };
         request.Headers.Add("x-immich-checksum", checksum);

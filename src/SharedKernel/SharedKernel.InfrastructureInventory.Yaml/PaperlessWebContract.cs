@@ -11,7 +11,7 @@ internal static class PaperlessWebContract
     private const string Guard = """test -f /run/paperless-library; actual=$$(sha256sum /run/paperless-library); test "$${actual%% *}" = "$$1"; exec /init""";
 
     /// <summary>Builds the exact native fields of one site-selected archive writer.</summary>
-    internal static JsonObject Render(PaperlessService service, InventoryHost host) => new()
+    public static JsonObject Render(PaperlessService service, InventoryHost host) => new()
     {
         ["image"] = Image,
         ["entrypoint"] = new JsonArray("/bin/sh"),

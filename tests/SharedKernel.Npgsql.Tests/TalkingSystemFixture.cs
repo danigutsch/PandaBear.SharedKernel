@@ -10,7 +10,7 @@ internal sealed class TalkingSystemFixture : AspireSystemFixture
     private readonly ConcurrentBag<string> _folders = [];
 
     /// <summary>Gets the folders the profiles were started with.</summary>
-    internal IReadOnlyCollection<string> Folders => _folders;
+    public IReadOnlyCollection<string> Folders => _folders;
 
     /// <inheritdoc />
     protected override string WorkspaceName => "sk-system-fixture";

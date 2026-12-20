@@ -18,7 +18,7 @@ internal sealed record PublicationGuardPolicy(
 
     /// <summary>Reads and validates one staged policy blob.</summary>
     /// <exception cref="PublicationGuard.CheckFailure">The staged policy or its reasons are invalid.</exception>
-    internal static PublicationGuardPolicy Read(byte[] data)
+    public static PublicationGuardPolicy Read(byte[] data)
     {
         try
         {

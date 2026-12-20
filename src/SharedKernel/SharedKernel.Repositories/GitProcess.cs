@@ -13,7 +13,7 @@ namespace SharedKernel.Repositories;
 internal sealed class GitProcess(IExecutableResolver resolver, TimeSpan timeout)
 {
     /// <summary>The most standard error bytes a <c>git</c> call may write.</summary>
-    internal const int MaxErrorBytes = 64 * 1024;
+    public const int MaxErrorBytes = 64 * 1024;
 
     private readonly BoundedProcessRunner _runner = new(timeout);
 
@@ -21,7 +21,7 @@ internal sealed class GitProcess(IExecutableResolver resolver, TimeSpan timeout)
     public static GitProcess Default { get; } = new(PathExecutableResolver.Default, GitStartInfo.Timeout);
 
     /// <summary>Runs a local object-store command with replacement objects and lazy fetches disabled.</summary>
-    internal static async Task<CapturedProcessOutput> RunLocal(string root, IReadOnlyList<string> arguments, int maxOutputBytes,
+    public static async Task<CapturedProcessOutput> RunLocal(string root, IReadOnlyList<string> arguments, int maxOutputBytes,
         CancellationToken ct, ReadOnlyMemory<byte> input = default, string? indexFile = null)
     {
         var start = Default.CreateStartInfo(root, ["--no-replace-objects", .. arguments]);

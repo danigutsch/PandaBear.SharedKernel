@@ -7,7 +7,7 @@ internal sealed class HomeAssistantRestoreVerification(HomeAssistantContext cont
 {
     /// <summary>Checks the archive locally first, so that nothing is asked of the appliance for a file that cannot be a backup.</summary>
     /// <exception cref="InvalidDataException">No archive is there, or it is not a supervisor backup, or the login failed.</exception>
-    internal async Task<int> Execute(string root, CancellationToken ct)
+    public async Task<int> Execute(string root, CancellationToken ct)
     {
         var restore = context.Site.Restore!;
         try

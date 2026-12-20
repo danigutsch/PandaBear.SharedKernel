@@ -13,5 +13,5 @@ internal sealed class ManualTimeProvider : TimeProvider
 
     /// <summary>Moves the clock forward.</summary>
     /// <param name="time">How far to move it.</param>
-    internal void Advance(TimeSpan time) => Interlocked.Add(ref _ticks, time.Ticks);
+    public void Advance(TimeSpan time) => Interlocked.Add(ref _ticks, time.Ticks);
 }

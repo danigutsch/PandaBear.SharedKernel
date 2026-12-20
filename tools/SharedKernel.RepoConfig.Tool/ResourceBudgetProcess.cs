@@ -13,15 +13,15 @@ internal static class ResourceBudgetProcess
     private static readonly TimeSpan ExitTimeout = TimeSpan.FromSeconds(2);
 
     /// <summary>Returns the natural exit or stops and verifies the observed owned tree after cancellation.</summary>
-    internal static async Task<ChildResult> Run(ProcessStartInfo startInfo, CancellationToken ct) =>
+    public static async Task<ChildResult> Run(ProcessStartInfo startInfo, CancellationToken ct) =>
         await Run(startInfo, cooperativePodmanCleanup: false, ct).ConfigureAwait(false);
 
     /// <summary>Optionally lets the verified nested Podman command complete its own bounded teardown.</summary>
-    internal static async Task<ChildResult> Run(ProcessStartInfo startInfo, bool cooperativePodmanCleanup, CancellationToken ct) =>
+    public static async Task<ChildResult> Run(ProcessStartInfo startInfo, bool cooperativePodmanCleanup, CancellationToken ct) =>
         await Run(startInfo, cooperativePodmanCleanup, TimeProvider.System, ct).ConfigureAwait(false);
 
     /// <summary>Runs the child as above, timing the teardown and the exit verification with the supplied clock.</summary>
-    internal static async Task<ChildResult> Run(
+    public static async Task<ChildResult> Run(
         ProcessStartInfo startInfo, bool cooperativePodmanCleanup, TimeProvider timeProvider, CancellationToken ct)
     {
         if (ct.IsCancellationRequested)
@@ -83,7 +83,7 @@ internal static class ResourceBudgetProcess
     /// <param name="root">The owned root identity recorded at launch.</param>
     /// <param name="read">Reads procfs entries.</param>
     /// <returns>The combined observation.</returns>
-    internal static Observation ObserveAfterStop(Observation observed, ProcessIdentity? root, ProcReader read)
+    public static Observation ObserveAfterStop(Observation observed, ProcessIdentity? root, ProcReader read)
     {
         var latest = Capture(root, read, exitedRootIsObserved: true);
         return new Observation([.. observed.Identities.Union(latest.Identities)], observed.Complete && latest.Complete);
@@ -217,7 +217,7 @@ internal static class ResourceBudgetProcess
     /// <param name="file">An absolute path to a procfs entry.</param>
     /// <param name="readable">Whether the read established the entry contents or its absence.</param>
     /// <returns>The entry contents, or <see langword="null"/> if unavailable.</returns>
-    internal static string? ReadProc(string file, out bool readable)
+    public static string? ReadProc(string file, out bool readable)
     {
         readable = true;
         try

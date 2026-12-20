@@ -8,7 +8,7 @@ namespace SharedKernel.Packages.Tool;
 internal sealed record PackageReviewTerminal(Func<bool> IsInteractive, Func<PackageReviewSession, CancellationToken, int> Run)
 {
     /// <summary>Uses the current process terminal when both input and output are connected to it.</summary>
-    internal static PackageReviewTerminal Console { get; } =
+    public static PackageReviewTerminal Console { get; } =
         new(static () => !System.Console.IsInputRedirected && !System.Console.IsOutputRedirected, RunWindow);
 
     private static int RunWindow(PackageReviewSession session, CancellationToken cancellationToken)

@@ -8,7 +8,7 @@ internal static class ManagedSha1
 {
     /// <summary>Computes the 20-byte digest.</summary>
     /// <param name="message">The bytes to hash.</param>
-    internal static byte[] Hash(ReadOnlySpan<byte> message)
+    public static byte[] Hash(ReadOnlySpan<byte> message)
     {
         var padded = new byte[(message.Length + 9 + 63) / 64 * 64];
         message.CopyTo(padded);

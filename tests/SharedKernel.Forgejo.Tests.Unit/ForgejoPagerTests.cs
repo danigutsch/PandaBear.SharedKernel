@@ -87,7 +87,7 @@ public sealed class ForgejoPagerTests
         var pages = new ScriptedPages([ScriptedPages.Page(30), ScriptedPages.Page(30)]);
 
         // Act
-        Func<Task> read = () => ForgejoPager.ReadAll(pages.Read, 2, "the list", TestContext.Current.CancellationToken);
+        Func<Task> read = async () => await ForgejoPager.ReadAll(pages.Read, 2, "the list", TestContext.Current.CancellationToken);
 
         // Assert
         await read.ShouldThrow<InvalidDataException>();
@@ -115,7 +115,7 @@ public sealed class ForgejoPagerTests
         var pages = new ScriptedPages([ScriptedPages.Page(50, total: 1000), ScriptedPages.Page(50, total: 1000), ScriptedPages.Page(50, total: 1000)]);
 
         // Act
-        Func<Task> read = () => ForgejoPager.ReadAll(pages.Read, 2, "The releases of owner/name", TestContext.Current.CancellationToken);
+        Func<Task> read = async () => await ForgejoPager.ReadAll(pages.Read, 2, "The releases of owner/name", TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await read.ShouldThrow<InvalidDataException>();

@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class PoolPlanOperator
 {
     /// <summary>Reads <paramref name="input"/>, or standard input for <c>-</c>, and prints the plan as JSON. A refusal prints a diagnostic and exits 2.</summary>
-    internal static async Task<int> Run(InvocationConfiguration io, string input, CancellationToken ct, Func<Stream>? openStandardInput = null)
+    public static async Task<int> Run(InvocationConfiguration io, string input, CancellationToken ct, Func<Stream>? openStandardInput = null)
     {
         string plan;
         try

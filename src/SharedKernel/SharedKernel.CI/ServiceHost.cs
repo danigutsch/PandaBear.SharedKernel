@@ -109,7 +109,7 @@ internal sealed class ServiceHost
                 selectedVariables is null ? configuration : configuration with { ValueVariables = selectedVariables },
                 directory,
                 readyFile,
-                readReadyFile ?? ((path, ct) => BoundedFile.Read(path, MaxValueBytes, $"The ready file of the service of slice {slice}", ct)),
+                readReadyFile ?? (async (path, ct) => await BoundedFile.Read(path, MaxValueBytes, $"The ready file of the service of slice {slice}", ct).ConfigureAwait(false)),
                 $"See {relative}/{name}.stdout.log and {relative}/{name}.stderr.log.");
         }
         finally
@@ -126,7 +126,7 @@ internal sealed class ServiceHost
     /// ready file in the environment. The environment has no GitHub token, and none of the value variables, because the service creates
     /// what the values stand for and must not borrow them.
     /// </summary>
-    internal static ProcessStartInfo CreateStartInfo(ServiceConfiguration configuration, string buildConfiguration, string root, string readyFile, IReadOnlyList<string>? selectedVariables = null)
+    public static ProcessStartInfo CreateStartInfo(ServiceConfiguration configuration, string buildConfiguration, string root, string readyFile, IReadOnlyList<string>? selectedVariables = null)
     {
         var startInfo = new ProcessStartInfo(PathExecutableResolver.Default.Resolve("dotnet"))
         {
@@ -177,7 +177,7 @@ internal sealed class ServiceHost
     /// A line names no value variable or repeats one, a value is empty or holds a control character, or a value variable is missing. The
     /// message names the line and the variable, never a value, and never what a line that names no variable holds.
     /// </exception>
-    internal static IReadOnlyList<(string Variable, string Value)>? ParseValues(string text, IReadOnlyList<string> variables, string slice)
+    public static IReadOnlyList<(string Variable, string Value)>? ParseValues(string text, IReadOnlyList<string> variables, string slice)
     {
         var content = text.TrimStart('\uFEFF');
         if (string.IsNullOrWhiteSpace(content))

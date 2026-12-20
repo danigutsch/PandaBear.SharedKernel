@@ -18,13 +18,13 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record DnsRecoveryDeclaration(TechnitiumAdmin Admin, int Ttl, string Owner, IReadOnlyDictionary<string, string> Targets, IReadOnlyDictionary<string, string> Names)
 {
     /// <summary>The targets every declaration must define, and the only ones a command may select.</summary>
-    internal static readonly string[] TargetNames = ["standby", "primary"];
+    public static readonly string[] TargetNames = ["standby", "primary"];
 
     /// <summary>Reads and validates the whole declaration before any credential is resolved.</summary>
     /// <param name="path">The declaration file.</param>
     /// <param name="ct">Cancels the read.</param>
     /// <exception cref="FormatException">A field is missing, unknown, duplicated or malformed.</exception>
-    internal static async Task<DnsRecoveryDeclaration> Read(string path, CancellationToken ct)
+    public static async Task<DnsRecoveryDeclaration> Read(string path, CancellationToken ct)
     {
         var root = await DeclarationFile.Read(path, ["endpoint", "admin", "ttl", "owner", "targets", "names"], [], ct).ConfigureAwait(false);
         var admin = Fields(root["admin"], "username", "passwordRef");

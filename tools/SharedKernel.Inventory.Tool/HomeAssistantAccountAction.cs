@@ -7,11 +7,11 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record HomeAssistantAccountAction(string Kind, HomeAssistantPerson Person, string? UserId)
 {
     /// <summary>The account and its credential are missing.</summary>
-    internal const string Create = "create";
+    public const string Create = "create";
     /// <summary>The account lacks the administrator group.</summary>
-    internal const string Promote = "promote";
+    public const string Promote = "promote";
     /// <summary>The declared password is forced back on an existing account.</summary>
-    internal const string SetPassword = "set-password";
+    public const string SetPassword = "set-password";
     /// <summary>A declared login belongs to the permanent owner, which this tool never modifies.</summary>
-    internal const string RefuseOwner = "refuse-owner";
+    public const string RefuseOwner = "refuse-owner";
 }

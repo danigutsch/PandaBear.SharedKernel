@@ -10,7 +10,7 @@ internal sealed record ImmichAdminState(string Name, IReadOnlyList<ImmichUser> U
 {
     /// <summary>Reads the state with the session that <paramref name="api"/> holds.</summary>
     /// <exception cref="InvalidDataException">A response is not in the documented shape.</exception>
-    internal static async Task<ImmichAdminState> Read(ImmichApi api, CancellationToken ct)
+    public static async Task<ImmichAdminState> Read(ImmichApi api, CancellationToken ct)
     {
         var me = await api.Send(HttpMethod.Get, "users/me", null, ct).ConfigureAwait(false) as JsonObject ?? throw Malformed();
         var users = await api.Send(HttpMethod.Get, "admin/users", null, ct).ConfigureAwait(false) as JsonArray ?? throw Malformed();

@@ -32,7 +32,7 @@ public sealed class ContractHttpValidationTests
         using var response = new HttpResponseMessage(HttpStatusCode.NotFound);
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<HttpRequestException>((Func<Task>)(() => ContractHttpValidation.EnsureSuccessOrThrowValidationException(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<HttpRequestException>((Func<Task>)(async () => await ContractHttpValidation.EnsureSuccessOrThrowValidationException(
             response,
             ContractHttpValidationTestsJsonContext.Default.ContractValidationProblemDto,
             TestContext.Current.CancellationToken)));
@@ -58,7 +58,7 @@ public sealed class ContractHttpValidationTests
         };
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ContractValidationException>((Func<Task>)(() => ContractHttpValidation.EnsureSuccessOrThrowValidationException(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ContractValidationException>((Func<Task>)(async () => await ContractHttpValidation.EnsureSuccessOrThrowValidationException(
             response,
             ContractHttpValidationTestsJsonContext.Default.ContractValidationProblemDto,
             TestContext.Current.CancellationToken)));
@@ -81,7 +81,7 @@ public sealed class ContractHttpValidationTests
         };
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ContractValidationException>((Func<Task>)(() => ContractHttpValidation.EnsureSuccessOrThrowValidationException(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ContractValidationException>((Func<Task>)(async () => await ContractHttpValidation.EnsureSuccessOrThrowValidationException(
             response,
             ContractHttpValidationTestsJsonContext.Default.ContractValidationProblemDto,
             TestContext.Current.CancellationToken)));
@@ -104,7 +104,7 @@ public sealed class ContractHttpValidationTests
         };
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ContractValidationException>((Func<Task>)(() => ContractHttpValidation.EnsureSuccessOrThrowValidationException(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ContractValidationException>((Func<Task>)(async () => await ContractHttpValidation.EnsureSuccessOrThrowValidationException(
             response,
             ContractHttpValidationTestsJsonContext.Default.ContractValidationProblemDto,
             TestContext.Current.CancellationToken)));
@@ -131,7 +131,7 @@ public sealed class ContractHttpValidationTests
         };
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ContractValidationException>((Func<Task>)(() => ContractHttpValidation.EnsureSuccessOrThrowValidationException(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ContractValidationException>((Func<Task>)(async () => await ContractHttpValidation.EnsureSuccessOrThrowValidationException(
             response,
             ContractHttpValidationTestsJsonContext.Default.ContractValidationProblemDto,
             TestContext.Current.CancellationToken)));
@@ -157,7 +157,7 @@ public sealed class ContractHttpValidationTests
         };
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ContractValidationException>((Func<Task>)(() => ContractHttpValidation.EnsureSuccessOrThrowValidationException(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ContractValidationException>((Func<Task>)(async () => await ContractHttpValidation.EnsureSuccessOrThrowValidationException(
             response,
             ContractHttpValidationTestsJsonContext.Default.ContractValidationProblemDto,
             TestContext.Current.CancellationToken)));
@@ -180,7 +180,7 @@ public sealed class ContractHttpValidationTests
         using var response = new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = content };
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ContractValidationException>((Func<Task>)(() => ContractHttpValidation.EnsureSuccessOrThrowValidationException(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ContractValidationException>((Func<Task>)(async () => await ContractHttpValidation.EnsureSuccessOrThrowValidationException(
             response,
             ContractHttpValidationTestsJsonContext.Default.ContractValidationProblemDto,
             TestContext.Current.CancellationToken)));

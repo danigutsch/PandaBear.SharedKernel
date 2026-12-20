@@ -15,7 +15,7 @@ namespace SharedKernel.AspNetCore.Authentication.Bff.Tests.Component;
 internal sealed class BffTestHost : IDisposable
 {
     /// <summary>The fake clock's start.</summary>
-    internal static readonly DateTimeOffset Start = new(2026, 11, 11, 12, 0, 0, TimeSpan.Zero);
+    public static readonly DateTimeOffset Start = new(2026, 11, 11, 12, 0, 0, TimeSpan.Zero);
 
     private readonly ServiceProvider _services;
     private readonly List<IServiceScope> _scopes = [];
@@ -25,7 +25,7 @@ internal sealed class BffTestHost : IDisposable
     /// <param name="revocationEndpoint">Whether discovery names a revocation endpoint.</param>
     /// <param name="services">Adds further services.</param>
     /// <param name="useConditionalWrites">Registers the optional cache concurrency adapter.</param>
-    internal BffTestHost(
+    public BffTestHost(
         Action<UserTokenManagementOptions>? configure = null,
         bool revocationEndpoint = true,
         Action<IServiceCollection>? services = null,
@@ -62,28 +62,28 @@ internal sealed class BffTestHost : IDisposable
     }
 
     /// <summary>The fake clock.</summary>
-    internal FakeTimeProvider Time { get; } = new(Start);
+    public FakeTimeProvider Time { get; } = new(Start);
 
     /// <summary>The recording cache; it refuses an absolute expiration in the past.</summary>
-    internal RecordingDistributedCache Cache { get; }
+    public RecordingDistributedCache Cache { get; }
 
     /// <summary>The cache concurrency adapter used when the host registers it.</summary>
-    internal RecordingUserTokenCacheConcurrency ConditionalWrites { get; }
+    public RecordingUserTokenCacheConcurrency ConditionalWrites { get; }
 
     /// <summary>The fake identity provider.</summary>
-    internal FakeIdentityProvider IdentityProvider { get; } = new();
+    public FakeIdentityProvider IdentityProvider { get; } = new();
 
     /// <summary>The recorded logs.</summary>
-    internal RecordingLoggerProvider Logs { get; } = new();
+    public RecordingLoggerProvider Logs { get; } = new();
 
     /// <summary>The services.</summary>
-    internal IServiceProvider Services => _services;
+    public IServiceProvider Services => _services;
 
     /// <summary>The token manager.</summary>
-    internal UserTokenManager Manager => _services.GetRequiredService<UserTokenManager>();
+    public UserTokenManager Manager => _services.GetRequiredService<UserTokenManager>();
 
     /// <summary>Signs a user in with a token set that expires after the given time.</summary>
-    internal async Task<ClaimsPrincipal> SignIn(
+    public async Task<ClaimsPrincipal> SignIn(
         string subject,
         string accessToken = "access-0",
         string? refreshToken = "refresh-0",
@@ -103,7 +103,7 @@ internal sealed class BffTestHost : IDisposable
     }
 
     /// <summary>Creates protected replacement bytes for a session without writing to the host cache.</summary>
-    internal async Task<byte[]> ProtectReplacementTokens(ClaimsPrincipal principal, UserTokenSet tokens, CancellationToken ct)
+    public async Task<byte[]> ProtectReplacementTokens(ClaimsPrincipal principal, UserTokenSet tokens, CancellationToken ct)
     {
         var session = UserSession.From(principal).ShouldNotBeNull();
         var scratchCache = new RecordingDistributedCache(Time);
@@ -116,7 +116,7 @@ internal sealed class BffTestHost : IDisposable
 
     /// <summary>Creates the services of one request scope; the host disposes it.</summary>
     /// <returns>The scoped services.</returns>
-    internal IServiceProvider CreateRequestServices()
+    public IServiceProvider CreateRequestServices()
     {
         var scope = _services.CreateScope();
         _scopes.Add(scope);
@@ -127,7 +127,7 @@ internal sealed class BffTestHost : IDisposable
     /// <param name="handlers">Adds the handlers under test.</param>
     /// <param name="observe">Observes each request that reaches the server.</param>
     /// <returns>The host.</returns>
-    internal static BffTestHost WithApiClient(Action<IHttpClientBuilder> handlers, Action<HttpRequestMessage> observe)
+    public static BffTestHost WithApiClient(Action<IHttpClientBuilder> handlers, Action<HttpRequestMessage> observe)
     {
         return new BffTestHost(services: services =>
         {
@@ -143,7 +143,7 @@ internal sealed class BffTestHost : IDisposable
     }
 
     /// <summary>All rendered log text, for checks that no token leaks.</summary>
-    internal string AllLogText()
+    public string AllLogText()
     {
         return string.Join('\n', Logs.Records.Select(record => string.Concat(
             record.Message,

@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class MetricInspectionCommands
 {
     /// <summary>Adds the operator views to the existing metrics command.</summary>
-    internal static void Add(Command parent, Func<HttpMessageHandler>? transport)
+    public static void Add(Command parent, Func<HttpMessageHandler>? transport)
     {
         var expression = new Argument<string>("expr") { Description = "MetricsQL expression." };
         var selector = new Argument<string>("selector") { Description = "Series selector." };

@@ -9,10 +9,10 @@ internal sealed class TechnitiumDefaultsFixture : IDisposable
     private readonly string variable = "SHAREDKERNEL_TEST_TECHNITIUM_" + Guid.NewGuid().ToString("N");
 
     /// <summary>Sets the credential variable that the declarations reference, or leaves it unset.</summary>
-    internal TechnitiumDefaultsFixture(bool present) => Environment.SetEnvironmentVariable(variable, present ? "fixture-default-secret" : null);
+    public TechnitiumDefaultsFixture(bool present) => Environment.SetEnvironmentVariable(variable, present ? "fixture-default-secret" : null);
 
     /// <summary>Runs <c>technitium</c> with default operators and the given verb arguments, adding the declaration path.</summary>
-    internal async Task<(int Exit, string Error)> Run(string group, string verb, params string[] more)
+    public async Task<(int Exit, string Error)> Run(string group, string verb, params string[] more)
     {
         var path = Path.Join(directory.Path, "defaults.yml");
         var declaration = group == "adblock" ? AdblockFixture.Declaration : MetricsTokenFixture.Declaration;
@@ -29,10 +29,10 @@ internal sealed class TechnitiumDefaultsFixture : IDisposable
     }
 
     /// <summary>Gets a token output path under the fixture directory.</summary>
-    internal string TokenFile => Path.Join(directory.Path, "default.token");
+    public string TokenFile => Path.Join(directory.Path, "default.token");
 
     /// <summary>Gets the name of the variable that holds the credential, so it can double as a token reference.</summary>
-    internal string Variable => variable;
+    public string Variable => variable;
 
     /// <summary>Clears the variable and removes the declaration.</summary>
     public void Dispose()

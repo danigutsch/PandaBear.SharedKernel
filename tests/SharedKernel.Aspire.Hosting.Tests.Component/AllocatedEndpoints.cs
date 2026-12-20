@@ -9,7 +9,7 @@ internal static class AllocatedEndpoints
     /// <param name="resource">The resource.</param>
     /// <param name="endpointName">The endpoint name.</param>
     /// <param name="port">The port.</param>
-    internal static void Allocate(IResourceWithEndpoints resource, string endpointName, int port)
+    public static void Allocate(IResourceWithEndpoints resource, string endpointName, int port)
     {
         var endpoint = resource.Annotations.OfType<EndpointAnnotation>().Single(annotation => annotation.Name == endpointName);
         endpoint.AllocatedEndpoint = new AllocatedEndpoint(endpoint, "localhost", port);
@@ -20,7 +20,7 @@ internal static class AllocatedEndpoints
     /// <param name="endpointName">The endpoint name.</param>
     /// <param name="host">The host name in the container network.</param>
     /// <param name="port">The port.</param>
-    internal static void AllocateInContainerNetwork(IResourceWithEndpoints resource, string endpointName, string host, int port)
+    public static void AllocateInContainerNetwork(IResourceWithEndpoints resource, string endpointName, string host, int port)
     {
         var endpoint = resource.Annotations.OfType<EndpointAnnotation>().Single(annotation => annotation.Name == endpointName);
         endpoint.AllAllocatedEndpoints.AddOrUpdateAllocatedEndpoint(

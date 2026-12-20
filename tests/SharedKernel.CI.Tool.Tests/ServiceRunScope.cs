@@ -61,7 +61,7 @@ internal sealed class ServiceRunScope : IDisposable
     {
         Host = new FakeServiceHost(Path.Combine(repository.Root, "fake-service"));
         Host.Add(DatabaseHost, hostBody);
-        Processes = new ProcessLog((fileName, arguments, ct) => Respond(fileName, arguments, ct));
+        Processes = new ProcessLog(async (fileName, arguments, ct) => await Respond(fileName, arguments, ct));
         repository.AddTestProject(DatabaseTests, "src/Core/Core.csproj");
         repository.AddProject(DatabaseHost, "<Project />");
         repository.Configure($$"""

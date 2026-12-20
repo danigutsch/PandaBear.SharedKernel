@@ -153,7 +153,7 @@ internal static class RecipientsOperation
 
     /// <summary>Resolves a SOPS path inside the repository and reads its recipient labels with the normal limits.</summary>
     /// <exception cref="InvalidOperationException">The path or its metadata is invalid or unreadable.</exception>
-    internal static async Task<(EncryptedFilePath Path, SopsFileRecipients Holders)> Read(string root, string file, CancellationToken cancellationToken)
+    public static async Task<(EncryptedFilePath Path, SopsFileRecipients Holders)> Read(string root, string file, CancellationToken cancellationToken)
     {
         var path = EncryptedFilePath.Create(file);
         if (path.IsFailure)

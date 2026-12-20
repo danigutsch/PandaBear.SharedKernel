@@ -31,7 +31,7 @@ internal static class GuestRecoveryInterlock
     // FD 4 is held by the native transaction, including any running Compose child. Closing it releases every
     // daemon lease, even when SSH disconnects. The lease containers only inherit the reading end of this pipe.
     /// <summary>Holds exclusive project and cluster reservations throughout a guest-side deployment.</summary>
-    internal const string Leases = Database + "\n" + """
+    public const string Leases = Database + "\n" + """
         prepare_leases() {
           lease_dir=$(mktemp -d /dev/shm/.site-operation.XXXXXXXX)
           lease_count=0; lease_pids=
@@ -87,7 +87,7 @@ internal static class GuestRecoveryInterlock
         """;
 
     /// <summary>Returns the first existing database that cannot be independently established as writable.</summary>
-    internal static async Task<string?> BlockedDatabase(IEnumerable<PostgresService> databases, IReadOnlyDictionary<string, string> members,
+    public static async Task<string?> BlockedDatabase(IEnumerable<PostgresService> databases, IReadOnlyDictionary<string, string> members,
         IProcessRunner observer, CancellationToken token, IReadOnlyDictionary<string, string>? replicas = null)
     {
         foreach (var database in databases)

@@ -11,7 +11,7 @@ internal static class AuthentikPaperCodes
     /// </summary>
     /// <exception cref="HttpRequestException">Authentik did not answer or refused a request.</exception>
     /// <exception cref="InvalidDataException">A listing is not in the documented shape.</exception>
-    internal static async Task<SortedDictionary<string, int>> Count(AuthentikApi api, IReadOnlyList<AuthentikAccount> live, CancellationToken ct)
+    public static async Task<SortedDictionary<string, int>> Count(AuthentikApi api, IReadOnlyList<AuthentikAccount> live, CancellationToken ct)
     {
         var names = live.ToDictionary(static account => account.Pk, static account => account.Username);
         var counts = new SortedDictionary<string, int>(StringComparer.Ordinal);

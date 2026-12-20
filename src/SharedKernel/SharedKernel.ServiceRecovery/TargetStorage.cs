@@ -7,7 +7,7 @@ internal sealed class TargetStorage(RecoveryInstance target, string helper, stri
 
     /// <summary>Finds this transaction's helper on the daemon or creates a new one for its private staging directory.</summary>
     /// <exception cref="RecoveryException">Several helpers claim the same operation.</exception>
-    internal static async Task<TargetStorage> Open(RecoveryInstance target, string run, CancellationToken ct)
+    public static async Task<TargetStorage> Open(RecoveryInstance target, string run, CancellationToken ct)
     {
         var reservation = "io.sharedkernel.recovery.transaction=" + run;
         var existing = await target.Docker.Helpers(reservation, ct).ConfigureAwait(false);
@@ -27,7 +27,7 @@ internal sealed class TargetStorage(RecoveryInstance target, string helper, stri
 
     /// <summary>Checks empty target mounts and extracts into distinct sibling staging directories.</summary>
     /// <exception cref="RecoveryException">An existing target mount is occupied.</exception>
-    internal async Task Prepare(string local, string run, CancellationToken ct)
+    public async Task Prepare(string local, string run, CancellationToken ct)
     {
         foreach (var name in new[] { "data", "config" })
         {
@@ -60,7 +60,7 @@ internal sealed class TargetStorage(RecoveryInstance target, string helper, stri
 
     /// <summary>Moves the staged trees into place while retaining both original directories.</summary>
     /// <exception cref="RecoveryException">The selected source, target or native operation did not satisfy the recovery preconditions.</exception>
-    internal async Task Install(CancellationToken ct)
+    public async Task Install(CancellationToken ct)
     {
         foreach (var name in new[] { "data", "config" })
         {
@@ -76,7 +76,7 @@ internal sealed class TargetStorage(RecoveryInstance target, string helper, stri
     }
 
     /// <summary>Restores the original target directories in reverse swap order.</summary>
-    internal async Task Rollback(CancellationToken ct)
+    public async Task Rollback(CancellationToken ct)
     {
         if (!_ownsStaging)
         {
@@ -99,7 +99,7 @@ internal sealed class TargetStorage(RecoveryInstance target, string helper, stri
     }
 
     /// <summary>Removes only staging owned by this attempted installation.</summary>
-    internal async Task Cleanup()
+    public async Task Cleanup()
     {
         try
         {

@@ -7,13 +7,13 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class ForgejoSmokeFixture : IDisposable
 {
     /// <summary>The break-glass password.</summary>
-    internal const string AdminPassword = "forge-admin-secret-value";
+    public const string AdminPassword = "forge-admin-secret-value";
 
     /// <summary>The OIDC client secret.</summary>
-    internal const string ClientSecret = "client-secret-value";
+    public const string ClientSecret = "client-secret-value";
 
     /// <summary>The synthetic declaration.</summary>
-    internal const string Declaration = """
+    public const string Declaration = """
         version: 1
         server: https://forge.test
         metricsRequireBearer: true
@@ -30,7 +30,7 @@ internal sealed class ForgejoSmokeFixture : IDisposable
     private readonly TemporaryDirectory directory = new();
 
     /// <summary>Initializes a forge and a provider that match <see cref="Declaration"/>.</summary>
-    internal ForgejoSmokeFixture()
+    public ForgejoSmokeFixture()
     {
         Forge.AddUser("forge-admin", AdminPassword);
         Provider.AddClient("forge-client", ClientSecret, "https://forge.test/user/oauth2/idp/callback");
@@ -39,38 +39,38 @@ internal sealed class ForgejoSmokeFixture : IDisposable
     }
 
     /// <summary>Gets the forge.</summary>
-    internal FakeForgejoSignIn Forge { get; } = new();
+    public FakeForgejoSignIn Forge { get; } = new();
 
     /// <summary>Gets the identity provider.</summary>
-    internal FakeAuthentikSignIn Provider { get; } = new();
+    public FakeAuthentikSignIn Provider { get; } = new();
 
     /// <summary>Gets the environment that supplies the credentials.</summary>
-    internal Dictionary<string, string> Secrets { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> Secrets { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets the metrics store that the declared store proofs ask.</summary>
-    internal FakeStoreProofStore Store { get; } = new();
+    public FakeStoreProofStore Store { get; } = new();
 
     /// <summary>Gets or sets a value indicating whether the metrics store does not answer until the request is cancelled.</summary>
-    internal bool StoreHang { get; set; }
+    public bool StoreHang { get; set; }
 
     /// <summary>Gets or sets a value indicating whether no server answers until the request is cancelled.</summary>
-    internal bool Hang { get; set; }
+    public bool Hang { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the tool reads its credentials through the site custody instead of <see cref="Secrets"/>.</summary>
-    internal bool ThroughCustody { get; set; }
+    public bool ThroughCustody { get; set; }
 
     /// <summary>Gets how many times the tool asked for a credential.</summary>
-    internal int SecretReads { get; private set; }
+    public int SecretReads { get; private set; }
 
     /// <summary>Gets how many times the tool opened a transport.</summary>
-    internal int Transports { get; private set; }
+    public int Transports { get; private set; }
 
     /// <summary>Runs the command and returns its exit code and complete transcript.</summary>
     /// <param name="declaration">The declaration to write.</param>
     /// <param name="timeout">The per-request deadline argument.</param>
     /// <param name="real">Uses the real transport and the real environment instead of the in-memory ones.</param>
     /// <param name="missing">Points the command at a declaration that does not exist.</param>
-    internal async Task<(int ExitCode, string Output)> Run(string declaration = Declaration, string timeout = "5", bool real = false, bool missing = false)
+    public async Task<(int ExitCode, string Output)> Run(string declaration = Declaration, string timeout = "5", bool real = false, bool missing = false)
     {
         var path = Path.Join(directory.Path, "private-forgejo-smoke.yml");
         if (!missing)

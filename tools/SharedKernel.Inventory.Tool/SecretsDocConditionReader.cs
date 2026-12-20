@@ -11,7 +11,7 @@ internal static class SecretsDocConditionReader
     /// <summary>Reads a mapping of names to conditions, each of which may refer to an earlier one.</summary>
     /// <param name="node">The mapping, or <see langword="null"/> when none is declared.</param>
     /// <exception cref="FormatException">A condition is invalid or names one that is not declared before it.</exception>
-    internal static Dictionary<string, SecretsDocCondition> Named(YamlValue? node)
+    public static Dictionary<string, SecretsDocCondition> Named(YamlValue? node)
     {
         var named = new Dictionary<string, SecretsDocCondition>(StringComparer.Ordinal);
         if (node is null)
@@ -40,7 +40,7 @@ internal static class SecretsDocConditionReader
     /// <param name="node">The condition: a mapping of exactly one key.</param>
     /// <param name="named">The conditions a <c>ref</c> may name.</param>
     /// <exception cref="FormatException">The condition has none or several keys, an invalid field, or a reference that is not declared.</exception>
-    internal static SecretsDocCondition Read(YamlValue node, IReadOnlyDictionary<string, SecretsDocCondition> named)
+    public static SecretsDocCondition Read(YamlValue node, IReadOnlyDictionary<string, SecretsDocCondition> named)
     {
         var fields = Fields(node, [], Keys);
         if (fields.Count != 1)

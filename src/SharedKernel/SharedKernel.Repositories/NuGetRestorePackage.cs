@@ -14,7 +14,7 @@ internal sealed record NuGetRestorePackage(
     IReadOnlyList<KeyValuePair<string, string>> Assets)
 {
     /// <summary>Compares the resolved package data, including both collections.</summary>
-    internal bool SameAs(NuGetRestorePackage other) =>
+    public bool SameAs(NuGetRestorePackage other) =>
         Version == other.Version
         && Classification == other.Classification
         && ContentHash == other.ContentHash

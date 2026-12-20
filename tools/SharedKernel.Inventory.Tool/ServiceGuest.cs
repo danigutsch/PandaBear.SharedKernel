@@ -9,10 +9,10 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class ServiceGuest(IProcessRunner observer, Func<ProcessStartInfo, byte[], CancellationToken, Task<Result>> send)
 {
     /// <summary>Guest tools restricted to the observations selected by the planner.</summary>
-    internal IProcessRunner Observer { get; } = observer;
+    public IProcessRunner Observer { get; } = observer;
 
     /// <summary>Connects both guest boundaries to the same pinned SSH session.</summary>
-    internal static ServiceGuest Connect(ManagedHost host)
+    public static ServiceGuest Connect(ManagedHost host)
     {
         var transport = new BoundedProcessRunner(TimeSpan.FromMinutes(12));
         return new ServiceGuest(host.Administrative, async (command, input, token) =>
@@ -24,7 +24,7 @@ internal sealed class ServiceGuest(IProcessRunner observer, Func<ProcessStartInf
     }
 
     /// <summary>Determines the native layout expected for each declared service.</summary>
-    internal static string[] Layout(IEnumerable<InventoryService> services)
+    public static string[] Layout(IEnumerable<InventoryService> services)
     {
         var declarations = services.ToArray();
         var replicas = DeployedService.Replicas(declarations);
@@ -33,16 +33,16 @@ internal sealed class ServiceGuest(IProcessRunner observer, Func<ProcessStartInf
     }
 
     /// <summary>Runs a read-only guest process and returns only its selected public output.</summary>
-    internal static async Task<Result<string>> Read(IProcessRunner observer, string command, string[] arguments, CancellationToken token)
+    public static async Task<Result<string>> Read(IProcessRunner observer, string command, string[] arguments, CancellationToken token)
     {
         var result = await observer.Run(HostCommandLine.Command(command, arguments), null, token).ConfigureAwait(false);
         return result.ExitCode == 0 ? Result.Ok(result.StandardOutput.TrimEnd('\r', '\n')) : Result.Error<string>("A guest observation failed or the deployment ownership check refused access.");
     }
 
     /// <summary>Runs a native privileged command with sensitive standard input and suppresses both output streams.</summary>
-    internal async Task<Result> Send(ProcessStartInfo command, byte[] input, CancellationToken token) => await send(command, input, token).ConfigureAwait(false);
+    public async Task<Result> Send(ProcessStartInfo command, byte[] input, CancellationToken token) => await send(command, input, token).ConfigureAwait(false);
 
     /// <summary>Builds a shell invocation with fixed source and positional inputs.</summary>
-    internal static ProcessStartInfo Script(string source, params ReadOnlySpan<string> arguments) =>
+    public static ProcessStartInfo Script(string source, params ReadOnlySpan<string> arguments) =>
         HostCommandLine.Command("/bin/sh", ["-eu", "-c", source, "service-operation", .. arguments]);
 }

@@ -8,17 +8,17 @@ namespace SharedKernel.Npgsql.Tests;
 internal sealed partial class LoggingProbe : IHostedService
 {
     /// <summary>The entry the probe logs when the application starts.</summary>
-    internal const string Entry = "The logging probe started.";
+    public const string Entry = "The logging probe started.";
 
     private IServiceProvider? _services;
 
     /// <summary>Gets the logger providers of the application, once it has started.</summary>
-    internal IReadOnlyList<ILoggerProvider> Providers { get; private set; } = [];
+    public IReadOnlyList<ILoggerProvider> Providers { get; private set; } = [];
 
     /// <summary>Binds the probe to the services of the application that starts it.</summary>
     /// <param name="services">The application's services.</param>
     /// <returns>The probe.</returns>
-    internal LoggingProbe Bind(IServiceProvider services)
+    public LoggingProbe Bind(IServiceProvider services)
     {
         _services = services;
         return this;

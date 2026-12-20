@@ -18,7 +18,7 @@ public sealed class PostgreSqlScenarioCleanupTests
         await using var succeedingResource = new TrackingAsyncDisposable("second", disposalOrder);
 
         // Act
-        Func<Task> disposeResources = () => PostgreSqlScenarioCleanup.DisposeResources(
+        Func<Task> disposeResources = async () => await PostgreSqlScenarioCleanup.DisposeResources(
             operationFailure,
             failingResource,
             succeedingResource);

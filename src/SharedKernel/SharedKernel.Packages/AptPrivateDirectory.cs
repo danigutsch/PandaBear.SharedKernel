@@ -9,7 +9,7 @@ internal static class AptPrivateDirectory
     private const string Prefix = "/var/tmp/apt-bootstrap.";
 
     /// <summary>Runs a transaction in its private directory and removes it on success, failure or cancellation.</summary>
-    internal static async Task<Result> Run(IProcessRunner runner, Func<string, CancellationToken, Task<Result>> action, CancellationToken token)
+    public static async Task<Result> Run(IProcessRunner runner, Func<string, CancellationToken, Task<Result>> action, CancellationToken token)
     {
         var create = await AptBootstrap.Command(runner, "mktemp", ["--directory", "--", Prefix + "XXXXXXXXXX"], token).ConfigureAwait(false);
         if (create.IsFailure)

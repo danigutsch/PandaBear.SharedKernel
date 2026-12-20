@@ -27,7 +27,7 @@ public sealed class PostgreSqlTestArchiveNativeTests(PostgreSqlTestServerFixture
         await owner.DisposeAsync();
 
         // Act
-        Func<Task> restore = () => client.Restore(archive, target, ct);
+        Func<Task> restore = async () => await client.Restore(archive, target, ct);
         var failure = await restore.ShouldThrow<InvalidOperationException>();
         var rolledBack = await PostgreSqlTestArchiveNativeFixture.TablesAreAbsent(target.DataSource, ct);
         await PostgreSqlTestArchiveNativeFixture.RecreateOwner(bootstrap.DataSource, owner, ct);

@@ -160,7 +160,7 @@ public sealed class TestingHelperTests
     {
         // Arrange
         IPage page = null!;
-        Func<Task> action = () => page.ShouldHaveTitle("Bookings");
+        Func<Task> action = async () => await page.ShouldHaveTitle("Bookings");
 
         // Act
         var exception = await action.ShouldThrow<ArgumentNullException>();

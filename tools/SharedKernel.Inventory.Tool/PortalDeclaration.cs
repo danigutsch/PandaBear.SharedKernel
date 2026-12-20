@@ -10,7 +10,7 @@ internal sealed record PortalDeclaration(string Catalog, string Header, string O
 {
     /// <summary>Reads the <c>portal</c> section.</summary>
     /// <exception cref="FormatException">The section is incomplete, has an unknown field or holds an invalid value.</exception>
-    internal static PortalDeclaration Read(YamlValue node)
+    public static PortalDeclaration Read(YamlValue node)
     {
         var fields = GeneratorMapping.Read(node, "portal", ["catalog", "header", "output"], []);
         return new(GeneratorValues.Path(fields["catalog"], "portal.catalog"), GeneratorValues.Block(fields["header"], "portal.header"), GeneratorValues.Path(fields["output"], "portal.output"));

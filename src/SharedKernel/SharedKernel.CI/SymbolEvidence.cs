@@ -45,7 +45,7 @@ internal static class SymbolEvidence
     }
 
     /// <summary>Finds the repository-relative Release PDBs under the configured symbol directories.</summary>
-    internal static string[] FindReleaseFiles(string root, CoverageConfiguration coverage) => coverage.SymbolDirectories
+    public static string[] FindReleaseFiles(string root, CoverageConfiguration coverage) => coverage.SymbolDirectories
         .Select(directory => RepositoryPath.Parse(directory).ResolveUnder(root))
         .Where(Directory.Exists)
         .SelectMany(static directory => Directory.EnumerateFiles(directory, "*.pdb", SearchOption.AllDirectories))

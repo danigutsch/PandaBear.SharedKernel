@@ -11,7 +11,7 @@ internal static class ResultProjectionAnalyzerScenario
     private const string DiagnosticId = "SKSTYLE019";
 
     /// <summary>Compiles the source and returns diagnostics from the enabled projection rule.</summary>
-    internal static async Task<ImmutableArray<Diagnostic>> Analyze(
+    public static async Task<ImmutableArray<Diagnostic>> Analyze(
         string source, bool withResults = true, OutputKind outputKind = OutputKind.DynamicallyLinkedLibrary)
     {
         var compilation = Testing.Roslyn.AnalyzerTestHarness.CreateCompilation(

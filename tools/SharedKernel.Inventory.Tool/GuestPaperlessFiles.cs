@@ -4,7 +4,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class GuestPaperlessFiles
 {
     /// <summary>Defines read-only checks that run both before planning and under the deployment lock.</summary>
-    internal const string Inspect = """
+    public const string Inspect = """
         paperless_library() (
           library=$1; expected=$2
           trusted_tree "$library" no && [ -d "$library" ] || return 1
@@ -56,7 +56,7 @@ internal static class GuestPaperlessFiles
         """;
 
     /// <summary>Creates missing application-owned children only inside a newly claimed local root.</summary>
-    internal const string Prepare = """
+    public const string Prepare = """
         paperless_prepare() (
           for name in data postgres redis; do
             path=$1/$name

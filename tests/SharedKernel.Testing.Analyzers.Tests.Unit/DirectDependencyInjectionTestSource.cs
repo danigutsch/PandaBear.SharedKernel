@@ -7,10 +7,10 @@ namespace SharedKernel.Testing.Analyzers.Tests.Unit;
 internal static class DirectDependencyInjectionTestSource
 {
     /// <summary>Diagnostic ID for the direct dependency injection rule.</summary>
-    internal const string DiagnosticId = "SKTEST023";
+    public const string DiagnosticId = "SKTEST023";
 
     /// <summary>Compiles test members with the requested diagnostic severity and source path.</summary>
-    internal static CSharpCompilation Compile(string members, ReportDiagnostic? severity = ReportDiagnostic.Warn, string path = "TestSource.cs")
+    public static CSharpCompilation Compile(string members, ReportDiagnostic? severity = ReportDiagnostic.Warn, string path = "TestSource.cs")
     {
         var compilation = AnalyzerTestHarness.CreateCompilation($$"""
             using Microsoft.Extensions.DependencyInjection;

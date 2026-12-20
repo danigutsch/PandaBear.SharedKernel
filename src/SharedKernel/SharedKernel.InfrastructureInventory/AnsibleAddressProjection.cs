@@ -7,7 +7,7 @@ namespace SharedKernel.InfrastructureInventory;
 internal static class AnsibleAddressProjection
 {
     /// <summary>Checks variable names and their network references.</summary>
-    internal static void Validate(Inventory inventory, ValidationErrors errors)
+    public static void Validate(Inventory inventory, ValidationErrors errors)
     {
         foreach (var (name, networkId) in inventory.AnsibleAddressVariables)
         {
@@ -21,7 +21,7 @@ internal static class AnsibleAddressProjection
     }
 
     /// <summary>Checks that a declared network supplies exactly one address for each host.</summary>
-    internal static void ValidateNetwork(Inventory inventory, string networkId, string field, ValidationErrors errors)
+    public static void ValidateNetwork(Inventory inventory, string networkId, string field, ValidationErrors errors)
     {
         if (!inventory.Networks.Any(network => StringComparer.Ordinal.Equals(network.Id, networkId)))
         {

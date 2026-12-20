@@ -8,7 +8,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record AccountCredential(string Account, string TokenReference)
 {
     /// <summary>Reads a credential from the declaration node, validating the account name and the token reference.</summary>
-    internal static AccountCredential Read(YamlValue node)
+    public static AccountCredential Read(YamlValue node)
     {
         var fields = SiteDeclarationFields.Fields(node, "account", "tokenRef");
         return From(SiteDeclarationFields.Text(fields["account"]), SiteDeclarationFields.Text(fields["tokenRef"]));
@@ -16,7 +16,7 @@ internal sealed record AccountCredential(string Account, string TokenReference)
 
     /// <summary>Validates and builds a credential.</summary>
     /// <exception cref="FormatException">The account name contains whitespace, or the reference holds more than a variable name.</exception>
-    internal static AccountCredential From(string account, string reference)
+    public static AccountCredential From(string account, string reference)
     {
         if (account.Any(char.IsWhiteSpace))
         {

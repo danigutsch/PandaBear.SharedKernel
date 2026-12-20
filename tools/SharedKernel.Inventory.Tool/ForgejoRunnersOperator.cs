@@ -14,7 +14,7 @@ internal sealed class ForgejoRunnersOperator(Func<HttpMessageHandler>? openTrans
     private readonly ForgejoSession session = new(openTransport, readSecret);
 
     /// <summary>Registers <c>runners</c> with <c>mint</c>, <c>queue</c> and <c>verify</c> under <paramref name="parent"/>.</summary>
-    internal static void AddCommands(Command parent, ForgejoRunnersOperator? operation = null)
+    public static void AddCommands(Command parent, ForgejoRunnersOperator? operation = null)
     {
         var worker = operation ?? new();
         var group = new Command("runners", "Mint runner registrations, ask whether jobs are waiting or running, and verify the declared runners.");
@@ -34,8 +34,8 @@ internal sealed class ForgejoRunnersOperator(Func<HttpMessageHandler>? openTrans
         var output = MintDestination.OutputOption("registration token");
         var store = MintDestination.StoreOption("registration token");
         var command = new Command("mint", "Delete the earlier row of the declared runner, register it again and write the token to the output file or the store. Not idempotent.") { site, owner, name, output, store };
-        command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("runners", static declared => declared.Runners is not null, declared => MintRole(declared, args.GetRequiredValue(owner), args.GetRequiredValue(name))),
-            (api, declared, token) => Mint(args.InvocationConfiguration, api, declared.Runners!, args.GetRequiredValue(owner), args.GetRequiredValue(name), MintDestination.Read(args, output, store), token), ct));
+        command.SetAction(async (args, ct) => await session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("runners", static declared => declared.Runners is not null, declared => MintRole(declared, args.GetRequiredValue(owner), args.GetRequiredValue(name))),
+            async (api, declared, token) => await Mint(args.InvocationConfiguration, api, declared.Runners!, args.GetRequiredValue(owner), args.GetRequiredValue(name), MintDestination.Read(args, output, store), token).ConfigureAwait(false), ct).ConfigureAwait(false));
         return command;
     }
 
@@ -49,8 +49,8 @@ internal sealed class ForgejoRunnersOperator(Func<HttpMessageHandler>? openTrans
         var site = new SiteOption(SiteDescription);
         var refuse = new Option<bool>("--refuse-if-busy") { Description = "Exit 1 while any job is waiting or running, so that a caller stops before it stops a runner." };
         var command = new Command("queue", "List the jobs waiting or running on the whole instance. Only reads; exits 0 unless --refuse-if-busy is given and a job exists, or the list cannot be read.") { site, refuse };
-        command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("queue", static _ => true, static _ => ForgejoRole.SiteAdmin),
-            (api, _, token) => ForgejoRunnerQueue.Run(args.InvocationConfiguration.Output, new(api), args.GetValue(refuse), token), ct));
+        command.SetAction(async (args, ct) => await session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("queue", static _ => true, static _ => ForgejoRole.SiteAdmin),
+            async (api, _, token) => await ForgejoRunnerQueue.Run(args.InvocationConfiguration.Output, new(api), args.GetValue(refuse), token).ConfigureAwait(false), ct).ConfigureAwait(false));
         return command;
     }
 
@@ -58,8 +58,8 @@ internal sealed class ForgejoRunnersOperator(Func<HttpMessageHandler>? openTrans
     {
         var site = new SiteOption(SiteDescription);
         var command = new Command("verify", "Require that each declared runner is registered once, offers exactly the declared labels and is visible to the repositories it serves. Only reads.") { site };
-        command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("runners", static declared => declared.Runners is not null, static _ => ForgejoRole.SiteAdmin),
-            (api, declared, token) => ForgejoRunnerVerify.Run(args.InvocationConfiguration, new(api), declared.Runners!, token), ct));
+        command.SetAction(async (args, ct) => await session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("runners", static declared => declared.Runners is not null, static _ => ForgejoRole.SiteAdmin),
+            async (api, declared, token) => await ForgejoRunnerVerify.Run(args.InvocationConfiguration, new(api), declared.Runners!, token).ConfigureAwait(false), ct).ConfigureAwait(false));
         return command;
     }
 

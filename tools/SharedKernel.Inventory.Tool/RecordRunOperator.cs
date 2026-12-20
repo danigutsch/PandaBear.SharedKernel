@@ -24,7 +24,7 @@ internal sealed class RecordRunOperator(Func<HttpMessageHandler>? openTransport 
     /// <param name="exitCode">What the lane exited with.</param>
     /// <param name="push">Whether to push; without it only the state file is written.</param>
     /// <param name="ct">Cancels the run.</param>
-    internal async Task<int> Run(InvocationConfiguration io, string path, string? lane, IReadOnlyList<string> command, int exitCode, bool push, CancellationToken ct)
+    public async Task<int> Run(InvocationConfiguration io, string path, string? lane, IReadOnlyList<string> command, int exitCode, bool push, CancellationToken ct)
     {
         RecordRunDeclaration site;
         try

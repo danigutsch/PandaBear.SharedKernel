@@ -12,19 +12,19 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class AuthoritativeDnsReadback(string executable, IPAddress address, int port, IProcessRunner runner)
 {
     /// <summary>Resolves the native client and validates the independently selected DNS listener before any administration writes.</summary>
-    internal static AuthoritativeDnsReadback? Open(string? server, int port, IExecutableResolver? executables, IProcessRunner? processes)
+    public static AuthoritativeDnsReadback? Open(string? server, int port, IExecutableResolver? executables, IProcessRunner? processes)
         => IPAddress.TryParse(server, out var address) && port is >= 1 and <= 65_535 && (executables ?? PathExecutableResolver.Default).Find("dig") is { } dig
             ? new(dig, address, port, processes ?? new BoundedProcessRunner(TimeSpan.FromSeconds(8))) : null;
 
     /// <summary>Queries the independent listener for one declared owner and type.</summary>
-    internal async Task<bool> Verify(string zone, AuthoritativeDnsRecord record, CancellationToken ct)
+    public async Task<bool> Verify(string zone, AuthoritativeDnsRecord record, CancellationToken ct)
     {
         var answer = await Query(record.Name, record.Data.Type, ct).ConfigureAwait(false);
         return answer is not null && Matches(answer, zone, record);
     }
 
     /// <summary>Reads the serial from an independent nonrecursive TCP query to this authority.</summary>
-    internal async Task<uint?> Serial(string zone, CancellationToken ct)
+    public async Task<uint?> Serial(string zone, CancellationToken ct)
     {
         var answer = await Query(zone, "SOA", ct).ConfigureAwait(false);
         return answer is null ? null : DnsSoaAnswer.Serial(answer, zone);
@@ -52,7 +52,7 @@ internal sealed class AuthoritativeDnsReadback(string executable, IPAddress addr
     }
 
     /// <summary>Compares an authoritative BIND RFC 3597 answer to the expected record and TTL.</summary>
-    internal static bool Matches(string output, string zone, AuthoritativeDnsRecord record)
+    public static bool Matches(string output, string zone, AuthoritativeDnsRecord record)
     {
         var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var header = UniqueLine(lines, ";; ->>HEADER<<-");

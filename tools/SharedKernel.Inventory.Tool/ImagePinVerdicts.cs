@@ -4,7 +4,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class ImagePinVerdicts
 {
     /// <summary>Words the failure of a registry that did not serve a digest.</summary>
-    internal static SmokeVerdict Unserved(ImageReference reference, RegistryAnswer answer)
+    public static SmokeVerdict Unserved(ImageReference reference, RegistryAnswer answer)
         => SmokeVerdict.Fail(answer.Outcome switch
         {
             RegistryOutcome.Gone => $"GONE {reference.Where}: registry answered {answer.Detail} for this tag",
@@ -14,7 +14,7 @@ internal static class ImagePinVerdicts
         });
 
     /// <summary>Words a digest that differs from the one that the registry serves.</summary>
-    internal static SmokeVerdict Drift(ImageReference reference, string served)
+    public static SmokeVerdict Drift(ImageReference reference, string served)
         => SmokeVerdict.Fail($"DRIFT {reference.Where}: registry serves {served}, repo pins {reference.Digest}. Either the tag was re-pushed upstream, or the tag here was raised without clearing "
             + "the old digest; a digest records no tag it was read against, so the two cannot be told apart. The pinned bits are what runs until someone decides otherwise; adopt with `images pins update --adopt-drift`.");
 }

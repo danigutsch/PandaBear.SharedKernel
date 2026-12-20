@@ -7,10 +7,10 @@ namespace SharedKernel.RepoConfig.Tool.Tests.Component;
 internal static class NuGetTrialCallerCache
 {
     /// <summary>The parent test sets this only for the explicit child probe.</summary>
-    internal const string ProbeVariable = "SHAREDKERNEL_NUGET_TRIAL_CACHE_PROBE";
+    public const string ProbeVariable = "SHAREDKERNEL_NUGET_TRIAL_CACHE_PROBE";
 
     /// <summary>Restores the external archive without its fixture counterpart's dependency.</summary>
-    internal static async Task<string> Seed(string directory, CancellationToken ct)
+    public static async Task<string> Seed(string directory, CancellationToken ct)
     {
         var feed = Path.Combine(directory, "feed");
         var cache = Path.Combine(directory, "caller-cache");
@@ -36,7 +36,7 @@ internal static class NuGetTrialCallerCache
     }
 
     /// <summary>Captures the caller-owned files and their exact content.</summary>
-    internal static string[] Inventory(string cache) => Directory.EnumerateFiles(cache, "*", SearchOption.AllDirectories)
+    public static string[] Inventory(string cache) => Directory.EnumerateFiles(cache, "*", SearchOption.AllDirectories)
         .Order(StringComparer.Ordinal)
         .Select(path => Describe(cache, path))
         .ToArray();

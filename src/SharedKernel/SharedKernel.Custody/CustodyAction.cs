@@ -6,22 +6,15 @@ using SharedKernel.Secrets;
 namespace SharedKernel.Custody;
 
 /// <summary>Runs a command's own action inside the custody that the credentials option describes, and reports a refusal without any value.</summary>
-internal sealed class CustodyAction : AsynchronousCommandLineAction
+/// <remarks>Wraps a command's own action.</remarks>
+/// <param name="options">The options that were added to the root.</param>
+/// <param name="tools">The programs that read the store.</param>
+/// <param name="inner">The action to run inside the custody.</param>
+internal sealed class CustodyAction(CustodyOptions options, SiteStoreTools tools, CommandLineAction inner) : AsynchronousCommandLineAction
 {
-    private readonly CustodyOptions options;
-    private readonly SiteStoreTools tools;
-    private readonly CommandLineAction inner;
-
-    /// <summary>Wraps a command's own action.</summary>
-    /// <param name="options">The options that were added to the root.</param>
-    /// <param name="tools">The programs that read the store.</param>
-    /// <param name="inner">The action to run inside the custody.</param>
-    internal CustodyAction(CustodyOptions options, SiteStoreTools tools, CommandLineAction inner)
-    {
-        this.options = options;
-        this.tools = tools;
-        this.inner = inner;
-    }
+    private readonly CustodyOptions options = options;
+    private readonly SiteStoreTools tools = tools;
+    private readonly CommandLineAction inner = inner;
 
     /// <inheritdoc />
     public override async Task<int> InvokeAsync(ParseResult parseResult, CancellationToken cancellationToken = default)

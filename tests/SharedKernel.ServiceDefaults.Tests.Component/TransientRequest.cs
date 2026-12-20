@@ -14,7 +14,7 @@ internal static class TransientRequest
     /// <param name="failures">The number of attempts the server answers with 503 before it answers 200.</param>
     /// <param name="configureResilience">The value of <see cref="ServiceDefaultsOptions.ConfigureResilience"/>.</param>
     /// <returns>The final status and the number of attempts.</returns>
-    internal static async Task<(HttpStatusCode Status, int Attempts)> Send(
+    public static async Task<(HttpStatusCode Status, int Attempts)> Send(
         HttpMethod method,
         int failures,
         Action<HttpStandardResilienceOptions>? configureResilience = null)

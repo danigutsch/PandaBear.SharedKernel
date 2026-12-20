@@ -84,7 +84,7 @@ public sealed class BffPostgreSqlUserSessionLockTests(PostgreSqlTestServerFixtur
 
         // Act
         await cancellation.CancelAsync();
-        Func<Task> wait = () => waiting;
+        Func<Task> wait = async () => await waiting;
         _ = await wait.ShouldThrowAssignableTo<OperationCanceledException>();
         await held.DisposeAsync();
         await using var next = await first.Acquire("session-a", ct).AsTask().WaitAsync(WaitBudget, ct);

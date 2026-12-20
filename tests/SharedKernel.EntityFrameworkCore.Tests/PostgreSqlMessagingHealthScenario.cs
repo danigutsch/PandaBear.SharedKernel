@@ -18,10 +18,10 @@ internal sealed class PostgreSqlMessagingHealthScenario(
     private const string OutboxTable = "operations_outbox";
 
     /// <summary>Gets the commands executed for the most recent read.</summary>
-    internal IReadOnlyList<string> ReadCommands => commands;
+    public IReadOnlyList<string> ReadCommands => commands;
 
     /// <summary>Creates and initializes a fresh, isolated database.</summary>
-    internal static async Task<PostgreSqlMessagingHealthScenario> Create(
+    public static async Task<PostgreSqlMessagingHealthScenario> Create(
         PostgreSqlFixture fixture, CancellationToken ct, bool useDefaultOutbox = false)
     {
         var database = await fixture.CreateIsolatedDatabase(ct);
@@ -78,7 +78,7 @@ internal sealed class PostgreSqlMessagingHealthScenario(
     }
 
     /// <summary>Stores a new outbox message after applying any requested test transition.</summary>
-    internal async Task<IntegrationEventOutboxMessage> SeedOutbox(DateTimeOffset enqueuedAt, CancellationToken ct,
+    public async Task<IntegrationEventOutboxMessage> SeedOutbox(DateTimeOffset enqueuedAt, CancellationToken ct,
         Action<IntegrationEventOutboxMessage>? transition = null, Guid? workflowCorrelationId = null)
     {
         await using var scope = provider.CreateAsyncScope();
@@ -93,7 +93,7 @@ internal sealed class PostgreSqlMessagingHealthScenario(
     }
 
     /// <summary>Changes the outbox state in a fresh write scope.</summary>
-    internal async Task TransitionOutbox(Guid storageId, Action<IntegrationEventOutboxMessage> transition, CancellationToken ct)
+    public async Task TransitionOutbox(Guid storageId, Action<IntegrationEventOutboxMessage> transition, CancellationToken ct)
     {
         await using var scope = provider.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<ConsumerTransportDbContext>();
@@ -103,7 +103,7 @@ internal sealed class PostgreSqlMessagingHealthScenario(
     }
 
     /// <summary>Deletes a retained outbox row in the disposable fixture.</summary>
-    internal async Task DeleteOutbox(Guid storageId, CancellationToken ct)
+    public async Task DeleteOutbox(Guid storageId, CancellationToken ct)
     {
         await using var scope = provider.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<ConsumerTransportDbContext>();
@@ -111,7 +111,7 @@ internal sealed class PostgreSqlMessagingHealthScenario(
     }
 
     /// <summary>Stores a consumer's transport message after applying any requested test transition.</summary>
-    internal async Task SeedTransport(string consumer, DateTimeOffset receivedAt, CancellationToken ct,
+    public async Task SeedTransport(string consumer, DateTimeOffset receivedAt, CancellationToken ct,
         Action<IntegrationEventTransportMessage>? transition = null, string? eventId = null, string? extensionAttributesJson = null,
         string? payload = "{}")
     {
@@ -126,7 +126,7 @@ internal sealed class PostgreSqlMessagingHealthScenario(
     }
 
     /// <summary>Stores an outbox message with a chosen payload after applying any requested test transition.</summary>
-    internal async Task<IntegrationEventOutboxMessage> SeedOutboxPayload(string? payload, DateTimeOffset enqueuedAt,
+    public async Task<IntegrationEventOutboxMessage> SeedOutboxPayload(string? payload, DateTimeOffset enqueuedAt,
         CancellationToken ct, Action<IntegrationEventOutboxMessage>? transition = null, Guid? workflowCorrelationId = null)
     {
         await using var scope = provider.CreateAsyncScope();
@@ -139,7 +139,7 @@ internal sealed class PostgreSqlMessagingHealthScenario(
     }
 
     /// <summary>Runs an operation on the writer context in a fresh scope and records only its commands.</summary>
-    internal async Task<TResult> Run<TResult>(Func<DbContext, Task<TResult>> operation)
+    public async Task<TResult> Run<TResult>(Func<DbContext, Task<TResult>> operation)
     {
         commands.Clear();
         await using var scope = provider.CreateAsyncScope();
@@ -148,7 +148,7 @@ internal sealed class PostgreSqlMessagingHealthScenario(
     }
 
     /// <summary>Reads the outbox aggregate from a fresh scope.</summary>
-    internal async Task<IntegrationEventOutboxHealth> ReadOutbox(DateTimeOffset cutoff, CancellationToken ct)
+    public async Task<IntegrationEventOutboxHealth> ReadOutbox(DateTimeOffset cutoff, CancellationToken ct)
     {
         commands.Clear();
         await using var scope = provider.CreateAsyncScope();
@@ -157,7 +157,7 @@ internal sealed class PostgreSqlMessagingHealthScenario(
     }
 
     /// <summary>Reads the scoped transport aggregate from a fresh scope.</summary>
-    internal async Task<IntegrationEventTransportHealth> ReadTransport(string consumer, DateTimeOffset cutoff, CancellationToken ct)
+    public async Task<IntegrationEventTransportHealth> ReadTransport(string consumer, DateTimeOffset cutoff, CancellationToken ct)
     {
         commands.Clear();
         await using var scope = provider.CreateAsyncScope();
@@ -166,7 +166,7 @@ internal sealed class PostgreSqlMessagingHealthScenario(
     }
 
     /// <summary>Inspects outstanding outbox rows through the storage-only context.</summary>
-    internal async Task<IntegrationEventDeliveryPage> InspectOutbox(
+    public async Task<IntegrationEventDeliveryPage> InspectOutbox(
         IntegrationEventDeliveryFilter filter, int limit, IntegrationEventDeliveryCursor? cursor, CancellationToken ct,
         Guid? correlationId = null)
     {
@@ -179,7 +179,7 @@ internal sealed class PostgreSqlMessagingHealthScenario(
     }
 
     /// <summary>Stores application-owned correlation membership separately from delivery records.</summary>
-    internal async Task SeedCorrelation(Guid correlationId, IReadOnlyList<string> eventIds, CancellationToken ct)
+    public async Task SeedCorrelation(Guid correlationId, IReadOnlyList<string> eventIds, CancellationToken ct)
     {
         await using var scope = provider.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<ConsumerTransportDbContext>();
@@ -201,7 +201,7 @@ internal sealed class PostgreSqlMessagingHealthScenario(
     }
 
     /// <summary>Looks up retained publication metadata through the storage-only context.</summary>
-    internal async Task<IntegrationEventOutboxDelivery?> InspectRetainedOutbox(string eventId, CancellationToken ct)
+    public async Task<IntegrationEventOutboxDelivery?> InspectRetainedOutbox(string eventId, CancellationToken ct)
     {
         commands.Clear();
         await using var scope = provider.CreateAsyncScope();
@@ -210,7 +210,7 @@ internal sealed class PostgreSqlMessagingHealthScenario(
     }
 
     /// <summary>Reads through a separate login with schema usage and metadata-column SELECT grants.</summary>
-    internal async Task<(IntegrationEventOutboxDelivery? Delivery, bool HasBroaderAccess)> InspectRetainedOutboxWithMetadataGrants(
+    public async Task<(IntegrationEventOutboxDelivery? Delivery, bool HasBroaderAccess)> InspectRetainedOutboxWithMetadataGrants(
         string eventId, CancellationToken ct)
     {
         var role = $"outbox_metadata_{Guid.NewGuid():N}";
@@ -250,7 +250,7 @@ internal sealed class PostgreSqlMessagingHealthScenario(
     }
 
     /// <summary>Inspects outstanding transport rows belonging to one selected consumer.</summary>
-    internal async Task<IntegrationEventDeliveryPage> InspectTransport(
+    public async Task<IntegrationEventDeliveryPage> InspectTransport(
         string consumer, IntegrationEventDeliveryFilter filter, int limit, IntegrationEventDeliveryCursor? cursor, CancellationToken ct,
         Guid? correlationId = null)
     {

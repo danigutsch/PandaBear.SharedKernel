@@ -96,6 +96,8 @@ public sealed class ThrowingReadStreamTests
     }
 
     [Fact]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1835", Justification = "The test exercises the array-based ReadAsync overload.")]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2022", Justification = "No bytes are expected from this read.")]
     public static async Task Throwing_read_stream_serves_the_prefix_into_an_array_segment_then_throws()
     {
         // Arrange
@@ -106,7 +108,7 @@ public sealed class ThrowingReadStreamTests
         // Act
         var prefixRead = stream.ReadAsync(buffer, 1, 3, TestContext.Current.CancellationToken);
         var count = await prefixRead;
-        Func<Task> nextRead = () => stream.ReadAsync(buffer, 0, 4, TestContext.Current.CancellationToken);
+        Func<Task> nextRead = async () => await stream.ReadAsync(buffer, 0, 4, TestContext.Current.CancellationToken);
         var thrown = await nextRead.ShouldThrow<IOException>();
 
         // Assert

@@ -87,7 +87,7 @@ public sealed class PlaywrightExpectPathTests(ChromiumPageFixture chromium) : IC
         _ = await page.GotoAsync(new Uri(Origin, "a").ToString());
 
         // Act
-        Func<Task> expect = () => page.ExpectPath(new Uri(Origin, "b"));
+        Func<Task> expect = async () => await page.ExpectPath(new Uri(Origin, "b"));
 
         // Assert
         var exception = await expect.ShouldThrow<PlaywrightException>();
@@ -99,12 +99,12 @@ public sealed class PlaywrightExpectPathTests(ChromiumPageFixture chromium) : IC
     {
         // Arrange
         var page = TitleAssertionPageProxy.Page;
-        Func<Task> withoutPage = () => ((IPage)null!).ExpectPath(Origin);
-        Func<Task> withoutAddress = () => page.ExpectPath(null!);
-        Func<Task> withRelativeAddress = () => page.ExpectPath(new Uri("b", UriKind.Relative));
-        Func<Task> withoutBase = () => page.ExpectPath(null!, "b");
-        Func<Task> withRelativeBase = () => page.ExpectPath(new Uri("app/", UriKind.Relative), "b");
-        Func<Task> withoutPath = () => page.ExpectPath(Origin, null!);
+        Func<Task> withoutPage = async () => await ((IPage)null!).ExpectPath(Origin);
+        Func<Task> withoutAddress = async () => await page.ExpectPath(null!);
+        Func<Task> withRelativeAddress = async () => await page.ExpectPath(new Uri("b", UriKind.Relative));
+        Func<Task> withoutBase = async () => await page.ExpectPath(null!, "b");
+        Func<Task> withRelativeBase = async () => await page.ExpectPath(new Uri("app/", UriKind.Relative), "b");
+        Func<Task> withoutPath = async () => await page.ExpectPath(Origin, null!);
 
         // Act
         var missingPage = await withoutPage.ShouldThrow<ArgumentNullException>();

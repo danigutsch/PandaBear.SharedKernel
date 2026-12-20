@@ -9,12 +9,12 @@ internal static class PlacementText
 
     /// <summary>Returns whether a value is an empty or null plain scalar, which a row treats as stating nothing.</summary>
     /// <param name="value">The value.</param>
-    internal static bool IsNull(YamlValue value)
+    public static bool IsNull(YamlValue value)
         => value.IsPlain && NullWords.Contains(value.Text);
 
     /// <summary>Describes a declared value in a refusal.</summary>
     /// <param name="value">The value.</param>
-    internal static string Describe(YamlValue value) => value.Kind switch
+    public static string Describe(YamlValue value) => value.Kind switch
     {
         YamlValueKind.Sequence => "a list",
         YamlValueKind.Mapping => "a mapping",
@@ -26,10 +26,10 @@ internal static class PlacementText
 
     /// <summary>Quotes each word and lists them in brackets.</summary>
     /// <param name="words">The words, already in the order to show.</param>
-    internal static string List(IEnumerable<string> words) => "[" + string.Join(", ", words.Select(static word => "'" + word + "'")) + "]";
+    public static string List(IEnumerable<string> words) => "[" + string.Join(", ", words.Select(static word => "'" + word + "'")) + "]";
 
     /// <summary>Shortens a text to 64 characters and replaces control characters, so that a diagnostic cannot carry a terminal sequence.</summary>
     /// <param name="text">The text.</param>
-    internal static string Clean(string text)
+    public static string Clean(string text)
         => new([.. text.Take(64).Select(static c => char.IsControl(c) ? '?' : c)]);
 }

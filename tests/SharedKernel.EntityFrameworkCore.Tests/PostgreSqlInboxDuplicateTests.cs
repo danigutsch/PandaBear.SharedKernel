@@ -254,8 +254,8 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
         await scenario.Complete(operation, CompletedAt, ct);
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
-        Func<Task> recordCanceled = () => scenario.Record(operation.Scope, eventId, CompletedAt, cancellation.Token);
-        Func<Task> readCanceled = () => scenario.ReadPage(Consumer, cancellation.Token);
+        Func<Task> recordCanceled = async () => await scenario.Record(operation.Scope, eventId, CompletedAt, cancellation.Token);
+        Func<Task> readCanceled = async () => await scenario.ReadPage(Consumer, cancellation.Token);
 
         // Act
         var canceled = await recordCanceled.ShouldThrowAssignableTo<OperationCanceledException>();
@@ -303,7 +303,7 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlInboxDuplicateScenario.Create(fixture, ct);
         scenario.Commands.Clear();
-        Func<Task> read = () => scenario.ReadPage(Consumer, ct, limit: limit);
+        Func<Task> read = async () => await scenario.ReadPage(Consumer, ct, limit: limit);
 
         // Act
         var error = await read.ShouldThrow<ArgumentOutOfRangeException>();
@@ -322,7 +322,7 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
         var eventId = Guid.CreateVersion7();
         var operation = PostgreSqlInboxDuplicateScenario.Operation(ConsumerScope, eventId);
         await scenario.Complete(operation, CompletedAt, ct);
-        Func<Task> record = () => scenario.Record(operation.Scope, eventId, CompletedAt, ct);
+        Func<Task> record = async () => await scenario.Record(operation.Scope, eventId, CompletedAt, ct);
 
         // Act
         var error = await record.ShouldThrow<InvalidOperationException>();
@@ -340,7 +340,7 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlInboxDuplicateScenario.Create(fixture, ct);
         scenario.Commands.Clear();
-        Func<Task> record = () => scenario.Record(IdempotencyScope.From(ConsumerScope), Guid.Empty, CompletedAt, ct);
+        Func<Task> record = async () => await scenario.Record(IdempotencyScope.From(ConsumerScope), Guid.Empty, CompletedAt, ct);
 
         // Act
         var error = await record.ShouldThrowAssignableTo<ArgumentException>();
@@ -358,7 +358,7 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
         await using var scenario = await PostgreSqlInboxDuplicateScenario.Create(fixture, ct);
         scenario.Commands.Clear();
         var consumer = new string('a', 201);
-        Func<Task> read = () => scenario.ReadHealth(consumer, ct);
+        Func<Task> read = async () => await scenario.ReadHealth(consumer, ct);
 
         // Act
         var error = await read.ShouldThrow<ArgumentException>();
@@ -373,7 +373,7 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> create = () => PostgreSqlInboxDuplicateScenario.Create(fixture, ct, observationTable: "operations");
+        Func<Task> create = async () => await PostgreSqlInboxDuplicateScenario.Create(fixture, ct, observationTable: "operations");
 
         // Act
         var error = await create.ShouldThrow<InvalidOperationException>();
@@ -404,7 +404,7 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> record = () => PostgreSqlInboxDuplicateScenario.RecordWithInMemoryProvider(ct);
+        Func<Task> record = async () => await PostgreSqlInboxDuplicateScenario.RecordWithInMemoryProvider(ct);
 
         // Act
         var error = await record.ShouldThrow<InvalidOperationException>();
@@ -464,7 +464,7 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> create = () => PostgreSqlInboxDuplicateScenario.Create(fixture, ct, overlappingPrefix: overlappingPrefix);
+        Func<Task> create = async () => await PostgreSqlInboxDuplicateScenario.Create(fixture, ct, overlappingPrefix: overlappingPrefix);
 
         // Act
         var error = await create.ShouldThrow<InvalidOperationException>();

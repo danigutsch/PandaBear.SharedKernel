@@ -18,14 +18,14 @@ namespace SharedKernel.TestServices.Host;
 internal static class SharedTestServices
 {
     /// <summary>Gets the environment variables that the host hands over, in the order of its ready file and of the CI configuration.</summary>
-    internal static IReadOnlyList<string> Variables { get; } = [PostgreSqlTestServer.ConnectionStringVariable, RedisTestServer.ConnectionStringVariable, UmamiTestWebsite.ConnectionStringVariable, ForgejoRecovery.ConnectionVariable, SiteRecoveryTrial.ConnectionVariable, SyncthingTrial.ConnectionVariable];
+    public static IReadOnlyList<string> Variables { get; } = [PostgreSqlTestServer.ConnectionStringVariable, RedisTestServer.ConnectionStringVariable, UmamiTestWebsite.ConnectionStringVariable, ForgejoRecovery.ConnectionVariable, SiteRecoveryTrial.ConnectionVariable, SyncthingTrial.ConnectionVariable];
 
     /// <summary>Adds the selected services and their dependencies, and returns the required health checks.</summary>
     /// <param name="builder">The builder.</param>
     /// <param name="variables">The selected output variables.</param>
     /// <param name="topology">The fixture that owns the recovery volumes for this run.</param>
     /// <returns>The resources that must be healthy before handover.</returns>
-    internal static List<string> Add(IDistributedApplicationBuilder builder, IReadOnlyList<string> variables, ForgejoTopology? topology = null)
+    public static List<string> Add(IDistributedApplicationBuilder builder, IReadOnlyList<string> variables, ForgejoTopology? topology = null)
     {
         if (variables.Count == 0 || variables.Any(variable => !Variables.Contains(variable, StringComparer.Ordinal))
             || variables.Distinct(StringComparer.Ordinal).Count() != variables.Count)
@@ -63,7 +63,7 @@ internal static class SharedTestServices
     /// <summary>Names the containers that <paramref name="builder"/> composes, which are the ones the application starts.</summary>
     /// <param name="builder">The builder, after <see cref="Add"/>.</param>
     /// <returns>The container names in name order.</returns>
-    internal static IReadOnlyList<string> Containers(IDistributedApplicationBuilder builder) =>
+    public static IReadOnlyList<string> Containers(IDistributedApplicationBuilder builder) =>
         [.. builder.Resources.OfType<ContainerResource>().Select(static container => container.Name).Order(StringComparer.Ordinal)];
 
     /// <summary>
@@ -80,7 +80,7 @@ internal static class SharedTestServices
     /// <param name="ct">Cancels the start.</param>
     /// <returns>The started services. Disposing them stops every container.</returns>
     [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The returned service owner disposes the recovery volumes after stopping Aspire. The failure path calls the same cleanup.")]
-    internal static async Task<StartedTestServices> Start(IDistributedApplicationTestingBuilder builder, IReadOnlyList<string> variables, TextWriter error, CancellationToken ct)
+    public static async Task<StartedTestServices> Start(IDistributedApplicationTestingBuilder builder, IReadOnlyList<string> variables, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(builder);
         var recovery = variables.Contains(ForgejoRecovery.ConnectionVariable, StringComparer.Ordinal) ? new ForgejoRecovery() : null;
@@ -118,7 +118,7 @@ internal static class SharedTestServices
                 values.Add((variable, value));
             }
 
-            return new StartedTestServices(values, () => Stop(app, recovery, sites, sync)) { Containers = [.. containers, .. sites?.Containers ?? [], .. sync is null ? [] : SyncthingTrial.Containers] };
+            return new StartedTestServices(values, async () => await Stop(app, recovery, sites, sync)) { Containers = [.. containers, .. sites?.Containers ?? [], .. sync is null ? [] : SyncthingTrial.Containers] };
         }
         catch (Exception startFailure)
         {

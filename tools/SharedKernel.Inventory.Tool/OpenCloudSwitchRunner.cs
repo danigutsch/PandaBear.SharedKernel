@@ -25,7 +25,7 @@ internal sealed class OpenCloudSwitchRunner
     /// <param name="executables">Finds a command that is not an absolute path.</param>
     /// <param name="runner">Runs one command and waits for it.</param>
     /// <returns>The runner, or <see langword="null"/> when a command cannot be found.</returns>
-    internal static OpenCloudSwitchRunner? Create(OpenCloudSwitch plan, string withheldVariable, IExecutableResolver executables, IProcessRunner runner)
+    public static OpenCloudSwitchRunner? Create(OpenCloudSwitch plan, string withheldVariable, IExecutableResolver executables, IProcessRunner runner)
     {
         var on = Resolve(plan.Enable, executables);
         var off = Resolve(plan.Disable, executables);
@@ -33,7 +33,7 @@ internal sealed class OpenCloudSwitchRunner
     }
 
     /// <summary>Turns impersonation on and reports whether a failure left the new value stored.</summary>
-    internal async Task<OpenCloudSwitchResult> Enable(CancellationToken ct)
+    public async Task<OpenCloudSwitchResult> Enable(CancellationToken ct)
     {
         for (var index = 0; index < enable.Count; index++)
         {
@@ -48,7 +48,7 @@ internal sealed class OpenCloudSwitchRunner
 
     /// <summary>Turns impersonation off. It is never cancelled by the caller's token, because the permissive state must not outlive the run.</summary>
     /// <returns><see langword="true"/> when every step succeeded.</returns>
-    internal async Task<bool> Disable()
+    public async Task<bool> Disable()
     {
         foreach (var step in disable)
         {
@@ -62,7 +62,7 @@ internal sealed class OpenCloudSwitchRunner
     }
 
     /// <summary>Gets the declared disable steps as one line each, for the repair message that names how to turn the switch off by hand.</summary>
-    internal IEnumerable<string> RepairSteps => disable.Select(static step => string.Join(' ', step));
+    public IEnumerable<string> RepairSteps => disable.Select(static step => string.Join(' ', step));
 
     private static List<string[]>? Resolve(IReadOnlyList<IReadOnlyList<string>> steps, IExecutableResolver executables)
     {

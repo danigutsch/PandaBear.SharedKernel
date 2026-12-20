@@ -14,7 +14,7 @@ internal sealed class ImmichAdminOperator(Func<HttpMessageHandler>? openTranspor
     private readonly ImmichSession session = new(openTransport, readSecret);
 
     /// <summary>Registers <c>plan</c>, <c>verify</c> and <c>apply</c> under <paramref name="parent"/>.</summary>
-    internal static void AddCommands(Command parent, ImmichAdminOperator? operation = null)
+    public static void AddCommands(Command parent, ImmichAdminOperator? operation = null)
     {
         var worker = operation ?? new();
         DeclaredStateCommand.Add(parent, "Private versioned Immich declaration with an admin section.",
@@ -22,13 +22,13 @@ internal sealed class ImmichAdminOperator(Func<HttpMessageHandler>? openTranspor
             new("plan", "List what apply would change, including creating the first administrator. Only reads."),
             new("verify", "Fail when the administrator does not exist or any declared value differs. Only reads."),
             new("apply", "Create the first administrator when none exists, converge the declared settings, then read again and require a match."),
-        ], (args, verb, site, ct) => worker.Run(args.InvocationConfiguration, verb, site, ct));
+        ], async (args, verb, site, ct) => await worker.Run(args.InvocationConfiguration, verb, site, ct).ConfigureAwait(false));
     }
 
     private static string? NeedsAdmin(ImmichSite site) => site.Admin is null ? "has no admin section." : null;
 
     private async Task<int> Run(InvocationConfiguration io, string verb, string path, CancellationToken ct)
-        => await session.Run(io, path, NeedsAdmin, (site, api, read, token) => Execute(io, verb, site, api, read, token), ct).ConfigureAwait(false);
+        => await session.Run(io, path, NeedsAdmin, async (site, api, read, token) => await Execute(io, verb, site, api, read, token).ConfigureAwait(false), ct).ConfigureAwait(false);
 
     private static async Task<int> Execute(InvocationConfiguration io, string verb, ImmichSite site, ImmichApi api, Func<string, string?> read, CancellationToken ct)
     {

@@ -7,7 +7,7 @@ internal static class ComposeYaml
 {
     /// <summary>Reads exactly one document, resolves its aliases and refuses explicit tags and merge keys.</summary>
     /// <exception cref="FormatException">The text is not one document the in-house reader reads, or it uses a tag or a merge key.</exception>
-    internal static YamlValue Parse(string text)
+    public static YamlValue Parse(string text)
     {
         var root = YamlDocument.ResolveAliases(YamlDocument.Read(text));
         Refuse(root);
@@ -15,15 +15,15 @@ internal static class ComposeYaml
     }
 
     /// <summary>Returns the value of <paramref name="key"/> in a mapping, or <see langword="null"/>.</summary>
-    internal static YamlValue? Get(YamlValue map, string key)
+    public static YamlValue? Get(YamlValue map, string key)
         => map.Kind == YamlValueKind.Mapping ? map.Entries.FirstOrDefault(entry => entry.Key.Kind == YamlValueKind.Scalar && entry.Key.Text == key).Value : null;
 
     /// <summary>Returns whether the value is a YAML null: absent text, <c>~</c> or <c>null</c>.</summary>
-    internal static bool IsNull(YamlValue? value)
+    public static bool IsNull(YamlValue? value)
         => value is null || (value.Kind == YamlValueKind.Scalar && value.IsPlain && value.Text is "" or "~" or "null" or "Null" or "NULL");
 
     /// <summary>Returns whether the value is truthy the way Compose treats a field: not null, not empty and not <c>false</c> or <c>0</c>.</summary>
-    internal static bool IsSet(YamlValue? value)
+    public static bool IsSet(YamlValue? value)
         => value is not null && value.Kind switch
         {
             YamlValueKind.Mapping => value.Entries.Count > 0,
@@ -32,7 +32,7 @@ internal static class ComposeYaml
         };
 
     /// <summary>Returns the offset's one-based line.</summary>
-    internal static int Line(string text, int offset)
+    public static int Line(string text, int offset)
     {
         var line = 1;
         for (var index = 0; index < offset && index < text.Length; index++)

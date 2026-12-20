@@ -8,7 +8,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class PolicyPath
 {
     /// <summary>Reads a path whose members are names or whole numbers, or returns <see langword="null"/> when the node is not such a list.</summary>
-    internal static IReadOnlyList<PathStep>? Parse(JsonNode? node)
+    public static IReadOnlyList<PathStep>? Parse(JsonNode? node)
     {
         if (node is not JsonArray items)
         {
@@ -35,10 +35,10 @@ internal static class PolicyPath
     }
 
     /// <summary>Returns the steps joined with dots, as <c>ports.1.addresses</c>.</summary>
-    internal static string Dotted(IEnumerable<PathStep> steps) => string.Join('.', steps.Select(step => step.Dotted()));
+    public static string Dotted(IEnumerable<PathStep> steps) => string.Join('.', steps.Select(step => step.Dotted()));
 
     /// <summary>Returns the steps with an index attached to the name before it, as <c>ports[1].addresses</c>.</summary>
-    internal static string Indexed(IEnumerable<PathStep> steps)
+    public static string Indexed(IEnumerable<PathStep> steps)
     {
         var parts = new List<string>();
         foreach (var step in steps)
@@ -61,10 +61,10 @@ internal static class PolicyPath
     }
 
     /// <summary>Returns a key that is equal for equal paths, and that tells a name apart from an index.</summary>
-    internal static string Identity(IEnumerable<PathStep> steps) => string.Join('/', steps.Select(step => step.Name is null ? "#" + step.Dotted() : "k" + step.Name));
+    public static string Identity(IEnumerable<PathStep> steps) => string.Join('/', steps.Select(step => step.Name is null ? "#" + step.Dotted() : "k" + step.Name));
 
     /// <summary>Follows a path and returns the value, or the reason that the path leads nowhere.</summary>
-    internal static (JsonNode? Value, string? Error) Walk(JsonNode? root, IReadOnlyList<PathStep> path)
+    public static (JsonNode? Value, string? Error) Walk(JsonNode? root, IReadOnlyList<PathStep> path)
     {
         var current = root;
         for (var position = 0; position < path.Count; position++)

@@ -6,15 +6,15 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class HomeAssistantApplianceFixture : IDisposable
 {
     /// <summary>The synthetic password of the first declared person.</summary>
-    internal const string AlexPassword = "alex-fixture-secret";
+    public const string AlexPassword = "alex-fixture-secret";
     /// <summary>The synthetic password of the second declared person.</summary>
-    internal const string BlakePassword = "blake-fixture-secret";
+    public const string BlakePassword = "blake-fixture-secret";
     /// <summary>The synthetic application password of the camera.</summary>
-    internal const string CameraPassword = "camera-fixture-secret";
+    public const string CameraPassword = "camera-fixture-secret";
     /// <summary>The synthetic address of the camera.</summary>
-    internal const string CameraAddress = "camera.fixture.test";
+    public const string CameraAddress = "camera.fixture.test";
     /// <summary>Two declared people.</summary>
-    internal const string People = """
+    public const string People = """
         people:
           - username: alex
             name: Alex Example
@@ -24,7 +24,7 @@ internal sealed class HomeAssistantApplianceFixture : IDisposable
             passwordRef: PERSON_BLAKE
         """;
     /// <summary>The declared camera.</summary>
-    internal const string Camera = """
+    public const string Camera = """
         camera:
           name: Hall camera
           address: camera.fixture.test
@@ -38,30 +38,30 @@ internal sealed class HomeAssistantApplianceFixture : IDisposable
     private readonly TemporaryDirectory directory = new();
 
     /// <summary>The configuration section with a published address that the appliance's fake answers like a reverse proxy.</summary>
-    internal const string ConfigurationSection = """
+    public const string ConfigurationSection = """
         configuration:
           directory: ha-config
           ingress: INGRESS
         """;
     /// <summary>The proxy settings of the declared <c>http.yaml</c>.</summary>
-    internal const string HttpYaml = "http:\n  use_x_forwarded_for: true\n  trusted_proxies:\n    - 192.0.2.34\n";
+    public const string HttpYaml = "http:\n  use_x_forwarded_for: true\n  trusted_proxies:\n    - 192.0.2.34\n";
     /// <summary>Another declared file, which the delivery merges into <c>configuration.yaml</c>.</summary>
-    internal const string RecorderYaml = "recorder:\n  commit_interval: 5\n";
+    public const string RecorderYaml = "recorder:\n  commit_interval: 5\n";
 
     /// <summary>Gets the directory that the configuration section names.</summary>
-    internal string ConfigDirectory => Path.Join(directory.Path, "ha-config");
+    public string ConfigDirectory => Path.Join(directory.Path, "ha-config");
 
     /// <summary>Gets the path of a scratch file next to the declaration.</summary>
-    internal string Scratch(string name) => Path.Join(directory.Path, name);
+    public string Scratch(string name) => Path.Join(directory.Path, name);
 
     /// <summary>Gets or sets how long the tool waits for the appliance's restart.</summary>
-    internal HomeAssistantPolling Polling { get; set; } = new(TimeSpan.FromMilliseconds(5), TimeSpan.FromSeconds(3));
+    public HomeAssistantPolling Polling { get; set; } = new(TimeSpan.FromMilliseconds(5), TimeSpan.FromSeconds(3));
 
     /// <summary>Gets the appliance that answers the tool.</summary>
-    internal FakeHomeAssistant Appliance { get; } = new();
+    public FakeHomeAssistant Appliance { get; } = new();
 
     /// <summary>Gets the environment that the tool may read.</summary>
-    internal Dictionary<string, string> Secrets { get; } = new(StringComparer.Ordinal)
+    public Dictionary<string, string> Secrets { get; } = new(StringComparer.Ordinal)
     {
         ["OWNER_CREDENTIAL"] = FakeHomeAssistant.OwnerPassword,
         ["PERSON_ALEX"] = AlexPassword,
@@ -72,13 +72,13 @@ internal sealed class HomeAssistantApplianceFixture : IDisposable
     };
 
     /// <summary>Gets or sets a value indicating whether the tool reads the process environment instead of the fixture's secrets.</summary>
-    internal bool UseEnvironment { get; set; }
+    public bool UseEnvironment { get; set; }
 
     /// <summary>Gets the references that the tool asked for, in order.</summary>
-    internal List<string> SecretReads { get; } = [];
+    public List<string> SecretReads { get; } = [];
 
     /// <summary>Builds a declaration for this appliance with the given sections.</summary>
-    internal string Declaration(string? people = People, string? camera = Camera, string? extra = null)
+    public string Declaration(string? people = People, string? camera = Camera, string? extra = null)
         => $"""
             version: 1
             endpoint: {Appliance.Endpoint}
@@ -107,7 +107,7 @@ internal sealed class HomeAssistantApplianceFixture : IDisposable
             """;
 
     /// <summary>Runs one command and returns its exit code and complete transcript.</summary>
-    internal async Task<(int ExitCode, string Output)> Run(string group, string verb, string? declaration = null, bool reset = false, params string[] extra)
+    public async Task<(int ExitCode, string Output)> Run(string group, string verb, string? declaration = null, bool reset = false, params string[] extra)
     {
         var path = Path.Join(directory.Path, "private-site.yml");
         await File.WriteAllTextAsync(path, declaration ?? Declaration(), TestContext.Current.CancellationToken);

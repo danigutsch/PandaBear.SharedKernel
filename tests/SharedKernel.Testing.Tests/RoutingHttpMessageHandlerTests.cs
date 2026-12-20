@@ -146,7 +146,7 @@ public sealed class RoutingHttpMessageHandlerTests
 
         // Act
         await cancellation.CancelAsync();
-        Func<Task> act = () => wait;
+        Func<Task> act = async () => await wait;
 
         // Assert
         await act.ShouldThrowAssignableTo<OperationCanceledException>();

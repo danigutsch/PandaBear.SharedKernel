@@ -234,7 +234,7 @@ public sealed class RepoConfigToolCoverageTests
         var syncer = new GitHubRoadmapSyncer(project, connection);
 
         // Act
-        Func<Task> action = () => syncer.Apply(TestContext.Current.CancellationToken);
+        Func<Task> action = async () => await syncer.Apply(TestContext.Current.CancellationToken);
         var exception = await action.ShouldThrow<HttpRequestException>();
 
         // Assert

@@ -8,10 +8,10 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class DeployedVictoriaMetrics(VictoriaMetricsService metrics) : DeployedService(metrics.Id, metrics.StorageRoot, metrics.ExternalNetworks)
 {
     /// <inheritdoc />
-    internal override string StorageKind => "victoria-metrics";
+    public override string StorageKind => "victoria-metrics";
 
     /// <inheritdoc />
-    internal override void Describe(string process, ServiceLayout layout)
+    public override void Describe(string process, ServiceLayout layout)
     {
         layout.Write("/victoria-metrics-data", StorageRoot);
         if (metrics.Scrape is { } scrape)
@@ -25,6 +25,6 @@ internal sealed class DeployedVictoriaMetrics(VictoriaMetricsService metrics) : 
     }
 
     /// <inheritdoc />
-    internal override async Task<string?> Unready(IProcessRunner observer, InventoryHost host, string process, string container, CancellationToken token)
+    public override async Task<string?> Unready(IProcessRunner observer, InventoryHost host, string process, string container, CancellationToken token)
         => await TelemetryReadback.Check(observer, host, metrics, container, token).ConfigureAwait(false) ? null : "restore telemetry API readiness for " + process;
 }

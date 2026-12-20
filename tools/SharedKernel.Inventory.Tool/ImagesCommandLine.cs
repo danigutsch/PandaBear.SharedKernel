@@ -9,7 +9,7 @@ internal static class ImagesCommandLine
 {
     /// <summary>Creates <c>images pins verify</c>, <c>images pins update</c>, <c>images published verify</c> and <c>images parity verify</c>.</summary>
     /// <param name="operation">The operator, or <see langword="null"/> for the real network.</param>
-    internal static Command Create(ImagesOperator? operation = null)
+    public static Command Create(ImagesOperator? operation = null)
     {
         var worker = operation ?? new();
         var adopt = new Option<bool>("--adopt-drift") { Description = "Also overwrite a digest that differs from what the registry serves, after an operator has looked at the drift." };

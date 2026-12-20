@@ -114,7 +114,7 @@ public sealed class JellyfinTransportTests
         using var directory = new TemporaryDirectory();
         var path = Path.Join(directory.Path, "site.yml");
         await File.WriteAllTextAsync(path, JellyfinFixture.Declaration, TestContext.Current.CancellationToken);
-        var root = new System.CommandLine.RootCommand { JellyfinCommandLine.Create(new JellyfinOperator(() => new DelegateHttpMessageHandler((request, ct) => f.Server.Handle(request, ct)), static _ => "x")) };
+        var root = new System.CommandLine.RootCommand { JellyfinCommandLine.Create(new JellyfinOperator(() => new DelegateHttpMessageHandler(async (request, ct) => await f.Server.Handle(request, ct)), static _ => "x")) };
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
         using var error = new InvariantStringWriter();
@@ -182,7 +182,7 @@ public sealed class JellyfinTransportTests
         using var directory = new TemporaryDirectory();
         var path = Path.Join(directory.Path, "site.yml");
         await File.WriteAllTextAsync(path, JellyfinFixture.Declaration, TestContext.Current.CancellationToken);
-        var root = new System.CommandLine.RootCommand { JellyfinCommandLine.Create(new JellyfinOperator(() => new DelegateHttpMessageHandler((request, ct) => f.Server.Handle(request, ct)), static _ => "x")) };
+        var root = new System.CommandLine.RootCommand { JellyfinCommandLine.Create(new JellyfinOperator(() => new DelegateHttpMessageHandler(async (request, ct) => await f.Server.Handle(request, ct)), static _ => "x")) };
         using var error = new InvariantStringWriter();
         var code = await root.Parse(["jellyfin", "plan", "--site", path]).InvokeAsync(
             new System.CommandLine.InvocationConfiguration { Output = new InvariantStringWriter(), Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);

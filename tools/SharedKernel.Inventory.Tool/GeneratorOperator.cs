@@ -15,7 +15,7 @@ internal static class GeneratorOperator
     /// <param name="check">Whether to compare with the committed copy instead of writing.</param>
     /// <param name="build">Builds the file from the validated declaration.</param>
     /// <param name="ct">Cancels the run.</param>
-    internal static async Task<int> Run(InvocationConfiguration io, string path, bool check, Func<GeneratorSite, Task<GeneratedFile>> build, CancellationToken ct)
+    public static async Task<int> Run(InvocationConfiguration io, string path, bool check, Func<GeneratorSite, Task<GeneratedFile>> build, CancellationToken ct)
     {
         try
         {

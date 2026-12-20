@@ -202,7 +202,7 @@ public static partial class UmamiResourceExtensions
                     services.GetRequiredService<ResourceNotificationService>(),
                     services.GetRequiredService<ResourceLoggerService>(),
                     services.GetRequiredService<IHttpClientFactory>());
-                _ = Task.Run(() => provisioner.Provision(website.Resource, ct), CancellationToken.None);
+                _ = Task.Run(async () => await provisioner.Provision(website.Resource, ct).ConfigureAwait(false), CancellationToken.None);
                 return Task.CompletedTask;
             });
         }

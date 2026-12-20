@@ -8,7 +8,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class ServiceNetworkObservation
 {
     /// <summary>Returns the first declared external network which cannot be verified as a local bridge.</summary>
-    internal static async Task<string?> Unavailable(IEnumerable<InventoryService> services, IProcessRunner observer, CancellationToken token)
+    public static async Task<string?> Unavailable(IEnumerable<InventoryService> services, IProcessRunner observer, CancellationToken token)
     {
         var networks = services.SelectMany(service => service.ExternalNetworks).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
         foreach (var name in networks)
@@ -24,7 +24,7 @@ internal static class ServiceNetworkObservation
     }
 
     /// <summary>Checks that the container has the project bridge and each declared external attachment exactly once.</summary>
-    internal static bool Matches(JsonElement memberships, string project, IReadOnlyList<string> external)
+    public static bool Matches(JsonElement memberships, string project, IReadOnlyList<string> external)
     {
         if (memberships.ValueKind != JsonValueKind.Object)
         {

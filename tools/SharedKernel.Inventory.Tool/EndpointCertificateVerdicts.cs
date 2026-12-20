@@ -12,7 +12,7 @@ internal static class EndpointCertificateVerdicts
     /// <param name="section">The thresholds.</param>
     /// <param name="trust">What the chain is validated against.</param>
     /// <param name="now">The time the expiry is measured from.</param>
-    internal static IReadOnlyList<SmokeVerdict> Judge(EndpointCertificateTarget target, EndpointCertificateObservation observation, EndpointCertificateSection section, EndpointTrust trust, DateTimeOffset now)
+    public static IReadOnlyList<SmokeVerdict> Judge(EndpointCertificateTarget target, EndpointCertificateObservation observation, EndpointCertificateSection section, EndpointTrust trust, DateTimeOffset now)
     {
         if (observation.Certificate is not { } certificate)
         {

@@ -9,7 +9,7 @@ internal sealed class ChromiumProtocolReplyStub(params string[] replies) : ICDPS
     private int _next;
 
     /// <summary>Gets the parameters of the print command.</summary>
-    internal IReadOnlyDictionary<string, object>? PrintOptions { get; private set; }
+    public IReadOnlyDictionary<string, object>? PrintOptions { get; private set; }
 
     /// <inheritdoc />
     public event EventHandler<ICDPSession> Close

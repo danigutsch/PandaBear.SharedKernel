@@ -39,7 +39,7 @@ public sealed class ProcessStreamReadersTests
 
         // Act
         var (output, error) = await atLimit.Completed(Drain, TestContext.Current.CancellationToken);
-        Func<Task> overAct = () => over.Completed(Drain, TestContext.Current.CancellationToken);
+        Func<Task> overAct = async () => await over.Completed(Drain, TestContext.Current.CancellationToken);
 
         // Assert
         var kept = output.Length + error.Length;
@@ -65,7 +65,7 @@ public sealed class ProcessStreamReadersTests
         await overflowed.Task.WaitAsync(TestContext.Current.CancellationToken);
 
         // Act
-        Func<Task> act = () => readers.Completed(Drain, TestContext.Current.CancellationToken);
+        Func<Task> act = async () => await readers.Completed(Drain, TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await act.ShouldThrow<InvalidOperationException>();

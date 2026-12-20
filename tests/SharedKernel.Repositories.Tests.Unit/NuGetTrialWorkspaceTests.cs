@@ -19,7 +19,7 @@ public sealed class NuGetTrialWorkspaceTests
         await File.WriteAllTextAsync(Path.Combine(workspace.Root, changedPath), "candidate", ct);
 
         // Act
-        Func<Task<string>> review = () => workspace.ReviewPatch("Directory.Packages.props", ct);
+        Func<Task<string>> review = async () => await workspace.ReviewPatch("Directory.Packages.props", ct);
 
         // Assert
         var error = await review.ShouldThrow<InvalidOperationException>();

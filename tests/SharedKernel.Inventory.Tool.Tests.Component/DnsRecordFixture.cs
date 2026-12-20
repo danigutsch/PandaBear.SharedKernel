@@ -11,7 +11,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class DnsRecordFixture : IDisposable, IProcessRunner, IExecutableResolver
 {
     /// <summary>The synthetic native declaration.</summary>
-    internal const string Yaml = """
+    public const string Yaml = """
         technitium_dns:
           default_record_ttl: 360
           zones:
@@ -27,33 +27,33 @@ internal sealed class DnsRecordFixture : IDisposable, IProcessRunner, IExecutabl
         """;
 
     /// <summary>An enabled address from the administration API.</summary>
-    internal const string A = """{"name":"nas.workshop.test","type":"A","ttl":360,"comments":"owner","rData":{"ipAddress":"192.0.2.12"}}""";
+    public const string A = """{"name":"nas.workshop.test","type":"A","ttl":360,"comments":"owner","rData":{"ipAddress":"192.0.2.12"}}""";
     /// <summary>A multi-segment native text record.</summary>
-    internal const string Txt = """{"name":"_notes.workshop.test","type":"TXT","ttl":360,"rData":{"characterStrings":["sa","lut"]}}""";
+    public const string Txt = """{"name":"_notes.workshop.test","type":"TXT","ttl":360,"rData":{"characterStrings":["sa","lut"]}}""";
     /// <summary>A service record using the native target presentation.</summary>
-    internal const string Srv = """{"name":"_dav._tcp.workshop.test","type":"SRV","ttl":360,"rData":{"priority":2,"weight":3,"port":9143,"target":"nas.workshop.test."}}""";
+    public const string Srv = """{"name":"_dav._tcp.workshop.test","type":"SRV","ttl":360,"rData":{"priority":2,"weight":3,"port":9143,"target":"nas.workshop.test."}}""";
     /// <summary>An administratively disabled address.</summary>
-    internal const string Disabled = """{"name":"stopped.workshop.test","type":"A","ttl":360,"disabled":true,"rData":{"ipAddress":"192.0.2.79"}}""";
+    public const string Disabled = """{"name":"stopped.workshop.test","type":"A","ttl":360,"disabled":true,"rData":{"ipAddress":"192.0.2.79"}}""";
 
     private readonly TemporaryDirectory _directory = new();
     private readonly string _file;
     private readonly List<ProcessStartInfo> _queries = [];
 
     /// <summary>Creates a fresh site declaration for one command invocation.</summary>
-    internal DnsRecordFixture(string? ownerPattern = null)
+    public DnsRecordFixture(string? ownerPattern = null)
     {
         _file = Path.Combine(_directory.Path, "records.yml");
         File.WriteAllText(_file, ownerPattern is null ? Yaml : Yaml.Replace("lease-[!a-f]?.workshop.test", ownerPattern, StringComparison.Ordinal));
     }
 
     /// <summary>Gets the sequence of administration requests made by the operator.</summary>
-    internal TestHttpMessageHandler Api { get; } = new();
+    public TestHttpMessageHandler Api { get; } = new();
 
     /// <summary>Gets the independent DNS queries.</summary>
-    internal IReadOnlyList<ProcessStartInfo> Queries => _queries;
+    public IReadOnlyList<ProcessStartInfo> Queries => _queries;
 
     /// <summary>Gets or sets the synthetic owner whose wire data should differ from the API.</summary>
-    internal string? WrongOwner { get; set; }
+    public string? WrongOwner { get; set; }
 
     /// <summary>Returns a synthetic absolute executable path without spawning a real DNS client.</summary>
     public string? Find(string command) => command == "dig" ? Path.Combine(_directory.Path, "dig") : null;
@@ -78,10 +78,10 @@ internal sealed class DnsRecordFixture : IDisposable, IProcessRunner, IExecutabl
     }
 
     /// <summary>Queues a disposable administrative session without logging its value.</summary>
-    internal void Login() => Api.EnqueueJson(HttpStatusCode.OK, TechnitiumLogin.Json("disposable-session"));
+    public void Login() => Api.EnqueueJson(HttpStatusCode.OK, TechnitiumLogin.Json("disposable-session"));
 
     /// <summary>Queues a native zone listing; without a type the zone is unlisted and the follow-up read answers as the server does for an absent zone.</summary>
-    internal void Zones(string? type)
+    public void Zones(string? type)
     {
         var listed = type is null ? "" : """{"name":"workshop.test","type":"TYPE"}""".Replace("TYPE", type, StringComparison.Ordinal);
         Api.EnqueueJson(HttpStatusCode.OK, """{"status":"ok","response":{"zones":[ZONES]}}""".Replace("ZONES", listed, StringComparison.Ordinal));
@@ -92,7 +92,7 @@ internal sealed class DnsRecordFixture : IDisposable, IProcessRunner, IExecutabl
     }
 
     /// <summary>Queues a listing that omits the zone and the read answer the server gives an account that may not view it.</summary>
-    internal void HiddenZone()
+    public void HiddenZone()
     {
         Api.EnqueueJson(HttpStatusCode.OK, """{"status":"ok","response":{"zones":[]}}""");
         Api.EnqueueJson(HttpStatusCode.OK, """{"status":"error","errorMessage":"Access was denied."}""");
@@ -100,18 +100,18 @@ internal sealed class DnsRecordFixture : IDisposable, IProcessRunner, IExecutabl
 
     /// <summary>Queues a listing that omits the zone and an unexpected answer to the follow-up read.</summary>
     /// <param name="answer">The native JSON answer to the read.</param>
-    internal void UnlistedZoneAnswer(string answer)
+    public void UnlistedZoneAnswer(string answer)
     {
         Api.EnqueueJson(HttpStatusCode.OK, """{"status":"ok","response":{"zones":[]}}""");
         Api.EnqueueJson(HttpStatusCode.OK, answer);
     }
 
     /// <summary>Queues a full native zone read.</summary>
-    internal void Records(params string[] data) => Api.EnqueueJson(HttpStatusCode.OK,
+    public void Records(params string[] data) => Api.EnqueueJson(HttpStatusCode.OK,
         """{"status":"ok","response":{"records":[RECORDS]}}""".Replace("RECORDS", string.Join(',', data), StringComparison.Ordinal));
 
     /// <summary>Queues native success responses for actions or session logout.</summary>
-    internal void Ok(int count = 1)
+    public void Ok(int count = 1)
     {
         for (var index = 0; index < count; index++)
         {
@@ -120,7 +120,7 @@ internal sealed class DnsRecordFixture : IDisposable, IProcessRunner, IExecutabl
     }
 
     /// <summary>Runs a complete selected operation against both independent sources.</summary>
-    internal async Task<(int Exit, JsonObject Report, string Error)> Invoke(string mode)
+    public async Task<(int Exit, JsonObject Report, string Error)> Invoke(string mode)
     {
         var operation = new DnsRecordOperator(() => Api, _ => "disposable-pass", this, this);
         var root = new RootCommand { DnsRecordCommandLine.Create(operation) };

@@ -11,7 +11,7 @@ internal static class GrafanaDashboardActions
     private const int UsageExitCode = 2;
 
     /// <summary>Checks the static contract of the dashboard files in <paramref name="folders"/> and returns the exit code.</summary>
-    internal static int Check(ParseResult parseResult, string rootPath, string[] folders)
+    public static int Check(ParseResult parseResult, string rootPath, string[] folders)
     {
         var output = parseResult.InvocationConfiguration.Output;
         var error = parseResult.InvocationConfiguration.Error;
@@ -53,7 +53,7 @@ internal static class GrafanaDashboardActions
     }
 
     /// <summary>Runs the panel queries of the provisioned dashboards of the Grafana at <paramref name="url"/> and returns the exit code.</summary>
-    internal static async Task<int> Verify(
+    public static async Task<int> Verify(
         ParseResult parseResult, string rootPath, string url, string? uid, string[] folders, CancellationToken cancellationToken)
     {
         var output = parseResult.InvocationConfiguration.Output;

@@ -14,7 +14,7 @@ internal sealed class AgeRecipientsDialog : Dialog<AgeRecipientSet>
     private AgeRecipientSet? reviewed;
 
     /// <summary>Starts with an empty recipient list. Cancelling either step leaves the document intact.</summary>
-    internal AgeRecipientsDialog()
+    public AgeRecipientsDialog()
     {
         Title = "Recipients for the edited age file";
         Width = Dim.Fill(2);
@@ -60,7 +60,7 @@ internal sealed class AgeRecipientsDialog : Dialog<AgeRecipientSet>
     }
 
     /// <summary>Parses a comma-separated list of public recipients; rejects an empty or duplicate audience.</summary>
-    internal static Result<AgeRecipientSet> Parse(string text)
+    public static Result<AgeRecipientSet> Parse(string text)
     {
         List<AgeRecipient> items = [];
         foreach (var line in text.Split(',', StringSplitOptions.TrimEntries))

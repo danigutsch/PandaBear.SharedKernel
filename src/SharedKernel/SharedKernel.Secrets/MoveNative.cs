@@ -9,7 +9,7 @@ internal static unsafe partial class MoveNative
 {
     /// <summary>Opens a nonlinked Unix directory or regular file relative to an open parent.</summary>
     /// <exception cref="IOException">The entry cannot be opened with the required type.</exception>
-    internal static SafeFileHandle OpenUnix(int parent, string name, bool directory)
+    public static SafeFileHandle OpenUnix(int parent, string name, bool directory)
     {
         if (OperatingSystem.IsLinux())
         {
@@ -44,7 +44,7 @@ internal static unsafe partial class MoveNative
     }
 
     /// <summary>Identifies the actual held directory without reopening its pathname.</summary>
-    internal static (ulong Device, ulong Inode) Identity(SafeFileHandle file)
+    public static (ulong Device, ulong Inode) Identity(SafeFileHandle file)
     {
         var status = Status(file);
         return (status.Device, status.Inode);
@@ -68,7 +68,7 @@ internal static unsafe partial class MoveNative
 
     /// <summary>Holds the named Windows directory or file and rejects reparse points.</summary>
     /// <exception cref="IOException">The entry cannot be opened with the required type.</exception>
-    internal static SafeFileHandle OpenWindows(string path, bool directory)
+    public static SafeFileHandle OpenWindows(string path, bool directory)
     {
         // MS-FSA 2.1.5.1.2.2 counts list-directory access when enforcing the retained handle's sharing mode.
         const uint listDirectory = 0x01;
@@ -97,12 +97,12 @@ internal static unsafe partial class MoveNative
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [LibraryImport("libSystem.B.dylib", EntryPoint = "renameatx_np", StringMarshalling = StringMarshalling.Utf8)]
-    internal static partial int RenameMac(int oldDirectory, string oldPath, int newDirectory, string newPath, uint flags);
+    public static partial int RenameMac(int oldDirectory, string oldPath, int newDirectory, string newPath, uint flags);
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [LibraryImport("kernel32.dll", EntryPoint = "MoveFileExW", StringMarshalling = StringMarshalling.Utf16)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    internal static partial bool MoveWindows(string oldPath, string newPath, uint flags);
+    public static partial bool MoveWindows(string oldPath, string newPath, uint flags);
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", StringMarshalling = StringMarshalling.Utf16)]

@@ -13,7 +13,7 @@ internal static class SharedServiceHelpers
     /// <param name="configuration">The CI configuration.</param>
     /// <param name="graph">The solution graph.</param>
     /// <returns>The helpers of each variable that has one.</returns>
-    internal static Dictionary<string, string[]> Find(string root, CiConfiguration configuration, SolutionGraph graph)
+    public static Dictionary<string, string[]> Find(string root, CiConfiguration configuration, SolutionGraph graph)
     {
         var services = configuration.Slices.Select(static slice => slice.Service?.Project).OfType<string>().ToHashSet(StringComparer.Ordinal);
         var variables = configuration.Slices.SelectMany(static slice => slice.Service?.ValueVariables ?? []).ToArray();
@@ -32,7 +32,7 @@ internal static class SharedServiceHelpers
     /// <param name="project">The repository-relative test project.</param>
     /// <param name="helpers">The helpers of each variable.</param>
     /// <returns>The variables, in the order of <paramref name="helpers"/>.</returns>
-    internal static string[] Borrowed(string root, string project, Dictionary<string, string[]> helpers)
+    public static string[] Borrowed(string root, string project, Dictionary<string, string[]> helpers)
     {
         var directory = Path.GetDirectoryName(Path.Combine(root, project))!;
         var references = XDocument.Load(Path.Combine(root, project)).Descendants("ProjectReference")

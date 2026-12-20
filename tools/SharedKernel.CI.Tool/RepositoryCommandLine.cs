@@ -71,7 +71,7 @@ internal static partial class RepositoryCommandLine
             githubOutputOption,
             rootOption,
         };
-        command.SetAction((parseResult, ct) => Execute(
+        command.SetAction(async (parseResult, ct) => await Execute(
             parseResult,
             async (output, _) =>
             {
@@ -91,7 +91,7 @@ internal static partial class RepositoryCommandLine
 
                 await output.WriteLineAsync(revision.AsMemory(), ct).ConfigureAwait(false);
             },
-            ct));
+            ct).ConfigureAwait(false));
         return command;
     }
 
@@ -115,10 +115,10 @@ internal static partial class RepositoryCommandLine
             configOption,
             shardOption,
         };
-        command.SetAction((parseResult, ct) => Execute(
+        command.SetAction(async (parseResult, ct) => await Execute(
             parseResult,
-            (output, _) => new MutationTestRunner(machine).Run(rootOption.GetExistingDirectory(parseResult), output, parseResult.GetValue(configOption), parseResult.GetValue(shardOption), ct),
-            ct));
+            async (output, _) => await new MutationTestRunner(machine).Run(rootOption.GetExistingDirectory(parseResult), output, parseResult.GetValue(configOption), parseResult.GetValue(shardOption), ct).ConfigureAwait(false),
+            ct).ConfigureAwait(false));
         return command;
     }
 
@@ -149,7 +149,7 @@ internal static partial class RepositoryCommandLine
             rootOption,
             selectionOption,
         };
-        command.SetAction((parseResult, ct) => Execute(
+        command.SetAction(async (parseResult, ct) => await Execute(
             parseResult,
             async (output, error) =>
             {
@@ -164,7 +164,7 @@ internal static partial class RepositoryCommandLine
                     error,
                     ct).ConfigureAwait(false);
             },
-            ct));
+            ct).ConfigureAwait(false));
         return command;
     }
 
@@ -179,7 +179,7 @@ internal static partial class RepositoryCommandLine
             selectionOption,
             reportOption,
         };
-        command.SetAction((parseResult, ct) => Execute(
+        command.SetAction(async (parseResult, ct) => await Execute(
             parseResult,
             async (output, _) =>
             {
@@ -187,7 +187,7 @@ internal static partial class RepositoryCommandLine
                 var selection = Path.GetFullPath(parseResult.GetRequiredValue(selectionOption), root);
                 await new FormatVerifier(machine).Run(root, selection, parseResult.GetValue(reportOption), output, ct).ConfigureAwait(false);
             },
-            ct));
+            ct).ConfigureAwait(false));
         return command;
     }
 
@@ -270,7 +270,7 @@ internal static partial class RepositoryCommandLine
                 result.AddError("--slice repeats a slice.");
             }
         });
-        command.SetAction((parseResult, ct) => Execute(
+        command.SetAction(async (parseResult, ct) => await Execute(
             parseResult,
             async (output, error) =>
             {
@@ -293,7 +293,7 @@ internal static partial class RepositoryCommandLine
                     error,
                     ct).ConfigureAwait(false);
             },
-            ct));
+            ct).ConfigureAwait(false));
         return command;
     }
 
@@ -336,7 +336,7 @@ internal static partial class RepositoryCommandLine
             selectionOption,
             testArguments,
         };
-        command.SetAction((parseResult, ct) => Execute(
+        command.SetAction(async (parseResult, ct) => await Execute(
             parseResult,
             async (output, error) =>
             {
@@ -354,7 +354,7 @@ internal static partial class RepositoryCommandLine
                     error,
                     ct).ConfigureAwait(false);
             },
-            ct));
+            ct).ConfigureAwait(false));
         return command;
     }
 
@@ -390,11 +390,11 @@ internal static partial class RepositoryCommandLine
             });
             var rootOption = CreateRootOption(workingDirectory);
             var action = new Command(name, description) { targetOption, rootOption };
-            action.SetAction((parseResult, ct) => Execute(
+            action.SetAction(async (parseResult, ct) => await Execute(
                 parseResult,
-                (_, error) => new OpenApiGenerator(machine).Generate(
-                    rootOption.GetExistingDirectory(parseResult), parseResult.GetValue(targetOption) ?? [], refresh, error, ct),
-                ct));
+                async (_, error) => await new OpenApiGenerator(machine).Generate(
+                    rootOption.GetExistingDirectory(parseResult), parseResult.GetValue(targetOption) ?? [], refresh, error, ct).ConfigureAwait(false),
+                ct).ConfigureAwait(false));
             return action;
         }
     }
@@ -435,7 +435,7 @@ internal static partial class RepositoryCommandLine
             configurationOption,
             rootOption,
         };
-        command.SetAction((parseResult, ct) => Execute(
+        command.SetAction(async (parseResult, ct) => await Execute(
             parseResult,
             async (_, error) =>
             {
@@ -450,7 +450,7 @@ internal static partial class RepositoryCommandLine
                     error,
                     ct).ConfigureAwait(false)).ConfigureAwait(false);
             },
-            ct));
+            ct).ConfigureAwait(false));
         return command;
     }
 
@@ -468,11 +468,11 @@ internal static partial class RepositoryCommandLine
             recordOutput,
             recordRoot,
         };
-        record.SetAction((parseResult, ct) => Execute(
+        record.SetAction(async (parseResult, ct) => await Execute(
             parseResult,
-            (output, _) => new CoverageVerifier(machine).RecordSymbols(
-                recordRoot.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(recordOutput), output, ct),
-            ct));
+            async (output, _) => await new CoverageVerifier(machine).RecordSymbols(
+                recordRoot.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(recordOutput), output, ct).ConfigureAwait(false),
+            ct).ConfigureAwait(false));
 
         command.Subcommands.Add(record);
         command.Subcommands.Add(CreateVerifyCoverage(workingDirectory, machine));
@@ -524,9 +524,9 @@ internal static partial class RepositoryCommandLine
                 result.AddError("Specify exactly one of --base or --whole-repository.");
             }
         });
-        verify.SetAction((parseResult, ct) => Execute(
+        verify.SetAction(async (parseResult, ct) => await Execute(
             parseResult,
-            (output, _) => new CoverageVerifier(machine).Verify(verifyRoot.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(reportOption),
+            async (output, _) => await new CoverageVerifier(machine).Verify(verifyRoot.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(reportOption),
                 new CoverageVerificationOptions
                 {
                     BaseRevision = parseResult.GetValue(baseOption),
@@ -534,8 +534,8 @@ internal static partial class RepositoryCommandLine
                     GateEvidencePath = parseResult.GetRequiredValue(verifyOutput),
                     Details = parseResult.GetValue(detailsOption),
                     DetailsPath = parseResult.GetValue(detailsOutputOption),
-                }, output, ct),
-            ct));
+                }, output, ct).ConfigureAwait(false),
+            ct).ConfigureAwait(false));
         return verify;
     }
 
@@ -574,7 +574,7 @@ internal static partial class RepositoryCommandLine
                 result.AddError("Specify either --report or --evidence.");
             }
         });
-        command.SetAction((parseResult, ct) => Execute(
+        command.SetAction(async (parseResult, ct) => await Execute(
             parseResult,
             async (output, _) =>
             {
@@ -585,7 +585,7 @@ internal static partial class RepositoryCommandLine
                     ? verifier.MeasureStagedWithEvidence(root, evidence, baseRevision, output, ct)
                     : verifier.MeasureStaged(root, parseResult.GetRequiredValue(reportOption), baseRevision, output, ct)).ConfigureAwait(false);
             },
-            ct));
+            ct).ConfigureAwait(false));
         return command;
     }
 
@@ -657,7 +657,7 @@ internal static partial class RepositoryCommandLine
             forceOption,
             forgejoOption,
         };
-        command.SetAction((parseResult, ct) => Execute(
+        command.SetAction(async (parseResult, ct) => await Execute(
             parseResult,
             async (output, error) =>
             {
@@ -677,7 +677,7 @@ internal static partial class RepositoryCommandLine
                     error,
                     ct).ConfigureAwait(false);
             },
-            ct));
+            ct).ConfigureAwait(false));
         return command;
     }
 
@@ -727,12 +727,12 @@ internal static partial class RepositoryCommandLine
                     : $"Option '{eventOption.Name}' or '{fileOption.Name}' is required.");
             }
         });
-        command.SetAction((parseResult, ct) => Execute(
+        command.SetAction(async (parseResult, ct) => await Execute(
             parseResult,
-            (_, _) => parseResult.GetValue(eventOption) is { } eventPath
+            async (_, _) => await (parseResult.GetValue(eventOption) is { } eventPath
                 ? CommitMessageVerifier.VerifyEvent(Path.GetFullPath(eventPath, workingDirectory), ct)
-                : CommitMessageVerifier.VerifyFile(Path.GetFullPath(parseResult.GetRequiredValue(fileOption), workingDirectory), ct),
-            ct));
+                : CommitMessageVerifier.VerifyFile(Path.GetFullPath(parseResult.GetRequiredValue(fileOption), workingDirectory), ct)).ConfigureAwait(false),
+            ct).ConfigureAwait(false));
         return command;
     }
 
@@ -752,15 +752,15 @@ internal static partial class RepositoryCommandLine
             reportOption,
             exceptionsOption,
         };
-        command.SetAction((parseResult, ct) => Execute(
+        command.SetAction(async (parseResult, ct) => await Execute(
             parseResult,
-            (_, _) => WarningReports.VerifyRestore(
+            async (_, _) => await WarningReports.VerifyRestore(
                 Path.GetFullPath(parseResult.GetRequiredValue(logOption), workingDirectory),
                 parseResult.GetValue(summaryOption) is { } summary ? new GitHubActionsStepSummary(Path.GetFullPath(summary, workingDirectory)) : null,
                 parseResult.GetValue(reportOption) is { } report ? Path.GetFullPath(report, workingDirectory) : null,
                 parseResult.GetValue(exceptionsOption) is { } exceptions ? Path.GetFullPath(exceptions, workingDirectory) : null,
-                ct),
-            ct));
+                ct).ConfigureAwait(false),
+            ct).ConfigureAwait(false));
         return command;
     }
 
@@ -791,15 +791,15 @@ internal static partial class RepositoryCommandLine
             advisoryOption,
             reportOption,
         };
-        command.SetAction((parseResult, ct) => Execute(
+        command.SetAction(async (parseResult, ct) => await Execute(
             parseResult,
-            (_, _) => WarningReports.Write(
+            async (_, _) => await WarningReports.Write(
                 parseResult.GetRequiredValue(toolOption),
                 parseResult.GetRequiredValue(outcomeOption),
                 parseResult.GetValue(advisoryOption),
                 Path.GetFullPath(parseResult.GetRequiredValue(reportOption), workingDirectory),
-                ct),
-            ct));
+                ct).ConfigureAwait(false),
+            ct).ConfigureAwait(false));
         return command;
     }
 
@@ -820,14 +820,14 @@ internal static partial class RepositoryCommandLine
             reportOption,
             summaryOption,
         };
-        command.SetAction((parseResult, ct) => Execute(
+        command.SetAction(async (parseResult, ct) => await Execute(
             parseResult,
-            (output, _) => WarningReports.Summarize(
+            async (output, _) => await WarningReports.Summarize(
                 [.. parseResult.GetRequiredValue(reportOption).Select(path => Path.GetFullPath(path, workingDirectory))],
                 parseResult.GetValue(summaryOption) is { } summary ? new GitHubActionsStepSummary(Path.GetFullPath(summary, workingDirectory)) : null,
                 output,
-                ct),
-            ct));
+                ct).ConfigureAwait(false),
+            ct).ConfigureAwait(false));
         return command;
     }
 
@@ -855,7 +855,7 @@ internal static partial class RepositoryCommandLine
     }
 
     /// <summary>Creates the <c>--root</c> option, which defaults to the current directory.</summary>
-    internal static RootOption CreateRootOption(string workingDirectory) => new(workingDirectory, "Repository root. Defaults to the current directory.");
+    public static RootOption CreateRootOption(string workingDirectory) => new(workingDirectory, "Repository root. Defaults to the current directory.");
 
     private static Option<string> CreateSelectionOption()
     {
@@ -865,7 +865,7 @@ internal static partial class RepositoryCommandLine
     }
 
     /// <summary>Creates a path option that refuses an empty value.</summary>
-    internal static Option<string> PathOption(string name, string description, string helpName)
+    public static Option<string> PathOption(string name, string description, string helpName)
     {
         var option = new Option<string>(name) { Description = description, HelpName = helpName };
 
@@ -882,7 +882,7 @@ internal static partial class RepositoryCommandLine
 
     /// <summary>Runs a command action with the output and error writers, and turns its expected failures into the failure exit code.</summary>
     /// <exception cref="OperationCanceledException">The command was cancelled.</exception>
-    internal static async Task<int> Execute(ParseResult parseResult, Func<TextWriter, TextWriter, Task> action, CancellationToken ct)
+    public static async Task<int> Execute(ParseResult parseResult, Func<TextWriter, TextWriter, Task> action, CancellationToken ct)
     {
         var error = parseResult.InvocationConfiguration.Error;
         try

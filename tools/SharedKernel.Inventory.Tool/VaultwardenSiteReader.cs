@@ -11,7 +11,7 @@ internal static class VaultwardenSiteReader
     private const string DefaultDevice = "sharedkernel-vault-sync";
 
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous, unsafe or contains an unknown or unsupported value.</exception>
-    internal static async Task<VaultwardenSite> Read(string path, CancellationToken ct)
+    public static async Task<VaultwardenSite> Read(string path, CancellationToken ct)
     {
         var root = await DeclarationFile.Read(path, ["endpoint", "account", "organization", "collection", "items"], ["deviceId"], ct).ConfigureAwait(false);
 
@@ -28,12 +28,12 @@ internal static class VaultwardenSiteReader
 
     /// <summary>Reads an environment variable name and refuses a value that looks like the secret itself.</summary>
     /// <exception cref="FormatException">The value is not a plausible variable name.</exception>
-    internal static string Reference(YamlValue value)
+    public static string Reference(YamlValue value)
         => Text(value) is { Length: <= 128 } name && name.All(static c => char.IsAsciiLetterOrDigit(c) || c == '_') && !char.IsAsciiDigit(name[0])
             ? name : throw Invalid("A password reference must name an environment variable, not hold a password.");
 
     /// <summary>Creates the error for a declaration that is not accepted.</summary>
-    internal static FormatException Invalid(string message) => new(message);
+    public static FormatException Invalid(string message) => new(message);
 
     private static (string? Variable, string? Secret) Password(Dictionary<string, YamlValue> account)
     {

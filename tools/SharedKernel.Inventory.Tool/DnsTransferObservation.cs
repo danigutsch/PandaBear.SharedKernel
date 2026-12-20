@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class DnsTransferObservation
 {
     /// <summary>Returns the zones whose independent serial or declared data have yet to converge.</summary>
-    internal static async Task<HashSet<string>> Pending(IReadOnlyList<PrimaryDnsZone> zones, AuthoritativeDnsReadback primary, AuthoritativeDnsReadback secondary, CancellationToken ct)
+    public static async Task<HashSet<string>> Pending(IReadOnlyList<PrimaryDnsZone> zones, AuthoritativeDnsReadback primary, AuthoritativeDnsReadback secondary, CancellationToken ct)
     {
         var pending = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var zone in zones)
@@ -21,7 +21,7 @@ internal static class DnsTransferObservation
     }
 
     /// <summary>Requires the same stable SOA serial and all declared records at the authority and its transferred copy.</summary>
-    internal static async Task<bool> Matches(PrimaryDnsZone zone, AuthoritativeDnsReadback primary, AuthoritativeDnsReadback secondary, CancellationToken ct)
+    public static async Task<bool> Matches(PrimaryDnsZone zone, AuthoritativeDnsReadback primary, AuthoritativeDnsReadback secondary, CancellationToken ct)
     {
         if (await primary.Serial(zone.Name, ct).ConfigureAwait(false) is not { } expected
             || await secondary.Serial(zone.Name, ct).ConfigureAwait(false) != expected)

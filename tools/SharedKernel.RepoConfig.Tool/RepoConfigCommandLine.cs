@@ -16,7 +16,7 @@ namespace SharedKernel.RepoConfig.Tool;
 internal static class RepoConfigCommandLine
 {
     /// <summary>The opt-in command that needs time to clean up its private engine after a shutdown signal.</summary>
-    internal const string IsolatedPodmanCommandName = "run-isolated-podman";
+    public const string IsolatedPodmanCommandName = "run-isolated-podman";
 
     private const int DefaultLimit = 10;
 
@@ -115,8 +115,8 @@ internal static class RepoConfigCommandLine
         };
         Option<bool> strict = new("--strict") { Description = "Fail when a lane's tooling is unavailable." };
         Command command = new("check-tracked", "Run configured check lanes on nonempty tracked file selections.") { configuration, strict, root };
-        SetGuardedAction(command, (parseResult, output, error, ct) => TrackedCheckRunner.Run(root.GetExistingDirectory(parseResult),
-            parseResult.GetRequiredValue(configuration), parseResult.GetValue(strict), output, error, ct));
+        SetGuardedAction(command, async (parseResult, output, error, ct) => await TrackedCheckRunner.Run(root.GetExistingDirectory(parseResult),
+            parseResult.GetRequiredValue(configuration), parseResult.GetValue(strict), output, error, ct).ConfigureAwait(false));
         return command;
     }
 
@@ -135,8 +135,8 @@ internal static class RepoConfigCommandLine
             HelpName = "ref",
         };
         Command command = new("verify-commit-signatures", "Verify the SSH signatures of a change against the protected base.") { baseRef, headRef, root };
-        SetGuardedAction(command, (parseResult, output, _, ct) => CommitSignatureVerifier.Run(
-            root.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(baseRef), parseResult.GetRequiredValue(headRef), output, ct));
+        SetGuardedAction(command, async (parseResult, output, _, ct) => await CommitSignatureVerifier.Run(
+            root.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(baseRef), parseResult.GetRequiredValue(headRef), output, ct).ConfigureAwait(false));
         return command;
     }
 
@@ -151,8 +151,8 @@ internal static class RepoConfigCommandLine
     private static Command CreatePublicationGuardCommand(RootOption root)
     {
         Command command = new("verify-publication", "Check a staged publication policy, paths and content.") { root };
-        SetGuardedAction(command, (parseResult, output, error, ct) =>
-            PublicationGuard.Run(root.GetExistingDirectory(parseResult), output, error, ct));
+        SetGuardedAction(command, async (parseResult, output, error, ct) =>
+            await PublicationGuard.Run(root.GetExistingDirectory(parseResult), output, error, ct).ConfigureAwait(false));
         return command;
     }
 
@@ -221,28 +221,28 @@ internal static class RepoConfigCommandLine
         };
 
         Command sync = new("sync", "Project roadmap items to GitHub issues and Projects. Previews unless --force is given.") { force, root };
-        SetGuardedAction(sync, (parseResult, output, _, ct) => RepoConfigToolApplication.SyncGitHub(
+        SetGuardedAction(sync, async (parseResult, output, _, ct) => await RepoConfigToolApplication.SyncGitHub(
             root.GetExistingDirectory(parseResult),
             parseResult.GetValue(force),
             environment.HttpClient,
             output,
-            ct));
+            ct).ConfigureAwait(false));
 
         Command reconcile = new("reconcile", "Update the reconciliation manifest from the open GitHub issues. Previews unless --force is given.") { force, root };
-        SetGuardedAction(reconcile, (parseResult, output, _, ct) => RepoConfigToolApplication.ReconcileGitHub(
+        SetGuardedAction(reconcile, async (parseResult, output, _, ct) => await RepoConfigToolApplication.ReconcileGitHub(
             root.GetExistingDirectory(parseResult),
             parseResult.GetValue(force),
             environment.HttpClient,
             output,
-            ct));
+            ct).ConfigureAwait(false));
 
         Command import = new("import", "Import the reconciled GitHub issue snapshot into roadmap items. Previews unless --force is given.") { force, root };
-        SetGuardedAction(import, (parseResult, output, _, ct) => RepoConfigToolApplication.ImportGitHub(
+        SetGuardedAction(import, async (parseResult, output, _, ct) => await RepoConfigToolApplication.ImportGitHub(
             root.GetExistingDirectory(parseResult),
             parseResult.GetValue(force),
             environment.HttpClient,
             output,
-            ct));
+            ct).ConfigureAwait(false));
 
         return new Command("github", "Preview or write GitHub projection, reconciliation, import, issue links, and labels.")
         {
@@ -259,23 +259,23 @@ internal static class RepoConfigCommandLine
         {
             repository, name
         };
-        SetGuardedAction(command, (parseResult, output, _, ct) => RepoConfigToolApplication.VerifyEnvironmentProtection(
-            parseResult.GetRequiredValue(repository), parseResult.GetRequiredValue(name), environment.HttpClient, output, ct));
+        SetGuardedAction(command, async (parseResult, output, _, ct) => await RepoConfigToolApplication.VerifyEnvironmentProtection(
+            parseResult.GetRequiredValue(repository), parseResult.GetRequiredValue(name), environment.HttpClient, output, ct).ConfigureAwait(false));
         return command;
     }
 
     private static Command CreateBaselineCommand(RepoConfigToolEnvironment environment, RootOption root)
     {
         Command verify = new("verify", "Report managed baseline files that are missing, outdated, edited, or unmanaged.") { root };
-        SetGuardedAction(verify, (parseResult, output, error, ct) =>
-            RepositoryBaseline.Verify(root.GetExistingDirectory(parseResult), output, error, ct));
+        SetGuardedAction(verify, async (parseResult, output, error, ct) =>
+            await RepositoryBaseline.Verify(root.GetExistingDirectory(parseResult), output, error, ct).ConfigureAwait(false));
         Option<bool> force = new("--force")
         {
             Description = "Write the files instead of previewing them. Never replaces an unmanaged or edited file unless its entry sets overwriteExisting."
         };
         Command apply = new("apply", "Create and update the managed baseline files from the consumer configuration. Previews unless --force is given.") { force, root };
-        SetGuardedAction(apply, (parseResult, output, error, ct) => RepositoryBaseline.Apply(
-            root.GetExistingDirectory(parseResult), parseResult.GetValue(force), output, error, ct));
+        SetGuardedAction(apply, async (parseResult, output, error, ct) => await RepositoryBaseline.Apply(
+            root.GetExistingDirectory(parseResult), parseResult.GetValue(force), output, error, ct).ConfigureAwait(false));
         return new Command("baseline", "Verify or apply the repository baseline files: attributes, editor and ignore settings, README, templates, and wrappers.")
         {
             verify, apply
@@ -437,7 +437,7 @@ internal static class RepoConfigCommandLine
         {
             name, sdkVersion, feature, root, toolManifestSource, localFeed, localPackages, agentImage
         };
-        SetGuardedAction(command, (parseResult, output, _, ct) => RepositorySeedDrift.RunWithSources(
+        SetGuardedAction(command, async (parseResult, output, _, ct) => await RepositorySeedDrift.RunWithSources(
             root.GetDirectory(parseResult),
             parseResult.GetValue(name),
             parseResult.GetValue(sdkVersion),
@@ -450,7 +450,7 @@ internal static class RepoConfigCommandLine
                 AgentImage = parseResult.GetValue(agentImage)
             },
             output,
-            ct));
+            ct).ConfigureAwait(false));
         return command;
     }
 
@@ -469,7 +469,7 @@ internal static class RepoConfigCommandLine
         {
             repository, force, forgejo, root
         };
-        SetGuardedAction(command, (parseResult, output, _, ct) => parseResult.GetValue(forgejo) is { } server
+        SetGuardedAction(command, async (parseResult, output, _, ct) => await (parseResult.GetValue(forgejo) is { } server
             ? RepoConfigToolApplication.SyncForgejoLabels(
                 root.GetExistingDirectory(parseResult),
                 parseResult.GetRequiredValue(repository),
@@ -484,7 +484,7 @@ internal static class RepoConfigCommandLine
                 parseResult.GetValue(force),
                 environment.HttpClient,
                 output,
-                ct));
+                ct)).ConfigureAwait(false));
         return command;
     }
 
@@ -512,9 +512,9 @@ internal static class RepoConfigCommandLine
         {
             repository, parent, child, force
         };
-        SetGuardedAction(command, (parseResult, output, _, ct) => RepoConfigToolApplication.LinkSubissue(
+        SetGuardedAction(command, async (parseResult, output, _, ct) => await RepoConfigToolApplication.LinkSubissue(
             parseResult.GetRequiredValue(repository), parseResult.GetRequiredValue(parent), parseResult.GetRequiredValue(child),
-            parseResult.GetValue(force), environment.HttpClient, output, ct));
+            parseResult.GetValue(force), environment.HttpClient, output, ct).ConfigureAwait(false));
         return command;
     }
 
@@ -574,8 +574,8 @@ internal static class RepoConfigCommandLine
     private static Command CreateVerifyTextEncodingCommand(RepoConfigToolEnvironment environment, RootOption root)
     {
         Command command = new("verify-text-encoding", "Verify that text files in the Git index are valid UTF-8 without NUL bytes.") { root };
-        SetGuardedAction(command, (parseResult, output, error, ct) =>
-            RepoConfigToolApplication.VerifyTextEncoding(root.GetExistingDirectory(parseResult), output, error, ct));
+        SetGuardedAction(command, async (parseResult, output, error, ct) =>
+            await RepoConfigToolApplication.VerifyTextEncoding(root.GetExistingDirectory(parseResult), output, error, ct).ConfigureAwait(false));
         return command;
     }
 
@@ -587,28 +587,28 @@ internal static class RepoConfigCommandLine
             Description = "Tracked feature files or directories to check instead of the configured include patterns. Relative to the root.",
         };
         Command command = new("verify-gherkin", "Verify tracked Gherkin feature files against the gherkin rules in .config/sharedkernel-repo.json.") { paths, root };
-        SetGuardedAction(command, (parseResult, output, error, ct) => RepoConfigToolApplication.VerifyGherkin(
+        SetGuardedAction(command, async (parseResult, output, error, ct) => await RepoConfigToolApplication.VerifyGherkin(
             root.GetExistingDirectory(parseResult),
             parseResult.GetValue(paths) ?? [],
             output,
             error,
-            ct));
+            ct).ConfigureAwait(false));
         return command;
     }
 
     private static Command CreateVerifyJsonCommand(RepoConfigToolEnvironment environment, RootOption root)
     {
         Command command = new("verify-json", "Verify that the working-tree content of every JSON file in the Git index is UTF-8 JSON. Comments and trailing commas are allowed.") { root };
-        SetGuardedAction(command, (parseResult, output, error, ct) =>
-            RepoConfigToolApplication.VerifyJson(root.GetExistingDirectory(parseResult), output, error, ct));
+        SetGuardedAction(command, async (parseResult, output, error, ct) =>
+            await RepoConfigToolApplication.VerifyJson(root.GetExistingDirectory(parseResult), output, error, ct).ConfigureAwait(false));
         return command;
     }
 
     private static Command CreateVerifyLineEndingsCommand(RepoConfigToolEnvironment environment, RootOption root)
     {
         Command command = new("verify-line-endings", "Verify that files in the Git index and the working tree use the line endings that their eol attribute requires.") { root };
-        SetGuardedAction(command, (parseResult, output, error, ct) =>
-            RepoConfigToolApplication.VerifyLineEndings(root.GetExistingDirectory(parseResult), output, error, ct));
+        SetGuardedAction(command, async (parseResult, output, error, ct) =>
+            await RepoConfigToolApplication.VerifyLineEndings(root.GetExistingDirectory(parseResult), output, error, ct).ConfigureAwait(false));
         return command;
     }
 
@@ -620,28 +620,28 @@ internal static class RepoConfigCommandLine
             HelpName = "path",
         };
         Command command = new("verify-action-pins", "Verify that every external uses: reference pins the full commit SHA and version comment that the action pin manifest approves.") { manifest, root };
-        SetGuardedAction(command, (parseResult, output, error, ct) => RepoConfigToolApplication.VerifyActionPins(
+        SetGuardedAction(command, async (parseResult, output, error, ct) => await RepoConfigToolApplication.VerifyActionPins(
             root.GetExistingDirectory(parseResult),
             parseResult.GetValue(manifest),
             output,
             error,
-            ct));
+            ct).ConfigureAwait(false));
         return command;
     }
 
     private static Command CreateVerifyDependabotCommand(RepoConfigToolEnvironment environment, RootOption root)
     {
         Command command = new("verify-dependabot", "Verify that every Dependabot ignore entry names update-types, so ignored dependencies still receive security updates.") { root };
-        SetGuardedAction(command, (parseResult, output, error, ct) =>
-            RepoConfigToolApplication.VerifyDependabot(root.GetExistingDirectory(parseResult), output, error, ct));
+        SetGuardedAction(command, async (parseResult, output, error, ct) =>
+            await RepoConfigToolApplication.VerifyDependabot(root.GetExistingDirectory(parseResult), output, error, ct).ConfigureAwait(false));
         return command;
     }
 
     private static Command CreateVerifyMsBuildOverridesCommand(RootOption root)
     {
         Command command = new("verify-msbuild-overrides", "Verify that the tracked MSBuild files take package versions from central package management and explain each NoWarn in a comment.") { root };
-        SetGuardedAction(command, (parseResult, output, error, ct) =>
-            RepoConfigToolApplication.VerifyMsBuildOverrides(root.GetExistingDirectory(parseResult), output, error, ct));
+        SetGuardedAction(command, async (parseResult, output, error, ct) =>
+            await RepoConfigToolApplication.VerifyMsBuildOverrides(root.GetExistingDirectory(parseResult), output, error, ct).ConfigureAwait(false));
         return command;
     }
 
@@ -653,25 +653,25 @@ internal static class RepoConfigCommandLine
         {
             report, githubProject, root
         };
-        SetGuardedAction(command, (parseResult, output, error, ct) => RepoConfigToolApplication.VerifyTestTaxonomy(
+        SetGuardedAction(command, async (parseResult, output, error, ct) => await RepoConfigToolApplication.VerifyTestTaxonomy(
             root.GetExistingDirectory(parseResult), parseResult.GetValue(report), parseResult.GetValue(githubProject),
-            environment.HttpClient, output, error, ct));
+            environment.HttpClient, output, error, ct).ConfigureAwait(false));
         return command;
     }
 
     private static Command CreateVerifyAnalyzerPolicyCommand(RootOption root)
     {
         Command command = new("verify-analyzer-policy", "Verify that no tracked file hides the analyzer rules of the analyzerPolicy section in .config/sharedkernel-repo.json: no SuppressMessage, disabled analyzer run, excluded analyzer asset, missing catalog or generated-code disguise.") { root };
-        SetGuardedAction(command, (parseResult, output, error, ct) =>
-            RepoConfigToolApplication.VerifyAnalyzerPolicy(root.GetExistingDirectory(parseResult), output, error, ct));
+        SetGuardedAction(command, async (parseResult, output, error, ct) =>
+            await RepoConfigToolApplication.VerifyAnalyzerPolicy(root.GetExistingDirectory(parseResult), output, error, ct).ConfigureAwait(false));
         return command;
     }
 
     private static Command CreateVerifyTargetFrameworksCommand(RepoConfigToolEnvironment environment, RootOption root)
     {
         Command command = new("verify-target-frameworks", "Verify that the tracked project files build the target frameworks that the targetFrameworks policy in .config/sharedkernel-repo.json expects.") { root };
-        SetGuardedAction(command, (parseResult, output, error, ct) =>
-            RepoConfigToolApplication.VerifyTargetFrameworks(root.GetExistingDirectory(parseResult), output, error, ct));
+        SetGuardedAction(command, async (parseResult, output, error, ct) =>
+            await RepoConfigToolApplication.VerifyTargetFrameworks(root.GetExistingDirectory(parseResult), output, error, ct).ConfigureAwait(false));
         return command;
     }
 
@@ -683,20 +683,20 @@ internal static class RepoConfigCommandLine
             Arity = ArgumentArity.ZeroOrMore,
         };
         Command command = new("verify-links", "Verify local links, Markdown anchors, and issue references in documentation files.") { paths, root };
-        SetGuardedAction(command, (parseResult, output, error, ct) => RepoConfigToolApplication.VerifyLinks(
+        SetGuardedAction(command, async (parseResult, output, error, ct) => await RepoConfigToolApplication.VerifyLinks(
             root.GetExistingDirectory(parseResult),
             parseResult.GetValue(paths) ?? [],
             output,
             error,
-            ct));
+            ct).ConfigureAwait(false));
         return command;
     }
 
     private static Command CreateVerifyReferencesCommand(RootOption root)
     {
         Command command = new("verify-references", "Verify that the tracked text files that the references section of .config/sharedkernel-repo.json selects reference no issue or pull request.") { root };
-        SetGuardedAction(command, (parseResult, output, error, ct) =>
-            RepoConfigToolApplication.VerifyReferences(root.GetExistingDirectory(parseResult), output, error, ct));
+        SetGuardedAction(command, async (parseResult, output, error, ct) =>
+            await RepoConfigToolApplication.VerifyReferences(root.GetExistingDirectory(parseResult), output, error, ct).ConfigureAwait(false));
         return command;
     }
 
@@ -710,12 +710,12 @@ internal static class RepoConfigCommandLine
         };
         verbosity.AcceptOnlyFromAmong(VerbosityLevels);
         Command command = new("verify-podman-dns", "Check rootless Podman aardvark-dns state without changing it.") { verbosity };
-        SetGuardedAction(command, (parseResult, output, error, ct) => PodmanDnsPreflight.Run(
+        SetGuardedAction(command, async (parseResult, output, error, ct) => await PodmanDnsPreflight.Run(
             environment.PodmanHost ?? PodmanDnsHost.Current(),
             parseResult.GetRequiredValue(verbosity) is "q" or "quiet",
             output,
             error,
-            ct));
+            ct).ConfigureAwait(false));
         return command;
     }
 
@@ -818,7 +818,7 @@ internal static class RepoConfigCommandLine
             return await Run(new PodmanFileLogRunner(duration, stdout, stderr, parseResult.GetRequiredValue(maxLogBytes))).ConfigureAwait(false);
 
             async Task<int> Run(IProcessRunner runner) => await ResourceBudgetPodmanAbort.RunParticipant(
-                (token, reportTeardown) => IsolatedPodman.Run(
+                async (token, reportTeardown) => await IsolatedPodman.Run(
                     environment.PodmanHost ?? PodmanDnsHost.Current(),
                     parseResult.GetRequiredValue(imageStore),
                     parseResult.GetRequiredValue(networkHelper),
@@ -830,7 +830,7 @@ internal static class RepoConfigCommandLine
                     error,
                     reportTeardown,
                     environment.IsolatedPodmanOwnedProcessWait,
-                    token),
+                    token).ConfigureAwait(false),
                 ct).ConfigureAwait(false);
         });
         return command;
@@ -867,7 +867,7 @@ internal static class RepoConfigCommandLine
         {
             root, sha, reference, job, correlator, destination
         };
-        SetGuardedAction(snapshot, (parseResult, output, error, cancellationToken) => RepoConfigToolApplication.WriteDependencySnapshot(
+        SetGuardedAction(snapshot, async (parseResult, output, error, cancellationToken) => await RepoConfigToolApplication.WriteDependencySnapshot(
             new DependencySnapshotOptions(
                 root.GetExistingDirectory(parseResult),
                 parseResult.GetRequiredValue(sha),
@@ -877,7 +877,7 @@ internal static class RepoConfigCommandLine
                 parseResult.GetRequiredValue(destination)),
             output,
             error,
-            cancellationToken));
+            cancellationToken).ConfigureAwait(false));
         return new Command("dependency", "Generate, submit, and verify repository dependency metadata.")
         {
             snapshot,
@@ -900,8 +900,8 @@ internal static class RepoConfigCommandLine
         {
             root, package,
         };
-        SetGuardedAction(command, (parseResult, output, error, cancellationToken) => NuGetPinInspection.Run(
-            root.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(package), output, error, cancellationToken));
+        SetGuardedAction(command, async (parseResult, output, error, cancellationToken) => await NuGetPinInspection.Run(
+            root.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(package), output, error, cancellationToken).ConfigureAwait(false));
         return command;
     }
 
@@ -917,7 +917,7 @@ internal static class RepoConfigCommandLine
         {
             root, candidate, destination, baselineVerification, candidateVerification,
         };
-        SetGuardedAction(command, (parseResult, output, error, cancellationToken) => NuGetRestoreGraphComparison.Run(
+        SetGuardedAction(command, async (parseResult, output, error, cancellationToken) => await NuGetRestoreGraphComparison.Run(
             new NuGetRestoreGraphComparisonOptions(
                 root.GetExistingDirectory(parseResult),
                 parseResult.GetRequiredValue(candidate),
@@ -926,7 +926,7 @@ internal static class RepoConfigCommandLine
                 parseResult.GetValue(candidateVerification)),
             output,
             error,
-            cancellationToken));
+            cancellationToken).ConfigureAwait(false));
         return command;
     }
 
@@ -951,7 +951,7 @@ internal static class RepoConfigCommandLine
         {
             root, plan, props, remove, updates, propose, coordinate, sources, vulnerable, build, test,
         };
-        SetGuardedAction(command, (parseResult, output, error, ct) => NuGetUpgradeTrial.Run(
+        SetGuardedAction(command, async (parseResult, output, error, ct) => await NuGetUpgradeTrial.Run(
             new NuGetUpgradeTrialOptions(
                 root.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(plan), parseResult.GetRequiredValue(props),
                 parseResult.GetValue(remove), parseResult.GetValue(updates) ?? [], parseResult.GetValue(vulnerable),
@@ -960,7 +960,7 @@ internal static class RepoConfigCommandLine
                 ProposePinUpdates = parseResult.GetValue(propose),
                 CoordinatedPackages = parseResult.GetValue(coordinate) ?? [],
             },
-            output, error, ct));
+            output, error, ct).ConfigureAwait(false));
         return command;
     }
 
@@ -980,7 +980,7 @@ internal static class RepoConfigCommandLine
         {
             snapshot, repository, force, root
         };
-        SetGuardedAction(command, (parseResult, output, _, ct) => RepoConfigToolApplication.SubmitDependencySnapshot(
+        SetGuardedAction(command, async (parseResult, output, _, ct) => await RepoConfigToolApplication.SubmitDependencySnapshot(
             new DependencySubmitOptions(
                 root.GetExistingDirectory(parseResult),
                 parseResult.GetRequiredValue(snapshot),
@@ -988,7 +988,7 @@ internal static class RepoConfigCommandLine
                 parseResult.GetValue(force)),
             environment.HttpClient,
             output,
-            ct));
+            ct).ConfigureAwait(false));
         return command;
     }
 
@@ -999,12 +999,12 @@ internal static class RepoConfigCommandLine
         {
             githubOutput, root
         };
-        SetGuardedAction(command, (parseResult, output, error, ct) => RepoConfigToolApplication.VerifyLicenseExceptions(
+        SetGuardedAction(command, async (parseResult, output, error, ct) => await RepoConfigToolApplication.VerifyLicenseExceptions(
             root.GetExistingDirectory(parseResult),
             parseResult.GetValue(githubOutput),
             output,
             error,
-            ct));
+            ct).ConfigureAwait(false));
         return command;
     }
 
@@ -1029,8 +1029,8 @@ internal static class RepoConfigCommandLine
     private static Command CreateSecurityCommand(RepoConfigToolEnvironment environment, RootOption root)
     {
         Command baseline = new("baseline", "Verify repository security document contracts.") { root };
-        SetGuardedAction(baseline, (parseResult, output, error, ct) => RepositorySecurity.Run(
-            root.GetExistingDirectory(parseResult), null, output, error, ct));
+        SetGuardedAction(baseline, async (parseResult, output, error, ct) => await RepositorySecurity.Run(
+            root.GetExistingDirectory(parseResult), null, output, error, ct).ConfigureAwait(false));
         Option<string> destination = new("--output")
         {
             Description = "Repository-relative or absolute report directory. Existing reports are preserved.",
@@ -1049,8 +1049,8 @@ internal static class RepoConfigCommandLine
             },
         };
         Command scan = new("scan", "Verify the baseline and scan current source with the pinned Gitleaks executable.") { root, destination };
-        SetGuardedAction(scan, (parseResult, output, error, ct) => RepositorySecurity.Run(
-            root.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(destination), output, error, ct));
+        SetGuardedAction(scan, async (parseResult, output, error, ct) => await RepositorySecurity.Run(
+            root.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(destination), output, error, ct).ConfigureAwait(false));
         return new Command("security", "Verify security document contracts and scan current source.") { baseline, scan };
     }
 
@@ -1118,7 +1118,7 @@ internal static class RepoConfigCommandLine
         {
             var output = parseResult.InvocationConfiguration.Output;
             var error = parseResult.InvocationConfiguration.Error;
-            return await RepoConfigToolApplication.Guard(error, () => action(parseResult, output, error, ct), ct).ConfigureAwait(false);
+            return await RepoConfigToolApplication.Guard(error, async () => await action(parseResult, output, error, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
         });
 
     private static int ParseLimit(ArgumentResult result)

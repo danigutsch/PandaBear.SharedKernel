@@ -96,7 +96,7 @@ public sealed class ChromiumDocumentRenderer
         string locale, string html, bool hasLogo, bool includePageNumbers, CancellationToken ct)
     {
         var context = await OpenContext(locale, ct).ConfigureAwait(false);
-        return await PrintAndClose(() => PrintInContext(context, html, hasLogo, includePageNumbers, ct), () => CloseContext(context))
+        return await PrintAndClose(async () => await PrintInContext(context, html, hasLogo, includePageNumbers, ct).ConfigureAwait(false), async () => await CloseContext(context).ConfigureAwait(false))
             .ConfigureAwait(false);
     }
 

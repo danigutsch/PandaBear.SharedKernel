@@ -4,7 +4,7 @@ namespace SharedKernel.ConfigurationFiles.Yaml;
 internal sealed class YamlLines(string source)
 {
     /// <summary>Returns the zero-based column of a source offset.</summary>
-    internal int Column(int offset)
+    public int Column(int offset)
     {
         var prefix = source.AsSpan(0, offset);
         var start = prefix.LastIndexOfAny('\n', '\r') + 1;
@@ -12,7 +12,7 @@ internal sealed class YamlLines(string source)
     }
 
     /// <summary>Skips leading space characters.</summary>
-    internal int Spaces(int start)
+    public int Spaces(int start)
     {
         var end = start;
         while (end < source.Length && source[end] == ' ')
@@ -24,14 +24,14 @@ internal sealed class YamlLines(string source)
     }
 
     /// <summary>Finds the end of the current physical line.</summary>
-    internal int End(int offset)
+    public int End(int offset)
     {
         var end = source.AsSpan(offset).IndexOfAny('\n', '\r');
         return end < 0 ? source.Length : offset + end;
     }
 
     /// <summary>Advances past a physical line ending.</summary>
-    internal int Next(int end)
+    public int Next(int end)
     {
         if (end == source.Length)
         {
@@ -43,7 +43,7 @@ internal sealed class YamlLines(string source)
 
     /// <summary>Finds the next content line after blank lines and comments.</summary>
     /// <exception cref="FormatException">The YAML syntax is invalid.</exception>
-    internal int Content(int offset)
+    public int Content(int offset)
     {
         while (offset < source.Length)
         {
@@ -65,11 +65,11 @@ internal sealed class YamlLines(string source)
     }
 
     /// <summary>Identifies the end of a block value on this line.</summary>
-    internal bool IsEnd(int offset) => offset == source.Length || source[offset] is '\r' or '\n' or '#';
+    public bool IsEnd(int offset) => offset == source.Length || source[offset] is '\r' or '\n' or '#';
 
     /// <summary>Consumes trailing whitespace and a comment after a value.</summary>
     /// <exception cref="FormatException">The YAML syntax is invalid.</exception>
-    internal int Finish(int offset)
+    public int Finish(int offset)
     {
         var start = offset;
         while (offset < source.Length && source[offset] is ' ' or '\t')

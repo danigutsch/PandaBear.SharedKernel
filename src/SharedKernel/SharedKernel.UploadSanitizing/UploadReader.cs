@@ -4,7 +4,7 @@ namespace SharedKernel.UploadSanitizing;
 internal static class UploadReader
 {
     /// <summary>The largest byte limit: one byte less than the longest byte array, so the extra byte that proves a stream too long fits.</summary>
-    internal const long MaxBytesLimit = 0x7FFFFFC6;
+    public const long MaxBytesLimit = 0x7FFFFFC6;
 
     private const int StreamChunk = 81_920;
 
@@ -18,7 +18,7 @@ internal static class UploadReader
     /// <param name="maxBytes">The largest accepted length, at most <see cref="MaxBytesLimit"/>.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The bytes read, or <see langword="null"/> when the stream holds more than <paramref name="maxBytes"/>.</returns>
-    internal static async Task<Memory<byte>?> Read(Stream content, long maxBytes, CancellationToken ct)
+    public static async Task<Memory<byte>?> Read(Stream content, long maxBytes, CancellationToken ct)
     {
         var limit = (int)maxBytes + 1;
         var buffer = new byte[InitialCapacity(content, limit)];

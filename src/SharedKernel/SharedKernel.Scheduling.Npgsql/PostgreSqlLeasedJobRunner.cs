@@ -134,7 +134,7 @@ public sealed class PostgreSqlLeasedJobRunner : BackgroundService
             await using (scope.ConfigureAwait(false))
             {
                 var batch = scope.ServiceProvider.GetRequiredService<ILeasedJobBatch>();
-                await drain.Run(token => batch.Run(lease.JobName, token), drainCancellation.Token).ConfigureAwait(false);
+                await drain.Run(async token => await batch.Run(lease.JobName, token).ConfigureAwait(false), drainCancellation.Token).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException) when (drainCancellation.IsCancellationRequested)

@@ -11,7 +11,7 @@ internal static class EscapedOutput
         await writer.WriteLineAsync(ControlCharacters.Escape(text).AsMemory(), cancellationToken).ConfigureAwait(false);
 
     /// <summary>Writes each diagnostic line with control characters escaped and returns the command failure code.</summary>
-    internal static async Task<int> Failure(TextWriter writer, string diagnostic, CancellationToken cancellationToken)
+    public static async Task<int> Failure(TextWriter writer, string diagnostic, CancellationToken cancellationToken)
     {
         foreach (var line in ControlCharacters.EscapeLines(diagnostic))
         {

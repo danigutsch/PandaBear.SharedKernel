@@ -4,7 +4,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class EndpointDeclarations
 {
     /// <summary>Declares one certificate endpoint at <paramref name="port"/>, validated against <c>pki/ca.pem</c>.</summary>
-    internal static string Certificate(int port, string thresholds = "minDays: 21", string extra = "", string trust = "trust: pki/ca.pem")
+    public static string Certificate(int port, string thresholds = "minDays: 21", string extra = "", string trust = "trust: pki/ca.pem")
         => $"""
             version: 1
             certificates:
@@ -17,7 +17,7 @@ internal static class EndpointDeclarations
             """;
 
     /// <summary>Declares the ports that must answer and refuse, probed at the loopback address.</summary>
-    internal static string Ports(int[] open, int[] closed, string census = "")
+    public static string Ports(int[] open, int[] closed, string census = "")
         => $"""
             version: 1
             listeners:
@@ -27,7 +27,7 @@ internal static class EndpointDeclarations
             """;
 
     /// <summary>Declares the links of the lab domain <c>example.test</c>.</summary>
-    internal static string Links(string items, string settings = "")
+    public static string Links(string items, string settings = "")
         => $"""
             version: 1
             links:
@@ -37,6 +37,6 @@ internal static class EndpointDeclarations
             """;
 
     /// <summary>Declares one link of <c>app.example.test</c> at a loopback port, pinned to <c>127.0.0.1</c> and validated against <c>pki/ca.pem</c>.</summary>
-    internal static string PinnedLink(int port)
+    public static string PinnedLink(int port)
         => Links($"    - url: https://app.example.test:{port}/alive\n      address: 127.0.0.1\n      status: 200\n      marker: ready", "\n  trust: pki/ca.pem");
 }

@@ -9,7 +9,7 @@ internal static class DavProfileRenderer
     /// <param name="domain">The public domain.</param>
     /// <returns>The bytes of the property list.</returns>
     /// <exception cref="ArgumentException">A value holds a character that XML cannot carry.</exception>
-    internal static byte[] Render(DavProfileDeclaration declaration, AuthentikPerson person, string domain)
+    public static byte[] Render(DavProfileDeclaration declaration, AuthentikPerson person, string domain)
     {
         var identifier = $"{declaration.Namespace}.{person.Username}";
         return PlistWriter.Write(new(StringComparer.Ordinal)

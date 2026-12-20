@@ -181,7 +181,7 @@ public sealed class ModelListTests
     {
         using var handler = TestProviders.Answer(body);
 
-        var act = () => TestProviders.Create(TestProviders.Settings(ModelProviderKind.Kilo), handler).ListModels(TestContext.Current.CancellationToken);
+        var act = async () => await TestProviders.Create(TestProviders.Settings(ModelProviderKind.Kilo), handler).ListModels(TestContext.Current.CancellationToken);
 
         (await act.ShouldThrow<ModelRequestException>()).Problem.ShouldBe(ModelProblem.InvalidAnswer);
     }

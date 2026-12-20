@@ -10,7 +10,7 @@ internal static class RadicaleRestoreChecker
     /// <param name="linkNames">The file names of the links that the site declares; such a link is accepted when it is relative and stays inside the root, and is never followed.</param>
     /// <param name="ct">Cancels the walk.</param>
     /// <returns>What was found, with no failure when the restore is proven.</returns>
-    internal static async Task<RadicaleRestoreResult> Check(string root, string canaryUid, IReadOnlyList<string> expect, IReadOnlyList<string> linkNames, CancellationToken ct)
+    public static async Task<RadicaleRestoreResult> Check(string root, string canaryUid, IReadOnlyList<string> expect, IReadOnlyList<string> linkNames, CancellationToken ct)
     {
         var result = new RadicaleRestoreResult();
         var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));

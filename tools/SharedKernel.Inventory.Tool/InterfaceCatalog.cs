@@ -17,7 +17,7 @@ internal sealed partial record InterfaceCatalog(IReadOnlyList<InterfaceEndpoint>
     /// <param name="ct">Cancels the read.</param>
     /// <exception cref="IOException">A file cannot be read.</exception>
     /// <exception cref="FormatException">An endpoint has an unknown field or a duplicate name, a credential holds more than names, or the scope has no resolver.</exception>
-    internal static async Task<InterfaceCatalog> Read(string directory, InterfaceDeclaration declaration, CancellationToken ct)
+    public static async Task<InterfaceCatalog> Read(string directory, InterfaceDeclaration declaration, CancellationToken ct)
     {
         var items = await GeneratorInputs.ListField(directory, declaration.Endpoints, "lab_interface", ct).ConfigureAwait(false);
         if (items.Count is 0 or > MaxEndpoints)

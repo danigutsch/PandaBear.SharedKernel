@@ -9,7 +9,7 @@ internal sealed class YamlBlockReader(string source, int maximumDepth)
 
     /// <summary>Reads exactly one root and optional document boundary markers.</summary>
     /// <exception cref="FormatException">The YAML syntax is invalid.</exception>
-    internal YamlValue Read()
+    public YamlValue Read()
     {
         next = lines.Content((source.Length > 0 && source[0] == '\uFEFF') ? 1 : 0);
         var blockRoot = true;

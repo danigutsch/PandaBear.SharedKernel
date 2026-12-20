@@ -22,7 +22,7 @@ public abstract class UmamiTestWebsiteFixture : IAsyncLifetime
     /// <summary>Creates a fixture that finds a website another process owns in the process environment.</summary>
     protected UmamiTestWebsiteFixture()
     {
-        _source = new UmamiTestWebsiteSource(ct => UmamiTestWebsite.Start(CreateBuilder(), ct));
+        _source = new UmamiTestWebsiteSource(async ct => await UmamiTestWebsite.Start(CreateBuilder(), ct));
     }
 
     /// <summary>Creates the testing builder from the consuming Aspire AppHost assembly.</summary>

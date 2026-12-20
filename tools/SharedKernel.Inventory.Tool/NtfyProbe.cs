@@ -12,7 +12,7 @@ internal sealed class NtfyProbe(NtfyApi api, IReadOnlyDictionary<string, Uri> se
     /// <param name="password">The password; it never appears in a finding.</param>
     /// <param name="ct">Cancels the read.</param>
     /// <returns>Why the identity is not the declared one or is not proven; null when proven.</returns>
-    internal async Task<SmokeVerdict?> Identity(string server, string user, string password, CancellationToken ct)
+    public async Task<SmokeVerdict?> Identity(string server, string user, string password, CancellationToken ct)
     {
         var where = $"{user} @ {server}";
         var answer = await api.Get(servers[server], "/v1/account", (user, password), ct).ConfigureAwait(false);
@@ -44,7 +44,7 @@ internal sealed class NtfyProbe(NtfyApi api, IReadOnlyDictionary<string, Uri> se
     /// <param name="topic">The topic the user must read.</param>
     /// <param name="ct">Cancels the read.</param>
     /// <returns>Why the user cannot read the topic or why that is not proven; null when proven.</returns>
-    internal async Task<SmokeVerdict?> Read(string server, string user, string password, string topic, CancellationToken ct)
+    public async Task<SmokeVerdict?> Read(string server, string user, string password, string topic, CancellationToken ct)
     {
         var answer = await api.Get(servers[server], $"/{topic}/auth", (user, password), ct).ConfigureAwait(false);
         if (answer.Status != 200)
@@ -62,7 +62,7 @@ internal sealed class NtfyProbe(NtfyApi api, IReadOnlyDictionary<string, Uri> se
     /// <param name="topic">The topic that must not be anonymously readable.</param>
     /// <param name="ct">Cancels the read.</param>
     /// <returns>Why an anonymous visitor is not refused or why that is not proven; null when proven.</returns>
-    internal async Task<SmokeVerdict?> Anonymous(string server, string topic, CancellationToken ct)
+    public async Task<SmokeVerdict?> Anonymous(string server, string topic, CancellationToken ct)
     {
         var answer = await api.Get(servers[server], $"/{topic}/auth", null, ct).ConfigureAwait(false);
         return answer.Status switch

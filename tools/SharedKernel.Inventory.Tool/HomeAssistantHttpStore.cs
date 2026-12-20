@@ -16,7 +16,7 @@ internal static class HomeAssistantHttpStore
 
     /// <summary>Reads the stored configurations.</summary>
     /// <exception cref="InvalidDataException">The appliance refused the read or answered without a stable configuration.</exception>
-    internal static async Task<HomeAssistantHttpState> Get(HomeAssistantSession session, CancellationToken ct)
+    public static async Task<HomeAssistantHttpState> Get(HomeAssistantSession session, CancellationToken ct)
     {
         var answer = await session.Call(Read, [], ct).ConfigureAwait(false) as JsonObject ?? throw Invalid();
         return answer["stable"] is JsonObject stable && answer["pending"] is null or JsonObject
@@ -24,7 +24,7 @@ internal static class HomeAssistantHttpStore
     }
 
     /// <summary>Builds the whole configuration to send: the declared settings laid over the stored ones, because a configure replaces rather than patches.</summary>
-    internal static JsonObject Payload(JsonObject stable, JsonObject settings)
+    public static JsonObject Payload(JsonObject stable, JsonObject settings)
     {
         var payload = new JsonObject();
         foreach (var (key, value) in stable.Where(field => !Meta.Contains(field.Key)))
@@ -41,12 +41,12 @@ internal static class HomeAssistantHttpStore
     }
 
     /// <summary>Tells whether the stored configuration already carries every declared setting; an address and the network the appliance normalises it into are the same setting.</summary>
-    internal static bool InStep(JsonObject stable, JsonObject settings)
+    public static bool InStep(JsonObject stable, JsonObject settings)
         => settings.All(field => stable[field.Key] is { } stored && field.Value is { } declared ? JsonNode.DeepEquals(Normalise(stored), Normalise(declared)) : stable[field.Key] is null && field.Value is null);
 
     /// <summary>Stages the configuration as a trial. The appliance answers whether it restarts into it.</summary>
     /// <exception cref="InvalidDataException">The appliance refused the configuration.</exception>
-    internal static async Task<bool> Stage(HomeAssistantSession session, JsonObject payload, CancellationToken ct)
+    public static async Task<bool> Stage(HomeAssistantSession session, JsonObject payload, CancellationToken ct)
     {
         var answer = await session.Call(Configure, new JsonObject { ["config"] = payload }, ct).ConfigureAwait(false) as JsonObject;
         return answer?["restart"] is JsonValue flag && flag.TryGetValue<bool>(out var restart) && restart;
@@ -54,7 +54,7 @@ internal static class HomeAssistantHttpStore
 
     /// <summary>Confirms the staged trial before its automatic revert.</summary>
     /// <exception cref="InvalidDataException">The appliance refused the confirmation.</exception>
-    internal static async Task Confirm(HomeAssistantSession session, CancellationToken ct)
+    public static async Task Confirm(HomeAssistantSession session, CancellationToken ct)
         => _ = await session.Call(Promote, [], ct).ConfigureAwait(false);
 
     private static JsonNode Normalise(JsonNode node)

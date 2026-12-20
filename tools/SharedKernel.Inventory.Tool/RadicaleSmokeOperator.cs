@@ -13,7 +13,7 @@ internal sealed class RadicaleSmokeOperator(Func<HttpMessageHandler>? openTransp
     /// <summary>Registers <c>smoke</c> under <paramref name="parent"/>.</summary>
     /// <param name="parent">The <c>radicale</c> command.</param>
     /// <param name="operation">The operator to use, or <see langword="null"/> for the real transport and environment.</param>
-    internal static void AddCommand(Command parent, RadicaleSmokeOperator? operation = null)
+    public static void AddCommand(Command parent, RadicaleSmokeOperator? operation = null)
     {
         var worker = operation ?? new();
         var site = new SiteOption("Private versioned declaration of the Radicale origin, the shared collection, its link and canary, the collections of every home and the accounts.");

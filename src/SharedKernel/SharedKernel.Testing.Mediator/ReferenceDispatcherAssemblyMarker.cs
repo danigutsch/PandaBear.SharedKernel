@@ -8,5 +8,5 @@ internal static class ReferenceDispatcherAssemblyMarker
     /// <summary>
     /// Gets the reference-dispatcher assembly.
     /// </summary>
-    internal static System.Reflection.Assembly Assembly => typeof(ReferenceDispatcherAssemblyMarker).Assembly;
+    public static System.Reflection.Assembly Assembly => typeof(ReferenceDispatcherAssemblyMarker).Assembly;
 }

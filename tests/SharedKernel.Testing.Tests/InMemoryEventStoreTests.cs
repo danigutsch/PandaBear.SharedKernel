@@ -42,7 +42,7 @@ public sealed class InMemoryEventStoreTests
 
         // Act
         var appended = await store.Append(Stream, ExpectedStreamRevision.Any, ["a", "b"], causation, ct);
-        Func<Task> empty = () => store.Append(Stream, ExpectedStreamRevision.Any, ["c"], Guid.Empty, ct).AsTask();
+        Func<Task> empty = async () => await store.Append(Stream, ExpectedStreamRevision.Any, ["c"], Guid.Empty, ct).AsTask();
 
         // Assert
         appended.ShouldAllSatisfy(envelope => envelope.CausationEventId.ShouldBe(causation));
@@ -61,7 +61,7 @@ public sealed class InMemoryEventStoreTests
         var expectedRevision = noStream
             ? ExpectedStreamRevision.NoStream
             : ExpectedStreamRevision.From(StreamRevision.From(expected));
-        Func<Task> stale = () => store.Append(Stream, expectedRevision, ["b"], ct).AsTask();
+        Func<Task> stale = async () => await store.Append(Stream, expectedRevision, ["b"], ct).AsTask();
 
         // Act
         var thrown = await stale.ShouldThrow<ExpectedStreamRevisionConflictException>();
@@ -76,7 +76,7 @@ public sealed class InMemoryEventStoreTests
     {
         // Arrange
         var store = new InMemoryEventStore();
-        Func<Task> stale = () => store.Append(Stream, ExpectedStreamRevision.From(StreamRevision.From(1)), ["a"], ct).AsTask();
+        Func<Task> stale = async () => await store.Append(Stream, ExpectedStreamRevision.From(StreamRevision.From(1)), ["a"], ct).AsTask();
 
         // Act
         var thrown = await stale.ShouldThrow<ExpectedStreamRevisionConflictException>();
@@ -155,7 +155,7 @@ public sealed class InMemoryEventStoreTests
         // Arrange
         var store = new InMemoryEventStore();
         store.ConflictNext();
-        Func<Task> conflicting = () => store.Append(Stream, ExpectedStreamRevision.NoStream, ["a"], ct).AsTask();
+        Func<Task> conflicting = async () => await store.Append(Stream, ExpectedStreamRevision.NoStream, ["a"], ct).AsTask();
 
         // Act
         await conflicting.ShouldThrow<ExpectedStreamRevisionConflictException>();
@@ -174,8 +174,8 @@ public sealed class InMemoryEventStoreTests
         var once = new InvalidOperationException("append failed");
         store.FailNext(EventStoreOperation.Append, once);
         store.FailAlways(EventStoreOperation.Load, new IOException("read failed"));
-        Func<Task> append = () => store.Append(Stream, ExpectedStreamRevision.Any, ["a"], ct).AsTask();
-        Func<Task> load = () => store.Load(Stream, null, ct).AsTask();
+        Func<Task> append = async () => await store.Append(Stream, ExpectedStreamRevision.Any, ["a"], ct).AsTask();
+        Func<Task> load = async () => await store.Load(Stream, null, ct).AsTask();
 
         // Act
         var thrown = await append.ShouldThrow<InvalidOperationException>();
@@ -199,9 +199,9 @@ public sealed class InMemoryEventStoreTests
         await cancelled.CancelAsync();
         store.CancelNext(EventStoreOperation.Append);
         store.CancelAlways(EventStoreOperation.LoadAfter);
-        Func<Task> byToken = () => store.Load(Stream, null, cancelled.Token).AsTask();
-        Func<Task> once = () => store.Append(Stream, ExpectedStreamRevision.Any, ["a"], ct).AsTask();
-        Func<Task> always = () => store.LoadAfter(0, 1, ct).AsTask();
+        Func<Task> byToken = async () => await store.Load(Stream, null, cancelled.Token).AsTask();
+        Func<Task> once = async () => await store.Append(Stream, ExpectedStreamRevision.Any, ["a"], ct).AsTask();
+        Func<Task> always = async () => await store.LoadAfter(0, 1, ct).AsTask();
 
         // Act & Assert
         await byToken.ShouldThrow<OperationCanceledException>();
@@ -228,7 +228,7 @@ public sealed class InMemoryEventStoreTests
             },
         };
         await store.Append(Stream, ExpectedStreamRevision.NoStream, ["a"], ct);
-        Func<Task> rejected = () => store.Append(OtherStream, ExpectedStreamRevision.NoStream, ["duplicate"], ct).AsTask();
+        Func<Task> rejected = async () => await store.Append(OtherStream, ExpectedStreamRevision.NoStream, ["duplicate"], ct).AsTask();
 
         // Act
         await rejected.ShouldThrow<InvalidOperationException>();
@@ -257,8 +257,8 @@ public sealed class InMemoryEventStoreTests
     {
         // Arrange
         var store = new InMemoryEventStore();
-        Func<Task> nullList = () => store.Append(Stream, ExpectedStreamRevision.Any, null!, ct).AsTask();
-        Func<Task> nullEvent = () => store.Append(Stream, ExpectedStreamRevision.Any, [null!], ct).AsTask();
+        Func<Task> nullList = async () => await store.Append(Stream, ExpectedStreamRevision.Any, null!, ct).AsTask();
+        Func<Task> nullEvent = async () => await store.Append(Stream, ExpectedStreamRevision.Any, [null!], ct).AsTask();
         Action undefinedOperation = () => store.CancelNext((EventStoreOperation)99);
         Action nullException = () => store.FailAlways(EventStoreOperation.Load, null!);
 

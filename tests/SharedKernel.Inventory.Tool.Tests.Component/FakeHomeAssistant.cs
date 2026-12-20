@@ -9,24 +9,24 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class FakeHomeAssistant : IDisposable
 {
     /// <summary>The owner's login.</summary>
-    internal const string OwnerLogin = "emergency";
+    public const string OwnerLogin = "emergency";
     /// <summary>The owner's password.</summary>
-    internal const string OwnerPassword = "owner-fixture-secret";
+    public const string OwnerPassword = "owner-fixture-secret";
     /// <summary>The administrator's login.</summary>
-    internal const string AdministratorLogin = "operations";
+    public const string AdministratorLogin = "operations";
     /// <summary>The administrator's password.</summary>
-    internal const string AdministratorPassword = "administrator-fixture-secret";
+    public const string AdministratorPassword = "administrator-fixture-secret";
     /// <summary>The ordinary reader's login.</summary>
-    internal const string ReaderLogin = "observer";
+    public const string ReaderLogin = "observer";
     /// <summary>The ordinary reader's password.</summary>
-    internal const string ReaderPassword = "reader-fixture-secret";
+    public const string ReaderPassword = "reader-fixture-secret";
     private const string FlowPath = "/api/config/config_entries/flow/";
     private readonly LoopbackServer server;
     private readonly Lock gate = new();
     private int counter;
 
     /// <summary>Starts the appliance on an ephemeral loopback port with only its owner.</summary>
-    internal FakeHomeAssistant()
+    public FakeHomeAssistant()
     {
         Add(OwnerLogin, OwnerPassword, owner: true).Name = "Declared site owner";
         Add(AdministratorLogin, AdministratorPassword).Name = "Declared administrator";
@@ -35,67 +35,67 @@ internal sealed class FakeHomeAssistant : IDisposable
     }
 
     /// <summary>Gets the TCP port of the appliance.</summary>
-    internal int Port => server.Port;
+    public int Port => server.Port;
 
     /// <summary>Gets the accounts of the appliance.</summary>
-    internal List<FakeHomeAssistantUser> Users { get; } = [];
+    public List<FakeHomeAssistantUser> Users { get; } = [];
 
     /// <summary>Gets the configuration entries as domain and title pairs.</summary>
-    internal List<(string Domain, string Title)> Entries { get; } = [];
+    public List<(string Domain, string Title)> Entries { get; } = [];
 
     /// <summary>Gets every login grant that the appliance issued.</summary>
-    internal List<FakeHomeAssistantGrant> Grants { get; } = [];
+    public List<FakeHomeAssistantGrant> Grants { get; } = [];
 
     /// <summary>Gets each HTTP request as its method and path.</summary>
-    internal List<string> Requests { get; } = [];
+    public List<string> Requests { get; } = [];
 
     /// <summary>Gets the type of each authenticated WebSocket command.</summary>
-    internal List<string> Commands { get; } = [];
+    public List<string> Commands { get; } = [];
 
     /// <summary>Gets the values that were submitted to the camera flow.</summary>
-    internal List<JsonObject> Submitted { get; } = [];
+    public List<JsonObject> Submitted { get; } = [];
 
     /// <summary>Gets the WebSocket command types that the appliance refuses.</summary>
-    internal HashSet<string> Refused { get; } = [];
+    public HashSet<string> Refused { get; } = [];
 
     /// <summary>Gets the fixed answers by method and path that replace the real route, as status and body.</summary>
-    internal Dictionary<string, (int Status, string Json)> Replacements { get; } = [];
+    public Dictionary<string, (int Status, string Json)> Replacements { get; } = [];
 
     /// <summary>Gets or sets an account listing that replaces the real one.</summary>
-    internal JsonNode? Listing { get; set; }
+    public JsonNode? Listing { get; set; }
 
     /// <summary>Gets or sets a value indicating whether account creation answers without an identifier.</summary>
-    internal bool MalformedCreate { get; set; }
+    public bool MalformedCreate { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the WebSocket refuses every token.</summary>
-    internal bool RejectSocket { get; set; }
+    public bool RejectSocket { get; set; }
 
     /// <summary>Gets or sets the command after which the appliance drops the connection.</summary>
-    internal string? DropAfter { get; set; }
+    public string? DropAfter { get; set; }
 
     /// <summary>Gets or sets a value indicating whether writes are acknowledged but have no effect.</summary>
-    internal bool IgnoreWrites { get; set; }
+    public bool IgnoreWrites { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the camera flow answers with a form and an error.</summary>
-    internal bool RefuseCamera { get; set; }
+    public bool RefuseCamera { get; set; }
 
     /// <summary>Gets or sets a value indicating whether grant revocation fails.</summary>
-    internal bool RefuseRevocation { get; set; }
+    public bool RefuseRevocation { get; set; }
 
     /// <summary>Gets the configuration, HTTP store, restart and backup halves of the appliance.</summary>
-    internal FakeHomeAssistantCore Core { get; } = new();
+    public FakeHomeAssistantCore Core { get; } = new();
 
     /// <summary>Gets the endpoint that a declaration names.</summary>
-    internal string Endpoint => $"http://127.0.0.1:{Port}";
+    public string Endpoint => $"http://127.0.0.1:{Port}";
 
     /// <summary>Gets the grants that were issued and not revoked.</summary>
-    internal IEnumerable<FakeHomeAssistantGrant> Outstanding => Grants.Where(static grant => !grant.Revoked);
+    public IEnumerable<FakeHomeAssistantGrant> Outstanding => Grants.Where(static grant => !grant.Revoked);
 
     /// <summary>Gets the WebSocket commands that changed state.</summary>
-    internal IEnumerable<string> Writes => Commands.Where(static type => type is not ("auth/current_user" or "config/auth/list"));
+    public IEnumerable<string> Writes => Commands.Where(static type => type is not ("auth/current_user" or "config/auth/list"));
 
     /// <summary>Adds an account that already exists on the appliance.</summary>
-    internal FakeHomeAssistantUser Add(string login, string password, bool owner = false, bool admin = true, bool system = false)
+    public FakeHomeAssistantUser Add(string login, string password, bool owner = false, bool admin = true, bool system = false)
     {
         var user = new FakeHomeAssistantUser { Id = "user-" + (Users.Count + 1), Name = login, Username = login, Password = password, IsOwner = owner, IsSystem = system };
         if (admin)
@@ -108,11 +108,11 @@ internal sealed class FakeHomeAssistant : IDisposable
     }
 
     /// <summary>Returns the account that accepts the login, as the native login flow does.</summary>
-    internal FakeHomeAssistantUser? Login(string username, string password)
+    public FakeHomeAssistantUser? Login(string username, string password)
         => Users.FirstOrDefault(user => user.Username == username && user.Password == password);
 
     /// <summary>Returns the account that a live bearer token belongs to.</summary>
-    internal FakeHomeAssistantUser? Authenticate(string? access)
+    public FakeHomeAssistantUser? Authenticate(string? access)
     {
         if (RejectSocket)
         {
@@ -126,7 +126,7 @@ internal sealed class FakeHomeAssistant : IDisposable
     }
 
     /// <summary>Records and answers one authenticated command, or returns null when it is refused.</summary>
-    internal JsonNode? Command(FakeHomeAssistantUser caller, string type, JsonObject request)
+    public JsonNode? Command(FakeHomeAssistantUser caller, string type, JsonObject request)
     {
         lock (gate)
         {

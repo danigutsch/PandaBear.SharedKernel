@@ -10,9 +10,9 @@ public sealed class PolicyInputFileTests
     {
         var bytes = await PolicyInputFile.Read("-", true, TestContext.Current.CancellationToken, () => new MemoryStream(Encoding.UTF8.GetBytes("{}")));
         Encoding.UTF8.GetString(bytes).ShouldBe("{}");
-        Func<Task> oversized = () => PolicyInputFile.Read("-", true, TestContext.Current.CancellationToken, () => new MemoryStream(new byte[8 * 1024 * 1024 + 1]));
+        Func<Task> oversized = async () => await PolicyInputFile.Read("-", true, TestContext.Current.CancellationToken, () => new MemoryStream(new byte[8 * 1024 * 1024 + 1]));
         (await oversized.ShouldThrow<IOException>()).Message.ShouldBe("The file is larger than 8 MiB.");
-        Func<Task> refused = () => PolicyInputFile.Read("-", false, TestContext.Current.CancellationToken, () => new MemoryStream());
+        Func<Task> refused = async () => await PolicyInputFile.Read("-", false, TestContext.Current.CancellationToken, () => new MemoryStream());
         await refused.ShouldThrowAssignableTo<IOException>();
     }
 
@@ -24,7 +24,7 @@ public sealed class PolicyInputFileTests
         ArgumentNullException.ThrowIfNull(kind);
         using var directory = new TemporaryDirectory();
         var path = kind.Length == 0 ? kind : directory.Path;
-        Func<Task> unreadable = () => PolicyInputFile.Read(path, false, TestContext.Current.CancellationToken);
+        Func<Task> unreadable = async () => await PolicyInputFile.Read(path, false, TestContext.Current.CancellationToken);
         (await unreadable.ShouldThrow<IOException>()).Message.ShouldBe("The file cannot be read.");
     }
 }

@@ -9,7 +9,7 @@ internal static class SecretsFileFinder
     /// <summary>Searches the declared roots.</summary>
     /// <param name="directory">The directory of the declaration, which every relative path is resolved under.</param>
     /// <param name="section">The declared search.</param>
-    internal static SecretsFileSet Find(string directory, SecretsFilesSection section)
+    public static SecretsFileSet Find(string directory, SecretsFilesSection section)
     {
         var files = new SortedSet<string>(StringComparer.Ordinal);
         var problems = new List<string>();

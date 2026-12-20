@@ -6,11 +6,11 @@ namespace SharedKernel.Inventory.Tool;
 internal static class AppAccessReader
 {
     /// <summary>The names that a policy entry may hold.</summary>
-    internal static readonly string[] EntryNames = ["app", "path", "expect", "type", "publishedAs", "reason", "remoteHumanAccess", "publicIngress", "pinnedBy", "everyAddressReason"];
+    public static readonly string[] EntryNames = ["app", "path", "expect", "type", "publishedAs", "reason", "remoteHumanAccess", "publicIngress", "pinnedBy", "everyAddressReason"];
 
     /// <summary>Reads and validates the whole declaration.</summary>
     /// <exception cref="FormatException">The declaration is incomplete, ambiguous or holds an unknown or invalid value.</exception>
-    internal static async Task<AppAccessDeclaration> Read(string path, CancellationToken ct)
+    public static async Task<AppAccessDeclaration> Read(string path, CancellationToken ct)
     {
         var root = await DeclarationFile.ReadNodes(path, ["observed", "schema", "serviceTypes", "policy"], ["references", "tiers", "resilienceTier", "placements", "placement", "dataRoot"], ct).ConfigureAwait(false);
         var references = root.ContainsKey("references") ? PolicyNodes.Object(PolicyNodes.Get(root, "references"), "references") : new JsonObject();

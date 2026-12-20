@@ -8,7 +8,7 @@ internal static class DrillPlanText
     /// <summary>Renders the plan.</summary>
     /// <param name="plan">The plan.</param>
     /// <param name="drill">The declaration it came from.</param>
-    internal static IReadOnlyList<string> Render(DrillPlan plan, DrillDeclaration drill)
+    public static IReadOnlyList<string> Render(DrillPlan plan, DrillDeclaration drill)
     {
         var restart = $"restart at    {DrillPlan.Clock(plan.RestartAt)}" + (drill.RestartUnit is null ? string.Empty : $"  (arm the restart before the stop, unit {drill.RestartUnit})");
         return

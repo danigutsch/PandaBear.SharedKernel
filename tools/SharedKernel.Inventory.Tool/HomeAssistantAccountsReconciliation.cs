@@ -8,7 +8,7 @@ internal sealed class HomeAssistantAccountsReconciliation(HomeAssistantContext c
     /// <summary>Reads the accounts and reports pending work; <c>apply</c> changes the appliance only after every credential is available.</summary>
     /// <exception cref="InvalidDataException">The owner login failed or a credential is missing.</exception>
     /// <exception cref="ReadbackMismatchException">The fresh readback still shows drift.</exception>
-    internal async Task<int> Execute(string verb, bool reset, CancellationToken ct)
+    public async Task<int> Execute(string verb, bool reset, CancellationToken ct)
     {
         var people = context.Site.People ?? throw new InvalidDataException("No people are declared.");
         // An administrator may create accounts and their local credentials (confirmed against a running appliance); changing another account's password is owner-only.

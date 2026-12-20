@@ -13,7 +13,7 @@ internal sealed class ImmichWindowOperator(Func<HttpMessageHandler>? openTranspo
     private readonly ImmichSession session = new(openTransport, readSecret);
 
     /// <summary>Registers <c>verify-window</c> under <paramref name="parent"/>.</summary>
-    internal static void AddCommand(Command parent, ImmichWindowOperator? operation = null)
+    public static void AddCommand(Command parent, ImmichWindowOperator? operation = null)
     {
         var worker = operation ?? new();
         var site = new SiteOption("Private versioned Immich declaration with photos.apiKeyRef.");
@@ -21,14 +21,14 @@ internal sealed class ImmichWindowOperator(Func<HttpMessageHandler>? openTranspo
         var reports = new Option<string[]>("--reports") { Required = true, AllowMultipleArgumentsPerToken = true, Description = "This window's export report files (JSON)." };
         var output = new Option<string>("--out") { Required = true, Description = "Verified identifiers, one per line; only ever grows and is never written empty." };
         var command = new Command("verify-window", "List which candidates have every media file proven on the server by checksum. Reads local files and asks the server; deletes nothing.") { site, candidates, reports, output };
-        command.SetAction((args, ct) => worker.Run(args.InvocationConfiguration, args.GetRequiredValue(site), args.GetRequiredValue(candidates), args.GetRequiredValue(reports), args.GetRequiredValue(output), ct));
+        command.SetAction(async (args, ct) => await worker.Run(args.InvocationConfiguration, args.GetRequiredValue(site), args.GetRequiredValue(candidates), args.GetRequiredValue(reports), args.GetRequiredValue(output), ct).ConfigureAwait(false));
         parent.Subcommands.Add(command);
     }
 
     private static string? NeedsKey(ImmichSite site) => site.Photos?.ApiKeyRef is null ? "has no photos.apiKeyRef." : null;
 
     private async Task<int> Run(InvocationConfiguration io, string path, string candidates, string[] reports, string output, CancellationToken ct)
-        => await session.Run(io, path, NeedsKey, (site, api, read, token) => Execute(io, site, api, read, (candidates, reports, output), token), ct).ConfigureAwait(false);
+        => await session.Run(io, path, NeedsKey, async (site, api, read, token) => await Execute(io, site, api, read, (candidates, reports, output), token).ConfigureAwait(false), ct).ConfigureAwait(false);
 
     private static async Task<int> Execute(InvocationConfiguration io, ImmichSite site, ImmichApi api, Func<string, string?> read, (string Candidates, string[] Reports, string Output) files, CancellationToken ct)
     {

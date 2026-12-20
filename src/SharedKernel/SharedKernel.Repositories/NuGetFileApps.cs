@@ -7,7 +7,7 @@ namespace SharedKernel.Repositories;
 internal static class NuGetFileApps
 {
     /// <summary>Finds tracked C# files with build or dependency directives in their headers.</summary>
-    internal static async Task<string[]> Find(string root, CancellationToken ct)
+    public static async Task<string[]> Find(string root, CancellationToken ct)
     {
         var files = await GitTrackedFiles.Read(root, ["*.cs"], ct).ConfigureAwait(false);
         return files.Where(file => HasFileAppDirective(root, file, ct)).ToArray();
@@ -15,7 +15,7 @@ internal static class NuGetFileApps
 
     /// <summary>Reads the direct references and defining central versions from the SDK's virtual project.</summary>
     /// <exception cref="InvalidOperationException">The virtual project or its required package metadata cannot be evaluated.</exception>
-    internal static async Task<NuGetFileApp> Evaluate(string root, string file, CancellationToken ct)
+    public static async Task<NuGetFileApp> Evaluate(string root, string file, CancellationToken ct)
     {
         var path = NuGetTrialWorkspace.RepositoryPath(root, file);
         // A verbose SDK context can print a telemetry preamble before the JSON.
@@ -84,7 +84,7 @@ internal static class NuGetFileApps
     }
 
     /// <summary>Checks existing file-app assets against fresh SDK restore inputs without building or running the app.</summary>
-    internal static async Task<NuGetRestoreProject> ReadGraph(string root, string file, string[] restoreOptions, CancellationToken ct)
+    public static async Task<NuGetRestoreProject> ReadGraph(string root, string file, string[] restoreOptions, CancellationToken ct)
     {
         var directory = Directory.CreateTempSubdirectory("sharedkernel-file-app-graph-");
         try

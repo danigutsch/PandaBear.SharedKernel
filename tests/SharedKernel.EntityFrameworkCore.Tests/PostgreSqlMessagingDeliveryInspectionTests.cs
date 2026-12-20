@@ -308,7 +308,7 @@ public sealed class PostgreSqlMessagingDeliveryInspectionTests(PostgreSqlFixture
         var row = await scenario.SeedOutbox(Cutoff, ct);
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
-        Func<Task> canceledRead = () => scenario.InspectRetainedOutbox(row.EventId, cancellation.Token);
+        Func<Task> canceledRead = async () => await scenario.InspectRetainedOutbox(row.EventId, cancellation.Token);
 
         // Act
         var error = await canceledRead.ShouldThrowAssignableTo<OperationCanceledException>();
@@ -329,7 +329,7 @@ public sealed class PostgreSqlMessagingDeliveryInspectionTests(PostgreSqlFixture
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlMessagingHealthScenario.Create(fixture, ct);
-        Func<Task> read = () => scenario.InspectRetainedOutbox(eventId!, ct);
+        Func<Task> read = async () => await scenario.InspectRetainedOutbox(eventId!, ct);
 
         // Act
         var error = await read.ShouldThrowAssignableTo<ArgumentException>();
@@ -377,7 +377,7 @@ public sealed class PostgreSqlMessagingDeliveryInspectionTests(PostgreSqlFixture
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlMessagingHealthScenario.Create(fixture, ct);
-        Func<Task> read = () => scenario.InspectOutbox(default, limit, null, ct);
+        Func<Task> read = async () => await scenario.InspectOutbox(default, limit, null, ct);
 
         // Act
         var error = await read.ShouldThrow<ArgumentOutOfRangeException>();
@@ -395,7 +395,7 @@ public sealed class PostgreSqlMessagingDeliveryInspectionTests(PostgreSqlFixture
         await using var scenario = await PostgreSqlMessagingHealthScenario.Create(fixture, ct);
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
-        Func<Task> read = () => scenario.InspectTransport(Consumer, default, 1, null, cancellation.Token);
+        Func<Task> read = async () => await scenario.InspectTransport(Consumer, default, 1, null, cancellation.Token);
 
         // Act
         var error = await read.ShouldThrowAssignableTo<OperationCanceledException>();

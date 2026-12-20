@@ -10,7 +10,7 @@ namespace SharedKernel.Secrets.Tool.Tests.Component;
 internal sealed record NativeAgeSample(SecretsRepository Repository, AgeIdentityRef Key, AgeRecipientSet Recipients)
 {
     /// <summary>Creates a synthetic identity and an actual encrypted sample for one disposable workflow.</summary>
-    internal static async Task<NativeAgeSample> Create(string root, byte[] bytes)
+    public static async Task<NativeAgeSample> Create(string root, byte[] bytes)
     {
         var token = TestContext.Current.CancellationToken;
         var runner = new SystemToolRunner();

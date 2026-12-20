@@ -11,7 +11,7 @@ internal static class RadicaleRestoreWalker
     /// <param name="result">Receives what was found.</param>
     /// <param name="links">The links that the site declares and that are accepted without being followed.</param>
     /// <param name="ct">Cancels the walk.</param>
-    internal static async Task Walk(string root, RadicaleRestoreResult result, RadicaleLinkPolicy links, CancellationToken ct)
+    public static async Task Walk(string root, RadicaleRestoreResult result, RadicaleLinkPolicy links, CancellationToken ct)
         => await Visit(new DirectoryInfo(root), string.Empty, 0, result, links, ct).ConfigureAwait(false);
 
     private static async Task Visit(DirectoryInfo directory, string rel, int depth, RadicaleRestoreResult result, RadicaleLinkPolicy policy, CancellationToken ct)

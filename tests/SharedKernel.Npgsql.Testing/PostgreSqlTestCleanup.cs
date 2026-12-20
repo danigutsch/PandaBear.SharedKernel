@@ -11,7 +11,7 @@ internal static class PostgreSqlTestCleanup
         "Design",
         "CA1031:Do not catch general exception types",
         Justification = "Cleanup must attempt every action and report all failures without losing the operation failure.")]
-    internal static async Task Run(
+    public static async Task Run(
         Exception? operationFailure,
         params Func<ValueTask>[] cleanupActions)
     {

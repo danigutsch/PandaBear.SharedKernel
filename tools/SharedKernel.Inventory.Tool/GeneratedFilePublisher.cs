@@ -17,7 +17,7 @@ internal static class GeneratedFilePublisher
     /// <returns>0 when the file was written or matches, 1 when it is stale or missing.</returns>
     /// <exception cref="IOException">The file cannot be read or written.</exception>
     /// <exception cref="InvalidOperationException">The path or one of its parent directories is a symbolic link.</exception>
-    internal static async Task<int> Publish(InvocationConfiguration io, string directory, GeneratedFile file, bool check, CancellationToken ct)
+    public static async Task<int> Publish(InvocationConfiguration io, string directory, GeneratedFile file, bool check, CancellationToken ct)
     {
         var path = RepositoryPath.Parse(file.Output).ResolveUnder(directory);
         var exists = File.Exists(path);

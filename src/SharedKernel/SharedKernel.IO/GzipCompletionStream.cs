@@ -15,7 +15,7 @@ internal sealed class GzipCompletionStream : ForwardReadStream
     private bool _end;
 
     /// <summary>Builds a fresh completion probe that the original file cannot already contain.</summary>
-    internal GzipCompletionStream(Stream archive, long limit)
+    public GzipCompletionStream(Stream archive, long limit)
     {
         _archive = archive;
         _limit = limit;
@@ -31,7 +31,7 @@ internal sealed class GzipCompletionStream : ForwardReadStream
     }
 
     /// <summary>Expected final decompressed bytes, following all zero tar padding.</summary>
-    internal byte[] Probe { get; }
+    public byte[] Probe { get; }
 
     /// <inheritdoc/>
     public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)

@@ -11,7 +11,7 @@ internal sealed class DirectoryPublicationLease(FileStream lease, string stage) 
 
     /// <summary>Acquires the existing per-target lease or reserves a fresh generation identity.</summary>
     /// <exception cref="IOException">The lease is occupied or its existing marker is invalid.</exception>
-    internal static DirectoryPublicationLease Open(string parent, string targetName)
+    public static DirectoryPublicationLease Open(string parent, string targetName)
     {
         var key = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(targetName)));
         var marker = "directory-publication-v1\n" + key + "\n";
@@ -49,7 +49,7 @@ internal sealed class DirectoryPublicationLease(FileStream lease, string stage) 
     }
 
     /// <summary>Reserves one generation without replacing the marker committed by another initializer.</summary>
-    internal static void ReserveMarker(string path, string marker)
+    public static void ReserveMarker(string path, string marker)
     {
         try
         {
@@ -62,7 +62,7 @@ internal sealed class DirectoryPublicationLease(FileStream lease, string stage) 
     }
 
     /// <summary>Reclaims an interrupted generation and creates an empty private working directory.</summary>
-    internal string CreateDirectory()
+    public string CreateDirectory()
     {
         Clear();
         return (OperatingSystem.IsWindows() ? Directory.CreateDirectory(stage) : Directory.CreateDirectory(stage, PrivateDirectory)).FullName;

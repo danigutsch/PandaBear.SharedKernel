@@ -12,7 +12,7 @@ internal static class PlacementGates
     /// <param name="facts">The checked facts.</param>
     /// <param name="mode">The mode; only the transcode and household gates read it.</param>
     /// <param name="hosts">The host names that the gates answer with.</param>
-    internal static PlacementAdvice Advise(string service, PlacementFacts facts, PlacementMode mode, PlacementHosts hosts)
+    public static PlacementAdvice Advise(string service, PlacementFacts facts, PlacementMode mode, PlacementHosts hosts)
     {
         foreach (var gate in InOrder)
         {

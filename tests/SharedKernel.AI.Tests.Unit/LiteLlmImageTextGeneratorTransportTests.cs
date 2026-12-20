@@ -28,7 +28,7 @@ public sealed class LiteLlmImageTextGeneratorTransportTests
         };
 
         // Act
-        var action = () => generator.GenerateImageText(request, caller).AsTask();
+        var action = async () => await generator.GenerateImageText(request, caller).AsTask();
 
         // Assert
         var exception = await action.ShouldThrow<ImageTextGenerationException>();
@@ -65,7 +65,7 @@ public sealed class LiteLlmImageTextGeneratorTransportTests
             client.CancelPendingRequests();
         }
 
-        Func<Task> action = () => pending;
+        Func<Task> action = async () => await pending;
 
         // Assert
         var exception = await action.ShouldThrowAssignableTo<OperationCanceledException>();

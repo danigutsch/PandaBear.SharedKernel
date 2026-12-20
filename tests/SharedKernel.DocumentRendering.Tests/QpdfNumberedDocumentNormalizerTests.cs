@@ -192,7 +192,7 @@ public sealed class QpdfNumberedDocumentNormalizerTests
             });
 
         // Act
-        Func<Task> normalize = () => normalizer.NormalizeNumbered(GeneratedPdf, DateTimeOffset.UnixEpoch, ct);
+        Func<Task> normalize = async () => await normalizer.NormalizeNumbered(GeneratedPdf, DateTimeOffset.UnixEpoch, ct);
         var failure = await normalize.ShouldThrow<InvalidDataException>();
 
         // Assert

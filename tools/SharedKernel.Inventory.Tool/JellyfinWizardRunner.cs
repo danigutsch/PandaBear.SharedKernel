@@ -10,7 +10,7 @@ internal sealed class JellyfinWizardRunner(JellyfinApi api, JellyfinSite site, s
     private const string ConfigurationStep = "Startup/Configuration";
 
     /// <summary>The four steps in order, the one that can be refused first. Every one is a POST, including the one that carries no body: a GET to <c>/Startup/Complete</c> is answered with 405 after the administrator already exists.</summary>
-    internal static readonly string[] Steps = [UserStep, ConfigurationStep, "Startup/RemoteAccess", "Startup/Complete"];
+    public static readonly string[] Steps = [UserStep, ConfigurationStep, "Startup/RemoteAccess", "Startup/Complete"];
 
     /// <summary>Runs the steps. The password travels in a request body and is never logged.</summary>
     /// <remarks>
@@ -20,7 +20,7 @@ internal sealed class JellyfinWizardRunner(JellyfinApi api, JellyfinSite site, s
     /// </remarks>
     /// <param name="ct">Cancels the requests.</param>
     /// <exception cref="InvalidDataException">The wizard was started by another administrator.</exception>
-    internal async Task Run(CancellationToken ct)
+    public async Task Run(CancellationToken ct)
     {
         var resume = await api.SignIn(site.Administrator.Name, password, ct).ConfigureAwait(false) is not null;
         if (!resume && await api.Send(HttpMethod.Get, ConfigurationStep, null, null, ct).ConfigureAwait(false) is JsonObject { } found

@@ -12,7 +12,7 @@ internal sealed record AppAccessObservation(IReadOnlyDictionary<string, JsonObje
 {
     /// <summary>Reads the observation from the JSON that the operator supplied.</summary>
     /// <exception cref="FormatException">The observation is of another version, incomplete or holds an unknown or invalid value.</exception>
-    internal static AppAccessObservation Read(JsonNode? node)
+    public static AppAccessObservation Read(JsonNode? node)
     {
         var root = PolicyNodes.Object(node, "The observation");
         PolicyNodes.Exact(root, "The observation", ["version", "apps"], ["standbyStacks", "standbyExposed", "replicationPrimaries"]);

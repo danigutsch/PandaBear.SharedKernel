@@ -9,7 +9,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class MetricAlertOutput
 {
     /// <summary>Reports whether the evaluator’s own native liveness sample can support the alert list.</summary>
-    internal static void Evaluator(TextWriter output, Result<JsonElement> health)
+    public static void Evaluator(TextWriter output, Result<JsonElement> health)
     {
         if (health.IsFailure)
         {
@@ -47,7 +47,7 @@ internal static class MetricAlertOutput
     }
 
     /// <summary>Displays alert labels and corresponding rule expressions in state and name order.</summary>
-    internal static void Alerts(TextWriter output, JsonElement rows, JsonArray catalog, string directory, Uri origin)
+    public static void Alerts(TextWriter output, JsonElement rows, JsonArray catalog, string directory, Uri origin)
     {
         var rules = catalog.OfType<JsonObject>().Where(row => row["alert"] is not null)
             .ToLookup(row => row["alert"]!.GetValue<string>(), StringComparer.Ordinal);
@@ -79,7 +79,7 @@ internal static class MetricAlertOutput
     }
 
     /// <summary>Prints filtered mounted rules with their source filenames and groups.</summary>
-    internal static void Rules(TextWriter output, JsonArray catalog, string? name, bool json)
+    public static void Rules(TextWriter output, JsonArray catalog, string? name, bool json)
     {
         var rules = catalog.OfType<JsonObject>().Where(row => name is null || RuleName(row).Contains(name, StringComparison.Ordinal)).ToArray();
         if (json)

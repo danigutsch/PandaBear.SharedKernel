@@ -9,7 +9,7 @@ namespace SharedKernel.DocumentRendering.Tests;
 internal static class QpdfNumberedDocumentFixture
 {
     /// <summary>Checks the error, inspection cutoff and scratch cleanup for invalid numbered input.</summary>
-    internal static async Task RejectsNumberedInput(
+    public static async Task RejectsNumberedInput(
         ReadOnlyMemory<byte> generatedPdf, string scenario, string expectedError, CancellationToken ct, params string[] replies)
     {
         var remaining = new Queue<string>(replies);
@@ -27,7 +27,7 @@ internal static class QpdfNumberedDocumentFixture
                 return Task.FromResult(new CapturedProcessOutput(0, reply, string.Empty));
             });
 
-        Func<Task> normalize = () => normalizer.NormalizeNumbered(generatedPdf, DateTimeOffset.UnixEpoch, ct);
+        Func<Task> normalize = async () => await normalizer.NormalizeNumbered(generatedPdf, DateTimeOffset.UnixEpoch, ct);
         var failure = await normalize.ShouldThrow<InvalidDataException>();
 
         failure.Message.ShouldBe(expectedError, scenario);
@@ -36,7 +36,7 @@ internal static class QpdfNumberedDocumentFixture
     }
 
     /// <summary>Applies a targeted edit to an independent copy of a fixture reply.</summary>
-    internal static string Edit(string json, Action<JsonObject> edit)
+    public static string Edit(string json, Action<JsonObject> edit)
     {
         var result = JsonNode.Parse(json)!.AsObject();
         edit(result);
@@ -44,6 +44,6 @@ internal static class QpdfNumberedDocumentFixture
     }
 
     /// <summary>Gets the first page dictionary in the fixture's selected-object reply.</summary>
-    internal static JsonObject SelectedPage(JsonObject metadata) =>
+    public static JsonObject SelectedPage(JsonObject metadata) =>
         metadata["qpdf"]![1]!["obj:5 0 R"]!["value"]!.AsObject();
 }

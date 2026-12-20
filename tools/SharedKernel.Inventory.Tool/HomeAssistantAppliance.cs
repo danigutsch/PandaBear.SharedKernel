@@ -11,7 +11,7 @@ internal sealed class HomeAssistantAppliance(Func<HttpMessageHandler>? openTrans
     private readonly Func<HttpMessageHandler> transport = openTransport ?? OperatorHttp.Handler;
 
     /// <summary>Validates the whole declaration before any credential is read or request is sent, then runs the reconciliation.</summary>
-    internal async Task<int> Run(InvocationConfiguration io, string path, Func<HomeAssistantSite, bool> declares, string failure,
+    public async Task<int> Run(InvocationConfiguration io, string path, Func<HomeAssistantSite, bool> declares, string failure,
         Func<HomeAssistantContext, CancellationToken, Task<int>> work, CancellationToken ct, TimeSpan? limit = null)
     {
         var site = await Read(io, path, declares, ct).ConfigureAwait(false);

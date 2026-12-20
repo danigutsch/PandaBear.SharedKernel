@@ -10,14 +10,14 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record EndpointRenewerLog(string File, IReadOnlyList<string> Decisions, IReadOnlyList<string> Errors)
 {
     /// <summary>The number of lines at the end of the log that are judged, enough for a half-day sleep and a crash loop's noise.</summary>
-    internal const int Tail = 200;
+    public const int Tail = 200;
 
     /// <summary>
     /// Judges a log. Position matters: an error line that the loop has since recovered from is not a failure, and a decision line that predates
     /// the breakage is not a pass.
     /// </summary>
     /// <param name="log">The log text.</param>
-    internal SmokeVerdict Judge(string log)
+    public SmokeVerdict Judge(string log)
     {
         var lines = log.Split('\n').Select(static line => line.TrimEnd('\r')).Where(static line => line.Trim().Length > 0).TakeLast(Tail).ToArray();
         if (lines.Length == 0)

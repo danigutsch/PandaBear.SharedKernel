@@ -10,7 +10,7 @@ internal sealed class HomeAssistantCore(HttpClient http, Uri origin, string toke
 {
     /// <summary>Asks the appliance to validate the configuration it holds on disk, as the native check does before it restarts.</summary>
     /// <exception cref="InvalidDataException">The appliance answered neither valid nor invalid.</exception>
-    internal async Task<bool> CheckConfiguration(CancellationToken ct)
+    public async Task<bool> CheckConfiguration(CancellationToken ct)
     {
         using var request = Request(HttpMethod.Post, "/api/config/core/check_config");
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
@@ -26,7 +26,7 @@ internal sealed class HomeAssistantCore(HttpClient http, Uri origin, string toke
 
     /// <summary>Calls the appliance's own restart service. It closes the connection on its way down, which is the restart working, so a lost connection is not an error.</summary>
     /// <exception cref="InvalidDataException">The appliance answered the call with a refusal.</exception>
-    internal async Task Restart(CancellationToken ct)
+    public async Task Restart(CancellationToken ct)
     {
         using var request = Request(HttpMethod.Post, "/api/services/homeassistant/restart");
         try

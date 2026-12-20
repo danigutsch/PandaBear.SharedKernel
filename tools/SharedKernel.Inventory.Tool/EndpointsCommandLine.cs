@@ -9,7 +9,7 @@ internal static class EndpointsCommandLine
 {
     /// <summary>Creates <c>endpoints certificates verify</c>, <c>endpoints listeners verify</c> and <c>endpoints links verify</c>.</summary>
     /// <param name="operation">The operator, or <see langword="null"/> for the real network.</param>
-    internal static Command Create(EndpointsOperator? operation = null)
+    public static Command Create(EndpointsOperator? operation = null)
     {
         var worker = operation ?? new();
         var root = new Command("endpoints", "Verify, from where the tool runs, the certificates, listeners and links that a site declares. Every command is read-only.");

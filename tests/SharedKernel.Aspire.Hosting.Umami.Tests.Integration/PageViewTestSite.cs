@@ -10,7 +10,7 @@ namespace SharedKernel.Aspire.Hosting.Umami.Tests.Integration;
 internal sealed class PageViewTestSite : IAsyncDisposable
 {
     /// <summary>The visitor's browser, which Umami does not take for a bot.</summary>
-    internal const string VisitorAgent = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0";
+    public const string VisitorAgent = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0";
 
     private readonly WebApplication _app;
 
@@ -20,7 +20,7 @@ internal sealed class PageViewTestSite : IAsyncDisposable
     /// <param name="connectionString">The website's connection string.</param>
     /// <param name="ct">Cancels the start.</param>
     /// <returns>The started site.</returns>
-    internal static async Task<PageViewTestSite> Start(string connectionString, CancellationToken ct)
+    public static async Task<PageViewTestSite> Start(string connectionString, CancellationToken ct)
     {
         var builder = WebApplication.CreateBuilder(["--hostBuilder:reloadConfigOnChange=false"]);
         builder.WebHost.UseTestServer();
@@ -43,7 +43,7 @@ internal sealed class PageViewTestSite : IAsyncDisposable
     /// <param name="pathAndQuery">The path and query.</param>
     /// <param name="ct">Cancels the request.</param>
     /// <returns>The answer.</returns>
-    internal async Task<HttpResponseMessage> Visit(string pathAndQuery, CancellationToken ct)
+    public async Task<HttpResponseMessage> Visit(string pathAndQuery, CancellationToken ct)
     {
         using var client = _app.GetTestClient();
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(pathAndQuery, UriKind.Relative));
@@ -54,7 +54,7 @@ internal sealed class PageViewTestSite : IAsyncDisposable
     /// <summary>Stops the site, which first sends what is still queued.</summary>
     /// <param name="ct">Cancels the stop.</param>
     /// <returns>A task that completes when the site has stopped.</returns>
-    internal async Task Stop(CancellationToken ct) => await _app.StopAsync(ct);
+    public async Task Stop(CancellationToken ct) => await _app.StopAsync(ct);
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync() => await _app.DisposeAsync();

@@ -10,7 +10,7 @@ internal static class PermissionPolicyTestOptions
     /// <summary>Applies a registration to a new service collection and resolves the resulting options.</summary>
     /// <param name="configure">Registers policies on the authorization builder.</param>
     /// <returns>The resolved authorization options.</returns>
-    internal static AuthorizationOptions Configure(Action<AuthorizationBuilder> configure)
+    public static AuthorizationOptions Configure(Action<AuthorizationBuilder> configure)
     {
         var services = new ServiceCollection();
         configure(services.AddAuthorizationBuilder());

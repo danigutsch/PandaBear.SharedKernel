@@ -15,7 +15,7 @@ internal static class DrillStoreReader
     /// <param name="deadline">The deadline of each request.</param>
     /// <param name="ct">Cancels the run.</param>
     /// <returns>The answers, or what the first failed one said and whether the store was merely unavailable.</returns>
-    internal static async Task<(List<JsonElement> Answers, (string Detail, bool Unavailable)? Failure)> Ask(HttpMessageHandler transport, Uri origin, IEnumerable<string> expressions, string window, TimeSpan deadline, CancellationToken ct)
+    public static async Task<(List<JsonElement> Answers, (string Detail, bool Unavailable)? Failure)> Ask(HttpMessageHandler transport, Uri origin, IEnumerable<string> expressions, string window, TimeSpan deadline, CancellationToken ct)
     {
         using var client = new HttpClient(transport, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan };
         var store = new MetricStoreReader(client, origin, deadline);

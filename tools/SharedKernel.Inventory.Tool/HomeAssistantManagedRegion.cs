@@ -9,7 +9,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record HomeAssistantManagedRegion(string Begin, string End)
 {
     /// <summary>Renders the files in name order, each with its own heading and exactly as written, between the markers.</summary>
-    internal string Render(IReadOnlyDictionary<string, string> files)
+    public string Render(IReadOnlyDictionary<string, string> files)
     {
         var parts = new List<string>
         {
@@ -30,7 +30,7 @@ internal sealed record HomeAssistantManagedRegion(string Begin, string End)
 
     /// <summary>Returns the text without the region, so the rest is exactly what the appliance owns.</summary>
     /// <exception cref="InvalidDataException">The markers are repeated or the region is not closed, so its end is unknown and nothing would be preserved.</exception>
-    internal string Strip(string text)
+    public string Strip(string text)
     {
         var start = text.IndexOf(Begin, StringComparison.Ordinal);
         if (start < 0)
@@ -50,7 +50,7 @@ internal sealed record HomeAssistantManagedRegion(string Begin, string End)
 
     /// <summary>Returns the file with the region rewritten, or null when it is already in step.</summary>
     /// <exception cref="InvalidDataException">The file declares a key outside the region that a declared file also declares, or the rewrite would not keep what is already in it.</exception>
-    internal string? Update(string text, IReadOnlyDictionary<string, string> files)
+    public string? Update(string text, IReadOnlyDictionary<string, string> files)
     {
         var rest = Strip(text);
         var clashing = files.Keys.Order(StringComparer.Ordinal).Select(static name => name.EndsWith(".yaml", StringComparison.Ordinal) ? name[..^5] : name)

@@ -8,7 +8,7 @@ internal static class ZipCrc
     /// <summary>Continues a CRC-32 over more bytes.</summary>
     /// <param name="crc">The value so far, zero at the start.</param>
     /// <param name="bytes">The next bytes.</param>
-    internal static uint Update(uint crc, ReadOnlySpan<byte> bytes)
+    public static uint Update(uint crc, ReadOnlySpan<byte> bytes)
     {
         var value = ~crc;
         foreach (var b in bytes)

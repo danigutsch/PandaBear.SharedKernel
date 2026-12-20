@@ -16,7 +16,7 @@ internal sealed record HomeAssistantCameraSite(string Name, string Address, int 
 {
     /// <summary>Reads the camera and requires its address and credential reference to be declared rather than invented.</summary>
     /// <exception cref="FormatException">The address, port, path or credential reference is missing or unusable.</exception>
-    internal static HomeAssistantCameraSite Read(YamlValue value)
+    public static HomeAssistantCameraSite Read(YamlValue value)
     {
         var fields = Fields(value, ["name", "address", "username", "passwordRef", "port", "streamPath", "stillPath", "verifyCertificate"], []);
         var camera = new HomeAssistantCameraSite(Text(fields["name"]), Text(fields["address"]), Count(fields["port"], 65_535),
@@ -26,7 +26,7 @@ internal sealed record HomeAssistantCameraSite(string Name, string Address, int 
     }
 
     /// <summary>Builds the stream and still URLs of the camera application, which serves HTTPS with its own certificate.</summary>
-    internal (string Stream, string Still) Urls()
+    public (string Stream, string Still) Urls()
     {
         var origin = $"https://{Address}:{Port}";
         return (origin + StreamPath, origin + StillPath);

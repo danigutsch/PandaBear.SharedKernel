@@ -8,7 +8,7 @@ namespace SharedKernel.Branding.AspNetCore;
 internal static class BrandingManagementHandlers
 {
     /// <summary>Returns the current settings with their entity tag, or a 503 problem before the first revision.</summary>
-    internal static async Task<IResult> GetManagementSettings(
+    public static async Task<IResult> GetManagementSettings(
         IBrandingSettingsRevisionStore store,
         BrandingTelemetry telemetry,
         HttpContext httpContext,
@@ -28,7 +28,7 @@ internal static class BrandingManagementHandlers
     }
 
     /// <summary>Saves new settings when the entity tag matches the current revision and the logo is kept or cleared.</summary>
-    internal static async Task<Results<Ok<BrandingManagementSettingsDto>, ProblemHttpResult>> SaveSettings(
+    public static async Task<Results<Ok<BrandingManagementSettingsDto>, ProblemHttpResult>> SaveSettings(
         BrandingSettingsDto request,
         BrandingEndpointOptions options,
         IBrandingSettingsRevisionStore store,
@@ -88,7 +88,7 @@ internal static class BrandingManagementHandlers
     }
 
     /// <summary>Takes an uploaded logo through the intake and stores it when the entity tag matches.</summary>
-    internal static async Task<Results<Ok<BrandingManagementSettingsDto>, ProblemHttpResult>> UploadLogo(
+    public static async Task<Results<Ok<BrandingManagementSettingsDto>, ProblemHttpResult>> UploadLogo(
         IBrandingLogoIntake intake,
         IBrandingSettingsRevisionStore store,
         BrandingTelemetry telemetry,
@@ -125,7 +125,7 @@ internal static class BrandingManagementHandlers
         await store.GetCurrent(ct).ConfigureAwait(false) is { } current && !Matches(ifMatch, current);
 
     /// <summary>Removes the logo when the entity tag matches.</summary>
-    internal static async Task<Results<Ok<BrandingManagementSettingsDto>, ProblemHttpResult>> RemoveLogo(
+    public static async Task<Results<Ok<BrandingManagementSettingsDto>, ProblemHttpResult>> RemoveLogo(
         IBrandingSettingsRevisionStore store,
         BrandingTelemetry telemetry,
         BrandingPublicCache publicCache,

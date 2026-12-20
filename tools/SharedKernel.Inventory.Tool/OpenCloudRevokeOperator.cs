@@ -16,14 +16,14 @@ internal sealed class OpenCloudRevokeOperator(OpenCloudHost host)
     private const string SweepExpiry = "15m";
 
     /// <summary>Adds the <c>revoke</c> command.</summary>
-    internal static void AddCommand(Command parent, OpenCloudHost host)
+    public static void AddCommand(Command parent, OpenCloudHost host)
     {
         var controller = new OpenCloudRevokeOperator(host);
         var site = new SiteOption("Private versioned OpenCloud token declaration.");
         var user = new Option<string>("--user") { Required = true, Description = "Account to sweep. It does not have to be on the roster." };
         var timeout = new NumberOption<double>("--timeout", "Deadline per request in seconds.") { DefaultValueFactory = _ => 30 };
         var revoke = new Command("revoke", "Delete every app token the account holds and prove that none remains.") { site, user, timeout };
-        revoke.SetAction((args, ct) => controller.Run(args.InvocationConfiguration, args.GetRequiredValue(site), args.GetRequiredValue(user), args.GetValue(timeout), ct));
+        revoke.SetAction(async (args, ct) => await controller.Run(args.InvocationConfiguration, args.GetRequiredValue(site), args.GetRequiredValue(user), args.GetValue(timeout), ct).ConfigureAwait(false));
         parent.Subcommands.Add(revoke);
     }
 
@@ -65,7 +65,7 @@ internal sealed class OpenCloudRevokeOperator(OpenCloudHost host)
     {
         var verdict = new OpenCloudTokenVerifier(session.Http, timeout);
         var collection = OpenCloudNames.Collection(site.Server);
-        var sweep = new OpenCloudSweep(session.Api, (header, expected, token) => verdict.Check(collection, header, expected, token));
+        var sweep = new OpenCloudSweep(session.Api, async (header, expected, token) => await verdict.Check(collection, header, expected, token).ConfigureAwait(false));
         try
         {
             var result = await sweep.Run(own, user, ct).ConfigureAwait(false);

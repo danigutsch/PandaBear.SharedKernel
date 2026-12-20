@@ -9,11 +9,11 @@ namespace SharedKernel.ImageIntake;
 internal static class ImageIntakeDecoding
 {
     /// <summary>Sanitizes the scanned upload under the limits of <paramref name="options"/>.</summary>
-    internal static async Task<Result<SanitizedImage>> Sanitize(Stream upload, ImageIntakeOptions options, CancellationToken ct) =>
+    public static async Task<Result<SanitizedImage>> Sanitize(Stream upload, ImageIntakeOptions options, CancellationToken ct) =>
         await ImageSanitizer.Sanitize(upload, SanitizerOptions(options), ct).ConfigureAwait(false);
 
     /// <summary>Reads the size of the sanitized image within the decode limits, or returns <see langword="null"/> when it cannot be decoded.</summary>
-    internal static ImageProbeResult? TryProbe(SanitizedImage image, ImageIntakeOptions options)
+    public static ImageProbeResult? TryProbe(SanitizedImage image, ImageIntakeOptions options)
     {
         try
         {
@@ -26,7 +26,7 @@ internal static class ImageIntakeDecoding
     }
 
     /// <summary>Maps the first sanitizer message to the status that describes it.</summary>
-    internal static ImageIntakeStatus StatusOf(string? message) => message switch
+    public static ImageIntakeStatus StatusOf(string? message) => message switch
     {
         ImageSanitizer.TooLargeMessage => ImageIntakeStatus.InvalidLength,
         ImageSanitizer.NotAnImageMessage => ImageIntakeStatus.NotAnImage,

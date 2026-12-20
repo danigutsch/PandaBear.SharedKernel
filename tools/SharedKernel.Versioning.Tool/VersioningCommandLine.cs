@@ -255,7 +255,7 @@ internal static class VersioningCommandLine
             outputRoot,
             repoRoot,
         };
-        SetAction(command, (parseResult, output, ct) => packager.CheckApiCompatibility(
+        SetAction(command, async (parseResult, output, ct) => await packager.CheckApiCompatibility(
             new ApiCompatibilityReportOptions(
                 parseResult.GetValue(version) ?? LocalAlphaVersion(timeProvider),
                 parseResult.GetRequiredValue(outputRoot),
@@ -264,7 +264,7 @@ internal static class VersioningCommandLine
                 parseResult.GetValue(baselineVersion),
                 parseResult.GetValue(breakingMarker)),
             output,
-            ct));
+            ct).ConfigureAwait(false));
         return command;
     }
 
@@ -292,7 +292,7 @@ internal static class VersioningCommandLine
             skipRestoreCheck,
             repoRoot,
         };
-        SetAction(command, (parseResult, output, ct) => packager.Pack(
+        SetAction(command, async (parseResult, output, ct) => await packager.Pack(
             new PackOptions(
                 parseResult.GetValue(version) ?? LocalAlphaVersion(timeProvider),
                 parseResult.GetRequiredValue(outputRoot),
@@ -302,7 +302,7 @@ internal static class VersioningCommandLine
                 parseResult.GetValue(informationalVersion)),
             verifyRestore: !parseResult.GetValue(skipRestoreCheck),
             output,
-            ct));
+            ct).ConfigureAwait(false));
         return command;
     }
 
@@ -335,7 +335,7 @@ internal static class VersioningCommandLine
             version,
             repoRoot,
         };
-        SetAction(command, (parseResult, output, ct) => packager.PackDev(
+        SetAction(command, async (parseResult, output, ct) => await packager.PackDev(
             new DevPackOptions(
                 parseResult.GetRequiredValue(feed),
                 parseResult.GetRequiredValue(version),
@@ -344,7 +344,7 @@ internal static class VersioningCommandLine
                 Directory.GetCurrentDirectory(),
                 Environment.GetEnvironmentVariable("NUGET_PACKAGES")),
             output,
-            ct));
+            ct).ConfigureAwait(false));
         return command;
     }
 
@@ -427,7 +427,7 @@ internal static class VersioningCommandLine
             repoRoot,
             recordSymbols,
         };
-        SetAction(command, (parseResult, output, ct) => candidates.Create(
+        SetAction(command, async (parseResult, output, ct) => await candidates.Create(
             new CandidateOptions(
                 Path.GetFullPath(parseResult.GetRequiredValue(repoRoot)),
                 parseResult.GetValue(version)?.ToString(),
@@ -436,7 +436,7 @@ internal static class VersioningCommandLine
                 RecordSymbols = parseResult.GetValue(recordSymbols),
             },
             output,
-            ct));
+            ct).ConfigureAwait(false));
         return command;
     }
 
@@ -455,7 +455,7 @@ internal static class VersioningCommandLine
             framework,
             repoRoot,
         };
-        SetAction(command, (parseResult, output, ct) => candidates.Validate(
+        SetAction(command, async (parseResult, output, ct) => await candidates.Validate(
             new CandidateOptions(
                 Path.GetFullPath(parseResult.GetRequiredValue(repoRoot)),
                 parseResult.GetValue(version)?.ToString(),
@@ -466,7 +466,7 @@ internal static class VersioningCommandLine
             },
             output,
             parseResult.InvocationConfiguration.Error,
-            ct));
+            ct).ConfigureAwait(false));
         return command;
     }
 
@@ -641,7 +641,7 @@ internal static class VersioningCommandLine
             framework,
             repoRoot,
         };
-        SetAction(command, (parseResult, output, ct) => packager.ConsumePackages(
+        SetAction(command, async (parseResult, output, ct) => await packager.ConsumePackages(
             new PackageConsumptionOptions(
                 Path.GetFullPath(parseResult.GetRequiredValue(repoRoot)),
                 Path.GetFullPath(parseResult.GetRequiredValue(feed)),
@@ -652,7 +652,7 @@ internal static class VersioningCommandLine
             },
             output,
             parseResult.InvocationConfiguration.Error,
-            ct));
+            ct).ConfigureAwait(false));
         return command;
     }
 

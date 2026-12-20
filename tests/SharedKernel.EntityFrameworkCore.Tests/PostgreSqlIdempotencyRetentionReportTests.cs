@@ -64,7 +64,7 @@ public sealed class PostgreSqlIdempotencyRetentionReportTests(PostgreSqlFixture 
 
         // Act
         var result = await Scenario.PurgeReporting(
-            (retention, _) => retention.PurgeExpiredReporting(Cutoff, TrackedPrefix, ["document-7"], 100, report.Record, ct, guard: guard.Check),
+            async (retention, _) => await retention.PurgeExpiredReporting(Cutoff, TrackedPrefix, ["document-7"], 100, report.Record, ct, guard: guard.Check),
             PurgeTransaction.OwnedByStore,
             ct);
 
@@ -97,11 +97,11 @@ public sealed class PostgreSqlIdempotencyRetentionReportTests(PostgreSqlFixture 
 
         // Act
         var strictResult = await Scenario.PurgeReporting(
-            (retention, _) => retention.PurgeExpiredReporting(Cutoff, null, [], 100, strict.Record, ct),
+            async (retention, _) => await retention.PurgeExpiredReporting(Cutoff, null, [], 100, strict.Record, ct),
             PurgeTransaction.OwnedByStore,
             ct);
         var inclusiveResult = await Scenario.PurgeReporting(
-            (retention, _) => retention.PurgeExpiredThroughReporting(Cutoff, null, [], 100, inclusive.Record, ct),
+            async (retention, _) => await retention.PurgeExpiredThroughReporting(Cutoff, null, [], 100, inclusive.Record, ct),
             PurgeTransaction.OwnedByStore,
             ct);
 
@@ -131,7 +131,7 @@ public sealed class PostgreSqlIdempotencyRetentionReportTests(PostgreSqlFixture 
         for (var call = 0; call < 4; call++)
         {
             var result = await Scenario.PurgeReporting(
-                (retention, _) => retention.PurgeExpiredReporting(Cutoff, null, [], 2, report.Record, ct),
+                async (retention, _) => await retention.PurgeExpiredReporting(Cutoff, null, [], 2, report.Record, ct),
                 PurgeTransaction.OwnedByStore,
                 ct);
             purged.Add(result.Purged);
@@ -161,8 +161,8 @@ public sealed class PostgreSqlIdempotencyRetentionReportTests(PostgreSqlFixture 
 
         // Act
         var results = await Task.WhenAll(
-            Scenario.PurgeReporting((retention, _) => retention.PurgeExpiredReporting(Cutoff, null, [], 20, first.Record, ct), PurgeTransaction.OwnedByStore, ct).AsTask(),
-            Scenario.PurgeReporting((retention, _) => retention.PurgeExpiredReporting(Cutoff, null, [], 20, second.Record, ct), PurgeTransaction.OwnedByStore, ct).AsTask());
+            Scenario.PurgeReporting(async (retention, _) => await retention.PurgeExpiredReporting(Cutoff, null, [], 20, first.Record, ct), PurgeTransaction.OwnedByStore, ct).AsTask(),
+            Scenario.PurgeReporting(async (retention, _) => await retention.PurgeExpiredReporting(Cutoff, null, [], 20, second.Record, ct), PurgeTransaction.OwnedByStore, ct).AsTask());
 
         // Assert
         var reported = first.Entries.Concat(second.Entries).Select(static entry => entry.Key).ToArray();
@@ -183,7 +183,7 @@ public sealed class PostgreSqlIdempotencyRetentionReportTests(PostgreSqlFixture 
 
         // Act
         var result = await Scenario.PurgeReporting(
-            (retention, store) => retention.PurgeExpiredReporting(Cutoff, null, [], 100, report.RecordingHistoryIn(store), ct),
+            async (retention, store) => await retention.PurgeExpiredReporting(Cutoff, null, [], 100, report.RecordingHistoryIn(store), ct),
             PurgeTransaction.CallerRollsBack,
             ct);
 
@@ -208,7 +208,7 @@ public sealed class PostgreSqlIdempotencyRetentionReportTests(PostgreSqlFixture 
 
         // Act
         var result = await Scenario.PurgeReporting(
-            (retention, store) => retention.PurgeExpiredThroughReporting(Cutoff, null, [], 100, report.RecordingHistoryIn(store), ct),
+            async (retention, store) => await retention.PurgeExpiredThroughReporting(Cutoff, null, [], 100, report.RecordingHistoryIn(store), ct),
             PurgeTransaction.CallerCommits,
             ct);
 
@@ -229,7 +229,7 @@ public sealed class PostgreSqlIdempotencyRetentionReportTests(PostgreSqlFixture 
 
         // Act
         var result = await Scenario.PurgeReporting(
-            (retention, store) => retention.PurgeExpiredReporting(Cutoff, null, [], 100, report.RecordingHistoryIn(store), ct),
+            async (retention, store) => await retention.PurgeExpiredReporting(Cutoff, null, [], 100, report.RecordingHistoryIn(store), ct),
             PurgeTransaction.OwnedByStore,
             ct);
 
@@ -249,7 +249,7 @@ public sealed class PostgreSqlIdempotencyRetentionReportTests(PostgreSqlFixture 
         var report = new RecordingPurgeReport();
         var failure = new InvalidOperationException("history write failed");
         Func<Task> purge = async () => await Scenario.PurgeReporting(
-            (retention, store) => retention.PurgeExpiredReporting(Cutoff, null, [], 100, async (entries, token) =>
+            async (retention, store) => await retention.PurgeExpiredReporting(Cutoff, null, [], 100, async (entries, token) =>
             {
                 await report.RecordingHistoryIn(store)(entries, token);
                 throw failure;

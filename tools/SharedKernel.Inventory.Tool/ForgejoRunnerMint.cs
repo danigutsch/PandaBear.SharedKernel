@@ -11,7 +11,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class ForgejoRunnerMint
 {
     /// <summary>Mints the registration, as the administrator for an organization and as the user for a user.</summary>
-    internal static async Task<int> Run(InvocationConfiguration io, ForgejoApi admin, ForgejoRunnerRegistration registration, MintDestination destination, CancellationToken ct)
+    public static async Task<int> Run(InvocationConfiguration io, ForgejoApi admin, ForgejoRunnerRegistration registration, MintDestination destination, CancellationToken ct)
     {
         if (!registration.IsUser)
         {

@@ -8,28 +8,28 @@ namespace SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration;
 internal sealed class ParcelDbContext(DbContextOptions<ParcelDbContext> options) : DbContext(options)
 {
     /// <summary>The rule of the parcel key.</summary>
-    internal const string ParcelRule = "parcel.id";
+    public const string ParcelRule = "parcel.id";
 
     /// <summary>The rule of the unique parcel label.</summary>
-    internal const string LabelRule = "parcel.label";
+    public const string LabelRule = "parcel.label";
 
     /// <summary>The rule of the composite key of the owned stops.</summary>
-    internal const string StopRule = "parcel.stop";
+    public const string StopRule = "parcel.stop";
 
     /// <summary>The rule of the integer depot key.</summary>
-    internal const string DepotRule = "depot.id";
+    public const string DepotRule = "depot.id";
 
     /// <summary>Creates a context on an open connection.</summary>
     /// <param name="connection">The connection.</param>
     /// <returns>The context.</returns>
-    internal static ParcelDbContext Create(SqliteConnection connection) =>
+    public static ParcelDbContext Create(SqliteConnection connection) =>
         new(new DbContextOptionsBuilder<ParcelDbContext>().UseSqlite(connection).Options);
 
     /// <summary>Saves one row in its own context.</summary>
     /// <param name="connection">The connection.</param>
     /// <param name="row">The row.</param>
     /// <param name="ct">The cancellation token.</param>
-    internal static async Task Seed(SqliteConnection connection, object row, CancellationToken ct)
+    public static async Task Seed(SqliteConnection connection, object row, CancellationToken ct)
     {
         await using var context = Create(connection);
         context.Add(row);

@@ -8,7 +8,7 @@ internal sealed class WorkspaceWriter(AgentWorkspace workspace)
 {
     /// <summary>Replaces one piece of text.</summary>
     /// <exception cref="AgentToolException">The file cannot be changed, or it is not clear where.</exception>
-    internal async Task<string> Edit(
+    public async Task<string> Edit(
         [Description("The path of the file.")] string path,
         [Description("The text to replace, exactly as it is in the file, without line numbers. It must occur once.")] string oldText,
         [Description("The text to put there.")] string newText,
@@ -47,7 +47,7 @@ internal sealed class WorkspaceWriter(AgentWorkspace workspace)
     }
 
     /// <summary>Creates or replaces a file.</summary>
-    internal string Write([Description("The path of the file.")] string path, [Description("The whole content.")] string text)
+    public string Write([Description("The path of the file.")] string path, [Description("The whole content.")] string text)
     {
         var target = Changeable(path);
         var exists = Path.Exists(target.Full);
@@ -61,7 +61,7 @@ internal sealed class WorkspaceWriter(AgentWorkspace workspace)
     }
 
     /// <summary>Deletes a file.</summary>
-    internal string Delete([Description("The path of the file.")] string path)
+    public string Delete([Description("The path of the file.")] string path)
     {
         var target = Changeable(path);
         TextFile.Require(target);

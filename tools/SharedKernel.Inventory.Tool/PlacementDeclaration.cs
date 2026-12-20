@@ -14,7 +14,7 @@ internal sealed record PlacementDeclaration(string? Mode, PlacementHosts Hosts, 
     /// <param name="path">The declaration file.</param>
     /// <param name="ct">Cancels the read.</param>
     /// <exception cref="FormatException">A key is missing, unknown or duplicated, or a host, service or declaration is malformed.</exception>
-    internal static async Task<PlacementDeclaration> Read(string path, CancellationToken ct)
+    public static async Task<PlacementDeclaration> Read(string path, CancellationToken ct)
     {
         var root = await DeclarationFile.Read(path, ["hosts", "facts"], ["mode", "declared"], ct).ConfigureAwait(false);
         var hosts = ReadHosts(root["hosts"]);

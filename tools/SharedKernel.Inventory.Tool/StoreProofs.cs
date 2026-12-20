@@ -15,7 +15,7 @@ internal sealed record StoreProofs(Uri Store, string? BearerRef, IReadOnlyList<S
 
     /// <summary>Reads and validates the section.</summary>
     /// <exception cref="FormatException">The section is incomplete, holds an unknown key, an unsafe endpoint, a bad comparison or a repeated name.</exception>
-    internal static StoreProofs Read(YamlValue node)
+    public static StoreProofs Read(YamlValue node)
     {
         var fields = Fields(node, ["store", "queries"], ["bearerRef"]);
         var proofs = Items(fields["queries"]).Select(Proof).ToArray();

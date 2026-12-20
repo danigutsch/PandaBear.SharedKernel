@@ -4,7 +4,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class PoolPlanTopologyMatch
 {
     /// <summary>Returns whether both sides have the same vdev types and members in every allocation class.</summary>
-    internal static bool Equal(IReadOnlyList<PoolPlanPlacement> declared, PoolPlanLivePool live)
+    public static bool Equal(IReadOnlyList<PoolPlanPlacement> declared, PoolPlanLivePool live)
     {
         var wanted = declared.Select(placement => Key(placement.Section, placement.Type, placement.Disks.Select(disk => disk.Device)));
         var found = live.Vdevs.Select(vdev => Key(vdev.Section, vdev.Type, vdev.Devices));

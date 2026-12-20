@@ -16,7 +16,7 @@ internal sealed class OpenCloudAppTokenApi(HttpClient http, Uri server, TimeSpan
 
     /// <summary>Creates a token for an account; the administrator's own credential is used, and impersonation must be on.</summary>
     /// <exception cref="InvalidDataException">The service refused, or its answer is not a token object. The message never quotes the body.</exception>
-    internal async Task<OpenCloudMinted> Mint(AuthenticationHeaderValue admin, string user, string expiry, CancellationToken ct)
+    public async Task<OpenCloudMinted> Mint(AuthenticationHeaderValue admin, string user, string expiry, CancellationToken ct)
     {
         var body = await Send(HttpMethod.Post, $"auth-app/tokens?expiry={Uri.EscapeDataString(expiry)}&userName={Uri.EscapeDataString(user)}", admin, ct).ConfigureAwait(false);
         var shape = Parse(body) is JsonObject document ? document : throw new InvalidDataException("auth-app returned no JSON object.");
@@ -27,7 +27,7 @@ internal sealed class OpenCloudAppTokenApi(HttpClient http, Uri server, TimeSpan
 
     /// <summary>Lists the tokens that the authenticated account holds. The service lists the caller's own tokens, whatever else the request names.</summary>
     /// <exception cref="InvalidDataException">The service refused, or its answer is not a token list.</exception>
-    internal async Task<IReadOnlyList<OpenCloudTokenEntry>> List(AuthenticationHeaderValue account, CancellationToken ct)
+    public async Task<IReadOnlyList<OpenCloudTokenEntry>> List(AuthenticationHeaderValue account, CancellationToken ct)
     {
         var body = await Send(HttpMethod.Get, "auth-app/tokens", account, ct).ConfigureAwait(false);
         if (Parse(body) is not JsonArray entries)
@@ -42,7 +42,7 @@ internal sealed class OpenCloudAppTokenApi(HttpClient http, Uri server, TimeSpan
 
     /// <summary>Deletes one token by the identifier that the list returned, never by its credential.</summary>
     /// <exception cref="InvalidDataException">The service refused.</exception>
-    internal async Task Delete(AuthenticationHeaderValue account, string id, CancellationToken ct)
+    public async Task Delete(AuthenticationHeaderValue account, string id, CancellationToken ct)
         => _ = await Send(HttpMethod.Delete, $"auth-app/tokens?token={Uri.EscapeDataString(id)}", account, ct).ConfigureAwait(false);
 
     private static JsonNode? Parse(byte[] body)

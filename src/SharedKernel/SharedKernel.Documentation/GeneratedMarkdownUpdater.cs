@@ -103,7 +103,7 @@ internal sealed class GeneratedMarkdownUpdater(string rootPath, string docsRelat
 
     /// <summary>Writes the content to a temporary file and moves it over the target, so a failure never leaves a half-written document.</summary>
     /// <exception cref="InvalidOperationException">The directory of <paramref name="path"/> cannot be determined.</exception>
-    internal static void WriteAtomically(string path, string content)
+    public static void WriteAtomically(string path, string content)
     {
         var directoryPath = Path.GetDirectoryName(path)
             ?? throw new InvalidOperationException($"Cannot determine the directory for '{path}'.");

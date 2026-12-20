@@ -27,7 +27,7 @@ public sealed class CaptureArtifactsTests
         var runtime = new ScriptedDocker(root.Path, "unrelated name");
         var journal = new CaptureJournal(runtime.Instance(), Path.Join(root.Path, "capture.age"), false, Guid.NewGuid().ToString("N"), "");
 
-        Func<Task> cleanup = () => new CaptureArtifacts(journal).Remove(TestContext.Current.CancellationToken);
+        Func<Task> cleanup = async () => await new CaptureArtifacts(journal).Remove(TestContext.Current.CancellationToken);
 
         await cleanup.ShouldThrow<RecoveryException>();
         runtime.Requests.ShouldHaveSingleItem();

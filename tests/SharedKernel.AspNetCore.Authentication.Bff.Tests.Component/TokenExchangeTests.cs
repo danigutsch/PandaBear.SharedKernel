@@ -118,7 +118,7 @@ public sealed class TokenExchangeTests
 
         // Act
         var results = await Task.WhenAll(Enumerable.Range(0, 12)
-            .Select(_ => Task.Run(() => host.Manager.GetAudienceAccessToken(user, "orders-api", null, TestContext.Current.CancellationToken))));
+            .Select(_ => Task.Run(async () => await host.Manager.GetAudienceAccessToken(user, "orders-api", null, TestContext.Current.CancellationToken))));
 
         // Assert
         host.IdentityProvider.Grants(TokenExchangeGrant).Count.ShouldBe(1);

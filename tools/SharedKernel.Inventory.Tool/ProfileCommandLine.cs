@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class ProfileCommandLine
 {
     /// <summary>Creates <c>profile dav</c> and <c>profile bookmarks</c>.</summary>
-    internal static Command Create()
+    public static Command Create()
     {
         var root = new Command("profile", "Render one declared person's client configuration with no password or token in it.");
         root.Subcommands.Add(Leaf("dav", "Render an Apple configuration profile with a calendar and a contacts account. The device asks for the password when the profile is installed.", GeneratorJobs.Dav));
@@ -21,7 +21,7 @@ internal static class ProfileCommandLine
         var person = new Option<string>("--person") { Required = true, Description = "User name of a declared member of the profile's group." };
         var check = new Option<bool>("--check") { Description = "Fail when the file on disk differs from a fresh render. Writes nothing." };
         var command = new Command(name, description) { site, person, check };
-        command.SetAction((parsed, ct) => GeneratorOperator.Run(parsed.InvocationConfiguration, parsed.GetRequiredValue(site), parsed.GetValue(check), declared => build(declared, parsed.GetRequiredValue(person), ct), ct));
+        command.SetAction(async (parsed, ct) => await GeneratorOperator.Run(parsed.InvocationConfiguration, parsed.GetRequiredValue(site), parsed.GetValue(check), async declared => await build(declared, parsed.GetRequiredValue(person), ct).ConfigureAwait(false), ct).ConfigureAwait(false));
         return command;
     }
 }

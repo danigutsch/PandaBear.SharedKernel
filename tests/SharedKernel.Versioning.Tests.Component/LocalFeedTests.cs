@@ -188,7 +188,7 @@ public static class LocalFeedTests
         var relativeUri = new Uri("v3/index.json", UriKind.Relative);
 
         // Act
-        Func<Task> action = () => LocalFeed.WriteNuGetConfig(
+        Func<Task> action = async () => await LocalFeed.WriteNuGetConfig(
             temporaryDirectory.OutputDirectory,
             temporaryDirectory.PackageDirectory,
             ["PandaBear.SharedKernel.Results"],

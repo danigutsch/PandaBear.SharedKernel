@@ -1345,7 +1345,7 @@ public sealed class RepoConfigToolApplicationTests
         var syncer = new GitHubRoadmapSyncer(RoadmapProject.Load(workspace.RootPath), connection);
 
         // Act
-        Func<Task> action = () => syncer.Apply(cancellation.Token);
+        Func<Task> action = async () => await syncer.Apply(cancellation.Token);
         var exception = await action.ShouldThrow<OperationCanceledException>();
 
         // Assert
@@ -2424,7 +2424,7 @@ public sealed class RepoConfigToolApplicationTests
         var syncer = new GitHubRoadmapSyncer(project, connection);
 
         // Act
-        Func<Task> action = () => syncer.Apply(TestContext.Current.CancellationToken);
+        Func<Task> action = async () => await syncer.Apply(TestContext.Current.CancellationToken);
         var exception = await action.ShouldThrow<InvalidOperationException>();
         var persistedItem = workspace.ReadFile("roadmap/items/RM-001-roadmap-gitops.json");
 
@@ -2454,7 +2454,7 @@ public sealed class RepoConfigToolApplicationTests
         var syncer = new GitHubRoadmapSyncer(RoadmapProject.Load(workspace.RootPath), connection);
 
         // Act
-        Func<Task> action = () => syncer.Apply(TestContext.Current.CancellationToken);
+        Func<Task> action = async () => await syncer.Apply(TestContext.Current.CancellationToken);
         var exception = await action.ShouldThrow<InvalidOperationException>();
 
         // Assert
@@ -2483,7 +2483,7 @@ public sealed class RepoConfigToolApplicationTests
         var syncer = new GitHubRoadmapSyncer(project, connection);
 
         // Act
-        Func<Task> action = () => syncer.Apply(TestContext.Current.CancellationToken);
+        Func<Task> action = async () => await syncer.Apply(TestContext.Current.CancellationToken);
         var exception = await action.ShouldThrow<InvalidOperationException>();
 
         // Assert
@@ -2494,7 +2494,7 @@ public sealed class RepoConfigToolApplicationTests
         using var retryHttpClient = new HttpClient(retryHandler);
         using var retryHttpClientConnection = new GitHubConnection(retryHttpClient);
         var retrySyncer = new GitHubRoadmapSyncer(project, retryHttpClientConnection);
-        Func<Task> retry = () => retrySyncer.Apply(TestContext.Current.CancellationToken);
+        Func<Task> retry = async () => await retrySyncer.Apply(TestContext.Current.CancellationToken);
         await retry.ShouldThrow<InvalidOperationException>();
         retryHandler.Requests.ShouldBeEmpty();
     }
@@ -2643,7 +2643,7 @@ public sealed class RepoConfigToolApplicationTests
         var syncer = new GitHubRoadmapSyncer(project, connection);
 
         // Act
-        Func<Task> action = () => syncer.Apply(TestContext.Current.CancellationToken);
+        Func<Task> action = async () => await syncer.Apply(TestContext.Current.CancellationToken);
         var exception = await action.ShouldThrow<InvalidOperationException>();
 
         // Assert
@@ -2678,7 +2678,7 @@ public sealed class RepoConfigToolApplicationTests
         var syncer = new GitHubRoadmapSyncer(project, connection);
 
         // Act
-        Func<Task> action = () => syncer.Apply(TestContext.Current.CancellationToken);
+        Func<Task> action = async () => await syncer.Apply(TestContext.Current.CancellationToken);
         var exception = await action.ShouldThrow<InvalidOperationException>();
 
         // Assert
@@ -2710,7 +2710,7 @@ public sealed class RepoConfigToolApplicationTests
         var syncer = new GitHubRoadmapSyncer(project, connection);
 
         // Act
-        Func<Task> action = () => syncer.Apply(TestContext.Current.CancellationToken);
+        Func<Task> action = async () => await syncer.Apply(TestContext.Current.CancellationToken);
         var exception = await action.ShouldThrow<InvalidOperationException>();
 
         // Assert
@@ -3263,7 +3263,7 @@ public sealed class RepoConfigToolApplicationTests
         var syncer = new GitHubRoadmapSyncer(RoadmapProject.Load(workspace.RootPath), connection);
 
         // Act
-        Func<Task> action = () => syncer.Apply(TestContext.Current.CancellationToken);
+        Func<Task> action = async () => await syncer.Apply(TestContext.Current.CancellationToken);
         var exception = await action.ShouldThrow<InvalidOperationException>();
 
         // Assert
@@ -3292,7 +3292,7 @@ public sealed class RepoConfigToolApplicationTests
         var syncer = new GitHubRoadmapSyncer(project, connection);
 
         // Act
-        Func<Task> action = () => syncer.Apply(TestContext.Current.CancellationToken);
+        Func<Task> action = async () => await syncer.Apply(TestContext.Current.CancellationToken);
         var exception = await action.ShouldThrow<InvalidOperationException>();
 
         // Assert

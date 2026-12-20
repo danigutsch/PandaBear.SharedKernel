@@ -37,7 +37,7 @@ public sealed class MovePublicationTests
         using var directory = MoveDirectory.Open(root.Path, source);
 
         // Act
-        var error = await Record.ExceptionAsync(() => directory.RenameChecked(source, directory, target, async _ =>
+        var error = await Record.ExceptionAsync(async () => await directory.RenameChecked(source, directory, target, async _ =>
         {
             await File.WriteAllTextAsync(after, "other destination", token);
             if (replaceSource)

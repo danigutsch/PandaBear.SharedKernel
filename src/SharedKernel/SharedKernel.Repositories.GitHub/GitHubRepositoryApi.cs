@@ -14,7 +14,7 @@ internal sealed class GitHubRepositoryApi
     /// <summary>Creates the API of <paramref name="repository"/>.</summary>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException"><paramref name="repository"/> does not name a GitHub repository as <c>owner/name</c>.</exception>
-    internal GitHubRepositoryApi(string repository, GitHubConnection connection, string operation, int maxResponseBytes, TimeProvider timeProvider)
+    public GitHubRepositoryApi(string repository, GitHubConnection connection, string operation, int maxResponseBytes, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(connection);
@@ -33,16 +33,16 @@ internal sealed class GitHubRepositoryApi
     }
 
     /// <summary>Gets the repository, as <c>owner/name</c>.</summary>
-    internal string Repository { get; }
+    public string Repository { get; }
 
     /// <summary>Gets the owner.</summary>
-    internal string Owner { get; }
+    public string Owner { get; }
 
     /// <summary>Creates a request for a path below the repository.</summary>
-    internal ForgeRequest Request(HttpMethod method, string path, HttpStatusCode expected) => new(method, new Uri(_base + path), expected);
+    public ForgeRequest Request(HttpMethod method, string path, HttpStatusCode expected) => new(method, new Uri(_base + path), expected);
 
     /// <summary>Sends a request.</summary>
-    internal async Task<ForgeAnswer> Send(ForgeRequest request, CancellationToken cancellationToken) =>
+    public async Task<ForgeAnswer> Send(ForgeRequest request, CancellationToken cancellationToken) =>
         await _http.Send(_connection.Client, request, cancellationToken).ConfigureAwait(false);
 
     private static void AddHeaders(HttpRequestHeaders headers)

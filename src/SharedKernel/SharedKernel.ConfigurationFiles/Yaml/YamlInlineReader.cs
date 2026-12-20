@@ -4,7 +4,7 @@ namespace SharedKernel.ConfigurationFiles.Yaml;
 internal sealed class YamlInlineReader(string source, int maximumDepth)
 {
     /// <summary>Reads one value at the cursor and leaves the cursor just after its source text.</summary>
-    internal YamlValue Read(ref int offset, int parentIndent, int depth, bool key = false) =>
+    public YamlValue Read(ref int offset, int parentIndent, int depth, bool key = false) =>
         Node(ref offset, parentIndent, depth, flow: false, key);
 
     private YamlValue Node(ref int offset, int parentIndent, int depth, bool flow, bool key = false)

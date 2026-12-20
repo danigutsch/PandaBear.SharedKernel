@@ -11,7 +11,7 @@ internal static class DnsRecoveryReport
     /// <param name="service">The service key.</param>
     /// <param name="target">The target key.</param>
     /// <param name="plan">The state read from the server.</param>
-    internal static JsonObject Create(string verb, string service, string target, DnsRecoveryPlan plan)
+    public static JsonObject Create(string verb, string service, string target, DnsRecoveryPlan plan)
         => new()
         {
             ["command"] = verb,

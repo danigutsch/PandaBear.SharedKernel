@@ -7,13 +7,13 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class HomeAssistantOwnerPeer
 {
     /// <summary>Returns whether the owner session was refused and every message the peer received.</summary>
-    internal static async Task<(bool ThrewRefusal, List<JsonObject> Messages)> Exchange(bool update, string greeting, string user, string? change)
+    public static async Task<(bool ThrewRefusal, List<JsonObject> Messages)> Exchange(bool update, string greeting, string user, string? change)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(15));
         var ct = deadline.Token;
         var messages = new List<JsonObject>();
-        await using var server = LoopbackServer.StartSession(socket => Serve(socket, messages, [greeting, user, change], ct), out var served);
+        await using var server = LoopbackServer.StartSession(async socket => await Serve(socket, messages, [greeting, user, change], ct), out var served);
         var location = new JsonObject { ["latitude"] = 42.34567m, ["longitude"] = -98.45678m, ["elevation"] = 35, ["country"] = "US", ["time_zone"] = "America/Chicago" };
         var site = new HomeAssistantSite(server.Origin, "emergency", "Declared site owner", "en", "OWNER_CREDENTIAL", location);
         var client = Confirm(site, update, ct);

@@ -12,66 +12,66 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class FakeOpenCloud : HttpMessageHandler
 {
     /// <summary>The administrator's app token.</summary>
-    internal const string AdminToken = "fixture admin app token";
+    public const string AdminToken = "fixture admin app token";
 
     /// <summary>The administrator password that a restored configuration carries.</summary>
-    internal const string AdminPassword = "fixture-restored-admin-password";
+    public const string AdminPassword = "fixture-restored-admin-password";
 
     private int issued;
 
     /// <summary>Gets the accounts that exist.</summary>
-    internal HashSet<string> Accounts { get; } = new(["admin", "alice", "bob"], StringComparer.Ordinal);
+    public HashSet<string> Accounts { get; } = new(["admin", "alice", "bob"], StringComparer.Ordinal);
 
     /// <summary>Gets the tokens that currently authenticate.</summary>
-    internal List<FakeAppToken> Tokens { get; } = [];
+    public List<FakeAppToken> Tokens { get; } = [];
 
     /// <summary>Gets or sets whether an administrator may mint for another account.</summary>
-    internal bool Impersonation { get; set; }
+    public bool Impersonation { get; set; }
 
     /// <summary>Gets the files served from the administrator's space, keyed by path.</summary>
-    internal Dictionary<string, byte[]> Files { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, byte[]> Files { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets or sets the number of drives listed.</summary>
-    internal int Drives { get; set; } = 2;
+    public int Drives { get; set; } = 2;
 
     /// <summary>Gets or sets whether the administrator password authenticates.</summary>
-    internal bool AcceptPassword { get; set; } = true;
+    public bool AcceptPassword { get; set; } = true;
 
     /// <summary>Gets or sets the account name the identity endpoint reports, or <see langword="null"/> to report the caller.</summary>
-    internal string? ReportedName { get; set; }
+    public string? ReportedName { get; set; }
 
     /// <summary>Gets or sets the role identifier that <c>graph/v1.0/me</c> reports once the role assignments are expanded; the default is the ordinary user role.</summary>
-    internal string RoleId { get; set; } = "d7beeea8-8ff4-406b-8fb6-ab2dd81e6b11";
+    public string RoleId { get; set; } = "d7beeea8-8ff4-406b-8fb6-ab2dd81e6b11";
 
     /// <summary>Gets further role identifiers that <c>graph/v1.0/me</c> reports before <see cref="RoleId"/>.</summary>
-    internal List<string> OtherRoleIds { get; } = [];
+    public List<string> OtherRoleIds { get; } = [];
 
     /// <summary>Gets or sets a value indicating whether the answer leaves out the role assignments even when they are expanded.</summary>
-    internal bool OmitRoles { get; set; }
+    public bool OmitRoles { get; set; }
 
     /// <summary>Gets answers that replace the normal one, keyed by <c>METHOD path</c> or <c>METHOD path as account</c>.</summary>
-    internal Dictionary<string, (HttpStatusCode Status, string Body)> Overrides { get; } = [];
+    public Dictionary<string, (HttpStatusCode Status, string Body)> Overrides { get; } = [];
 
     /// <summary>Gets the requests, as <c>METHOD path</c> or <c>METHOD path as account</c>, that fail like a lost connection.</summary>
-    internal HashSet<string> Faults { get; } = [];
+    public HashSet<string> Faults { get; } = [];
 
     /// <summary>Gets the token identifiers whose deletion the service refuses.</summary>
-    internal HashSet<string> Undeletable { get; } = [];
+    public HashSet<string> Undeletable { get; } = [];
 
     /// <summary>Gets every request in arrival order.</summary>
-    internal List<FakeOpenCloudRequest> Requests { get; } = [];
+    public List<FakeOpenCloudRequest> Requests { get; } = [];
 
     /// <summary>Gets every credential ever issued, including deleted ones.</summary>
-    internal List<string> Credentials { get; } = [];
+    public List<string> Credentials { get; } = [];
 
     /// <summary>Gets or sets an action that runs after each mint, before the answer is sent.</summary>
-    internal Action? AfterMint { get; set; }
+    public Action? AfterMint { get; set; }
 
     /// <summary>Gets the number of tokens an account holds.</summary>
-    internal int Held(string user) => Tokens.Count(token => token.User == user);
+    public int Held(string user) => Tokens.Count(token => token.User == user);
 
     /// <summary>Registers a token as if it were minted earlier and returns its credential.</summary>
-    internal string Issue(string user)
+    public string Issue(string user)
     {
         issued++;
         var credential = $"fixture credential {issued:D3} for {user}";

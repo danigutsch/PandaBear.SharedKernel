@@ -17,7 +17,7 @@ internal sealed class ProtectedSession<TSite, TApi>(ProtectedService<TSite, TApi
     where TSite : class
 {
     /// <summary>Reads a credential by name.</summary>
-    internal Func<string, string?> Secrets => readSecret ?? SiteCustody.Read;
+    public Func<string, string?> Secrets => readSecret ?? SiteCustody.Read;
 
     /// <summary>Validates the declaration before reading the token or making any request, then runs one command.</summary>
     /// <param name="io">The invocation streams.</param>
@@ -26,7 +26,7 @@ internal sealed class ProtectedSession<TSite, TApi>(ProtectedService<TSite, TApi
     /// <param name="access">Chooses the declared account and checks its privilege, or <see langword="null"/> for a session that sends no token.</param>
     /// <param name="run">Runs the command against the open client.</param>
     /// <param name="ct">Cancels the command.</param>
-    internal async Task<int> Run(InvocationConfiguration io, string path, Func<TSite, string?> needs, SessionAccess<TSite, TApi>? access,
+    public async Task<int> Run(InvocationConfiguration io, string path, Func<TSite, string?> needs, SessionAccess<TSite, TApi>? access,
         Func<TApi, TSite, CancellationToken, Task<int>> run, CancellationToken ct)
     {
         var site = await ReadSite(io, path, ct).ConfigureAwait(false);

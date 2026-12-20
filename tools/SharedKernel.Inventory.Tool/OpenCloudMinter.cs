@@ -11,7 +11,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class OpenCloudMinter(OpenCloudSwitchRunner switches, OpenCloudAppTokenApi api)
 {
     /// <summary>Mints a token for <paramref name="user"/> using the administrator's credential.</summary>
-    internal async Task<OpenCloudMintOutcome> Mint(AuthenticationHeaderValue admin, string user, string expiry, CancellationToken ct)
+    public async Task<OpenCloudMintOutcome> Mint(AuthenticationHeaderValue admin, string user, string expiry, CancellationToken ct)
     {
         // Turning the switch on restarts the service, so an administrator credential that would be refused is found out before that.
         try

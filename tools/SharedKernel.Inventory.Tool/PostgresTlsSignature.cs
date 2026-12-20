@@ -10,7 +10,7 @@ internal static class PostgresTlsSignature
     /// <summary>Verifies the signature of the DER certificate against the certificate's public key.</summary>
     /// <param name="certificate">The certificate.</param>
     /// <returns><see langword="true"/> when the signature verifies, <see langword="false"/> when it does not, or <see langword="null"/> when the algorithm is not one that this check knows.</returns>
-    internal static bool? Verifies(X509Certificate2 certificate)
+    public static bool? Verifies(X509Certificate2 certificate)
     {
         try
         {

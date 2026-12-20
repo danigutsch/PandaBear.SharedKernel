@@ -10,7 +10,7 @@ internal static class ForgejoSourceFiles
     /// <param name="ct">Cancels reading.</param>
     /// <returns>The content by path relative to the folder, with forward slashes, in ordinal order.</returns>
     /// <exception cref="DirectoryNotFoundException">The folder does not exist.</exception>
-    internal static async Task<IReadOnlyList<(string Path, byte[] Content)>> Read(string folder, CancellationToken ct)
+    public static async Task<IReadOnlyList<(string Path, byte[] Content)>> Read(string folder, CancellationToken ct)
     {
         var options = new EnumerationOptions { RecurseSubdirectories = false, AttributesToSkip = FileAttributes.ReparsePoint };
         List<(string Path, byte[] Content)> files = [];

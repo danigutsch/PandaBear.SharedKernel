@@ -11,7 +11,7 @@ internal sealed record MetricsTokenDeclaration(TechnitiumAdmin Admin, string Use
 {
     /// <summary>Reads and validates the declaration before any credential is resolved.</summary>
     /// <exception cref="FormatException">A field is missing, unknown or malformed, or the user could be an administrator.</exception>
-    internal static async Task<MetricsTokenDeclaration> Read(string path, CancellationToken ct)
+    public static async Task<MetricsTokenDeclaration> Read(string path, CancellationToken ct)
     {
         var root = await DeclarationFile.Read(path, ["endpoint", "admin", "metrics"], [], ct).ConfigureAwait(false);
         var metrics = Fields(root["metrics"], "user", "tokenName");

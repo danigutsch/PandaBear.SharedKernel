@@ -162,7 +162,7 @@ public sealed class ApplianceSessionTests
     public async Task Rejects_invalid_local_frame_lengths(string hex, Type expected)
     {
         using var stream = new MemoryStream(Convert.FromHexString(hex));
-        var error = await Record.ExceptionAsync(() => ApplianceControllerPipe.Read(stream, TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => await ApplianceControllerPipe.Read(stream, TestContext.Current.CancellationToken));
         error!.GetType().ShouldBe(expected);
     }
 

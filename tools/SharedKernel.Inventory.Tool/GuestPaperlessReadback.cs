@@ -31,7 +31,7 @@ internal static class GuestPaperlessReadback
         """;
 
     /// <summary>Checks an anonymous challenge and the exact binary identity without transferring an operator token to the guest.</summary>
-    internal static async Task<bool> Check(IProcessRunner observer, InventoryHost host, PaperlessService service, string container, CancellationToken token)
+    public static async Task<bool> Check(IProcessRunner observer, InventoryHost host, PaperlessService service, string container, CancellationToken token)
     {
         var receipt = service.Library.Readback;
         var id = receipt.DocumentId.ToString(CultureInfo.InvariantCulture);

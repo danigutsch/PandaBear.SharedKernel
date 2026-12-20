@@ -23,7 +23,7 @@ internal sealed class PackageReviewWindow : Window
     private int _detailWidth;
 
     /// <summary>Creates the package review window from a completed observation.</summary>
-    internal PackageReviewWindow(PackageReviewSession session)
+    public PackageReviewWindow(PackageReviewSession session)
     {
         _session = session;
         _managerKinds = session.Edit is null ? session.Declared.Managers : Enum.GetValues<PackageManagerKind>();
@@ -61,16 +61,16 @@ internal sealed class PackageReviewWindow : Window
     }
 
     /// <summary>Gets the package manager whose details are displayed.</summary>
-    internal PackageManagerKind? SelectedManager => _managers.SelectedItem is int index ? _managerKinds[index] : null;
+    public PackageManagerKind? SelectedManager => _managers.SelectedItem is int index ? _managerKinds[index] : null;
 
     /// <summary>Gets the details text shown for the current selection.</summary>
-    internal string Details { get; private set; } = string.Empty;
+    public string Details { get; private set; } = string.Empty;
 
     /// <summary>Gets the wrapped lines in the details pane.</summary>
-    internal IReadOnlyList<string> WrappedDetails { get; private set; } = [];
+    public IReadOnlyList<string> WrappedDetails { get; private set; } = [];
 
     /// <summary>Closes the review window.</summary>
-    internal void Close() => App?.RequestStop(this);
+    public void Close() => App?.RequestStop(this);
 
     private void BeginEdit()
     {

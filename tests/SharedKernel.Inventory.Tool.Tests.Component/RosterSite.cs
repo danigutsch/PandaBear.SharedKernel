@@ -4,7 +4,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class RosterSite
 {
     /// <summary>The people: three of them, with groups and per-service flags.</summary>
-    internal const string People = """
+    public const string People = """
         people:
           - username: alice
             display_name: Alice Example
@@ -24,7 +24,7 @@ internal static class RosterSite
         """;
 
     /// <summary>The devices, each owned by a person.</summary>
-    internal const string Devices = """
+    public const string Devices = """
         ntfy_devices:
           - name: phone-one
             person: bob
@@ -37,7 +37,7 @@ internal static class RosterSite
         """;
 
     /// <summary>The topics: some for everyone, some only for administrators.</summary>
-    internal const string Topics = """
+    public const string Topics = """
         ntfy_topics:
           - {server: primary, topic: alerts, audience: everyone}
           - {server: standby, topic: alerts, audience: everyone}
@@ -46,7 +46,7 @@ internal static class RosterSite
         """;
 
     /// <summary>The <c>members</c> template for the people command.</summary>
-    internal const string MembersTemplate = """
+    public const string MembersTemplate = """
         members:
             each:
               from:
@@ -61,7 +61,7 @@ internal static class RosterSite
         """;
 
     /// <summary>The <c>devices</c> template for the ntfy command, with the audience rule.</summary>
-    internal const string DevicesTemplate = """
+    public const string DevicesTemplate = """
         devices:
           each:
             from:
@@ -94,7 +94,7 @@ internal static class RosterSite
         """;
 
     /// <summary>Writes the three files into the store.</summary>
-    internal static void Seed(CustodyStore store)
+    public static void Seed(CustodyStore store)
     {
         store.Write("people.sops.yaml", People);
         store.Write("devices.yaml", Devices);
@@ -102,7 +102,7 @@ internal static class RosterSite
     }
 
     /// <summary>Writes a declaration into the store's directory and returns its path.</summary>
-    internal static string Declare(CustodyStore store, string name, string text)
+    public static string Declare(CustodyStore store, string name, string text)
     {
         store.Write(name, text);
         return Path.Join(store.Root, name);

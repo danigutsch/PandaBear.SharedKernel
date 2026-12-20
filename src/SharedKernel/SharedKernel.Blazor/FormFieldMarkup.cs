@@ -28,7 +28,7 @@ internal sealed class FormFieldMarkup
     public required RenderFragment<IReadOnlyDictionary<string, object>>? Control { get; init; }
 
     /// <summary>Renders the label, control, help and messages, or only messages when there is no control ID.</summary>
-    internal void Render(RenderTreeBuilder builder, IReadOnlyList<string> messages)
+    public void Render(RenderTreeBuilder builder, IReadOnlyList<string> messages)
     {
         if (InputId is not null)
         {

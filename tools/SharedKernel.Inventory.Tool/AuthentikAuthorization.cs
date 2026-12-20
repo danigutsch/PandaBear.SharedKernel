@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class AuthentikAuthorization
 {
     /// <summary>Requires a local login flow or a code returned to the exact registered client with the original state.</summary>
-    internal static bool Accepted(Uri origin, Uri callback, HttpStatusCode status, Uri? location, string state)
+    public static bool Accepted(Uri origin, Uri callback, HttpStatusCode status, Uri? location, string state)
     {
         if (status is not (HttpStatusCode.Redirect or HttpStatusCode.SeeOther or HttpStatusCode.TemporaryRedirect) || location is null
             || !Uri.TryCreate(origin, location, out var target) || target.UserInfo.Length != 0)
@@ -30,7 +30,7 @@ internal static class AuthentikAuthorization
     }
 
     /// <summary>Reads the <c>name=value</c> pairs of a query or fragment; a name that occurs twice is read as empty so that it can never match.</summary>
-    internal static Dictionary<string, string> Parameters(string part)
+    public static Dictionary<string, string> Parameters(string part)
     {
         Dictionary<string, string> values = new(StringComparer.Ordinal);
         foreach (var pair in part.TrimStart('?', '#').Split('&', StringSplitOptions.RemoveEmptyEntries))

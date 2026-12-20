@@ -16,7 +16,7 @@ public sealed class OnDemandResourceTests
         await using var resource = new OnDemandResource<object>(start.Start);
 
         // Act
-        var callers = Enumerable.Range(0, 16).Select(_ => Task.Run(() => resource.Get(ct), ct)).ToArray();
+        var callers = Enumerable.Range(0, 16).Select(_ => Task.Run(async () => await resource.Get(ct), ct)).ToArray();
         start.Complete(shared);
         var values = await Task.WhenAll(callers);
 
@@ -84,7 +84,7 @@ public sealed class OnDemandResourceTests
         await impatientCaller.CancelAsync();
 
         // The start completes only after this wait, so a caller that is not abandoned must fail the test, not hang it.
-        Func<Task> awaitAbandoned = () => abandoned.WaitAsync(TimeSpan.FromSeconds(30));
+        Func<Task> awaitAbandoned = async () => await abandoned.WaitAsync(TimeSpan.FromSeconds(30));
         _ = await awaitAbandoned.ShouldThrowAssignableTo<OperationCanceledException>();
         var startTokenCancelled = start.Token.IsCancellationRequested;
         start.Complete("value");
@@ -111,7 +111,7 @@ public sealed class OnDemandResourceTests
         await cancelledCaller.CancelAsync();
 
         // Act
-        Func<Task> get = () => resource.Get(cancelledCaller.Token);
+        Func<Task> get = async () => await resource.Get(cancelledCaller.Token);
         _ = await get.ShouldThrowAssignableTo<OperationCanceledException>();
         var callsAfterCancelledGet = start.Calls;
         start.Complete("value");
@@ -136,9 +136,9 @@ public sealed class OnDemandResourceTests
 
         // Act
         start.Fail(failure);
-        Func<Task> awaitFirst = () => firstCaller;
-        Func<Task> awaitSecond = () => secondCaller;
-        Func<Task> awaitLater = () => resource.Get(ct);
+        Func<Task> awaitFirst = async () => await firstCaller;
+        Func<Task> awaitSecond = async () => await secondCaller;
+        Func<Task> awaitLater = async () => await resource.Get(ct);
         var firstFailure = await awaitFirst.ShouldThrow<InvalidOperationException>();
         var secondFailure = await awaitSecond.ShouldThrow<InvalidOperationException>();
         var laterFailure = await awaitLater.ShouldThrow<InvalidOperationException>();
@@ -166,8 +166,8 @@ public sealed class OnDemandResourceTests
         // Act
         var first = resource.Get(ct);
         var second = resource.Get(ct);
-        Func<Task> awaitFirst = () => first;
-        Func<Task> awaitSecond = () => second;
+        Func<Task> awaitFirst = async () => await first;
+        Func<Task> awaitSecond = async () => await second;
         var firstFailure = await awaitFirst.ShouldThrow<InvalidOperationException>();
         var secondFailure = await awaitSecond.ShouldThrow<InvalidOperationException>();
 
@@ -189,7 +189,7 @@ public sealed class OnDemandResourceTests
         // Act
         // A disposal that starts the resource and waits for it must fail this test instead of hanging it.
         await resource.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(30), ct);
-        Func<Task> get = () => resource.Get(ct);
+        Func<Task> get = async () => await resource.Get(ct);
         _ = await get.ShouldThrow<ObjectDisposedException>();
 
         // Assert
@@ -210,7 +210,7 @@ public sealed class OnDemandResourceTests
         await start.TokenCancelled;
         start.Abandon();
         await disposal;
-        Func<Task> awaitPending = () => pending;
+        Func<Task> awaitPending = async () => await pending;
         _ = await awaitPending.ShouldThrowAssignableTo<OperationCanceledException>();
 
         // Assert
@@ -254,8 +254,8 @@ public sealed class OnDemandResourceTests
 
         // Act
         start.Fail(failure);
-        Func<Task> awaitDisposal = () => disposal;
-        Func<Task> awaitPending = () => pending;
+        Func<Task> awaitDisposal = async () => await disposal;
+        Func<Task> awaitPending = async () => await pending;
         var surfaced = await awaitDisposal.ShouldThrow<InvalidOperationException>();
         var seenByCaller = await awaitPending.ShouldThrow<InvalidOperationException>();
 
@@ -303,7 +303,7 @@ public sealed class OnDemandResourceTests
         var ct = TestContext.Current.CancellationToken;
         var resource = new OnDemandResource<AsyncDisposableMarker>(
             _ => Task.FromException<AsyncDisposableMarker>(new InvalidOperationException("startup failed")));
-        Func<Task> get = () => resource.Get(ct);
+        Func<Task> get = async () => await resource.Get(ct);
         _ = await get.ShouldThrow<InvalidOperationException>();
 
         // Act
@@ -322,7 +322,7 @@ public sealed class OnDemandResourceTests
         var failure = new InvalidOperationException("dispose failed");
         await using var resource = new OnDemandResource<AsyncDisposableMarker>(_ => Task.FromResult(new AsyncDisposableMarker(failure)));
         var marker = await resource.Get(ct);
-        Func<Task> dispose = () => resource.DisposeAsync().AsTask();
+        Func<Task> dispose = async () => await resource.DisposeAsync().AsTask();
 
         // Act
         var surfaced = await dispose.ShouldThrow<InvalidOperationException>();
@@ -341,7 +341,7 @@ public sealed class OnDemandResourceTests
         var failure = new InvalidOperationException("dispose failed");
         await using var resource = new OnDemandResource<DisposableMarker>(_ => Task.FromResult(new DisposableMarker(failure)));
         var marker = await resource.Get(ct);
-        Func<Task> dispose = () => resource.DisposeAsync().AsTask();
+        Func<Task> dispose = async () => await resource.DisposeAsync().AsTask();
 
         // Act
         var surfaced = await dispose.ShouldThrow<InvalidOperationException>();
@@ -404,9 +404,9 @@ public sealed class OnDemandResourceTests
 
         // Act
         var races = resources.Select(resource => Task.WhenAll(
-            Task.Run(() => resource.Get(ct), ct),
-            Task.Run(() => resource.Get(ct), ct),
-            Task.Run(() => resource.DisposeAsync().AsTask(), ct))).ToArray();
+            Task.Run(async () => await resource.Get(ct), ct),
+            Task.Run(async () => await resource.Get(ct), ct),
+            Task.Run(async () => await resource.DisposeAsync().AsTask(), ct))).ToArray();
         _ = await Task.WhenAny(Task.WhenAll(races));
         var failures = races.Where(race => race.IsFaulted).SelectMany(race => race.Exception!.InnerExceptions).ToArray();
 
@@ -433,7 +433,7 @@ public sealed class OnDemandResourceTests
         // Act
         var finishedBeforeStart = disposal.IsCompleted;
         start.Complete(produced);
-        Func<Task> awaitDisposal = () => disposal;
+        Func<Task> awaitDisposal = async () => await disposal;
         var surfaced = await awaitDisposal.ShouldThrowAssignableTo<Exception>();
         _ = await pending;
 
@@ -458,7 +458,7 @@ public sealed class OnDemandResourceTests
 
         // Act
         start.Complete(new AsyncDisposableMarker(disposeFailure));
-        Func<Task> awaitDisposal = () => disposal;
+        Func<Task> awaitDisposal = async () => await disposal;
         var surfaced = await awaitDisposal.ShouldThrowAssignableTo<Exception>();
         _ = await pending;
 
@@ -485,7 +485,7 @@ public sealed class OnDemandResourceTests
         using var impatientCaller = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var abandoned = resource.Get(impatientCaller.Token);
         await impatientCaller.CancelAsync();
-        Func<Task> awaitAbandoned = () => abandoned.WaitAsync(TimeSpan.FromSeconds(30));
+        Func<Task> awaitAbandoned = async () => await abandoned.WaitAsync(TimeSpan.FromSeconds(30));
         _ = await awaitAbandoned.ShouldThrowAssignableTo<OperationCanceledException>();
 
         // A thread-pool thread has no synchronization context, so the continuations of the start run inline and the
@@ -493,7 +493,7 @@ public sealed class OnDemandResourceTests
         await Task.Run(() => failStart.SetResult(), ct);
 
         // Act
-        Func<Task> dispose = () => resource.DisposeAsync().AsTask();
+        Func<Task> dispose = async () => await resource.DisposeAsync().AsTask();
         var surfaced = await dispose.ShouldThrow<InvalidOperationException>();
 
         // Assert
@@ -506,10 +506,10 @@ public sealed class OnDemandResourceTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         OnDemandResource<string>? resource = null;
-        resource = new OnDemandResource<string>(token => resource!.Get(token));
+        resource = new OnDemandResource<string>(async token => await resource!.Get(token));
 
         // A nested call that is not rejected waits for the start it belongs to, so it must fail this test, not hang it.
-        Func<Task> get = () => resource.Get(ct).WaitAsync(TimeSpan.FromSeconds(30));
+        Func<Task> get = async () => await resource.Get(ct).WaitAsync(TimeSpan.FromSeconds(30));
 
         // Act
         var failure = await get.ShouldThrow<InvalidOperationException>();
@@ -532,8 +532,8 @@ public sealed class OnDemandResourceTests
             calls++;
             return Task.FromCanceled<string>(startupTimeout.Token);
         });
-        Func<Task> first = () => resource.Get(ct);
-        Func<Task> later = () => resource.Get(ct);
+        Func<Task> first = async () => await resource.Get(ct);
+        Func<Task> later = async () => await resource.Get(ct);
 
         // Act
         var firstFailure = await first.ShouldThrow<InvalidOperationException>();
@@ -560,7 +560,7 @@ public sealed class OnDemandResourceTests
         var second = resource.DisposeAsync().AsTask();
         var secondFinishedWhileDisposalRuns = second.IsCompleted;
         value.Finish();
-        Func<Task> awaitFirst = () => first;
+        Func<Task> awaitFirst = async () => await first;
         var surfaced = await awaitFirst.ShouldThrow<InvalidOperationException>();
         await second.WaitAsync(TimeSpan.FromSeconds(30), ct);
 

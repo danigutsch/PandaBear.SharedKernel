@@ -8,7 +8,7 @@ internal static class VaultwardenAnswers
     /// <summary>Corrupts a genuine answer in the named way.</summary>
     /// <param name="shape">The corruption.</param>
     /// <param name="body">The genuine body.</param>
-    internal static JsonNode? Corrupt(string shape, JsonNode? body)
+    public static JsonNode? Corrupt(string shape, JsonNode? body)
     {
         switch (shape)
         {
@@ -43,7 +43,7 @@ internal static class VaultwardenAnswers
     /// <param name="cipher">The live item.</param>
     /// <param name="difference">The difference.</param>
     /// <param name="key">The organization key.</param>
-    internal static void Differ(JsonObject cipher, string difference, Cryptography.BitwardenKey key)
+    public static void Differ(JsonObject cipher, string difference, Cryptography.BitwardenKey key)
     {
         switch (difference)
         {

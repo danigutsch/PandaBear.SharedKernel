@@ -15,14 +15,14 @@ namespace SharedKernel.AspNetCore.Tests.Component;
 internal static class ErrorPagesTestHost
 {
     /// <summary>The header in which the page names the method it ran with.</summary>
-    internal const string MethodHeader = "X-Page-Method";
+    public const string MethodHeader = "X-Page-Method";
 
     private static readonly string[] Methods = [HttpMethods.Get, HttpMethods.Head, HttpMethods.Post];
 
     /// <summary>Starts a host.</summary>
     /// <param name="localized">Whether request localization (<c>pt-BR</c> by default, <c>en</c> by <c>?culture=en</c>) runs first.</param>
     /// <returns>The host.</returns>
-    internal static async Task<PipelineTestHost> Start(bool localized) =>
+    public static async Task<PipelineTestHost> Start(bool localized) =>
         await PipelineTestHost.Start(
             static services => services.AddScoped<StatusCodePageScope>().AddLogging(static logging => logging.ClearProviders()),
             app =>

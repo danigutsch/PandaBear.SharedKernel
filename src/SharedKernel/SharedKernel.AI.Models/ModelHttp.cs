@@ -16,7 +16,7 @@ internal sealed class ModelHttp(ModelProviderSettings settings, HttpClient clien
     private const int MaxAnswerBytes = 32 * 1024 * 1024;
 
     /// <summary>Creates the handler of <see cref="ModelProvider.CreateHttpClient"/>.</summary>
-    internal static SocketsHttpHandler CreateHandler() => new()
+    public static SocketsHttpHandler CreateHandler() => new()
     {
         AllowAutoRedirect = false,
         PooledConnectionLifetime = TimeSpan.FromMinutes(5),
@@ -29,7 +29,7 @@ internal sealed class ModelHttp(ModelProviderSettings settings, HttpClient clien
     /// <param name="ct">Cancels the request.</param>
     /// <exception cref="ModelRequestException">The request failed.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
-    internal async Task<ModelAnswer> Send(Uri address, JsonObject? body, CancellationToken ct)
+    public async Task<ModelAnswer> Send(Uri address, JsonObject? body, CancellationToken ct)
     {
         using var message = Message(address, body);
         using var timeout = new CancellationTokenSource(settings.Timeout, clock);

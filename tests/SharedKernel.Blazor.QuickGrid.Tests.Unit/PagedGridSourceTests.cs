@@ -50,7 +50,7 @@ public sealed class PagedGridSourceTests : BunitContext
         var grid = cut.FindComponent<QuickGrid<Row>>().Instance;
 
         // Act
-        await cut.InvokeAsync(() => grid.RefreshDataAsync());
+        await cut.InvokeAsync(async () => await grid.RefreshDataAsync());
         cut.WaitForState(() => _api.Requests.Count == 2);
 
         // Assert
@@ -89,7 +89,7 @@ public sealed class PagedGridSourceTests : BunitContext
         var grid = cut.FindComponent<QuickGrid<Row>>().Instance;
 
         // Act
-        await cut.InvokeAsync(() => grid.RefreshDataAsync());
+        await cut.InvokeAsync(async () => await grid.RefreshDataAsync());
         cut.WaitForState(() => _api.Requests.Count == 2);
 
         // Assert
@@ -127,7 +127,7 @@ public sealed class PagedGridSourceTests : BunitContext
         var name = cut.FindComponents<PropertyColumn<Row, string>>()[0].Instance;
 
         // Act
-        await cut.InvokeAsync(() => grid.SortByColumnAsync(name, SortDirection.Descending));
+        await cut.InvokeAsync(async () => await grid.SortByColumnAsync(name, SortDirection.Descending));
         cut.WaitForState(() => _api.Requests.Count == 2);
 
         // Assert
@@ -178,7 +178,7 @@ public sealed class PagedGridSourceTests : BunitContext
         cut.WaitForState(() => cut.FindAll("tbody tr").Count == PagedGridApi.PageSize);
 
         // Act
-        await cut.InvokeAsync(() => source.Pagination.SetCurrentPageIndexAsync(1));
+        await cut.InvokeAsync(async () => await source.Pagination.SetCurrentPageIndexAsync(1));
         cut.WaitForState(() => _api.Requests.Count == 2);
 
         // Assert
@@ -200,9 +200,9 @@ public sealed class PagedGridSourceTests : BunitContext
         var city = cut.FindComponents<PropertyColumn<Row, string>>()[1].Instance;
 
         // Act
-        await cut.InvokeAsync(() => grid.SortByColumnAsync(city, SortDirection.Ascending));
+        await cut.InvokeAsync(async () => await grid.SortByColumnAsync(city, SortDirection.Ascending));
         cut.WaitForState(() => _api.Requests.Count == 2);
-        await cut.InvokeAsync(() => grid.SortByColumnAsync(city, SortDirection.Descending));
+        await cut.InvokeAsync(async () => await grid.SortByColumnAsync(city, SortDirection.Descending));
         cut.WaitForState(() => _api.Requests.Count == 3);
 
         // Assert
@@ -224,7 +224,7 @@ public sealed class PagedGridSourceTests : BunitContext
         _api.Total = 3;
 
         // Act
-        await cut.InvokeAsync(() => source.Pagination.SetCurrentPageIndexAsync(1));
+        await cut.InvokeAsync(async () => await source.Pagination.SetCurrentPageIndexAsync(1));
         cut.WaitForState(() => _api.Changes > 0);
 
         // Assert
@@ -242,9 +242,9 @@ public sealed class PagedGridSourceTests : BunitContext
         cut.WaitForState(() => cut.FindAll("tbody tr").Count == PagedGridApi.PageSize);
 
         // Act
-        await cut.InvokeAsync(() => source.Pagination.SetCurrentPageIndexAsync(1));
+        await cut.InvokeAsync(async () => await source.Pagination.SetCurrentPageIndexAsync(1));
         cut.WaitForState(() => _api.Requests.Count == 2);
-        await cut.InvokeAsync(() => source.Pagination.SetCurrentPageIndexAsync(2));
+        await cut.InvokeAsync(async () => await source.Pagination.SetCurrentPageIndexAsync(2));
         cut.WaitForState(() => _api.Requests.Count == 3);
 
         // Assert
@@ -263,11 +263,11 @@ public sealed class PagedGridSourceTests : BunitContext
         _api.Failure = HttpOutcomeKind.Forbidden;
 
         // Act
-        await cut.InvokeAsync(() => source.Pagination.SetCurrentPageIndexAsync(1));
+        await cut.InvokeAsync(async () => await source.Pagination.SetCurrentPageIndexAsync(1));
         cut.WaitForState(() => _api.Changes == 1);
         var appeared = source.ErrorMessage;
         _api.Failure = HttpOutcomeKind.Succeeded;
-        await cut.InvokeAsync(() => source.Pagination.SetCurrentPageIndexAsync(0));
+        await cut.InvokeAsync(async () => await source.Pagination.SetCurrentPageIndexAsync(0));
         cut.WaitForState(() => _api.Changes == 2);
 
         // Assert
@@ -350,7 +350,7 @@ public sealed class PagedGridSourceTests : BunitContext
         _api.Throws = new InvalidOperationException("boom");
 
         // Act
-        await cut.InvokeAsync(() => source.Pagination.SetCurrentPageIndexAsync(1));
+        await cut.InvokeAsync(async () => await source.Pagination.SetCurrentPageIndexAsync(1));
         cut.WaitForState(() => _api.Reported.Count > 0);
 
         // Assert
@@ -387,7 +387,7 @@ public sealed class PagedGridSourceTests : BunitContext
         _api.Total = 4;
 
         // Act
-        await cut.InvokeAsync(() => source.Pagination.SetCurrentPageIndexAsync(1));
+        await cut.InvokeAsync(async () => await source.Pagination.SetCurrentPageIndexAsync(1));
         cut.WaitForState(() => _api.Changes > 0);
 
         // Assert

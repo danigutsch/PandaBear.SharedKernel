@@ -104,7 +104,7 @@ internal sealed class PostgreSqlBrandingScenario : IAsyncDisposable
     /// <param name="brandName">The brand name.</param>
     /// <param name="logoUri">The logo address, or <see langword="null"/>.</param>
     /// <returns>The settings.</returns>
-    internal static BrandingSettings Settings(string brandName, string? logoUri = null)
+    public static BrandingSettings Settings(string brandName, string? logoUri = null)
     {
         var dto = DefaultSettings();
         dto.BrandName = brandName;

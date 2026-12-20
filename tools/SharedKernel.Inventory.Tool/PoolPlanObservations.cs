@@ -7,7 +7,7 @@ internal static class PoolPlanObservations
 {
     /// <summary>Reads the disks and requires each identifier and device name to occur once.</summary>
     /// <exception cref="FormatException">A disk is malformed or repeated.</exception>
-    internal static IReadOnlyList<PoolPlanDisk> Disks(JsonObject document)
+    public static IReadOnlyList<PoolPlanDisk> Disks(JsonObject document)
     {
         var disks = PoolPlanFields.List(document, "disks", "The input").Select(Disk).ToArray();
         RequireUnique(disks.Select(disk => disk.Id), "disk identifier");
@@ -17,7 +17,7 @@ internal static class PoolPlanObservations
 
     /// <summary>Reads the imported pools and requires every pool name, GUID and device to occur once.</summary>
     /// <exception cref="FormatException">A pool is malformed, repeated or shares a device with another pool.</exception>
-    internal static IReadOnlyList<PoolPlanLivePool> Live(JsonObject document)
+    public static IReadOnlyList<PoolPlanLivePool> Live(JsonObject document)
     {
         var pools = PoolPlanFields.List(document, "pools", "The input").Select(LivePool).ToArray();
         RequireUnique(pools.Select(pool => pool.Name), "pool name");
@@ -28,7 +28,7 @@ internal static class PoolPlanObservations
 
     /// <summary>Reads the importable pools and requires every name and GUID pair to occur once.</summary>
     /// <exception cref="FormatException">A pool is malformed or repeated.</exception>
-    internal static IReadOnlyList<PoolPlanImportable> Importable(JsonObject document)
+    public static IReadOnlyList<PoolPlanImportable> Importable(JsonObject document)
     {
         var pools = PoolPlanFields.List(document, "importable", "The input").Select(Candidate).ToArray();
         RequireUnique(pools.Select(pool => $"{pool.Name}\n{pool.Guid}"), "importable pool");

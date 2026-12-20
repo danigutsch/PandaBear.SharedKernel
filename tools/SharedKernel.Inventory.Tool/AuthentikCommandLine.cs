@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class AuthentikCommandLine
 {
     /// <summary>Creates <c>authentik audit</c>, <c>authentik blueprints</c>, <c>authentik people</c> and <c>authentik smoke</c>.</summary>
-    internal static Command Create(AuthentikAuditOperator? audit = null, AuthentikBlueprintOperator? blueprints = null, AuthentikSmokeOperator? smoke = null,
+    public static Command Create(AuthentikAuditOperator? audit = null, AuthentikBlueprintOperator? blueprints = null, AuthentikSmokeOperator? smoke = null,
         Func<HttpMessageHandler>? openPeopleTransport = null, Func<string, string?>? readPeopleSecret = null)
     {
         var objects = new Command("audit", "Report and export the live Authentik objects that no declaration accounts for.");

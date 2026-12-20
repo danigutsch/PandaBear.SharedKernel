@@ -36,8 +36,8 @@ public sealed class SaveChangesAuditTrailSinkTests
         var sink = new SaveChangesAuditTrailSink<AuditContext, AuditEntry>();
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<Task>)(() =>
-            sink.Append(new AuditEntry(), CancellationToken.None).AsTask()));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<Task>)(async () =>
+            await sink.Append(new AuditEntry(), CancellationToken.None).AsTask()));
 
         // Assert
         exception.Message.ShouldBe("AuditEntry audit entries can only be appended while an AuditContext is saving changes.");
@@ -55,8 +55,8 @@ public sealed class SaveChangesAuditTrailSinkTests
         Exception? exception;
         using (CurrentSaveChangesDbContext.Enter(other))
         {
-            exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<Task>)(() =>
-                sink.Append(entry, CancellationToken.None).AsTask()));
+            exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<Task>)(async () =>
+                await sink.Append(entry, CancellationToken.None).AsTask()));
         }
 
         // Assert
@@ -76,8 +76,8 @@ public sealed class SaveChangesAuditTrailSinkTests
         // Act
         using (CurrentSaveChangesDbContext.Enter(context))
         {
-            await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>((Func<Task>)(() =>
-                sink.Append(new AuditEntry(), cancellation.Token).AsTask()));
+            await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>((Func<Task>)(async () =>
+                await sink.Append(new AuditEntry(), cancellation.Token).AsTask()));
         }
 
         // Assert
@@ -91,8 +91,8 @@ public sealed class SaveChangesAuditTrailSinkTests
         var sink = new SaveChangesAuditTrailSink<AuditContext, AuditEntry>();
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(() =>
-            sink.Append(null!, CancellationToken.None).AsTask()));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(async () =>
+            await sink.Append(null!, CancellationToken.None).AsTask()));
 
         // Assert
         exception.ParamName.ShouldBe("entry");

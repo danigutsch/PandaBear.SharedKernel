@@ -13,7 +13,7 @@ internal static class RecordRunState
     /// <summary>Reads the state file; a missing, oversized or malformed file counts as no state, as it did before.</summary>
     /// <param name="path">The state file.</param>
     /// <param name="ct">Cancels the read.</param>
-    internal static async Task<JsonObject> Load(string path, CancellationToken ct)
+    public static async Task<JsonObject> Load(string path, CancellationToken ct)
     {
         try
         {
@@ -31,7 +31,7 @@ internal static class RecordRunState
     /// <param name="lane">The lane.</param>
     /// <param name="exitCode">What the lane exited with.</param>
     /// <param name="seconds">When the run happened, in seconds since the Unix epoch.</param>
-    internal static (double LastRun, double LastSuccess) Record(JsonObject state, string lane, int exitCode, double seconds)
+    public static (double LastRun, double LastSuccess) Record(JsonObject state, string lane, int exitCode, double seconds)
     {
         var lanes = state["lanes"] as JsonObject ?? [];
         state["lanes"] = lanes;
@@ -46,7 +46,7 @@ internal static class RecordRunState
     /// <param name="state">The state.</param>
     /// <param name="ct">Cancels the write.</param>
     /// <exception cref="IOException">The directory or the file cannot be written.</exception>
-    internal static void Save(string path, JsonObject state, CancellationToken ct)
+    public static void Save(string path, JsonObject state, CancellationToken ct)
     {
         var directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
         try
@@ -74,7 +74,7 @@ internal static class RecordRunState
     /// <param name="exitCode">What the lane exited with.</param>
     /// <param name="entry">When it last ran and when it last worked, in seconds.</param>
     /// <param name="stamp">The sample timestamp in milliseconds.</param>
-    internal static string Render(string prefix, string lane, int exitCode, (double LastRun, double LastSuccess) entry, long stamp)
+    public static string Render(string prefix, string lane, int exitCode, (double LastRun, double LastSuccess) entry, long stamp)
         => string.Create(CultureInfo.InvariantCulture,
             $"{prefix}_last_run_timestamp_seconds{{lane=\"{lane}\"}} {entry.LastRun:R} {stamp}\n{prefix}_last_success_timestamp_seconds{{lane=\"{lane}\"}} {entry.LastSuccess:R} {stamp}\n{prefix}_exit_code{{lane=\"{lane}\"}} {exitCode} {stamp}\n");
 

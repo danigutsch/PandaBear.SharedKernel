@@ -10,7 +10,7 @@ internal sealed record SecretsDocCondition(SecretsDocConditionKind Kind, string 
 {
     /// <summary>Judges one registry entry.</summary>
     /// <param name="entry">The entry.</param>
-    internal bool Holds(YamlValue entry) => Kind switch
+    public bool Holds(YamlValue entry) => Kind switch
     {
         SecretsDocConditionKind.Truthy => SecretsDocValue.IsTruthy(SecretsDocValue.Find(entry, Field)),
         SecretsDocConditionKind.NotFalse => !SecretsDocValue.IsFalse(SecretsDocValue.Find(entry, Field)),

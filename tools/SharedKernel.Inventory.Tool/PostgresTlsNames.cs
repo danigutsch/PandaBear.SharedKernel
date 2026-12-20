@@ -8,7 +8,7 @@ internal static class PostgresTlsNames
 {
     /// <summary>Builds the extension, an IP address entry for an address and a DNS entry for anything else.</summary>
     /// <param name="names">The declared names.</param>
-    internal static X509Extension Extension(IEnumerable<string> names)
+    public static X509Extension Extension(IEnumerable<string> names)
     {
         var builder = new SubjectAlternativeNameBuilder();
         foreach (var name in names)
@@ -29,7 +29,7 @@ internal static class PostgresTlsNames
     /// <summary>Returns the declared names that the certificate's subject alternative name lacks. A DNS name matches case-insensitively and an address by value.</summary>
     /// <param name="certificate">The certificate.</param>
     /// <param name="names">The declared names.</param>
-    internal static IReadOnlyList<string> Missing(X509Certificate2 certificate, IEnumerable<string> names)
+    public static IReadOnlyList<string> Missing(X509Certificate2 certificate, IEnumerable<string> names)
     {
         var extension = certificate.Extensions.FirstOrDefault(static e => e.Oid?.Value == "2.5.29.17");
         if (extension is null)

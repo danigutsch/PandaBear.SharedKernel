@@ -9,17 +9,17 @@ namespace SharedKernel.IO;
 internal sealed record PendingDelivery(string? Previous, DeliveryBatch Batch)
 {
     /// <summary>Maximum UTF-8 cursor length in the bounded on-disk framing.</summary>
-    internal const int MaximumCursorBytes = 4096;
+    public const int MaximumCursorBytes = 4096;
     private const int DigestBytes = SHA256.HashSizeInBytes;
     private static readonly UTF8Encoding Text = new(false, true);
     private static ReadOnlySpan<byte> Version => "Delivery/1\n"u8;
 
     /// <summary>Gets the largest possible on-disk frame for the configured payload limit.</summary>
-    internal static int MaximumSize(int maximumPayload) => checked(DigestBytes + Version.Length + 2 * (MaximumCursorBytes + 1) + maximumPayload);
+    public static int MaximumSize(int maximumPayload) => checked(DigestBytes + Version.Length + 2 * (MaximumCursorBytes + 1) + maximumPayload);
 
     /// <summary>Validates an opaque cursor, including cursors from an existing text checkpoint.</summary>
     /// <exception cref="InvalidDataException">The cursor is blank, contains a control character or exceeds the UTF-8 limit.</exception>
-    internal static string Cursor(string cursor)
+    public static string Cursor(string cursor)
     {
         if (string.IsNullOrWhiteSpace(cursor) || cursor.Any(char.IsControl) || Text.GetByteCount(cursor) > MaximumCursorBytes)
         {
@@ -30,7 +30,7 @@ internal sealed record PendingDelivery(string? Previous, DeliveryBatch Batch)
     }
 
     /// <summary>Serializes one immutable payload with its predecessor, successor and integrity digest.</summary>
-    internal byte[] Encode()
+    public byte[] Encode()
     {
         var header = Text.GetBytes((Previous ?? string.Empty) + "\n" + Batch.Cursor + "\n");
         var encoded = new byte[checked(DigestBytes + Version.Length + header.Length + Batch.Payload.Length)];
@@ -44,7 +44,7 @@ internal sealed record PendingDelivery(string? Previous, DeliveryBatch Batch)
 
     /// <summary>Reads the exact checked content that may be retried after the source has changed.</summary>
     /// <exception cref="InvalidDataException">The format, integrity digest or batch contents are invalid.</exception>
-    internal static PendingDelivery Decode(byte[] encoded, int maximumPayload)
+    public static PendingDelivery Decode(byte[] encoded, int maximumPayload)
     {
         if (encoded.Length <= DigestBytes || !encoded.AsSpan(DigestBytes).StartsWith(Version)
             || !CryptographicOperations.FixedTimeEquals(encoded.AsSpan(0, DigestBytes), SHA256.HashData(encoded.AsSpan(DigestBytes))))
@@ -66,7 +66,7 @@ internal sealed record PendingDelivery(string? Previous, DeliveryBatch Batch)
 
     /// <summary>Reads stored cursor text without substituting invalid bytes.</summary>
     /// <exception cref="InvalidDataException">The stored cursor contains invalid UTF-8 bytes.</exception>
-    internal static string ReadText(ReadOnlySpan<byte> bytes)
+    public static string ReadText(ReadOnlySpan<byte> bytes)
     {
         try
         {

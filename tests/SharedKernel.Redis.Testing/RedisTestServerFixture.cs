@@ -24,7 +24,7 @@ public abstract class RedisTestServerFixture : IAsyncLifetime
     /// <summary>Creates a fixture that finds a server another process owns in the process environment.</summary>
     protected RedisTestServerFixture()
     {
-        _source = new RedisTestServerSource(ct => RedisTestServer.Start(CreateBuilder(), ct));
+        _source = new RedisTestServerSource(async ct => await RedisTestServer.Start(CreateBuilder(), ct));
     }
 
     /// <summary>Creates the testing builder from the consuming Aspire AppHost assembly.</summary>

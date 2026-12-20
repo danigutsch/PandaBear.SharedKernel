@@ -23,7 +23,7 @@ internal sealed class DnsRecoveryOperator(Func<HttpMessageHandler>? openTranspor
     /// <param name="target">The target key whose address the name points at.</param>
     /// <param name="acknowledged">Whether the operator acknowledged the mutation.</param>
     /// <param name="ct">Cancels the run.</param>
-    internal async Task<int> Run(InvocationConfiguration io, string verb, string path, string service, string target, bool acknowledged, CancellationToken ct)
+    public async Task<int> Run(InvocationConfiguration io, string verb, string path, string service, string target, bool acknowledged, CancellationToken ct)
     {
         DnsRecoveryDeclaration site;
         try

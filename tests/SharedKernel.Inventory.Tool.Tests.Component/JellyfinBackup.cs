@@ -7,12 +7,12 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class JellyfinBackup : IDisposable
 {
     /// <summary>The server version that the stack pins.</summary>
-    internal const string Pinned = "10.11.11";
+    public const string Pinned = "10.11.11";
 
     private readonly TemporaryDirectory directory = new();
 
     /// <summary>Gets the restored directory.</summary>
-    internal string Root => directory.Path;
+    public string Root => directory.Path;
 
     /// <summary>Writes an archive whose members are stored without compression, so that one flipped byte changes exactly one member.</summary>
     /// <param name="name">The file name under the directory.</param>
@@ -21,7 +21,7 @@ internal sealed class JellyfinBackup : IDisposable
     /// <param name="users">The number of accounts.</param>
     /// <param name="omit">A member to leave out.</param>
     /// <param name="pascal">Whether the manifest uses PascalCase keys.</param>
-    internal string Write(string name = "jellyfin-backup-20260831024500.zip", string version = Pinned, bool database = true, int users = 2, string? omit = null, bool pascal = false)
+    public string Write(string name = "jellyfin-backup-20260831024500.zip", string version = Pinned, bool database = true, int users = 2, string? omit = null, bool pascal = false)
     {
         var path = Path.Join(Root, name);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -39,7 +39,7 @@ internal sealed class JellyfinBackup : IDisposable
     /// <summary>Writes an archive with exact member contents.</summary>
     /// <param name="name">The file name.</param>
     /// <param name="members">The member names and contents.</param>
-    internal void Write(string name, params (string Member, string Content)[] members)
+    public void Write(string name, params (string Member, string Content)[] members)
     {
         using var stream = File.Create(Path.Join(Root, name));
         using var zip = new ZipArchive(stream, ZipArchiveMode.Create);
@@ -52,7 +52,7 @@ internal sealed class JellyfinBackup : IDisposable
     /// <summary>Verifies the directory.</summary>
     /// <param name="minimum">The fewest accounts.</param>
     /// <param name="deployed">The pinned version, or <see langword="null"/>.</param>
-    internal async Task<(int ExitCode, string Output, string Error)> Verify(int minimum = 1, string? deployed = Pinned)
+    public async Task<(int ExitCode, string Output, string Error)> Verify(int minimum = 1, string? deployed = Pinned)
     {
         string[] args = ["jellyfin", "restore", "verify", "--directory", Root, "--min-users", minimum.ToString(System.Globalization.CultureInfo.InvariantCulture)];
         var run = await InventoryCommandHarness.Invoke(deployed is null ? args : [.. args, "--deployed-version", deployed]);

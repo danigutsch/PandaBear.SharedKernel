@@ -11,7 +11,7 @@ namespace SharedKernel.SiteAppHost;
 internal static class AuthentikComposition
 {
     /// <summary>Places both application writers on the host that owns their dedicated database.</summary>
-    internal static void AddForHost(IDistributedApplicationBuilder builder, InventoryService[] services,
+    public static void AddForHost(IDistributedApplicationBuilder builder, InventoryService[] services,
         Dictionary<string, IResourceBuilder<PostgresDatabaseResource>> databases, IReadOnlyList<InventoryAddress> addresses, bool disposable,
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? files, string? runDirectory)
     {

@@ -6,11 +6,11 @@ namespace SharedKernel.CI.Tool.Tests;
 internal static class CodeMetricsProcess
 {
     /// <summary>Runs a code-metrics command in the consumer directory.</summary>
-    internal static async Task<RepositoryToolResult> RunTool(string directory, params string[] args) =>
+    public static async Task<RepositoryToolResult> RunTool(string directory, params string[] args) =>
         await Run(directory, [Path.Combine(AppContext.BaseDirectory, "SharedKernel.CodeMetrics.Tool.dll"), .. args]);
 
     /// <summary>Runs the SDK host and captures its exit status and output.</summary>
-    internal static async Task<RepositoryToolResult> Run(string directory, params string[] args)
+    public static async Task<RepositoryToolResult> Run(string directory, params string[] args)
     {
         var info = new ProcessStartInfo(DotnetHost.Path) { WorkingDirectory = directory, RedirectStandardOutput = true, RedirectStandardError = true };
         foreach (var argument in args)

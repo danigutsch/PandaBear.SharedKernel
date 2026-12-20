@@ -20,7 +20,7 @@ public sealed class ServerFormSubmissionParseErrorTests : BunitContext
         var saves = 0;
 
         // Act
-        var saved = await cut.InvokeAsync(() => submission.Submit(() =>
+        var saved = await cut.InvokeAsync(async () => await submission.Submit(() =>
         {
             saves++;
             return Task.FromResult(Result.Ok());
@@ -44,11 +44,11 @@ public sealed class ServerFormSubmissionParseErrorTests : BunitContext
         using var submission = new ServerFormSubmission(editContext, new ServerValidationOptions(["Quantity"], "Not valid."), field => "form-" + field, "Failed.");
         var cut = this.RenderQuantityForm(editContext, model);
         await cut.Find("input").ChangeAsync(new ChangeEventArgs { Value = "abc" });
-        await cut.InvokeAsync(() => submission.Submit(() => Task.FromResult(Result.Ok())));
+        await cut.InvokeAsync(async () => await submission.Submit(() => Task.FromResult(Result.Ok())));
         await cut.Find("input").ChangeAsync(new ChangeEventArgs { Value = "5" });
 
         // Act
-        var saved = await cut.InvokeAsync(() => submission.Submit(() => Task.FromResult(Result.Ok())));
+        var saved = await cut.InvokeAsync(async () => await submission.Submit(() => Task.FromResult(Result.Ok())));
 
         // Assert
         saved.ShouldBeTrue();

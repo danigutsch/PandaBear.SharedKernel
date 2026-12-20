@@ -10,18 +10,18 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class FakeAuthentik
 {
     /// <summary>The only token the instance accepts.</summary>
-    internal const string Token = "fixture-token_value.1~2+3/4=";
+    public const string Token = "fixture-token_value.1~2+3/4=";
     /// <summary>A secret that appears in raw provider objects and must never reach an output.</summary>
-    internal const string ClientSecret = "raw-provider-client-secret";
+    public const string ClientSecret = "raw-provider-client-secret";
     /// <summary>A secret that appears in raw blueprint instances and must never reach an output.</summary>
-    internal const string Context = "raw-blueprint-context-secret";
+    public const string Context = "raw-blueprint-context-secret";
     private readonly Dictionary<string, List<JsonObject>> lists = new(StringComparer.Ordinal);
     private readonly List<JsonObject> blueprints = [];
     private readonly Dictionary<string, string> outcomes = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HttpStatusCode> refusals = new(StringComparer.Ordinal);
 
     /// <summary>Initializes an instance with a few declared, managed and live-only objects, and two custom blueprints that ended successfully.</summary>
-    internal FakeAuthentik()
+    public FakeAuthentik()
     {
         foreach (var kind in AuthentikKind.All)
         {
@@ -40,52 +40,52 @@ internal sealed class FakeAuthentik
     }
 
     /// <summary>Gets or sets how many objects one page holds at most, so that tests exercise paging.</summary>
-    internal int PageSize { get; set; } = 200;
+    public int PageSize { get; set; } = 200;
 
     /// <summary>Gets or sets the username that <c>core/users/me/</c> reports.</summary>
-    internal string ReportedUsername { get; set; } = "operator-example";
+    public string ReportedUsername { get; set; } = "operator-example";
 
     /// <summary>Gets or sets the superuser flag that <c>core/users/me/</c> reports.</summary>
-    internal bool ReportedSuperuser { get; set; } = true;
+    public bool ReportedSuperuser { get; set; } = true;
 
     /// <summary>Gets or sets a body that replaces the answer of <c>core/users/me/</c>.</summary>
-    internal string? MeBody { get; set; }
+    public string? MeBody { get; set; }
 
     /// <summary>Gets or sets a status that replaces the answer of every authorized request.</summary>
-    internal HttpStatusCode? OverrideStatus { get; set; }
+    public HttpStatusCode? OverrideStatus { get; set; }
 
     /// <summary>Gets or sets a body that replaces the answer of every authorized request.</summary>
-    internal string? Override { get; set; }
+    public string? Override { get; set; }
 
     /// <summary>Gets or sets a value indicating whether every listing claims another page, however far the tool reads.</summary>
-    internal bool Endless { get; set; }
+    public bool Endless { get; set; }
 
     /// <summary>Gets or sets the pagination value that every listing reports as next.</summary>
-    internal JsonNode? NextOverride { get; set; }
+    public JsonNode? NextOverride { get; set; }
 
     /// <summary>Gets or sets a value indicating whether apply is acknowledged without changing the blueprint.</summary>
-    internal bool IgnoreApply { get; set; }
+    public bool IgnoreApply { get; set; }
 
     /// <summary>Gets or sets an action that runs when a request arrives, before the instance answers.</summary>
-    internal Action? Before { get; set; }
+    public Action? Before { get; set; }
 
     /// <summary>Gets or sets an exception that every request raises, as a dropped connection or a timeout would.</summary>
-    internal Exception? Fault { get; set; }
+    public Exception? Fault { get; set; }
 
     /// <summary>Gets or sets an exception that an apply request raises.</summary>
-    internal Exception? ApplyFault { get; set; }
+    public Exception? ApplyFault { get; set; }
 
     /// <summary>Gets the requests that reached the instance, with the authorization header each carried.</summary>
-    internal List<(string Method, string Path, string? Authorization)> Requests { get; } = [];
+    public List<(string Method, string Path, string? Authorization)> Requests { get; } = [];
 
     /// <summary>Gets the paths of the blueprints that were applied.</summary>
-    internal List<string> Applied { get; } = [];
+    public List<string> Applied { get; } = [];
 
     /// <summary>Adds a live object of a kind.</summary>
-    internal void Add(string kindKey, JsonObject live) => lists[Key(AuthentikKind.All.First(kind => kind.Key == kindKey))].Add(live);
+    public void Add(string kindKey, JsonObject live) => lists[Key(AuthentikKind.All.First(kind => kind.Key == kindKey))].Add(live);
 
     /// <summary>Adds a blueprint instance whose last import ended in <paramref name="status"/>, and returns its identifier.</summary>
-    internal string AddBlueprint(string path, string status = "successful", string? id = null)
+    public string AddBlueprint(string path, string status = "successful", string? id = null)
     {
         id ??= Guid.NewGuid().ToString("D");
         blueprints.Add(new JsonObject { ["pk"] = id, ["name"] = path, ["path"] = path, ["status"] = status, ["context"] = new JsonObject { ["secret"] = Context } });
@@ -93,19 +93,19 @@ internal sealed class FakeAuthentik
     }
 
     /// <summary>Adds a blueprint instance exactly as given, so that tests can omit or corrupt members.</summary>
-    internal void AddRawBlueprint(JsonObject instance) => blueprints.Add(instance);
+    public void AddRawBlueprint(JsonObject instance) => blueprints.Add(instance);
 
     /// <summary>Makes an apply of the blueprint end in <paramref name="status"/>.</summary>
-    internal void EndWith(string path, string status) => outcomes[path] = status;
+    public void EndWith(string path, string status) => outcomes[path] = status;
 
     /// <summary>Makes an apply of the blueprint answer with <paramref name="status"/> instead of running.</summary>
-    internal void Refuse(string path, HttpStatusCode status) => refusals[path] = status;
+    public void Refuse(string path, HttpStatusCode status) => refusals[path] = status;
 
     /// <summary>Gets the status that the instance of a blueprint currently reports.</summary>
-    internal string StatusOf(string path) => blueprints.First(blueprint => blueprint["path"]!.GetValue<string>() == path)["status"]!.GetValue<string>();
+    public string StatusOf(string path) => blueprints.First(blueprint => blueprint["path"]!.GetValue<string>() == path)["status"]!.GetValue<string>();
 
     /// <summary>Answers one request.</summary>
-    internal HttpResponseMessage Handle(HttpRequestMessage request)
+    public HttpResponseMessage Handle(HttpRequestMessage request)
     {
         var uri = request.RequestUri!;
         var method = request.Method.Method;

@@ -7,5 +7,5 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed record FakeHomeAssistantGrant(string Access, string Refresh, FakeHomeAssistantUser User)
 {
     /// <summary>Gets or sets a value indicating whether the grant was revoked.</summary>
-    internal bool Revoked { get; set; }
+    public bool Revoked { get; set; }
 }

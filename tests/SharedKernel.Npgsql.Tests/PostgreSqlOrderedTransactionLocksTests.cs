@@ -78,7 +78,7 @@ public sealed class PostgreSqlOrderedTransactionLocksTests(PostgreSqlTestServerF
         await locks.Acquire([new(1, "hold-guard")], TestContext.Current.CancellationToken);
 
         // Act
-        Func<Task> acquireLowerTier = () => locks.Acquire([new(0, "tour-capacity")], TestContext.Current.CancellationToken).AsTask();
+        Func<Task> acquireLowerTier = async () => await locks.Acquire([new(0, "tour-capacity")], TestContext.Current.CancellationToken).AsTask();
         var exception = await acquireLowerTier.ShouldThrow<InvalidOperationException>();
 
         // Assert
@@ -97,7 +97,7 @@ public sealed class PostgreSqlOrderedTransactionLocksTests(PostgreSqlTestServerF
         await locks.Acquire([new(1, names[1])], TestContext.Current.CancellationToken);
 
         // Act
-        Func<Task> acquireSmallerKey = () => locks.Acquire([new(1, names[0])], TestContext.Current.CancellationToken).AsTask();
+        Func<Task> acquireSmallerKey = async () => await locks.Acquire([new(1, names[0])], TestContext.Current.CancellationToken).AsTask();
         var exception = await acquireSmallerKey.ShouldThrow<InvalidOperationException>();
 
         // Assert
@@ -132,7 +132,7 @@ public sealed class PostgreSqlOrderedTransactionLocksTests(PostgreSqlTestServerF
         await locks.Acquire([new(1, "reject-held")], TestContext.Current.CancellationToken);
 
         // Act
-        Func<Task> acquireMixed = () => locks.Acquire([new(2, "reject-fine"), new(0, "reject-bad")], TestContext.Current.CancellationToken).AsTask();
+        Func<Task> acquireMixed = async () => await locks.Acquire([new(2, "reject-fine"), new(0, "reject-bad")], TestContext.Current.CancellationToken).AsTask();
         _ = await acquireMixed.ShouldThrow<InvalidOperationException>();
         var free = await PostgreSqlOrderedTransactionLocksTestsHelpers.FreeNames(DataSource, ["reject-fine", "reject-bad"], TestContext.Current.CancellationToken);
 
@@ -190,7 +190,7 @@ public sealed class PostgreSqlOrderedTransactionLocksTests(PostgreSqlTestServerF
         await transaction.CommitAsync(TestContext.Current.CancellationToken);
 
         // Act
-        Func<Task> acquire = () => locks.Acquire([new(0, "closed")], TestContext.Current.CancellationToken).AsTask();
+        Func<Task> acquire = async () => await locks.Acquire([new(0, "closed")], TestContext.Current.CancellationToken).AsTask();
         _ = await acquire.ShouldThrow<InvalidOperationException>();
 
         // Assert
@@ -222,8 +222,8 @@ public sealed class PostgreSqlOrderedTransactionLocksTests(PostgreSqlTestServerF
         var locks = new PostgreSqlOrderedTransactionLocks(connection, transaction);
 
         // Act
-        Func<Task> negativeTier = () => locks.Acquire([new(0, "valid"), new(-1, "negative")], TestContext.Current.CancellationToken).AsTask();
-        Func<Task> missingName = () => locks.Acquire([new(0, "valid"), new(0, null!)], TestContext.Current.CancellationToken).AsTask();
+        Func<Task> negativeTier = async () => await locks.Acquire([new(0, "valid"), new(-1, "negative")], TestContext.Current.CancellationToken).AsTask();
+        Func<Task> missingName = async () => await locks.Acquire([new(0, "valid"), new(0, null!)], TestContext.Current.CancellationToken).AsTask();
         _ = await negativeTier.ShouldThrow<ArgumentOutOfRangeException>();
         _ = await missingName.ShouldThrowAssignableTo<ArgumentException>();
         var free = await PostgreSqlOrderedTransactionLocksTestsHelpers.FreeNames(DataSource, ["valid"], TestContext.Current.CancellationToken);

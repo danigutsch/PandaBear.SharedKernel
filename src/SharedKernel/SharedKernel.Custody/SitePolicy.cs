@@ -18,7 +18,7 @@ internal sealed class SitePolicy
     /// <param name="siteFile">The absolute path of the site YAML.</param>
     /// <param name="ct">Cancels the read.</param>
     /// <exception cref="CustodyRefusalException">The declaration cannot be read or is invalid.</exception>
-    internal static async Task<SitePolicy> Load(string siteFile, CancellationToken ct)
+    public static async Task<SitePolicy> Load(string siteFile, CancellationToken ct)
     {
         var loaded = await InventoryYamlReader.ReadFile(siteFile, ct).ConfigureAwait(false);
         if (loaded.IsFailure)
@@ -35,7 +35,7 @@ internal sealed class SitePolicy
     /// <param name="absoluteFile">The file to check, which may be a temporary copy of another revision.</param>
     /// <param name="ct">Cancels the check.</param>
     /// <exception cref="CustodyRefusalException">The file is not declared, cannot be read or does not match its recipient group.</exception>
-    internal async Task Check(string declaredPath, string absoluteFile, CancellationToken ct)
+    public async Task Check(string declaredPath, string absoluteFile, CancellationToken ct)
     {
         if (!expected.TryGetValue(declaredPath, out var group))
         {

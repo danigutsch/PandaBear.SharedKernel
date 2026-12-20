@@ -146,7 +146,7 @@ public sealed class PlaywrightAccessibilityTests(ChromiumPageFixture chromium) :
     {
         // Arrange
         var page = await chromium.Show("<p>Olá</p>", language: "pt-BR");
-        Func<Task> wrong = () => page.ShouldHaveLanguage("en");
+        Func<Task> wrong = async () => await page.ShouldHaveLanguage("en");
 
         // Act
         await page.ShouldHaveLanguage("PT-br");
@@ -178,7 +178,7 @@ public sealed class PlaywrightAccessibilityTests(ChromiumPageFixture chromium) :
     {
         // Arrange
         var page = await chromium.Show("""<section role="alert"><button id="in">Retry</button></section><input id="out" aria-label="Out">""");
-        Func<Task> assertion = () => page.ShouldHaveFocusWithin("[role='alert']");
+        Func<Task> assertion = async () => await page.ShouldHaveFocusWithin("[role='alert']");
 
         // Act
         await page.FocusAsync("#in");
@@ -263,7 +263,7 @@ public sealed class PlaywrightAccessibilityTests(ChromiumPageFixture chromium) :
     {
         // Arrange
         var page = await chromium.Show("<p>none</p>");
-        Func<Task> assertion = () => page.ShouldHaveSingleLevelOneHeading("Every page names its topic.");
+        Func<Task> assertion = async () => await page.ShouldHaveSingleLevelOneHeading("Every page names its topic.");
 
         // Act
         var exception = await assertion.ShouldThrow<PlaywrightException>();
@@ -278,11 +278,11 @@ public sealed class PlaywrightAccessibilityTests(ChromiumPageFixture chromium) :
         // Arrange
         IPage page = TitleAssertionPageProxy.Page;
         IPage? missingPage = null;
-        Func<Task> nullPage = () => missingPage!.ShouldHaveAccessibleStructure();
-        Func<Task> nullPageWithMessage = () => missingPage!.ShouldHaveSingleLevelOneHeading("reason");
-        Func<Task> nullMessage = () => page.ShouldHaveSingleLevelOneHeading(null!);
-        Func<Task> blankSelector = () => page.ShouldHaveFocusWithin(" ");
-        Func<Task> nullLanguage = () => page.ShouldHaveLanguage(null!);
+        Func<Task> nullPage = async () => await missingPage!.ShouldHaveAccessibleStructure();
+        Func<Task> nullPageWithMessage = async () => await missingPage!.ShouldHaveSingleLevelOneHeading("reason");
+        Func<Task> nullMessage = async () => await page.ShouldHaveSingleLevelOneHeading(null!);
+        Func<Task> blankSelector = async () => await page.ShouldHaveFocusWithin(" ");
+        Func<Task> nullLanguage = async () => await page.ShouldHaveLanguage(null!);
 
         // Act
         var pageException = await nullPage.ShouldThrow<ArgumentNullException>();

@@ -13,7 +13,7 @@ internal static class ListenerVerdict
     /// <param name="actual">The census.</param>
     /// <param name="policy">What may listen.</param>
     /// <param name="classifier">Decides which sockets are reachable.</param>
-    internal static IReadOnlyList<ListenerFinding> Judge(IReadOnlySet<ListenerSocket> actual, ListenerPolicy policy, ListenerClassifier classifier)
+    public static IReadOnlyList<ListenerFinding> Judge(IReadOnlySet<ListenerSocket> actual, ListenerPolicy policy, ListenerClassifier classifier)
     {
         var findings = new List<ListenerFinding>();
         foreach (var socket in actual.OrderBy(static s => s.Port).ThenBy(static s => s.Address, StringComparer.Ordinal))
@@ -44,14 +44,14 @@ internal static class ListenerVerdict
     }
 
     /// <summary>Returns the ports that the census calls unreachable from the segment, and so pinned to loopback or the tailnet.</summary>
-    internal static IReadOnlyList<int> Pinned(IReadOnlySet<ListenerSocket> actual, ListenerClassifier classifier)
+    public static IReadOnlyList<int> Pinned(IReadOnlySet<ListenerSocket> actual, ListenerClassifier classifier)
     {
         var reachable = actual.Where(classifier.ReachableFromSegment).Select(static s => s.Port).ToHashSet();
         return actual.Select(static s => s.Port).Distinct().Where(port => !reachable.Contains(port)).Order().ToArray();
     }
 
     /// <summary>Formats a list of ports for a line of output.</summary>
-    internal static string Join(IEnumerable<int> ports) => string.Join(", ", ports.Select(static port => port.ToString(CultureInfo.InvariantCulture)));
+    public static string Join(IEnumerable<int> ports) => string.Join(", ", ports.Select(static port => port.ToString(CultureInfo.InvariantCulture)));
 
     private static bool Covered(IReadOnlyList<ListenerExpectation> entries, int port) => entries.Any(entry => entry.Covers(port));
 }

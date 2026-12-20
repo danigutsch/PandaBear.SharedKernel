@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class RecordRunFixture : IDisposable
 {
     /// <summary>A synthetic declaration whose state file is in a directory that does not exist yet.</summary>
-    internal const string Declaration = """
+    public const string Declaration = """
         version: 1
         pushUrl: http://metrics.example.test:8428/api/v1/import/prometheus
         stateFile: state/apply-lanes.json
@@ -17,28 +17,28 @@ internal sealed class RecordRunFixture : IDisposable
     private readonly TemporaryDirectory directory = new();
 
     /// <summary>Gets the fake store.</summary>
-    internal FakeMetricsStore Store { get; } = new();
+    public FakeMetricsStore Store { get; } = new();
 
     /// <summary>Gets the clock.</summary>
-    internal RecordRunClock Clock { get; } = new();
+    public RecordRunClock Clock { get; } = new();
 
     /// <summary>Gets or sets the deadline of the push.</summary>
-    internal TimeSpan? Deadline { get; set; }
+    public TimeSpan? Deadline { get; set; }
 
     /// <summary>Gets the path of the state file.</summary>
-    internal string StatePath => Path.Join(directory.Path, "state", "apply-lanes.json");
+    public string StatePath => Path.Join(directory.Path, "state", "apply-lanes.json");
 
     /// <summary>Gets the path of a file under the temporary directory.</summary>
     /// <param name="name">The relative name.</param>
-    internal string PathOf(string name) => Path.Join(directory.Path, name);
+    public string PathOf(string name) => Path.Join(directory.Path, name);
 
     /// <summary>Reads the state file.</summary>
-    internal JsonObject State() => JsonNode.Parse(File.ReadAllText(StatePath))!.AsObject();
+    public JsonObject State() => JsonNode.Parse(File.ReadAllText(StatePath))!.AsObject();
 
     /// <summary>Runs one command and returns the exit code, parsed report and both streams.</summary>
     /// <param name="arguments">The arguments after <c>record-run --site</c> and the declaration path.</param>
     /// <param name="declaration">The declaration text.</param>
-    internal async Task<(int Exit, JsonObject? Report, string Error)> Run(string[] arguments, string declaration = Declaration)
+    public async Task<(int Exit, JsonObject? Report, string Error)> Run(string[] arguments, string declaration = Declaration)
     {
         var path = Path.Join(directory.Path, "private-record.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);

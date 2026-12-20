@@ -49,7 +49,7 @@ public sealed class ContextQualifiedMessagingPostgreSqlTests(PostgreSqlFixture f
         Scenario.SecondCreateScript.ShouldNotContain("first_messaging", StringComparison.Ordinal);
 
         // Act
-        Func<Task> saveFirst = () => Scenario.SaveFirstBusinessRecordWithDuplicateOutboxEvent(TestContext.Current.CancellationToken);
+        Func<Task> saveFirst = async () => await Scenario.SaveFirstBusinessRecordWithDuplicateOutboxEvent(TestContext.Current.CancellationToken);
         _ = await saveFirst.ShouldThrow<DbUpdateException>();
         await Scenario.CommitSecondBusinessRecordAndOutbox(TestContext.Current.CancellationToken);
 

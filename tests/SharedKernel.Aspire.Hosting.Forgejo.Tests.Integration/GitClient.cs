@@ -12,7 +12,7 @@ internal sealed class GitClient(string authorityPath, string user, string token)
     private readonly SystemProcessRunner _runner = new();
 
     /// <summary>Runs one command and returns its standard output.</summary>
-    internal async Task<string> Run(string workingDirectory, CancellationToken ct, params string[] arguments)
+    public async Task<string> Run(string workingDirectory, CancellationToken ct, params string[] arguments)
     {
         var start = GitStartInfo.Create(workingDirectory, arguments);
         var environment = start.Environment;
@@ -32,7 +32,7 @@ internal sealed class GitClient(string authorityPath, string user, string token)
     }
 
     /// <summary>Clones a repository below a directory and pushes a new branch with one new file.</summary>
-    internal async Task PushNewBranch(string directory, Uri clone, string branch, CancellationToken ct)
+    public async Task PushNewBranch(string directory, Uri clone, string branch, CancellationToken ct)
     {
         await Run(directory, ct, "clone", clone.AbsoluteUri, "pushed");
         var checkout = Path.Combine(directory, "pushed");

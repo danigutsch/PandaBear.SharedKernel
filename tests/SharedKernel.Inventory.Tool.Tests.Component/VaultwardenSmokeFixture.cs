@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class VaultwardenSmokeFixture : IDisposable
 {
     /// <summary>The synthetic declaration.</summary>
-    internal const string Declaration = """
+    public const string Declaration = """
         version: 1
         server: https://vault.test
         webauthnRpId: vault.test
@@ -18,23 +18,23 @@ internal sealed class VaultwardenSmokeFixture : IDisposable
     private readonly TemporaryDirectory directory = new();
 
     /// <summary>Gets the vault.</summary>
-    internal FakeVaultwarden Vault { get; } = new();
+    public FakeVaultwarden Vault { get; } = new();
 
     /// <summary>Gets the identity provider.</summary>
-    internal FakeAuthentikSignIn Provider { get; } = new();
+    public FakeAuthentikSignIn Provider { get; } = new();
 
     /// <summary>Gets or sets a value indicating whether no server answers until the request is cancelled.</summary>
-    internal bool Hang { get; set; }
+    public bool Hang { get; set; }
 
     /// <summary>Gets how many times the tool opened a transport.</summary>
-    internal int Transports { get; private set; }
+    public int Transports { get; private set; }
 
     /// <summary>Runs the command and returns its exit code and complete transcript.</summary>
     /// <param name="declaration">The declaration to write.</param>
     /// <param name="timeout">The per-request deadline argument.</param>
     /// <param name="real">Uses the real transport instead of the in-memory one.</param>
     /// <param name="missing">Points the command at a declaration that does not exist.</param>
-    internal async Task<(int ExitCode, string Output)> Run(string declaration = Declaration, string timeout = "5", bool real = false, bool missing = false)
+    public async Task<(int ExitCode, string Output)> Run(string declaration = Declaration, string timeout = "5", bool real = false, bool missing = false)
     {
         var path = Path.Join(directory.Path, "private-vaultwarden-smoke.yml");
         if (!missing)

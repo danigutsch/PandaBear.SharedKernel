@@ -6,7 +6,7 @@ namespace SharedKernel.Secrets.Tool;
 internal static class Program
 {
     /// <summary>Runs a public secrets command or edits the file handed to this process by SOPS.</summary>
-    internal static async Task<int> Main(string[] args)
+    public static async Task<int> Main(string[] args)
     {
         if (args is [BufferEditor.Switch, var buffer])
         {

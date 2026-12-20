@@ -13,14 +13,14 @@ namespace SharedKernel.SiteAppHost.Testing;
 internal sealed class RetainedSyncthingFixture(SyncthingRuntime runtime, string root, string files, string password)
 {
     /// <summary>Existing native database, credential and configuration root.</summary>
-    internal string Root { get; } = root;
+    public string Root { get; } = root;
     /// <summary>Independent persistent synchronized content root.</summary>
-    internal string Files { get; } = files;
+    public string Files { get; } = files;
     /// <summary>Test-only native GUI credential.</summary>
-    internal string Password { get; } = password;
+    public string Password { get; } = password;
 
     /// <summary>Enrolls, shuts down, publishes and starts the retained third peer once for every borrower of the shared service host.</summary>
-    internal static async Task Prepare(SyncthingRuntime runtime, string directory, SyntheticSyncIdentity peer, CancellationToken token)
+    public static async Task Prepare(SyncthingRuntime runtime, string directory, SyntheticSyncIdentity peer, CancellationToken token)
     {
         Directory.CreateDirectory(directory);
         var previous = await Create(runtime, token);
@@ -67,11 +67,11 @@ internal sealed class RetainedSyncthingFixture(SyncthingRuntime runtime, string 
     }
 
     /// <summary>Allocates independent disposable native and content volumes.</summary>
-    internal static async Task<RetainedSyncthingFixture> Create(SyncthingRuntime runtime, CancellationToken token) =>
+    public static async Task<RetainedSyncthingFixture> Create(SyncthingRuntime runtime, CancellationToken token) =>
         new(runtime, await runtime.Storage("native", token), await runtime.Storage("content", token), Convert.ToHexString(RandomNumberGenerator.GetBytes(24)));
 
     /// <summary>Starts and shuts down the old peer before returning its final reviewed XML and content witness.</summary>
-    internal async Task<(string Identity, string Xml, string FileDigest)> Enroll(string peer, CancellationToken token)
+    public async Task<(string Identity, string Xml, string FileDigest)> Enroll(string peer, CancellationToken token)
     {
         var generate = """
             mkdir -p /var/syncthing/config /synchronized/incoming
@@ -120,12 +120,12 @@ internal sealed class RetainedSyncthingFixture(SyncthingRuntime runtime, string 
     }
 
     /// <summary>Runs a network-isolated observation against only this fixture's volumes.</summary>
-    internal async Task<string> Run(string script, IReadOnlyDictionary<string, string> environment, CancellationToken token) =>
+    public async Task<string> Run(string script, IReadOnlyDictionary<string, string> environment, CancellationToken token) =>
         await runtime.Run(["run", "--rm", "--network=none", "--user", "1000:1000", "--volume", Root + ":/var/syncthing", "--volume", Files + ":/synchronized",
             .. environment.Keys.SelectMany(key => new[] { "--env", key }), "--entrypoint", "/bin/sh", SyncthingComposeProfile.Image, "-eu", "-c", script], environment, token);
 
     /// <summary>Observes the native admission guard directly before the retained peer starts.</summary>
-    internal async Task<int> Admission(RetainedSyncthingService service, CancellationToken token)
+    public async Task<int> Admission(RetainedSyncthingService service, CancellationToken token)
     {
         var result = await runtime.Execute(["run", "--rm", "--network=none", "--user", "1000:1000", "--volume", Root + ":/var/syncthing",
             "--volume", Files + ":/synchronized", "--entrypoint", "/bin/sh", SyncthingComposeProfile.Image,
@@ -136,7 +136,7 @@ internal sealed class RetainedSyncthingFixture(SyncthingRuntime runtime, string 
     private static XElement Member(string id) => new("device", new XAttribute("id", id));
 
     /// <summary>Observes the native public health response during startup.</summary>
-    internal static async Task<bool> Healthy(HttpClient client, CancellationToken token)
+    public static async Task<bool> Healthy(HttpClient client, CancellationToken token)
     {
         try
         {
@@ -159,7 +159,7 @@ internal sealed class RetainedSyncthingFixture(SyncthingRuntime runtime, string 
     }
 
     /// <summary>Builds site YAML bound to these existing test-owned directories and original identity.</summary>
-    internal string Site(string identity, string peer, string digest, int gui, int transfer) => $$"""
+    public string Site(string identity, string peer, string digest, int gui, int transfer) => $$"""
         schemaVersion: 1
         networks: [{id: transport}]
         roles: []

@@ -139,8 +139,8 @@ public sealed class ActivityBehaviorTests
         var request = new ActivityTestQuery(11);
 
         // Act
-        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<Task>)(() =>
-            behavior.Handle(
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<Task>)(async () =>
+            await behavior.Handle(
                 request,
                 static () => ValueTask.FromException<int>(new InvalidOperationException("boom")),
                 CancellationToken.None).AsTask()));
@@ -167,8 +167,8 @@ public sealed class ActivityBehaviorTests
         await cancellation.CancelAsync();
 
         // Act
-        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>((Func<Task>)(() =>
-            behavior.Handle(
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>((Func<Task>)(async () =>
+            await behavior.Handle(
                 request,
                 () => ValueTask.FromException<int>(new OperationCanceledException(cancellation.Token)),
                 cancellation.Token).AsTask()));
@@ -192,8 +192,8 @@ public sealed class ActivityBehaviorTests
         var request = new ActivityTestQuery(13);
 
         // Act
-        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>((Func<Task>)(() =>
-            behavior.Handle(
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>((Func<Task>)(async () =>
+            await behavior.Handle(
                 request,
                 static () => ValueTask.FromException<int>(new OperationCanceledException("unexpected")),
                 CancellationToken.None).AsTask()));

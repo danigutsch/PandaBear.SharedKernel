@@ -91,10 +91,10 @@ public sealed class ServerFormSubmissionExceptionTests : IDisposable
         var record = new CreatedNameRecord { LoseNextReply = true };
         var repeated = new RepeatedCreate<NameRequest>();
         var request = new NameRequest("Ana");
-        var first = await _submission.Submit(() => repeated.Submit(request, record, CancellationToken.None));
+        var first = await _submission.Submit(async () => await repeated.Submit(request, record, CancellationToken.None));
 
         // Act
-        var second = await _submission.Submit(() => repeated.Submit(request, record, CancellationToken.None));
+        var second = await _submission.Submit(async () => await repeated.Submit(request, record, CancellationToken.None));
 
         // Assert
         first.ShouldBeFalse();
@@ -110,10 +110,10 @@ public sealed class ServerFormSubmissionExceptionTests : IDisposable
         // Arrange
         var record = new CreatedNameRecord { LoseNextReply = true };
         var repeated = new RepeatedCreate<NameRequest>();
-        await _submission.Submit(() => repeated.Submit(new NameRequest("Ana"), record, CancellationToken.None));
+        await _submission.Submit(async () => await repeated.Submit(new NameRequest("Ana"), record, CancellationToken.None));
 
         // Act
-        var saved = await _submission.Submit(() => repeated.Submit(new NameRequest("Bia"), record, CancellationToken.None));
+        var saved = await _submission.Submit(async () => await repeated.Submit(new NameRequest("Bia"), record, CancellationToken.None));
 
         // Assert
         saved.ShouldBeFalse();

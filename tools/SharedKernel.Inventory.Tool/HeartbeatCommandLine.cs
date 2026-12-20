@@ -8,7 +8,7 @@ internal static class HeartbeatCommandLine
 {
     /// <summary>Creates the command.</summary>
     /// <param name="operation">The operator, or <see langword="null"/> for the default one.</param>
-    internal static Command Create(HeartbeatOperator? operation = null)
+    public static Command Create(HeartbeatOperator? operation = null)
     {
         var controller = operation ?? new();
         var site = new SiteOption("Private versioned heartbeat declaration.");
@@ -16,7 +16,7 @@ internal static class HeartbeatCommandLine
         var result = new Option<string?>("--result") { Description = "success or failure to report a result. Without it, the controller heartbeat is pushed." };
         result.AcceptOnlyFromAmong("success", "failure");
         var heartbeat = new Command("heartbeat", "Push the recovery controller's heartbeat or result to a Gatus external endpoint. Exits 2 when delivery is not proven.") { site, service, result };
-        heartbeat.SetAction((args, ct) => controller.Run(args.InvocationConfiguration, args.GetRequiredValue(site), args.GetRequiredValue(service), args.GetValue(result), ct));
+        heartbeat.SetAction(async (args, ct) => await controller.Run(args.InvocationConfiguration, args.GetRequiredValue(site), args.GetRequiredValue(service), args.GetValue(result), ct).ConfigureAwait(false));
         return heartbeat;
     }
 }

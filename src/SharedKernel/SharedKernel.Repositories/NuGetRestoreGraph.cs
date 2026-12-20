@@ -14,11 +14,11 @@ internal sealed class NuGetRestoreGraph(Dictionary<string, Dictionary<string, Nu
     private readonly Dictionary<string, Dictionary<string, NuGetRestorePackage>> targets = targets;
 
     /// <summary>The graph for a project absent from one side of a comparison.</summary>
-    internal static NuGetRestoreGraph Empty { get; } = new(new(StringComparer.Ordinal));
+    public static NuGetRestoreGraph Empty { get; } = new(new(StringComparer.Ordinal));
 
     /// <summary>Reads the selected packages and their evaluated classification per target.</summary>
     /// <exception cref="InvalidDataException">The assets version or a package identity is invalid, or no targets were found.</exception>
-    internal static NuGetRestoreGraph Read(JsonElement assets)
+    public static NuGetRestoreGraph Read(JsonElement assets)
     {
         if (assets.GetProperty("version").GetInt32() is not (3 or 4))
         {
@@ -70,7 +70,7 @@ internal sealed class NuGetRestoreGraph(Dictionary<string, Dictionary<string, Nu
     }
 
     /// <summary>Reports additions, removals, and changed packages in deterministic order.</summary>
-    internal IReadOnlyList<NuGetRestoreChange> Compare(NuGetRestoreGraph candidate)
+    public IReadOnlyList<NuGetRestoreChange> Compare(NuGetRestoreGraph candidate)
     {
         List<NuGetRestoreChange> changes = [];
         foreach (var target in targets.Keys.Union(candidate.targets.Keys, StringComparer.Ordinal).Order(StringComparer.Ordinal))
@@ -95,7 +95,7 @@ internal sealed class NuGetRestoreGraph(Dictionary<string, Dictionary<string, Nu
     }
 
     /// <summary>Finds the package's resolved identity and classification for every target that selects it.</summary>
-    internal IEnumerable<(string Target, NuGetRestorePackage Package)> FindPackage(string packageId)
+    public IEnumerable<(string Target, NuGetRestorePackage Package)> FindPackage(string packageId)
     {
         foreach (var (target, packages) in targets.OrderBy(pair => pair.Key, StringComparer.Ordinal))
         {
@@ -107,7 +107,7 @@ internal sealed class NuGetRestoreGraph(Dictionary<string, Dictionary<string, Nu
     }
 
     /// <summary>Finds direct references that request a resolved transitive version in any target.</summary>
-    internal IEnumerable<string> FindDirectOwners(string packageId, string? version)
+    public IEnumerable<string> FindDirectOwners(string packageId, string? version)
     {
         var owners = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var packages in targets.Values)

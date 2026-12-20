@@ -13,10 +13,10 @@ namespace SharedKernel.Redis.Testing;
 internal static class RedisTestServer
 {
     /// <summary>Names the environment variable that carries the connection string of a Redis server another process owns.</summary>
-    internal const string ConnectionStringVariable = "SHAREDKERNEL_TESTING_REDIS_CONNECTION_STRING";
+    public const string ConnectionStringVariable = "SHAREDKERNEL_TESTING_REDIS_CONNECTION_STRING";
 
     /// <summary>The name of the Redis server resource.</summary>
-    internal const string ResourceName = "redis";
+    public const string ResourceName = "redis";
 
     /// <summary>Reads the connection string of a Redis server that another process owns.</summary>
     /// <param name="readEnvironment">Reads an environment variable; returns <see langword="null"/> when it is not set.</param>
@@ -29,7 +29,7 @@ internal static class RedisTestServer
     /// never falls back to an owned server, which would hide a broken owner and start a second container. The message names the variable
     /// and never repeats its value, which carries the owner's password.
     /// </exception>
-    internal static string? Borrowed(Func<string, string?> readEnvironment)
+    public static string? Borrowed(Func<string, string?> readEnvironment)
     {
         ArgumentNullException.ThrowIfNull(readEnvironment);
         var value = readEnvironment(ConnectionStringVariable)?.Trim();
@@ -46,7 +46,7 @@ internal static class RedisTestServer
     /// <summary>Adds the server to <paramref name="builder"/>, so an owner can start it together with the other shared services.</summary>
     /// <param name="builder">The builder.</param>
     /// <returns>The server resource builder.</returns>
-    internal static IResourceBuilder<RedisResource> Add(IDistributedApplicationBuilder builder)
+    public static IResourceBuilder<RedisResource> Add(IDistributedApplicationBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
         return builder.AddRedis(ResourceName);
@@ -59,7 +59,7 @@ internal static class RedisTestServer
     /// </param>
     /// <param name="ct">Cancels the start; a timeout of its own bounds the startup.</param>
     /// <returns>The started server. Disposing it stops the container.</returns>
-    internal static async Task<StartedRedisTestServer> Start(IDistributedApplicationTestingBuilder builder, CancellationToken ct)
+    public static async Task<StartedRedisTestServer> Start(IDistributedApplicationTestingBuilder builder, CancellationToken ct)
     {
         _ = Add(builder);
 

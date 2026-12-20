@@ -8,7 +8,7 @@ internal static class ResultStatusTagValues
     /// <summary>Gets the tag value of a status; a status outside the known set is <c>unknown</c>.</summary>
     /// <param name="status">The result status.</param>
     /// <returns>The bounded tag value.</returns>
-    internal static string Get(ResultStatus status) => status switch
+    public static string Get(ResultStatus status) => status switch
     {
         ResultStatus.Ok => "ok",
         ResultStatus.Created => "created",

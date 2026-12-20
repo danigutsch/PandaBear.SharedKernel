@@ -54,7 +54,7 @@ public sealed class UmamiTestWebsiteHandOverTests : IDisposable
         var stopped = new CancellationToken(canceled: true);
 
         // Act
-        Func<Task> handOver = () => UmamiTestWebsite.HandOver(static ct => Task.FromCanceled<string>(ct), error, stopped);
+        Func<Task> handOver = async () => await UmamiTestWebsite.HandOver(static ct => Task.FromCanceled<string>(ct), error, stopped);
 
         // Assert
         _ = await handOver.ShouldThrowAssignableTo<OperationCanceledException>();

@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class ForgejoCommandLine
 {
     /// <summary>Creates <c>forgejo protection</c> (with its <c>audit</c>), <c>forgejo access</c> <c>forgejo smoke</c> and <c>forgejo runners</c>.</summary>
-    internal static Command Create(ForgejoProtectionOperator? protection = null, ForgejoAccessOperator? access = null, ForgejoAuditOperator? audit = null, ForgejoSmokeOperator? smoke = null, ForgejoRunnersOperator? runners = null)
+    public static Command Create(ForgejoProtectionOperator? protection = null, ForgejoAccessOperator? access = null, ForgejoAuditOperator? audit = null, ForgejoSmokeOperator? smoke = null, ForgejoRunnersOperator? runners = null)
     {
         var protect = new Command("protection", "Plan, apply and verify branch protection of the declared repositories.");
         ForgejoProtectionOperator.AddCommands(protect, protection);

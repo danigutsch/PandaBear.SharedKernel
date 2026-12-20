@@ -155,9 +155,9 @@ public sealed class RevisionCache<TKey, TValue>
     private sealed class Generation(long revision)
     {
         /// <summary>Gets the revision.</summary>
-        internal long Revision { get; } = revision;
+        public long Revision { get; } = revision;
 
         /// <summary>Gets the values by key.</summary>
-        internal ConcurrentDictionary<TKey, TValue> Values { get; } = new();
+        public ConcurrentDictionary<TKey, TValue> Values { get; } = new();
     }
 }

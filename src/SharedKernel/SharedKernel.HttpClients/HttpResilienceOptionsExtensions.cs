@@ -27,12 +27,12 @@ public static class HttpResilienceOptionsExtensions
         ArgumentNullException.ThrowIfNull(options);
 
         var retry = options.Retry.ShouldHandle;
-        options.Retry.ShouldHandle = arguments =>
-            IsFinal(arguments.Context, arguments.Outcome, appliesTo) ? ValueTask.FromResult(false) : retry(arguments);
+        options.Retry.ShouldHandle = async arguments =>
+            IsFinal(arguments.Context, arguments.Outcome, appliesTo) ? await ValueTask.FromResult(false).ConfigureAwait(false) : await retry(arguments).ConfigureAwait(false);
 
         var circuitBreaker = options.CircuitBreaker.ShouldHandle;
-        options.CircuitBreaker.ShouldHandle = arguments =>
-            IsFinal(arguments.Context, arguments.Outcome, appliesTo) ? ValueTask.FromResult(false) : circuitBreaker(arguments);
+        options.CircuitBreaker.ShouldHandle = async arguments =>
+            IsFinal(arguments.Context, arguments.Outcome, appliesTo) ? await ValueTask.FromResult(false).ConfigureAwait(false) : await circuitBreaker(arguments).ConfigureAwait(false);
 
         return options;
     }

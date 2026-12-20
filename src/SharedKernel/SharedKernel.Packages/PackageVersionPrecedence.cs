@@ -10,11 +10,11 @@ internal static partial class PackageVersionPrecedence
     private const string BuildIdentifier = "[0-9A-Za-z-]+";
 
     /// <summary>Compares the versions for a supported manager, or returns <see langword="null"/> when order is unknown.</summary>
-    internal static int? Compare(PackageManagerKind? manager, PackageVersion left, PackageVersion right) =>
+    public static int? Compare(PackageManagerKind? manager, PackageVersion left, PackageVersion right) =>
         manager is PackageManagerKind.Cargo or PackageManagerKind.Npm ? CompareSemVer(left, right) : null;
 
     /// <summary>Compares SemVer 2.0 precedence, or returns <see langword="null"/> when either version is invalid.</summary>
-    internal static int? CompareSemVer(PackageVersion left, PackageVersion right)
+    public static int? CompareSemVer(PackageVersion left, PackageVersion right)
     {
         var first = SemVerPattern().Match(left.Value);
         var second = SemVerPattern().Match(right.Value);

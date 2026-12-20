@@ -13,14 +13,14 @@ internal static class ImmichUploader
     /// Gets how long one upload may take: a fixed allowance for the request and the server's answer, plus the time the file needs at the slowest accepted rate.
     /// The body is streamed, so a slow link is the only reason a large file takes long; the deadline grows with the file instead of cutting a slow multi-gigabyte upload off.
     /// </summary>
-    internal static TimeSpan Deadline(long length, int minMiBPerSecond)
+    public static TimeSpan Deadline(long length, int minMiBPerSecond)
         => Setup + TimeSpan.FromSeconds(Math.Ceiling((double)length / BytesPerMebibyte / minMiBPerSecond));
 
     /// <summary>Uploads the file and returns whether the server created a new asset; <see langword="false"/> means it already held the bytes.</summary>
     /// <exception cref="HttpRequestException">The server refused the upload.</exception>
     /// <exception cref="InvalidDataException">The answer is not in the documented shape.</exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
-    internal static async Task<bool> Upload(ImmichApi api, ImmichPhotosDeclaration photos, ImmichSourceFile file, CancellationToken ct)
+    public static async Task<bool> Upload(ImmichApi api, ImmichPhotosDeclaration photos, ImmichSourceFile file, CancellationToken ct)
     {
         var stream = new FileStream(file.Path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16, FileOptions.Asynchronous | FileOptions.SequentialScan);
         await using (stream.ConfigureAwait(false))

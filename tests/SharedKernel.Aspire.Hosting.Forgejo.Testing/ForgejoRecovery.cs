@@ -9,19 +9,19 @@ namespace SharedKernel.Aspire.Hosting.Forgejo.Testing;
 internal sealed class ForgejoRecovery : IAsyncDisposable
 {
     /// <summary>Names the private handover to the independent test process.</summary>
-    internal const string ConnectionVariable = "SHAREDKERNEL_TESTING_FORGEJO_RECOVERY_CONNECTION";
+    public const string ConnectionVariable = "SHAREDKERNEL_TESTING_FORGEJO_RECOVERY_CONNECTION";
     private const string Image = "codeberg.org/forgejo/forgejo@sha256:5ef02fbcf22beef56b8c844952ffad58cfe177b6f98e46e6abb5df90b88dc8d3";
     private readonly ForgejoRuntime _runtime = new();
 
     /// <summary>Gets the named resources managed by this exercise.</summary>
-    internal ForgejoTopology Topology { get; } = new();
+    public ForgejoTopology Topology { get; } = new();
 
     /// <summary>Allocates the five volumes owned by this recovery exercise.</summary>
-    internal async Task Prepare(CancellationToken ct) =>
+    public async Task Prepare(CancellationToken ct) =>
         await _runtime.CreateVolumes(ct, Topology.Backup, Topology.Source + "-data", Topology.Source + "-config", Topology.Restored + "-data", Topology.Restored + "-config");
 
     /// <summary>Stops the writer, fences only its database and opens a fresh Forgejo on the restored data.</summary>
-    internal async Task<string> Restore(AspireTestApplication application, CancellationToken ct)
+    public async Task<string> Restore(AspireTestApplication application, CancellationToken ct)
     {
         using var live = application.CreateHttpClient("original");
         await _runtime.Run(ct, "exec", Topology.Source, "forgejo", "admin", "user", "create", "--admin", "--username", "example-owner", "--random-password",
@@ -68,7 +68,7 @@ internal sealed class ForgejoRecovery : IAsyncDisposable
     }
 
     /// <summary>Reads the original Git blob independently from the recovered server.</summary>
-    internal static async Task Verify(string handover, CancellationToken ct)
+    public static async Task Verify(string handover, CancellationToken ct)
     {
         var connection = new DbConnectionStringBuilder { ConnectionString = handover };
         var endpoint = new Uri((string)connection["Endpoint"], UriKind.Absolute);

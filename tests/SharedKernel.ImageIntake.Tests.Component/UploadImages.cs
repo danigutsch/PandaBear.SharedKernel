@@ -10,7 +10,7 @@ internal static class UploadImages
     /// <param name="height">The height in pixels.</param>
     /// <param name="format">The format.</param>
     /// <returns>The encoded bytes.</returns>
-    internal static byte[] Create(uint width, uint height, MagickFormat format)
+    public static byte[] Create(uint width, uint height, MagickFormat format)
     {
         using var image = new MagickImage(MagickColors.Blue, width, height);
         image.Format = format;
@@ -21,7 +21,7 @@ internal static class UploadImages
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
     /// <returns>The encoded bytes.</returns>
-    internal static byte[] CreateJpegWithProfile(uint width, uint height)
+    public static byte[] CreateJpegWithProfile(uint width, uint height)
     {
         using var image = new MagickImage(MagickColors.Blue, width, height);
         image.Format = MagickFormat.Jpeg;
@@ -31,7 +31,7 @@ internal static class UploadImages
 
     /// <summary>Encodes an animated WebP of two frames.</summary>
     /// <returns>The encoded bytes.</returns>
-    internal static byte[] CreateAnimatedWebP()
+    public static byte[] CreateAnimatedWebP()
     {
         using var frames = new MagickImageCollection();
         frames.Add(new MagickImage(MagickColors.Red, 16, 16) { AnimationDelay = 10 });

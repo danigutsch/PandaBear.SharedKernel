@@ -34,7 +34,7 @@ public sealed class GeneratorTelemetryBehaviorTests
         var request = ctx.CreateInstance("Demo.GetTour", 1);
 
         // Act
-        await ShouldAssertionExtensions.ShouldThrowAssignableTo<InvalidOperationException>((Func<Task>)(() => mediator.Send((IRequest<string>)request, CancellationToken.None).AsTask()));
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<InvalidOperationException>((Func<Task>)(async () => await mediator.Send((IRequest<string>)request, CancellationToken.None).AsTask()));
 
         // Assert
         var span = stopped.ShouldHaveSingleItem(a => a.OperationName == MediatorTelemetry.ActivitySend);
@@ -116,7 +116,7 @@ public sealed class GeneratorTelemetryBehaviorTests
         var request = ctx.CreateInstance("Demo.GetTour", 1);
 
         // Act
-        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>((Func<Task>)(() => mediator.Send((IRequest<string>)request, cts.Token).AsTask()));
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>((Func<Task>)(async () => await mediator.Send((IRequest<string>)request, cts.Token).AsTask()));
 
         // Assert
         var span = stopped.ShouldHaveSingleItem(a => a.OperationName == MediatorTelemetry.ActivitySend);
@@ -142,7 +142,7 @@ public sealed class GeneratorTelemetryBehaviorTests
         var request = ctx.CreateInstance("Demo.GetTour", 1);
 
         // Act
-        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>((Func<Task>)(() => mediator.Send((IRequest<string>)request, CancellationToken.None).AsTask()));
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>((Func<Task>)(async () => await mediator.Send((IRequest<string>)request, CancellationToken.None).AsTask()));
 
         // Assert
         var span = stopped.ShouldHaveSingleItem(a => a.OperationName == MediatorTelemetry.ActivitySend);
@@ -168,7 +168,7 @@ public sealed class GeneratorTelemetryBehaviorTests
         var notification = ctx.CreateInstance("Demo.TourCreated", 1);
 
         // Act
-        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>((Func<Task>)(() => mediator.Publish((INotification)notification, cts.Token).AsTask()));
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>((Func<Task>)(async () => await mediator.Publish((INotification)notification, cts.Token).AsTask()));
 
         // Assert
         var span = stopped.ShouldHaveSingleItem(a => a.OperationName == MediatorTelemetry.ActivityPublish);
@@ -195,7 +195,7 @@ public sealed class GeneratorTelemetryBehaviorTests
         var notification = ctx.CreateInstance("Demo.TourCreated", 1);
 
         // Act
-        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>((Func<Task>)(() => mediator.Publish((INotification)notification, CancellationToken.None).AsTask()));
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>((Func<Task>)(async () => await mediator.Publish((INotification)notification, CancellationToken.None).AsTask()));
 
         // Assert
         var span = stopped.ShouldHaveSingleItem(a => a.OperationName == MediatorTelemetry.ActivityPublish);
@@ -246,7 +246,7 @@ public sealed class GeneratorTelemetryBehaviorTests
         var notification = ctx.CreateInstance("Demo.TourCreated", 1);
 
         // Act
-        await ShouldAssertionExtensions.ShouldThrowAssignableTo<InvalidOperationException>((Func<Task>)(() => mediator.Publish((INotification)notification, CancellationToken.None).AsTask()));
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<InvalidOperationException>((Func<Task>)(async () => await mediator.Publish((INotification)notification, CancellationToken.None).AsTask()));
 
         // Assert
         var span = stopped.ShouldHaveSingleItem(a => a.OperationName == MediatorTelemetry.ActivityPublish);
@@ -312,7 +312,7 @@ public sealed class GeneratorTelemetryBehaviorTests
         var notification = ctx.CreateInstance("Demo.TourCreated", 1);
 
         // Act
-        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>((Func<Task>)(() => mediator.Publish((INotification)notification, cts.Token).AsTask()));
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>((Func<Task>)(async () => await mediator.Publish((INotification)notification, cts.Token).AsTask()));
 
         // Assert
         var handlerSpan = stopped.ShouldHaveSingleItem(a => a.OperationName == MediatorTelemetry.ActivityNotificationHandler);
@@ -342,7 +342,7 @@ public sealed class GeneratorTelemetryBehaviorTests
         var notification = ctx.CreateInstance("Demo.TourCreated", 1);
 
         // Act
-        await ShouldAssertionExtensions.ShouldThrowAssignableTo<InvalidOperationException>((Func<Task>)(() => mediator.Publish((INotification)notification, CancellationToken.None).AsTask()));
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<InvalidOperationException>((Func<Task>)(async () => await mediator.Publish((INotification)notification, CancellationToken.None).AsTask()));
 
         // Assert
         var handlerSpan = stopped.ShouldHaveSingleItem(a => a.OperationName == MediatorTelemetry.ActivityNotificationHandler);

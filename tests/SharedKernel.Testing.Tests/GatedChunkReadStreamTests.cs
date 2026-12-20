@@ -86,7 +86,7 @@ public sealed class GatedChunkReadStreamTests
 
         // Act
         await cancellation.CancelAsync();
-        Func<Task> pending = () => read.WaitAsync(FailureGuard, ct);
+        Func<Task> pending = async () => await read.WaitAsync(FailureGuard, ct);
 
         // Assert
         await pending.ShouldThrowAssignableTo<OperationCanceledException>();
@@ -105,7 +105,7 @@ public sealed class GatedChunkReadStreamTests
         // Act
         await stream.DisposeAsync();
         stream.Close();
-        Func<Task> pending = () => read.WaitAsync(FailureGuard, ct);
+        Func<Task> pending = async () => await read.WaitAsync(FailureGuard, ct);
 
         // Assert
         await pending.ShouldThrow<ObjectDisposedException>();

@@ -4,11 +4,11 @@ namespace SharedKernel.Inventory.Tool;
 internal static class PoolPlanTopologyRules
 {
     /// <summary>The allocation classes in the order a plan reports them.</summary>
-    internal static readonly string[] Sections = ["data", "cache", "log", "special", "dedup"];
+    public static readonly string[] Sections = ["data", "cache", "log", "special", "dedup"];
 
     /// <summary>Requires that the vdev type exists in the allocation class.</summary>
     /// <exception cref="FormatException">The type is not supported in the class.</exception>
-    internal static void RequireType(string section, string type)
+    public static void RequireType(string section, string type)
     {
         var allowed = section switch
         {
@@ -24,7 +24,7 @@ internal static class PoolPlanTopologyRules
 
     /// <summary>Requires a disk count that the vdev type can be created with.</summary>
     /// <exception cref="FormatException">The count is too small, or not exactly one for a stripe.</exception>
-    internal static void RequireCount(string type, int count)
+    public static void RequireCount(string type, int count)
     {
         var minimum = type switch
         {

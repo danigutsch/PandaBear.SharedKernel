@@ -9,37 +9,37 @@ namespace SharedKernel.UploadSanitizing.Tests.Unit.Fonts;
 internal static class Woff2Samples
 {
     /// <summary>The <c>head</c> table with the null transform and an original length of 54.</summary>
-    internal static readonly byte[] HeadOnly = [0x01, 0x36];
+    public static readonly byte[] HeadOnly = [0x01, 0x36];
 
     /// <summary>Transformed <c>glyf</c> and <c>loca</c> tables; <c>glyf</c> has a transform length, <c>loca</c> one of zero.</summary>
-    internal static readonly byte[] TransformedGlyfAndLoca = [0x0A, 0x81, 0x00, 0x40, 0x0B, 0x10, 0x00];
+    public static readonly byte[] TransformedGlyfAndLoca = [0x0A, 0x81, 0x00, 0x40, 0x0B, 0x10, 0x00];
 
     /// <summary>The <c>glyf</c> and <c>loca</c> tables with the null transform (version 3), so neither has a transform length.</summary>
-    internal static readonly byte[] UntransformedGlyfAndLoca = [0xCA, 0x81, 0x00, 0xCB, 0x10];
+    public static readonly byte[] UntransformedGlyfAndLoca = [0xCA, 0x81, 0x00, 0xCB, 0x10];
 
     /// <summary>A transformed <c>hmtx</c> table (version 1) with a transform length.</summary>
-    internal static readonly byte[] TransformedHmtx = [0x43, 0x20, 0x10];
+    public static readonly byte[] TransformedHmtx = [0x43, 0x20, 0x10];
 
     /// <summary>A table with an arbitrary four-byte tag after the flags.</summary>
-    internal static readonly byte[] ArbitraryTag = [0x3F, .. "ABCD"u8, 0x08];
+    public static readonly byte[] ArbitraryTag = [0x3F, .. "ABCD"u8, 0x08];
 
     /// <summary>The <c>wOF2</c> signature.</summary>
-    internal const uint Signature = 0x774F4632;
+    public const uint Signature = 0x774F4632;
 
     /// <summary>The TrueType flavour.</summary>
-    internal const uint TrueType = 0x00010000;
+    public const uint TrueType = 0x00010000;
 
     /// <summary>The offset of the header's <c>length</c> field.</summary>
-    internal const int LengthOffset = 8;
+    public const int LengthOffset = 8;
 
     /// <summary>The offset of the header's <c>totalCompressedSize</c> field.</summary>
-    internal const int CompressedSizeOffset = 20;
+    public const int CompressedSizeOffset = 20;
 
     /// <summary>The offset of the header's <c>metaOffset</c> field.</summary>
-    internal const int MetaOffset = 28;
+    public const int MetaOffset = 28;
 
     /// <summary>The offset of the header's <c>privOffset</c> field.</summary>
-    internal const int PrivateOffset = 40;
+    public const int PrivateOffset = 40;
 
     /// <summary>Builds a file.</summary>
     /// <param name="marker">Fills the data block, so files with different markers differ.</param>
@@ -49,7 +49,7 @@ internal static class Woff2Samples
     /// <param name="dataLength">The length of the compressed-data block.</param>
     /// <param name="patch">Changes the bytes after they are built (to damage the header).</param>
     /// <returns>The file.</returns>
-    internal static byte[] Font(byte marker = 1, byte[]? directory = null, ushort tables = 1, uint flavor = TrueType, int dataLength = 8, Action<byte[]>? patch = null)
+    public static byte[] Font(byte marker = 1, byte[]? directory = null, ushort tables = 1, uint flavor = TrueType, int dataLength = 8, Action<byte[]>? patch = null)
     {
         directory ??= HeadOnly;
         var bytes = new byte[48 + directory.Length + dataLength];
@@ -72,7 +72,7 @@ internal static class Woff2Samples
     /// start on a four-byte boundary and the private block ends the file.
     /// </summary>
     /// <returns>The file.</returns>
-    internal static byte[] FontWithMetadataAndPrivateData() => Font(dataLength: 16, patch: file =>
+    public static byte[] FontWithMetadataAndPrivateData() => Font(dataLength: 16, patch: file =>
     {
         Write(file, CompressedSizeOffset, 8);
         Write(file, MetaOffset, 60);
@@ -87,7 +87,7 @@ internal static class Woff2Samples
     /// <param name="offset">The block's offset.</param>
     /// <param name="length">The block's length.</param>
     /// <returns>The file.</returns>
-    internal static byte[] WithBlock(int block, uint offset, uint length)
+    public static byte[] WithBlock(int block, uint offset, uint length)
     {
         var file = FontWithMetadataAndPrivateData();
         Write(file, block, offset);
@@ -99,5 +99,5 @@ internal static class Woff2Samples
     /// <param name="bytes">The file.</param>
     /// <param name="offset">The offset.</param>
     /// <param name="value">The value.</param>
-    internal static void Write(byte[] bytes, int offset, uint value) => BinaryPrimitives.WriteUInt32BigEndian(bytes.AsSpan(offset), value);
+    public static void Write(byte[] bytes, int offset, uint value) => BinaryPrimitives.WriteUInt32BigEndian(bytes.AsSpan(offset), value);
 }

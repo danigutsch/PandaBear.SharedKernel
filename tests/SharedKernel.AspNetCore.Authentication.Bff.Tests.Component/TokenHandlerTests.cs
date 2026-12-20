@@ -55,7 +55,7 @@ public sealed class TokenHandlerTests
         var client = host.Services.GetRequiredService<IHttpClientFactory>().CreateClient("api");
 
         // Act
-        Func<Task> send = () => client.GetAsync(new Uri("https://api.test/orders"), TestContext.Current.CancellationToken);
+        Func<Task> send = async () => await client.GetAsync(new Uri("https://api.test/orders"), TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await send.ShouldThrow<UserTokenUnavailableException>();

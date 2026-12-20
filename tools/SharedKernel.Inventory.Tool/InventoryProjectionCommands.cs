@@ -9,7 +9,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class InventoryProjectionCommands
 {
     /// <summary>Lists declared variable documents in stable order.</summary>
-    internal static async Task<int> List(TextWriter output, InfrastructureInventory.Inventory site, CancellationToken token)
+    public static async Task<int> List(TextWriter output, InfrastructureInventory.Inventory site, CancellationToken token)
     {
         foreach (var destination in site.VariableDocuments.Keys.Order(StringComparer.Ordinal))
         {
@@ -20,7 +20,7 @@ internal static class InventoryProjectionCommands
     }
 
     /// <summary>Writes either the host roster or the named consumer document.</summary>
-    internal static async Task<int> Render(InvocationConfiguration invocation, InfrastructureInventory.Inventory site, string? network, string? document, CancellationToken token)
+    public static async Task<int> Render(InvocationConfiguration invocation, InfrastructureInventory.Inventory site, string? network, string? document, CancellationToken token)
     {
         if (document is not null && network is not null)
         {

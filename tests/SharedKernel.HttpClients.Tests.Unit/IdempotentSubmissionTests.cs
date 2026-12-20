@@ -88,7 +88,7 @@ public sealed class IdempotentSubmissionTests
         var active = submission.Submit("save", (_, _) => { Interlocked.Increment(ref calls); return completion.Task; }, TestContext.Current.CancellationToken);
 
         // Act
-        var attempts = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => submission.Submit("duplicate", (_, _) => throw new InvalidOperationException("Duplicate."), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken)));
+        var attempts = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(async () => await submission.Submit("duplicate", (_, _) => throw new InvalidOperationException("Duplicate."), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken)));
         var retry = await submission.Retry(TestContext.Current.CancellationToken);
         completion.SetResult(new HttpOutcome<string> { Kind = HttpOutcomeKind.Succeeded });
         await active;

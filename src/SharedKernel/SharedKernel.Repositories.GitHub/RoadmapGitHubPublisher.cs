@@ -29,7 +29,7 @@ internal sealed class RoadmapGitHubPublisher
     /// <summary>Creates a publisher with an injected <paramref name="timeProvider"/> so the publication timeout can be controlled.</summary>
     /// <exception cref="ArgumentException">Thrown when <paramref name="rootPath"/> is <see langword="null"/>, empty, or white-space.</exception>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="httpClient"/> or <paramref name="timeProvider"/> is <see langword="null"/>.</exception>
-    internal RoadmapGitHubPublisher(
+    public RoadmapGitHubPublisher(
         string rootPath,
         HttpClient httpClient,
         TimeProvider timeProvider)

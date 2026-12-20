@@ -20,7 +20,7 @@ internal sealed class S3ObjectStoreHealthCheck(IAmazonS3 client, IOptions<S3Obje
         {
             _ = await S3ObjectStoreTelemetry.Trace(
                 "health",
-                () => client.ListObjectsV2Async(new ListObjectsV2Request { BucketName = options.Value.Bucket, MaxKeys = 1 }, cancellationToken),
+                async () => await client.ListObjectsV2Async(new ListObjectsV2Request { BucketName = options.Value.Bucket, MaxKeys = 1 }, cancellationToken).ConfigureAwait(false),
                 cancellationToken).ConfigureAwait(false);
             return HealthCheckResult.Healthy();
         }

@@ -9,11 +9,11 @@ internal static class LinuxResourceBudgetSampler
     private const string CgroupRoot = "/sys/fs/cgroup";
 
     /// <summary>Measures the Linux host and the caller's selected scratch directory.</summary>
-    internal static Sample Measure(string scratchDirectory) =>
+    public static Sample Measure(string scratchDirectory) =>
         Measure(ReadOptional, () => ReadScratch(scratchDirectory));
 
     /// <summary>Measures the same resources using supplied filesystem readers.</summary>
-    internal static Sample Measure(Func<string, string?> read, Func<(long? AvailableBytes, string? Filesystem)> scratch)
+    public static Sample Measure(Func<string, string?> read, Func<(long? AvailableBytes, string? Filesystem)> scratch)
     {
         var meminfo = read("/proc/meminfo");
         var (cgroupMeasured, cgroupHeadroom) = ReadCgroupHeadroom(read);

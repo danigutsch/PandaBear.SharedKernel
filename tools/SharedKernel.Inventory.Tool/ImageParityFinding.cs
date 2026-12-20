@@ -7,5 +7,5 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record ImageParityFinding(string Stack, string? Service, string Error)
 {
     /// <summary>Gets the <c>stack</c> or <c>stack/service</c> that the verdict names.</summary>
-    internal string Where => Service is null ? Stack : $"{Stack}/{Service}";
+    public string Where => Service is null ? Stack : $"{Stack}/{Service}";
 }

@@ -58,7 +58,7 @@ public sealed class GitHubPullRequestStoreTests
         var store = new GitHubPullRequestStore("owner/name", connection);
 
         // Act
-        Func<Task> create = () => store.CreateDraft(new RepositoryPullRequestDraft("Title", "Body", "agent/1", "main"), TestContext.Current.CancellationToken);
+        Func<Task> create = async () => await store.CreateDraft(new RepositoryPullRequestDraft("Title", "Body", "agent/1", "main"), TestContext.Current.CancellationToken);
 
         // Assert
         (await create.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("422", StringComparison.Ordinal);
@@ -80,7 +80,7 @@ public sealed class GitHubPullRequestStoreTests
         var store = new GitHubPullRequestStore("owner/name", connection);
 
         // Act
-        Func<Task> create = () => store.CreateDraft(new RepositoryPullRequestDraft("Title", "Body", "agent/1", "main"), TestContext.Current.CancellationToken);
+        Func<Task> create = async () => await store.CreateDraft(new RepositoryPullRequestDraft("Title", "Body", "agent/1", "main"), TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await create.ShouldThrow<InvalidOperationException>();
@@ -102,7 +102,7 @@ public sealed class GitHubPullRequestStoreTests
         var store = new GitHubPullRequestStore("owner/name", connection);
 
         // Act
-        Func<Task> create = () => store.CreateDraft(new RepositoryPullRequestDraft("Title", "Body", "agent/1", "main"), caller.Token);
+        Func<Task> create = async () => await store.CreateDraft(new RepositoryPullRequestDraft("Title", "Body", "agent/1", "main"), caller.Token);
 
         // Assert
         await create.ShouldThrow<InvalidOperationException>();
@@ -122,7 +122,7 @@ public sealed class GitHubPullRequestStoreTests
         var store = new GitHubPullRequestStore("owner/name", connection);
 
         // Act
-        Func<Task> create = () => store.CreateDraft(new RepositoryPullRequestDraft("Title", "Body", "agent/1", "main"), TestContext.Current.CancellationToken);
+        Func<Task> create = async () => await store.CreateDraft(new RepositoryPullRequestDraft("Title", "Body", "agent/1", "main"), TestContext.Current.CancellationToken);
 
         // Assert
         await create.ShouldThrow<InvalidOperationException>();

@@ -8,7 +8,7 @@ namespace SharedKernel.Documentation;
 internal static class DataOwnershipMermaidDiagram
 {
     /// <summary>Renders the service and data store trust boundaries and access relationships.</summary>
-    internal static string Build(DataOwnershipDiagram diagram)
+    public static string Build(DataOwnershipDiagram diagram)
     {
         Validate(diagram);
         var lines = new List<string>();

@@ -8,7 +8,7 @@ internal static class ScopedSenderOrderProviders
     /// <summary>Builds a provider with the marker services plus the given registrations.</summary>
     /// <param name="register">Adds the registrations under test.</param>
     /// <returns>The built provider.</returns>
-    internal static ServiceProvider Build(Action<IServiceCollection> register)
+    public static ServiceProvider Build(Action<IServiceCollection> register)
     {
         var services = new ServiceCollection();
         services.AddSingleton(new ScopeLog());
@@ -22,7 +22,7 @@ internal static class ScopedSenderOrderProviders
     /// <param name="operation">The operation scope provider.</param>
     /// <param name="value">The value to set.</param>
     /// <returns>A completed task.</returns>
-    internal static ValueTask Mark(IServiceProvider operation, string value)
+    public static ValueTask Mark(IServiceProvider operation, string value)
     {
         operation.GetRequiredService<ScopeMarker>().Value = value;
         return ValueTask.CompletedTask;

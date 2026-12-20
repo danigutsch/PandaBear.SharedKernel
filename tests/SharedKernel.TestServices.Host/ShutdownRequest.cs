@@ -14,7 +14,7 @@ namespace SharedKernel.TestServices.Host;
 internal sealed class ShutdownRequest : IDisposable
 {
     /// <summary>Gets the signals after which the host stops the server and exits normally, instead of being killed with the container still running.</summary>
-    internal static IReadOnlyList<PosixSignal> TerminationSignals { get; } = [PosixSignal.SIGTERM, PosixSignal.SIGINT, PosixSignal.SIGHUP];
+    public static IReadOnlyList<PosixSignal> TerminationSignals { get; } = [PosixSignal.SIGTERM, PosixSignal.SIGINT, PosixSignal.SIGHUP];
 
     private readonly CancellationTokenSource _requested = new();
     private readonly List<PosixSignalRegistration> _registrations;
@@ -24,7 +24,7 @@ internal sealed class ShutdownRequest : IDisposable
     /// <summary>Starts watching <paramref name="standardInput"/> and <paramref name="signals"/>.</summary>
     /// <param name="standardInput">Read to its end; whatever it delivers before that is ignored.</param>
     /// <param name="signals">The signals that request a stop; the host passes <see cref="TerminationSignals"/>.</param>
-    internal ShutdownRequest(Stream? standardInput, IEnumerable<PosixSignal> signals)
+    public ShutdownRequest(Stream? standardInput, IEnumerable<PosixSignal> signals)
     {
         _registrations = [.. signals.Select(signal => PosixSignalRegistration.Create(signal, OnSignal))];
 
@@ -36,14 +36,14 @@ internal sealed class ShutdownRequest : IDisposable
     }
 
     /// <summary>Gets a token that is cancelled when a stop is requested.</summary>
-    internal CancellationToken Token => _requested.Token;
+    public CancellationToken Token => _requested.Token;
 
     /// <summary>Gets what requested the stop first, or <see langword="null"/> while none did.</summary>
-    internal string? Reason => Volatile.Read(ref _reason);
+    public string? Reason => Volatile.Read(ref _reason);
 
     /// <summary>Completes when a stop is requested.</summary>
     /// <returns>A task that never faults.</returns>
-    internal async Task Wait()
+    public async Task Wait()
     {
         try
         {
@@ -60,7 +60,7 @@ internal sealed class ShutdownRequest : IDisposable
     /// itself, so the host can stop the server first; a later signal leaves the default action, which ends the process.
     /// </summary>
     /// <param name="context">The signal that arrived.</param>
-    internal void OnSignal(PosixSignalContext context)
+    public void OnSignal(PosixSignalContext context)
     {
         // Only signals count: a hangup also fails standard input, and the owner closing it is no impatient second request.
         context.Cancel = Interlocked.Increment(ref _signals) == 1;

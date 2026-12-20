@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class InventoryCommandHarness
 {
     /// <summary>Runs a command against the specified arguments.</summary>
-    internal static async Task<(int ExitCode, string Output, string Error)> Invoke(params string[] args)
+    public static async Task<(int ExitCode, string Output, string Error)> Invoke(params string[] args)
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();

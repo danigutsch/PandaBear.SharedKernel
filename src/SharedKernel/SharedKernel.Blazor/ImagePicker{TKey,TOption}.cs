@@ -411,7 +411,7 @@ public sealed class ImagePicker<TKey, TOption> : ComponentBase, IDisposable
                 builder.AddAttribute(13, "aria-label", Format(Texts.MoveEarlierFormat, label));
                 builder.AddAttribute(14, "aria-disabled", position == 0 ? "true" : null);
                 builder.AddAttribute(15, "disabled", !interactive);
-                builder.AddAttribute(16, "onclick", EventCallback.Factory.Create(this, () => Move(key, -1)));
+                builder.AddAttribute(16, "onclick", EventCallback.Factory.Create(this, async () => await Move(key, -1).ConfigureAwait(false)));
                 builder.AddElementReferenceCapture(17, element => _earlierButtons[key] = element);
                 builder.AddContent(18, Texts.MoveEarlier);
                 builder.CloseElement();
@@ -421,7 +421,7 @@ public sealed class ImagePicker<TKey, TOption> : ComponentBase, IDisposable
                 builder.AddAttribute(22, "aria-label", Format(Texts.MoveLaterFormat, label));
                 builder.AddAttribute(23, "aria-disabled", position == chosen.Count - 1 ? "true" : null);
                 builder.AddAttribute(24, "disabled", !interactive);
-                builder.AddAttribute(25, "onclick", EventCallback.Factory.Create(this, () => Move(key, 1)));
+                builder.AddAttribute(25, "onclick", EventCallback.Factory.Create(this, async () => await Move(key, 1).ConfigureAwait(false)));
                 builder.AddElementReferenceCapture(26, element => _laterButtons[key] = element);
                 builder.AddContent(27, Texts.MoveLater);
                 builder.CloseElement();
@@ -432,7 +432,7 @@ public sealed class ImagePicker<TKey, TOption> : ComponentBase, IDisposable
             builder.AddAttribute(30, "id", $"{Id}-remove-{number}");
             builder.AddAttribute(31, "aria-label", Format(Texts.RemoveFormat, label));
             builder.AddAttribute(32, "disabled", !interactive);
-            builder.AddAttribute(33, "onclick", EventCallback.Factory.Create(this, () => Remove(key)));
+            builder.AddAttribute(33, "onclick", EventCallback.Factory.Create(this, async () => await Remove(key).ConfigureAwait(false)));
             builder.AddElementReferenceCapture(34, element => _removeButtons[key] = element);
             builder.AddContent(35, Texts.Remove);
             builder.CloseElement();
@@ -465,7 +465,7 @@ public sealed class ImagePicker<TKey, TOption> : ComponentBase, IDisposable
         builder.AddAttribute(3, "aria-label", Format(Texts.PageFormat, text, Label));
         builder.AddAttribute(4, "aria-disabled", page is null ? "true" : null);
         builder.AddAttribute(5, "disabled", !interactive);
-        builder.AddAttribute(6, "onclick", EventCallback.Factory.Create(this, () => ShowChosenPage(page)));
+        builder.AddAttribute(6, "onclick", EventCallback.Factory.Create(this, async () => await ShowChosenPage(page).ConfigureAwait(false)));
         builder.AddContent(7, text);
         builder.CloseElement();
         builder.CloseRegion();
@@ -573,7 +573,7 @@ public sealed class ImagePicker<TKey, TOption> : ComponentBase, IDisposable
                 30,
                 "aria-label",
                 isChosen ? Format(Texts.ChosenFormat, label) : Format(multiple ? Texts.AddFormat : Texts.ChooseFormat, label));
-            builder.AddAttribute(31, "onclick", EventCallback.Factory.Create(this, () => Choose(option)));
+            builder.AddAttribute(31, "onclick", EventCallback.Factory.Create(this, async () => await Choose(option).ConfigureAwait(false)));
             builder.AddContent(32, isChosen ? Texts.Chosen : multiple ? Texts.Add : Texts.Choose);
             builder.CloseElement();
             builder.CloseElement();

@@ -12,7 +12,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class ForgejoSmokeOperator(Func<HttpMessageHandler>? openTransport = null, Func<string, string?>? readSecret = null)
 {
     /// <summary>Registers <c>smoke</c> under <paramref name="parent"/>.</summary>
-    internal static void AddCommand(Command parent, ForgejoSmokeOperator? operation = null)
+    public static void AddCommand(Command parent, ForgejoSmokeOperator? operation = null)
     {
         var worker = operation ?? new();
         var site = new SiteOption("Private versioned declaration of the Forgejo origin, its OIDC sign-in and the optional break-glass account.");

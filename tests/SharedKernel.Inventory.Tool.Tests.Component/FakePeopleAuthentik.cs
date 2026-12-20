@@ -11,20 +11,20 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class FakePeopleAuthentik
 {
     /// <summary>The only token the instance accepts.</summary>
-    internal const string Token = "people-token_value.1~2+3/4=";
+    public const string Token = "people-token_value.1~2+3/4=";
     /// <summary>The token of the non-superuser account <c>helper</c>, which the instance also accepts.</summary>
-    internal const string DelegateToken = "helper-token_value.1~2+3/4=";
+    public const string DelegateToken = "helper-token_value.1~2+3/4=";
     /// <summary>The set-password link that the instance mints, which must never reach an output.</summary>
-    internal const string Link = "https://auth.test/if/flow/recovery/?flow_token=SECRET-RECOVERY-TOKEN";
+    public const string Link = "https://auth.test/if/flow/recovery/?flow_token=SECRET-RECOVERY-TOKEN";
     /// <summary>A paper code value, which must never reach an output.</summary>
-    internal const string Code = "PAPERCODE-SECRET-1";
+    public const string Code = "PAPERCODE-SECRET-1";
     private readonly List<JsonObject> users = [];
     private readonly Dictionary<string, string> groups = new(StringComparer.Ordinal);
     private readonly List<FakeDevice> devices = [];
     private long nextPk = 100;
 
     /// <summary>Initializes an instance whose token belongs to the superuser <c>root</c>, with the groups <c>family</c> and <c>admins</c>.</summary>
-    internal FakePeopleAuthentik()
+    public FakePeopleAuthentik()
     {
         AddGroup("family");
         AddGroup("admins");
@@ -33,64 +33,64 @@ internal sealed class FakePeopleAuthentik
     }
 
     /// <summary>Gets or sets the username that <c>core/users/me/</c> reports instead of the one the token belongs to.</summary>
-    internal string? ReportedUsername { get; set; }
+    public string? ReportedUsername { get; set; }
 
     /// <summary>Gets or sets the superuser flag that <c>core/users/me/</c> reports instead of the one the token belongs to.</summary>
-    internal bool? ReportedSuperuser { get; set; }
+    public bool? ReportedSuperuser { get; set; }
 
     /// <summary>Gets the key of the account that owns the token.</summary>
-    internal long Me { get; }
+    public long Me { get; }
 
     /// <summary>Gets or sets how many objects one page holds at most.</summary>
-    internal int PageSize { get; set; } = 200;
+    public int PageSize { get; set; } = 200;
 
     /// <summary>Gets or sets the status of the email call, a refusal by default because no mail is configured.</summary>
-    internal HttpStatusCode EmailStatus { get; set; } = HttpStatusCode.BadRequest;
+    public HttpStatusCode EmailStatus { get; set; } = HttpStatusCode.BadRequest;
 
     /// <summary>Gets or sets the status of the mint call.</summary>
-    internal HttpStatusCode MintStatus { get; set; } = HttpStatusCode.OK;
+    public HttpStatusCode MintStatus { get; set; } = HttpStatusCode.OK;
 
     /// <summary>Gets or sets a body that replaces the answer of the mint call.</summary>
-    internal string? MintBody { get; set; }
+    public string? MintBody { get; set; }
 
     /// <summary>Gets or sets a value indicating whether changes are acknowledged and not applied.</summary>
-    internal bool IgnoreWrites { get; set; }
+    public bool IgnoreWrites { get; set; }
 
     /// <summary>Gets or sets a value indicating whether a per-class device listing reports another owner than the one asked for.</summary>
-    internal bool WrongOwner { get; set; }
+    public bool WrongOwner { get; set; }
 
     /// <summary>Gets or sets a value indicating whether a device delete is acknowledged and not applied.</summary>
-    internal bool IgnoreDeletes { get; set; }
+    public bool IgnoreDeletes { get; set; }
 
     /// <summary>Gets or sets a value indicating whether a paper-code device names its owner by key only.</summary>
-    internal bool FlatStaticOwner { get; set; }
+    public bool FlatStaticOwner { get; set; }
 
     /// <summary>Gets or sets a status that replaces the answer of every authorized request.</summary>
-    internal HttpStatusCode? OverrideStatus { get; set; }
+    public HttpStatusCode? OverrideStatus { get; set; }
 
     /// <summary>Gets or sets an exception that every request raises.</summary>
-    internal Exception? Fault { get; set; }
+    public Exception? Fault { get; set; }
 
     /// <summary>Gets the answers that replace the normal one, keyed by the method and the path without its query, such as <c>GET core/users</c>.</summary>
-    internal Dictionary<string, string> Overrides { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> Overrides { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets the requests that reached the instance.</summary>
-    internal List<(string Method, string Path, string? Authorization)> Requests { get; } = [];
+    public List<(string Method, string Path, string? Authorization)> Requests { get; } = [];
 
     /// <summary>Gets the requests that changed something.</summary>
-    internal IEnumerable<string> Writes => Requests.Where(static r => r.Method != "GET").Select(static r => r.Method + " " + r.Path);
+    public IEnumerable<string> Writes => Requests.Where(static r => r.Method != "GET").Select(static r => r.Method + " " + r.Path);
 
     /// <summary>Adds a group and returns its identifier.</summary>
-    internal string AddGroup(string name) => groups[name] = "g-" + name;
+    public string AddGroup(string name) => groups[name] = "g-" + name;
 
     /// <summary>Makes the instance stop listing a group, as if it had been deleted while members still referred to it.</summary>
-    internal void ForgetGroup(string name) => groups.Remove(name);
+    public void ForgetGroup(string name) => groups.Remove(name);
 
     /// <summary>Makes the instance stop listing a user, while its devices remain.</summary>
-    internal void ForgetUser(string username) => users.Remove(User(username));
+    public void ForgetUser(string username) => users.Remove(User(username));
 
     /// <summary>Adds a user and returns its key.</summary>
-    internal long AddUser(string username, string name, string email, string[] memberOf, bool active = true, bool superuser = false, bool password = true)
+    public long AddUser(string username, string name, string email, string[] memberOf, bool active = true, bool superuser = false, bool password = true)
     {
         var pk = nextPk++;
         users.Add(new JsonObject
@@ -108,7 +108,7 @@ internal sealed class FakePeopleAuthentik
     }
 
     /// <summary>Adds a device of a class and returns its key.</summary>
-    internal string AddDevice(string endpoint, string owner, string name = "device", bool confirmed = true, string[]? codes = null, string? modelName = null)
+    public string AddDevice(string endpoint, string owner, string name = "device", bool confirmed = true, string[]? codes = null, string? modelName = null)
     {
         var pk = (devices.Count + 1).ToString(CultureInfo.InvariantCulture);
         devices.Add(new(endpoint, pk, UserKey(owner), owner, name, confirmed, codes ?? [], modelName ?? $"authentik_stages_authenticator_{endpoint}.{endpoint}device"));
@@ -116,22 +116,22 @@ internal sealed class FakePeopleAuthentik
     }
 
     /// <summary>Gets the key of a user.</summary>
-    internal long UserKey(string username) => users.First(user => user["username"]!.GetValue<string>() == username)["pk"]!.GetValue<long>();
+    public long UserKey(string username) => users.First(user => user["username"]!.GetValue<string>() == username)["pk"]!.GetValue<long>();
 
     /// <summary>Gets a user as the instance holds it.</summary>
-    internal JsonObject User(string username) => users.First(user => user["username"]!.GetValue<string>() == username);
+    public JsonObject User(string username) => users.First(user => user["username"]!.GetValue<string>() == username);
 
     /// <summary>Gets the group names of a user.</summary>
-    internal string[] GroupsOf(string username) => [.. User(username)["groups_obj"]!.AsArray().Select(static group => group!["name"]!.GetValue<string>()).Order(StringComparer.Ordinal)];
+    public string[] GroupsOf(string username) => [.. User(username)["groups_obj"]!.AsArray().Select(static group => group!["name"]!.GetValue<string>()).Order(StringComparer.Ordinal)];
 
     /// <summary>Gets the keys of the devices of a user.</summary>
-    internal string[] DevicesOf(string username) => [.. devices.Where(device => device.Owner == UserKey(username)).Select(static device => device.Pk)];
+    public string[] DevicesOf(string username) => [.. devices.Where(device => device.Owner == UserKey(username)).Select(static device => device.Pk)];
 
     /// <summary>Gets a value indicating whether a user exists.</summary>
-    internal bool Has(string username) => users.Any(user => user["username"]!.GetValue<string>() == username);
+    public bool Has(string username) => users.Any(user => user["username"]!.GetValue<string>() == username);
 
     /// <summary>Answers one request.</summary>
-    internal HttpResponseMessage Handle(HttpRequestMessage request)
+    public HttpResponseMessage Handle(HttpRequestMessage request)
     {
         var uri = request.RequestUri!;
         var method = request.Method.Method;

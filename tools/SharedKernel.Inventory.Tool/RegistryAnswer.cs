@@ -6,10 +6,10 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record RegistryAnswer(RegistryOutcome Outcome, string Detail)
 {
     /// <summary>Creates the answer of a registry that served <paramref name="digest"/>.</summary>
-    internal static RegistryAnswer Served(string digest) => new(RegistryOutcome.Served, digest);
+    public static RegistryAnswer Served(string digest) => new(RegistryOutcome.Served, digest);
 
     /// <summary>Creates the answer for an HTTP status that is not success: a missing tag is gone, a refused reader is denied, and any other status cannot be used.</summary>
-    internal static RegistryAnswer Refused(int status)
+    public static RegistryAnswer Refused(int status)
     {
         var text = status.ToString(System.Globalization.CultureInfo.InvariantCulture);
         return status switch
@@ -21,8 +21,8 @@ internal sealed record RegistryAnswer(RegistryOutcome Outcome, string Detail)
     }
 
     /// <summary>Creates the answer of a registry that did not answer.</summary>
-    internal static RegistryAnswer Unreachable() => new(RegistryOutcome.Unreachable, "no answer within the deadline, or the connection failed");
+    public static RegistryAnswer Unreachable() => new(RegistryOutcome.Unreachable, "no answer within the deadline, or the connection failed");
 
     /// <summary>Creates the answer that cannot be used, with the reason.</summary>
-    internal static RegistryAnswer Unusable(string reason) => new(RegistryOutcome.Unusable, reason);
+    public static RegistryAnswer Unusable(string reason) => new(RegistryOutcome.Unusable, reason);
 }

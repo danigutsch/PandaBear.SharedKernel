@@ -7,7 +7,7 @@ namespace SharedKernel.Secrets.Tool;
 internal static class CreationRuleBrowserEditor
 {
     /// <summary>Runs a policy text editor; null from the editor leaves the policy unchanged.</summary>
-    internal static async Task<int> Run(SecretsRepository repository, Func<string, string, string?> reviewText, TextWriter error, CancellationToken cancellationToken)
+    public static async Task<int> Run(SecretsRepository repository, Func<string, string, string?> reviewText, TextWriter error, CancellationToken cancellationToken)
     {
         var result = await repository.EditCreationRules(
             text => reviewText("Edit creation rules • first match wins", text), cancellationToken).ConfigureAwait(false);

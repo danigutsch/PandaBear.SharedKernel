@@ -10,7 +10,7 @@ internal static class PaperlessCredentials
     private const string Compare = "import hmac,os,sys; sys.exit(0 if hmac.compare_digest(os.environb.get(os.fsencode(sys.argv[1]), b''), sys.stdin.buffer.read()) else 1)";
 
     /// <summary>Authenticates both database controls and compares the selected configuration using a private input pipe.</summary>
-    internal static async Task<Result> Check(PaperlessService archive, ServiceGuest guest, ServicePasswords passwords,
+    public static async Task<Result> Check(PaperlessService archive, ServiceGuest guest, ServicePasswords passwords,
         IReadOnlyDictionary<string, string> containers, CancellationToken token)
     {
         var database = new GuestDatabaseCredentials(archive.Id + "-db", archive.StorageRoot + "/postgres", "paperless", "paperless", archive.Settings.DatabasePassword);

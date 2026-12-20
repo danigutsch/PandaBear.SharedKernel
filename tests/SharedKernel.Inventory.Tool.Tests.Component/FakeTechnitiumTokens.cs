@@ -9,28 +9,28 @@ internal sealed class FakeTechnitiumTokens : FakeTechnitium
     private int issued;
 
     /// <summary>Gets the tokens that are currently valid, mapped to their user.</summary>
-    internal Dictionary<string, string> Tokens { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> Tokens { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets the users that exist.</summary>
-    internal HashSet<string> Users { get; } = new(["admin"], StringComparer.OrdinalIgnoreCase);
+    public HashSet<string> Users { get; } = new(["admin"], StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Gets the permission strings that were set, keyed by section.</summary>
-    internal Dictionary<string, string> Permissions { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> Permissions { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets or sets whether a token may read the metrics endpoint.</summary>
-    internal bool MayReadMetrics { get; set; } = true;
+    public bool MayReadMetrics { get; set; } = true;
 
     /// <summary>Gets or sets whether a token may read Settings and Administration.</summary>
-    internal bool MayReadAdministration { get; set; }
+    public bool MayReadAdministration { get; set; }
 
     /// <summary>Gets or sets the text of a privileged-probe answer that replaces the native one; null keeps native behavior.</summary>
-    internal string? PrivilegedBody { get; set; }
+    public string? PrivilegedBody { get; set; }
 
     /// <summary>Gets or sets the metrics body.</summary>
-    internal string MetricsBody { get; set; } = "# HELP uptime_seconds Uptime\nuptime_seconds 12\n";
+    public string MetricsBody { get; set; } = "# HELP uptime_seconds Uptime\nuptime_seconds 12\n";
 
     /// <summary>Registers a token owned by a user, as if minted earlier.</summary>
-    internal string Issue(string user)
+    public string Issue(string user)
     {
         var token = $"fixture-metrics-token-{++issued:D3}-abcdefghijklmnopqrstuvwxyz0123456789";
         Tokens[token] = user;
@@ -38,7 +38,7 @@ internal sealed class FakeTechnitiumTokens : FakeTechnitium
     }
 
     /// <summary>Gets the password supplied when the user was created, or null.</summary>
-    internal string? PasswordOf(string user) => passwords.GetValueOrDefault(user);
+    public string? PasswordOf(string user) => passwords.GetValueOrDefault(user);
 
     /// <inheritdoc />
     protected override string? Route(TechnitiumRequest request)

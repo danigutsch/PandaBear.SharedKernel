@@ -8,43 +8,43 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 internal sealed class KeyRuleDbContext(DbContextOptions<KeyRuleDbContext> options) : DbContext(options)
 {
     /// <summary>The rule of the order key.</summary>
-    internal const string OrderRule = "order.id";
+    public const string OrderRule = "order.id";
 
     /// <summary>The rule of the unique order reference.</summary>
-    internal const string ReferenceRule = "order.reference";
+    public const string ReferenceRule = "order.reference";
 
     /// <summary>The rule of the composite key of the owned order lines.</summary>
-    internal const string LineRule = "order.line";
+    public const string LineRule = "order.line";
 
     /// <summary>The rule of the archived order key.</summary>
-    internal const string ArchivedOrderRule = "archived_order.id";
+    public const string ArchivedOrderRule = "archived_order.id";
 
     /// <summary>The rule of the contract key.</summary>
-    internal const string ContractRule = "contract.id";
+    public const string ContractRule = "contract.id";
 
     /// <summary>The rule of the payment key.</summary>
-    internal const string PaymentRule = "payment.id";
+    public const string PaymentRule = "payment.id";
 
     /// <summary>The rule of the party key.</summary>
-    internal const string PartyRule = "party.id";
+    public const string PartyRule = "party.id";
 
     /// <summary>The rule of the asset key.</summary>
-    internal const string AssetRule = "asset.id";
+    public const string AssetRule = "asset.id";
 
     /// <summary>The rule of the alternate key of a ticket.</summary>
-    internal const string TicketNumberRule = "ticket.number";
+    public const string TicketNumberRule = "ticket.number";
 
     /// <summary>Creates a context over a PostgreSQL data source.</summary>
     /// <param name="dataSource">The data source.</param>
     /// <returns>The context.</returns>
-    internal static KeyRuleDbContext Create(NpgsqlDataSource dataSource) =>
+    public static KeyRuleDbContext Create(NpgsqlDataSource dataSource) =>
         new(new DbContextOptionsBuilder<KeyRuleDbContext>().UseNpgsql(dataSource).Options);
 
     /// <summary>Creates a row of one mapping; two rows with the same ID violate the key under test.</summary>
     /// <param name="mapping">The mapping.</param>
     /// <param name="id">The repeated ID.</param>
     /// <returns>The row.</returns>
-    internal static object CreateRow(KeyRuleCase mapping, Guid id) => mapping switch
+    public static object CreateRow(KeyRuleCase mapping, Guid id) => mapping switch
     {
         KeyRuleCase.OwnTable => new Order { Id = id },
         KeyRuleCase.SameTableNameInAnotherSchema => new ArchivedOrder { Id = id },

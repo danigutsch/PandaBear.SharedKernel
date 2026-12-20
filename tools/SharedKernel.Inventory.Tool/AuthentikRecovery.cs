@@ -13,7 +13,7 @@ internal static class AuthentikRecovery
 {
     /// <summary>Asks Authentik to email the link. Returns <see langword="false"/> when it answers that it cannot, for example because no mail is configured.</summary>
     /// <exception cref="HttpRequestException">Authentik did not answer at all.</exception>
-    internal static async Task<bool> Email(AuthentikApi api, long pk, CancellationToken ct)
+    public static async Task<bool> Email(AuthentikApi api, long pk, CancellationToken ct)
     {
         try
         {
@@ -29,7 +29,7 @@ internal static class AuthentikRecovery
     /// <summary>Mints a single-use link, or returns <see langword="null"/> when Authentik refuses with 400 or 404, which is how it answers when the active brand has no recovery flow.</summary>
     /// <exception cref="HttpRequestException">Authentik did not answer or refused the request for another reason.</exception>
     /// <exception cref="InvalidDataException">Authentik answered without a link.</exception>
-    internal static async Task<string?> Mint(AuthentikApi api, long pk, CancellationToken ct)
+    public static async Task<string?> Mint(AuthentikApi api, long pk, CancellationToken ct)
     {
         try
         {
@@ -45,7 +45,7 @@ internal static class AuthentikRecovery
 
     /// <summary>Writes one self-contained card per person. A card carries the login name, because the link logs the person in only once.</summary>
     /// <exception cref="IOException">The file cannot be written.</exception>
-    internal static void WriteCards(string path, IReadOnlyDictionary<string, string> links, IReadOnlyList<string> handoff, CancellationToken ct)
+    public static void WriteCards(string path, IReadOnlyDictionary<string, string> links, IReadOnlyList<string> handoff, CancellationToken ct)
     {
         var text = new StringBuilder("# Set-your-password cards, one per person.\n# Deliver each block out of band and DELETE this file afterwards.\n");
         foreach (var (username, link) in links.OrderBy(static pair => pair.Key, StringComparer.Ordinal))

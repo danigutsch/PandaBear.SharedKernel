@@ -12,7 +12,7 @@ internal sealed class HomeAssistantEntries(HttpClient http, Uri origin, string t
 
     /// <summary>Lists the titles of the existing entries of one integration. Open flows are never listed, because only the WebSocket API can do that.</summary>
     /// <exception cref="InvalidDataException">The listing is not an array of entries.</exception>
-    internal async Task<IReadOnlyList<string>> Titles(string domain, CancellationToken ct)
+    public async Task<IReadOnlyList<string>> Titles(string domain, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(origin, "/api/config/config_entries/entry"));
         var rows = await Send(request, ct).ConfigureAwait(false) as JsonArray ?? throw Invalid();
@@ -21,7 +21,7 @@ internal sealed class HomeAssistantEntries(HttpClient http, Uri origin, string t
 
     /// <summary>Starts a flow for the handler and returns its identifier.</summary>
     /// <exception cref="InvalidDataException">The appliance did not return a usable form.</exception>
-    internal async Task<string> Start(string handler, CancellationToken ct)
+    public async Task<string> Start(string handler, CancellationToken ct)
     {
         var form = await Post(FlowPath, new JsonObject { ["handler"] = handler, ["show_advanced_options"] = false }, ct).ConfigureAwait(false) as JsonObject ?? throw Invalid();
         var id = (string?)form["flow_id"];
@@ -30,14 +30,14 @@ internal sealed class HomeAssistantEntries(HttpClient http, Uri origin, string t
 
     /// <summary>Submits the values and reports whether the flow created an entry. A form answer means the appliance refused the values.</summary>
     /// <exception cref="InvalidDataException">The appliance returned an unusable answer.</exception>
-    internal async Task<bool> Finish(string flow, JsonObject values, CancellationToken ct)
+    public async Task<bool> Finish(string flow, JsonObject values, CancellationToken ct)
     {
         var done = await Post(FlowPath + "/" + flow, values, ct).ConfigureAwait(false) as JsonObject ?? throw Invalid();
         return (string?)done["type"] == "create_entry";
     }
 
     /// <summary>Aborts the flow that this invocation started and never any other.</summary>
-    internal async Task Abort(string flow, CancellationToken ct)
+    public async Task Abort(string flow, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Delete, new Uri(origin, FlowPath + "/" + flow));
         _ = await Send(request, ct).ConfigureAwait(false);

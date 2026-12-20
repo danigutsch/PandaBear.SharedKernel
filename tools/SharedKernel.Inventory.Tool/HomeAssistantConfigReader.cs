@@ -7,17 +7,17 @@ internal sealed class HomeAssistantConfigReader(HomeAssistantContext context, Ho
     IReadOnlyDictionary<string, string> deliveries, string? supplied)
 {
     /// <summary>Gets the declared HTTP settings.</summary>
-    internal JsonObject Settings => settings;
+    public JsonObject Settings => settings;
 
     /// <summary>Gets the client of the published address.</summary>
-    internal HomeAssistantIngress Ingress { get; } = new(context.Http, context.Polling);
+    public HomeAssistantIngress Ingress { get; } = new(context.Http, context.Polling);
 
     /// <summary>Gets the address that answers when the appliance is back: the published one, or the appliance's own.</summary>
-    internal Uri Landing => configuration.Ingress ?? new Uri(context.Site.Origin, "/");
+    public Uri Landing => configuration.Ingress ?? new Uri(context.Site.Origin, "/");
 
     /// <summary>Reads the validity, the stored HTTP configurations, the supplied file and the published address in one pass.</summary>
     /// <exception cref="InvalidDataException">The appliance refused a read, the supplied file cannot be merged or the published address did not answer.</exception>
-    internal async Task<HomeAssistantConfigSnapshot> Read(string token, CancellationToken ct)
+    public async Task<HomeAssistantConfigSnapshot> Read(string token, CancellationToken ct)
     {
         var valid = await new HomeAssistantCore(context.Http, context.Site.Origin, token).CheckConfiguration(ct).ConfigureAwait(false);
         var session = await HomeAssistantSession.Open(context.Site, token, HomeAssistantRole.Administrator, ct).ConfigureAwait(false);
@@ -29,7 +29,7 @@ internal sealed class HomeAssistantConfigReader(HomeAssistantContext context, Ho
 
     /// <summary>Reads only the published address; a gateway that cannot reach the appliance, or no answer at all, proves nothing either way and stops the run.</summary>
     /// <exception cref="InvalidDataException">The address did not answer or its gateway could not reach the appliance.</exception>
-    internal async Task<int?> Published(CancellationToken ct)
+    public async Task<int?> Published(CancellationToken ct)
     {
         if (configuration.Ingress is null)
         {

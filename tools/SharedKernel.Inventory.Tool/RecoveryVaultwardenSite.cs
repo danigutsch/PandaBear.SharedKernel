@@ -17,7 +17,7 @@ internal sealed record RecoveryVaultwardenSite(Uri Server, IPAddress? Address, s
 {
     /// <summary>Reads the section.</summary>
     /// <exception cref="FormatException">The section is incomplete, ambiguous or holds an invalid or unsafe value.</exception>
-    internal static RecoveryVaultwardenSite Read(YamlValue node)
+    public static RecoveryVaultwardenSite Read(YamlValue node)
     {
         var fields = Fields(node, ["server", "email", "userId", "apiKeyRef", "cipherId", "attachment"], ["address"]);
         var attachment = Fields(fields["attachment"], "id", "sha256");

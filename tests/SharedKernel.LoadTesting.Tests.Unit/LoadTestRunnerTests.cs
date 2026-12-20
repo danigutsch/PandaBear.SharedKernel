@@ -134,7 +134,7 @@ public sealed class LoadTestRunnerTests
             : repository.Settings("smoke", ("APP_BASE_URL", "http://localhost:5000"), ("HOST_CLIENT_SECRET", value));
 
         // Act
-        var exception = await Record.ExceptionAsync(() => new LoadTestRunner(generator, repository.Executables, handler).Run(settings, repository.Error, TestContext.Current.CancellationToken));
+        var exception = await Record.ExceptionAsync(async () => await new LoadTestRunner(generator, repository.Executables, handler).Run(settings, repository.Error, TestContext.Current.CancellationToken));
 
         // Assert
         exception.ShouldBeOfType<InvalidOperationException>().Message
@@ -154,7 +154,7 @@ public sealed class LoadTestRunnerTests
         var settings = repository.Settings("smoke", ("APP_BASE_URL", "http://localhost:5000"), ("HOST_CLIENT_SECRET", "s3cr3t-value"));
 
         // Act
-        var exception = await Record.ExceptionAsync(() => new LoadTestRunner(generator, repository.Executables, handler).Run(settings, repository.Error, TestContext.Current.CancellationToken));
+        var exception = await Record.ExceptionAsync(async () => await new LoadTestRunner(generator, repository.Executables, handler).Run(settings, repository.Error, TestContext.Current.CancellationToken));
 
         // Assert
         var failure = exception.ShouldBeOfType<InvalidOperationException>();
@@ -181,7 +181,7 @@ public sealed class LoadTestRunnerTests
         };
 
         // Act
-        var exception = await Record.ExceptionAsync(() => new LoadTestRunner(generator, repository.Executables, handler).Run(settings, repository.Error, TestContext.Current.CancellationToken));
+        var exception = await Record.ExceptionAsync(async () => await new LoadTestRunner(generator, repository.Executables, handler).Run(settings, repository.Error, TestContext.Current.CancellationToken));
 
         // Assert
         exception.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe("rejected --bad");
@@ -197,7 +197,7 @@ public sealed class LoadTestRunnerTests
         using var handler = new ScriptedHttpHandler(HttpStatusCode.OK);
 
         // Act
-        var exception = await Record.ExceptionAsync(() => new LoadTestRunner(new RecordingLoadGenerator(), repository.Executables, handler)
+        var exception = await Record.ExceptionAsync(async () => await new LoadTestRunner(new RecordingLoadGenerator(), repository.Executables, handler)
             .Run(repository.Settings(), repository.Error, TestContext.Current.CancellationToken));
 
         // Assert
@@ -222,7 +222,7 @@ public sealed class LoadTestRunnerTests
         };
 
         // Act
-        var exception = await Record.ExceptionAsync(() => new LoadTestRunner(new RecordingLoadGenerator(), repository.Executables, handler)
+        var exception = await Record.ExceptionAsync(async () => await new LoadTestRunner(new RecordingLoadGenerator(), repository.Executables, handler)
             .Run(settings, repository.Error, TestContext.Current.CancellationToken));
 
         // Assert
@@ -239,7 +239,7 @@ public sealed class LoadTestRunnerTests
         using var handler = new ScriptedHttpHandler(HttpStatusCode.OK);
 
         // Act
-        var exception = await Record.ExceptionAsync(() => new LoadTestRunner(new RecordingLoadGenerator(), repository.Executables, handler)
+        var exception = await Record.ExceptionAsync(async () => await new LoadTestRunner(new RecordingLoadGenerator(), repository.Executables, handler)
             .Run(repository.Settings(), repository.Error, TestContext.Current.CancellationToken));
 
         // Assert
@@ -278,7 +278,7 @@ public sealed class LoadTestRunnerTests
         var generator = new RecordingLoadGenerator();
 
         // Act
-        var exception = await Record.ExceptionAsync(() => new LoadTestRunner(generator, repository.Executables, handler)
+        var exception = await Record.ExceptionAsync(async () => await new LoadTestRunner(generator, repository.Executables, handler)
             .Run(repository.Settings("upload"), repository.Error, TestContext.Current.CancellationToken));
 
         // Assert

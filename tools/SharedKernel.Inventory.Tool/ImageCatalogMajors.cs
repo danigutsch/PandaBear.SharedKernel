@@ -9,7 +9,7 @@ internal static class ImageCatalogMajors
     /// <param name="text">The text of the catalog.</param>
     /// <param name="catalog">The declared layout.</param>
     /// <exception cref="FormatException">The text is not one YAML document the in-house reader reads, or a selector holds no usable number.</exception>
-    internal static Dictionary<string, int> Read(string text, ImageCatalog catalog)
+    public static Dictionary<string, int> Read(string text, ImageCatalog catalog)
     {
         var majors = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var app in ComposeYaml.Get(ComposeYaml.Parse(text), catalog.List)?.Items ?? [])

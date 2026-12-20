@@ -4,16 +4,16 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class StoreProofSetup
 {
     /// <summary>The query that proves the application is scraped.</summary>
-    internal const string Up = "up{job=\"app\"}";
+    public const string Up = "up{job=\"app\"}";
 
     /// <summary>The query that proves the exporter's credential works.</summary>
-    internal const string Pg = "pg_up{instance=\"db\"}";
+    public const string Pg = "pg_up{instance=\"db\"}";
 
     /// <summary>The query that proves the wrong credential was refused.</summary>
-    internal const string Refused = "count(refused)";
+    public const string Refused = "count(refused)";
 
     /// <summary>The synthetic section.</summary>
-    internal const string Section = """
+    public const string Section = """
         storeProofs:
           store: https://metrics.test
           bearerRef: STORE_REF
@@ -33,13 +33,13 @@ internal static class StoreProofSetup
         """;
 
     /// <summary>Appends a section to the Forgejo smoke declaration.</summary>
-    internal static string Forgejo(string section = Section) => ForgejoSmokeFixture.Declaration + "\n" + section + "\n";
+    public static string Forgejo(string section = Section) => ForgejoSmokeFixture.Declaration + "\n" + section + "\n";
 
     /// <summary>Appends a section to the Authentik smoke declaration.</summary>
-    internal static string Authentik(string section = Section) => AuthentikSmokeFixture.Declaration + "\n" + section + "\n";
+    public static string Authentik(string section = Section) => AuthentikSmokeFixture.Declaration + "\n" + section + "\n";
 
     /// <summary>Creates a Forgejo fixture whose store requires the bearer and answers every proof.</summary>
-    internal static ForgejoSmokeFixture Healthy()
+    public static ForgejoSmokeFixture Healthy()
     {
         var f = new ForgejoSmokeFixture();
         f.Secrets["STORE_REF"] = FakeStoreProofStore.Bearer;

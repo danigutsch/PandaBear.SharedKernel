@@ -10,7 +10,7 @@ internal sealed class PoolDiskOwnership
 
     /// <summary>Indexes the boot pool and every imported pool before resolving a declaration.</summary>
     /// <exception cref="InvalidDataException">Boot or pool topology observations are missing, malformed or conflicting.</exception>
-    internal PoolDiskOwnership(JsonElement[] boot, IEnumerable<JsonElement> pools)
+    public PoolDiskOwnership(JsonElement[] boot, IEnumerable<JsonElement> pools)
     {
         foreach (var item in boot)
         {
@@ -48,7 +48,7 @@ internal sealed class PoolDiskOwnership
 
     /// <summary>Accepts the two native spellings for a whole disk device.</summary>
     /// <exception cref="InvalidDataException">The observed name does not identify a whole disk device.</exception>
-    internal static string Device(string name)
+    public static string Device(string name)
     {
         var device = name.StartsWith("/dev/", StringComparison.Ordinal) ? name[5..] : name;
         return string.IsNullOrWhiteSpace(device) || device.Contains('/', StringComparison.Ordinal) || device is "." or ".."
@@ -57,7 +57,7 @@ internal sealed class PoolDiskOwnership
 
     /// <summary>Requires an explicit pool observation and refuses any contradictory owner.</summary>
     /// <exception cref="InvalidDataException">The disk has no usable name or its ownership conflicts with the declaration.</exception>
-    internal void Check(JsonElement disk, string pool)
+    public void Check(JsonElement disk, string pool)
     {
         var owner = PoolFields.Get(disk, "pool");
         if (owner.ValueKind != JsonValueKind.Null && !(owner.ValueKind == JsonValueKind.String && owner.GetString() == pool))

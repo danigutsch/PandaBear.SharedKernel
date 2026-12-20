@@ -71,8 +71,8 @@ public sealed class AnalyzerRunAdditionalFilesTests
     {
         // Arrange
         var compilation = AnalyzerTestHarness.CreateCompilation(Source);
-        Func<Task> withoutCompilation = () => AnalyzerRun.GetDiagnostics(null!, new StyleAnalyzer(), additionalFiles: []);
-        Func<Task> withoutAnalyzer = () => AnalyzerRun.GetDiagnostics(compilation, null!, additionalFiles: []);
+        Func<Task> withoutCompilation = async () => await AnalyzerRun.GetDiagnostics(null!, new StyleAnalyzer(), additionalFiles: []);
+        Func<Task> withoutAnalyzer = async () => await AnalyzerRun.GetDiagnostics(compilation, null!, additionalFiles: []);
 
         // Act
         var missingCompilation = await withoutCompilation.ShouldThrow<ArgumentNullException>();

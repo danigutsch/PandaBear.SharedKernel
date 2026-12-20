@@ -4,14 +4,14 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class EndpointRenewerHarness
 {
     /// <summary>The declaration fragment that names the renewer log.</summary>
-    internal const string RenewerFile = "\n      renewerLog:\n        file: logs/renewer.log";
+    public const string RenewerFile = "\n      renewerLog:\n        file: logs/renewer.log";
 
     /// <summary>The declared renewer log with the fragments that these tests judge by.</summary>
-    internal const string Renewer = RenewerFile + "\n        decisions: [server responded with a certificate, \": no renewal.\", renewal is not needed]\n        errors: [not found, permission denied, no such file]";
+    public const string Renewer = RenewerFile + "\n        decisions: [server responded with a certificate, \": no renewal.\", renewal is not needed]\n        errors: [not found, permission denied, no such file]";
 
     /// <summary>Serves a healthy certificate, writes <paramref name="log"/> as the renewer log and runs the check.</summary>
     /// <param name="log">The renewer log.</param>
-    internal static async Task<(int ExitCode, string Output)> Run(string log)
+    public static async Task<(int ExitCode, string Output)> Run(string log)
     {
         using var f = new EndpointsFixture();
         using var pki = new EndpointPki("Lab CA", f.Now);

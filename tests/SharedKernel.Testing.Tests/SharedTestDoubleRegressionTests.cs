@@ -93,7 +93,7 @@ public sealed class SharedTestDoubleRegressionTests
 
         // Act
         await Task.WhenAll(Enumerable.Range(0, 50).Select(_ => Task.Run(
-            () => content.CopyToAsync(Stream.Null, TestContext.Current.CancellationToken),
+            async () => await content.CopyToAsync(Stream.Null, TestContext.Current.CancellationToken),
             TestContext.Current.CancellationToken)));
 
         // Assert

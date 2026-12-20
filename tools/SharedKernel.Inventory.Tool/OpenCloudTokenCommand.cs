@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class OpenCloudTokenCommand
 {
     /// <summary>Reads the declaration, or reports that it is invalid without quoting it.</summary>
-    internal static async Task<OpenCloudTokenSite?> Declaration(InvocationConfiguration io, string path, CancellationToken ct)
+    public static async Task<OpenCloudTokenSite?> Declaration(InvocationConfiguration io, string path, CancellationToken ct)
     {
         try
         {
@@ -20,7 +20,7 @@ internal static class OpenCloudTokenCommand
     }
 
     /// <summary>Reads the administrator's token and resolves the switch commands, or reports what is missing before any request or command is made.</summary>
-    internal static async Task<OpenCloudTokenSession?> Open(OpenCloudHost host, InvocationConfiguration io, OpenCloudTokenSite site, TimeSpan timeout, CancellationToken ct)
+    public static async Task<OpenCloudTokenSession?> Open(OpenCloudHost host, InvocationConfiguration io, OpenCloudTokenSite site, TimeSpan timeout, CancellationToken ct)
     {
         var admin = host.Secret(site.AdminTokenRef);
         if (string.IsNullOrEmpty(admin))

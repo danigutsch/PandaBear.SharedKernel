@@ -58,7 +58,7 @@ public abstract class ObjectStoreContractTests
         using var content = SampleObject.Content(SampleObject.Payload, seekable);
 
         // Act
-        Func<Task> act = () => Subject.Store.Put(SampleObject.Request(content, SampleObject.Checksum([4, 3, 2, 1])), TestContext.Current.CancellationToken).AsTask();
+        Func<Task> act = async () => await Subject.Store.Put(SampleObject.Request(content, SampleObject.Checksum([4, 3, 2, 1])), TestContext.Current.CancellationToken).AsTask();
 
         // Assert
         await act.ShouldThrow<InvalidDataException>();
@@ -77,7 +77,7 @@ public abstract class ObjectStoreContractTests
         using var content = SampleObject.Content(SampleObject.Payload, seekable);
 
         // Act
-        Func<Task> act = () => Subject.Store.Put(SampleObject.Request(content) with { Length = declaredLength }, TestContext.Current.CancellationToken).AsTask();
+        Func<Task> act = async () => await Subject.Store.Put(SampleObject.Request(content) with { Length = declaredLength }, TestContext.Current.CancellationToken).AsTask();
 
         // Assert
         await act.ShouldThrow<InvalidDataException>();
@@ -95,7 +95,7 @@ public abstract class ObjectStoreContractTests
         using var content = new MemoryStream(SampleObject.Payload);
 
         // Act
-        Func<Task> act = () => Subject.Store.Put(SampleObject.Request(content, checksum), TestContext.Current.CancellationToken).AsTask();
+        Func<Task> act = async () => await Subject.Store.Put(SampleObject.Request(content, checksum), TestContext.Current.CancellationToken).AsTask();
 
         // Assert
         await act.ShouldThrow<ArgumentException>();
@@ -109,7 +109,7 @@ public abstract class ObjectStoreContractTests
         using var content = new MemoryStream(SampleObject.Payload);
 
         // Act
-        Func<Task> act = () => Subject.Store.Put(SampleObject.Request(content) with { Length = -1 }, TestContext.Current.CancellationToken).AsTask();
+        Func<Task> act = async () => await Subject.Store.Put(SampleObject.Request(content) with { Length = -1 }, TestContext.Current.CancellationToken).AsTask();
 
         // Assert
         await act.ShouldThrow<ArgumentOutOfRangeException>();

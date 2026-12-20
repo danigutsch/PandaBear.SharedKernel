@@ -276,8 +276,8 @@ public sealed class ReadingToolsTests
 
         // Act
         var list = await files.Call("list_files", new() { ["path"] = null, ["name"] = json.RootElement });
-        Func<Task> read = () => files.Call("read_file", new() { ["path"] = null });
-        Func<Task> edit = () => files.Call("edit_file", new() { ["path"] = "a.txt", ["oldText"] = "x", ["newText"] = null });
+        Func<Task> read = async () => await files.Call("read_file", new() { ["path"] = null });
+        Func<Task> edit = async () => await files.Call("edit_file", new() { ["path"] = "a.txt", ["oldText"] = "x", ["newText"] = null });
 
         // Assert
         list.ShouldBe("a.txt");

@@ -10,14 +10,14 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record DnsTransferPlan(bool PrimaryKeyMatches, bool SecondaryKeyMatches, IReadOnlyList<DnsTransferZone> Zones)
 {
     /// <summary>Indicates that a declared zone has incompatible ownership or is disabled.</summary>
-    internal bool Blocked => Zones.Any(zone => zone.Blocked);
+    public bool Blocked => Zones.Any(zone => zone.Blocked);
 
     /// <summary>Indicates matching keys and native transfer configuration for every zone.</summary>
-    internal bool Ready => PrimaryKeyMatches && SecondaryKeyMatches
+    public bool Ready => PrimaryKeyMatches && SecondaryKeyMatches
         && Zones.All(zone => !zone.Blocked && !zone.ConfigurePrimary && !zone.CreateSecondary && !zone.ConfigureSecondary && !zone.Resync);
 
     /// <summary>Preflights both servers and the complete zone set before any transfer mutations.</summary>
-    internal static async Task<DnsTransferPlan> Read(IReadOnlyList<PrimaryDnsZone> zones, DnsTransferPair pair, string key,
+    public static async Task<DnsTransferPlan> Read(IReadOnlyList<PrimaryDnsZone> zones, DnsTransferPair pair, string key,
         TechnitiumApi primary, TechnitiumApi secondary, CancellationToken ct)
     {
         var primaryMatches = await DnsTransferKeys.Replacement(primary, pair.KeyName, key, ct).ConfigureAwait(false) is null;
@@ -34,7 +34,7 @@ internal sealed record DnsTransferPlan(bool PrimaryKeyMatches, bool SecondaryKey
     }
 
     /// <summary>Requests a refresh only for a correctly owned and configured secondary copy.</summary>
-    internal async Task<bool> Resync(TechnitiumApi secondary, IReadOnlySet<string> pending, CancellationToken ct)
+    public async Task<bool> Resync(TechnitiumApi secondary, IReadOnlySet<string> pending, CancellationToken ct)
     {
         var changed = false;
         foreach (var zone in Zones.Where(x => !x.Blocked && !x.CreateSecondary && !x.ConfigureSecondary && !x.ConfigurePrimary && (x.Resync || pending.Contains(x.Name))))
@@ -47,7 +47,7 @@ internal sealed record DnsTransferPlan(bool PrimaryKeyMatches, bool SecondaryKey
     }
 
     /// <summary>Reports actionable drift categories while keeping native records and key material private.</summary>
-    internal async Task<int> Report(TextWriter output, bool verified, bool changed, int? pending, CancellationToken ct)
+    public async Task<int> Report(TextWriter output, bool verified, bool changed, int? pending, CancellationToken ct)
     {
         var report = new JsonObject
         {

@@ -10,7 +10,16 @@ namespace SharedKernel.AspNetCore.Authentication.Bff;
 /// Keeps user tokens and exchanged tokens in the distributed cache, protected with Data Protection under a purpose bound
 /// to each entry's key, so an entry copied to another key or session cannot be read.
 /// </summary>
-internal sealed class ProtectedTokenCache
+/// <remarks>Initializes a new instance of the <see cref="ProtectedTokenCache" /> class.</remarks>
+/// <param name="cache">The distributed cache.</param>
+/// <param name="dataProtectionProvider">Protects every entry.</param>
+/// <param name="keyPrefix">The prefix of every key.</param>
+/// <param name="concurrency">Optional atomic conditional writes and removals for user tokens.</param>
+internal sealed class ProtectedTokenCache(
+    IDistributedCache cache,
+    IDataProtectionProvider dataProtectionProvider,
+    string keyPrefix,
+    IUserTokenCacheConcurrency? concurrency = null)
 {
     // Persisted purposes are fixed strings, not type names, so renaming a type keeps stored entries readable.
     private const string UserTokensPurpose = "SharedKernel.AspNetCore.Authentication.Bff.UserTokens.v1";
@@ -18,42 +27,24 @@ internal sealed class ProtectedTokenCache
     private const byte FormatVersion = 1;
     private const int FingerprintLength = 32;
 
-    private readonly IDistributedCache _cache;
-    private readonly IUserTokenCacheConcurrency? _concurrency;
-    private readonly IDataProtector _userTokensProtector;
-    private readonly IDataProtector _exchangedTokenProtector;
-    private readonly string _keyPrefix;
-
-    /// <summary>Initializes a new instance of the <see cref="ProtectedTokenCache" /> class.</summary>
-    /// <param name="cache">The distributed cache.</param>
-    /// <param name="dataProtectionProvider">Protects every entry.</param>
-    /// <param name="keyPrefix">The prefix of every key.</param>
-    /// <param name="concurrency">Optional atomic conditional writes and removals for user tokens.</param>
-    internal ProtectedTokenCache(
-        IDistributedCache cache,
-        IDataProtectionProvider dataProtectionProvider,
-        string keyPrefix,
-        IUserTokenCacheConcurrency? concurrency = null)
-    {
-        _cache = cache;
-        _concurrency = concurrency;
-        _userTokensProtector = dataProtectionProvider.CreateProtector(UserTokensPurpose);
-        _exchangedTokenProtector = dataProtectionProvider.CreateProtector(ExchangedTokenPurpose);
-        _keyPrefix = keyPrefix;
-    }
+    private readonly IDistributedCache _cache = cache;
+    private readonly IUserTokenCacheConcurrency? _concurrency = concurrency;
+    private readonly IDataProtector _userTokensProtector = dataProtectionProvider.CreateProtector(UserTokensPurpose);
+    private readonly IDataProtector _exchangedTokenProtector = dataProtectionProvider.CreateProtector(ExchangedTokenPurpose);
+    private readonly string _keyPrefix = keyPrefix;
 
     /// <summary>Reads the tokens of a session; an unreadable entry is removed and reads as missing.</summary>
     /// <param name="session">The session.</param>
     /// <param name="ct">Cancels the read.</param>
     /// <returns>The tokens, or <see langword="null" />.</returns>
-    internal async Task<UserTokenSet?> GetUserTokens(UserSession session, CancellationToken ct)
+    public async Task<UserTokenSet?> GetUserTokens(UserSession session, CancellationToken ct)
     {
         var entry = await GetUserTokenVersion(session, ct).ConfigureAwait(false);
         return entry?.Tokens;
     }
 
     /// <summary>Reads a session's tokens and the protected cache value used for conditional mutations.</summary>
-    internal async Task<(UserTokenSet Tokens, byte[] Version)?> GetUserTokenVersion(UserSession session, CancellationToken ct)
+    public async Task<(UserTokenSet Tokens, byte[] Version)?> GetUserTokenVersion(UserSession session, CancellationToken ct)
     {
         var key = UserTokensKey(session);
         var stored = await _cache.GetAsync(key, ct).ConfigureAwait(false);
@@ -77,7 +68,7 @@ internal sealed class ProtectedTokenCache
     /// <param name="tokens">The tokens.</param>
     /// <param name="ct">Cancels the write.</param>
     /// <returns>A task that completes when the entry is written.</returns>
-    internal async Task SetUserTokens(UserSession session, UserTokenSet tokens, CancellationToken ct)
+    public async Task SetUserTokens(UserSession session, UserTokenSet tokens, CancellationToken ct)
     {
         var key = UserTokensKey(session);
         await _cache.SetAsync(
@@ -88,7 +79,7 @@ internal sealed class ProtectedTokenCache
     }
 
     /// <summary>Replaces tokens only while the cache still contains the expected protected entry.</summary>
-    internal async Task<bool> TryReplaceUserTokens(UserSession session, byte[] expectedValue, UserTokenSet tokens, CancellationToken ct)
+    public async Task<bool> TryReplaceUserTokens(UserSession session, byte[] expectedValue, UserTokenSet tokens, CancellationToken ct)
     {
         var key = UserTokensKey(session);
         if (_concurrency is not null)
@@ -107,7 +98,7 @@ internal sealed class ProtectedTokenCache
     }
 
     /// <summary>Removes tokens only while the cache still contains the expected protected entry.</summary>
-    internal async Task<bool> TryRemoveUserTokens(UserSession session, byte[] expectedValue, CancellationToken ct)
+    public async Task<bool> TryRemoveUserTokens(UserSession session, byte[] expectedValue, CancellationToken ct)
     {
         var key = UserTokensKey(session);
         if (_concurrency is not null)
@@ -148,7 +139,7 @@ internal sealed class ProtectedTokenCache
     /// <param name="session">The session.</param>
     /// <param name="ct">Cancels the removal.</param>
     /// <returns>A task that completes when the entry is removed.</returns>
-    internal async Task RemoveUserTokens(UserSession session, CancellationToken ct)
+    public async Task RemoveUserTokens(UserSession session, CancellationToken ct)
     {
         await _cache.RemoveAsync(UserTokensKey(session), ct).ConfigureAwait(false);
     }
@@ -159,7 +150,7 @@ internal sealed class ProtectedTokenCache
     /// <param name="sourceAccessToken">The user access token the exchanged token must stem from.</param>
     /// <param name="ct">Cancels the read.</param>
     /// <returns>The exchanged token and its expiry, or <see langword="null" />.</returns>
-    internal async Task<(string AccessToken, DateTimeOffset ExpiresAt)?> GetExchangedToken(
+    public async Task<(string AccessToken, DateTimeOffset ExpiresAt)?> GetExchangedToken(
         UserSession session,
         TokenExchangeTarget target,
         string sourceAccessToken,
@@ -192,7 +183,7 @@ internal sealed class ProtectedTokenCache
     /// <param name="expiresAt">When the exchanged token expires.</param>
     /// <param name="ct">Cancels the write.</param>
     /// <returns>A task that completes when the entry is written.</returns>
-    internal async Task SetExchangedToken(
+    public async Task SetExchangedToken(
         UserSession session,
         TokenExchangeTarget target,
         string sourceAccessToken,
@@ -219,7 +210,7 @@ internal sealed class ProtectedTokenCache
     /// <param name="target">The exchange target.</param>
     /// <param name="ct">Cancels the removal.</param>
     /// <returns>A task that completes when the entry is removed.</returns>
-    internal async Task RemoveExchangedToken(UserSession session, TokenExchangeTarget target, CancellationToken ct)
+    public async Task RemoveExchangedToken(UserSession session, TokenExchangeTarget target, CancellationToken ct)
     {
         await _cache.RemoveAsync(ExchangedTokenKey(session, target), ct).ConfigureAwait(false);
     }

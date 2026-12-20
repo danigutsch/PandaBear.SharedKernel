@@ -7,7 +7,7 @@ namespace SharedKernel.Aspire.Hosting.Forgejo.Testing;
 internal static class ForgejoRepository
 {
     /// <summary>Reads the authenticated repository blob identifier and checks its contents.</summary>
-    internal static async Task<string> ReadBlob(HttpClient client, CancellationToken ct)
+    public static async Task<string> ReadBlob(HttpClient client, CancellationToken ct)
     {
         using var repository = JsonDocument.Parse(await client.GetStringAsync(new Uri("/api/v1/repos/example-owner/backup-check", UriKind.Relative), ct));
         if (!repository.RootElement.GetProperty("private").GetBoolean()
@@ -29,7 +29,7 @@ internal static class ForgejoRepository
     }
 
     /// <summary>Waits for the HTTP listener after a container restart.</summary>
-    internal static async Task WaitForApi(HttpClient client, CancellationToken ct)
+    public static async Task WaitForApi(HttpClient client, CancellationToken ct)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
         while (await timer.WaitForNextTickAsync(ct))

@@ -684,20 +684,20 @@ public sealed class AspireTestApplication : IAsyncDisposable
         var teardownFailures = new List<Exception>();
         if (logs is not null)
         {
-            await CaptureTeardownFailure(() => logs.DisposeAsync().AsTask(), teardownFailures).ConfigureAwait(false);
+            await CaptureTeardownFailure(async () => await logs.DisposeAsync().AsTask().ConfigureAwait(false), teardownFailures).ConfigureAwait(false);
         }
 
         if (app is not null)
         {
             await CaptureTeardownFailure(
-                () => RunWithResourceTeardownTimeout(app.StopAsync),
+                async () => await RunWithResourceTeardownTimeout(app.StopAsync).ConfigureAwait(false),
                 teardownFailures).ConfigureAwait(false);
-            await CaptureTeardownFailure(() => app.DisposeAsync().AsTask(), teardownFailures).ConfigureAwait(false);
+            await CaptureTeardownFailure(async () => await app.DisposeAsync().AsTask().ConfigureAwait(false), teardownFailures).ConfigureAwait(false);
         }
 
         if (appBuilder is not null)
         {
-            await CaptureTeardownFailure(() => appBuilder.DisposeAsync().AsTask(), teardownFailures)
+            await CaptureTeardownFailure(async () => await appBuilder.DisposeAsync().AsTask().ConfigureAwait(false), teardownFailures)
                 .ConfigureAwait(false);
         }
 

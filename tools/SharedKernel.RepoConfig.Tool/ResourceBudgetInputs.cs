@@ -7,7 +7,7 @@ namespace SharedKernel.RepoConfig.Tool;
 internal static class ResourceBudgetInputs
 {
     /// <summary>Creates <c>--maximum-memory-pressure-percent</c>: a percentage from zero to 100, read the same way in every culture.</summary>
-    internal static Option<decimal> MemoryPressure()
+    public static Option<decimal> MemoryPressure()
     {
         var pressure = new NumberOption<decimal>("--maximum-memory-pressure-percent", "Optional maximum Linux host memory PSI some avg10 percentage, from zero to 100.");
         pressure.Validators.Add(static result =>
@@ -21,7 +21,7 @@ internal static class ResourceBudgetInputs
     }
 
     /// <summary>Creates the <c>command</c> argument: the trusted executable and its literal arguments, at least one token.</summary>
-    internal static Argument<string[]> ChildCommand() => new("command")
+    public static Argument<string[]> ChildCommand() => new("command")
     {
         Arity = ArgumentArity.OneOrMore,
         Description = "Trusted executable and literal arguments. Put '--' before the executable.",

@@ -7,7 +7,7 @@ namespace SharedKernel.Secrets;
 internal static class MoveOperation
 {
     /// <summary>Returns the new repository-relative path once publication succeeds.</summary>
-    internal static async Task<Result<string>> Run(string root, string source, string destination, CancellationToken token)
+    public static async Task<Result<string>> Run(string root, string source, string destination, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         try

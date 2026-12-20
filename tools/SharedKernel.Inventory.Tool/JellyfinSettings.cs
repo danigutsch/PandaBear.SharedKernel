@@ -9,13 +9,13 @@ internal sealed record JellyfinSettings(string Document, JsonObject Wanted)
 {
     /// <summary>Describes each declared member that the server does not match, one line per member.</summary>
     /// <param name="current">The document the server holds.</param>
-    internal IReadOnlyList<string> Drift(JsonObject current)
+    public IReadOnlyList<string> Drift(JsonObject current)
         => [.. Wanted.Where(member => !Same(current[member.Key], member.Value)).Select(member => $"{Document}.{member.Key}: server has {Show(current[member.Key])}, declared {Show(member.Value)}")];
 
     /// <summary>Returns everything the server holds with the declared members overwritten.</summary>
     /// <remarks>The API replaces the whole named document, so a body with only the declared members would reset every other member to its default.</remarks>
     /// <param name="current">The document the server holds.</param>
-    internal JsonObject Merge(JsonObject current)
+    public JsonObject Merge(JsonObject current)
     {
         var merged = (JsonObject)current.DeepClone();
         foreach (var member in Wanted)

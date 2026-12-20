@@ -52,7 +52,7 @@ public sealed class PostgreSqlTestArchiveClientTests(PostgreSqlTestServerFixture
         await File.WriteAllBytesAsync(archive.Path, new byte[] { 1, 2, 4 }, ct);
 
         // Act
-        Func<Task> restore = () => client.Restore(archive, target, ct);
+        Func<Task> restore = async () => await client.Restore(archive, target, ct);
         var failure = await restore.ShouldThrow<InvalidDataException>();
 
         // Assert
@@ -75,7 +75,7 @@ public sealed class PostgreSqlTestArchiveClientTests(PostgreSqlTestServerFixture
             captured.Path, captured.Sha256, captured.Length, captured.TableOfContents, source.DatabaseName);
 
         // Act
-        Func<Task> restore = () => client.Restore(archive, source, ct);
+        Func<Task> restore = async () => await client.Restore(archive, source, ct);
         _ = await restore.ShouldThrow<ArgumentException>();
 
         // Assert
@@ -94,7 +94,7 @@ public sealed class PostgreSqlTestArchiveClientTests(PostgreSqlTestServerFixture
         var client = new PostgreSqlTestArchiveClient(process.Start, 3, process.Run);
 
         // Act
-        Func<Task> capture = () => client.Capture(source, workspace, ct);
+        Func<Task> capture = async () => await client.Capture(source, workspace, ct);
         _ = await capture.ShouldThrow<InvalidOperationException>();
         var remaining = Directory.EnumerateFileSystemEntries(workspace.Root).ToArray();
 
@@ -117,7 +117,7 @@ public sealed class PostgreSqlTestArchiveClientTests(PostgreSqlTestServerFixture
         var archive = await client.Capture(source, workspace, ct);
 
         // Act
-        Func<Task> restore = () => client.Restore(archive, target, ct);
+        Func<Task> restore = async () => await client.Restore(archive, target, ct);
         var failure = await restore.ShouldThrow<InvalidOperationException>();
 
         // Assert

@@ -48,43 +48,43 @@ internal sealed class DhcpPlan
     }
 
     /// <summary>Gets whether the scope exists on the server.</summary>
-    internal bool Present { get; }
+    public bool Present { get; }
 
     /// <summary>Gets whether the server reports the scope as enabled.</summary>
-    internal bool Enabled { get; }
+    public bool Enabled { get; }
 
     /// <summary>Gets the problems that fail verification and block <c>apply</c>.</summary>
-    internal List<string> Problems { get; } = [];
+    public List<string> Problems { get; } = [];
 
     /// <summary>Gets the scope fields that differ.</summary>
-    internal IReadOnlyList<DhcpDifference> Differences { get; } = [];
+    public IReadOnlyList<DhcpDifference> Differences { get; } = [];
 
     /// <summary>Gets the declared reservations the server lacks.</summary>
-    internal List<DhcpReservation> Missing { get; } = [];
+    public List<DhcpReservation> Missing { get; } = [];
 
     /// <summary>Gets the declared reservations whose live entry differs.</summary>
-    internal List<DhcpDrift> Drifted { get; } = [];
+    public List<DhcpDrift> Drifted { get; } = [];
 
     /// <summary>Gets the live reservations the declaration does not name.</summary>
-    internal IReadOnlyList<DhcpReservation> Unmanaged { get; } = [];
+    public IReadOnlyList<DhcpReservation> Unmanaged { get; } = [];
 
     /// <summary>Gets the declared reservations that match.</summary>
-    internal List<DhcpReservation> Matching { get; } = [];
+    public List<DhcpReservation> Matching { get; } = [];
 
     /// <summary>Gets whether verification passes.</summary>
-    internal bool Ok => Problems.Count == 0 && Differences.Count == 0 && Missing.Count == 0 && Drifted.Count == 0;
+    public bool Ok => Problems.Count == 0 && Differences.Count == 0 && Missing.Count == 0 && Drifted.Count == 0;
 
     /// <summary>Gets whether the scope has to be created or updated.</summary>
-    internal bool ScopeChange => site.Cutover && (!Present || Differences.Count > 0);
+    public bool ScopeChange => site.Cutover && (!Present || Differences.Count > 0);
 
     /// <summary>Gets the number of native writes <c>apply</c> would make.</summary>
-    internal int Changes => (ScopeChange ? 1 : 0) + Missing.Count + (Drifted.Count * 2);
+    public int Changes => (ScopeChange ? 1 : 0) + Missing.Count + (Drifted.Count * 2);
 
     /// <summary>Compares the declaration with the state of one server.</summary>
-    internal static DhcpPlan Create(DhcpDeclaration site, DhcpState live) => new(site, live);
+    public static DhcpPlan Create(DhcpDeclaration site, DhcpState live) => new(site, live);
 
     /// <summary>Renders the changes <c>apply</c> would make, in execution order, one action per reservation.</summary>
-    internal JsonArray Actions()
+    public JsonArray Actions()
     {
         var actions = new List<JsonNode?>();
         if (ScopeChange)
@@ -98,7 +98,7 @@ internal sealed class DhcpPlan
     }
 
     /// <summary>Renders names as a JSON array of strings.</summary>
-    internal static JsonArray Names(IEnumerable<string> values) => new(values.Select(value => (JsonNode?)JsonValue.Create(value)).ToArray());
+    public static JsonArray Names(IEnumerable<string> values) => new(values.Select(value => (JsonNode?)JsonValue.Create(value)).ToArray());
 
     private static List<DhcpDifference> Compare(IReadOnlyList<(string Field, string Value)> declared, IReadOnlyList<(string Field, string Value)> live)
         => [.. declared.Zip(live).Where(pair => pair.First.Value != pair.Second.Value).Select(pair => new DhcpDifference(pair.First.Field, pair.Second.Value, pair.First.Value))];

@@ -10,7 +10,7 @@ internal static class ImmichChecksum
     /// <summary>Hashes a file with a read-only, shared open, streamed in chunks so that its size never decides memory use.</summary>
     /// <exception cref="IOException">The file cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">The file may not be read.</exception>
-    internal static async Task<string> OfFile(string path, CancellationToken ct)
+    public static async Task<string> OfFile(string path, CancellationToken ct)
     {
         var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize, FileOptions.Asynchronous | FileOptions.SequentialScan);
         await using (stream.ConfigureAwait(false))

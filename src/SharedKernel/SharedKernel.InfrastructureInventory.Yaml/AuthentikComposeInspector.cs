@@ -6,7 +6,7 @@ namespace SharedKernel.InfrastructureInventory.Yaml;
 internal static class AuthentikComposeInspector
 {
     /// <summary>Adds verified images for the database and both writers.</summary>
-    internal static bool Add(AuthentikService[] applications, InventoryService[] declared, InventoryHost host, JsonObject native, Dictionary<string, string> images)
+    public static bool Add(AuthentikService[] applications, InventoryService[] declared, InventoryHost host, JsonObject native, Dictionary<string, string> images)
     {
         foreach (var application in applications)
         {

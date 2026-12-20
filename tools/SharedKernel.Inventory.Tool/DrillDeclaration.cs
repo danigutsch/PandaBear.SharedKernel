@@ -21,7 +21,7 @@ internal sealed record DrillDeclaration(string Alert, TimeSpan WindowStart, Time
     /// <param name="path">The declaration file.</param>
     /// <param name="ct">Cancels the read.</param>
     /// <exception cref="FormatException">A field is missing, unknown or malformed.</exception>
-    internal static async Task<DrillDeclaration> Read(string path, CancellationToken ct)
+    public static async Task<DrillDeclaration> Read(string path, CancellationToken ct)
     {
         var root = await DeclarationFile.Read(path, ["alert", "window", "requiredDownSeconds", "restartMarginSeconds"], ["restartUnit", "metricsUrl", "notificationIntegration"], ct).ConfigureAwait(false);
         var window = Fields(root["window"], "start", "end");

@@ -8,7 +8,7 @@ namespace SharedKernel.SiteAppHost.Testing;
 internal static class SyncthingQuicSender
 {
     /// <summary>Starts a peer in the engine's host network so the native client must use the published host port.</summary>
-    internal static async Task Start(SyncthingRuntime runtime, SyntheticSyncIdentity sender, string receiver, int port, CancellationToken token)
+    public static async Task Start(SyncthingRuntime runtime, SyntheticSyncIdentity sender, string receiver, int port, CancellationToken token)
     {
         var target = "quic://127.0.0.1:" + port.ToString(CultureInfo.InvariantCulture);
         var folder = new XElement("folder", new XAttribute("id", "collected"), new XAttribute("path", "/tmp/send"), new XAttribute("type", "sendonly"),

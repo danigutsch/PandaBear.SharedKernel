@@ -18,7 +18,7 @@ internal static class SenderTestServices
     /// <param name="time">The clock, or <see langword="null"/> for the system clock.</param>
     /// <param name="addTargets">Adds further targets.</param>
     /// <returns>The host.</returns>
-    internal static IHost Build(
+    public static IHost Build(
         HttpMessageHandler umami,
         MeterCollector meters,
         Action<PageViewOptions>? configure = null,
@@ -49,18 +49,18 @@ internal static class SenderTestServices
     /// <summary>Gets the background dispatcher among the hosted services.</summary>
     /// <param name="host">The host.</param>
     /// <returns>The dispatcher.</returns>
-    internal static PageViewDispatcher Dispatcher(IHost host) =>
+    public static PageViewDispatcher Dispatcher(IHost host) =>
         host.Services.GetServices<IHostedService>().OfType<PageViewDispatcher>().ShouldHaveSingleItem();
 
     /// <summary>Gets the queues of the targets.</summary>
     /// <param name="host">The host.</param>
     /// <returns>The queues.</returns>
-    internal static PageViewQueues Queues(IHost host) => host.Services.GetRequiredService<PageViewQueues>();
+    public static PageViewQueues Queues(IHost host) => host.Services.GetRequiredService<PageViewQueues>();
 
     /// <summary>Creates a page view of <paramref name="url"/> by the test visitor.</summary>
     /// <param name="url">The URL.</param>
     /// <returns>The page view.</returns>
-    internal static PageView PageView(string url) => new()
+    public static PageView PageView(string url) => new()
     {
         PathAndQuery = url,
         UserAgent = PageContexts.VisitorAgent,

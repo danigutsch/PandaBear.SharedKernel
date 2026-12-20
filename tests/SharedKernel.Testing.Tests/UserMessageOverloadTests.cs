@@ -84,7 +84,7 @@ public sealed class UserMessageOverloadTests
         Func<Task> rejectsOrder = () => Task.FromException(new InvalidOperationException());
         Action nullAssertion = () => missingOrder.ShouldBeNull(userMessage: null!);
         Action singleItemAssertion = () => orders.ShouldHaveSingleItem(userMessage: null!);
-        Func<Task> asyncAssertion = () => rejectsOrder.ShouldThrowAssignableTo<InvalidOperationException>(userMessage: null!);
+        Func<Task> asyncAssertion = async () => await rejectsOrder.ShouldThrowAssignableTo<InvalidOperationException>(userMessage: null!);
 
         // Act
         var nullException = nullAssertion.ShouldThrow<ArgumentNullException>();
@@ -222,8 +222,8 @@ public sealed class UserMessageOverloadTests
             await Task.Yield();
             ArgumentNullException.ThrowIfNull(orderId);
         };
-        Func<Task> assignableAssertion = () => completes.ShouldThrowAssignableTo<InvalidOperationException>(Reason);
-        Func<Task> typeAssertion = () => rejectsOrder.ShouldThrow<InvalidOperationException>(Reason);
+        Func<Task> assignableAssertion = async () => await completes.ShouldThrowAssignableTo<InvalidOperationException>(Reason);
+        Func<Task> typeAssertion = async () => await rejectsOrder.ShouldThrow<InvalidOperationException>(Reason);
 
         // Act
         var assignableException = await assignableAssertion.ShouldThrow<Xunit.Sdk.XunitException>();
@@ -296,9 +296,9 @@ public sealed class UserMessageOverloadTests
         // Arrange
         IPage missingPage = null!;
         var page = TitleAssertionPageProxy.Page;
-        Func<Task> withoutPage = () => missingPage.ShouldHaveTitle("Bookings", userMessage: Reason);
-        Func<Task> withoutMessage = () => page.ShouldHaveTitle("Bookings", userMessage: null!);
-        Func<Task> withBlankTitle = () => page.ShouldHaveTitle(" ", userMessage: Reason);
+        Func<Task> withoutPage = async () => await missingPage.ShouldHaveTitle("Bookings", userMessage: Reason);
+        Func<Task> withoutMessage = async () => await page.ShouldHaveTitle("Bookings", userMessage: null!);
+        Func<Task> withBlankTitle = async () => await page.ShouldHaveTitle(" ", userMessage: Reason);
 
         // Act
         var pageException = await withoutPage.ShouldThrow<ArgumentNullException>();

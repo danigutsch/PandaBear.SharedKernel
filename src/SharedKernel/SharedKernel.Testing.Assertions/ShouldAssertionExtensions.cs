@@ -1114,7 +1114,7 @@ public static class ShouldAssertionExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="userMessage"/> is null.</exception>
     public static async Task<T> ShouldThrow<T>(this Func<Task> action, string userMessage)
         where T : Exception =>
-        await WithUserMessage(userMessage, () => action.ShouldThrow<T>()).ConfigureAwait(false);
+        await WithUserMessage(userMessage, async () => await action.ShouldThrow<T>().ConfigureAwait(false)).ConfigureAwait(false);
 
     /// <summary>
     /// Verifies that an async action throws an exception assignable to the expected type.
@@ -1135,7 +1135,7 @@ public static class ShouldAssertionExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="userMessage"/> is null.</exception>
     public static async Task<T> ShouldThrowAssignableTo<T>(this Func<Task> action, string userMessage)
         where T : Exception =>
-        await WithUserMessage(userMessage, () => action.ShouldThrowAssignableTo<T>()).ConfigureAwait(false);
+        await WithUserMessage(userMessage, async () => await action.ShouldThrowAssignableTo<T>().ConfigureAwait(false)).ConfigureAwait(false);
 
     /// <summary>
     /// Verifies that a reflection invocation throws an inner exception of the expected type.

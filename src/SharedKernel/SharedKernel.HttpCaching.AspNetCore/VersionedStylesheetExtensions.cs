@@ -23,7 +23,7 @@ public static class VersionedStylesheetExtensions
         ArgumentNullException.ThrowIfNull(pattern);
         ArgumentNullException.ThrowIfNull(snapshot);
 
-        return endpoints.MapMethods(pattern, [HttpMethods.Get, HttpMethods.Head], context => Serve(context, snapshot));
+        return endpoints.MapMethods(pattern, [HttpMethods.Get, HttpMethods.Head], async context => await Serve(context, snapshot).ConfigureAwait(false));
     }
 
     private static async Task Serve(HttpContext context, Func<HttpContext, ValueTask<(string Css, string Version)>> snapshot)

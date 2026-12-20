@@ -108,7 +108,7 @@ public sealed class ForgejoResourceTests
         var password = builder.AddParameter("key-password", "example", secret: true);
 
         // Act
-        Func<Task> configure = () => ResourceVariables.WithCertificate(forgejo.Resource, password.Resource);
+        Func<Task> configure = async () => await ResourceVariables.WithCertificate(forgejo.Resource, password.Resource);
 
         // Assert
         var error = await configure.ShouldThrow<InvalidOperationException>();

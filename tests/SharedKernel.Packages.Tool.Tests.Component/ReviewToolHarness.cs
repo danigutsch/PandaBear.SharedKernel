@@ -10,7 +10,7 @@ namespace SharedKernel.Packages.Tool.Tests.Component;
 internal static class ReviewToolHarness
 {
     /// <summary>Runs the parser and captures output without real executables, terminals, or network sources.</summary>
-    internal static async Task<(int ExitCode, string Output, string Error)> Run(
+    public static async Task<(int ExitCode, string Output, string Error)> Run(
         string root,
         IProcessRunner runner,
         PackageReviewTerminal terminal,
@@ -26,17 +26,17 @@ internal static class ReviewToolHarness
     }
 
     /// <summary>Fails when the command tries to create unexpected update sources.</summary>
-    internal static UpdateSources RefuseNetwork() => throw new InvalidOperationException("Unexpected update sources.");
+    public static UpdateSources RefuseNetwork() => throw new InvalidOperationException("Unexpected update sources.");
 
     /// <summary>Scripts observations of the Apt and Cargo packages used by the editor fixtures.</summary>
-    internal static ScriptedProcessRunner AptAndCargo() => ScriptedProcessRunner.ByFileName(new Dictionary<string, ProcessOutput>
+    public static ScriptedProcessRunner AptAndCargo() => ScriptedProcessRunner.ByFileName(new Dictionary<string, ProcessOutput>
     {
         ["/fake/dpkg-query"] = new(0, "git\t2.43.0\tii \n"),
         ["/fake/cargo"] = new(0, UpdatesToolHarness.CargoList),
     });
 
     /// <summary>Observes a fixture declaration and an optional fake update report.</summary>
-    internal static async Task<PackageReviewSession> Observe(
+    public static async Task<PackageReviewSession> Observe(
         string root, IProcessRunner runner, bool includeUpdates, Func<string, string?>? resolve = null)
     {
         var token = TestContext.Current.CancellationToken;
@@ -52,7 +52,7 @@ internal static class ReviewToolHarness
     }
 
     /// <summary>Edits the selected manager through the headless view and records the confirmation boundary.</summary>
-    internal static (bool EditorOpened, bool ConfirmationOpened, string? ContentsAtConfirmation) Edit(
+    public static (bool EditorOpened, bool ConfirmationOpened, string? ContentsAtConfirmation) Edit(
         PackageReviewSession session, string configPath, bool confirm, int managerOffset = 1, string replacement = "ripgrep=14.1.0")
     {
         using IApplication app = HeadlessTerminal.Start();
@@ -104,7 +104,7 @@ internal static class ReviewToolHarness
     }
 
     /// <summary>Exercises save and escape with a draft that must not open a confirmation dialog.</summary>
-    internal static (bool DraftKept, bool Reset, bool Confirmation, string Status) CheckUnconfirmedEdit(
+    public static (bool DraftKept, bool Reset, bool Confirmation, string Status) CheckUnconfirmedEdit(
         PackageReviewSession session, string replacement, int width)
     {
         using IApplication app = HeadlessTerminal.Start();

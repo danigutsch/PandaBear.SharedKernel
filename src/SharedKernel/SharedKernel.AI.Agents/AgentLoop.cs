@@ -14,7 +14,7 @@ internal static class AgentLoop
     /// <returns>How the last answer ended, and its text.</returns>
     /// <exception cref="AgentStopException">A limit was reached, or something broke.</exception>
     /// <exception cref="InvalidOperationException">The model answered with an error.</exception>
-    internal static async Task<(AgentOutcome Outcome, string Answer)> Run(IChatClient client, AgentAssignment assignment, SessionProgress progress, CancellationToken ct)
+    public static async Task<(AgentOutcome Outcome, string Answer)> Run(IChatClient client, AgentAssignment assignment, SessionProgress progress, CancellationToken ct)
     {
         using var borrowed = new BorrowedClient(client, progress);
         using var traced = new OpenTelemetryChatClient(borrowed, sourceName: AgentTelemetry.SourceName) { EnableSensitiveData = false };

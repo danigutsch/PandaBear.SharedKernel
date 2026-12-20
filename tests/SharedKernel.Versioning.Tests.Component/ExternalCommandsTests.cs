@@ -38,7 +38,7 @@ public static class ExternalCommandsTests
         var commands = new ExternalCommands(runner, UsrBin);
 
         // Act
-        Func<Task> action = () => commands.Run("git", ["status", "--porcelain"], null, TestContext.Current.CancellationToken);
+        Func<Task> action = async () => await commands.Run("git", ["status", "--porcelain"], null, TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await action.ShouldThrow<InvalidOperationException>();
@@ -53,7 +53,7 @@ public static class ExternalCommandsTests
         var missing = Path.Combine(Path.GetTempPath(), "missing-" + Guid.NewGuid().ToString("N"));
 
         // Act
-        Func<Task> action = () => commands.Run(missing, [], null, TestContext.Current.CancellationToken);
+        Func<Task> action = async () => await commands.Run(missing, [], null, TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await action.ShouldThrow<InvalidOperationException>();
@@ -106,7 +106,7 @@ public static class ExternalCommandsTests
         var commands = new ExternalCommands(runner, UsrBin);
 
         // Act
-        Func<Task> action = () => commands.RunStreaming(
+        Func<Task> action = async () => await commands.RunStreaming(
             "dotnet", ["test", "--no-build"], "/clone", new Dictionary<string, string?>(), TextWriter.Null, TestContext.Current.CancellationToken);
 
         // Assert

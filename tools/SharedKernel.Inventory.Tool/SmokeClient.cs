@@ -14,7 +14,7 @@ internal sealed class SmokeClient(HttpClient http, TimeSpan deadline, string age
     /// <param name="url">The absolute URL.</param>
     /// <param name="headers">Extra request headers, or <see langword="null"/>.</param>
     /// <param name="ct">Cancels the request.</param>
-    internal async Task<SmokeAnswer> Get(Uri url, IReadOnlyDictionary<string, string>? headers, CancellationToken ct)
+    public async Task<SmokeAnswer> Get(Uri url, IReadOnlyDictionary<string, string>? headers, CancellationToken ct)
         => await Send(HttpMethod.Get, url, null, headers, ct).ConfigureAwait(false);
 
     /// <summary>Posts one body to one URL.</summary>
@@ -22,14 +22,14 @@ internal sealed class SmokeClient(HttpClient http, TimeSpan deadline, string age
     /// <param name="content">The body.</param>
     /// <param name="headers">Extra request headers, or <see langword="null"/>.</param>
     /// <param name="ct">Cancels the request.</param>
-    internal async Task<SmokeAnswer> Post(Uri url, HttpContent content, IReadOnlyDictionary<string, string>? headers, CancellationToken ct)
+    public async Task<SmokeAnswer> Post(Uri url, HttpContent content, IReadOnlyDictionary<string, string>? headers, CancellationToken ct)
         => await Send(HttpMethod.Post, url, content, headers, ct).ConfigureAwait(false);
 
     /// <summary>Sends one depth-zero WebDAV <c>PROPFIND</c> that asks for no property.</summary>
     /// <param name="url">The absolute URL.</param>
     /// <param name="headers">Extra request headers, or <see langword="null"/>.</param>
     /// <param name="ct">Cancels the request.</param>
-    internal async Task<SmokeAnswer> PropFind(Uri url, IReadOnlyDictionary<string, string>? headers, CancellationToken ct)
+    public async Task<SmokeAnswer> PropFind(Uri url, IReadOnlyDictionary<string, string>? headers, CancellationToken ct)
     {
         var all = new Dictionary<string, string>(headers ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase) { ["Depth"] = "0" };
         using var body = new StringContent("""<?xml version="1.0"?><propfind xmlns="DAV:"><prop/></propfind>""", Encoding.UTF8, "application/xml");
@@ -37,7 +37,7 @@ internal sealed class SmokeClient(HttpClient http, TimeSpan deadline, string age
     }
 
     /// <summary>Builds a <c>Basic</c> authorization header value that is sent to one URL and never printed.</summary>
-    internal static string Basic(string user, string password) => "Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes($"{user}:{password}"));
+    public static string Basic(string user, string password) => "Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes($"{user}:{password}"));
 
     private async Task<SmokeAnswer> Send(HttpMethod method, Uri url, HttpContent? content, IReadOnlyDictionary<string, string>? headers, CancellationToken ct)
     {

@@ -17,11 +17,11 @@ internal static class SelectionTestFiles
 
     /// <summary>Answers the comparison with a change of <paramref name="path"/> and runs every other Git command in the checkout.</summary>
     public static Func<string, string[], string, CancellationToken, Task<string>> CheckoutGit(string path) =>
-        (fileName, arguments, directory, ct) => arguments[0] switch
+        async (fileName, arguments, directory, ct) => arguments[0] switch
         {
-            "merge-base" => Task.FromResult(string.Empty),
-            "diff" => Task.FromResult(path + "\0"),
-            _ => RealProcess.Run(fileName, arguments, directory, ct),
+            "merge-base" => string.Empty,
+            "diff" => path + "\0",
+            _ => await RealProcess.Run(fileName, arguments, directory, ct),
         };
 
     /// <summary>Deserializes the <c>selection.json</c> plan in the <paramref name="selection"/> directory.</summary>

@@ -8,7 +8,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class GuestIdentityReadback
 {
     /// <summary>Checks issuer, authorization, token and key endpoints returned by the native identity service.</summary>
-    internal static async Task<bool> Check(IProcessRunner observer, InventoryHost host, AuthentikService service, CancellationToken token)
+    public static async Task<bool> Check(IProcessRunner observer, InventoryHost host, AuthentikService service, CancellationToken token)
     {
         var address = host.AddressOn(service.Http.Network);
         foreach (var application in service.Identity.Applications)
@@ -27,7 +27,7 @@ internal static class GuestIdentityReadback
     }
 
     /// <summary>Waits for the initial native blueprint reconciliation after explicitly applying a site.</summary>
-    internal static async Task<bool> Wait(IProcessRunner observer, InventoryHost host, AuthentikService service, TimeProvider time, CancellationToken token)
+    public static async Task<bool> Wait(IProcessRunner observer, InventoryHost host, AuthentikService service, TimeProvider time, CancellationToken token)
     {
         var started = time.GetTimestamp();
         do

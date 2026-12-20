@@ -11,7 +11,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class ServiceCredentialSnapshot
 {
     /// <summary>Returns the selected credential fingerprint for a checked, controller-owned snapshot.</summary>
-    internal static async Task<Result<string>> Capture(InfrastructureInventory.Inventory site, string hostId, string siteRoot, string destinationRoot, CancellationToken token)
+    public static async Task<Result<string>> Capture(InfrastructureInventory.Inventory site, string hostId, string siteRoot, string destinationRoot, CancellationToken token)
     {
         Dictionary<string, string> cipherHashes = new(StringComparer.Ordinal);
         foreach (var secret in site.Secrets)

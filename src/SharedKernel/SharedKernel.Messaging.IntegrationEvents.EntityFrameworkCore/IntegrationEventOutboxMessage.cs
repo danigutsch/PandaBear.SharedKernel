@@ -6,10 +6,10 @@ namespace SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 internal sealed class IntegrationEventOutboxMessage : IIntegrationEventOutboxMessage
 {
     /// <summary>Maximum stored length of the last publish error; longer text is truncated.</summary>
-    internal const int LastPublishErrorMaxLength = 2000;
+    public const int LastPublishErrorMaxLength = 2000;
 
     /// <summary>Maximum stored length of the claim owner name; longer names are truncated.</summary>
-    internal const int ClaimOwnerMaxLength = 100;
+    public const int ClaimOwnerMaxLength = 100;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="IntegrationEventOutboxMessage" /> class.

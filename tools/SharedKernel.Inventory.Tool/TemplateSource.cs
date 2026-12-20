@@ -12,7 +12,7 @@ internal static class TemplateSource
     /// <summary>Reads the list that <c>from</c> names.</summary>
     /// <exception cref="FormatException">The source is malformed, or what it names is not a list of mappings.</exception>
     /// <exception cref="CustodyRefusalException">There is no site store, or the file cannot be read.</exception>
-    internal static IReadOnlyList<Dictionary<string, object?>> Rows(YamlValue from)
+    public static IReadOnlyList<Dictionary<string, object?>> Rows(YamlValue from)
     {
         var data = Value(from);
         return data is List<object?> list && list.Count <= MaxRows && list.All(static row => row is Dictionary<string, object?>)
@@ -22,7 +22,7 @@ internal static class TemplateSource
     /// <summary>Reads whatever the source names: a list, a mapping or a scalar.</summary>
     /// <exception cref="FormatException">The source is malformed.</exception>
     /// <exception cref="CustodyRefusalException">There is no site store, or the file cannot be read.</exception>
-    internal static object? Value(YamlValue from)
+    public static object? Value(YamlValue from)
     {
         var fields = Fields(from, [], ["secret", "file"]);
         if (fields.Count != 1)

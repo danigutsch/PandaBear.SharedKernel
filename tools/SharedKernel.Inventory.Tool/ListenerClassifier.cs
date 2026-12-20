@@ -13,14 +13,14 @@ internal sealed class ListenerClassifier(IReadOnlyList<IPNetwork> tailnet)
     /// Returns whether a host on the segment could open the socket. Loopback is reachable from nowhere, and a tailnet address is reachable but not from
     /// the segment. An address shape that nobody recognises fails closed.
     /// </summary>
-    internal bool ReachableFromSegment(ListenerSocket socket)
+    public bool ReachableFromSegment(ListenerSocket socket)
         => Wildcards.Contains(socket.Address) || !IPAddress.TryParse(socket.Address, out var ip) || !(IPAddress.IsLoopback(ip) || tailnet.Any(network => network.Contains(ip)));
 
     /// <summary>
     /// Returns whether the socket is on <c>::</c> or a global IPv6 address. <c>[::]</c> is not the v6 twin of <c>0.0.0.0</c>: v6 is usually not translated,
     /// so a v6 wildcard is reachable from the internet unless a firewall says otherwise, which is a different and worse finding than a segment exposure.
     /// </summary>
-    internal static bool GloballyRoutable(ListenerSocket socket)
+    public static bool GloballyRoutable(ListenerSocket socket)
         => socket.Address == "::" || (IPAddress.TryParse(socket.Address, out var ip) && ip.AddressFamily == AddressFamily.InterNetworkV6 && IsGlobal(ip));
 
     private static bool IsGlobal(IPAddress ip)

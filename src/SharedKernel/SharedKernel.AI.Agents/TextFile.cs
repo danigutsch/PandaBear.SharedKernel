@@ -16,7 +16,7 @@ internal sealed record TextFile(string Text, bool HasMark)
     /// <param name="ct">Cancels the read.</param>
     /// <returns>The content.</returns>
     /// <exception cref="AgentToolException">It is missing, too large, or no text.</exception>
-    internal static async Task<TextFile> Read(WorkspacePath file, CancellationToken ct)
+    public static async Task<TextFile> Read(WorkspacePath file, CancellationToken ct)
     {
         Require(file);
         var bytes = await ReadBytes(file, ct).ConfigureAwait(false) ?? throw new AgentToolException($"'{file.Relative}' is larger than 1 MiB.");
@@ -35,7 +35,7 @@ internal sealed record TextFile(string Text, bool HasMark)
     /// <summary>Checks that a file exists and is an ordinary file, because opening a pipe would wait forever.</summary>
     /// <param name="file">The file.</param>
     /// <exception cref="AgentToolException">It is not.</exception>
-    internal static void Require(WorkspacePath file)
+    public static void Require(WorkspacePath file)
     {
         if (!Path.Exists(file.Full))
         {
@@ -59,7 +59,7 @@ internal sealed record TextFile(string Text, bool HasMark)
     /// <summary>Writes the content in place, so that the file keeps its permissions.</summary>
     /// <param name="file">The file.</param>
     /// <exception cref="AgentToolException">It is too large or cannot be written.</exception>
-    internal void Write(WorkspacePath file)
+    public void Write(WorkspacePath file)
     {
         if (Utf8.GetByteCount(Text) > MostBytes)
         {
@@ -78,7 +78,7 @@ internal sealed record TextFile(string Text, bool HasMark)
     /// <param name="problem">What to say when it fails.</param>
     /// <param name="action">What to do.</param>
     /// <exception cref="AgentToolException">It failed.</exception>
-    internal static void Guard(WorkspacePath file, string problem, Action action)
+    public static void Guard(WorkspacePath file, string problem, Action action)
     {
         try
         {

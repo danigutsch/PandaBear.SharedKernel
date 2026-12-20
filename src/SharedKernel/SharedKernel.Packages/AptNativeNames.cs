@@ -7,14 +7,14 @@ namespace SharedKernel.Packages;
 internal static class AptNativeNames
 {
     /// <summary>Accepts a native package name with an optional Debian architecture qualifier.</summary>
-    internal static bool ValidDeclaration(string value)
+    public static bool ValidDeclaration(string value)
     {
         var parts = value.Split(':');
         return AptBootstrap.ValidName(parts[0]) && (parts.Length == 1 || parts.Length == 2 && ValidArchitecture(parts[1]));
     }
 
     /// <summary>Strips a previously verified native architecture for the native apt transaction.</summary>
-    internal static PackageRequirement Unqualified(PackageRequirement requirement)
+    public static PackageRequirement Unqualified(PackageRequirement requirement)
     {
         var parts = requirement.Name.Value.Split(':');
         if (parts.Length == 1)
@@ -27,7 +27,7 @@ internal static class AptNativeNames
     }
 
     /// <summary>Projects only an unqualified or native-qualified observation onto each declaration.</summary>
-    internal static async Task<Result<IReadOnlyList<PackageChange>>> Plan(IProcessRunner observer, PackageSet desired, IReadOnlyList<InstalledPackage> installed, CancellationToken token)
+    public static async Task<Result<IReadOnlyList<PackageChange>>> Plan(IProcessRunner observer, PackageSet desired, IReadOnlyList<InstalledPackage> installed, CancellationToken token)
     {
         Dictionary<string, PackageRequirement> requirements = new(StringComparer.Ordinal);
         foreach (var requirement in desired.Requirements)

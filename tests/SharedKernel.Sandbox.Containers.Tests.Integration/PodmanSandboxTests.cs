@@ -199,7 +199,7 @@ public sealed class PodmanSandboxTests
         await cancel.CancelAsync();
 
         // Assert
-        Func<Task> canceled = () => run;
+        Func<Task> canceled = async () => await run;
         await canceled.ShouldThrowAssignableTo<OperationCanceledException>();
         running.ShouldContain(box.Workspace, StringComparison.Ordinal);
         var containers = await Podman.Containers(ct);
@@ -258,7 +258,7 @@ public sealed class PodmanSandboxTests
         var command = box.Command("true") with { Image = "localhost/missing@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef" };
 
         // Act
-        Func<Task> run = () => box.Sandbox.Run(command, ct);
+        Func<Task> run = async () => await box.Sandbox.Run(command, ct);
 
         // Assert
         (await run.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("image not known", StringComparison.Ordinal);

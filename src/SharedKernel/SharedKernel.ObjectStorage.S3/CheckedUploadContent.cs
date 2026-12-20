@@ -15,7 +15,7 @@ internal sealed class CheckedUploadContent : IAsyncDisposable
     }
 
     /// <summary>Gets the checked content: the stream of the request, or the private copy when that cannot seek.</summary>
-    internal Stream Stream { get; }
+    public Stream Stream { get; }
 
     /// <summary>Checks the length and the checksum of a write, copying content that cannot seek.</summary>
     /// <param name="request">The write request; its content stays open.</param>
@@ -23,7 +23,7 @@ internal sealed class CheckedUploadContent : IAsyncDisposable
     /// <returns>The checked content, which the caller disposes after the upload.</returns>
     /// <exception cref="ArgumentException">The checksum or the length of the request is invalid.</exception>
     /// <exception cref="InvalidDataException">The length or the checksum differs from the content.</exception>
-    internal static async ValueTask<CheckedUploadContent> Open(ObjectWriteRequest request, CancellationToken ct)
+    public static async ValueTask<CheckedUploadContent> Open(ObjectWriteRequest request, CancellationToken ct)
     {
         VerifiedObjectContent.Validate(request);
         if (request.Content.CanSeek)

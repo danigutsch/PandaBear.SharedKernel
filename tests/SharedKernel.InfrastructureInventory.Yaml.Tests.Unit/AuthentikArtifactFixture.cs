@@ -6,10 +6,10 @@ namespace SharedKernel.InfrastructureInventory.Yaml.Tests.Unit;
 internal static class AuthentikArtifactFixture
 {
     /// <summary>The independently declared fixture database system ID.</summary>
-    internal const string SystemIdentifier = "5917538123951982639";
+    public const string SystemIdentifier = "5917538123951982639";
 
     /// <summary>Reads the same site declaration and native resource fields used by the real publisher.</summary>
-    internal static async Task<(Inventory Site, JsonObject Native)> Load(CancellationToken ct)
+    public static async Task<(Inventory Site, JsonObject Native)> Load(CancellationToken ct)
     {
         var site = await File.ReadAllTextAsync(Path.Join(AppContext.BaseDirectory, "Sites", "authentik.yaml"), ct);
         var parsed = InventoryYamlReader.Read(site + "  standby: {systemIdentifier: '" + SystemIdentifier + "'}\n");

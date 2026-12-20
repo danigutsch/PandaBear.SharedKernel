@@ -13,7 +13,7 @@ internal sealed class ForgeDrafts(string operation, string repository, Func<Forg
     /// <param name="close">Creates the request, without a body, that changes the pull request with a number.</param>
     /// <param name="cancellationToken">The token that cancels opening it.</param>
     /// <exception cref="InvalidOperationException">The forge refuses the request or returns an invalid answer, or the pull request is not a draft.</exception>
-    internal async Task<RepositoryPullRequest> Open(ForgeRequest create, Func<long, ForgeRequest> close, CancellationToken cancellationToken)
+    public async Task<RepositoryPullRequest> Open(ForgeRequest create, Func<long, ForgeRequest> close, CancellationToken cancellationToken)
     {
         var answer = await send(create, cancellationToken).ConfigureAwait(false);
 

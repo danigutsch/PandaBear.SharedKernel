@@ -11,7 +11,7 @@ internal sealed class WorkerFixtureScope : IDisposable
     private int _disposals;
 
     /// <summary>Installs optional construction and disposal checkpoints for this test.</summary>
-    internal WorkerFixtureScope(Func<Task>? beforeBuild = null, Action? afterDispose = null, Action? releaseWaiters = null)
+    public WorkerFixtureScope(Func<Task>? beforeBuild = null, Action? afterDispose = null, Action? releaseWaiters = null)
     {
         _releaseWaiters = releaseWaiters;
         WorkerFixture.BeforeBuild = beforeBuild;
@@ -23,7 +23,7 @@ internal sealed class WorkerFixtureScope : IDisposable
     }
 
     /// <summary>Gets the number of worker hosts that disposed their provider.</summary>
-    internal int Disposals => Volatile.Read(ref _disposals);
+    public int Disposals => Volatile.Read(ref _disposals);
 
     /// <inheritdoc />
     public void Dispose()

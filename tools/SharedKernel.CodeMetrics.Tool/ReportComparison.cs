@@ -6,7 +6,7 @@ namespace SharedKernel.CodeMetrics.Tool;
 internal static class ReportComparison
 {
     /// <summary>Writes additions, removals and changed complexity scores in signature order.</summary>
-    internal static int Write(string baseline, string current, string output)
+    public static int Write(string baseline, string current, string output)
     {
         try
         {

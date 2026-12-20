@@ -14,10 +14,10 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record ServiceObservation(string Digest, string Credentials, IReadOnlyDictionary<string, string> Containers, IReadOnlyList<string> Changes, IReadOnlyList<string> Recreate, bool ExtraMembers)
 {
     /// <summary>Gets the compare-and-set token for an interrupted or unfinished attempt.</summary>
-    internal string Pending { get; init; } = "-";
+    public string Pending { get; init; } = "-";
 
     /// <summary>Reads the guest state, the native Docker configuration and each service through its own endpoint.</summary>
-    internal static async Task<Result<ServiceObservation>> Read(InventoryHost host, IProcessRunner observer, ServiceInputs inputs, InventoryService[] services, CancellationToken token, string? checkingAttempt = null)
+    public static async Task<Result<ServiceObservation>> Read(InventoryHost host, IProcessRunner observer, ServiceInputs inputs, InventoryService[] services, CancellationToken token, string? checkingAttempt = null)
     {
         var management = host.Management!;
         var layout = ServiceGuest.Layout(services);

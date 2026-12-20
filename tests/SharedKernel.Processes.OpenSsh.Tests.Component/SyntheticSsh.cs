@@ -7,10 +7,10 @@ namespace SharedKernel.Processes.OpenSsh.Tests.Component;
 internal static class SyntheticSsh
 {
     /// <summary>A deterministic, public-format-only Ed25519 test key.</summary>
-    internal const string PublicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8g";
+    public const string PublicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8g";
 
     /// <summary>Creates synthetic IPv6 trust and identity references.</summary>
-    internal static async Task<SshTarget> Target(TemporaryDirectory root, CancellationToken token)
+    public static async Task<SshTarget> Target(TemporaryDirectory root, CancellationToken token)
     {
         var pin = Path.Combine(root.Path, "dedicated-host");
         var identity = Path.Combine(root.Path, "identity");

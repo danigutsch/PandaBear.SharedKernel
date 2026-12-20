@@ -34,7 +34,7 @@ public sealed class GitHubActionsFilesTests
         var outputs = new GitHubActionsOutputs(path);
 
         // Act
-        var write = () => outputs.Write([new("first", "ok"), new(name, value)], TestContext.Current.CancellationToken);
+        var write = async () => await outputs.Write([new("first", "ok"), new(name, value)], TestContext.Current.CancellationToken);
 
         // Assert
         await write.ShouldThrow<ArgumentException>();

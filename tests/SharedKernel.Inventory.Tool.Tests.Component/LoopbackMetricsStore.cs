@@ -8,14 +8,14 @@ internal sealed class LoopbackMetricsStore : IDisposable
     private readonly LoopbackServer server;
 
     /// <summary>Starts listening.</summary>
-    internal LoopbackMetricsStore()
+    public LoopbackMetricsStore()
     {
         var body = Encoding.UTF8.GetBytes("""{"status":"success","data":{"resultType":"vector","result":[]}}""");
-        server = LoopbackServer.Start(context => context.Response.Body.WriteAsync(body, context.RequestAborted).AsTask());
+        server = LoopbackServer.Start(async context => await context.Response.Body.WriteAsync(body, context.RequestAborted).AsTask());
     }
 
     /// <summary>Gets the port.</summary>
-    internal int Port => server.Port;
+    public int Port => server.Port;
 
     /// <summary>Stops listening.</summary>
     public void Dispose() => server.Dispose();

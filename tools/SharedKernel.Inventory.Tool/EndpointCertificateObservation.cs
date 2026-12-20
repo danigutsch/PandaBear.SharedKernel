@@ -10,5 +10,5 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record EndpointCertificateObservation(X509Certificate2? Certificate, IReadOnlyList<X509Certificate2> Intermediates, bool NameCovered, string? Failure)
 {
     /// <summary>Creates the observation of an endpoint that did not complete a handshake.</summary>
-    internal static EndpointCertificateObservation Unreachable(string reason) => new(null, [], false, reason);
+    public static EndpointCertificateObservation Unreachable(string reason) => new(null, [], false, reason);
 }

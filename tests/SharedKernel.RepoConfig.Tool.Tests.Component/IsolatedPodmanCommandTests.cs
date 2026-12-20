@@ -441,7 +441,7 @@ public sealed class IsolatedPodmanCommandTests
         });
 
         // Act
-        Func<Task> run = () => IsolatedPodman.Run(
+        Func<Task> run = async () => await IsolatedPodman.Run(
             context.Host, context.ImageStore, "slirp4netns", child, runner, TextWriter.Null, TextWriter.Null, cancellation.Token);
 
         // Assert

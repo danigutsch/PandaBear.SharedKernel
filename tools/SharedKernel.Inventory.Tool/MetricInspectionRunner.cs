@@ -13,7 +13,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class MetricInspectionRunner(HttpClient client, TimeSpan timeout, TextWriter output, TextWriter error)
 {
     /// <summary>Executes a site inspection with independent per-request deadlines.</summary>
-    internal async Task<int> Run(Func<MetricInspection> getView, VictoriaMetricsService service, Uri? origin, string root,
+    public async Task<int> Run(Func<MetricInspection> getView, VictoriaMetricsService service, Uri? origin, string root,
         bool json, CancellationToken token)
     {
         MetricInspection view;
@@ -43,9 +43,9 @@ internal sealed class MetricInspectionRunner(HttpClient client, TimeSpan timeout
             if (view.View == "archives")
             {
                 return await new ArchiveVerification(output, error).Run(service, root,
-                    (expression, window) => origin is null
-                        ? Task.FromResult(Result.Error<JsonElement>("Select a VictoriaMetrics service with an operator HTTP endpoint."))
-                        : Read(MetricQuery.Instant(expression, window), origin, token), token).ConfigureAwait(false);
+                    async (expression, window) => origin is null
+                        ? Result.Error<JsonElement>("Select a VictoriaMetrics service with an operator HTTP endpoint.")
+                        : await Read(MetricQuery.Instant(expression, window), origin, token).ConfigureAwait(false), token).ConfigureAwait(false);
             }
 
             if (origin is null)
@@ -56,7 +56,7 @@ internal sealed class MetricInspectionRunner(HttpClient client, TimeSpan timeout
             if (view.View == "dashboards")
             {
                 return await new DashboardVerification(output, error).Run(service, root,
-                    (expression, window) => Read(MetricQuery.Instant(expression, window), origin, token), token).ConfigureAwait(false);
+                    async (expression, window) => await Read(MetricQuery.Instant(expression, window), origin, token).ConfigureAwait(false), token).ConfigureAwait(false);
             }
 
             var read = await Read(view.Query!, origin, token).ConfigureAwait(false);

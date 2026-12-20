@@ -12,7 +12,7 @@ namespace Aspire.Hosting;
 internal sealed class ForgejoSeeder(ResourceNotificationService notifications, ResourceLoggerService loggers, IHttpClientFactory clients)
 {
     /// <summary>The name of the HTTP client that talks to Forgejo, whose logged header values are redacted.</summary>
-    internal const string HttpClientName = "SharedKernel.Aspire.Hosting.Forgejo";
+    public const string HttpClientName = "SharedKernel.Aspire.Hosting.Forgejo";
 
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(2);
 
@@ -25,7 +25,7 @@ internal sealed class ForgejoSeeder(ResourceNotificationService notifications, R
     /// </summary>
     /// <param name="repository">The repository.</param>
     /// <param name="ct">Cancelled when the server or the AppHost stops; nothing is reported then.</param>
-    internal async Task Seed(ForgejoRepositoryResource repository, CancellationToken ct)
+    public async Task Seed(ForgejoRepositoryResource repository, CancellationToken ct)
     {
         try
         {

@@ -11,42 +11,42 @@ namespace SharedKernel.Secrets;
 internal static partial class Libc
 {
     /// <summary>The <c>dirfd</c> that makes a relative path resolve from the working directory.</summary>
-    internal const int AT_FDCWD = -100;
+    public const int AT_FDCWD = -100;
 
     /// <summary>The <c>renameat2</c> flag that swaps two existing names atomically.</summary>
-    internal const uint RENAME_EXCHANGE = 2;
+    public const uint RENAME_EXCHANGE = 2;
 
     /// <summary>The <c>open</c> flag for reading only.</summary>
-    internal const int O_RDONLY = 0;
+    public const int O_RDONLY = 0;
 
     /// <summary>The error a file system returns for a flag or an operation it does not support.</summary>
-    internal const int EINVAL = 22;
+    public const int EINVAL = 22;
 
     /// <summary>The error of a system call that the kernel does not have.</summary>
-    internal const int ENOSYS = 38;
+    public const int ENOSYS = 38;
 
     /// <summary>The error of an operation that the file system does not support.</summary>
-    internal const int EOPNOTSUPP = 95;
+    public const int EOPNOTSUPP = 95;
 
     private const string Library = "libc.so.6";
 
     /// <summary><c>int renameat2(int olddirfd, const char *oldpath, int newdirfd, const char *newpath, unsigned int flags)</c>, glibc 2.28 and later.</summary>
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
-    internal static partial int renameat2(int olddirfd, string oldpath, int newdirfd, string newpath, uint flags);
+    public static partial int renameat2(int olddirfd, string oldpath, int newdirfd, string newpath, uint flags);
 
     /// <summary><c>int open(const char *pathname, int flags)</c>, without the optional mode, which only creating a file needs.</summary>
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
-    internal static partial FileDescriptorHandle open(string pathname, int flags);
+    public static partial FileDescriptorHandle open(string pathname, int flags);
 
     /// <summary><c>int fsync(int fd)</c>.</summary>
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [LibraryImport(Library, SetLastError = true)]
-    internal static partial int fsync(FileDescriptorHandle fd);
+    public static partial int fsync(FileDescriptorHandle fd);
 
     /// <summary><c>int close(int fd)</c>.</summary>
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [LibraryImport(Library, SetLastError = true)]
-    internal static partial int close(nint fd);
+    public static partial int close(nint fd);
 }

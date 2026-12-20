@@ -20,7 +20,7 @@ internal sealed class HttpsEndpoint : IDisposable
     /// <summary>Starts serving.</summary>
     /// <param name="certificate">The certificate to present.</param>
     /// <param name="body">The body of every answer.</param>
-    internal HttpsEndpoint(X509Certificate2 certificate, string body)
+    public HttpsEndpoint(X509Certificate2 certificate, string body)
     {
         this.certificate = certificate;
         this.body = body;
@@ -29,10 +29,10 @@ internal sealed class HttpsEndpoint : IDisposable
     }
 
     /// <summary>Gets the port.</summary>
-    internal int Port => ((IPEndPoint)listener.LocalEndpoint).Port;
+    public int Port => ((IPEndPoint)listener.LocalEndpoint).Port;
 
     /// <summary>Gets the server name that each client sent in its handshake.</summary>
-    internal IReadOnlyList<string> ServerNames
+    public IReadOnlyList<string> ServerNames
     {
         get
         {
@@ -44,7 +44,7 @@ internal sealed class HttpsEndpoint : IDisposable
     }
 
     /// <summary>Gets the head of each request that was received.</summary>
-    internal IReadOnlyList<string> Requests
+    public IReadOnlyList<string> Requests
     {
         get
         {

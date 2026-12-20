@@ -6,7 +6,7 @@ namespace SharedKernel.SiteAppHost.Testing;
 internal static class SyncthingRefusals
 {
     /// <summary>Returns the two stopped container IDs for independent native observation.</summary>
-    internal static async Task<(string Unpinned, string Mismatched)> Start(SyncthingRuntime runtime, SyntheticSyncIdentity expected,
+    public static async Task<(string Unpinned, string Mismatched)> Start(SyncthingRuntime runtime, SyntheticSyncIdentity expected,
         SyntheticSyncIdentity foreign, string storage, CancellationToken ct)
     {
         string[] options = ["--network=none", "--user", "1000:1000", "--volume", storage + ":/var/syncthing", "--entrypoint", "/bin/sh"];

@@ -8,20 +8,20 @@ internal sealed class PlacementAdvice
     }
 
     /// <summary>Gets the host, or <see langword="null"/> when the facts were refused.</summary>
-    internal string? Host { get; private init; }
+    public string? Host { get; private init; }
 
     /// <summary>Gets the gate that answered, or <see langword="null"/> when the facts were refused.</summary>
-    internal string? Gate { get; private init; }
+    public string? Gate { get; private init; }
 
     /// <summary>Gets why the facts cannot be placed, or <see langword="null"/> when they were placed.</summary>
-    internal string? Refusal { get; private init; }
+    public string? Refusal { get; private init; }
 
     /// <summary>Creates an answer.</summary>
     /// <param name="host">The host.</param>
     /// <param name="gate">The gate that decided.</param>
-    internal static PlacementAdvice Placed(string host, string gate) => new() { Host = host, Gate = gate };
+    public static PlacementAdvice Placed(string host, string gate) => new() { Host = host, Gate = gate };
 
     /// <summary>Creates a refusal, which is never resolved by guessing.</summary>
     /// <param name="reason">Why no host can be named.</param>
-    internal static PlacementAdvice Refused(string reason) => new() { Refusal = reason };
+    public static PlacementAdvice Refused(string reason) => new() { Refusal = reason };
 }

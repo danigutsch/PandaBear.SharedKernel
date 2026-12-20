@@ -169,7 +169,7 @@ public sealed class ResourceBudgetGuardTests
         var good = new Sample(100, true, null, 100, "ext4", 9, null);
 
         // Act
-        var report = await Run(new Limits(50, 50), () => good, _ => cancellation.CancelAsync(), child.Run, cancellation.Token);
+        var report = await Run(new Limits(50, 50), () => good, async _ => await cancellation.CancelAsync(), child.Run, cancellation.Token);
 
         // Assert
         report.Reason.ShouldBe(StopReason.Cancelled);

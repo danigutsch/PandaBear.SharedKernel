@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class HomeAssistantAccountsCommandLine
 {
     /// <summary>Builds the <c>accounts</c> group with its read-only and applying verbs.</summary>
-    internal static Command Create(HomeAssistantAppliance appliance)
+    public static Command Create(HomeAssistantAppliance appliance)
     {
         var group = new Command("accounts", "Reconcile the declared people's personal administrator accounts and report undeclared ones.");
         var reset = new Option<bool>("--reset-password") { Description = "Force each declared password back onto existing accounts. Without it a password is set only when an account is created." };
@@ -16,8 +16,8 @@ internal static class HomeAssistantAccountsCommandLine
             new("plan", "Read the accounts and report drift without changing anything."),
             new("apply", "Create missing accounts and verify them with an independent login."),
             new("verify", "Read the accounts and report drift without changing anything."),
-        ], (args, verb, site, ct) => appliance.Run(args.InvocationConfiguration, site, static declared => declared.People is not null,
-            "Home Assistant did not confirm the declared accounts.", (context, token) => new HomeAssistantAccountsReconciliation(context).Execute(verb, args.GetValue(reset), token), ct),
+        ], async (args, verb, site, ct) => await appliance.Run(args.InvocationConfiguration, site, static declared => declared.People is not null,
+            "Home Assistant did not confirm the declared accounts.", async (context, token) => await new HomeAssistantAccountsReconciliation(context).Execute(verb, args.GetValue(reset), token).ConfigureAwait(false), ct).ConfigureAwait(false),
             (_, command) => command.Options.Add(reset));
 
         return group;

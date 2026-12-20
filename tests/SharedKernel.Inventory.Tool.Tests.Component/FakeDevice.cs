@@ -14,10 +14,10 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed record FakeDevice(string Endpoint, string Pk, long Owner, string OwnerName, string Name, bool Confirmed, string[] Codes, string ModelName)
 {
     /// <summary>Gets the row of the combined listing, which does not name the owner.</summary>
-    internal JsonObject Summary() => new() { ["pk"] = Pk, ["name"] = Name, ["verbose_name"] = Endpoint + " device", ["meta_model_name"] = ModelName, ["created"] = "2026-02-02T00:00:00Z" };
+    public JsonObject Summary() => new() { ["pk"] = Pk, ["name"] = Name, ["verbose_name"] = Endpoint + " device", ["meta_model_name"] = ModelName, ["created"] = "2026-02-02T00:00:00Z" };
 
     /// <summary>Gets the row of a class listing or detail; WebAuthn and detail rows nest the user, TOTP rows carry its key.</summary>
-    internal JsonObject Detail(long owner, bool nested, bool codes)
+    public JsonObject Detail(long owner, bool nested, bool codes)
     {
         var row = new JsonObject
         {

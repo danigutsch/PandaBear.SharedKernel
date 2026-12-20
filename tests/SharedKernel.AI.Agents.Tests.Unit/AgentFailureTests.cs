@@ -26,7 +26,7 @@ public sealed class AgentFailureTests
         // Arrange
         var session = new TestSession();
         session.Model.Answers(new ErrorContent("The server is busy."));
-        Func<Task> run = () => session.Run();
+        Func<Task> run = async () => await session.Run();
 
         // Act
         var exception = await run.ShouldThrow<InvalidOperationException>();
@@ -108,7 +108,7 @@ public sealed class AgentFailureTests
             }
         };
         session.Model.Does(static _ => throw new HttpRequestException("No model."));
-        Func<Task> run = () => session.Run();
+        Func<Task> run = async () => await session.Run();
 
         // Act
         var exception = await run.ShouldThrow<AggregateException>();
@@ -172,7 +172,7 @@ public sealed class AgentFailureTests
         // Arrange
         var session = new TestSession();
         session.Assignment = session.Assignment with { Tools = [new ApprovalRequiredAIFunction(AIFunctionFactory.Create(static () => "x", "ask"))] };
-        Func<Task> run = () => session.Run();
+        Func<Task> run = async () => await session.Run();
 
         // Act and assert
         (await run.ShouldThrow<ArgumentException>()).Message.ShouldStartWith("The tool 'ask' waits for an approval, and nobody is there to give it.", StringComparison.Ordinal);
@@ -235,7 +235,7 @@ public sealed class AgentFailureTests
         // Arrange
         var session = new TestSession();
         session.Model.Does(static _ => throw new TaskCanceledException("The connection was closed."));
-        Func<Task> run = () => session.Run();
+        Func<Task> run = async () => await session.Run();
 
         // Act
         var exception = await run.ShouldThrow<TaskCanceledException>();

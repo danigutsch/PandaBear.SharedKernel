@@ -10,7 +10,7 @@ internal static class ClientMatrixRenderer
     /// <param name="catalog">The validated catalog.</param>
     /// <param name="placement">Where services run, to mark services that also have a standby.</param>
     /// <returns>The page with line feeds and a final line feed.</returns>
-    internal static string Render(ClientMatrixDeclaration declaration, ClientCatalog catalog, ClientPlacement placement)
+    public static string Render(ClientMatrixDeclaration declaration, ClientCatalog catalog, ClientPlacement placement)
     {
         var live = catalog.Entries.Where(static entry => !entry.Planned).ToArray();
         var planned = catalog.Entries.Where(static entry => entry.Planned).ToArray();

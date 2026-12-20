@@ -140,7 +140,7 @@ public sealed class GitHubIssueStoreTests
 
         // Act
         await store.RemoveLabel(4, "agent: ready", TestContext.Current.CancellationToken);
-        Func<Task> missing = () => store.RemoveLabel(5, "agent: ready", TestContext.Current.CancellationToken);
+        Func<Task> missing = async () => await store.RemoveLabel(5, "agent: ready", TestContext.Current.CancellationToken);
 
         // Assert
         (await missing.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("404", StringComparison.Ordinal);
@@ -159,8 +159,8 @@ public sealed class GitHubIssueStoreTests
         var store = new GitHubIssueStore("owner/name", connection);
 
         // Act
-        Func<Task> list = () => store.ListOpen(label, TestContext.Current.CancellationToken);
-        Func<Task> remove = () => store.RemoveLabel(4, label, TestContext.Current.CancellationToken);
+        Func<Task> list = async () => await store.ListOpen(label, TestContext.Current.CancellationToken);
+        Func<Task> remove = async () => await store.RemoveLabel(4, label, TestContext.Current.CancellationToken);
 
         // Assert
         await list.ShouldThrow<ArgumentException>();
@@ -183,7 +183,7 @@ public sealed class GitHubIssueStoreTests
         var store = new GitHubIssueStore("owner/name", connection);
 
         // Act
-        Func<Task> list = () => store.ListOpen("agent: ready", TestContext.Current.CancellationToken);
+        Func<Task> list = async () => await store.ListOpen("agent: ready", TestContext.Current.CancellationToken);
 
         // Assert
         (await list.ShouldThrow<InvalidOperationException>()).Message.ShouldBe(message);
@@ -268,7 +268,7 @@ public sealed class GitHubIssueStoreTests
         var store = new GitHubIssueStore("owner/name", connection);
 
         // Act
-        Func<Task> list = () => store.ListOpen("agent: ready", TestContext.Current.CancellationToken);
+        Func<Task> list = async () => await store.ListOpen("agent: ready", TestContext.Current.CancellationToken);
 
         // Assert
         (await list.ShouldThrow<InvalidOperationException>()).Message.ShouldBe("GitHub issues of owner/name with the label agent: ready span more than 100 pages.");
@@ -287,7 +287,7 @@ public sealed class GitHubIssueStoreTests
         var store = new GitHubIssueStore("owner/name", connection);
 
         // Act
-        Func<Task> list = () => store.ListOpen("agent: ready", caller.Token);
+        Func<Task> list = async () => await store.ListOpen("agent: ready", caller.Token);
 
         // Assert
         (await list.ShouldThrow<OperationCanceledException>()).CancellationToken.ShouldBe(caller.Token);

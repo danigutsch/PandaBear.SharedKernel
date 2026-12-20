@@ -46,7 +46,7 @@ public sealed class PackagesConfigurationTests
     {
         // Arrange
         using var repository = ConfigurationRepository.Create(json);
-        Func<Task> read = () => PackagesConfiguration.Read(repository.Path, Cancel);
+        Func<Task> read = async () => await PackagesConfiguration.Read(repository.Path, Cancel);
 
         // Act
         var exception = await read.ShouldThrow<InvalidOperationException>();
@@ -59,7 +59,7 @@ public sealed class PackagesConfigurationTests
     public async Task A_null_root_is_rejected()
     {
         // Arrange
-        Func<Task> read = static () => PackagesConfiguration.Read(null!, Cancel);
+        Func<Task> read = static async () => await PackagesConfiguration.Read(null!, Cancel);
 
         // Act and assert
         await read.ShouldThrow<ArgumentNullException>();

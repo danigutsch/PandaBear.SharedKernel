@@ -249,7 +249,7 @@ internal sealed class TemporaryGitRepository : IDisposable
     }
 
     /// <summary>Reads the parent home while the Git shim waits, then releases the child even if the wait was canceled.</summary>
-    internal static async Task<string?> ReadParentHomeWhileGitWaits(Task command, string ready, string release, CancellationToken ct)
+    public static async Task<string?> ReadParentHomeWhileGitWaits(Task command, string ready, string release, CancellationToken ct)
     {
         try
         {

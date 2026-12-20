@@ -65,7 +65,7 @@ public sealed class SelfOriginTests
         site.WithSelfOrigin("PublicSite__Origin", "public");
 
         // Act
-        Func<Task> evaluate = () => EnvironmentVariables.Of(site.Resource);
+        Func<Task> evaluate = async () => await EnvironmentVariables.Of(site.Resource);
 
         // Assert
         var failure = await evaluate.ShouldThrow<InvalidOperationException>();
@@ -81,7 +81,7 @@ public sealed class SelfOriginTests
         site.WithSelfOrigin("PublicSite__Origin");
 
         // Act
-        Func<Task> evaluate = () => EnvironmentVariables.Of(site.Resource);
+        Func<Task> evaluate = async () => await EnvironmentVariables.Of(site.Resource);
 
         // Assert
         var failure = await evaluate.ShouldThrow<InvalidOperationException>();

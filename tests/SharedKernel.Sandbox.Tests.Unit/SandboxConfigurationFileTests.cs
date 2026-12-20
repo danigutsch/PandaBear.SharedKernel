@@ -47,7 +47,7 @@ public sealed class SandboxConfigurationFileTests
         using var root = ConfigurationRepository.Create(json);
 
         // Act
-        var exception = await new Func<Task>(() => SandboxConfigurationFile.Read(root.Path, TestContext.Current.CancellationToken)).ShouldThrow<InvalidOperationException>();
+        var exception = await new Func<Task>(async () => await SandboxConfigurationFile.Read(root.Path, TestContext.Current.CancellationToken)).ShouldThrow<InvalidOperationException>();
 
         // Assert
         exception.Message.ShouldStartWith(".config/sharedkernel-sandbox.json: " + expected, StringComparison.Ordinal);

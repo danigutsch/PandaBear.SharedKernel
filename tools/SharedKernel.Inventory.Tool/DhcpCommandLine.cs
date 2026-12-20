@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class DhcpCommandLine
 {
     /// <summary>Adds the <c>summary</c>, <c>plan</c>, <c>verify</c> and <c>apply</c> commands.</summary>
-    internal static void Add(Command parent, DhcpOperator? operation = null)
+    public static void Add(Command parent, DhcpOperator? operation = null)
     {
         var controller = operation ?? new();
         DeclaredStateCommand.Add(parent, "Private versioned DHCP declaration.",
@@ -16,6 +16,6 @@ internal static class DhcpCommandLine
             new("plan", "Read the server and list what apply would change without changing it."),
             new("verify", "Fail on drift, or on a scope that exists before the declared cutover."),
             new("apply", "Create or converge the scope and its reservations when the declaration sets cutover: true, then read it again."),
-        ], (args, verb, site, ct) => controller.Run(args.InvocationConfiguration, verb, site, ct));
+        ], async (args, verb, site, ct) => await controller.Run(args.InvocationConfiguration, verb, site, ct).ConfigureAwait(false));
     }
 }

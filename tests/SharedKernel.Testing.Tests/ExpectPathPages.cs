@@ -15,7 +15,7 @@ internal static class ExpectPathPages
         var redirect = redirectDelayMilliseconds is { } delay
             ? $"<script>addEventListener('load', () => setTimeout(() => location.href = '/b', {delay}))</script>"
             : string.Empty;
-        await page.RouteAsync(origin + "**", route => route.FulfillAsync(new RouteFulfillOptions
+        await page.RouteAsync(origin + "**", async route => await route.FulfillAsync(new RouteFulfillOptions
         {
             ContentType = "text/html",
             Body = new Uri(route.Request.Url).AbsolutePath == "/a" ? "<p>a</p>" + redirect : "<h1>b</h1>",

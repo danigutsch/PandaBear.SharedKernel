@@ -4,7 +4,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class GuestAssetFiles
 {
     /// <summary>Defines the native verification and installation used inside the existing project transaction.</summary>
-    internal const string Operations = """
+    public const string Operations = """
         asset_directory() {
           case "$1" in site-config/*) ;; *) return 1 ;; esac
           generation=${1#site-config/}
@@ -88,7 +88,7 @@ internal static class GuestAssetFiles
         """;
 
     /// <summary>Checks an existing root-owned generation without creating any files.</summary>
-    internal const string Observe = GuestServiceFiles.Files + "\n" + Operations + "\n" + """
+    public const string Observe = GuestServiceFiles.Files + "\n" + Operations + "\n" + """
         state=$1; dir=$2; shift 2
         asset_directory "$dir"
         trusted_tree "$state/site-config" no

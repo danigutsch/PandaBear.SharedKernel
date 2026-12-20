@@ -11,7 +11,7 @@ internal static partial class SecretsDocRenderer
     /// <param name="section">The declared layout.</param>
     /// <param name="registry">The registry's root mapping.</param>
     /// <exception cref="FormatException">A declared list is missing, a required field is missing, or a value is not text.</exception>
-    internal static IReadOnlyList<string> Render(SecretsDocSection section, YamlValue registry)
+    public static IReadOnlyList<string> Render(SecretsDocSection section, YamlValue registry)
     {
         var lines = new List<string> { section.Begin };
         if (section.Preamble.Count > 0)

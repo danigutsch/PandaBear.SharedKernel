@@ -82,9 +82,9 @@ public sealed class OriginSessionTests
             return;
         }
 
-        await new Func<Task>(() => session.Get(target, null, TestContext.Current.CancellationToken)).ShouldThrow<RecoveryRefusal>();
-        await new Func<Task>(() => session.PostJson(target, "{}", TestContext.Current.CancellationToken)).ShouldThrow<RecoveryRefusal>();
-        await new Func<Task>(() => session.PostForm(target, [], null, TestContext.Current.CancellationToken)).ShouldThrow<RecoveryRefusal>();
+        await new Func<Task>(async () => await session.Get(target, null, TestContext.Current.CancellationToken)).ShouldThrow<RecoveryRefusal>();
+        await new Func<Task>(async () => await session.PostJson(target, "{}", TestContext.Current.CancellationToken)).ShouldThrow<RecoveryRefusal>();
+        await new Func<Task>(async () => await session.PostForm(target, [], null, TestContext.Current.CancellationToken)).ShouldThrow<RecoveryRefusal>();
         count.ShouldBe(0);
     }
 

@@ -50,7 +50,7 @@ internal static class CandidateCommands
                 result.AddError($"Option '{forgejoOption.Name}' requires '{repositoryOption.Name}'.");
             }
         });
-        command.SetAction((parseResult, ct) => RepositoryCommandLine.Execute(
+        command.SetAction(async (parseResult, ct) => await RepositoryCommandLine.Execute(
             parseResult,
             async (output, error) =>
             {
@@ -75,7 +75,7 @@ internal static class CandidateCommands
                     error,
                     ct).ConfigureAwait(false);
             },
-            ct));
+            ct).ConfigureAwait(false));
         return command;
     }
 
@@ -96,7 +96,7 @@ internal static class CandidateCommands
             candidateOption,
             outputOption,
         };
-        command.SetAction((parseResult, ct) => RepositoryCommandLine.Execute(
+        command.SetAction(async (parseResult, ct) => await RepositoryCommandLine.Execute(
             parseResult,
             async (output, _) =>
             {
@@ -106,7 +106,7 @@ internal static class CandidateCommands
                     : Path.Combine(candidate, CandidateArchive.FileName);
                 await CandidateArchive.Pack(candidate, archive, output, ct).ConfigureAwait(false);
             },
-            ct));
+            ct).ConfigureAwait(false));
         return command;
     }
 

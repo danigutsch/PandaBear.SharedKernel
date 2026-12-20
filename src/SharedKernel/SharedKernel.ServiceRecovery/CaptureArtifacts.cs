@@ -8,7 +8,7 @@ internal sealed class CaptureArtifacts(CaptureJournal journal)
     private string Dump => "/tmp/service-backup-" + journal.Operation + ".dump";
 
     /// <summary>Copies the consistent database dump and both stopped-writer mount archives to the private controller workspace.</summary>
-    internal async Task Collect(string folder, CancellationToken ct)
+    public async Task Collect(string folder, CancellationToken ct)
     {
         var source = journal.Source;
         await source.Docker.Run(ct, "exec", source.Postgres, "sh", "-ec", "umask 077; export PGPASSWORD=\"$POSTGRES_PASSWORD\"; exec pg_dump -w -U postgres -Fc -f \"$1\" --dbname=\"$2\"",
@@ -25,7 +25,7 @@ internal sealed class CaptureArtifacts(CaptureJournal journal)
 
     /// <summary>Reclaims a partial dump and the labeled helper even after a controller was forcibly terminated.</summary>
     /// <exception cref="RecoveryException">The daemon returned an invalid capture helper identifier.</exception>
-    internal async Task Remove(CancellationToken ct)
+    public async Task Remove(CancellationToken ct)
     {
         var source = journal.Source;
         var helpers = await source.Docker.Helpers(Label, ct).ConfigureAwait(false);

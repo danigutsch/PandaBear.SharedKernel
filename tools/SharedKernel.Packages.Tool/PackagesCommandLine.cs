@@ -32,15 +32,15 @@ internal static class PackagesCommandLine
         {
             rootOption,
         };
-        plan.SetAction((parseResult, cancellationToken) => Execute(
+        plan.SetAction(async (parseResult, cancellationToken) => await Execute(
             parseResult,
-            (output, error) => PlanCommand.Run(
+            async (output, error) => await PlanCommand.Run(
                 rootOption.GetExistingDirectory(parseResult),
                 inventory,
                 output,
                 error,
-                cancellationToken),
-            cancellationToken));
+                cancellationToken).ConfigureAwait(false),
+            cancellationToken).ConfigureAwait(false));
 
         var root = new RootCommand("Compares the packages that .config/sharedkernel-packages.json declares per package manager with the installed packages, and refuses a package with more than one owner.");
 
@@ -54,7 +54,7 @@ internal static class PackagesCommandLine
     }
 
     /// <summary>Runs <paramref name="action"/> and prints the message of a configuration or file error instead of failing.</summary>
-    internal static async Task<int> Execute(ParseResult parseResult, Func<TextWriter, TextWriter, Task<int>> action, CancellationToken cancellationToken)
+    public static async Task<int> Execute(ParseResult parseResult, Func<TextWriter, TextWriter, Task<int>> action, CancellationToken cancellationToken)
     {
         var error = parseResult.InvocationConfiguration.Error;
         try
@@ -73,7 +73,7 @@ internal static class PackagesCommandLine
     }
 
     /// <summary>Prints that each missing program was not found.</summary>
-    internal static async Task WriteMissing(TextWriter error, IReadOnlyList<MissingTool> missing, CancellationToken cancellationToken)
+    public static async Task WriteMissing(TextWriter error, IReadOnlyList<MissingTool> missing, CancellationToken cancellationToken)
     {
         foreach (var tool in missing)
         {
@@ -82,6 +82,6 @@ internal static class PackagesCommandLine
     }
 
     /// <summary>Prints <paramref name="detail"/> for <paramref name="manager"/> with its control characters escaped.</summary>
-    internal static async Task WriteError(TextWriter error, PackageManagerKind manager, string detail, CancellationToken cancellationToken) =>
+    public static async Task WriteError(TextWriter error, PackageManagerKind manager, string detail, CancellationToken cancellationToken) =>
         await error.WriteLineAsync($"{PackageManagers.Id(manager)}: {ControlCharacters.Escape(detail)}".AsMemory(), cancellationToken).ConfigureAwait(false);
 }

@@ -9,13 +9,13 @@ internal static partial class RuntimeIdentifierSourceFiles
 
     /// <summary>Gets every string literal in the SharedKernel sources.</summary>
     /// <returns>Each literal with the source file, relative to <c>src/SharedKernel</c>.</returns>
-    internal static List<(string File, string Value)> Literals() =>
+    public static List<(string File, string Value)> Literals() =>
         [.. SourceFiles().SelectMany(static file => StringLiteralRegex().Matches(File.ReadAllText(file))
             .Select(match => (File: Path.GetRelativePath(SourceRoot, file), Value: match.Groups["value"].Value)))];
 
     /// <summary>Gets the values of the string constants whose names end in <c>HttpClientName</c>.</summary>
     /// <returns>Each named HTTP client with the source file, relative to <c>src/SharedKernel</c>.</returns>
-    internal static List<(string File, string Name)> HttpClientNames() =>
+    public static List<(string File, string Name)> HttpClientNames() =>
         [.. SourceFiles().SelectMany(static file => HttpClientNameRegex().Matches(File.ReadAllText(file))
             .Select(match => (File: Path.GetRelativePath(SourceRoot, file), Name: match.Groups["name"].Value)))];
 

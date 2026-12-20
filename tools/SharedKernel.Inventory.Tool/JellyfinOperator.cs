@@ -13,7 +13,7 @@ internal sealed class JellyfinOperator(Func<HttpMessageHandler>? openTransport =
     /// <param name="verb"><c>plan</c>, <c>apply</c> or <c>verify</c>.</param>
     /// <param name="path">The declaration path.</param>
     /// <param name="ct">Cancels the command.</param>
-    internal async Task<int> Run(InvocationConfiguration io, string verb, string path, CancellationToken ct)
+    public async Task<int> Run(InvocationConfiguration io, string verb, string path, CancellationToken ct)
     {
         JellyfinSite site;
         try

@@ -23,7 +23,7 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         var fixture = new IsolatedPodmanCgroupFixture();
         var slice = excessiveLength ? new string('a', 256) + name : name;
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> run = () => fixture.Resolve(ct, slice);
+        Func<Task> run = async () => await fixture.Resolve(ct, slice);
 
         // Act
         var failure = await run.ShouldThrow<ArgumentException>();
@@ -42,7 +42,7 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         // Arrange
         var fixture = new IsolatedPodmanCgroupFixture { SystemctlExecutable = executable };
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> run = () => fixture.Resolve(ct);
+        Func<Task> run = async () => await fixture.Resolve(ct);
 
         // Act
         var failure = await run.ShouldThrow<InvalidOperationException>();
@@ -68,7 +68,7 @@ public sealed class IsolatedPodmanCgroupBudgetTests
             ManagerResult = new(exitCode, oversized ? new string('a', 4097) : output, string.Empty),
         };
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> run = () => fixture.Resolve(ct);
+        Func<Task> run = async () => await fixture.Resolve(ct);
 
         // Act
         var failure = await run.ShouldThrow<InvalidOperationException>();
@@ -88,7 +88,7 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         Exception readFailure = permissionDenied ? new UnauthorizedAccessException("membership denied") : new IOException("membership unavailable");
         var fixture = new IsolatedPodmanCgroupFixture { LauncherReadFailure = readFailure };
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> run = () => fixture.Resolve(ct);
+        Func<Task> run = async () => await fixture.Resolve(ct);
 
         // Act
         var failure = await run.ShouldThrow<InvalidOperationException>();
@@ -114,7 +114,7 @@ public sealed class IsolatedPodmanCgroupBudgetTests
             MaximumSwap = swap,
         };
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> run = () => fixture.Resolve(ct);
+        Func<Task> run = async () => await fixture.Resolve(ct);
 
         // Act
         var failure = await run.ShouldThrow<InvalidOperationException>();
@@ -158,7 +158,7 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         };
         var ct = TestContext.Current.CancellationToken;
         var budget = await fixture.Resolve(ct);
-        Func<Task> run = () => budget.Run(fixture.Command, fixture, fixture.VerifyFiles, fixture.Query, TextWriter.Null, ct);
+        Func<Task> run = async () => await budget.Run(fixture.Command, fixture, fixture.VerifyFiles, fixture.Query, TextWriter.Null, ct);
 
         // Act
         var failure = await run.ShouldThrow<InvalidOperationException>();
@@ -182,7 +182,7 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         };
         var ct = TestContext.Current.CancellationToken;
         var budget = await fixture.Resolve(ct);
-        Func<Task> run = () => budget.Run(fixture.Command, fixture, fixture.VerifyFiles, fixture.Query, TextWriter.Null, ct);
+        Func<Task> run = async () => await budget.Run(fixture.Command, fixture, fixture.VerifyFiles, fixture.Query, TextWriter.Null, ct);
 
         // Act
         var failure = await run.ShouldThrow<InvalidOperationException>();
@@ -203,7 +203,7 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         };
         var ct = TestContext.Current.CancellationToken;
         var budget = await fixture.Resolve(ct);
-        Func<Task> run = () => budget.Run(fixture.Command, fixture, fixture.VerifyFiles, fixture.Query, TextWriter.Null, ct);
+        Func<Task> run = async () => await budget.Run(fixture.Command, fixture, fixture.VerifyFiles, fixture.Query, TextWriter.Null, ct);
 
         // Act
         var failure = await run.ShouldThrow<InvalidOperationException>();
@@ -223,8 +223,8 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         var budget = await fixture.Resolve(ct);
 
         // Act
-        var failure = await Record.ExceptionAsync(() =>
-            budget.Run(fixture.Command, fixture, fixture.VerifyFiles, fixture.Query, TextWriter.Null, ct)
+        var failure = await Record.ExceptionAsync(async () =>
+            await budget.Run(fixture.Command, fixture, fixture.VerifyFiles, fixture.Query, TextWriter.Null, ct)
                 .WaitAsync(TimeSpan.FromSeconds(30), ct));
         var canceled = fixture.ChildToken.IsCancellationRequested;
         var completed = fixture.ChildCompleted;
@@ -249,7 +249,7 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         };
         var ct = TestContext.Current.CancellationToken;
         var budget = await fixture.Resolve(ct);
-        Func<Task> run = () => budget.Run(fixture.Command, fixture, fixture.VerifyFiles, fixture.Query, TextWriter.Null, ct);
+        Func<Task> run = async () => await budget.Run(fixture.Command, fixture, fixture.VerifyFiles, fixture.Query, TextWriter.Null, ct);
 
         // Act
         var failure = await run.ShouldThrow<InvalidOperationException>();
@@ -295,7 +295,7 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         };
         var ct = TestContext.Current.CancellationToken;
         var budget = await fixture.Resolve(ct);
-        Func<Task> run = () => budget.Run(fixture.Command, fixture, fixture.VerifyFiles, fixture.Query, TextWriter.Null, ct);
+        Func<Task> run = async () => await budget.Run(fixture.Command, fixture, fixture.VerifyFiles, fixture.Query, TextWriter.Null, ct);
 
         // Act
         var failure = await run.ShouldThrow<InvalidOperationException>();
@@ -318,7 +318,7 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         };
         var ct = TestContext.Current.CancellationToken;
         var budget = await fixture.Resolve(ct);
-        Func<Task> run = () => budget.Run(fixture.Command, fixture, fixture.VerifyFiles, fixture.Query, TextWriter.Null, ct);
+        Func<Task> run = async () => await budget.Run(fixture.Command, fixture, fixture.VerifyFiles, fixture.Query, TextWriter.Null, ct);
 
         // Act
         var failure = await run.ShouldThrow<InvalidOperationException>();
@@ -346,7 +346,7 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         };
         var ct = TestContext.Current.CancellationToken;
         var budget = await fixture.Resolve(ct);
-        Func<Task> run = () => budget.Run(fixture.Command, fixture, fixture.VerifyFiles, fixture.Query, TextWriter.Null, ct);
+        Func<Task> run = async () => await budget.Run(fixture.Command, fixture, fixture.VerifyFiles, fixture.Query, TextWriter.Null, ct);
 
         // Act
         var failure = await run.ShouldThrow<InvalidOperationException>();
@@ -373,7 +373,7 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         };
         var ct = TestContext.Current.CancellationToken;
         var budget = await fixture.Resolve(ct);
-        Func<Task> run = () => budget.Run(fixture.Command, fixture, fixture.VerifyFiles, fixture.Query, TextWriter.Null, ct);
+        Func<Task> run = async () => await budget.Run(fixture.Command, fixture, fixture.VerifyFiles, fixture.Query, TextWriter.Null, ct);
 
         // Act
         var failure = await run.ShouldThrow<InvalidOperationException>();
@@ -399,7 +399,7 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         };
         var ct = TestContext.Current.CancellationToken;
         var budget = await fixture.Resolve(ct);
-        Func<Task> run = () => budget.Run(fixture.Command, fixture, fixture.VerifyFiles, fixture.Query, TextWriter.Null, ct);
+        Func<Task> run = async () => await budget.Run(fixture.Command, fixture, fixture.VerifyFiles, fixture.Query, TextWriter.Null, ct);
 
         // Act
         var failure = await run.ShouldThrow<InvalidOperationException>();
@@ -421,7 +421,7 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         };
         var ct = TestContext.Current.CancellationToken;
         var budget = await fixture.Resolve(ct);
-        Func<Task> run = () => budget.Run(fixture.Command, fixture, fixture.VerifyFiles, fixture.Query, TextWriter.Null, ct);
+        Func<Task> run = async () => await budget.Run(fixture.Command, fixture, fixture.VerifyFiles, fixture.Query, TextWriter.Null, ct);
 
         // Act
         var failure = await run.ShouldThrow<InvalidOperationException>();
@@ -451,7 +451,7 @@ public sealed class IsolatedPodmanCgroupBudgetTests
             },
         };
         var budget = await fixture.Resolve(ct);
-        Func<Task> run = () => budget.Run(fixture.Command, fixture, fixture.VerifyFiles, fixture.Query, TextWriter.Null, caller.Token);
+        Func<Task> run = async () => await budget.Run(fixture.Command, fixture, fixture.VerifyFiles, fixture.Query, TextWriter.Null, caller.Token);
 
         // Act
         await run.ShouldThrowAssignableTo<OperationCanceledException>();

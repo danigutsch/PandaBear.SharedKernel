@@ -13,7 +13,7 @@ internal sealed class VaultwardenSmokeProbe(SmokeClient client, Uri origin)
     private const string Connector = "/webauthn-connector.html";
 
     /// <summary>Reads <c>/alive</c>. Only 200 is alive; a redirect, an error page or no answer is not.</summary>
-    internal async Task<SmokeVerdict> Alive(CancellationToken ct)
+    public async Task<SmokeVerdict> Alive(CancellationToken ct)
     {
         var url = new Uri(origin, "/alive");
         var answer = await client.Get(url, null, ct).ConfigureAwait(false);
@@ -29,7 +29,7 @@ internal sealed class VaultwardenSmokeProbe(SmokeClient client, Uri origin)
     /// The wall: everything but the two-step iframe must answer <c>X-Frame-Options: DENY</c>. A scoped exemption needs both readings or it is just a hole: an
     /// adversarial review deleted the header from the ingress, left the matcher in place, and every other check stayed green with the vault unprotected.
     /// </summary>
-    internal async Task<SmokeVerdict> ClickjackingGuard(CancellationToken ct)
+    public async Task<SmokeVerdict> ClickjackingGuard(CancellationToken ct)
     {
         var url = new Uri(origin, "/");
         var answer = await client.Get(url, null, ct).ConfigureAwait(false);
@@ -49,7 +49,7 @@ internal sealed class VaultwardenSmokeProbe(SmokeClient client, Uri origin)
     /// <c>*connector.html</c>, and a proxy that puts <c>X-Frame-Options: DENY</c> back makes the two-step screen load forever with no error anywhere; only this
     /// header read shows it.
     /// </summary>
-    internal async Task<SmokeVerdict> ConnectorIsFramable(CancellationToken ct)
+    public async Task<SmokeVerdict> ConnectorIsFramable(CancellationToken ct)
     {
         var url = new Uri(origin, Connector);
         var answer = await client.Get(url, null, ct).ConfigureAwait(false);
@@ -69,7 +69,7 @@ internal sealed class VaultwardenSmokeProbe(SmokeClient client, Uri origin)
     /// Compares the host that the server builds the WebAuthn <c>rp_id</c> from with the one the security keys were enrolled against. A domain move invalidates every
     /// key without a server-side symptom: the assertion fails inside the browser and never comes back.
     /// </summary>
-    internal async Task<SmokeVerdict> RpId(string anchor, CancellationToken ct)
+    public async Task<SmokeVerdict> RpId(string anchor, CancellationToken ct)
     {
         var url = new Uri(origin, "/api/config");
         var answer = await client.Get(url, null, ct).ConfigureAwait(false);
@@ -88,7 +88,7 @@ internal sealed class VaultwardenSmokeProbe(SmokeClient client, Uri origin)
     /// Requires <c>/identity/sso/prevalidate</c> to issue a token. A vault whose <c>/api/config</c> says nothing about single sign-on can still have it on, because that
     /// field is a Bitwarden-cloud artifact; the prevalidate answer is what the SSO button asks. The token is never printed.
     /// </summary>
-    internal async Task<SmokeVerdict> SsoEnabled(CancellationToken ct)
+    public async Task<SmokeVerdict> SsoEnabled(CancellationToken ct)
     {
         var url = new Uri(origin, "/identity/sso/prevalidate");
         var answer = await client.Get(url, null, ct).ConfigureAwait(false);
@@ -108,7 +108,7 @@ internal sealed class VaultwardenSmokeProbe(SmokeClient client, Uri origin)
     /// "Registration not allowed" when signups are off and 200 with a verification token when they are on. The token is never read into a finding. When signups are on and
     /// the server sends mail, this one request asks it to mail the unroutable probe address.
     /// </summary>
-    internal async Task<SmokeVerdict> RegistrationRefused(CancellationToken ct)
+    public async Task<SmokeVerdict> RegistrationRefused(CancellationToken ct)
     {
         var url = new Uri(origin, "/identity/accounts/register/send-verification-email");
         using var content = new StringContent(new JsonObject { ["email"] = "smoke-probe@example.invalid", ["name"] = string.Empty, ["receiveMarketingEmails"] = false }.ToJsonString(), Encoding.UTF8, "application/json");

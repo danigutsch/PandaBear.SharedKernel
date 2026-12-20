@@ -14,7 +14,7 @@ internal static class TemplateData
 {
     /// <summary>Converts a parsed value.</summary>
     /// <exception cref="FormatException">The value is a tagged node or an unresolved alias.</exception>
-    internal static object? From(YamlValue node)
+    public static object? From(YamlValue node)
     {
         if (node.Tag is not null || node.Kind == YamlValueKind.Alias)
         {
@@ -31,7 +31,7 @@ internal static class TemplateData
 
     /// <summary>Spells a value as text for an interpolation.</summary>
     /// <exception cref="FormatException">The value is missing, a list or a mapping.</exception>
-    internal static string Text(object? value)
+    public static string Text(object? value)
         => value switch
         {
             string text => text,
@@ -42,13 +42,13 @@ internal static class TemplateData
         };
 
     /// <summary>Compares a value with an expected one: a list holds the expected value when one of its items is equal to it.</summary>
-    internal static bool Equal(object? value, object? expected)
+    public static bool Equal(object? value, object? expected)
         => value is List<object?> list && expected is not List<object?> ? list.Any(item => Equal(item, expected))
             : value is null || expected is null ? value is null && expected is null
             : value is string or bool or long or PlainNumber && expected is string or bool or long or PlainNumber && Text(value) == Text(expected);
 
     /// <summary>Writes a value as flow-style YAML, which is JSON, on one line.</summary>
-    internal static void Write(StringBuilder builder, object? value)
+    public static void Write(StringBuilder builder, object? value)
     {
         switch (value)
         {

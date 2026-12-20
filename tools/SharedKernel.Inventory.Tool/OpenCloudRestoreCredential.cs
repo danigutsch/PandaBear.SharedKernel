@@ -9,7 +9,7 @@ internal static class OpenCloudRestoreCredential
 
     /// <summary>Reads a transient local app token, refusing a link, a directory, a file that other users can touch, an oversized file or an empty one.</summary>
     /// <returns>The token, or <see langword="null"/> when the file is missing or unsafe.</returns>
-    internal static async Task<string?> PrivateToken(string path, CancellationToken ct)
+    public static async Task<string?> PrivateToken(string path, CancellationToken ct)
     {
         try
         {

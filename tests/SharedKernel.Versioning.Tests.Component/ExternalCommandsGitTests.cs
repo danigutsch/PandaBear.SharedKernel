@@ -35,7 +35,7 @@ public sealed class ExternalCommandsGitTests
         // Arrange
         using var directory = new TemporaryDirectory();
         var git = new RecordingFakeExecutable(directory.Path, "git", 0, body);
-        Func<Task> run = () => FakeGitCommands.Create(directory.Path, TimeSpan.FromSeconds(10)).Run("git", ["status"], directory.Path, TestContext.Current.CancellationToken);
+        Func<Task> run = async () => await FakeGitCommands.Create(directory.Path, TimeSpan.FromSeconds(10)).Run("git", ["status"], directory.Path, TestContext.Current.CancellationToken);
 
         // Act
         var exception = await run.ShouldThrow<InvalidOperationException>();
@@ -52,7 +52,7 @@ public sealed class ExternalCommandsGitTests
         // Arrange
         using var directory = new TemporaryDirectory();
         var git = new RecordingFakeExecutable(directory.Path, "git", 0, "exec sleep 600");
-        Func<Task> run = () => FakeGitCommands.Create(directory.Path, TimeSpan.FromMilliseconds(500)).Run("git", ["status"], directory.Path, TestContext.Current.CancellationToken);
+        Func<Task> run = async () => await FakeGitCommands.Create(directory.Path, TimeSpan.FromMilliseconds(500)).Run("git", ["status"], directory.Path, TestContext.Current.CancellationToken);
 
         // Act
         var exception = await run.ShouldThrow<InvalidOperationException>();

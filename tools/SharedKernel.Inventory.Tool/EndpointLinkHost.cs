@@ -8,7 +8,7 @@ internal static class EndpointLinkHost
     /// <summary>Returns why the URL's host is not a DNS name inside <paramref name="domain"/>, or <see langword="null"/> when it is.</summary>
     /// <param name="url">The URL.</param>
     /// <param name="domain">The lab domain.</param>
-    internal static string? Outside(Uri url, string domain)
+    public static string? Outside(Uri url, string domain)
     {
         var host = url.IdnHost.Trim('[', ']');
         if (url.HostNameType is UriHostNameType.IPv4 or UriHostNameType.IPv6 || IPAddress.TryParse(host, out _))

@@ -37,7 +37,7 @@ public sealed class GitBaseTests
         var git = new RecordingFakeExecutable(directory.Path, "git", 0, body);
 
         // Act
-        Func<Task> open = () => GitBase.Open(FakeGitPrograms.Create(git.Path), directory.Path, "main", TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        Func<Task> open = async () => await GitBase.Open(FakeGitPrograms.Create(git.Path), directory.Path, "main", TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await open.ShouldThrow<InvalidOperationException>();
@@ -54,7 +54,7 @@ public sealed class GitBaseTests
         var git = new RecordingFakeExecutable(directory.Path, "git", 0, "exec /bin/sleep 600");
 
         // Act
-        Func<Task> open = () => GitBase.Open(FakeGitPrograms.Create(git.Path), directory.Path, "main", TimeSpan.FromMilliseconds(500), TestContext.Current.CancellationToken);
+        Func<Task> open = async () => await GitBase.Open(FakeGitPrograms.Create(git.Path), directory.Path, "main", TimeSpan.FromMilliseconds(500), TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await open.ShouldThrow<InvalidOperationException>();

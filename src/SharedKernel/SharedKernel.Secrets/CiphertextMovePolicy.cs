@@ -8,7 +8,7 @@ internal static class CiphertextMovePolicy
 {
     /// <summary>Validates a repository path and returns its SOPS format, or null for standalone age.</summary>
     /// <exception cref="InvalidOperationException">The path is invalid or has no supported encrypted format.</exception>
-    internal static SopsFormat? Format(string path)
+    public static SopsFormat? Format(string path)
     {
         if (path.Length > EncryptedFilePath.MaxLength || !RepositoryPath.IsValid(path) || path.Any(char.IsControl)
             || path.Split('/').Any(static part => part.Equals(".git", StringComparison.OrdinalIgnoreCase)
@@ -61,7 +61,7 @@ internal static class CiphertextMovePolicy
 
     /// <summary>Checks that the captured ciphertext keeps the same protection at its requested destination.</summary>
     /// <exception cref="InvalidOperationException">The ciphertext or the effective rules prevent the move.</exception>
-    internal static async Task Check(string root, string source, string destination, MoveDirectory directory, string name, SopsFormat? format, CancellationToken token)
+    public static async Task Check(string root, string source, string destination, MoveDirectory directory, string name, SopsFormat? format, CancellationToken token)
     {
         var holders = await ReadFile(directory, name, format, token).ConfigureAwait(false);
         var rules = await SecretsConfigurationFile.ReadOptional(root, token).ConfigureAwait(false);

@@ -14,14 +14,14 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class AdminPasswordOperator(Func<HttpMessageHandler>? openTransport = null, Func<string, string?>? readSecret = null)
 {
     /// <summary>Adds the <c>verify</c> and <c>apply</c> commands.</summary>
-    internal static void AddCommands(Command parent, AdminPasswordOperator? operation = null)
+    public static void AddCommands(Command parent, AdminPasswordOperator? operation = null)
     {
         var controller = operation ?? new();
         DeclaredStateCommand.Add(parent, "Private versioned administrator password declaration.",
         [
             new("verify", "Require that the declared password authenticates; nothing is changed."),
             new("apply", "Change the password from a previous value to the declared one, then prove it."),
-        ], (args, verb, site, ct) => controller.Run(args.InvocationConfiguration, verb, site, ct));
+        ], async (args, verb, site, ct) => await controller.Run(args.InvocationConfiguration, verb, site, ct).ConfigureAwait(false));
     }
 
     private async Task<int> Run(InvocationConfiguration io, string verb, string path, CancellationToken ct)

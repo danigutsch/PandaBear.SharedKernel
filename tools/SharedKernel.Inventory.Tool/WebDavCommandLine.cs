@@ -11,14 +11,14 @@ namespace SharedKernel.Inventory.Tool;
 internal static class WebDavCommandLine
 {
     /// <summary>Creates the verification command using per-account credential references.</summary>
-    internal static Command Create(Func<HttpMessageHandler>? openTransport = null, Func<string, string?>? readSecret = null)
+    public static Command Create(Func<HttpMessageHandler>? openTransport = null, Func<string, string?>? readSecret = null)
     {
         var collection = new Option<string>("--collection") { Required = true, Description = "Absolute HTTPS WebDAV collection ending in a slash." };
         var accounts = new Option<string[]>("--account") { Required = true, Description = "User and token environment reference as USER=VARIABLE. Repeat for each account." };
         var timeout = new NumberOption<double>("--timeout", "Deadline per request in seconds, including the response body.") { DefaultValueFactory = _ => 15 };
         var verify = new Command("verify", "Check the anonymous challenge and verify a staged write, MOVE, byte readback and cleanup for every account.") { collection, accounts, timeout };
-        verify.SetAction((p, ct) => Run(p.InvocationConfiguration, p.GetRequiredValue(collection), p.GetRequiredValue(accounts), p.GetValue(timeout),
-            openTransport, readSecret ?? SiteCustody.Read, ct));
+        verify.SetAction(async (p, ct) => await Run(p.InvocationConfiguration, p.GetRequiredValue(collection), p.GetRequiredValue(accounts), p.GetValue(timeout),
+            openTransport, readSecret ?? SiteCustody.Read, ct).ConfigureAwait(false));
         return new Command("webdav", "Verify a declared WebDAV collection.") { verify };
     }
 

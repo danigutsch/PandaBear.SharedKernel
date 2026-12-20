@@ -6,7 +6,7 @@ namespace SharedKernel.ConfigurationFiles.Yaml;
 internal static class YamlPlainScalar
 {
     /// <summary>Reads a plain scalar without consuming its following key or collection delimiter.</summary>
-    internal static YamlValue Read(string source, ref int offset, int parentIndent, bool flow, bool key)
+    public static YamlValue Read(string source, ref int offset, int parentIndent, bool flow, bool key)
     {
         var start = offset;
         CheckStart(source, start, flow);

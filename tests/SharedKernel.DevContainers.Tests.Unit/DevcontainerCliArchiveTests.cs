@@ -9,7 +9,7 @@ public sealed class DevcontainerCliArchiveTests
         // Arrange
         var node = DevcontainerCliArchive.Create(new DevcontainerCliArchiveEntry($"node-v{DevcontainerCliArchive.NodeVersion}-linux-x64/bin/node", LinkTarget: "/bin/sh"));
 
-        Func<Task> action = () => DevcontainerCliBootstrapRun.Bootstrap(node, DevcontainerCliArchive.CliArchive());
+        Func<Task> action = async () => await DevcontainerCliBootstrapRun.Bootstrap(node, DevcontainerCliArchive.CliArchive());
 
         // Act
         var exception = await action.ShouldThrow<InvalidOperationException>();
@@ -24,7 +24,7 @@ public sealed class DevcontainerCliArchiveTests
         // Arrange
         var node = DevcontainerCliArchive.Create(new DevcontainerCliArchiveEntry($"node-v{DevcontainerCliArchive.NodeVersion}-linux-x64/README.md", "readme"));
 
-        Func<Task> action = () => DevcontainerCliBootstrapRun.Bootstrap(node, DevcontainerCliArchive.CliArchive());
+        Func<Task> action = async () => await DevcontainerCliBootstrapRun.Bootstrap(node, DevcontainerCliArchive.CliArchive());
 
         // Act
         var exception = await action.ShouldThrow<InvalidOperationException>();
@@ -45,7 +45,7 @@ public sealed class DevcontainerCliArchiveTests
             new DevcontainerCliArchiveEntry("package/devcontainer.js", "require('./dist');"),
             new DevcontainerCliArchiveEntry(name, "escaped"));
 
-        Func<Task> action = () => DevcontainerCliBootstrapRun.Bootstrap(DevcontainerCliArchive.NodeArchive("#!/bin/sh\n"), cli);
+        Func<Task> action = async () => await DevcontainerCliBootstrapRun.Bootstrap(DevcontainerCliArchive.NodeArchive("#!/bin/sh\n"), cli);
 
         // Act
         var exception = await action.ShouldThrow<InvalidOperationException>();
@@ -62,7 +62,7 @@ public sealed class DevcontainerCliArchiveTests
             new DevcontainerCliArchiveEntry("package/devcontainer.js", "require('./dist');"),
             new DevcontainerCliArchiveEntry("package/link.js", LinkTarget: "/etc/passwd"));
 
-        Func<Task> action = () => DevcontainerCliBootstrapRun.Bootstrap(DevcontainerCliArchive.NodeArchive("#!/bin/sh\n"), cli);
+        Func<Task> action = async () => await DevcontainerCliBootstrapRun.Bootstrap(DevcontainerCliArchive.NodeArchive("#!/bin/sh\n"), cli);
 
         // Act
         var exception = await action.ShouldThrow<InvalidOperationException>();
@@ -77,7 +77,7 @@ public sealed class DevcontainerCliArchiveTests
         // Arrange
         var cli = DevcontainerCliArchive.Create(new DevcontainerCliArchiveEntry("package/package.json", "{}"));
 
-        Func<Task> action = () => DevcontainerCliBootstrapRun.Bootstrap(DevcontainerCliArchive.NodeArchive("#!/bin/sh\n"), cli);
+        Func<Task> action = async () => await DevcontainerCliBootstrapRun.Bootstrap(DevcontainerCliArchive.NodeArchive("#!/bin/sh\n"), cli);
 
         // Act
         var exception = await action.ShouldThrow<InvalidOperationException>();

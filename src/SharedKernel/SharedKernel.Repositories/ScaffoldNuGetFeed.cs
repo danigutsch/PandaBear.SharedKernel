@@ -8,7 +8,7 @@ internal static class ScaffoldNuGetFeed
 {
     /// <summary>Renders the selected local feed, preserving the catalog's public source and audit source.</summary>
     /// <exception cref="InvalidOperationException">The feed or its mappings cannot be used with the selected features.</exception>
-    internal static string Render(string standard, bool selected, RepositoryPolicySources? sources)
+    public static string Render(string standard, bool selected, RepositoryPolicySources? sources)
     {
         var feed = sources?.NuGetLocalFeed;
         var patterns = sources?.NuGetLocalPackages ?? [];

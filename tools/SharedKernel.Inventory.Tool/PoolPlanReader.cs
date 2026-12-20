@@ -7,7 +7,7 @@ internal static class PoolPlanReader
 {
     /// <summary>Turns the document into typed declarations and observations.</summary>
     /// <exception cref="FormatException">A member is missing, unknown or malformed, or the observations contradict each other.</exception>
-    internal static PoolPlanInput Read(JsonNode? root)
+    public static PoolPlanInput Read(JsonNode? root)
     {
         var document = PoolPlanFields.Record(root, "The pool plan input", ["version", "pool", "disks", "pools", "importable"], []);
         if (!DeclarationFile.IsVersionOne(PolicyNodes.Get(document, "version")))

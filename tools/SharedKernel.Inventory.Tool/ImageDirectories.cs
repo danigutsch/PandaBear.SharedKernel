@@ -7,7 +7,7 @@ internal static class ImageDirectories
     /// <param name="directory">The full path of the directory.</param>
     /// <param name="relative">The repository-relative path that a failure names.</param>
     /// <exception cref="IOException">The directory does not exist or cannot be read, or an entry is a symbolic link.</exception>
-    internal static List<FileSystemInfo> Entries(string directory, string relative)
+    public static List<FileSystemInfo> Entries(string directory, string relative)
     {
         List<FileSystemInfo> entries;
         try

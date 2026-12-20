@@ -66,9 +66,9 @@ public sealed class CoordinatedBuildGate
         private readonly TaskCompletionSource _passed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         /// <summary>Gets a task that completes when the turn is passed on.</summary>
-        internal Task Passed => _passed.Task;
+        public Task Passed => _passed.Task;
 
         /// <summary>Passes the gate on to the next caller; passing it again does nothing.</summary>
-        internal void Pass() => _passed.TrySetResult();
+        public void Pass() => _passed.TrySetResult();
     }
 }

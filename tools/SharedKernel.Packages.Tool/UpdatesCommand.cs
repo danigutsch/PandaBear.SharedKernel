@@ -34,9 +34,9 @@ internal static class UpdatesCommand
             ageOption,
             networkOption,
         };
-        command.SetAction((parseResult, cancellationToken) => PackagesCommandLine.Execute(
+        command.SetAction(async (parseResult, cancellationToken) => await PackagesCommandLine.Execute(
             parseResult,
-            (output, error) => Run(
+            async (output, error) => await Run(
                 rootOption.GetExistingDirectory(parseResult),
                 parseResult.GetValue(ageOption),
                 parseResult.GetValue(networkOption) ? NetworkAccess.Allowed : NetworkAccess.Denied,
@@ -44,8 +44,8 @@ internal static class UpdatesCommand
                 createSources,
                 output,
                 error,
-                cancellationToken),
-            cancellationToken));
+                cancellationToken).ConfigureAwait(false),
+            cancellationToken).ConfigureAwait(false));
         return command;
     }
 
@@ -119,14 +119,14 @@ internal static class UpdatesCommand
     }
 
     /// <summary>Creates the optional release-age override for update review.</summary>
-    internal static System.CommandLine.Option<int?> MinimumAgeOption() => new(AgeOptionName)
+    public static System.CommandLine.Option<int?> MinimumAgeOption() => new(AgeOptionName)
     {
         Description = "Days a release must have been public before it is allowed, 0 to 3650. Defaults to minimumReleaseAgeDays in the configuration; one of the two is required.",
         HelpName = "days",
     };
 
     /// <summary>Resolves the release-age override or the repository setting required to review updates.</summary>
-    internal static Result<MinimumReleaseAge> ResolveMinimumAge(PackagesConfiguration configuration, int? overrideDays)
+    public static Result<MinimumReleaseAge> ResolveMinimumAge(PackagesConfiguration configuration, int? overrideDays)
     {
         if (overrideDays is { } days)
         {

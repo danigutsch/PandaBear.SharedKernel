@@ -8,7 +8,7 @@ namespace SharedKernel.EntityFrameworkCore.Sqlite;
 internal sealed class SearchFoldConnectionInterceptor : DbConnectionInterceptor
 {
     /// <summary>Gets the shared instance; it keeps no state.</summary>
-    internal static SearchFoldConnectionInterceptor Instance { get; } = new();
+    public static SearchFoldConnectionInterceptor Instance { get; } = new();
 
     /// <inheritdoc />
     public override void ConnectionOpened(DbConnection connection, ConnectionEndEventData eventData) => Register(connection);

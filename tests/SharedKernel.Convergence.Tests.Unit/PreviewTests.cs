@@ -33,8 +33,8 @@ public sealed class PreviewTests
     {
         // Arrange
         var order = new List<string>();
-        var first = ConvergenceStep.From("first", _ => ConvergenceSamples.Observed(order, "first", StepObservation.Satisfied()));
-        var second = ConvergenceStep.From("second", _ => ConvergenceSamples.Observed(order, "second", StepObservation.Changes([ConvergenceSamples.Change("change", () => { })])));
+        var first = ConvergenceStep.From("first", async _ => await ConvergenceSamples.Observed(order, "first", StepObservation.Satisfied()));
+        var second = ConvergenceStep.From("second", async _ => await ConvergenceSamples.Observed(order, "second", StepObservation.Changes([ConvergenceSamples.Change("change", () => { })])));
 
         // Act
         var report = await new ConvergenceRun([first, second]).Run(cancellationToken: TestContext.Current.CancellationToken);

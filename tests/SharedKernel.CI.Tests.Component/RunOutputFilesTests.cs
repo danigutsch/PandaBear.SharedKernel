@@ -34,7 +34,7 @@ public sealed class RunOutputFilesTests
         var outputs = new KeyValueOutputFile(path);
 
         // Act
-        var failure = await Record.ExceptionAsync(() => outputs.Write([new("first", "ok"), new(name, value)], TestContext.Current.CancellationToken));
+        var failure = await Record.ExceptionAsync(async () => await outputs.Write([new("first", "ok"), new(name, value)], TestContext.Current.CancellationToken));
 
         // Assert
         failure.ShouldBeOfType<ArgumentException>().ParamName.ShouldBe("outputs");

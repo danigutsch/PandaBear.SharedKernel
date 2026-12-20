@@ -11,11 +11,11 @@ internal sealed record AuthentikAuditDeclaration(IReadOnlyDictionary<string, IRe
     private const int MaxLength = 256;
 
     /// <summary>Returns the reason that an object is recorded as live-only, or <see langword="null"/> when it is not.</summary>
-    internal string? ReasonFor(string kind, string identity) => LiveOnly.FirstOrDefault(entry => entry.Kind == kind && entry.Identity == identity)?.Reason;
+    public string? ReasonFor(string kind, string identity) => LiveOnly.FirstOrDefault(entry => entry.Kind == kind && entry.Identity == identity)?.Reason;
 
     /// <summary>Reads the <c>audit</c> section.</summary>
     /// <exception cref="FormatException">The section is incomplete, ambiguous, unknown or holds an entry without a reason.</exception>
-    internal static AuthentikAuditDeclaration Read(YamlValue node)
+    public static AuthentikAuditDeclaration Read(YamlValue node)
     {
         var fields = Fields(node, ["declared"], ["liveOnly"]);
         var declared = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal);

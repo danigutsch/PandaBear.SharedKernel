@@ -13,7 +13,7 @@ internal sealed class TicketStoreMetricsListener : IDisposable
     private readonly ConcurrentQueue<(string Name, string? Unit, long Value, KeyValuePair<string, object?>[] Tags)> _measurements = new();
 
     /// <summary>Starts a listener for every instrument in the ticket store package.</summary>
-    internal TicketStoreMetricsListener(bool throwOnMeasurement = false)
+    public TicketStoreMetricsListener(bool throwOnMeasurement = false)
     {
         _listener = new MeterListener
         {
@@ -37,7 +37,7 @@ internal sealed class TicketStoreMetricsListener : IDisposable
     }
 
     /// <summary>Verifies that one increment was emitted with the operation as its only dimension.</summary>
-    internal void ShouldHaveSingleFailure(string operation)
+    public void ShouldHaveSingleFailure(string operation)
     {
         var measurement = _measurements.ShouldHaveSingleItem();
         measurement.Name.ShouldBe(CounterName);
@@ -49,7 +49,7 @@ internal sealed class TicketStoreMetricsListener : IDisposable
     }
 
     /// <summary>Verifies that the package meter emitted no measurements.</summary>
-    internal void ShouldHaveNoMeasurements() => _measurements.ShouldBeEmpty();
+    public void ShouldHaveNoMeasurements() => _measurements.ShouldBeEmpty();
 
     /// <inheritdoc />
     public void Dispose() => _listener.Dispose();

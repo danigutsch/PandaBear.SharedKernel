@@ -7,5 +7,5 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record AuthentikPostureFinding(string Account, string Id, string Action)
 {
     /// <summary>Lists the identifiers from the worst consequence to the mildest. The order is the design: an account with no second factor at all outranks a set of recovery codes that is spent, which outranks one that is nearly spent.</summary>
-    internal static string[] Ranked { get; } = ["no_second_factor", "recovery_codes_exhausted", "recovery_codes_uncounted"];
+    public static string[] Ranked { get; } = ["no_second_factor", "recovery_codes_exhausted", "recovery_codes_uncounted"];
 }

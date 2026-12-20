@@ -22,7 +22,7 @@ public sealed class CspViolationRecorderTests(ChromiumPageFixture chromium) : IC
 
         // Act
         var message = await page.RunAndWaitForConsoleMessageAsync(
-            () => page.GotoAsync("https://venue.invalid/page"),
+            async () => await page.GotoAsync("https://venue.invalid/page"),
             new PageRunAndWaitForConsoleMessageOptions { Predicate = message => message.Text.Contains("Content Security Policy", StringComparison.OrdinalIgnoreCase) });
         var violations = await recorder.StyleViolations();
 

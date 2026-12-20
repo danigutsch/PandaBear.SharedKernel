@@ -10,7 +10,7 @@ internal static class NativeScrapeInterval
 
     /// <summary>Reads the global scrape interval from a verified native configuration.</summary>
     /// <exception cref="FormatException">The interval is missing or uses an unsupported duration.</exception>
-    internal static TimeSpan Read(ReadOnlyMemory<byte> bytes)
+    public static TimeSpan Read(ReadOnlyMemory<byte> bytes)
     {
         var config = YamlDocumentReader.Read(StrictUtf8.GetString(bytes.Span));
         var text = config["global"]?["scrape_interval"]?.GetValue<string>()?.Trim() ?? throw new FormatException("Missing global scrape interval.");

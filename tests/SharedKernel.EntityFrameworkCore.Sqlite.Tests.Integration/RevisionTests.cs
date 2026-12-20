@@ -224,10 +224,10 @@ public sealed class RevisionTests
     {
         // Arrange
         var outside = new NoteRevision();
-        Func<Task> constant = () => RevisionOutcomes.Unused().IncrementRevision<NoteRevision>(_ => 5L, TestContext.Current.CancellationToken);
-        Func<Task> computed = () => RevisionOutcomes.Unused().IncrementRevision<NoteRevision>(revision => revision.Value + 1, TestContext.Current.CancellationToken);
-        Func<Task> captured = () => RevisionOutcomes.Unused().IncrementRevision<NoteRevision>(_ => outside.Value, TestContext.Current.CancellationToken);
-        Func<Task> saved = () => RevisionOutcomes.Unused().SaveChangesIncrementingRevision<NoteRevision>(_ => 5L, _ => Task.FromResult(0), TestContext.Current.CancellationToken);
+        Func<Task> constant = async () => await RevisionOutcomes.Unused().IncrementRevision<NoteRevision>(_ => 5L, TestContext.Current.CancellationToken);
+        Func<Task> computed = async () => await RevisionOutcomes.Unused().IncrementRevision<NoteRevision>(revision => revision.Value + 1, TestContext.Current.CancellationToken);
+        Func<Task> captured = async () => await RevisionOutcomes.Unused().IncrementRevision<NoteRevision>(_ => outside.Value, TestContext.Current.CancellationToken);
+        Func<Task> saved = async () => await RevisionOutcomes.Unused().SaveChangesIncrementingRevision<NoteRevision>(_ => 5L, _ => Task.FromResult(0), TestContext.Current.CancellationToken);
 
         // Act & Assert
         await constant.ShouldThrow<ArgumentException>();
@@ -240,11 +240,11 @@ public sealed class RevisionTests
     public async Task Null_arguments_are_rejected()
     {
         // Arrange
-        Func<Task> incrementNoContext = () => RevisionDbContextExtensions.IncrementRevision<NoteRevision>(null!, revision => revision.Value, TestContext.Current.CancellationToken);
-        Func<Task> incrementNoSelector = () => RevisionOutcomes.Unused().IncrementRevision<NoteRevision>(null!, TestContext.Current.CancellationToken);
-        Func<Task> saveNoContext = () => RevisionDbContextExtensions.SaveChangesIncrementingRevision<NoteRevision>(null!, revision => revision.Value, _ => Task.FromResult(0), TestContext.Current.CancellationToken);
-        Func<Task> saveNoSelector = () => RevisionOutcomes.Unused().SaveChangesIncrementingRevision<NoteRevision>(null!, _ => Task.FromResult(0), TestContext.Current.CancellationToken);
-        Func<Task> saveNoSave = () => RevisionOutcomes.Unused().SaveChangesIncrementingRevision<NoteRevision>(revision => revision.Value, null!, TestContext.Current.CancellationToken);
+        Func<Task> incrementNoContext = async () => await RevisionDbContextExtensions.IncrementRevision<NoteRevision>(null!, revision => revision.Value, TestContext.Current.CancellationToken);
+        Func<Task> incrementNoSelector = async () => await RevisionOutcomes.Unused().IncrementRevision<NoteRevision>(null!, TestContext.Current.CancellationToken);
+        Func<Task> saveNoContext = async () => await RevisionDbContextExtensions.SaveChangesIncrementingRevision<NoteRevision>(null!, revision => revision.Value, _ => Task.FromResult(0), TestContext.Current.CancellationToken);
+        Func<Task> saveNoSelector = async () => await RevisionOutcomes.Unused().SaveChangesIncrementingRevision<NoteRevision>(null!, _ => Task.FromResult(0), TestContext.Current.CancellationToken);
+        Func<Task> saveNoSave = async () => await RevisionOutcomes.Unused().SaveChangesIncrementingRevision<NoteRevision>(revision => revision.Value, null!, TestContext.Current.CancellationToken);
 
         // Act & Assert
         await incrementNoContext.ShouldThrow<ArgumentNullException>();

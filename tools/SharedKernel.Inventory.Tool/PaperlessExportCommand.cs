@@ -10,7 +10,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class PaperlessExportCommand
 {
     /// <summary>Creates a read-only audit of a native export recovered into an operator-controlled directory.</summary>
-    internal static Command Create()
+    public static Command Create()
     {
         var site = new SiteOption("Versioned site YAML file.");
         var service = new Option<string>("--service") { Required = true, Description = "Selected Paperless service." };

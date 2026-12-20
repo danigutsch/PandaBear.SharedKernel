@@ -8,7 +8,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class ApplianceSessionFixture
 {
     /// <summary>Exchanges framed commands with an isolated WebSocket service over an ephemeral loopback port.</summary>
-    internal static async Task<List<JsonObject>> Run(string protocol, string[] commands, Func<WebSocket, CancellationToken, Task> respond)
+    public static async Task<List<JsonObject>> Run(string protocol, string[] commands, Func<WebSocket, CancellationToken, Task> respond)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(15));
@@ -21,7 +21,7 @@ internal static class ApplianceSessionFixture
         }
 
         input.Position = 0;
-        await using var server = LoopbackServer.StartSession(socket => Serve(socket, respond, ct), out var served);
+        await using var server = LoopbackServer.StartSession(async socket => await Serve(socket, respond, ct), out var served);
         await Task.WhenAll(
             ApplianceSessionHost.Run(protocol, new Uri($"ws://127.0.0.1:{server.Port}/api/websocket"), TimeSpan.FromSeconds(5), null, input, output, ct),
             served.WaitAsync(ct));
@@ -49,7 +49,7 @@ internal static class ApplianceSessionFixture
     }
 
     /// <summary>Sends two fragments, splitting a multibyte character whenever one is present.</summary>
-    internal static async Task Send(WebSocket socket, string text, CancellationToken ct)
+    public static async Task Send(WebSocket socket, string text, CancellationToken ct)
     {
         var bytes = Encoding.UTF8.GetBytes(text);
         var split = Array.IndexOf(bytes, (byte)0xC3);

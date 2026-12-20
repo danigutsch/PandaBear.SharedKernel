@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class PoolDiscoveryFixture
 {
     /// <summary>A two-disk declaration and separately ordered native pool topology.</summary>
-    internal const string Snapshot = """
+    public const string Snapshot = """
         {
           "version": 1,
           "desired": [{"name": "archive", "topology": {"data": [{"type":"MIRROR","disk_identifiers":[{"expected_serial":"left"},{"expected_serial":"right"}]}]}}],
@@ -20,7 +20,7 @@ internal static class PoolDiscoveryFixture
         """;
 
     /// <summary>Replaces a selected observation in the synthetic snapshot.</summary>
-    internal static void Set(JsonObject site, string field, string json)
+    public static void Set(JsonObject site, string field, string json)
     {
         ArgumentNullException.ThrowIfNull(field);
         var segments = field.Split('/');
@@ -41,7 +41,7 @@ internal static class PoolDiscoveryFixture
     }
 
     /// <summary>Executes pool resolution with a new input file for each observation.</summary>
-    internal static async Task<(int ExitCode, string Output, string Error)> Resolve(JsonObject site)
+    public static async Task<(int ExitCode, string Output, string Error)> Resolve(JsonObject site)
     {
         using var root = new TemporaryDirectory();
         var input = Path.Join(root.Path, "inventory.json");

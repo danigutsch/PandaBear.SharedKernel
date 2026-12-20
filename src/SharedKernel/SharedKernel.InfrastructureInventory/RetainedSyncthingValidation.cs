@@ -7,7 +7,7 @@ namespace SharedKernel.InfrastructureInventory;
 internal static class RetainedSyncthingValidation
 {
     /// <summary>Checks the peer and both independently owned roots before publishing.</summary>
-    internal static void Validate(RetainedSyncthingService service, Inventory inventory, InventoryHost? host,
+    public static void Validate(RetainedSyncthingService service, Inventory inventory, InventoryHost? host,
         HashSet<(string Host, int Port)> listeners, string field, ValidationErrors errors)
     {
         ServiceValidation.ValidateListener(service.Gui.Network, service.Gui.Port, host, listeners, field + ".gui.network", field + ".gui.port", errors);

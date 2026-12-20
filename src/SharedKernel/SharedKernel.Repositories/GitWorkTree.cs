@@ -6,5 +6,5 @@ namespace SharedKernel.Repositories;
 internal sealed record GitWorkTree(string Directory, string Index)
 {
     /// <summary>Gets the commit or tree whose attributes count, such as those for line endings. Attributes in the directory never do.</summary>
-    internal string? Attributes { get; init; }
+    public string? Attributes { get; init; }
 }

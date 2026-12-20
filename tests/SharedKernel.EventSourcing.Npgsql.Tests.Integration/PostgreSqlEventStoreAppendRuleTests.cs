@@ -21,8 +21,8 @@ public sealed class PostgreSqlEventStoreAppendRuleTests(PostgreSqlTestServerFixt
         var second = StreamId.From("second");
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<PostgresException>((Func<Task>)(() =>
-            store.Append(second, ExpectedStreamRevision.NoStream, [new TestEvent("taken")], ct).AsTask()));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<PostgresException>((Func<Task>)(async () =>
+            await store.Append(second, ExpectedStreamRevision.NoStream, [new TestEvent("taken")], ct).AsTask()));
         var stored = await store.Load(second, afterRevision: null, ct);
 
         // Assert

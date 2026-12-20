@@ -6,7 +6,7 @@ namespace SharedKernel.Observability.Tests.Unit;
 internal static partial class TestCustomerLogger
 {
     [LoggerMessage(1, LogLevel.Information, "Imported customer {Email} using {Credential}; sensitive {SensitiveValue}; financial {FinancialValue}; outcome {Outcome}.")]
-    internal static partial void LogImportedCustomer(
+    public static partial void LogImportedCustomer(
         ILogger logger,
         [PersonalData] string email,
         [CredentialData] string credential,

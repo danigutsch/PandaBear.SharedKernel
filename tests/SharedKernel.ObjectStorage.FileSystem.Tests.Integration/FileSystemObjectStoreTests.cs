@@ -97,8 +97,8 @@ public sealed class FileSystemObjectStoreTests
         using var folder = new TemporaryDirectory();
         var store = VenueObjectStore.Create(folder.Path);
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> listKeys = () => store.ListKeys(null!, ct).AsTask();
-        Func<Task> listObjects = () => store.ListObjects(null!, ct).AsTask();
+        Func<Task> listKeys = async () => await store.ListKeys(null!, ct).AsTask();
+        Func<Task> listObjects = async () => await store.ListObjects(null!, ct).AsTask();
 
         // Act
         var keysError = await listKeys.ShouldThrow<ArgumentNullException>();

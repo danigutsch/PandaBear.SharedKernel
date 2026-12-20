@@ -4,7 +4,7 @@ namespace SharedKernel.Repositories.Tests.Unit;
 internal sealed class InMemoryLabelStore(params RepositoryLabel[] labels) : IRepositoryLabelStore
 {
     /// <summary>Gets the labels.</summary>
-    internal List<RepositoryLabel> Labels { get; } = [.. labels];
+    public List<RepositoryLabel> Labels { get; } = [.. labels];
 
     /// <inheritdoc />
     public string Repository => "owner/name";

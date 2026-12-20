@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class AppTierCheck
 {
     /// <summary>Returns one verdict for each observed app.</summary>
-    internal static IEnumerable<SmokeVerdict> Run(TierRules rules, AppAccessObservation observation)
+    public static IEnumerable<SmokeVerdict> Run(TierRules rules, AppAccessObservation observation)
     {
         foreach (var name in observation.Values.Keys)
         {

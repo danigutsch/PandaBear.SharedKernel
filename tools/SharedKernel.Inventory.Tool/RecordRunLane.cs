@@ -10,7 +10,7 @@ internal static class RecordRunLane
 
     /// <summary>Returns the lane, which is the stem of the playbook, or <see langword="null"/> when the command applies nothing.</summary>
     /// <param name="command">The command that was run.</param>
-    internal static string? Of(IReadOnlyList<string> command)
+    public static string? Of(IReadOnlyList<string> command)
     {
         if (command.Count == 0 || command[0] != "ansible-playbook")
         {
@@ -45,6 +45,6 @@ internal static class RecordRunLane
 
     /// <summary>Returns whether the lane is 1 to 64 letters, digits, <c>-</c>, <c>_</c> or <c>.</c> and starts with a letter or digit, so it cannot break out of a label value.</summary>
     /// <param name="lane">The lane.</param>
-    internal static bool Valid(string lane)
+    public static bool Valid(string lane)
         => lane.Length is >= 1 and <= 64 && char.IsAsciiLetterOrDigit(lane[0]) && lane.All(static c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.');
 }

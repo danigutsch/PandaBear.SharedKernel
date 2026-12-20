@@ -11,11 +11,11 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record ImmichWindowFormat(string FileField, string IdentifierField, IReadOnlyList<string> FailureFields, IReadOnlyList<string> SidecarFlags)
 {
     /// <summary>Gets the member names of an osxphotos export report.</summary>
-    internal static ImmichWindowFormat Default { get; } = new("filename", "uuid", ["error", "missing"], ["sidecar_xmp", "sidecar_json", "sidecar_exiftool", "sidecar_user"]);
+    public static ImmichWindowFormat Default { get; } = new("filename", "uuid", ["error", "missing"], ["sidecar_xmp", "sidecar_json", "sidecar_exiftool", "sidecar_user"]);
 
     /// <summary>Reads the <c>photos.window</c> section; a missing member keeps its default.</summary>
     /// <exception cref="FormatException">A member name is empty, listed twice or too long.</exception>
-    internal static ImmichWindowFormat Read(YamlValue node)
+    public static ImmichWindowFormat Read(YamlValue node)
     {
         var fields = Fields(node, [], ["fileField", "identifierField", "failureFields", "sidecarFlags"]);
         var format = new ImmichWindowFormat(

@@ -108,7 +108,7 @@ internal static class SopsSniffer
     }
 
     /// <summary>Returns whether the text, escapes decoded and case folded, holds <c>sops</c> or <c>ENC[</c> anywhere.</summary>
-    internal static bool HasToken(string text) => Contains(Fold(text, unescape: false)) || Contains(Fold(text, unescape: true));
+    public static bool HasToken(string text) => Contains(Fold(text, unescape: false)) || Contains(Fold(text, unescape: true));
 
     /// <summary>
     /// A separator-insensitive search of folded text for <c>s o p s</c> or <c>e n c [</c> with anything that is not a letter or digit between the characters

@@ -8,7 +8,7 @@ internal sealed class JellyfinUserPlanner(JellyfinApi api, JellyfinRoster roster
     /// <summary>Returns one change per account that is missing, wrong or not declared.</summary>
     /// <param name="session">The administrator session.</param>
     /// <param name="ct">Cancels the reads.</param>
-    internal async Task<IEnumerable<JellyfinChange>> Plan(JellyfinSession session, CancellationToken ct)
+    public async Task<IEnumerable<JellyfinChange>> Plan(JellyfinSession session, CancellationToken ct)
     {
         var live = (await api.List("Users", session, ct).ConfigureAwait(false)).ToLookup(static user => (string?)user["Name"] ?? string.Empty, StringComparer.OrdinalIgnoreCase);
         var changes = new List<JellyfinChange>();
@@ -17,7 +17,7 @@ internal sealed class JellyfinUserPlanner(JellyfinApi api, JellyfinRoster roster
             var user = live[account.Name].FirstOrDefault();
             if (user is null)
             {
-                changes.Add(new([$"user {account.Name}: missing, declared"], token => Create(account, session, token)));
+                changes.Add(new([$"user {account.Name}: missing, declared"], async token => await Create(account, session, token).ConfigureAwait(false)));
             }
             else if (await Account(account, user, session, ct).ConfigureAwait(false) is { } change)
             {
@@ -103,6 +103,6 @@ internal sealed class JellyfinUserPlanner(JellyfinApi api, JellyfinRoster roster
     {
         var policy = (JsonObject)(user["Policy"] as JsonObject ?? []).DeepClone();
         policy["IsDisabled"] = true;
-        return new([$"user {(string?)user["Name"]}: enabled but not declared, to be disabled"], ct => api.Send(HttpMethod.Post, $"Users/{(string?)user["Id"]}/Policy", session, policy, ct));
+        return new([$"user {(string?)user["Name"]}: enabled but not declared, to be disabled"], async ct => await api.Send(HttpMethod.Post, $"Users/{(string?)user["Id"]}/Policy", session, policy, ct).ConfigureAwait(false));
     }
 }

@@ -40,7 +40,7 @@ public sealed class BoundedReaderFileTests
         using var directory = new TemporaryDirectory();
 
         // Act
-        Func<Task> read = () => BoundedReader.ReadFile(Path.Combine(directory.Path, "missing.json"), 10, TestContext.Current.CancellationToken);
+        Func<Task> read = async () => await BoundedReader.ReadFile(Path.Combine(directory.Path, "missing.json"), 10, TestContext.Current.CancellationToken);
 
         // Assert
         await read.ShouldThrow<FileNotFoundException>();
@@ -50,8 +50,8 @@ public sealed class BoundedReaderFileTests
     public async Task Invalid_arguments_are_rejected()
     {
         // Act
-        Func<Task> empty = () => BoundedReader.ReadFile(string.Empty, 1, TestContext.Current.CancellationToken);
-        Func<Task> negative = () => BoundedReader.ReadFile("file", -1, TestContext.Current.CancellationToken);
+        Func<Task> empty = async () => await BoundedReader.ReadFile(string.Empty, 1, TestContext.Current.CancellationToken);
+        Func<Task> negative = async () => await BoundedReader.ReadFile("file", -1, TestContext.Current.CancellationToken);
 
         // Assert
         await empty.ShouldThrow<ArgumentException>();

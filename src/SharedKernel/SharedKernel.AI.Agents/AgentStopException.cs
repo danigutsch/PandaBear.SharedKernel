@@ -25,5 +25,5 @@ internal sealed class AgentStopException : InvalidOperationException
     }
 
     /// <summary>Gets the limit that was reached, or <see langword="null"/> when something broke.</summary>
-    internal AgentOutcome? Outcome { get; init; }
+    public AgentOutcome? Outcome { get; init; }
 }

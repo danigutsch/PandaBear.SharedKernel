@@ -4,15 +4,13 @@ using System.Text;
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
 /// <summary>An in-memory WebSocket that delivers scripted text messages and records every message sent.</summary>
-internal sealed class ScriptedWebSocket : WebSocket
+/// <remarks>Creates a socket that delivers the messages in order and then closes.</remarks>
+internal sealed class ScriptedWebSocket(params string[] messages) : WebSocket
 {
-    private readonly Queue<string> incoming;
-
-    /// <summary>Creates a socket that delivers the messages in order and then closes.</summary>
-    internal ScriptedWebSocket(params string[] messages) => incoming = new Queue<string>(messages);
+    private readonly Queue<string> incoming = new Queue<string>(messages);
 
     /// <summary>Gets the text of every message sent.</summary>
-    internal List<string> Sent { get; } = [];
+    public List<string> Sent { get; } = [];
 
     /// <inheritdoc />
     public override WebSocketCloseStatus? CloseStatus => null;

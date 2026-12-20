@@ -15,7 +15,7 @@ internal static class RemoteAddressPolicies
     /// <summary>Records that a policy of the options partitions by remote address.</summary>
     /// <param name="options">The rate limiter options the policy was added to.</param>
     /// <param name="policyName">The policy name.</param>
-    internal static void Add(RateLimiterOptions options, string policyName)
+    public static void Add(RateLimiterOptions options, string policyName)
     {
         var names = Names.GetOrCreateValue(options);
         lock (names)
@@ -27,7 +27,7 @@ internal static class RemoteAddressPolicies
     /// <summary>Gets the recorded policy names of the options.</summary>
     /// <param name="options">The rate limiter options.</param>
     /// <returns>The names; empty when none was recorded.</returns>
-    internal static string[] Of(RateLimiterOptions options)
+    public static string[] Of(RateLimiterOptions options)
     {
         if (!Names.TryGetValue(options, out var names))
         {

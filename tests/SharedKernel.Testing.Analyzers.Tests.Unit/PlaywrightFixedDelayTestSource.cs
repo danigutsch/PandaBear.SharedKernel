@@ -7,7 +7,7 @@ namespace SharedKernel.Testing.Analyzers.Tests.Unit;
 internal static class PlaywrightFixedDelayTestSource
 {
     /// <summary>Diagnostic ID for the fixed browser delay rule.</summary>
-    internal const string DiagnosticId = "SKTEST024";
+    public const string DiagnosticId = "SKTEST024";
 
     private const string PlaywrightSource = """
         namespace Microsoft.Playwright;
@@ -45,7 +45,7 @@ internal static class PlaywrightFixedDelayTestSource
         """;
 
     /// <summary>Compiles a browser test body with the requested diagnostic severity and source path.</summary>
-    internal static CSharpCompilation Compile(
+    public static CSharpCompilation Compile(
         string statement,
         ReportDiagnostic? severity = ReportDiagnostic.Warn,
         string path = "TestSource.cs",

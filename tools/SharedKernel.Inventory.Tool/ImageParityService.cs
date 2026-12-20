@@ -16,7 +16,7 @@ internal static partial class ImageParityService
     /// <param name="values">The documented example values of the stack.</param>
     /// <param name="section">The declared contract.</param>
     /// <param name="majors">The PostgreSQL major of each counterpart.</param>
-    internal static List<ImageParityFinding> Check(string stack, string name, YamlValue service, IReadOnlyDictionary<string, string> values, ImageParitySection section, IReadOnlyDictionary<string, int> majors)
+    public static List<ImageParityFinding> Check(string stack, string name, YamlValue service, IReadOnlyDictionary<string, string> values, ImageParitySection section, IReadOnlyDictionary<string, int> majors)
     {
         var findings = new List<ImageParityFinding>();
         if (service.Kind != YamlValueKind.Mapping)

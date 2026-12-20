@@ -10,7 +10,7 @@ internal static class NestedRepositories
     /// <summary>Refuses a directory with a <c>.git</c> entry or a name that is not valid UTF-8 at any depth. Links are not followed.</summary>
     /// <param name="directory">The directory.</param>
     /// <exception cref="InvalidOperationException">There is one, or a directory cannot be read.</exception>
-    internal static void Refuse(string directory)
+    public static void Refuse(string directory)
     {
         var entries = new FileSystemEnumerable<string>(directory, static (ref entry) => entry.ToFullPath(), Everything)
         {

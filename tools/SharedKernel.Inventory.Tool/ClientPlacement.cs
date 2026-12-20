@@ -12,7 +12,7 @@ internal sealed record ClientPlacement(IReadOnlySet<string> Apps, IReadOnlySet<s
     /// <summary>Reads both files.</summary>
     /// <exception cref="IOException">A file cannot be read.</exception>
     /// <exception cref="FormatException">A file is not YAML that the reader supports, or an entry has no name.</exception>
-    internal static async Task<ClientPlacement> Read(string directory, ClientMatrixDeclaration declaration, CancellationToken ct)
+    public static async Task<ClientPlacement> Read(string directory, ClientMatrixDeclaration declaration, CancellationToken ct)
     {
         var apps = await GeneratorInputs.Yaml(directory, declaration.AppsFile, ct).ConfigureAwait(false);
         var standby = await GeneratorInputs.Yaml(directory, declaration.StandbyFile, ct).ConfigureAwait(false);

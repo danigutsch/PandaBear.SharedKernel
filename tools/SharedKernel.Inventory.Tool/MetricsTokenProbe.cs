@@ -13,13 +13,13 @@ internal sealed class MetricsTokenProbe(HttpClient http, TimeSpan? deadline = nu
     private readonly TimeSpan limit = deadline ?? TimeSpan.FromSeconds(20);
 
     /// <summary>The endpoint the metrics scrape must be able to read.</summary>
-    internal const string MetricsPath = "api/dashboard/metrics/text";
+    public const string MetricsPath = "api/dashboard/metrics/text";
 
     /// <summary>Endpoints a view-only token must be refused: Settings and Administration.</summary>
-    internal static readonly string[] PrivilegedPaths = ["api/settings/get", "api/admin/users/list"];
+    public static readonly string[] PrivilegedPaths = ["api/settings/get", "api/admin/users/list"];
 
     /// <summary>Reads the metrics endpoint and requires a nonempty text body, not an error envelope.</summary>
-    internal async Task<bool> ReadsMetrics(string token, CancellationToken ct)
+    public async Task<bool> ReadsMetrics(string token, CancellationToken ct)
     {
         using var request = Request(HttpMethod.Get, MetricsPath, token);
         var body = await OperatorHttp.TrySend(http, request, limit, static response => response.StatusCode == HttpStatusCode.OK ? MaxBytes : null, static (_, bytes) => bytes ?? [], ct).ConfigureAwait(false);
@@ -32,7 +32,7 @@ internal sealed class MetricsTokenProbe(HttpClient http, TimeSpan? deadline = nu
     /// recognise throws, because "could not ask" read as "refused" would keep a token whose power was never measured.
     /// </remarks>
     /// <exception cref="InvalidDataException">An answer was neither a grant nor an explicit refusal.</exception>
-    internal async Task<bool> ReachesPrivileged(string token, CancellationToken ct)
+    public async Task<bool> ReachesPrivileged(string token, CancellationToken ct)
     {
         foreach (var path in PrivilegedPaths)
         {

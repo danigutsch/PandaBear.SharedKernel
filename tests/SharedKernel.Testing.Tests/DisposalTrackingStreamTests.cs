@@ -91,7 +91,7 @@ public sealed class DisposalTrackingStreamTests
 
         // Act
         await cancellation.CancelAsync();
-        Func<Task> pending = () => read.WaitAsync(FailureGuard, ct);
+        Func<Task> pending = async () => await read.WaitAsync(FailureGuard, ct);
 
         // Assert
         await pending.ShouldThrowAssignableTo<OperationCanceledException>();

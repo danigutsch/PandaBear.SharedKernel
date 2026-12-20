@@ -44,7 +44,7 @@ public sealed class BoundedProcessRunnerTests
     {
         // Arrange
         // Act
-        Func<Task> run = () => new BoundedProcessRunner().Run(ShellStartInfo.Create("yes"), TextWriter.Null, TestContext.Current.CancellationToken);
+        Func<Task> run = async () => await new BoundedProcessRunner().Run(ShellStartInfo.Create("yes"), TextWriter.Null, TestContext.Current.CancellationToken);
 
         // Assert
         (await run.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("more output than the limit", StringComparison.Ordinal);
@@ -54,7 +54,7 @@ public sealed class BoundedProcessRunnerTests
     public async Task A_relative_file_name_is_rejected_before_anything_starts()
     {
         // Act
-        Func<Task> run = () => new BoundedProcessRunner().Run(new ProcessStartInfo("git"), null, TestContext.Current.CancellationToken);
+        Func<Task> run = async () => await new BoundedProcessRunner().Run(new ProcessStartInfo("git"), null, TestContext.Current.CancellationToken);
 
         // Assert
         await run.ShouldThrow<ArgumentException>();
@@ -68,7 +68,7 @@ public sealed class BoundedProcessRunnerTests
         var missing = Path.Combine(directory.Path, "missing-sharedkernel-command");
 
         // Act
-        Func<Task> run = () => new BoundedProcessRunner().Run(new ProcessStartInfo(missing), null, TestContext.Current.CancellationToken);
+        Func<Task> run = async () => await new BoundedProcessRunner().Run(new ProcessStartInfo(missing), null, TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await run.ShouldThrow<InvalidOperationException>();

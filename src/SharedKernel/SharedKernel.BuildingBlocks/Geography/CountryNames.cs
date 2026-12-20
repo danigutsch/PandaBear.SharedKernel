@@ -16,7 +16,7 @@ internal static class CountryNames
     /// <summary>Builds the culture-independent sort key of an English name: Latin accented letters of the table are folded to ASCII and ASCII letters are upper-cased, so ordinal comparison ignores case and diacritics on every host.</summary>
     /// <param name="name">The English name.</param>
     /// <returns>The sort key.</returns>
-    internal static string SortKey(string name) =>
+    public static string SortKey(string name) =>
         string.Create(name.Length, name, static (span, source) =>
         {
             for (var index = 0; index < source.Length; index++)
@@ -39,7 +39,7 @@ internal static class CountryNames
     };
 
     /// <summary>Holds the English short name by upper-case alpha-2 code; it holds an entry for every code in <see cref="CountryCode.All"/>.</summary>
-    internal static readonly FrozenDictionary<string, string> ByCode = new Dictionary<string, string>(StringComparer.Ordinal)
+    public static readonly FrozenDictionary<string, string> ByCode = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["AD"] = "Andorra",
         ["AE"] = "United Arab Emirates",

@@ -36,7 +36,7 @@ public sealed class RoadmapGitRepository
     internal RoadmapGitRepository(GitProcess git)
     {
         _git = git;
-        _run = (startInfo, cancellationToken) => RunProcess(git, startInfo, cancellationToken);
+        _run = async (startInfo, cancellationToken) => await RunProcess(git, startInfo, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Returns the commit SHA of HEAD in <paramref name="rootPath"/>.</summary>

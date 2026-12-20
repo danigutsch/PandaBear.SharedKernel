@@ -10,7 +10,7 @@ internal static class PostgresTlsPair
     /// <param name="encoded">The PEM of an unencrypted private key; the caller zeroes it.</param>
     /// <param name="certificate">The certificate.</param>
     /// <returns><see langword="true"/> when they match, <see langword="false"/> when they differ, or <see langword="null"/> when the key is not an unencrypted EC or RSA private key.</returns>
-    internal static bool? Matches(ReadOnlySpan<byte> encoded, X509Certificate2 certificate)
+    public static bool? Matches(ReadOnlySpan<byte> encoded, X509Certificate2 certificate)
     {
         var pem = new char[encoded.Length];
         try

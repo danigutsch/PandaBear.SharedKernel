@@ -9,7 +9,7 @@ internal sealed class EndpointListenerCheck(EndpointListenerSection section, Tim
     /// <summary>Runs the declared port checks, then the census when one was read.</summary>
     /// <param name="census">The parsed census, or <see langword="null"/> when none is declared.</param>
     /// <param name="ct">Cancels the probes.</param>
-    internal async Task Run(IReadOnlySet<ListenerSocket>? census, CancellationToken ct)
+    public async Task Run(IReadOnlySet<ListenerSocket>? census, CancellationToken ct)
     {
         foreach (var port in section.Open)
         {

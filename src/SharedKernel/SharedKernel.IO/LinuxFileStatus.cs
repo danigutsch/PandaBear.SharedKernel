@@ -7,18 +7,18 @@ namespace SharedKernel.IO;
 internal readonly struct LinuxFileStatus
 {
     /// <summary>Fields the filesystem supplied.</summary>
-    [FieldOffset(0)] internal readonly uint Mask;
+    [FieldOffset(0)] public readonly uint Mask;
     /// <summary>Number of names linked to this inode.</summary>
-    [FieldOffset(16)] internal readonly uint Links;
+    [FieldOffset(16)] public readonly uint Links;
     /// <summary>Numeric owner of the file.</summary>
-    [FieldOffset(20)] internal readonly uint Owner;
+    [FieldOffset(20)] public readonly uint Owner;
     /// <summary>File type and permission bits.</summary>
-    [FieldOffset(28)] internal readonly ushort Mode;
+    [FieldOffset(28)] public readonly ushort Mode;
     /// <summary>Inode number within the device.</summary>
-    [FieldOffset(32)] internal readonly ulong Inode;
+    [FieldOffset(32)] public readonly ulong Inode;
     [FieldOffset(136)] private readonly uint deviceMajor;
     [FieldOffset(140)] private readonly uint deviceMinor;
 
     /// <summary>Combined major and minor device numbers.</summary>
-    internal ulong Device => ((ulong)deviceMajor << 32) | deviceMinor;
+    public ulong Device => ((ulong)deviceMajor << 32) | deviceMinor;
 }

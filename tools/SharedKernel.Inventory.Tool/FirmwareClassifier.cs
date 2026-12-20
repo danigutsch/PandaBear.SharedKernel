@@ -7,7 +7,7 @@ internal static class FirmwareClassifier
     /// <param name="device">The device.</param>
     /// <param name="staleAfterDays">How many days old a reading may be.</param>
     /// <param name="today">The date that age is counted to.</param>
-    internal static FirmwareState State(FirmwareDevice device, int staleAfterDays, DateOnly today)
+    public static FirmwareState State(FirmwareDevice device, int staleAfterDays, DateOnly today)
     {
         if (device.Version is null || device.ReadOn is not { } readOn)
         {

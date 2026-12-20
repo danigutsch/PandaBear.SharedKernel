@@ -9,7 +9,7 @@ internal static class CsvParsing
     /// <param name="content">The CSV text.</param>
     /// <param name="options">The parse options.</param>
     /// <returns>The two documents.</returns>
-    internal static IEnumerable<CsvDocument> ParseBoth(string content, CsvParseOptions? options = null)
+    public static IEnumerable<CsvDocument> ParseBoth(string content, CsvParseOptions? options = null)
     {
         yield return CsvDocument.Parse(content, options: options).ShouldBeSuccess();
         yield return CsvDocument.ParseUtf8(Encoding.UTF8.GetBytes(content), options: options).ShouldBeSuccess();

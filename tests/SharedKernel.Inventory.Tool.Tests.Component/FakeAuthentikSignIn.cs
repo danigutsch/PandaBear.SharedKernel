@@ -15,77 +15,77 @@ internal sealed class FakeAuthentikSignIn
     private int counter;
 
     /// <summary>Gets the requests that reached the server, with the method and the path and query.</summary>
-    internal List<(string Method, string Path)> Requests { get; } = [];
+    public List<(string Method, string Path)> Requests { get; } = [];
 
     /// <summary>Gets every request with the headers the break-glass check controls.</summary>
-    internal List<AuthentikExchange> Exchanges { get; } = [];
+    public List<AuthentikExchange> Exchanges { get; } = [];
 
     /// <summary>Gets or sets a value indicating whether the default authentication flow cannot be resolved.</summary>
-    internal bool NoAuthenticationFlow { get; set; }
+    public bool NoAuthenticationFlow { get; set; }
 
     /// <summary>Gets or sets a value indicating whether ending a session also sends an expiring session cookie.</summary>
-    internal bool ExpireSessionCookieOnLogout { get; set; }
+    public bool ExpireSessionCookieOnLogout { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the server does not answer.</summary>
-    internal bool Down { get; set; }
+    public bool Down { get; set; }
 
     /// <summary>Gets or sets the status that both health endpoints answer.</summary>
-    internal HttpStatusCode Health { get; set; } = HttpStatusCode.NoContent;
+    public HttpStatusCode Health { get; set; } = HttpStatusCode.NoContent;
 
     /// <summary>Gets or sets a value indicating whether an error is returned as a redirect carrying the error in the fragment, as the implicit response mode does.</summary>
-    internal bool ErrorInFragment { get; set; }
+    public bool ErrorInFragment { get; set; }
 
     /// <summary>Gets or sets a value indicating whether an error is returned as a redirect carrying the error in the query.</summary>
-    internal bool ErrorInQuery { get; set; }
+    public bool ErrorInQuery { get; set; }
 
     /// <summary>Gets or sets an issuer that replaces the real one in every discovery document.</summary>
-    internal string? Issuer { get; set; }
+    public string? Issuer { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the identification stage also asks for the password.</summary>
-    internal bool CombinedLogin { get; set; }
+    public bool CombinedLogin { get; set; }
 
     /// <summary>Gets or sets a value indicating whether a second factor follows the password stage.</summary>
-    internal bool SecondFactor { get; set; }
+    public bool SecondFactor { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the discovery document is an HTML page with status 200.</summary>
-    internal bool DiscoveryIsHtml { get; set; }
+    public bool DiscoveryIsHtml { get; set; }
 
     /// <summary>Gets or sets a value indicating whether ending a session has no effect.</summary>
-    internal bool LogoutBroken { get; set; }
+    public bool LogoutBroken { get; set; }
 
     /// <summary>Gets the scripted answers of the flow executor; while any are left they replace the real flow, one per request.</summary>
-    internal Queue<ScriptedAnswer> Script { get; } = new();
+    public Queue<ScriptedAnswer> Script { get; } = new();
 
     /// <summary>Gets or sets an answer that replaces the token endpoint's.</summary>
-    internal ScriptedAnswer? TokenReply { get; set; }
+    public ScriptedAnswer? TokenReply { get; set; }
 
     /// <summary>Gets or sets a user name that the current-user endpoint reports instead of the real one.</summary>
-    internal string? MeUser { get; set; }
+    public string? MeUser { get; set; }
 
     /// <summary>Gets or sets a JSON web key set address that replaces the real one in every discovery document.</summary>
-    internal string? Jwks { get; set; }
+    public string? Jwks { get; set; }
 
     /// <summary>Gets the number of authenticated sessions that exist.</summary>
-    internal int Sessions => sessions.Count;
+    public int Sessions => sessions.Count;
 
     /// <summary>Gets the number of tokens the server issued.</summary>
-    internal int TokensIssued { get; private set; }
+    public int TokensIssued { get; private set; }
 
     /// <summary>Gets or sets the password of the account.</summary>
-    internal string Password { get; set; } = "break-glass-secret-value";
+    public string Password { get; set; } = "break-glass-secret-value";
 
     /// <summary>Registers an application: client id, secret and the one redirect URI it allows.</summary>
-    internal void AddClient(string clientId, string secret, string redirectUri)
+    public void AddClient(string clientId, string secret, string redirectUri)
     {
         secrets[clientId] = secret;
         redirects[clientId] = [redirectUri];
     }
 
     /// <summary>Changes the secret that the provider holds for a client.</summary>
-    internal void RotateSecret(string clientId, string secret) => secrets[clientId] = secret;
+    public void RotateSecret(string clientId, string secret) => secrets[clientId] = secret;
 
     /// <summary>Answers one request.</summary>
-    internal HttpResponseMessage Handle(HttpRequestMessage request)
+    public HttpResponseMessage Handle(HttpRequestMessage request)
     {
         var uri = request.RequestUri!;
         Requests.Add((request.Method.Method, uri.PathAndQuery));

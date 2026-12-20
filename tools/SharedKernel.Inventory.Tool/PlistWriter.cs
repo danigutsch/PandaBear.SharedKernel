@@ -14,7 +14,7 @@ internal static class PlistWriter
     /// <returns>The UTF-8 bytes without a byte order mark.</returns>
     /// <exception cref="ArgumentException">A string holds a character that XML cannot carry.</exception>
     /// <exception cref="NotSupportedException">A value has a type that a property list cannot hold here.</exception>
-    internal static byte[] Write(SortedDictionary<string, object> root)
+    public static byte[] Write(SortedDictionary<string, object> root)
     {
         using var stream = new MemoryStream();
         var settings = new XmlWriterSettings { Encoding = new PlistEncoding(), OmitXmlDeclaration = false, Indent = false, NewLineChars = "\n", CheckCharacters = true, CloseOutput = false };

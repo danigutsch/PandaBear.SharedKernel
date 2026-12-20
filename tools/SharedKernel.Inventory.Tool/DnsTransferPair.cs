@@ -15,7 +15,7 @@ internal sealed record DnsTransferPair(string PrimaryOrigin, string SecondaryOri
     string KeyName, string PrimaryUser, string SecondaryUser)
 {
     /// <summary>Requires distinct administration origins and standard-port unicast transfers between distinct hosts.</summary>
-    internal bool IsValid()
+    public bool IsValid()
         => DnsRecordOperator.Origin(PrimaryOrigin) is { } primary && DnsRecordOperator.Origin(SecondaryOrigin) is { } secondary && !SameOrigin(primary, secondary)
             && Address(PrimaryAddress) is { } left && Address(SecondaryAddress) is { } right && !left.Equals(right)
             && !string.IsNullOrWhiteSpace(PrimaryUser) && !string.IsNullOrWhiteSpace(SecondaryUser) && KeyName.Length is > 0 and <= 253

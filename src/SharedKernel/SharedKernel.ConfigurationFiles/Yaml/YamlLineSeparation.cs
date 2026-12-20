@@ -5,7 +5,7 @@ internal static class YamlLineSeparation
 {
     /// <summary>Checks the source span preceding the separator of an implicit YAML mapping key.</summary>
     /// <exception cref="FormatException">The key crosses a line or exceeds 1,024 Unicode characters.</exception>
-    internal static void CheckKey(ReadOnlySpan<char> source)
+    public static void CheckKey(ReadOnlySpan<char> source)
     {
         if (source.ContainsAny('\r', '\n'))
         {
@@ -26,22 +26,22 @@ internal static class YamlLineSeparation
     }
 
     /// <summary>Recognizes a source line break.</summary>
-    internal static bool IsBreak(char value) => value is '\n' or '\r';
+    public static bool IsBreak(char value) => value is '\n' or '\r';
 
     /// <summary>Recognizes horizontal YAML separation.</summary>
-    internal static bool IsSpace(char value) => value is ' ' or '\t';
+    public static bool IsSpace(char value) => value is ' ' or '\t';
 
     /// <summary>Recognizes punctuation that delimits a flow collection.</summary>
-    internal static bool IsFlowIndicator(char value) => value is ',' or '[' or ']' or '{' or '}';
+    public static bool IsFlowIndicator(char value) => value is ',' or '[' or ']' or '{' or '}';
 
     /// <summary>Determines whether an indicator is followed by separation or a flow delimiter.</summary>
-    internal static bool IsSeparated(string source, int index, bool flow)
+    public static bool IsSeparated(string source, int index, bool flow)
     {
         return index == source.Length || IsSpace(source[index]) || IsBreak(source[index]) || (flow && IsFlowIndicator(source[index]));
     }
 
     /// <summary>Recognizes a stream marker at the beginning of a physical line.</summary>
-    internal static bool IsDocumentMarker(string source, int index)
+    public static bool IsDocumentMarker(string source, int index)
     {
         if (index > 0 && !IsBreak(source[index - 1]))
         {
@@ -54,7 +54,7 @@ internal static class YamlLineSeparation
     }
 
     /// <summary>Skips line breaks and indentation, returning the next content offset and preserved blank-line count.</summary>
-    internal static int FollowingContent(string source, int index, out int breaks, out int indentation)
+    public static int FollowingContent(string source, int index, out int breaks, out int indentation)
     {
         breaks = 0;
         indentation = 0;

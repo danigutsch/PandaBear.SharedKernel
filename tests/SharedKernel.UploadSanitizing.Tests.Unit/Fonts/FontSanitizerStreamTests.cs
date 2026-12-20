@@ -113,8 +113,8 @@ public sealed class FontSanitizerStreamTests
     public async Task Null_arguments_are_rejected()
     {
         // Act
-        Func<Task> noStream = () => FontSanitizer.Sanitize(null!, FontSanitizerOptions.Default, TestContext.Current.CancellationToken);
-        Func<Task> noOptions = () => FontSanitizer.Sanitize(Stream.Null, null!, TestContext.Current.CancellationToken);
+        Func<Task> noStream = async () => await FontSanitizer.Sanitize(null!, FontSanitizerOptions.Default, TestContext.Current.CancellationToken);
+        Func<Task> noOptions = async () => await FontSanitizer.Sanitize(Stream.Null, null!, TestContext.Current.CancellationToken);
 
         // Assert
         await noStream.ShouldThrow<ArgumentNullException>();

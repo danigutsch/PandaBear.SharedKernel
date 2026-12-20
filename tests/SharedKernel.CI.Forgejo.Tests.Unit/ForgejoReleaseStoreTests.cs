@@ -81,7 +81,7 @@ public sealed class ForgejoReleaseStoreTests
         handler.Enqueue(new HttpResponseMessage(HttpStatusCode.NotFound));
 
         using var store = new ForgejoReleaseStore(handler, Server, "owner/name", UserAgent, null);
-        Func<Task> list = () => store.List(TestContext.Current.CancellationToken);
+        Func<Task> list = async () => await store.List(TestContext.Current.CancellationToken);
 
         // Act
         var exception = await list.ShouldThrow<HttpRequestException>();
@@ -101,7 +101,7 @@ public sealed class ForgejoReleaseStoreTests
         handler.EnqueueJson(HttpStatusCode.OK, json);
 
         using var store = new ForgejoReleaseStore(handler, Server, "owner/name", UserAgent, null);
-        Func<Task> list = () => store.List(TestContext.Current.CancellationToken);
+        Func<Task> list = async () => await store.List(TestContext.Current.CancellationToken);
 
         // Act
         var exception = await list.ShouldThrow<InvalidDataException>();
@@ -121,7 +121,7 @@ public sealed class ForgejoReleaseStoreTests
         }
 
         using var store = new ForgejoReleaseStore(handler, Server, "owner/name", UserAgent, null);
-        Func<Task> list = () => ((IReleaseStore)store).List(TestContext.Current.CancellationToken);
+        Func<Task> list = async () => await ((IReleaseStore)store).List(TestContext.Current.CancellationToken);
 
         // Act
         var exception = await list.ShouldThrow<InvalidDataException>();
@@ -157,7 +157,7 @@ public sealed class ForgejoReleaseStoreTests
         handler.Enqueue(new HttpResponseMessage(HttpStatusCode.Forbidden));
         using var store = new ForgejoReleaseStore(handler, Server, "owner/name", UserAgent, "secret");
         var release = new RepositoryRelease(42, "v1.0.0-alpha.1", false, true, DateTimeOffset.UnixEpoch);
-        Func<Task> refused = () => store.Delete(release, TestContext.Current.CancellationToken);
+        Func<Task> refused = async () => await store.Delete(release, TestContext.Current.CancellationToken);
 
         // Act
         await store.Delete(release, TestContext.Current.CancellationToken);

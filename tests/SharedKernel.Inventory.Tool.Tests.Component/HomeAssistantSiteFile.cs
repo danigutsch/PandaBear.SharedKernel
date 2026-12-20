@@ -4,7 +4,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class HomeAssistantSiteFile
 {
     /// <summary>Reads the given declaration as a Home Assistant site.</summary>
-    internal static async Task<HomeAssistantSite> Read(HomeAssistantApplianceFixture fixture, string declaration)
+    public static async Task<HomeAssistantSite> Read(HomeAssistantApplianceFixture fixture, string declaration)
     {
         var path = fixture.Scratch("read-site.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);

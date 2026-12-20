@@ -9,7 +9,7 @@ internal static class SecretsDocTableReader
     /// <summary>Reads and validates the table.</summary>
     /// <param name="node">The table.</param>
     /// <exception cref="FormatException">The table is incomplete, ambiguous or holds an invalid value.</exception>
-    internal static SecretsDocTable Read(YamlValue node)
+    public static SecretsDocTable Read(YamlValue node)
     {
         var fields = Fields(node, ["list", "heading", "columns"], ["counts", "conditions"]);
         var named = SecretsDocConditionReader.Named(fields.GetValueOrDefault("conditions"));

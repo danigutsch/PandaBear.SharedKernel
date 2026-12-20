@@ -12,7 +12,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class VaultwardenSmokeOperator(Func<HttpMessageHandler>? openTransport = null)
 {
     /// <summary>Registers <c>smoke</c> under <paramref name="parent"/>.</summary>
-    internal static void AddCommand(Command parent, VaultwardenSmokeOperator? operation = null)
+    public static void AddCommand(Command parent, VaultwardenSmokeOperator? operation = null)
     {
         var worker = operation ?? new();
         var site = new SiteOption("Private versioned declaration of the vault origin, its single sign-on application and the optional security-key host.");

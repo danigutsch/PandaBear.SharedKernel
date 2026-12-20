@@ -8,19 +8,19 @@ internal sealed class ImagesFixture : IDisposable
     private readonly TemporaryDirectory directory = new();
 
     /// <summary>Gets the directory that the declaration and its files are written to.</summary>
-    internal string Directory => directory.Path;
+    public string Directory => directory.Path;
 
     /// <summary>Gets the registry that every run reads.</summary>
-    internal FakeRegistry Registry { get; } = new();
+    public FakeRegistry Registry { get; } = new();
 
     /// <summary>Gets or sets the per-request deadline argument, in seconds.</summary>
-    internal string Timeout { get; set; } = "5";
+    public string Timeout { get; set; } = "5";
 
     /// <summary>Gets how many times the tool opened a transport.</summary>
-    internal int Transports { get; private set; }
+    public int Transports { get; private set; }
 
     /// <summary>Writes a file next to the declaration.</summary>
-    internal void Write(string name, string content)
+    public void Write(string name, string content)
     {
         var path = Path.Join(directory.Path, name);
         System.IO.Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -28,13 +28,13 @@ internal sealed class ImagesFixture : IDisposable
     }
 
     /// <summary>Reads a file next to the declaration.</summary>
-    internal string Read(string name) => File.ReadAllText(Path.Join(directory.Path, name));
+    public string Read(string name) => File.ReadAllText(Path.Join(directory.Path, name));
 
     /// <summary>Runs <c>images &lt;verb&gt;</c> and returns the exit code and the complete transcript.</summary>
     /// <param name="verb">The words after <c>images</c>, such as <c>pins verify</c>.</param>
     /// <param name="declaration">The declaration to write.</param>
     /// <param name="extra">Further arguments.</param>
-    internal async Task<(int ExitCode, string Output)> Run(string verb, string declaration, params string[] extra)
+    public async Task<(int ExitCode, string Output)> Run(string verb, string declaration, params string[] extra)
     {
         var path = Path.Join(directory.Path, "private-images.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);
@@ -61,7 +61,7 @@ internal sealed class ImagesFixture : IDisposable
     /// <param name="compose">The compose file.</param>
     /// <param name="env">The example file, or an empty string for none.</param>
     /// <param name="extra">Further lines of the parity section.</param>
-    internal async Task<(int ExitCode, string Output)> CheckStack(string compose, string env = "DATA_ROOT=.\n", string extra = "")
+    public async Task<(int ExitCode, string Output)> CheckStack(string compose, string env = "DATA_ROOT=.\n", string extra = "")
     {
         Write("compose/app/compose.yaml", compose);
         if (env.Length > 0)

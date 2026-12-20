@@ -13,7 +13,7 @@ internal sealed class HomeAssistantOnboarding(Func<HttpMessageHandler>? openTran
     private readonly Func<HttpMessageHandler> transport = openTransport ?? OperatorHttp.Handler;
 
     /// <summary>Registers the normal CLI commands for owner and location reconciliation.</summary>
-    internal static void AddCommands(Command root, HomeAssistantOnboarding? controller = null)
+    public static void AddCommands(Command root, HomeAssistantOnboarding? controller = null)
     {
         var operation = controller ?? new();
         DeclaredStateCommand.Add(root, "Private versioned owner, credential reference and core location declaration.",
@@ -21,7 +21,7 @@ internal sealed class HomeAssistantOnboarding(Func<HttpMessageHandler>? openTran
             new("plan", "Read onboarding and compare the authenticated core configuration."),
             new("apply", "Complete pending onboarding and verify the applied location."),
             new("verify", "Read onboarding and compare the authenticated core configuration."),
-        ], (args, verb, site, ct) => operation.Run(args.InvocationConfiguration, verb, site, ct));
+        ], async (args, verb, site, ct) => await operation.Run(args.InvocationConfiguration, verb, site, ct).ConfigureAwait(false));
     }
 
     private async Task<int> Run(InvocationConfiguration io, string verb, string path, CancellationToken ct)

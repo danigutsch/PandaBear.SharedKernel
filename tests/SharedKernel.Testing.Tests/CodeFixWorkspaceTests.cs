@@ -69,7 +69,7 @@ public sealed class CodeFixWorkspaceTests
     {
         // Arrange
         var workspace = CodeFixWorkspace.Create("public sealed class Sample { }");
-        Func<Task> create = () => workspace.CreateDocumentDiagnostic(ReplacingCodeFix.Id, "Missing");
+        Func<Task> create = async () => await workspace.CreateDocumentDiagnostic(ReplacingCodeFix.Id, "Missing");
 
         // Act
         var exception = await create.ShouldThrow<InvalidOperationException>();

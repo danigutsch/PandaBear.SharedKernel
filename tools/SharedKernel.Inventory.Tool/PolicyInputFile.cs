@@ -13,7 +13,7 @@ internal static class PolicyInputFile
     /// <param name="ct">Cancels the read.</param>
     /// <param name="openStandardInput">Opens standard input, or <see langword="null"/> for the process's own.</param>
     /// <exception cref="IOException">The file cannot be read, is a symbolic link or holds more than 8 MiB.</exception>
-    internal static async Task<byte[]> Read(string path, bool standardInput, CancellationToken ct, Func<Stream>? openStandardInput = null)
+    public static async Task<byte[]> Read(string path, bool standardInput, CancellationToken ct, Func<Stream>? openStandardInput = null)
     {
         try
         {

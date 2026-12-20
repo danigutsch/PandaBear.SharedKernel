@@ -4,7 +4,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class BravoSite
 {
     /// <summary>Creates the site.</summary>
-    internal static SyntheticSite Create() => new("bravo", "zoe", "yan",
+    public static SyntheticSite Create() => new("bravo", "zoe", "yan",
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["site.yaml"] = """

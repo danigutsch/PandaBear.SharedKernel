@@ -6,13 +6,13 @@ internal static class AuthentikDirectory
     /// <summary>Reads every user.</summary>
     /// <exception cref="HttpRequestException">Authentik did not answer or refused a request.</exception>
     /// <exception cref="InvalidDataException">A listing is not in the documented shape.</exception>
-    internal static async Task<IReadOnlyList<AuthentikAccount>> Users(AuthentikApi api, CancellationToken ct)
+    public static async Task<IReadOnlyList<AuthentikAccount>> Users(AuthentikApi api, CancellationToken ct)
         => [.. (await api.List("core/users/", ct).ConfigureAwait(false)).Select(AuthentikAccount.From)];
 
     /// <summary>Reads every group, as its name and the identifier that the membership calls need.</summary>
     /// <exception cref="HttpRequestException">Authentik did not answer or refused a request.</exception>
     /// <exception cref="InvalidDataException">A listing is not in the documented shape.</exception>
-    internal static async Task<IReadOnlyDictionary<string, string>> Groups(AuthentikApi api, CancellationToken ct)
+    public static async Task<IReadOnlyDictionary<string, string>> Groups(AuthentikApi api, CancellationToken ct)
     {
         var groups = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var group in await api.List("core/groups/?include_users=false", ct).ConfigureAwait(false))

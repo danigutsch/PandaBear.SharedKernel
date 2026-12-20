@@ -7,7 +7,7 @@ internal sealed class YamlAliasResolver(int maximumDepth)
     private readonly Dictionary<string, (YamlValue Value, int Size, int Height)> anchors = new(StringComparer.Ordinal);
 
     /// <summary>Returns an immutable graph whose complete traversal fits the node, text, and depth budgets.</summary>
-    internal YamlValue Resolve(YamlValue root) => Visit(root, 0).Value;
+    public YamlValue Resolve(YamlValue root) => Visit(root, 0).Value;
 
     private (YamlValue Value, int Size, int Height) Visit(YamlValue node, int depth)
     {

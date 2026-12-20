@@ -8,7 +8,7 @@ internal static class InventorySchema
 {
     /// <summary>Requires all version 1 fields and projects them into the inventory model.</summary>
     /// <exception cref="FormatException">The document does not conform to the supported schema.</exception>
-    internal static Inventory Read(JsonNode root)
+    public static Inventory Read(JsonNode root)
     {
         if (root is not JsonObject fields)
         {

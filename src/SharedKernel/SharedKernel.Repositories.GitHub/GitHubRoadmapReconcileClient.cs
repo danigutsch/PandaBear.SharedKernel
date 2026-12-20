@@ -67,7 +67,7 @@ internal sealed class GitHubRoadmapReconcileClient
     /// <param name="httpClient">Authenticated GitHub client.</param>
     /// <param name="timeProvider">Time source for retry delays.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="httpClient"/> or <paramref name="timeProvider"/> is <see langword="null"/>.</exception>
-    internal GitHubRoadmapReconcileClient(HttpClient httpClient, TimeProvider timeProvider)
+    public GitHubRoadmapReconcileClient(HttpClient httpClient, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(httpClient);
         ArgumentNullException.ThrowIfNull(timeProvider);

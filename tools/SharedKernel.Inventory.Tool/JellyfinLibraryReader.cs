@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class JellyfinLibraryReader
 {
     /// <exception cref="FormatException">A library is incomplete, repeats a name or a folder, or holds an unsupported value.</exception>
-    internal static JellyfinLibrary[] Read(YamlValue node)
+    public static JellyfinLibrary[] Read(YamlValue node)
     {
         var libraries = Items(node).Select(Library).ToArray();
         return libraries.Select(static library => library.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == libraries.Length

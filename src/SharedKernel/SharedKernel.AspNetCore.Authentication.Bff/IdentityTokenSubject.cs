@@ -13,7 +13,7 @@ internal static class IdentityTokenSubject
     /// <param name="original">The stored ID token.</param>
     /// <param name="refreshed">The ID token of a refresh answer.</param>
     /// <returns><see langword="true" /> when both payloads carry equal <c>iss</c> and <c>sub</c> claims.</returns>
-    internal static bool Matches(string original, string refreshed)
+    public static bool Matches(string original, string refreshed)
     {
         return Read(original) is { } before && Read(refreshed) is { } after && before == after;
     }

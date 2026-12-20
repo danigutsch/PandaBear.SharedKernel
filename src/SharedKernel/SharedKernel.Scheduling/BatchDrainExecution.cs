@@ -10,21 +10,21 @@ internal sealed class BatchDrainExecution(string serviceName, SchedulingInstrume
     private long batchStartedAt;
 
     /// <summary>Registers the active-batch measurement for the owner's lifetime.</summary>
-    internal void StartObserving(CancellationToken stoppingToken) =>
+    public void StartObserving(CancellationToken stoppingToken) =>
         instruments.RegisterBatchDrain(this, serviceName, stoppingToken);
 
     /// <summary>Removes the owner's active-batch measurement.</summary>
-    internal void StopObserving() => instruments.UnregisterBatchDrain(this);
+    public void StopObserving() => instruments.UnregisterBatchDrain(this);
 
     /// <summary>Gets the active batch's age in seconds, or zero between batches.</summary>
-    internal double GetActiveBatchDurationSeconds()
+    public double GetActiveBatchDurationSeconds()
     {
         var startedAt = Volatile.Read(ref batchStartedAt);
         return startedAt == 0 ? 0 : Stopwatch.GetElapsedTime(startedAt).TotalSeconds;
     }
 
     /// <summary>Drains available work and emits the shared cycle, batch, and item telemetry.</summary>
-    internal async ValueTask Run(Func<CancellationToken, ValueTask<int>> executeBatch, CancellationToken ct)
+    public async ValueTask Run(Func<CancellationToken, ValueTask<int>> executeBatch, CancellationToken ct)
     {
         using var activity = SchedulingTelemetry.ActivitySource.StartActivity(
             SchedulingTelemetry.ActivityPollingCycle,

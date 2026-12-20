@@ -143,7 +143,7 @@ public sealed class CountrySelector : InputBase<string>
             builder.SetKey(country.Value);
             builder.AddAttribute(32, "type", "button");
             builder.AddAttribute(33, "class", "country-selector__item");
-            builder.AddAttribute(34, "onclick", EventCallback.Factory.Create(this, () => Select(country)));
+            builder.AddAttribute(34, "onclick", EventCallback.Factory.Create(this, async () => await Select(country).ConfigureAwait(false)));
             RenderFlag(builder, 110, country);
             builder.OpenElement(36, "span");
             builder.AddContent(37, Name(country));

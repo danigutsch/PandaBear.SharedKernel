@@ -451,7 +451,7 @@ public sealed class LocalCheckTests
         var selection = Path.Combine(repository.Root, "TestResults", "local-check");
 
         // Act
-        var run = () => new LocalCheckRunner(processes.Machine()).Run(
+        var run = async () => await new LocalCheckRunner(processes.Machine()).Run(
             repository.Root,
             selection,
             new LocalCheckOptions(null, "Debug", false, [], TimeSpan.FromMilliseconds(200)),

@@ -35,7 +35,7 @@ public sealed class ForgejoStoreTests
         var listed = await issues.ListOpen("agent: ready", ct);
         var ready = listed.ShouldHaveSingleItem();
         var unknown = await issues.ListOpen("no such label", ct);
-        Func<Task> addUnknown = () => issues.AddLabel(ready.Number, "no such label", ct);
+        Func<Task> addUnknown = async () => await issues.AddLabel(ready.Number, "no such label", ct);
         await addUnknown.ShouldThrow<InvalidOperationException>();
         await issues.Comment(ready.Number, "Working on it.", ct);
         await issues.RemoveLabel(ready.Number, "agent: ready", ct);

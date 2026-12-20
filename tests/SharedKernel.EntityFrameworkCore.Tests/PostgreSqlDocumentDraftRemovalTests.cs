@@ -21,7 +21,7 @@ public sealed class PostgreSqlDocumentDraftRemovalTests(PostgreSqlFixture fixtur
         var secondHeld = await Generate(source, ct);
         foreach (var held in new[] { firstHeld, secondHeld })
         {
-            var stored = await database.Run(store => store.Create(held, ct));
+            var stored = await database.Run(async store => await store.Create(held, ct));
             stored.ShouldBeSuccess();
             await database.PlaceHold(held.Id, ct);
         }
@@ -29,7 +29,7 @@ public sealed class PostgreSqlDocumentDraftRemovalTests(PostgreSqlFixture fixtur
         var later = DocumentLineage.Create(
             Guid.CreateVersion7(), firstHeld.Revisions[0].Origin, source.Create("ready"), DocumentReviewLanes.SingleReviewer,
             DraftRetention + TimeSpan.FromMinutes(1), Context()).ShouldBeSuccess();
-        var createdLater = await database.Run(store => store.Create(later, ct));
+        var createdLater = await database.Run(async store => await store.Create(later, ct));
         createdLater.ShouldBeSuccess();
         var now = RecordedAt + DraftRetention + TimeSpan.FromMinutes(5);
 
@@ -56,16 +56,16 @@ public sealed class PostgreSqlDocumentDraftRemovalTests(PostgreSqlFixture fixtur
         var issuedVersion = await PersistSealed(database, issued, ct);
         var finalized = issued.Revisions[0];
         var draft = issued.Regenerate(finalized.Id, finalized.Origin, source.Create("ready"), DraftRetention, Context(2)).ShouldBeSuccess();
-        var saved = await database.Run(store => store.Save(issued, issuedVersion, ct));
-        var createdAbandoned = await database.Run(store => store.Create(abandoned, ct));
+        var saved = await database.Run(async store => await store.Save(issued, issuedVersion, ct));
+        var createdAbandoned = await database.Run(async store => await store.Create(abandoned, ct));
         createdAbandoned.ShouldBeSuccess();
         Guid[] selected = [finalized.Id, draft.Id, abandoned.Revisions[0].Id, Guid.CreateVersion7()];
 
         // Act
-        var discarded = await database.Run(store => store.DiscardDrafts(selected, "erasure", Context(3), ct));
-        var repeated = await database.Run(store => store.DiscardDrafts(selected, "erasure", Context(4), ct));
-        var issuedAfter = await database.Read(reader => reader.Load(issued.Id, ct));
-        var abandonedAfter = await database.Read(reader => reader.Load(abandoned.Id, ct));
+        var discarded = await database.Run(async store => await store.DiscardDrafts(selected, "erasure", Context(3), ct));
+        var repeated = await database.Run(async store => await store.DiscardDrafts(selected, "erasure", Context(4), ct));
+        var issuedAfter = await database.Read(async reader => await reader.Load(issued.Id, ct));
+        var abandonedAfter = await database.Read(async reader => await reader.Load(abandoned.Id, ct));
         var audit = await database.ReadAudit(ct);
 
         // Assert
@@ -90,7 +90,7 @@ public sealed class PostgreSqlDocumentDraftRemovalTests(PostgreSqlFixture fixtur
         var issued = await Generate(source, ct);
         var abandoned = await Generate(source, ct);
         await PersistSealed(database, issued, ct);
-        var createdAbandoned = await database.Run(store => store.Create(abandoned, ct));
+        var createdAbandoned = await database.Run(async store => await store.Create(abandoned, ct));
         createdAbandoned.ShouldBeSuccess();
         foreach (var lineage in new[] { issued, abandoned })
         {
@@ -98,7 +98,7 @@ public sealed class PostgreSqlDocumentDraftRemovalTests(PostgreSqlFixture fixtur
         }
 
         // Act
-        var discarded = await database.Run(store => store.DiscardDrafts([abandoned.Revisions[0].Id], "erasure", Context(3), ct));
+        var discarded = await database.Run(async store => await store.DiscardDrafts([abandoned.Revisions[0].Id], "erasure", Context(3), ct));
         var shelved = await database.ReadShelvedRevisions(ct);
 
         // Assert

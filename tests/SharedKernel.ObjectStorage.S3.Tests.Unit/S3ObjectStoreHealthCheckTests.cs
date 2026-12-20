@@ -52,7 +52,7 @@ public sealed class S3ObjectStoreHealthCheckTests
         var check = S3ObjectStoreTestFactory.CreateHealthCheck(client);
 
         // Act
-        Func<Task> act = () => check.CheckHealthAsync(new HealthCheckContext(), TestContext.Current.CancellationToken);
+        Func<Task> act = async () => await check.CheckHealthAsync(new HealthCheckContext(), TestContext.Current.CancellationToken);
 
         // Assert
         await act.ShouldThrowAssignableTo<OperationCanceledException>();

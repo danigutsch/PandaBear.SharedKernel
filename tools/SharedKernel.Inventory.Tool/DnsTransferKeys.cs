@@ -7,11 +7,11 @@ namespace SharedKernel.Inventory.Tool;
 internal static class DnsTransferKeys
 {
     /// <summary>Writes a shared secret the way the server stores it.</summary>
-    internal static string Encode(string secret) => Convert.ToBase64String(Encoding.UTF8.GetBytes(secret));
+    public static string Encode(string secret) => Convert.ToBase64String(Encoding.UTF8.GetBytes(secret));
 
     /// <summary>Reads the list, checks the selected key, and returns a replacement only when the selected key differs.</summary>
     /// <exception cref="InvalidDataException">The native administration response is incomplete or invalid.</exception>
-    internal static async Task<string?> Replacement(TechnitiumApi api, string key, string encoded, CancellationToken ct)
+    public static async Task<string?> Replacement(TechnitiumApi api, string key, string encoded, CancellationToken ct)
     {
         var settings = (await api.Post("settings/get", [], ct).ConfigureAwait(false))["response"]?.AsObject() ?? throw Invalid();
         var entries = settings["tsigKeys"]?.AsArray() ?? throw Invalid();
@@ -49,7 +49,7 @@ internal static class DnsTransferKeys
     }
 
     /// <summary>Rereads the whole list immediately before writing the selected key.</summary>
-    internal static async Task Ensure(TechnitiumApi api, string key, string encoded, CancellationToken ct)
+    public static async Task Ensure(TechnitiumApi api, string key, string encoded, CancellationToken ct)
     {
         if (await Replacement(api, key, encoded, ct).ConfigureAwait(false) is { } entries)
         {

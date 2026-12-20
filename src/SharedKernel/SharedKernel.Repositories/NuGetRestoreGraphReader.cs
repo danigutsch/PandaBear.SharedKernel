@@ -9,7 +9,7 @@ internal static class NuGetRestoreGraphReader
     private const int MaximumInputBytes = 64 * 1024 * 1024;
 
     /// <summary>Reads every evaluated project and reports missing or stale assets per project.</summary>
-    internal static async Task<Dictionary<string, NuGetRestoreProject>> Read(
+    public static async Task<Dictionary<string, NuGetRestoreProject>> Read(
         string root, string specPath, CancellationToken cancellationToken)
     {
         using var specification = await Open(specPath, cancellationToken).ConfigureAwait(false);

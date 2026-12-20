@@ -9,10 +9,10 @@ internal static class AddressText
     private const string Hidden = "<not an address>";
 
     /// <summary>Returns the text when it is an IP address, <c>*</c> or <c>localhost</c>, with an optional port; otherwise a placeholder.</summary>
-    internal static string Of(string text) => IsAddress(text.Trim()) ? text.Trim() : Hidden;
+    public static string Of(string text) => IsAddress(text.Trim()) ? text.Trim() : Hidden;
 
     /// <summary>Returns a list of addresses as <c>[a, b]</c>, or a placeholder when the node is not a list of addresses.</summary>
-    internal static string List(JsonNode? node)
+    public static string List(JsonNode? node)
         => node is JsonArray items && items.All(item => PolicyNodes.Text(item) is { } text && IsAddress(text.Trim()))
             ? "[" + string.Join(", ", items.Select(item => item!.GetValue<string>().Trim())) + "]"
             : "<not a list of addresses>";

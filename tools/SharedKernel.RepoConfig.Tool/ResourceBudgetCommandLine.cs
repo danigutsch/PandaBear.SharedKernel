@@ -10,7 +10,7 @@ namespace SharedKernel.RepoConfig.Tool;
 internal static class ResourceBudgetCommandLine
 {
     /// <summary>The Linux subcommand that needs time to verify owned process shutdown after a signal.</summary>
-    internal const string Name = "run-with-budget";
+    public const string Name = "run-with-budget";
 
     private const long BytesPerMiB = 1024 * 1024;
     private const int MaxDelaySeconds = 4_294_967;
@@ -18,7 +18,7 @@ internal static class ResourceBudgetCommandLine
     private const int CancelledExitCode = 130;
 
     /// <summary>Creates the Linux budget subcommand.</summary>
-    internal static Command Create()
+    public static Command Create()
     {
         var workingDirectory = new Option<string>("--working-directory")
         {
@@ -91,7 +91,7 @@ internal static class ResourceBudgetCommandLine
                 result.AddError("--pressure-samples must be at least 2.");
             }
         });
-        command.SetAction((parse, ct) => RepoConfigToolApplication.Guard(parse.InvocationConfiguration.Error, async () =>
+        command.SetAction(async (parse, ct) => await RepoConfigToolApplication.Guard(parse.InvocationConfiguration.Error, async () =>
         {
             var limits = new Limits(parse.GetRequiredValue(hostMemory) * BytesPerMiB, parse.GetRequiredValue(scratchSpace) * BytesPerMiB,
                 parse.GetResult(cgroup) is null ? null : parse.GetValue(cgroup) * BytesPerMiB)
@@ -103,7 +103,7 @@ internal static class ResourceBudgetCommandLine
             return await Run(parse.GetRequiredValue(workingDirectory), parse.GetRequiredValue(scratch), parse.GetRequiredValue(report),
                 limits, TimeSpan.FromSeconds(parse.GetRequiredValue(interval)), parse.GetValue(cooperativePodmanCleanup),
                 parse.GetRequiredValue(child), ct).ConfigureAwait(false);
-        }, ct));
+        }, ct).ConfigureAwait(false));
         return command;
     }
 
@@ -134,7 +134,7 @@ internal static class ResourceBudgetCommandLine
 
         using var reportStream = new FileStream(reportPath, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
         var result = await ResourceBudgetGuard.Run(limits, () => LinuxResourceBudgetSampler.Measure(scratch),
-            token => Task.Delay(interval, TimeProvider.System, token), token => Start(workingDirectory, scratch, cooperativePodmanCleanup, arguments, token),
+            async token => await Task.Delay(interval, TimeProvider.System, token).ConfigureAwait(false), async token => await Start(workingDirectory, scratch, cooperativePodmanCleanup, arguments, token).ConfigureAwait(false),
             ct).ConfigureAwait(false);
         WriteReport(reportStream, result, limits, interval);
         return result.Reason switch

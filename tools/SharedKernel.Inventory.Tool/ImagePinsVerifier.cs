@@ -4,7 +4,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class ImagePinsVerifier(ImagePinsSection pins, RegistryClient? registry, SmokeReport report)
 {
     /// <summary>Prints one verdict per reference, then one per conflict. A walk that found no reference at all is a failure.</summary>
-    internal async Task Run(IReadOnlyList<ImageFile> files, CancellationToken ct)
+    public async Task Run(IReadOnlyList<ImageFile> files, CancellationToken ct)
     {
         var references = files.SelectMany(static file => file.References).ToArray();
         if (references.Length == 0)

@@ -14,7 +14,7 @@ internal static class ChromiumPdfTransfer
 
     /// <summary>Prints a document in an owned context and reads at most one byte beyond its limit.</summary>
     /// <exception cref="InvalidDataException">Chromium returns an unsupported stream shape or exceeds the limit.</exception>
-    internal static async Task<ReadOnlyMemory<byte>> Print(
+    public static async Task<ReadOnlyMemory<byte>> Print(
         ICDPSession session, int limit, CancellationToken ct, bool includePageNumbers = false)
     {
         var options = new Dictionary<string, object>

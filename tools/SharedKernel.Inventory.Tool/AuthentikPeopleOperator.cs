@@ -13,7 +13,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class AuthentikPeopleOperator
 {
     /// <summary>Registers <c>plan</c>, <c>apply</c> and <c>verify</c> under <paramref name="parent"/>.</summary>
-    internal static void AddCommands(Command parent, AuthentikSession session)
+    public static void AddCommands(Command parent, AuthentikSession session)
     {
         var links = new Option<string?>("--links-file") { Description = "Where apply writes set-password links that Authentik could not email, readable only by its owner. Required while a person still needs a password." };
         var mfa = new Option<bool>("--require-admin-mfa") { Description = "Fail while a member of the declared admin group has no confirmed second factor." };
@@ -22,8 +22,8 @@ internal static class AuthentikPeopleOperator
             new("plan", "Read the live users and groups and report what apply would change. Never changes anything."),
             new("apply", "Create and update the declared accounts, converge their groups, deliver set-password links, then read back and require a match. Never deletes an account."),
             new("verify", "Read the live users and groups and exit 1 on any difference."),
-        ], (args, verb, site, ct) => session.Run(args.InvocationConfiguration, site, ("people", static declared => declared.People is not null, AuthentikRole.Operator),
-            (api, declared, token) => Execute(args.InvocationConfiguration, api, declared.People!, verb, verb == "apply" ? args.GetValue(links) : null, verb == "verify" && args.GetValue(mfa), token), ct),
+        ], async (args, verb, site, ct) => await session.Run(args.InvocationConfiguration, site, ("people", static declared => declared.People is not null, AuthentikRole.Operator),
+            async (api, declared, token) => await Execute(args.InvocationConfiguration, api, declared.People!, verb, verb == "apply" ? args.GetValue(links) : null, verb == "verify" && args.GetValue(mfa), token).ConfigureAwait(false), ct).ConfigureAwait(false),
             (verb, command) =>
             {
                 if (verb == "apply")

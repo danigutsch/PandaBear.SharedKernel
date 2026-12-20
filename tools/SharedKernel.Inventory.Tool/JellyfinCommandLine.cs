@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class JellyfinCommandLine
 {
     /// <summary>Creates <c>jellyfin plan</c>, <c>jellyfin apply</c> and <c>jellyfin verify</c>.</summary>
-    internal static Command Create(JellyfinOperator? operation = null)
+    public static Command Create(JellyfinOperator? operation = null)
     {
         var worker = operation ?? new();
         var root = new Command("jellyfin", "Complete the Jellyfin startup wizard and converge the administrator, settings, accounts and libraries from a private declaration.");
@@ -16,7 +16,7 @@ internal static class JellyfinCommandLine
             new("plan", "Report pending work. Sends only reads, plus the sign-ins that prove each credential."),
             new("apply", "Complete the wizard and converge what differs, then sign in afresh and require a match."),
             new("verify", "Compare the server with the declaration, sending only reads and sign-ins; exits 1 on drift."),
-        ], (parsed, verb, site, ct) => worker.Run(parsed.InvocationConfiguration, verb, site, ct));
+        ], async (parsed, verb, site, ct) => await worker.Run(parsed.InvocationConfiguration, verb, site, ct).ConfigureAwait(false));
 
         root.Subcommands.Add(JellyfinRestoreOperator.Create());
         return root;

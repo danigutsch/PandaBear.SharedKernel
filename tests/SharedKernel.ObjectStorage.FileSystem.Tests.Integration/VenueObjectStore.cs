@@ -4,7 +4,7 @@ namespace SharedKernel.ObjectStorage.FileSystem.Tests.Integration;
 internal static class VenueObjectStore
 {
     /// <summary>Creates a venue store in the caller-owned directory.</summary>
-    internal static FileSystemObjectStore Create(string root) => new(new FileSystemObjectStoreOptions(
+    public static FileSystemObjectStore Create(string root) => new(new FileSystemObjectStoreOptions(
         root,
         key => new Uri("/venue/" + key.ToEscapedPath(), UriKind.Relative),
         _ => ("image/webp", null))

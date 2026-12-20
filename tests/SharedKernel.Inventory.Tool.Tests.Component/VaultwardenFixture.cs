@@ -11,19 +11,19 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class VaultwardenFixture : IDisposable
 {
     /// <summary>The sync account's master password.</summary>
-    internal const string MasterPassword = "master-secret-value";
+    public const string MasterPassword = "master-secret-value";
 
     /// <summary>The first item's value.</summary>
-    internal const string AlphaValue = "alpha-secret-value";
+    public const string AlphaValue = "alpha-secret-value";
 
     /// <summary>The second item's value.</summary>
-    internal const string BetaValue = "beta-secret-value";
+    public const string BetaValue = "beta-secret-value";
 
     /// <summary>The account address.</summary>
-    internal const string Email = "sync@example.test";
+    public const string Email = "sync@example.test";
 
     /// <summary>A complete synthetic declaration whose key derivation is the smallest that the tool accepts.</summary>
-    internal const string Declaration = """
+    public const string Declaration = """
         version: 1
         endpoint: https://vault.example.test
         account:
@@ -44,7 +44,7 @@ internal sealed class VaultwardenFixture : IDisposable
     private readonly TemporaryDirectory directory = new();
 
     /// <summary>Initializes the secrets and an empty server.</summary>
-    internal VaultwardenFixture()
+    public VaultwardenFixture()
     {
         Variables["MASTER_REF"] = MasterPassword;
         Stored["app.sops.yaml#vault.alpha"] = AlphaValue;
@@ -52,55 +52,55 @@ internal sealed class VaultwardenFixture : IDisposable
     }
 
     /// <summary>Gets the server.</summary>
-    internal FakeVaultwardenVault Server { get; } = new();
+    public FakeVaultwardenVault Server { get; } = new();
 
     /// <summary>Gets the environment that supplies the master password.</summary>
-    internal Dictionary<string, string> Variables { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> Variables { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets the encrypted store's values, by reference.</summary>
-    internal Dictionary<string, string> Stored { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> Stored { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets the encrypted store's raw values, by reference; these win over <see cref="Stored"/>.</summary>
-    internal Dictionary<string, byte[]> StoredBytes { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, byte[]> StoredBytes { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets or sets a value indicating whether the tool reads the master password through the site custody instead of <see cref="Variables"/>.</summary>
-    internal bool ThroughCustody { get; set; }
+    public bool ThroughCustody { get; set; }
 
     /// <summary>Gets how many times the tool opened a transport.</summary>
-    internal int Transports { get; private set; }
+    public int Transports { get; private set; }
 
     /// <summary>Gets how many times the tool read the encrypted store.</summary>
-    internal int StoreReads { get; private set; }
+    public int StoreReads { get; private set; }
 
     /// <summary>Gets how many times a transport was disposed.</summary>
-    internal int TransportDisposals { get; private set; }
+    public int TransportDisposals { get; private set; }
 
     /// <summary>Gets or sets the time the whole run may take, or <see langword="null"/> for the tool's own limit.</summary>
-    internal TimeSpan? Deadline { get; set; }
+    public TimeSpan? Deadline { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the server never answers.</summary>
-    internal bool Hang { get; set; }
+    public bool Hang { get; set; }
 
     /// <summary>Gets or sets the self-test, or <see langword="null"/> for the real one.</summary>
-    internal Func<bool>? SelfTest { get; set; }
+    public Func<bool>? SelfTest { get; set; }
 
     /// <summary>Gets or sets a status that every response gets instead of the fake's answer, or <see langword="null"/>.</summary>
-    internal System.Net.HttpStatusCode? Failure { get; set; }
+    public System.Net.HttpStatusCode? Failure { get; set; }
 
     /// <summary>Gets or sets an exception that every request throws instead of being answered, or <see langword="null"/>.</summary>
-    internal Exception? Fault { get; set; }
+    public Exception? Fault { get; set; }
 
     /// <summary>Gets or sets a function that may replace the body of any successful JSON answer, given the request path and the body, or <see langword="null"/> to leave answers alone.</summary>
-    internal Func<string, JsonNode?, JsonNode?>? Rewrite { get; set; }
+    public Func<string, JsonNode?, JsonNode?>? Rewrite { get; set; }
 
     /// <summary>Gets the directory that holds the declaration and any staged file.</summary>
-    internal string Directory => directory.Path;
+    public string Directory => directory.Path;
 
     /// <summary>Runs one verb and returns its exit code and complete transcript.</summary>
     /// <param name="verb">The verb.</param>
     /// <param name="declaration">The declaration text.</param>
     /// <param name="inventory">The path of a site inventory whose recipient policy is checked, or <see langword="null"/>.</param>
-    internal async Task<(int ExitCode, string Output)> Run(string verb, string declaration = Declaration, string? inventory = null)
+    public async Task<(int ExitCode, string Output)> Run(string verb, string declaration = Declaration, string? inventory = null)
     {
         var writesBefore = Server.Writes.Count;
         var path = Path.Join(directory.Path, "private-vault.yml");
@@ -127,10 +127,10 @@ internal sealed class VaultwardenFixture : IDisposable
     }
 
     /// <summary>Runs one verb and requires its exact exit code and transcript.</summary>
-    internal async Task Expect(string verb, int exitCode, string output) => await Expect(verb, Declaration, exitCode, output);
+    public async Task Expect(string verb, int exitCode, string output) => await Expect(verb, Declaration, exitCode, output);
 
     /// <summary>Runs one verb against a declaration and requires its exact exit code and transcript.</summary>
-    internal async Task Expect(string verb, string declaration, int exitCode, string output)
+    public async Task Expect(string verb, string declaration, int exitCode, string output)
     {
         var result = await Run(verb, declaration);
         result.ExitCode.ShouldBe(exitCode, result.Output);
@@ -138,7 +138,7 @@ internal sealed class VaultwardenFixture : IDisposable
     }
 
     /// <summary>Opens the sync account's user key the way a signed-in client does.</summary>
-    internal BitwardenKey UserKey()
+    public BitwardenKey UserKey()
     {
         var kdf = new BitwardenKdf(true, 2, 16, 1);
         var master = BitwardenKeys.MasterKey(Encoding.UTF8.GetBytes(MasterPassword), Email, kdf);
@@ -147,7 +147,7 @@ internal sealed class VaultwardenFixture : IDisposable
     }
 
     /// <summary>Opens the organization key the way a signed-in member does, so that a test can read what the server holds.</summary>
-    internal BitwardenKey OrganizationKey()
+    public BitwardenKey OrganizationKey()
     {
         var kdf = new BitwardenKdf(true, 2, 16, 1);
         var password = Encoding.UTF8.GetBytes(MasterPassword);
@@ -163,7 +163,7 @@ internal sealed class VaultwardenFixture : IDisposable
     /// <param name="type">1 for a login, 2 for a secure note.</param>
     /// <param name="password">The login password, or <see langword="null"/>.</param>
     /// <param name="extras">Further addresses, custom fields and a second-factor seed that the site does not own.</param>
-    internal JsonObject Seed(string name, int type, string? password = null, bool extras = false)
+    public JsonObject Seed(string name, int type, string? password = null, bool extras = false)
     {
         using var key = OrganizationKey();
         var document = new JsonObject
@@ -203,7 +203,7 @@ internal sealed class VaultwardenFixture : IDisposable
     }
 
     /// <summary>Decrypts a text field of a stored item.</summary>
-    internal static string Text(JsonNode? encrypted, BitwardenKey key) => BitwardenEncString.DecryptText(encrypted!.GetValue<string>(), key);
+    public static string Text(JsonNode? encrypted, BitwardenKey key) => BitwardenEncString.DecryptText(encrypted!.GetValue<string>(), key);
 
     /// <summary>Removes the temporary declaration.</summary>
     public void Dispose() => directory.Dispose();

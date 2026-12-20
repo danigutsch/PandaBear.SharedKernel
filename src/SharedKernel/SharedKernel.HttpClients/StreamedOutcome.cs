@@ -11,7 +11,7 @@ internal static class StreamedOutcome
     /// <summary>Implements <see cref="HttpOutcomeMapper.SendStream{TValue}"/>; the caller has validated the arguments.</summary>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> is cancelled while the request is in flight.</exception>
     /// <exception cref="InvalidOperationException"><paramref name="takeOwnership"/> returned null.</exception>
-    internal static async Task<HttpOutcome<TValue>> Send<TValue>(
+    public static async Task<HttpOutcome<TValue>> Send<TValue>(
         HttpClient httpClient,
         HttpRequestMessage request,
         HttpStatusCode successStatusCode,

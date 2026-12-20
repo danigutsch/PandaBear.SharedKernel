@@ -275,10 +275,10 @@ public sealed class LibraryBoundaryTests
             StringComparison.Ordinal)
             && testApplicationText.Contains("await operation(timeoutCts.Token)", StringComparison.Ordinal)
             && testApplicationText.Contains(
-                "CaptureTeardownFailure(() => app.DisposeAsync().AsTask()",
+                "CaptureTeardownFailure(async () => await app.DisposeAsync().AsTask()",
                 StringComparison.Ordinal)
             && testApplicationText.Contains(
-                "CaptureTeardownFailure(() => appBuilder.DisposeAsync().AsTask()",
+                "CaptureTeardownFailure(async () => await appBuilder.DisposeAsync().AsTask()",
                 StringComparison.Ordinal);
 
         // Assert

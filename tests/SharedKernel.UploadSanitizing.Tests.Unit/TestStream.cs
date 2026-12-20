@@ -1,29 +1,22 @@
 namespace SharedKernel.UploadSanitizing.Tests.Unit;
 
 /// <summary>A stream over fixed bytes that counts what was read, can hide its seekability, and can report a false length.</summary>
-internal sealed class TestStream : Stream
+/// <remarks>Initializes a new instance of the <see cref="TestStream"/> class.</remarks>
+/// <param name="data">The content.</param>
+/// <param name="seekable">Whether the stream reports that it can seek.</param>
+/// <param name="declaredLength">A length to report instead of the real one.</param>
+internal sealed class TestStream(byte[] data, bool seekable, long? declaredLength = null) : Stream
 {
-    private readonly byte[] _data;
-    private readonly bool _seekable;
-    private readonly long? _declaredLength;
+    private readonly byte[] _data = data;
+    private readonly bool _seekable = seekable;
+    private readonly long? _declaredLength = declaredLength;
     private int _position;
 
-    /// <summary>Initializes a new instance of the <see cref="TestStream"/> class.</summary>
-    /// <param name="data">The content.</param>
-    /// <param name="seekable">Whether the stream reports that it can seek.</param>
-    /// <param name="declaredLength">A length to report instead of the real one.</param>
-    internal TestStream(byte[] data, bool seekable, long? declaredLength = null)
-    {
-        _data = data;
-        _seekable = seekable;
-        _declaredLength = declaredLength;
-    }
-
     /// <summary>Gets the number of bytes handed out so far.</summary>
-    internal int BytesRead { get; private set; }
+    public int BytesRead { get; private set; }
 
     /// <summary>Gets a value indicating whether the stream was disposed.</summary>
-    internal bool IsDisposed { get; private set; }
+    public bool IsDisposed { get; private set; }
 
     /// <inheritdoc />
     public override bool CanRead => true;

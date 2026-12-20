@@ -14,7 +14,7 @@ internal static class HealthProbe
     /// <param name="localPort">The port of the listener the request arrived on.</param>
     /// <param name="host">The value of the Host header.</param>
     /// <returns>The response status code.</returns>
-    internal static async Task<HttpStatusCode> Get(WebApplication app, string path, int localPort, string host = "localhost")
+    public static async Task<HttpStatusCode> Get(WebApplication app, string path, int localPort, string host = "localhost")
     {
         var context = await app.GetTestServer().SendAsync(
             request =>

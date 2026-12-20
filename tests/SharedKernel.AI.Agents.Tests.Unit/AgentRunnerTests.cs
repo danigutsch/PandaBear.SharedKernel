@@ -103,7 +103,7 @@ public sealed class AgentRunnerTests
             return text;
         };
         session.Model.Answers(TestSession.Call("1"));
-        Func<Task> run = () => session.Run();
+        Func<Task> run = async () => await session.Run();
 
         // Act
         var exception = await run.ShouldThrow<InvalidOperationException>();
@@ -178,7 +178,7 @@ public sealed class AgentRunnerTests
             ct.ThrowIfCancellationRequested();
             throw new InvalidOperationException("It was not canceled.");
         });
-        Func<Task> run = () => session.Run(cancel.Token);
+        Func<Task> run = async () => await session.Run(cancel.Token);
 
         // Act
         await run.ShouldThrowAssignableTo<OperationCanceledException>();
@@ -263,7 +263,7 @@ public sealed class AgentRunnerTests
         // Arrange
         var session = new TestSession { Echo = static _ => throw new InvalidOperationException("Podman is missing.") };
         session.Model.Answers(TestSession.Call("1"), TestSession.Call("2"));
-        Func<Task> run = () => session.Run();
+        Func<Task> run = async () => await session.Run();
 
         // Act
         var exception = await run.ShouldThrow<InvalidOperationException>();
@@ -280,7 +280,7 @@ public sealed class AgentRunnerTests
         // Arrange
         var session = new TestSession();
         session.Model.Does(static _ => throw new HttpRequestException("No model."));
-        Func<Task> run = () => session.Run();
+        Func<Task> run = async () => await session.Run();
 
         // Act
         await run.ShouldThrow<HttpRequestException>();
@@ -350,7 +350,7 @@ public sealed class AgentRunnerTests
         {
             var session = new TestSession();
             session.Assignment = session.Assignment with { Limits = limits };
-            Func<Task> run = () => session.Run();
+            Func<Task> run = async () => await session.Run();
 
             // Act and assert
             await run.ShouldThrow<ArgumentException>();

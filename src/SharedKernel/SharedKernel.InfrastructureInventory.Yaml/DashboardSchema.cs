@@ -7,7 +7,7 @@ namespace SharedKernel.InfrastructureInventory.Yaml;
 internal static class DashboardSchema
 {
     /// <summary>Extracts the optional dashboard source from a service before checking the remaining fields.</summary>
-    internal static MetricDashboardSource? Take(JsonObject service) =>
+    public static MetricDashboardSource? Take(JsonObject service) =>
         service.Remove("dashboards", out var value) ? Read(value) : null;
 
     /// <summary>Reads a declared dashboard source.</summary>

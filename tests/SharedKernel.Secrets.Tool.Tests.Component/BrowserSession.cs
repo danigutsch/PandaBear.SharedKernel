@@ -9,15 +9,15 @@ namespace SharedKernel.Secrets.Tool.Tests.Component;
 internal sealed class BrowserSession
 {
     /// <summary>Gets the selection observed when the browser first opens.</summary>
-    internal string? Selected { get; private set; }
+    public string? Selected { get; private set; }
 
     /// <summary>Runs the normal browser event loop and closes its window with Escape or cancellation.</summary>
-    internal async Task<int> Run(SecretsRepository repository, bool cancel)
+    public async Task<int> Run(SecretsRepository repository, bool cancel)
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         cancellation.CancelAfter(TimeSpan.FromSeconds(15));
         return await Drive(
-            () => SecretsBrowser.Run(repository, true, TextWriter.Null, static (_, _) => throw new InvalidOperationException("This session only browses metadata."), cancellation.Token),
+            async () => await SecretsBrowser.Run(repository, true, TextWriter.Null, static (_, _) => throw new InvalidOperationException("This session only browses metadata."), cancellation.Token),
             app =>
             {
                 if (Selected is not null || app.TopRunnable is not SecretsBrowserWindow window)
@@ -38,7 +38,7 @@ internal sealed class BrowserSession
     }
 
     /// <summary>Drives each new application on its GUI thread, restoring global driver hooks when the operation finishes.</summary>
-    internal static async Task<T> Drive<T>(Func<Task<T>> run, Action<IApplication> iteration, Action? initialized = null)
+    public static async Task<T> Drive<T>(Func<Task<T>> run, Action<IApplication> iteration, Action? initialized = null)
     {
         var oldDriverIo = Environment.GetEnvironmentVariable("DisableRealDriverIO");
         Environment.SetEnvironmentVariable("DisableRealDriverIO", "1");

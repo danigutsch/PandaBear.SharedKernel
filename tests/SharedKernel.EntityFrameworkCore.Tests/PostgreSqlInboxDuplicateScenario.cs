@@ -15,14 +15,14 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
     ConcurrentQueue<string> commands) : IAsyncDisposable
 {
     /// <summary>The executed PostgreSQL operations whose SQL and bounded projection can be inspected.</summary>
-    internal ConcurrentQueue<string> Commands => commands;
+    public ConcurrentQueue<string> Commands => commands;
 
     /// <summary>Builds an inbox operation for an event handled by the selected scope.</summary>
-    internal static IdempotencyOperation Operation(string scope, Guid eventId) =>
+    public static IdempotencyOperation Operation(string scope, Guid eventId) =>
         new(IdempotencyScope.From(scope), IdempotencyKey.From(eventId.ToString("N")));
 
     /// <summary>Creates a database using a custom inbox schema and parent table name.</summary>
-    internal static async Task<PostgreSqlInboxDuplicateScenario> Create(
+    public static async Task<PostgreSqlInboxDuplicateScenario> Create(
         PostgreSqlFixture fixture, CancellationToken ct, bool enableObservations = true,
         string observationTable = "observations", string? overlappingPrefix = null)
     {
@@ -63,12 +63,12 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
     }
 
     /// <summary>Attempts to activate a consumer binding with the supplied configuration.</summary>
-    internal static void RegisterObservationTable(string consumerName, string scopePrefix, string tableName) =>
+    public static void RegisterObservationTable(string consumerName, string scopePrefix, string tableName) =>
         new ServiceCollection().AddIntegrationEvents<ConsumerTransportDbContext>()
             .WithPostgreSqlInboxDuplicates(consumerName, scopePrefix, tableName);
 
     /// <summary>Attempts to record an observation using an unrelated EF Core provider.</summary>
-    internal static async Task RecordWithInMemoryProvider(CancellationToken ct)
+    public static async Task RecordWithInMemoryProvider(CancellationToken ct)
     {
         var services = new ServiceCollection();
         services.AddIntegrationEvents<ConsumerTransportDbContext>().WithPostgreSqlInboxDuplicates("consumer", "inbox.");
@@ -81,7 +81,7 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
     }
 
     /// <summary>Attempts to start an inbox operation from an independent scope.</summary>
-    internal async Task<IdempotencyStartResult> TryStart(
+    public async Task<IdempotencyStartResult> TryStart(
         IdempotencyOperation operation, DateTimeOffset startedAt, CancellationToken ct)
     {
         await using var scope = provider.CreateAsyncScope();
@@ -90,7 +90,7 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
     }
 
     /// <summary>Starts and completes an inbox operation.</summary>
-    internal async Task Complete(
+    public async Task Complete(
         IdempotencyOperation operation, DateTimeOffset completedAt, CancellationToken ct, string? owner = null)
     {
         await using var scope = provider.CreateAsyncScope();
@@ -100,14 +100,14 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
     }
 
     /// <summary>Reads the parent independently of the observation store.</summary>
-    internal async Task<IdempotencyEntry?> ReadEntry(IdempotencyOperation operation, CancellationToken ct)
+    public async Task<IdempotencyEntry?> ReadEntry(IdempotencyOperation operation, CancellationToken ct)
     {
         await using var scope = provider.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<IIdempotencyStore>().Get(operation, ct);
     }
 
     /// <summary>Reads the original PostgreSQL parent row version.</summary>
-    internal async Task<long> ReadEntryVersion(IdempotencyOperation operation, CancellationToken ct)
+    public async Task<long> ReadEntryVersion(IdempotencyOperation operation, CancellationToken ct)
     {
         await using var scope = provider.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<ConsumerTransportDbContext>();
@@ -118,7 +118,7 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
     }
 
     /// <summary>Records the completed observation in a separate scoped context.</summary>
-    internal async Task<bool> Record(
+    public async Task<bool> Record(
         IdempotencyScope inboxScope, Guid eventId, DateTimeOffset observedAt, CancellationToken ct)
     {
         await using var scope = provider.CreateAsyncScope();
@@ -127,7 +127,7 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
     }
 
     /// <summary>Reads one bounded page of metadata.</summary>
-    internal async Task<IntegrationEventInboxDuplicatePage> ReadPage(
+    public async Task<IntegrationEventInboxDuplicatePage> ReadPage(
         string consumer, CancellationToken ct, Guid? eventId = null, int limit = 20,
         IntegrationEventInboxDuplicateCursor? cursor = null)
     {
@@ -137,7 +137,7 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
     }
 
     /// <summary>Reads one bounded page of metadata using the requested observation cutoff.</summary>
-    internal async Task<IntegrationEventInboxDuplicatePage> ReadPage(
+    public async Task<IntegrationEventInboxDuplicatePage> ReadPage(
         string consumer, DateTimeOffset? observedSince, Guid? eventId, int limit,
         IntegrationEventInboxDuplicateCursor? cursor, CancellationToken ct)
     {
@@ -147,7 +147,7 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
     }
 
     /// <summary>Reads the selected consumer's retained duplicate aggregate.</summary>
-    internal async Task<IntegrationEventInboxDuplicateHealth> ReadHealth(string consumer, CancellationToken ct)
+    public async Task<IntegrationEventInboxDuplicateHealth> ReadHealth(string consumer, CancellationToken ct)
     {
         await using var scope = provider.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<ConsumerTransportDbContext>();
@@ -155,7 +155,7 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
     }
 
     /// <summary>Purges through the existing retained idempotency cleanup path.</summary>
-    internal async Task<IdempotencyRetentionPurgeResult> Purge(
+    public async Task<IdempotencyRetentionPurgeResult> Purge(
         DateTimeOffset cutoff, string prefix, IReadOnlyCollection<string> heldOwners, CancellationToken ct)
     {
         await using var scope = provider.CreateAsyncScope();
@@ -164,7 +164,7 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
     }
 
     /// <summary>Moves the raw storage counter to its representable limit.</summary>
-    internal async Task Saturate(Guid eventId, CancellationToken ct)
+    public async Task Saturate(Guid eventId, CancellationToken ct)
     {
         await using var scope = provider.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<ConsumerTransportDbContext>();
@@ -174,7 +174,7 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
     }
 
     /// <summary>Records in a rollback-only transaction and leaves the scoped caller's state untouched.</summary>
-    internal async Task<bool> RecordAndRollback(
+    public async Task<bool> RecordAndRollback(
         IdempotencyScope inboxScope, Guid eventId, DateTimeOffset observedAt, CancellationToken ct)
     {
         await using var scope = provider.CreateAsyncScope();
@@ -187,7 +187,7 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
     }
 
     /// <summary>Cancels an observation after PostgreSQL has blocked its write on the retained parent row.</summary>
-    internal async Task<bool> CancelBlockedObservation(
+    public async Task<bool> CancelBlockedObservation(
         IdempotencyOperation operation, Guid eventId, DateTimeOffset observedAt, CancellationToken ct)
     {
         await using var connection = await dataSource.OpenConnectionAsync(ct);
@@ -211,7 +211,7 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
         finally
         {
             await cancelRecord.CancelAsync();
-            Func<Task> canceledWrite = () => write;
+            Func<Task> canceledWrite = async () => await write;
             await canceledWrite.ShouldThrowAssignableTo<OperationCanceledException>();
         }
 

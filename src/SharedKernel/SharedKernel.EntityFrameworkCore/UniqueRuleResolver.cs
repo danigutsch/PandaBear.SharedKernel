@@ -10,7 +10,7 @@ internal static class UniqueRuleResolver
     /// <param name="model">The model.</param>
     /// <param name="violation">The provider's report.</param>
     /// <returns>The rule name, or <see langword="null"/> when nothing tagged matches.</returns>
-    internal static string? Resolve(IModel model, ConstraintViolation violation)
+    public static string? Resolve(IModel model, ConstraintViolation violation)
     {
         foreach (var table in ViolatedTables.Find(model, violation))
         {

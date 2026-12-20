@@ -16,7 +16,7 @@ internal sealed class HomeAssistantConfigStaging(HomeAssistantContext context)
 
     /// <summary>Writes the staged <c>configuration.yaml</c> and the HTTP settings object, or the two invalid fixtures for a self-test.</summary>
     /// <exception cref="InvalidDataException">The inputs cannot be merged, or the declared directory holds no files.</exception>
-    internal async Task<int> Execute(string? current, string configurationOutput, string httpOutput, bool selftest, CancellationToken ct)
+    public async Task<int> Execute(string? current, string configurationOutput, string httpOutput, bool selftest, CancellationToken ct)
     {
         var configuration = context.Site.Configuration ?? throw new InvalidDataException("No configuration is declared.");
         try

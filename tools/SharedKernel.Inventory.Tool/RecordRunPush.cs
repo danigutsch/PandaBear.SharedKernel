@@ -14,7 +14,7 @@ internal static class RecordRunPush
     /// <param name="deadline">How long the store has to answer.</param>
     /// <param name="ct">Cancels the request.</param>
     /// <returns><see langword="null"/> when the store accepted the body, otherwise a short reason that holds neither the URL nor anything the store said.</returns>
-    internal static async Task<string?> Send(Func<HttpMessageHandler> transport, Uri url, string body, TimeSpan deadline, CancellationToken ct)
+    public static async Task<string?> Send(Func<HttpMessageHandler> transport, Uri url, string body, TimeSpan deadline, CancellationToken ct)
     {
         try
         {

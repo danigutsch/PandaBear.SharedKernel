@@ -11,7 +11,7 @@ internal static class PurgeRules
     /// <exception cref="ArgumentNullException">An owner is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The batch size is not positive.</exception>
     /// <exception cref="ArgumentException">A prefix is empty or blank, or an owner key is not valid.</exception>
-    internal static HashSet<string> Validate(IReadOnlyCollection<string> heldRetentionOwners, int batchSize, string? ownerTrackedScopePrefix, string? scopePrefix)
+    public static HashSet<string> Validate(IReadOnlyCollection<string> heldRetentionOwners, int batchSize, string? ownerTrackedScopePrefix, string? scopePrefix)
     {
         ArgumentNullException.ThrowIfNull(heldRetentionOwners);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchSize);
@@ -44,14 +44,14 @@ internal static class PurgeRules
     }
 
     /// <summary>Returns whether the entry was last touched before the cutoff, or at it when the cutoff is inclusive.</summary>
-    internal static bool IsExpired(IdempotencyEntry entry, DateTimeOffset cutoff, bool inclusiveCutoff)
+    public static bool IsExpired(IdempotencyEntry entry, DateTimeOffset cutoff, bool inclusiveCutoff)
     {
         var touched = entry.CompletedAt ?? entry.StartedAt;
         return inclusiveCutoff ? touched <= cutoff : touched < cutoff;
     }
 
     /// <summary>Returns whether the entry has no retention owner although its scope prefix is tracked by owner.</summary>
-    internal static bool IsUnattributed(IdempotencyEntry entry, string? ownerTrackedScopePrefix) =>
+    public static bool IsUnattributed(IdempotencyEntry entry, string? ownerTrackedScopePrefix) =>
         entry.RetentionOwner is null
         && ownerTrackedScopePrefix is not null
         && entry.Operation.Scope.Value.StartsWith(ownerTrackedScopePrefix, StringComparison.Ordinal);

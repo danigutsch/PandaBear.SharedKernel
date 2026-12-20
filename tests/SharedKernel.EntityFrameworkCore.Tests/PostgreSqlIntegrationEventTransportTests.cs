@@ -59,7 +59,7 @@ public sealed class PostgreSqlIntegrationEventTransportTests(PostgreSqlFixture f
         await Scenario.StageDuplicateDelivery(TestContext.Current.CancellationToken);
 
         // Act
-        Func<Task> save = () => Scenario.SaveDuplicateDelivery(TestContext.Current.CancellationToken);
+        Func<Task> save = async () => await Scenario.SaveDuplicateDelivery(TestContext.Current.CancellationToken);
 
         // Assert
         _ = await save.ShouldThrow<Microsoft.EntityFrameworkCore.DbUpdateException>();

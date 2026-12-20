@@ -20,13 +20,13 @@ internal sealed class RegistryClient(HttpClient http, TimeSpan deadline)
     private readonly Dictionary<string, RegistryAnswer> answers = new(StringComparer.Ordinal);
 
     /// <summary>Gets the media types that every manifest request accepts, index types first.</summary>
-    internal static string Accept => ManifestTypes;
+    public static string Accept => ManifestTypes;
 
     /// <summary>Asks the registry which digest <paramref name="repository"/>:<paramref name="tag"/> serves right now.</summary>
     /// <param name="repository">The repository as written in a reference, with or without a registry host.</param>
     /// <param name="tag">The tag.</param>
     /// <param name="ct">Cancels the read.</param>
-    internal async Task<RegistryAnswer> Digest(string repository, string tag, CancellationToken ct)
+    public async Task<RegistryAnswer> Digest(string repository, string tag, CancellationToken ct)
     {
         // The same reference written in several places is asked once, so every place is judged against one answer.
         var key = ImageName.Canonical(repository) + ":" + tag;

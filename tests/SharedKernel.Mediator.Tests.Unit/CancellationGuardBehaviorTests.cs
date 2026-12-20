@@ -13,8 +13,8 @@ public sealed class CancellationGuardBehaviorTests
         var called = false;
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>((Func<Task>)(() =>
-            behavior.Handle(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>((Func<Task>)(async () =>
+            await behavior.Handle(
                 new ActivityTestQuery(1),
                 () =>
                 {
@@ -48,10 +48,10 @@ public sealed class CancellationGuardBehaviorTests
         var behavior = new CancellationGuardBehavior<ActivityTestQuery, int>();
 
         // Act
-        var missingRequest = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(() =>
-            behavior.Handle(null!, static () => ValueTask.FromResult(2), CancellationToken.None).AsTask()));
-        var missingNext = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(() =>
-            behavior.Handle(new ActivityTestQuery(1), null!, CancellationToken.None).AsTask()));
+        var missingRequest = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(async () =>
+            await behavior.Handle(null!, static () => ValueTask.FromResult(2), CancellationToken.None).AsTask()));
+        var missingNext = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(async () =>
+            await behavior.Handle(new ActivityTestQuery(1), null!, CancellationToken.None).AsTask()));
 
         // Assert
         missingRequest.ParamName.ShouldBe("request");

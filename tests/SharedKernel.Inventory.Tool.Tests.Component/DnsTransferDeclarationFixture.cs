@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class DnsTransferDeclarationFixture
 {
     /// <summary>Writes synthetic YAML and invokes the descriptor command.</summary>
-    internal static async Task<(int Exit, string Output)> Describe(string source)
+    public static async Task<(int Exit, string Output)> Describe(string source)
     {
         using var root = new TemporaryDirectory();
         var file = Path.Join(root.Path, "pair.yaml");

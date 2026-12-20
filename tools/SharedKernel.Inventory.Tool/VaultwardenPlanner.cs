@@ -8,7 +8,7 @@ internal static class VaultwardenPlanner
     /// <param name="values">The decrypted value of each item, by item name.</param>
     /// <param name="live">The items that the collection holds.</param>
     /// <exception cref="InvalidDataException">Two live items in the collection share a declared name, so none can be chosen.</exception>
-    internal static VaultwardenPlan Plan(IReadOnlyList<VaultwardenItem> items, IReadOnlyDictionary<string, string> values, IReadOnlyList<VaultwardenCipher> live)
+    public static VaultwardenPlan Plan(IReadOnlyList<VaultwardenItem> items, IReadOnlyDictionary<string, string> values, IReadOnlyList<VaultwardenCipher> live)
     {
         var changes = new List<VaultwardenChange>();
         foreach (var item in items)

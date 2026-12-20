@@ -12,7 +12,7 @@ internal sealed record ImmichSite(Uri Server, ImmichAdminDeclaration? Admin, Imm
 {
     /// <summary>Reads and validates the whole declaration before any credential is read or any request is made.</summary>
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous, unsafe or contains an unknown or unsupported value.</exception>
-    internal static async Task<ImmichSite> Read(string path, CancellationToken ct)
+    public static async Task<ImmichSite> Read(string path, CancellationToken ct)
     {
         var root = await DeclarationFile.Read(path, ["server"], ["admin", "settings", "photos"], ct).ConfigureAwait(false);
 
@@ -29,7 +29,7 @@ internal sealed record ImmichSite(Uri Server, ImmichAdminDeclaration? Admin, Imm
 
     /// <summary>Reads the name of an environment variable that holds a credential.</summary>
     /// <exception cref="FormatException">The value looks like a credential or an assignment rather than a variable name.</exception>
-    internal static string Reference(YamlValue value)
+    public static string Reference(YamlValue value)
         => Text(value) is { Length: <= 128 } name && !name.Contains('=', StringComparison.Ordinal) && !name.Any(char.IsWhiteSpace)
             ? name : throw new FormatException("A credential must be named by an environment variable, never held by the declaration.");
 

@@ -7,11 +7,11 @@ namespace SharedKernel.ServiceRecovery;
 internal sealed class PlaintextWorkspace(FileStream lease, string directory) : IDisposable
 {
     /// <summary>Gets the directory reserved for sensitive decrypted or captured files.</summary>
-    internal string DirectoryPath { get; } = directory;
+    public string DirectoryPath { get; } = directory;
 
     /// <summary>Exclusively reserves the controller workspace and clears any plaintext left by the same interrupted operation.</summary>
     /// <exception cref="RecoveryException">The stable workspace is a filesystem link or has an invalid ownership marker.</exception>
-    internal static PlaintextWorkspace Open(string stage, string identity)
+    public static PlaintextWorkspace Open(string stage, string identity)
     {
         var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Environment.UserName + "\n" + stage + "\n" + identity)));
         var userDirectory = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create);

@@ -36,7 +36,7 @@ public sealed class TarBundleTests
     public async Task Fails_closed_on_damaged_transport_even_if_the_manifest_already_differs(string defect)
     {
         var bytes = TarBundleFixture.Damaged(defect);
-        Func<Task> compare = () => TarBundleFixture.Compare(bytes);
+        Func<Task> compare = async () => await TarBundleFixture.Compare(bytes);
         await compare.ShouldThrow<InvalidDataException>();
     }
 
@@ -48,7 +48,7 @@ public sealed class TarBundleTests
     {
         var link = type is TarEntryType.HardLink or TarEntryType.SymbolicLink ? "ordinary" : null;
         var bytes = TarFixture.Gzip(new TarEntrySpec("member", Type: type, LinkName: link));
-        Func<Task> compare = () => TarBundleFixture.Compare(bytes);
+        Func<Task> compare = async () => await TarBundleFixture.Compare(bytes);
         await compare.ShouldThrow<InvalidDataException>();
     }
 
@@ -61,8 +61,8 @@ public sealed class TarBundleTests
     {
         var unsafeArchive = TarFixture.Gzip(new TarEntrySpec(name, "x"));
         var safeArchive = TarFixture.Gzip(new TarEntrySpec("safe", "x"));
-        Func<Task> member = () => TarBundleFixture.Compare(unsafeArchive);
-        Func<Task> manifest = () => TarBundleFixture.Compare(safeArchive, new() { [name] = null });
+        Func<Task> member = async () => await TarBundleFixture.Compare(unsafeArchive);
+        Func<Task> manifest = async () => await TarBundleFixture.Compare(safeArchive, new() { [name] = null });
         await member.ShouldThrow<InvalidDataException>();
         await manifest.ShouldThrow<InvalidDataException>();
     }
@@ -76,7 +76,7 @@ public sealed class TarBundleTests
         var other = directory ? new TarEntrySpec(name, Type: TarEntryType.Directory) : new TarEntrySpec(name, "data");
         foreach (var entries in new[] { new[] { new TarEntrySpec("folder", "file"), other }, new[] { other, new TarEntrySpec("folder", "file") } })
         {
-            Func<Task> compare = () => TarBundleFixture.Compare(TarFixture.Gzip(entries));
+            Func<Task> compare = async () => await TarBundleFixture.Compare(TarFixture.Gzip(entries));
             await compare.ShouldThrow<InvalidDataException>();
         }
     }
@@ -88,7 +88,7 @@ public sealed class TarBundleTests
         var expected = new Dictionary<string, string?> { ["left"] = null, ["right"] = null };
         var exact = await TarBundleFixture.Compare(bytes, expected, maxBytes: 131072);
         exact.ShouldNotBeNull().Values.ToArray().ShouldBe([TarMemberVerdict.Match, TarMemberVerdict.Match]);
-        Func<Task> exceedsTotal = () => TarBundleFixture.Compare(bytes, expected, maxBytes: 100000);
+        Func<Task> exceedsTotal = async () => await TarBundleFixture.Compare(bytes, expected, maxBytes: 100000);
         await exceedsTotal.ShouldThrow<InvalidDataException>();
     }
 
@@ -98,7 +98,7 @@ public sealed class TarBundleTests
     public async Task Refuses_sparse_format_versions_without_a_verified_logical_reader(string major, string minor)
     {
         var bytes = TarBundleFixture.SparsePair(major, minor);
-        Func<Task> compare = () => TarBundleFixture.Compare(bytes);
+        Func<Task> compare = async () => await TarBundleFixture.Compare(bytes);
         await compare.ShouldThrow<InvalidDataException>();
     }
 
@@ -109,7 +109,7 @@ public sealed class TarBundleTests
     public async Task Refuses_global_fields_that_can_change_the_interpretation_of_a_physical_regular_member(string field, string value)
     {
         var bytes = TarBundleFixture.GlobalEntry(field, value);
-        Func<Task> compare = () => TarBundleFixture.Compare(bytes, new() { ["stored"] = null });
+        Func<Task> compare = async () => await TarBundleFixture.Compare(bytes, new() { ["stored"] = null });
         await compare.ShouldThrow<InvalidDataException>();
     }
 
@@ -125,11 +125,11 @@ public sealed class TarBundleTests
     public async Task Caps_compressed_and_expanded_bytes_and_counts_physical_headers_and_manifest_entries()
     {
         var archive = TarFixture.Gzip(new TarEntrySpec("small", "data"));
-        Func<Task> compressed = () => TarBundleFixture.Compare(archive, maxBytes: 1);
-        Func<Task> blocks = () => TarBundleFixture.Compare(archive, maxBytes: 600);
-        Func<Task> padding = () => TarBundleFixture.Compare(TarBundleFixture.Gzip(new byte[1536]), maxBytes: 1024);
-        Func<Task> files = () => TarBundleFixture.Compare(archive, new() { ["item"] = null }, maxEntries: 0);
-        Func<Task> headers = () => TarBundleFixture.Compare(archive, maxEntries: 1);
+        Func<Task> compressed = async () => await TarBundleFixture.Compare(archive, maxBytes: 1);
+        Func<Task> blocks = async () => await TarBundleFixture.Compare(archive, maxBytes: 600);
+        Func<Task> padding = async () => await TarBundleFixture.Compare(TarBundleFixture.Gzip(new byte[1536]), maxBytes: 1024);
+        Func<Task> files = async () => await TarBundleFixture.Compare(archive, new() { ["item"] = null }, maxEntries: 0);
+        Func<Task> headers = async () => await TarBundleFixture.Compare(archive, maxEntries: 1);
         await compressed.ShouldThrow<InvalidDataException>();
         await blocks.ShouldThrow<InvalidDataException>();
         await padding.ShouldThrow<InvalidDataException>();

@@ -8,7 +8,7 @@ internal static class PortalPageRenderer
     /// <param name="catalog">The validated catalog.</param>
     /// <param name="domain">The public domain.</param>
     /// <returns>The page with line feeds and a final line feed.</returns>
-    internal static string Render(PortalDeclaration declaration, PortalCatalog catalog, string domain)
+    public static string Render(PortalDeclaration declaration, PortalCatalog catalog, string domain)
     {
         var lines = Comment(declaration.Header, string.Empty);
         lines.Add("---");

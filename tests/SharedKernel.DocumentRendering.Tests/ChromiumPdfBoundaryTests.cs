@@ -37,7 +37,7 @@ public sealed class ChromiumPdfBoundaryTests
         // Arrange
         using var caller = new CancellationTokenSource();
         await caller.CancelAsync();
-        Func<Task> render = () => ChromiumDocumentRenderer.PrintAndClose(
+        Func<Task> render = async () => await ChromiumDocumentRenderer.PrintAndClose(
             () => Task.FromCanceled<ReadOnlyMemory<byte>>(caller.Token),
             () => Task.FromException(new PlaywrightException("Browser context close failed.")));
 
@@ -53,7 +53,7 @@ public sealed class ChromiumPdfBoundaryTests
     {
         // Arrange
         var transferFailure = new InvalidDataException("PDF exceeded its byte limit.");
-        Func<Task> render = () => ChromiumDocumentRenderer.PrintAndClose(
+        Func<Task> render = async () => await ChromiumDocumentRenderer.PrintAndClose(
             () => Task.FromException<ReadOnlyMemory<byte>>(transferFailure),
             () => Task.FromException(new TimeoutException("Browser context close did not finish.")));
 
@@ -69,7 +69,7 @@ public sealed class ChromiumPdfBoundaryTests
     {
         // Arrange
         var closeFailure = new PlaywrightException("Browser context close failed.");
-        Func<Task> render = () => ChromiumDocumentRenderer.PrintAndClose(
+        Func<Task> render = async () => await ChromiumDocumentRenderer.PrintAndClose(
             () => Task.FromResult<ReadOnlyMemory<byte>>(new byte[1]),
             () => Task.FromException(closeFailure));
 
@@ -91,7 +91,7 @@ public sealed class ChromiumPdfBoundaryTests
     {
         // Arrange
         await using var session = new ChromiumProtocolReplyStub(reply);
-        Func<Task> print = () => ChromiumPdfTransfer.Print(session, 8, TestContext.Current.CancellationToken);
+        Func<Task> print = async () => await ChromiumPdfTransfer.Print(session, 8, TestContext.Current.CancellationToken);
 
         // Act
         var failure = await print.ShouldThrow<InvalidDataException>();
@@ -114,7 +114,7 @@ public sealed class ChromiumPdfBoundaryTests
     {
         // Arrange
         await using var session = new ChromiumProtocolReplyStub("{\"stream\":\"fixture\"}", reply);
-        Func<Task> print = () => ChromiumPdfTransfer.Print(session, 8, TestContext.Current.CancellationToken);
+        Func<Task> print = async () => await ChromiumPdfTransfer.Print(session, 8, TestContext.Current.CancellationToken);
 
         // Act
         var failure = await print.ShouldThrow<InvalidDataException>();

@@ -9,7 +9,7 @@ namespace SharedKernel.SiteAppHost;
 internal static class SyncthingComposition
 {
     /// <summary>Adds every declared Syncthing resource placed on the selected host.</summary>
-    internal static void AddForHost(IDistributedApplicationBuilder builder, IReadOnlyList<InventoryService> services,
+    public static void AddForHost(IDistributedApplicationBuilder builder, IReadOnlyList<InventoryService> services,
         IReadOnlyList<InventoryAddress> addresses, bool disposable)
     {
         foreach (var retained in services.OfType<RetainedSyncthingService>())

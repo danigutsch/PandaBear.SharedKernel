@@ -9,7 +9,7 @@ internal sealed record HomeAssistantRestoreSite(string AgentId)
 {
     /// <summary>Reads the agent and requires the <c>integration.name</c> spelling that the appliance uses.</summary>
     /// <exception cref="FormatException">The agent is missing or unusable.</exception>
-    internal static HomeAssistantRestoreSite Read(YamlValue value)
+    public static HomeAssistantRestoreSite Read(YamlValue value)
     {
         var agent = Text(Fields(value, "agentId")["agentId"]);
         var dot = agent.IndexOf('.', StringComparison.Ordinal);

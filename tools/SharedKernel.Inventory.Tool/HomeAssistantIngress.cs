@@ -4,17 +4,17 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class HomeAssistantIngress(HttpClient http, HomeAssistantPolling polling)
 {
     /// <summary>Home Assistant refuses a forwarded-for header from a peer it does not trust with this status; it is the whole symptom of a missing proxy setting.</summary>
-    internal const int UntrustedProxy = 400;
+    public const int UntrustedProxy = 400;
 
     /// <summary>Tells whether the status shows that the gateway could not reach the appliance.</summary>
-    internal static bool Unavailable(int status) => status is 502 or 503 or 504;
+    public static bool Unavailable(int status) => status is 502 or 503 or 504;
 
     /// <summary>Tells whether the status shows that the appliance trusts the proxy in front of it.</summary>
-    internal static bool Trusted(int status) => status != UntrustedProxy && !Unavailable(status);
+    public static bool Trusted(int status) => status != UntrustedProxy && !Unavailable(status);
 
     /// <summary>Reads the status that the address answers with. Any status is an answer.</summary>
     /// <exception cref="HttpRequestException">Nothing answered.</exception>
-    internal async Task<int> Status(Uri url, TimeSpan limit, CancellationToken ct)
+    public async Task<int> Status(Uri url, TimeSpan limit, CancellationToken ct)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(limit);
@@ -31,7 +31,7 @@ internal sealed class HomeAssistantIngress(HttpClient http, HomeAssistantPolling
     }
 
     /// <summary>Waits until the appliance stops answering, which proves that the restart began; reading the verdict off the instance that is being replaced would prove nothing.</summary>
-    internal async Task<bool> Stopped(Uri url, CancellationToken ct)
+    public async Task<bool> Stopped(Uri url, CancellationToken ct)
     {
         var started = polling.Time.GetTimestamp();
         while (polling.Time.GetElapsedTime(started) < polling.Timeout)
@@ -53,7 +53,7 @@ internal sealed class HomeAssistantIngress(HttpClient http, HomeAssistantPolling
 
     /// <summary>Polls until the address answers with anything but a gateway failure and returns that status.</summary>
     /// <exception cref="InvalidDataException">The address did not answer within the wait.</exception>
-    internal async Task<int> Answered(Uri url, CancellationToken ct)
+    public async Task<int> Answered(Uri url, CancellationToken ct)
     {
         var started = polling.Time.GetTimestamp();
         while (polling.Time.GetElapsedTime(started) < polling.Timeout)

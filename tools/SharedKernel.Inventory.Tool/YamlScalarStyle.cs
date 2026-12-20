@@ -12,7 +12,7 @@ internal static partial class YamlScalarStyle
     /// <summary>Writes the scalar.</summary>
     /// <param name="value">One line of printable text.</param>
     /// <returns>The plain or single-quoted scalar.</returns>
-    internal static string Write(string value) => AllowsPlain(value) && !ResolvesToAnotherType(value) ? value : "'" + value.Replace("'", "''", StringComparison.Ordinal) + "'";
+    public static string Write(string value) => AllowsPlain(value) && !ResolvesToAnotherType(value) ? value : "'" + value.Replace("'", "''", StringComparison.Ordinal) + "'";
 
     private static bool ResolvesToAnotherType(string value)
         => value.Length == 0 || Bool().IsMatch(value) || Float().IsMatch(value) || Int().IsMatch(value) || value is "<<" or "=" or "~" or "null" or "Null" or "NULL" || Timestamp().IsMatch(value);

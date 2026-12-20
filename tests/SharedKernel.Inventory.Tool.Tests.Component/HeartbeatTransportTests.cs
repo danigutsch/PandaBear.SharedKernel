@@ -45,6 +45,6 @@ public sealed class HeartbeatTransportTests
         using var handler = HeartbeatTransport.Open(IPAddress.Loopback);
         using var http = new HttpClient(handler, disposeHandler: false);
 
-        await new Func<Task>(() => http.PostAsync(new Uri($"http://pinned.example.test:{port}/probe"), new ByteArrayContent([]), TestContext.Current.CancellationToken)).ShouldThrow<HttpRequestException>();
+        await new Func<Task>(async () => await http.PostAsync(new Uri($"http://pinned.example.test:{port}/probe"), new ByteArrayContent([]), TestContext.Current.CancellationToken)).ShouldThrow<HttpRequestException>();
     }
 }

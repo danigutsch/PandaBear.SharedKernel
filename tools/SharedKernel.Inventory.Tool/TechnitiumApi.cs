@@ -14,7 +14,7 @@ internal sealed class TechnitiumApi(HttpClient http)
     /// <summary>Signs in as an account that must hold no Administration permission, and refuses one that does before any other request.</summary>
     /// <exception cref="InvalidDataException">The response lacks a usable bearer session.</exception>
     /// <exception cref="TechnitiumPrivilegeRefusal">The account holds an Administration right, or the server did not report its rights.</exception>
-    internal async Task Login(string user, string password, CancellationToken ct)
+    public async Task Login(string user, string password, CancellationToken ct)
     {
         var granted = Administration(await Open(user, password, true, ct).ConfigureAwait(false));
         if (granted is null || granted.Count > 0)
@@ -28,7 +28,7 @@ internal sealed class TechnitiumApi(HttpClient http)
 
     /// <summary>Signs in as an account that the command needs to be an administrator, without inspecting its permissions.</summary>
     /// <exception cref="InvalidDataException">The response lacks a usable bearer session.</exception>
-    internal async Task LoginAsAdministrator(string user, string password, CancellationToken ct)
+    public async Task LoginAsAdministrator(string user, string password, CancellationToken ct)
         => _ = await Open(user, password, false, ct).ConfigureAwait(false);
 
     private async Task<JsonObject> Open(string user, string password, bool permissions, CancellationToken ct)
@@ -66,14 +66,14 @@ internal sealed class TechnitiumApi(HttpClient http)
 
     /// <summary>Closes the short-lived administration session.</summary>
     /// <exception cref="InvalidOperationException">No session is open.</exception>
-    internal async Task Logout(CancellationToken ct)
+    public async Task Logout(CancellationToken ct)
     {
         await connection.Logout(session ?? throw new InvalidOperationException("No DNS administration session is open."), ct).ConfigureAwait(false);
         session = null;
     }
 
     /// <summary>Reads native zone names and their ownership types.</summary>
-    internal async Task<IReadOnlyDictionary<string, string>> Zones(CancellationToken ct)
+    public async Task<IReadOnlyDictionary<string, string>> Zones(CancellationToken ct)
     {
         var response = await Post("zones/list", [], ct).ConfigureAwait(false);
         return Items(response, "zones").ToDictionary(item => Name(item, "name"), item => Text(item, "type"), StringComparer.Ordinal);
@@ -87,7 +87,7 @@ internal sealed class TechnitiumApi(HttpClient http)
     /// <param name="ct">Cancels the request.</param>
     /// <exception cref="TechnitiumPrivilegeRefusal">The account may not view the zone or the zone that encloses it.</exception>
     /// <exception cref="InvalidDataException">The server gave any other answer.</exception>
-    internal async Task ConfirmAbsent(string zone, CancellationToken ct)
+    public async Task ConfirmAbsent(string zone, CancellationToken ct)
     {
         var response = await Exchange("zones/records/get", new() { ["domain"] = zone, ["zone"] = zone, ["listZone"] = "true" }, ct).ConfigureAwait(false);
         var status = (string?)response?["status"];
@@ -113,7 +113,7 @@ internal sealed class TechnitiumApi(HttpClient http)
 
     /// <summary>Reads supported records and metadata from a declared zone.</summary>
     /// <exception cref="InvalidDataException">A native record or required field is missing.</exception>
-    internal async Task<IReadOnlyList<AuthoritativeDnsRecord>> Records(string zone, CancellationToken ct)
+    public async Task<IReadOnlyList<AuthoritativeDnsRecord>> Records(string zone, CancellationToken ct)
     {
         var response = await Post("zones/records/get", new() { ["domain"] = zone, ["zone"] = zone, ["listZone"] = "true" }, ct).ConfigureAwait(false);
         var records = new List<AuthoritativeDnsRecord>();
@@ -143,11 +143,11 @@ internal sealed class TechnitiumApi(HttpClient http)
     }
 
     /// <summary>Creates a missing primary zone.</summary>
-    internal async Task Create(string zone, CancellationToken ct)
+    public async Task Create(string zone, CancellationToken ct)
         => _ = await Post("zones/create", new() { ["zone"] = zone, ["type"] = "Primary" }, ct).ConfigureAwait(false);
 
     /// <summary>Adds a record or updates the exact current data supplied by the plan.</summary>
-    internal async Task Write(string zone, AuthoritativeDnsRecord desired, AuthoritativeDnsRecord? current, CancellationToken ct)
+    public async Task Write(string zone, AuthoritativeDnsRecord desired, AuthoritativeDnsRecord? current, CancellationToken ct)
     {
         var form = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -192,7 +192,7 @@ internal sealed class TechnitiumApi(HttpClient http)
 
     /// <summary>Posts a bounded authenticated form request without including native responses in diagnostics.</summary>
     /// <exception cref="InvalidDataException">The native administration response is incomplete or invalid.</exception>
-    internal async Task<JsonObject> Post(string path, Dictionary<string, string> fields, CancellationToken ct)
+    public async Task<JsonObject> Post(string path, Dictionary<string, string> fields, CancellationToken ct)
     {
         var json = await Exchange(path, fields, ct).ConfigureAwait(false);
         if (json is null || (string?)json["status"] != "ok")

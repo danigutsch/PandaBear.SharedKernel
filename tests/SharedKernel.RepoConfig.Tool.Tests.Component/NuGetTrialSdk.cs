@@ -6,7 +6,7 @@ namespace SharedKernel.RepoConfig.Tool.Tests.Component;
 internal static class NuGetTrialSdk
 {
     /// <summary>Gets the <c>global.json</c> text that requests exactly the repository's SDK.</summary>
-    internal static string GlobalJson { get; } = Create();
+    public static string GlobalJson { get; } = Create();
 
     private static string Create()
     {

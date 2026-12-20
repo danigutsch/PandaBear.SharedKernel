@@ -27,7 +27,7 @@ internal sealed class SessionClient(IChatClient model, SessionProgress progress)
 
     /// <summary>Runs a tool for the loop. Mistakes of the model are explained to it, and anything else ends the session.</summary>
     /// <exception cref="AgentStopException">The session ends.</exception>
-    internal async ValueTask<object?> Invoke(FunctionInvocationContext context, CancellationToken ct)
+    public async ValueTask<object?> Invoke(FunctionInvocationContext context, CancellationToken ct)
     {
         var start = progress.Clock.GetTimestamp();
         var (text, isError) = await progress.Guard(async () => await Answer(context, ct).ConfigureAwait(false), ct).ConfigureAwait(false);

@@ -14,7 +14,7 @@ internal sealed record AuthentikSmokeSite(Uri Server, IReadOnlyList<AuthentikApp
 {
     /// <summary>Reads and validates the whole declaration before any credential is read or any request is made.</summary>
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous, unsafe or contains an unknown or unsupported value.</exception>
-    internal static async Task<AuthentikSmokeSite> Read(string path, CancellationToken ct)
+    public static async Task<AuthentikSmokeSite> Read(string path, CancellationToken ct)
     {
         var root = await DeclarationFile.Read(path, ["server", "applications"], ["forwardAuth", "breakGlass", "storeProofs"], ct).ConfigureAwait(false);
         var applications = Items(root["applications"]).Select(Application).ToArray();

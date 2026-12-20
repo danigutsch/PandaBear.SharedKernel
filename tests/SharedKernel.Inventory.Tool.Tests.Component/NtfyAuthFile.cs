@@ -6,10 +6,10 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class NtfyAuthFile : IDisposable
 {
     /// <summary>The topic that every device reads.</summary>
-    internal const string Topic = "alerts";
+    public const string Topic = "alerts";
 
     /// <summary>The declaration of two devices and one that is only on the standby.</summary>
-    internal const string Declaration = """
+    public const string Declaration = """
         version: 1
         servers:
           primary: https://ntfy.example.test
@@ -33,20 +33,20 @@ internal sealed class NtfyAuthFile : IDisposable
         """;
 
     /// <summary>A hash of the length that bcrypt writes.</summary>
-    internal static readonly string Hash = "$2a$10$" + new string('x', 53);
+    public static readonly string Hash = "$2a$10$" + new string('x', 53);
 
     private readonly TemporaryDirectory directory = new();
 
     /// <summary>Gets the path of the restored database.</summary>
-    internal string Database => Path.Join(directory.Path, "auth.db");
+    public string Database => Path.Join(directory.Path, "auth.db");
 
     /// <summary>Gets the path of the declaration.</summary>
-    internal string Site => Path.Join(directory.Path, "ntfy.yml");
+    public string Site => Path.Join(directory.Path, "ntfy.yml");
 
     /// <summary>Creates the database with ntfy's tables and the given users, each with a read grant on <see cref="Topic"/>.</summary>
     /// <param name="withTombstones">Whether the <c>user</c> table has the <c>deleted</c> column.</param>
     /// <param name="names">The user names.</param>
-    internal void Create(bool withTombstones, params string[] names)
+    public void Create(bool withTombstones, params string[] names)
     {
         using (var connection = Open())
         {
@@ -73,7 +73,7 @@ internal sealed class NtfyAuthFile : IDisposable
     }
 
     /// <summary>Creates a database that holds an unrelated table only.</summary>
-    internal void CreateUnrelated()
+    public void CreateUnrelated()
     {
         using var connection = Open();
         using var command = connection.CreateCommand();
@@ -86,7 +86,7 @@ internal sealed class NtfyAuthFile : IDisposable
     /// <param name="hash">The stored password hash.</param>
     /// <param name="role">The role.</param>
     /// <param name="topic">The topic that the user may read, or <see langword="null"/> for none.</param>
-    internal void AddUser(string name, string hash, string role, string? topic)
+    public void AddUser(string name, string hash, string role, string? topic)
     {
         using var connection = Open();
         using var user = connection.CreateCommand();
@@ -105,7 +105,7 @@ internal sealed class NtfyAuthFile : IDisposable
     /// <summary>Adds many filler users and grants in one transaction.</summary>
     /// <param name="users">How many users to add.</param>
     /// <param name="grants">How many extra grants to add for the first user.</param>
-    internal void AddMany(int users, int grants)
+    public void AddMany(int users, int grants)
     {
         using var connection = Open();
         using var transaction = connection.BeginTransaction();
@@ -125,7 +125,7 @@ internal sealed class NtfyAuthFile : IDisposable
 
     /// <summary>Marks a user as tombstoned.</summary>
     /// <param name="name">The user name.</param>
-    internal void Tombstone(string name)
+    public void Tombstone(string name)
     {
         using var connection = Open();
         using var command = connection.CreateCommand();
@@ -135,19 +135,19 @@ internal sealed class NtfyAuthFile : IDisposable
     }
 
     /// <summary>Describes every file under the directory by name and content, to prove that a run changed nothing.</summary>
-    internal string[] Listing()
+    public string[] Listing()
         => [.. Directory.EnumerateFileSystemEntries(directory.Path, "*", SearchOption.AllDirectories).Where(path => path != Site).OrderBy(static path => path, StringComparer.Ordinal)
             .Select(static path => path + ":" + (File.Exists(path) ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path))) : "dir"))];
 
     /// <summary>Writes a path beside the database.</summary>
     /// <param name="name">The relative name.</param>
-    internal string PathOf(string name) => Path.Join(directory.Path, name);
+    public string PathOf(string name) => Path.Join(directory.Path, name);
 
     /// <summary>Verifies the database against the declaration and rejects a transcript that discloses a hash or a path.</summary>
     /// <param name="declaration">The declaration text.</param>
     /// <param name="topic">The topic argument.</param>
     /// <param name="server">The server argument.</param>
-    internal async Task<(int ExitCode, string Output, string Error)> Verify(string declaration = Declaration, string topic = Topic, string server = "primary")
+    public async Task<(int ExitCode, string Output, string Error)> Verify(string declaration = Declaration, string topic = Topic, string server = "primary")
     {
         await File.WriteAllTextAsync(Site, declaration, TestContext.Current.CancellationToken);
         var run = await InventoryCommandHarness.Invoke(["ntfy", "restore", "verify", "--site", Site, "--database", Database, "--topic", topic, "--server", server]);

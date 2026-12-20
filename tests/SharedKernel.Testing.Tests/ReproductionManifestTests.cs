@@ -54,7 +54,7 @@ public sealed class ReproductionManifestTests
         await File.WriteAllTextAsync(path, json.ToJsonString(), ct);
 
         // Act
-        Func<Task> read = () => ReproductionManifestCodec.Read(path, specification, ct);
+        Func<Task> read = async () => await ReproductionManifestCodec.Read(path, specification, ct);
         var error = await read.ShouldThrow<InvalidDataException>();
 
         // Assert
@@ -70,7 +70,7 @@ public sealed class ReproductionManifestTests
         var (specification, manifest) = ReproductionManifestTestData.Create();
         var path = await ReproductionManifestCodec.Write(directory.Path, specification, manifest, ct);
         var text = await File.ReadAllTextAsync(path, ct);
-        Func<Task> read = () => ReproductionManifestCodec.Read(path, specification, ct);
+        Func<Task> read = async () => await ReproductionManifestCodec.Read(path, specification, ct);
 
         // Act
         await File.WriteAllTextAsync(path, text.Insert(1, "\"schemaVersion\": 1,"), ct);
@@ -95,7 +95,7 @@ public sealed class ReproductionManifestTests
         var path = await ReproductionManifestCodec.Write(directory.Path, specification, manifest, ct);
 
         // Act
-        Func<Task> write = () => ReproductionManifestCodec.Write(directory.Path, specification, manifest with { DurationMs = 200 }, ct);
+        Func<Task> write = async () => await ReproductionManifestCodec.Write(directory.Path, specification, manifest with { DurationMs = 200 }, ct);
         await write.ShouldThrow<IOException>();
         var actual = await ReproductionManifestCodec.Read(path, specification, ct);
 

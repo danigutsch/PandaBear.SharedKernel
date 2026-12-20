@@ -320,7 +320,7 @@ public sealed class OptionSearchTests
         using var search = await OptionSearchFixtures.Started((query, _, _) => query == "b"
             ? Task.FromException<ListSlice<string>>(new InvalidOperationException("database down"))
             : Task.FromResult(new ListSlice<string>(["a"], 1)), 5);
-        var act = () => search.Search("b", Token);
+        var act = async () => await search.Search("b", Token);
 
         // Act
         var failure = await act.ShouldThrow<InvalidOperationException>();
@@ -348,7 +348,7 @@ public sealed class OptionSearchTests
         older.SetException(new InvalidOperationException("database down"));
 
         // Assert
-        var observe = () => first;
+        var observe = async () => await first;
         await observe.ShouldThrow<InvalidOperationException>();
         search.Results.ShouldBe(["ab"]);
         search.HasResults.ShouldBeTrue();
@@ -374,7 +374,7 @@ public sealed class OptionSearchTests
         await caller.CancelAsync();
 
         // Assert
-        var observe = () => running;
+        var observe = async () => await running;
         await observe.ShouldThrowAssignableTo<OperationCanceledException>();
         search.IsSearching.ShouldBeFalse();
         search.HasResults.ShouldBeFalse();
@@ -385,7 +385,7 @@ public sealed class OptionSearchTests
     {
         // Arrange
         using var search = new OptionSearch<string>((_, _, _) => Task.FromResult<ListSlice<string>>(null!), 5) { Debounce = TimeSpan.Zero };
-        var act = () => search.Start(Token);
+        var act = async () => await search.Start(Token);
 
         // Act & Assert
         await act.ShouldThrow<InvalidOperationException>();
@@ -460,7 +460,7 @@ public sealed class OptionSearchTests
         token.IsCancellationRequested.ShouldBeTrue();
         search.Results.ShouldBeEmpty();
         search.IsSearching.ShouldBeFalse();
-        var searchAgain = () => search.Search("b", Token);
+        var searchAgain = async () => await search.Search("b", Token);
         await searchAgain.ShouldThrow<ObjectDisposedException>();
     }
 

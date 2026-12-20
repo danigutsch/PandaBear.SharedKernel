@@ -10,7 +10,7 @@ internal sealed class DnsTransferOperator(Func<HttpMessageHandler>? openTranspor
     IExecutableResolver? executables = null, IProcessRunner? processes = null, TimeProvider? clock = null)
 {
     /// <summary>Runs a read-only check or an explicitly requested transfer reconciliation.</summary>
-    internal async Task<int> Run(InvocationConfiguration io, bool apply, string records, DnsTransferPair pair, CancellationToken ct)
+    public async Task<int> Run(InvocationConfiguration io, bool apply, string records, DnsTransferPair pair, CancellationToken ct)
     {
         var inventory = await TechnitiumRecordFile.ReadFile(records, ct).ConfigureAwait(false);
         if (inventory.TryGetError(out var invalid))

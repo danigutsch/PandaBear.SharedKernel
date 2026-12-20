@@ -8,10 +8,10 @@ namespace SharedKernel.Sandbox.Containers;
 internal static partial class PodmanArguments
 {
     /// <summary>The label of every container of the sandbox.</summary>
-    internal const string Label = "sharedkernel.sandbox";
+    public const string Label = "sharedkernel.sandbox";
 
     /// <summary>The name of the machine that a command sees.</summary>
-    internal const string HostName = "sandbox";
+    public const string HostName = "sandbox";
 
     private const int MostOutput = 16 * 1024 * 1024;
     private const string HomeDirectory = "/home/agent";
@@ -27,7 +27,7 @@ internal static partial class PodmanArguments
     /// <param name="hosts">The hosts file of the container.</param>
     /// <returns>The arguments, without the program.</returns>
     /// <exception cref="ArgumentException">The command is not valid.</exception>
-    internal static IReadOnlyList<string> Run(SandboxCommand command, string name, string hosts)
+    public static IReadOnlyList<string> Run(SandboxCommand command, string name, string hosts)
     {
         Check(command);
         var (network, home) = command.Access switch
@@ -56,7 +56,7 @@ internal static partial class PodmanArguments
 
     /// <summary>Checks that an image is pinned by a digest.</summary>
     /// <exception cref="ArgumentException">It is not.</exception>
-    internal static void CheckImage(string image) =>
+    public static void CheckImage(string image) =>
         Require(DevcontainerImageConfiguration.IsDigestPinned(image), "The image must be pinned by a SHA-256 digest.", nameof(image));
 
     private static void Check(SandboxCommand command)

@@ -134,7 +134,7 @@ internal sealed class CancellableChildProcess : IAsyncDisposable
     }
 
     /// <summary>Returns whether the process has not exited and started at the given UTC time, which tells a reused process ID from the original child.</summary>
-    internal static bool MatchesIdentity(Process child, DateTime startTimeUtc)
+    public static bool MatchesIdentity(Process child, DateTime startTimeUtc)
     {
         ArgumentNullException.ThrowIfNull(child);
         return !child.HasExited

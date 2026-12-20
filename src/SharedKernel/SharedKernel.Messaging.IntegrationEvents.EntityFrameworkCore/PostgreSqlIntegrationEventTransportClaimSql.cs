@@ -40,7 +40,7 @@ internal static class PostgreSqlIntegrationEventTransportClaimSql
 
     /// <summary>Builds the claim statement using the column and table names of the mapped transport entity.</summary>
     /// <exception cref="InvalidOperationException">The transport table name is not configured.</exception>
-    internal static string CreateClaimSql(IEntityType entityType)
+    public static string CreateClaimSql(IEntityType entityType)
     {
         var storeObject = StoreObjectIdentifier.Table(
             entityType.GetTableName() ?? throw new InvalidOperationException("Transport table name is not configured."),

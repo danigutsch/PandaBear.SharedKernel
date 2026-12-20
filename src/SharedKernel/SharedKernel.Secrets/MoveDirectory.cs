@@ -29,11 +29,11 @@ internal sealed partial class MoveDirectory : IDisposable
     }
 
     /// <summary>Opens the parent of an already checked relative file, without following a directory link.</summary>
-    internal static MoveDirectory Open(string root, string relative) => new(root, relative);
+    public static MoveDirectory Open(string root, string relative) => new(root, relative);
 
     /// <summary>Rejects case aliases that would evaluate a policy against a different repository path.</summary>
     /// <exception cref="InvalidOperationException">The component spelling is absent.</exception>
-    internal void RequireSpelling(string name)
+    public void RequireSpelling(string name)
     {
         if (!Directory.EnumerateFileSystemEntries(directory).Any(path => string.Equals(Path.GetFileName(path), name, StringComparison.Ordinal)))
         {
@@ -43,7 +43,7 @@ internal sealed partial class MoveDirectory : IDisposable
 
     /// <summary>Opens only a nonempty, seekable data file; nonblocking opens keep special Unix files from waiting.</summary>
     /// <exception cref="IOException">The source is unavailable or empty.</exception>
-    internal FileStream OpenFile(string name)
+    public FileStream OpenFile(string name)
     {
         SafeFileHandle handle;
         if (OperatingSystem.IsWindows())
@@ -73,7 +73,7 @@ internal sealed partial class MoveDirectory : IDisposable
 
     /// <summary>Captures the named source, verifies that capture, then publishes or restores it exclusively.</summary>
     /// <exception cref="InvalidOperationException">Another file occupied the source during rollback.</exception>
-    internal async Task RenameChecked(string source, MoveDirectory target, string destination, Func<string, Task> validate)
+    public async Task RenameChecked(string source, MoveDirectory target, string destination, Func<string, Task> validate)
     {
         await Capture(source, async pending =>
         {

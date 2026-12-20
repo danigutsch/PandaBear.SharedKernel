@@ -44,7 +44,7 @@ internal sealed class GitBase
 
     /// <summary>Opens the base revision as <see cref="Open(SecretsPrograms, string, string, CancellationToken)"/> does, ending each git call after <paramref name="timeout"/>.</summary>
     /// <exception cref="InvalidOperationException">The revision is not a plain revision name, git is missing, git does not finish in time, or the revision is not a commit.</exception>
-    internal static async Task<GitBase> Open(SecretsPrograms programs, string root, string revision, TimeSpan timeout, CancellationToken cancellationToken)
+    public static async Task<GitBase> Open(SecretsPrograms programs, string root, string revision, TimeSpan timeout, CancellationToken cancellationToken)
     {
         if (revision.Length is 0 or > MaxRevisionLength || revision[0] == '-' || !revision.All(static c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '/' or '@' or '^' or '~' or '{' or '}' or '+' or ',' or '-'))
         {

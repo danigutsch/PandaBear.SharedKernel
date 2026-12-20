@@ -6,7 +6,7 @@ internal static class PlacementChecker
     /// <summary>Checks every declared service, then every row of facts that nothing declares.</summary>
     /// <param name="declaration">The declaration.</param>
     /// <param name="mode">The mode of the run. It has no default, deliberately: a check that never received the mode would silently answer as constrained.</param>
-    internal static IReadOnlyList<PlacementResult> Run(PlacementDeclaration declaration, PlacementMode mode)
+    public static IReadOnlyList<PlacementResult> Run(PlacementDeclaration declaration, PlacementMode mode)
     {
         var results = new List<PlacementResult>();
         foreach (var service in declaration.Declared.Keys.Order(StringComparer.Ordinal))

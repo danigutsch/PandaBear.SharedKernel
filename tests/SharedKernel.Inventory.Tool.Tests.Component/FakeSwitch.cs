@@ -10,16 +10,16 @@ internal sealed class FakeSwitch(FakeOpenCloud server) : IProcessRunner, IExecut
     private bool stored;
 
     /// <summary>Gets the steps that ran, as their argument text.</summary>
-    internal List<string> Steps { get; } = [];
+    public List<string> Steps { get; } = [];
 
     /// <summary>Gets the start information of every command that ran.</summary>
-    internal List<ProcessStartInfo> Starts { get; } = [];
+    public List<ProcessStartInfo> Starts { get; } = [];
 
     /// <summary>Gets the steps that exit with a failure, named as <c>apply on</c>, <c>apply off</c>, <c>restart on</c> or <c>restart off</c>.</summary>
-    internal HashSet<string> Failures { get; } = [];
+    public HashSet<string> Failures { get; } = [];
 
     /// <summary>Gets the steps, named like <see cref="Failures"/>, whose process cannot start.</summary>
-    internal HashSet<string> Crashes { get; } = [];
+    public HashSet<string> Crashes { get; } = [];
 
     /// <inheritdoc />
     public string? Find(string command) => command == "switchctl" ? "/fake/bin/switchctl" : null;

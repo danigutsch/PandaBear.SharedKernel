@@ -16,7 +16,7 @@ internal sealed class ScriptedPodman : IExecutableResolver, IDisposable
     /// <param name="remove">What removing a container does.</param>
     /// <param name="image">What asking for an image does.</param>
     /// <param name="pull">What downloading an image does.</param>
-    internal ScriptedPodman(string info = "echo true", string run = "exit 0", string inspect = "echo exited 0", string remove = "exit 0", string image = "exit 0", string pull = "exit 0")
+    public ScriptedPodman(string info = "echo true", string run = "exit 0", string inspect = "echo exited 0", string remove = "exit 0", string image = "exit 0", string pull = "exit 0")
     {
         _calls = Path.Join(_directory.Path, "calls");
         Program = Path.Join(_directory.Path, "podman");
@@ -42,10 +42,10 @@ internal sealed class ScriptedPodman : IExecutableResolver, IDisposable
     }
 
     /// <summary>Gets a valid command.</summary>
-    internal SandboxCommand Command { get; }
+    public SandboxCommand Command { get; }
 
     /// <summary>Gets the commands that the program was started with.</summary>
-    internal IEnumerable<string> Calls => File.Exists(_calls) ? File.ReadAllLines(_calls) : [];
+    public IEnumerable<string> Calls => File.Exists(_calls) ? File.ReadAllLines(_calls) : [];
 
     private string Program { get; }
 

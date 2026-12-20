@@ -98,7 +98,7 @@ internal static class PortableSymbols
     }
 
     /// <summary>Reads the portable PDB signature and rewinds the stream.</summary>
-    internal static bool IsPortable(FileStream stream)
+    public static bool IsPortable(FileStream stream)
     {
         Span<byte> signature = stackalloc byte[4];
         var portable = stream.ReadAtLeast(signature, signature.Length, throwOnEndOfStream: false) == signature.Length && signature.SequenceEqual("BSJB"u8);

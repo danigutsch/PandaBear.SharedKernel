@@ -7,7 +7,7 @@ namespace SharedKernel.InfrastructureInventory.Yaml;
 internal static class ForgejoComposeContract
 {
     /// <summary>Checks the native fields and credentials for one reviewed Forgejo or PostgreSQL service.</summary>
-    internal static bool Matches(Inventory inventory, InventoryHost host, InventoryService service, JsonObject content, string repository)
+    public static bool Matches(Inventory inventory, InventoryHost host, InventoryService service, JsonObject content, string repository)
     {
         if (!InventoryComposeInspector.Keys(content, "image", "restart", "environment", "expose", "volumes", "networks", "healthcheck", "ports", "depends_on")
             || content["environment"] is not JsonObject environment)

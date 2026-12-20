@@ -11,7 +11,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class DnsTransferDeclaration
 {
     /// <summary>Reads one bounded site declaration and writes its validated fields for the controller.</summary>
-    internal static async Task<int> Describe(InvocationConfiguration io, string path, CancellationToken ct)
+    public static async Task<int> Describe(InvocationConfiguration io, string path, CancellationToken ct)
     {
         try
         {

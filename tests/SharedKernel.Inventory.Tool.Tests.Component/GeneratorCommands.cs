@@ -4,7 +4,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class GeneratorCommands
 {
     /// <summary>The catalog commands and their output files.</summary>
-    internal static readonly (string[] Command, string Output)[] Catalogs =
+    public static readonly (string[] Command, string Output)[] Catalogs =
     [
         (["catalog", "portal"], "compose/homepage/config/services.yaml"),
         (["catalog", "clients"], "docs/architecture/client-matrix.md"),
@@ -15,7 +15,7 @@ internal static class GeneratorCommands
     /// <param name="fixture">The fixture that holds the file.</param>
     /// <param name="site">The site with the expected text.</param>
     /// <param name="path">The repository-relative path.</param>
-    internal static void ShouldMatchGolden(GeneratorFixture fixture, SyntheticSite site, string path)
+    public static void ShouldMatchGolden(GeneratorFixture fixture, SyntheticSite site, string path)
     {
         var bytes = fixture.Bytes(path);
         bytes.Contains((byte)13).ShouldBeFalse();
@@ -24,10 +24,10 @@ internal static class GeneratorCommands
 
     /// <summary>Splits a command line of plain words.</summary>
     /// <param name="command">The words, separated by one space.</param>
-    internal static string[] Words(string command) => command.Split(' ');
+    public static string[] Words(string command) => command.Split(' ');
 
     /// <summary>Counts the cells of a markdown table row, not counting an escaped bar as a separator.</summary>
     /// <param name="row">The row.</param>
-    internal static int ColumnCount(string row)
+    public static int ColumnCount(string row)
         => System.Text.RegularExpressions.Regex.Split(row, @"(?<!\\)\|", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1)).Length;
 }

@@ -7,7 +7,7 @@ internal static class DataOwnershipCatalogDiagram
 {
     /// <summary>Loads the catalog at <paramref name="sourcePath"/>, relative to <paramref name="rootPath"/>.</summary>
     /// <exception cref="InvalidOperationException">The catalog is missing, unreadable, or inconsistent.</exception>
-    internal static DataOwnershipDiagram Load(string rootPath, string sourcePath)
+    public static DataOwnershipDiagram Load(string rootPath, string sourcePath)
     {
         if (string.IsNullOrWhiteSpace(sourcePath))
         {

@@ -6,7 +6,7 @@ namespace SharedKernel.Npgsql.Tests;
 internal static class PostgreSqlArtifactIntegrityTestData
 {
     /// <summary>Asymmetric identifiers exercise quoting and schema qualification independently.</summary>
-    internal static readonly PostgreSqlArtifactIntegrityMapping Mapping = new(
+    public static readonly PostgreSqlArtifactIntegrityMapping Mapping = new(
         MetadataSchema: "Report \"case\"",
         MetadataTable: "Stored metadata",
         IdColumn: "Opaque Id",
@@ -19,7 +19,7 @@ internal static class PostgreSqlArtifactIntegrityTestData
         BodyContentColumn: "Bytes");
 
     /// <summary>Creates the independent tables and a case-insensitive collation for the stored digest.</summary>
-    internal const string CreateTables = """"
+    public const string CreateTables = """"
         CREATE SCHEMA "Report ""case""";
         CREATE SCHEMA "Byte Store";
         CREATE COLLATION "Report ""case"""."Fold Digest" (provider = icu, locale = 'und-u-ks-level2', deterministic = false);
@@ -33,7 +33,7 @@ internal static class PostgreSqlArtifactIntegrityTestData
         """" + "\n";
 
     /// <summary>Creates every outcome, including rows with multiple faults to verify precedence.</summary>
-    internal const string PopulateIntegrityCases = """"
+    public const string PopulateIntegrityCases = """"
         INSERT INTO "Report ""case"""."Stored metadata"
         SELECT ('00000000-0000-0000-0000-' || lpad(id::text, 12, '0'))::uuid,
             CASE WHEN id <> 9 THEN now() END,
@@ -53,7 +53,7 @@ internal static class PostgreSqlArtifactIntegrityTestData
         """" + "\n";
 
     /// <summary>Creates 101 eligible rows interleaved with rows that lack the inclusion signal.</summary>
-    internal const string PopulatePage = """"
+    public const string PopulatePage = """"
         INSERT INTO "Report ""case"""."Stored metadata"
         SELECT ('00000000-0000-0000-0000-' || lpad(id::text, 12, '0'))::uuid,
             CASE WHEN id % 2 = 0 THEN now() END, NULL, NULL
@@ -62,7 +62,7 @@ internal static class PostgreSqlArtifactIntegrityTestData
         """";
 
     /// <summary>Returns the intact first row only if the reader sets the transaction controls.</summary>
-    internal const string CreateReadOnlyView = """"
+    public const string CreateReadOnlyView = """"
         CREATE VIEW "Report ""case"""."Transaction settings" AS
         SELECT "Opaque Id", "Observed At",
             CASE WHEN current_setting('transaction_read_only') = 'on'
@@ -73,6 +73,6 @@ internal static class PostgreSqlArtifactIntegrityTestData
         """";
 
     /// <summary>Formats a deterministic UUID matching the SQL fixtures.</summary>
-    internal static Guid Revision(int id) =>
+    public static Guid Revision(int id) =>
         Guid.Parse(string.Create(CultureInfo.InvariantCulture, $"00000000-0000-0000-0000-{id:000000000000}"));
 }

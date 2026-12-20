@@ -20,7 +20,7 @@ internal sealed class ItemScanner
     /// Where the finding of each rule or detector goes, unless the item says otherwise (see AssignTargets). Catalog rules
     /// that are not listed go where their kind suggests (DefaultTarget).
     /// </summary>
-    internal static readonly FrozenDictionary<string, PlacementTarget> RuleTargets = new Dictionary<string, PlacementTarget>(StringComparer.Ordinal)
+    public static readonly FrozenDictionary<string, PlacementTarget> RuleTargets = new Dictionary<string, PlacementTarget>(StringComparer.Ordinal)
     {
         ["pgp-private-key"] = PlacementTarget.Hidden("PGP private key"),
         ["putty-private-key"] = PlacementTarget.Hidden("PuTTY private key"),
@@ -215,7 +215,7 @@ internal sealed class ItemScanner
     /// <param name="detected">The finding of the text scanner.</param>
     /// <param name="value">The found value, or <see langword="null"/> when the finding spans text that is not one value.</param>
     /// <returns>The vault finding.</returns>
-    internal static SecretFinding Project(DetectedSecret detected, string? value)
+    public static SecretFinding Project(DetectedSecret detected, string? value)
     {
         PlacementTarget target = detected.TimedOut
             ? PlacementTarget.NotMoved("pattern timed out")

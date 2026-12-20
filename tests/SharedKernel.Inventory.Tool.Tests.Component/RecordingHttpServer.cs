@@ -9,7 +9,7 @@ internal sealed class RecordingHttpServer : IDisposable
     private readonly List<string> seen = [];
 
     /// <summary>Starts the server on a free loopback port.</summary>
-    internal RecordingHttpServer() => server = LoopbackServer.Start(context =>
+    public RecordingHttpServer() => server = LoopbackServer.Start(context =>
     {
         var request = context.Request;
         var start = request.Path == "/start";
@@ -24,10 +24,10 @@ internal sealed class RecordingHttpServer : IDisposable
     });
 
     /// <summary>Gets the port.</summary>
-    internal int Port => server.Port;
+    public int Port => server.Port;
 
     /// <summary>Stops the server and returns what it received, as <c>METHOD path cookies=N</c>.</summary>
-    internal async Task<IReadOnlyList<string>> Stop()
+    public async Task<IReadOnlyList<string>> Stop()
     {
         await server.DisposeAsync();
         return seen;

@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class ImagePinsUpdater(ImagesSite site, ImagePinsSection pins, RegistryClient registry, bool adoptDrift, SmokeReport report)
 {
     /// <summary>Updates each file once, and then finds an image that is pinned to different digests.</summary>
-    internal async Task Run(IReadOnlyList<ImageFile> files, CancellationToken ct)
+    public async Task Run(IReadOnlyList<ImageFile> files, CancellationToken ct)
     {
         if (files.All(static file => file.References.Count == 0))
         {

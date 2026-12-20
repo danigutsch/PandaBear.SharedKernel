@@ -16,7 +16,7 @@ internal sealed class ExplicitAllowedHostsHost : IAsyncDisposable
     /// <param name="environment">The host environment name.</param>
     /// <param name="allowedHosts">The value of the allowed-hosts setting.</param>
     /// <param name="allowAnyHost">The value of the setting that accepts a filter allowing every host.</param>
-    internal ExplicitAllowedHostsHost(string environment, string? allowedHosts, string? allowAnyHost = null)
+    public ExplicitAllowedHostsHost(string environment, string? allowedHosts, string? allowAnyHost = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
         builder.Configuration.Sources.Clear();
@@ -39,12 +39,12 @@ internal sealed class ExplicitAllowedHostsHost : IAsyncDisposable
 
     /// <summary>Reads the validated host names of the host filter, as the host filtering middleware does.</summary>
     /// <returns>The host names.</returns>
-    internal IReadOnlyList<string> ReadAllowedHosts() =>
+    public IReadOnlyList<string> ReadAllowedHosts() =>
         [.. _application.Services.GetRequiredService<IOptions<HostFilteringOptions>>().Value.AllowedHosts];
 
     /// <summary>Starts the host, which runs the startup validation, and stops it again.</summary>
     /// <returns>A task that completes when the host started and stopped again.</returns>
-    internal async Task Start()
+    public async Task Start()
     {
         await _application.StartAsync(TestContext.Current.CancellationToken);
         await _application.StopAsync(TestContext.Current.CancellationToken);

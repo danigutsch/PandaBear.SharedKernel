@@ -9,17 +9,17 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record AuthentikBlueprint(string Id, string Path, string Status)
 {
     /// <summary>The status that a blueprint import ends in when every entry landed.</summary>
-    internal const string Successful = "successful";
+    public const string Successful = "successful";
 
     /// <summary>Gets a value indicating whether the last import ended successfully.</summary>
-    internal bool IsSuccessful => Status == Successful;
+    public bool IsSuccessful => Status == Successful;
 
     /// <summary>Gets the status in a form that is safe to print, because the server chooses its text.</summary>
-    internal string PrintableStatus => Status.Length is > 0 and <= 32 && Status.All(static c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_') ? Status : "unrecognized";
+    public string PrintableStatus => Status.Length is > 0 and <= 32 && Status.All(static c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_') ? Status : "unrecognized";
 
     /// <summary>Reads an instance from a listing or a detail response.</summary>
     /// <exception cref="InvalidDataException">The instance has no GUID identifier or no path.</exception>
-    internal static AuthentikBlueprint From(JsonObject node)
+    public static AuthentikBlueprint From(JsonObject node)
     {
         var id = AuthentikApi.Text(node, "pk");
         var path = AuthentikApi.Text(node, "path");

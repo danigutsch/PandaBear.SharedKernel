@@ -5,7 +5,7 @@ internal static class YamlProperties
 {
     /// <summary>Reads properties preceding a node and stops at its content.</summary>
     /// <exception cref="FormatException">The YAML syntax is invalid.</exception>
-    internal static (string? Tag, string? Anchor) Read(string source, ref int offset)
+    public static (string? Tag, string? Anchor) Read(string source, ref int offset)
     {
         string? tag = null;
         string? anchor = null;

@@ -8,7 +8,7 @@ internal static class ImmichSettingsDiff
     private const int MaxShown = 120;
 
     /// <summary>Lists one line per declared value that the live settings do not hold, naming the path and, except for a credential, both values.</summary>
-    internal static IReadOnlyList<string> Drift(JsonObject live, JsonObject want)
+    public static IReadOnlyList<string> Drift(JsonObject live, JsonObject want)
     {
         var lines = new List<string>();
         Collect(live, want, string.Empty, lines);
@@ -16,7 +16,7 @@ internal static class ImmichSettingsDiff
     }
 
     /// <summary>Returns a copy of <paramref name="live"/> in which every declared value is set; sections, keys and list entries not declared are left as they are.</summary>
-    internal static JsonObject Merge(JsonObject live, JsonObject want)
+    public static JsonObject Merge(JsonObject live, JsonObject want)
     {
         var merged = (JsonObject)live.DeepClone();
         foreach (var (key, value) in want)

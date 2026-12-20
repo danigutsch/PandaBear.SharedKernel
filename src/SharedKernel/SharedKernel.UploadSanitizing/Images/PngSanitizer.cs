@@ -13,7 +13,7 @@ internal static class PngSanitizer
     private const int HeaderDataLength = 13;
 
     /// <summary>Gets the eight-byte PNG signature.</summary>
-    internal static ReadOnlySpan<byte> Signature => [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+    public static ReadOnlySpan<byte> Signature => [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 
     /// <summary>Cleans a buffer that starts with the PNG signature, moving the kept chunks towards its start.</summary>
     /// <param name="data">The file; overwritten with the result.</param>
@@ -21,7 +21,7 @@ internal static class PngSanitizer
     /// <param name="height">The height from the header chunk, or zero.</param>
     /// <param name="animated">Whether the file is an animated PNG: it has an animation control (<c>acTL</c>) chunk.</param>
     /// <returns>The length of the result, or <c>-1</c> when the structure is malformed.</returns>
-    internal static int Clean(Span<byte> data, out int width, out int height, out bool animated)
+    public static int Clean(Span<byte> data, out int width, out int height, out bool animated)
     {
         width = 0;
         height = 0;

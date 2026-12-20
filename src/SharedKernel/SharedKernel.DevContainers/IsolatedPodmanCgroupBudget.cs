@@ -28,7 +28,7 @@ internal sealed class IsolatedPodmanCgroupBudget
     }
 
     /// <summary>Resolves the exact active user slice and verifies its physical ancestry and finite budget before engine setup.</summary>
-    internal static async Task<IsolatedPodmanCgroupBudget> Resolve(PodmanDnsHost host, string slice, CancellationToken ct)
+    public static async Task<IsolatedPodmanCgroupBudget> Resolve(PodmanDnsHost host, string slice, CancellationToken ct)
     {
         var systemctl = new PathExecutableResolver(string.Concat("/usr/bin", Path.PathSeparator, "/bin"), isWindows: false)
             .Find("systemctl");
@@ -38,7 +38,7 @@ internal sealed class IsolatedPodmanCgroupBudget
     /// <summary>Resolves the same boundary with a supplied filesystem reader and systemd executable.</summary>
     /// <exception cref="ArgumentException">The selected unit name is invalid.</exception>
     /// <exception cref="InvalidOperationException">The selected user slice or its finite cgroup budget could not be verified.</exception>
-    internal static async Task<IsolatedPodmanCgroupBudget> Resolve(
+    public static async Task<IsolatedPodmanCgroupBudget> Resolve(
         PodmanDnsHost host, string slice, string? systemctl, Func<string, string?> read, CancellationToken ct)
     {
         if (slice.Length is <= 6 or > 255 || slice == "-.slice" || !slice.EndsWith(".slice", StringComparison.Ordinal)
@@ -100,7 +100,7 @@ internal sealed class IsolatedPodmanCgroupBudget
 
     /// <summary>Runs the child while observing private containers and joins the observer before engine teardown.</summary>
     /// <exception cref="InvalidOperationException">The private engine or an observed member could not be verified.</exception>
-    internal async Task<ProcessOutput> Run(
+    public async Task<ProcessOutput> Run(
         ProcessStartInfo command, IProcessRunner runner, Action verifyFiles,
         Func<string[], CancellationToken, Task<PodmanCommandResult>> query, TextWriter error, CancellationToken ct)
     {

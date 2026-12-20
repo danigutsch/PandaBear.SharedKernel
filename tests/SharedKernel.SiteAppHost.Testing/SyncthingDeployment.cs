@@ -6,20 +6,20 @@ namespace SharedKernel.SiteAppHost.Testing;
 internal sealed class SyncthingDeployment(SyncthingRuntime runtime, string root, string first, string second, string unpinned, string mismatched)
 {
     /// <summary>Gets the engine client on the fixture bridge.</summary>
-    internal SyncthingRuntime Runtime { get; } = runtime;
+    public SyncthingRuntime Runtime { get; } = runtime;
     /// <summary>Gets the private directory containing both published projects.</summary>
-    internal string Root { get; } = root;
+    public string Root { get; } = root;
     /// <summary>Gets the first native container ID.</summary>
-    internal string First { get; } = first;
+    public string First { get; } = first;
     /// <summary>Gets the second native container ID.</summary>
-    internal string Second { get; } = second;
+    public string Second { get; } = second;
     /// <summary>Gets the stopped container with the untrusted certificate.</summary>
-    internal string Unpinned { get; } = unpinned;
+    public string Unpinned { get; } = unpinned;
     /// <summary>Gets the stopped container with the mismatched key.</summary>
-    internal string Mismatched { get; } = mismatched;
+    public string Mismatched { get; } = mismatched;
 
     /// <summary>Serializes the isolated state into the CI owner's private ready file.</summary>
-    internal string HandOver() => new DbConnectionStringBuilder
+    public string HandOver() => new DbConnectionStringBuilder
     {
         ["Network"] = Runtime.Network,
         ["Root"] = Root,
@@ -30,7 +30,7 @@ internal sealed class SyncthingDeployment(SyncthingRuntime runtime, string root,
     }.ConnectionString;
 
     /// <summary>Receives an existing fixture. A malformed handover fails before any native operation.</summary>
-    internal static SyncthingDeployment Read(string value)
+    public static SyncthingDeployment Read(string value)
     {
         var fields = new DbConnectionStringBuilder { ConnectionString = value };
         var network = (string)fields["Network"];

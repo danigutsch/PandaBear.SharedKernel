@@ -17,7 +17,7 @@ internal static class NtfyRestoreOperator
     /// <param name="server">The declared server whose devices are expected.</param>
     /// <param name="topic">The topic that each expected device must read.</param>
     /// <param name="ct">Cancels the run.</param>
-    internal static async Task<int> Verify(InvocationConfiguration io, string site, string database, string server, string topic, CancellationToken ct)
+    public static async Task<int> Verify(InvocationConfiguration io, string site, string database, string server, string topic, CancellationToken ct)
     {
         NtfyDeviceSite declared;
         try

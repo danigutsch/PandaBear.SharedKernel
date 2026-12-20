@@ -9,8 +9,8 @@ public sealed class PostgreSqlLockKeyTests
     public async Task Existing_default_literal_calls_remain_unambiguous_and_keep_the_zero_key()
     {
         // Act
-        Func<Task> acquireSession = () => PostgreSqlSessionAdvisoryLock.Acquire(null!, default, TestContext.Current.CancellationToken).AsTask();
-        Func<Task> acquireTransaction = () => PostgreSqlTransactionAdvisoryLock.Acquire(null!, null!, default, TestContext.Current.CancellationToken).AsTask();
+        Func<Task> acquireSession = async () => await PostgreSqlSessionAdvisoryLock.Acquire(null!, default, TestContext.Current.CancellationToken).AsTask();
+        Func<Task> acquireTransaction = async () => await PostgreSqlTransactionAdvisoryLock.Acquire(null!, null!, default, TestContext.Current.CancellationToken).AsTask();
 
         // Assert
         await acquireSession.ShouldThrow<ArgumentNullException>();

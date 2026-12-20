@@ -12,5 +12,5 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record ClientEntry(string Service, string Label, string Reach, string Host, bool Planned, string? App, IReadOnlyList<ClientApp> Clients, IReadOnlyDictionary<string, string> Gaps)
 {
     /// <summary>The platforms that at least one app covers.</summary>
-    internal IReadOnlySet<string> Covered => Clients.SelectMany(static client => client.Installs.Keys).ToHashSet(StringComparer.Ordinal);
+    public IReadOnlySet<string> Covered => Clients.SelectMany(static client => client.Installs.Keys).ToHashSet(StringComparer.Ordinal);
 }

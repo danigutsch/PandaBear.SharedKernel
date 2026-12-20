@@ -8,7 +8,7 @@ namespace SharedKernel.ServiceDefaults.Tests.Component;
 internal static class DefaultsApplication
 {
     /// <summary>The configuration key of the OTLP endpoint.</summary>
-    internal const string OtlpEndpointKey = "OTEL_EXPORTER_OTLP_ENDPOINT";
+    public const string OtlpEndpointKey = "OTEL_EXPORTER_OTLP_ENDPOINT";
 
     /// <summary>Builds and starts the application.</summary>
     /// <param name="environment">The host environment name.</param>
@@ -16,7 +16,7 @@ internal static class DefaultsApplication
     /// <param name="arrange">Changes the builder after the service defaults are added.</param>
     /// <param name="settings">Configuration values that are present before the service defaults are added.</param>
     /// <returns>The started application.</returns>
-    internal static async Task<WebApplication> Start(
+    public static async Task<WebApplication> Start(
         string environment,
         Action<ServiceDefaultsOptions>? configure = null,
         Action<WebApplicationBuilder>? arrange = null,
@@ -42,7 +42,7 @@ internal static class DefaultsApplication
     /// <param name="arrange">Changes the builder after the service defaults are added.</param>
     /// <param name="settings">Configuration values that are present before the service defaults are added.</param>
     /// <returns>The application.</returns>
-    internal static WebApplication Build(
+    public static WebApplication Build(
         string environment,
         Action<ServiceDefaultsOptions>? configure = null,
         Action<WebApplicationBuilder>? arrange = null,

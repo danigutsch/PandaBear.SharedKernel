@@ -140,7 +140,7 @@ public sealed class ServerFormSubmissionHttpOutcomeTests
         using var submission = ServerFormSubmissionFixtures.Create(_context, FailureMessage, ConflictMessage, NotFoundMessage);
 
         // Act
-        Func<Task> submit = () => submission.Submit((Func<Task<HttpOutcome>>)(() => throw new InvalidOperationException("boom")));
+        Func<Task> submit = async () => await submission.Submit((Func<Task<HttpOutcome>>)(() => throw new InvalidOperationException("boom")));
 
         // Assert
         await submit.ShouldThrow<InvalidOperationException>();
@@ -154,7 +154,7 @@ public sealed class ServerFormSubmissionHttpOutcomeTests
         using var submission = ServerFormSubmissionFixtures.Create(_context, FailureMessage, ConflictMessage, NotFoundMessage);
 
         // Act
-        Func<Task> submit = () => submission.Submit((Func<Task<HttpOutcome>>)null!);
+        Func<Task> submit = async () => await submission.Submit((Func<Task<HttpOutcome>>)null!);
 
         // Assert
         await submit.ShouldThrow<ArgumentNullException>();

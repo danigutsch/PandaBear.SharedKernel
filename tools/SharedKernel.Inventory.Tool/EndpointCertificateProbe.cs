@@ -12,7 +12,7 @@ internal static class EndpointCertificateProbe
     /// <param name="target">The endpoint.</param>
     /// <param name="deadline">How long the connection and the handshake may take together.</param>
     /// <param name="ct">Cancels the probe.</param>
-    internal static async Task<EndpointCertificateObservation> Observe(EndpointCertificateTarget target, TimeSpan deadline, CancellationToken ct)
+    public static async Task<EndpointCertificateObservation> Observe(EndpointCertificateTarget target, TimeSpan deadline, CancellationToken ct)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
         limit.CancelAfter(deadline);

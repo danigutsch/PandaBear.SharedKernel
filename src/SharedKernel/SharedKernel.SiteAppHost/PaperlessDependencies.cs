@@ -9,7 +9,7 @@ namespace SharedKernel.SiteAppHost;
 internal static class PaperlessDependencies
 {
     /// <summary>Adds the dedicated PostgreSQL role and database without publishing a database port.</summary>
-    internal static IResourceBuilder<PostgresServerResource> Database(IDistributedApplicationBuilder builder, PaperlessService site, bool disposable)
+    public static IResourceBuilder<PostgresServerResource> Database(IDistributedApplicationBuilder builder, PaperlessService site, bool disposable)
     {
         var role = builder.AddParameter(site.Id + "-db-user", "paperless", publishValueAsDefault: true);
         var password = builder.AddParameter(site.Settings.DatabasePassword.Parameter, secret: true);
@@ -20,7 +20,7 @@ internal static class PaperlessDependencies
     }
 
     /// <summary>Adds the dedicated processing queue without publishing a Redis port.</summary>
-    internal static IResourceBuilder<ContainerResource> Broker(IDistributedApplicationBuilder builder, PaperlessService site, bool disposable)
+    public static IResourceBuilder<ContainerResource> Broker(IDistributedApplicationBuilder builder, PaperlessService site, bool disposable)
     {
         var broker = builder.AddContainer(site.Id + "-broker", "library/redis", "8.10.3").WithImageRegistry("docker.io")
             .WithImageSHA256("1f88291b4c57bdf249f02eb085a8669889b2d2954e91d4de5118a5da6b78dd53").WithEndpoint(targetPort: 6379, name: "redis");

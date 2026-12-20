@@ -11,7 +11,7 @@ internal static partial class SeedTemplate
     private static partial Regex Placeholder();
 
     /// <summary>Renders the supplied field set and optionally checks each insertion is an entire YAML block scalar value.</summary>
-    internal static Result<string> Render(string template, Dictionary<string, string> fields, bool yaml)
+    public static Result<string> Render(string template, Dictionary<string, string> fields, bool yaml)
     {
         if (string.IsNullOrWhiteSpace(template))
         {
@@ -40,7 +40,7 @@ internal static partial class SeedTemplate
     }
 
     /// <summary>Returns a redacted field error.</summary>
-    internal static Result<string> Invalid(string field, string message) => Result.Invalid<string>(message, field, message);
+    public static Result<string> Invalid(string field, string message) => Result.Invalid<string>(message, field, message);
 
     private static bool IsEntireScalar(string template, Match match)
     {

@@ -10,11 +10,11 @@ internal static class PolicyNodes
 {
     /// <summary>Reads a YAML document, resolving anchors and aliases; plain scalars become booleans, whole numbers or null, and everything else stays text.</summary>
     /// <exception cref="FormatException">The document is oversized, tagged, has a merge key or a duplicate key, or is outside the supported syntax.</exception>
-    internal static JsonNode? FromYaml(string text) => Convert(YamlDocument.ResolveAliases(YamlDocument.Read(text)));
+    public static JsonNode? FromYaml(string text) => Convert(YamlDocument.ResolveAliases(YamlDocument.Read(text)));
 
     /// <summary>Reads a JSON document whose objects have unique property names.</summary>
     /// <exception cref="FormatException">The bytes are not such a document.</exception>
-    internal static JsonNode? FromJson(byte[] bytes)
+    public static JsonNode? FromJson(byte[] bytes)
     {
         try
         {
@@ -27,16 +27,16 @@ internal static class PolicyNodes
     }
 
     /// <summary>Returns the kind of a node, with <see langword="null"/> as <see cref="JsonValueKind.Null"/>.</summary>
-    internal static JsonValueKind Kind(JsonNode? node) => node?.GetValueKind() ?? JsonValueKind.Null;
+    public static JsonValueKind Kind(JsonNode? node) => node?.GetValueKind() ?? JsonValueKind.Null;
 
     /// <summary>Returns the text of a string node, or <see langword="null"/> for anything else.</summary>
-    internal static string? Text(JsonNode? node) => Kind(node) == JsonValueKind.String ? node!.GetValue<string>() : null;
+    public static string? Text(JsonNode? node) => Kind(node) == JsonValueKind.String ? node!.GetValue<string>() : null;
 
     /// <summary>Returns whether a node is text with something other than white space in it, which is what a stated reason or name is.</summary>
-    internal static bool Stated(JsonNode? node) => Text(node) is { } text && text.Trim().Length > 0;
+    public static bool Stated(JsonNode? node) => Text(node) is { } text && text.Trim().Length > 0;
 
     /// <summary>Returns whether a value counts as set in a condition: false, null, zero and empty values do not.</summary>
-    internal static bool Truthy(JsonNode? node) => Kind(node) switch
+    public static bool Truthy(JsonNode? node) => Kind(node) switch
     {
         JsonValueKind.True => true,
         JsonValueKind.String => node!.GetValue<string>().Length > 0,
@@ -47,14 +47,14 @@ internal static class PolicyNodes
     };
 
     /// <summary>Returns the value of a number node, whether it was read from JSON or from YAML, or zero for anything else.</summary>
-    internal static double Number(JsonNode? node)
+    public static double Number(JsonNode? node)
         => Kind(node) == JsonValueKind.Number ? node!.AsValue().TryGetValue<double>(out var real) ? real : node.AsValue().TryGetValue<long>(out var whole) ? whole : 0 : 0;
 
     /// <summary>Returns the member of an object, or <see langword="null"/> when it is absent or null.</summary>
-    internal static JsonNode? Get(JsonObject owner, string name) => owner.TryGetPropertyValue(name, out var value) ? value : null;
+    public static JsonNode? Get(JsonObject owner, string name) => owner.TryGetPropertyValue(name, out var value) ? value : null;
 
     /// <summary>Returns a node as text in its JSON spelling (<c>null</c>, <c>true</c>, <c>false</c>, a string unquoted), so that a number and its text compare as one value.</summary>
-    internal static string ComparableText(JsonNode? node) => Kind(node) switch
+    public static string ComparableText(JsonNode? node) => Kind(node) switch
     {
         JsonValueKind.Null or JsonValueKind.Undefined => "null",
         JsonValueKind.True => "true",
@@ -64,7 +64,7 @@ internal static class PolicyNodes
     };
 
     /// <summary>Returns a short JSON rendering for a message, never longer than 60 characters.</summary>
-    internal static string Brief(JsonNode? node)
+    public static string Brief(JsonNode? node)
     {
         var text = node?.ToJsonString() ?? "null";
         return text.Length <= 60 ? text : text[..57] + "...";
@@ -72,19 +72,19 @@ internal static class PolicyNodes
 
     /// <summary>Requires an object.</summary>
     /// <exception cref="FormatException">The node is not an object.</exception>
-    internal static JsonObject Object(JsonNode? node, string what) => node as JsonObject ?? throw new FormatException($"{what} must be a mapping.");
+    public static JsonObject Object(JsonNode? node, string what) => node as JsonObject ?? throw new FormatException($"{what} must be a mapping.");
 
     /// <summary>Requires an array.</summary>
     /// <exception cref="FormatException">The node is not an array.</exception>
-    internal static JsonArray Array(JsonNode? node, string what) => node as JsonArray ?? throw new FormatException($"{what} must be a list.");
+    public static JsonArray Array(JsonNode? node, string what) => node as JsonArray ?? throw new FormatException($"{what} must be a list.");
 
     /// <summary>Requires non-blank text.</summary>
     /// <exception cref="FormatException">The node is not text with content.</exception>
-    internal static string Required(JsonNode? node, string what) => Stated(node) ? Text(node)! : throw new FormatException($"{what} must be text.");
+    public static string Required(JsonNode? node, string what) => Stated(node) ? Text(node)! : throw new FormatException($"{what} must be text.");
 
     /// <summary>Requires that an object holds every required name and no name outside the two lists.</summary>
     /// <exception cref="FormatException">A required name is missing or an unknown name is present.</exception>
-    internal static void Exact(JsonObject owner, string what, string[] required, string[] optional)
+    public static void Exact(JsonObject owner, string what, string[] required, string[] optional)
     {
         foreach (var name in required.Where(name => !owner.ContainsKey(name)))
         {

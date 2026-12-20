@@ -139,19 +139,19 @@ internal static class SliceRun
                 await SolutionFilter.Write(root, configuration.Solution, buildFilter, built, ct).ConfigureAwait(false);
             }
 
-            await Phase("restore", () => run("dotnet", ["restore", buildFilter, "--locked-mode"], root, ct)).ConfigureAwait(false);
+            await Phase("restore", async () => await run("dotnet", ["restore", buildFilter, "--locked-mode"], root, ct).ConfigureAwait(false)).ConfigureAwait(false);
             string[] build = ["build", buildFilter, "-c", options.Configuration, "--no-restore"];
             if (sourceTree is not null)
             {
                 build = [.. build, "--no-incremental"];
             }
 
-            await Phase("build", () => run("dotnet", build, root, ct)).ConfigureAwait(false);
+            await Phase("build", async () => await run("dotnet", build, root, ct).ConfigureAwait(false)).ConfigureAwait(false);
             foreach (var target in openApi)
             {
                 var name = target.Name;
-                await Phase("openapi-" + name, () => runConfigured(
-                    OpenApiGeneration.DotnetHostPath(), OpenApiGeneration.Arguments(target, false, options.Configuration), root, startInfo => OpenApiGeneration.ApplyEnvironment(startInfo, target.PreserveEnvironment), ct))
+                await Phase("openapi-" + name, async () => await runConfigured(
+                    OpenApiGeneration.DotnetHostPath(), OpenApiGeneration.Arguments(target, false, options.Configuration), root, startInfo => OpenApiGeneration.ApplyEnvironment(startInfo, target.PreserveEnvironment), ct).ConfigureAwait(false))
                     .ConfigureAwait(false);
             }
 
@@ -202,7 +202,7 @@ internal static class SliceRun
                 test = [.. test, "--", .. platform];
             }
 
-            await Phase("test", () => handed.Count == 0 ? run("dotnet", test, root, ct) : RunTests(test)).ConfigureAwait(false);
+            await Phase("test", async () => await (handed.Count == 0 ? run("dotnet", test, root, ct) : RunTests(test)).ConfigureAwait(false)).ConfigureAwait(false);
             if (options.Coverage)
             {
                 await Phase("coverage", async () =>
@@ -270,7 +270,7 @@ internal static class SliceRun
             {
                 try
                 {
-                    await Phase(ServiceHost.StopPhaseName(host.Slice), () => host.Stop(time)).ConfigureAwait(false);
+                    await Phase(ServiceHost.StopPhaseName(host.Slice), async () => await host.Stop(time).ConfigureAwait(false)).ConfigureAwait(false);
                 }
                 catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException or ObjectDisposedException)
                 {

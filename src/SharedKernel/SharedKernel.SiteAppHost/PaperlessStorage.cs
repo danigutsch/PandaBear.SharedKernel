@@ -11,7 +11,7 @@ internal static class PaperlessStorage
     private const string Guard = "test -f /run/paperless-library; actual=$(sha256sum /run/paperless-library); test \"${actual%% *}\" = \"$1\"; exec /init";
 
     /// <summary>Attaches declared storage and verifies its library identity before application initialization.</summary>
-    internal static void Attach(IResourceBuilder<ContainerResource> web, PaperlessService site, bool disposable)
+    public static void Attach(IResourceBuilder<ContainerResource> web, PaperlessService site, bool disposable)
     {
         if (disposable)
         {

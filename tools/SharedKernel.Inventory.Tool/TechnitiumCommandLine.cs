@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class TechnitiumCommandLine
 {
     /// <summary>Creates the <c>technitium</c> command with its blocking, metrics token, DHCP and administrator password groups.</summary>
-    internal static Command Create(AdblockOperator? adblock = null, MetricsTokenOperator? metrics = null, DhcpOperator? dhcp = null, AdminPasswordOperator? password = null)
+    public static Command Create(AdblockOperator? adblock = null, MetricsTokenOperator? metrics = null, DhcpOperator? dhcp = null, AdminPasswordOperator? password = null)
     {
         var blocking = new Command("adblock", "Plan, verify and apply a declared blocking policy.");
         AdblockCommandLine.Add(blocking, adblock);

@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class DnsRecordReconciliation
 {
     /// <summary>Runs a read-only comparison or explicit apply followed by independent verification.</summary>
-    internal static async Task<int> Execute(TextWriter output, DnsRecordInvocation operation, IReadOnlyList<PrimaryDnsZone> zones,
+    public static async Task<int> Execute(TextWriter output, DnsRecordInvocation operation, IReadOnlyList<PrimaryDnsZone> zones,
         TechnitiumApi api, AuthoritativeDnsReadback? reader, CancellationToken ct)
     {
         var mode = operation.Mode;

@@ -80,7 +80,7 @@ internal static partial class BaselinePlanner
 
     /// <summary>Reads a bounded UTF-8 source and identifies its destination in validation errors.</summary>
     /// <exception cref="InvalidOperationException">The named source is missing, too large, or invalid UTF-8.</exception>
-    internal static async Task<string> ReadSourceText(string path, string destination, string source, CancellationToken cancellationToken)
+    public static async Task<string> ReadSourceText(string path, string destination, string source, CancellationToken cancellationToken)
     {
         var displaySource = ControlCharacters.Escape(source);
         try
@@ -124,7 +124,7 @@ internal static partial class BaselinePlanner
 
     /// <summary>Renders baseline variables and, for caller-supplied policy files, caller-provided values.</summary>
     /// <exception cref="InvalidOperationException">The template names an unknown or missing variable.</exception>
-    internal static string Substitute(
+    public static string Substitute(
         string path,
         string template,
         BaselineConfiguration baseline,

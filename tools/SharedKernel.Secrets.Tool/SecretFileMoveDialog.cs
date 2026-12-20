@@ -16,7 +16,7 @@ internal sealed class SecretFileMoveDialog : Dialog<string>
     private readonly Label problem;
 
     /// <summary>Builds the move prompt for a selected repository file.</summary>
-    internal SecretFileMoveDialog(SecretsRepository repository, string source, CancellationToken cancellationToken)
+    public SecretFileMoveDialog(SecretsRepository repository, string source, CancellationToken cancellationToken)
     {
         this.repository = repository;
         this.source = source;
@@ -38,7 +38,7 @@ internal sealed class SecretFileMoveDialog : Dialog<string>
     }
 
     /// <summary>Gets the last refusal displayed in the prompt.</summary>
-    internal string Problem => problem.Text;
+    public string Problem => problem.Text;
 
     /// <inheritdoc />
     protected override bool OnAccepting(CommandEventArgs args)

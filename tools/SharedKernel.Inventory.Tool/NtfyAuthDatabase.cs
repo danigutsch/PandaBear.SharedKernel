@@ -17,7 +17,7 @@ internal static class NtfyAuthDatabase
     /// <summary>Opens the restored database and reads the users and the read grants.</summary>
     /// <param name="path">The restored <c>auth.db</c>.</param>
     /// <param name="initialise">Loads the SQLite native library; tests replace it to prove the failure when the library is missing.</param>
-    internal static NtfyAuthRead Read(string path, Action? initialise = null)
+    public static NtfyAuthRead Read(string path, Action? initialise = null)
     {
         var refusal = Refuse(path);
         if (refusal is not null)

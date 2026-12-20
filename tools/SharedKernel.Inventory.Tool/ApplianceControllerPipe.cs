@@ -9,11 +9,11 @@ namespace SharedKernel.Inventory.Tool;
 internal static class ApplianceControllerPipe
 {
     /// <summary>Maximum UTF-8 size of one complete local or remote message.</summary>
-    internal const int MaximumBytes = 16 * 1024 * 1024;
+    public const int MaximumBytes = 16 * 1024 * 1024;
 
     /// <summary>Reads exactly one local controller command, returning null only at clean end-of-input.</summary>
     /// <exception cref="InvalidDataException">The command is empty, oversized or lacks a JSON object.</exception>
-    internal static async Task<JsonObject?> Read(Stream input, CancellationToken ct)
+    public static async Task<JsonObject?> Read(Stream input, CancellationToken ct)
     {
         var header = new byte[sizeof(int)];
         if (await input.ReadAsync(header.AsMemory(0, 1), ct).ConfigureAwait(false) == 0)
@@ -42,13 +42,13 @@ internal static class ApplianceControllerPipe
 
     /// <summary>Parses UTF-8 JSON with duplicate member names forbidden.</summary>
     /// <exception cref="InvalidDataException">The native command or response is not a JSON object.</exception>
-    internal static JsonObject Parse(ReadOnlySpan<byte> bytes)
+    public static JsonObject Parse(ReadOnlySpan<byte> bytes)
         => JsonNode.Parse(bytes, documentOptions: new JsonDocumentOptions { AllowDuplicateProperties = false }) as JsonObject
             ?? throw new InvalidDataException("Expected an appliance JSON object.");
 
     /// <summary>Writes and flushes one bounded reply without logging its contents.</summary>
     /// <exception cref="InvalidDataException">The encoded response exceeds the local frame limit.</exception>
-    internal static async Task Write(Stream output, JsonObject message, CancellationToken ct)
+    public static async Task Write(Stream output, JsonObject message, CancellationToken ct)
     {
         var bytes = Encoding.UTF8.GetBytes(message.ToJsonString());
         try

@@ -9,7 +9,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class ImagePublishedCheck(string directory, string file, RegistryClient registry, SmokeReport report)
 {
     /// <summary>Prints one verdict per recorded image. A record that holds no image is a failure.</summary>
-    internal async Task Run(CancellationToken ct)
+    public async Task Run(CancellationToken ct)
     {
         IReadOnlyList<(string Repository, string Tag, string Digest)> entries;
         try

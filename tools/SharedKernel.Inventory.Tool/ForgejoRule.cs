@@ -18,7 +18,7 @@ internal sealed record ForgejoRule(string Repository, string Branch, IReadOnlyLi
     bool ApplyToAdmins, bool BlockOnOutdatedBranch, bool DismissStaleApprovals, bool BlockOnRejectedReviews, bool RequireSignedCommits, bool DeleteBranchAfterMerge)
 {
     /// <summary>Gets the branch protection fields the declaration owns, by their Forgejo API names. Other fields of a live rule are left alone.</summary>
-    internal IReadOnlyDictionary<string, JsonNode> ManagedFields => new Dictionary<string, JsonNode>(StringComparer.Ordinal)
+    public IReadOnlyDictionary<string, JsonNode> ManagedFields => new Dictionary<string, JsonNode>(StringComparer.Ordinal)
     {
         ["enable_push"] = EnablePush,
         ["enable_status_check"] = Contexts.Count > 0,
@@ -33,7 +33,7 @@ internal sealed record ForgejoRule(string Repository, string Branch, IReadOnlyLi
 
     /// <summary>Builds the request body that creates the rule or patches an existing one.</summary>
     /// <param name="creating">Whether the body names the branch, which only creation accepts.</param>
-    internal JsonObject Payload(bool creating)
+    public JsonObject Payload(bool creating)
     {
         var body = new JsonObject();
         foreach (var (name, value) in ManagedFields)

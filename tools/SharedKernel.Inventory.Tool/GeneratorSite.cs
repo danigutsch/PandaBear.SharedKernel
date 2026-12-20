@@ -19,7 +19,7 @@ internal sealed record GeneratorSite(string Directory, GeneratorDomain? Domain, 
     /// <param name="ct">Cancels the read.</param>
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous, unversioned or holds an unknown field or an invalid value.</exception>
     /// <exception cref="IOException">The declaration cannot be read.</exception>
-    internal static async Task<GeneratorSite> Read(string path, CancellationToken ct)
+    public static async Task<GeneratorSite> Read(string path, CancellationToken ct)
     {
         var root = GeneratorMapping.Read(SiteYaml.Read(await DeclarationFile.Text(path, ct).ConfigureAwait(false)), "The declaration", ["version"],
             ["domain", "people", "dav", "bookmarks", "portal", "clients", "interface"]);

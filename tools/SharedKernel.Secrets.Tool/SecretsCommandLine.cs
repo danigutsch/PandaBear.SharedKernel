@@ -35,7 +35,7 @@ internal static class SecretsCommandLine
             keygenOutput,
             forceOption,
         };
-        keygen.SetAction((parseResult, cancellationToken) => Repository(environment, environment.WorkingDirectory).CreateIdentity(
+        keygen.SetAction(async (parseResult, cancellationToken) => await Repository(environment, environment.WorkingDirectory).CreateIdentity(
             new CreateIdentitySettings
             {
                 IdentityPath = Path.GetFullPath(parseResult.GetValue(keygenOutput)!, environment.WorkingDirectory),
@@ -43,7 +43,7 @@ internal static class SecretsCommandLine
             },
             parseResult.InvocationConfiguration.Output,
             parseResult.InvocationConfiguration.Error,
-            cancellationToken));
+            cancellationToken).ConfigureAwait(false));
 
         var encryptFile = new Argument<string>("file") { Description = "The new encrypted file, relative to the root, such as secrets/app.sops.yaml. A creation rule must match it." };
         var encrypt = new Command("encrypt", "Encrypt standard input to the recipients of the matching creation rule and create the file. Previews unless --force is given; never overwrites.")
@@ -52,7 +52,7 @@ internal static class SecretsCommandLine
             rootOption,
             forceOption,
         };
-        SetRootAction(encrypt, rootOption, environment, (parseResult, repository, cancellationToken) => repository.Encrypt(
+        SetRootAction(encrypt, rootOption, environment, async (parseResult, repository, cancellationToken) => await repository.Encrypt(
             new EncryptSettings
             {
                 File = parseResult.GetValue(encryptFile)!,
@@ -61,7 +61,7 @@ internal static class SecretsCommandLine
             },
             parseResult.InvocationConfiguration.Output,
             parseResult.InvocationConfiguration.Error,
-            cancellationToken));
+            cancellationToken).ConfigureAwait(false));
 
         var decryptTarget = new Argument<string>("target") { Description = "An encrypted file, or file#key.path for one value, relative to the root." };
         var identityOption = new Option<string>("--identity")
@@ -106,11 +106,11 @@ internal static class SecretsCommandLine
             listFile,
             rootOption,
         };
-        SetRootAction(list, rootOption, environment, (parseResult, repository, cancellationToken) => repository.ListRecipients(
+        SetRootAction(list, rootOption, environment, async (parseResult, repository, cancellationToken) => await repository.ListRecipients(
             parseResult.GetValue(listFile)!,
             parseResult.InvocationConfiguration.Output,
             parseResult.InvocationConfiguration.Error,
-            cancellationToken));
+            cancellationToken).ConfigureAwait(false));
 
         var checkFile = new Argument<string>("file") { Description = "The encrypted YAML or JSON file, relative to the root." };
         var proveWith = new Option<string[]>("--prove-with-identity")
@@ -132,7 +132,7 @@ internal static class SecretsCommandLine
             proveWith,
             proveAbsent,
         };
-        SetRootAction(check, rootOption, environment, (parseResult, repository, cancellationToken) => repository.CheckRecipients(
+        SetRootAction(check, rootOption, environment, async (parseResult, repository, cancellationToken) => await repository.CheckRecipients(
             new CheckRecipientsSettings
             {
                 File = parseResult.GetValue(checkFile)!,
@@ -141,7 +141,7 @@ internal static class SecretsCommandLine
             },
             parseResult.InvocationConfiguration.Output,
             parseResult.InvocationConfiguration.Error,
-            cancellationToken));
+            cancellationToken).ConfigureAwait(false));
 
         var updateFile = new Argument<string>("file") { Description = "The encrypted YAML or JSON file, relative to the root." };
         var update = new Command("update", "Make a file's recipients exactly those of its creation rule, keeping the data key (sops updatekeys). Change who can read a file by changing its rule, then run this. Previews unless --force is given.")
@@ -247,7 +247,7 @@ internal static class SecretsCommandLine
     /// Sets an action that runs with the repository at the existing <c>--root</c>, or prints that the root is not an
     /// existing directory and returns <see cref="ToolExitCodes.NoResult"/>.
     /// </summary>
-    internal static void SetRootAction(
+    public static void SetRootAction(
         Command command,
         RootOption rootOption,
         SecretsEnvironment environment,
@@ -287,7 +287,7 @@ internal static class SecretsCommandLine
 
     /// <summary>Returns the absolute identity path from <c>--identity</c> or <c>SOPS_AGE_KEY_FILE</c>, or <see langword="null"/> when neither is given.</summary>
     /// <summary>Reads an explicit identity argument or the configured SOPS age identity path.</summary>
-    internal static string? OptionalIdentity(ParseResult parseResult, Option<string> identityOption, SecretsEnvironment environment)
+    public static string? OptionalIdentity(ParseResult parseResult, Option<string> identityOption, SecretsEnvironment environment)
     {
         var identity = parseResult.GetValue(identityOption) ?? environment.GetEnvironmentVariable(IdentityVariable);
         return string.IsNullOrEmpty(identity) ? null : Path.GetFullPath(identity, environment.WorkingDirectory);

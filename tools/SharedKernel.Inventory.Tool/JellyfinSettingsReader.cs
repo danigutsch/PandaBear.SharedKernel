@@ -30,10 +30,10 @@ internal static class JellyfinSettingsReader
     };
 
     /// <summary>Gets the declaration keys that name a configuration document.</summary>
-    internal static IEnumerable<string> Documents => Tables.Keys;
+    public static IEnumerable<string> Documents => Tables.Keys;
 
     /// <exception cref="FormatException">The document declares nothing, an unknown member or a value of the wrong kind.</exception>
-    internal static JellyfinSettings Read(string document, YamlValue node)
+    public static JellyfinSettings Read(string document, YamlValue node)
     {
         var table = Tables[document];
         var fields = Fields(node, [], [.. table.Keys]);

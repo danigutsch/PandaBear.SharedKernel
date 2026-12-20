@@ -18,7 +18,7 @@ internal static class JellyfinRestoreChecker
     /// <param name="minimumUsers">The fewest accounts that the archive may carry.</param>
     /// <param name="deployed">The server version that the stack pins, or <see langword="null"/> to skip the comparison.</param>
     /// <param name="ct">Cancels the check.</param>
-    internal static async Task<SmokeVerdict> Check(string directory, int minimumUsers, string? deployed, CancellationToken ct)
+    public static async Task<SmokeVerdict> Check(string directory, int minimumUsers, string? deployed, CancellationToken ct)
     {
         var root = new DirectoryInfo(directory);
         if (!root.Exists || root.LinkTarget is not null || root.Attributes.HasFlag(FileAttributes.ReparsePoint))

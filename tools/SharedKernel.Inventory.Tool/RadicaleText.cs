@@ -15,7 +15,7 @@ internal static class RadicaleText
     /// <param name="failures">Receives the reason when the file is oversized, unreadable or not UTF-8.</param>
     /// <param name="ct">Cancels the read.</param>
     /// <returns>The text, or <see langword="null"/> when a failure was recorded.</returns>
-    internal static async Task<string?> Read(string path, string rel, int limit, List<string> failures, CancellationToken ct)
+    public static async Task<string?> Read(string path, string rel, int limit, List<string> failures, CancellationToken ct)
     {
         try
         {

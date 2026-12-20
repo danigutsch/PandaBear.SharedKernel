@@ -116,12 +116,12 @@ public sealed class TestImageTextGeneratorTests
         var request = new ImageTextGenerationRequest { Image = Stream.Null, ContentType = "image/png", Language = "en" };
         var generator = new TestImageTextGenerator(new ImageTextGenerationResult("A mountain", null))
         {
-            BeforeResult = _ => new ValueTask(cancellation.CancelAsync()),
+            BeforeResult = async _ => await cancellation.CancelAsync(),
         };
 
         // Act
         var generation = generator.GenerateImageText(request, cancellation.Token).AsTask();
-        Func<Task> generate = () => generation;
+        Func<Task> generate = async () => await generation;
         var failure = await generate.ShouldThrow<TaskCanceledException>();
 
         // Assert

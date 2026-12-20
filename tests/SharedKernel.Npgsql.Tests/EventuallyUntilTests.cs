@@ -29,7 +29,7 @@ public sealed class EventuallyUntilTests
     public async Task A_probe_that_never_returns_a_value_times_out_with_the_attempt_count()
     {
         // Arrange
-        Func<Task> waiting = () => Eventually.Until(_ => Task.FromResult<string?>(null), TimeSpan.FromMilliseconds(100), Interval, TestContext.Current.CancellationToken);
+        Func<Task> waiting = async () => await Eventually.Until(_ => Task.FromResult<string?>(null), TimeSpan.FromMilliseconds(100), Interval, TestContext.Current.CancellationToken);
 
         // Act
         var timeout = await waiting.ShouldThrow<TimeoutException>();
@@ -42,7 +42,7 @@ public sealed class EventuallyUntilTests
     public async Task A_probe_that_hangs_is_cancelled_at_the_deadline_and_reported_as_a_timeout()
     {
         // Arrange
-        Func<Task> waiting = () => Eventually.Until<string>(
+        Func<Task> waiting = async () => await Eventually.Until<string>(
             async token =>
             {
                 await Task.Delay(Timeout.InfiniteTimeSpan, token);
@@ -64,7 +64,7 @@ public sealed class EventuallyUntilTests
     {
         // Arrange
         var attempts = 0;
-        Func<Task> waiting = () => Eventually.Until<string>(_ =>
+        Func<Task> waiting = async () => await Eventually.Until<string>(_ =>
         {
             attempts++;
             throw new InvalidOperationException("broken probe");
@@ -84,7 +84,7 @@ public sealed class EventuallyUntilTests
         // Arrange
         using var caller = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         await caller.CancelAsync();
-        Func<Task> waiting = () => Eventually.Until(_ => Task.FromResult<string?>("found"), TimeSpan.FromSeconds(30), caller.Token);
+        Func<Task> waiting = async () => await Eventually.Until(_ => Task.FromResult<string?>("found"), TimeSpan.FromSeconds(30), caller.Token);
 
         // Act
         var cancelled = await waiting.ShouldThrowAssignableTo<OperationCanceledException>();
@@ -98,8 +98,8 @@ public sealed class EventuallyUntilTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> zeroTimeout = () => Eventually.Until(_ => Task.FromResult<string?>("found"), TimeSpan.Zero, ct);
-        Func<Task> zeroInterval = () => Eventually.Until(_ => Task.FromResult<string?>("found"), TimeSpan.FromSeconds(1), TimeSpan.Zero, ct);
+        Func<Task> zeroTimeout = async () => await Eventually.Until(_ => Task.FromResult<string?>("found"), TimeSpan.Zero, ct);
+        Func<Task> zeroInterval = async () => await Eventually.Until(_ => Task.FromResult<string?>("found"), TimeSpan.FromSeconds(1), TimeSpan.Zero, ct);
 
         // Act
         var timeout = await zeroTimeout.ShouldThrow<ArgumentOutOfRangeException>();
