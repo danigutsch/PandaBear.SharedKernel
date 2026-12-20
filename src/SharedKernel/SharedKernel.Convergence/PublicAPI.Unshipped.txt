@@ -25,8 +25,10 @@ SharedKernel.Convergence.ConvergenceRun.ConvergenceRun(System.Collections.Generi
 SharedKernel.Convergence.ConvergenceRun.Run(bool apply = false, System.Func<string!, SharedKernel.Convergence.PlannedChange!, bool>? authorizeElevation = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<SharedKernel.Convergence.ConvergenceReport!>!
 SharedKernel.Convergence.ConvergenceStep
 SharedKernel.Convergence.IConvergenceStep
+SharedKernel.Convergence.IConvergenceStep.ChangesAreIndependent.get -> bool
 SharedKernel.Convergence.IConvergenceStep.Name.get -> string!
 SharedKernel.Convergence.IConvergenceStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Convergence.IConvergenceStep.Requires.get -> System.Collections.Generic.IReadOnlyList<string!>?
 SharedKernel.Convergence.ObservationKind
 SharedKernel.Convergence.ObservationKind.Blocked = 2 -> SharedKernel.Convergence.ObservationKind
 SharedKernel.Convergence.ObservationKind.Changes = 1 -> SharedKernel.Convergence.ObservationKind

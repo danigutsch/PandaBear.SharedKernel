@@ -197,7 +197,7 @@ public sealed class ApplyTests
         laterObserved.ShouldBe(0);
         report.IsBlocked.ShouldBeTrue();
         report.IsComplete.ShouldBeFalse();
-        report.Steps.Select(static step => step.Name).ToArray().ShouldBe(["packages", "volume"]);
+        report.Steps.Select(static step => step.Name).ToArray().ShouldBe(["packages", "volume", "later"]);
     }
 
     [Fact]
@@ -372,7 +372,7 @@ public sealed class ApplyTests
 
         // Assert
         laterObserved.ShouldBe(0);
-        report.Steps.Count.ShouldBe(1);
+        report.Steps.Select(static step => step.Observed.Kind).ToArray().ShouldBe([ObservationKind.Changes, ObservationKind.Blocked]);
     }
 
     [Fact]

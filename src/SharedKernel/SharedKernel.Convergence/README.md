@@ -39,15 +39,22 @@ return applied.IsComplete ? 0 : 2;
   `Blocked` (the step cannot be observed until an earlier step has been applied, such as a tool that is not installed yet).
 - Each `PlannedChange` carries its own apply action. The action rechecks current state and treats an already satisfied
   change as success, so a repeated run is safe.
-- A preview observes steps in order and stops at the first blocked step. It never calls an apply action.
-- An apply observes a step, applies its changes in order, observes it again, and moves on only when the step is
-  satisfied. A failed change (a failed `Result` or a thrown exception), an `Unsupported` change, an `Elevated` change the
-  caller did not authorize, a blocked step, or a step still unsatisfied after its changes stops the run. Nothing is retried.
-  Cancelling the token propagates before the next change.
+- A step needs the step before it unless it says otherwise: `IConvergenceStep.Requires` returns `null` (the default, the step
+  before), an empty list (independent) or the names of earlier steps. A step whose requirement did not end satisfied is not
+  observed; the report lists it as blocked and names the requirement, and the steps that need it are blocked in turn. Steps
+  that do not need it still run. A requirement must name an earlier step; the constructor rejects anything else.
+- A preview observes steps in order. A blocked step blocks only the steps that need it; pending changes do not hold back later
+  steps. It never calls an apply action.
+- An apply observes a step, applies its changes in order, observes it again, and the step ends satisfied only when every
+  change was applied and the observation is satisfied. A failed change (a failed `Result` or a thrown exception), an
+  `Unsupported` change, an `Elevated` change the caller did not authorize, a blocked step, or a step still unsatisfied after
+  its changes is not retried and blocks what needs it. By default the first failed change stops the step's other changes;
+  a step whose `ChangesAreIndependent` is `true` runs them all and the failures are still reported. Cancelling the token
+  propagates before the next change.
 - `ConvergenceReport` lists each observed step with its first observation, the changes attempted and the observation
   afterwards. `PlannedCount` is the number of changes the first observations planned and stays above zero after a
-  successful apply, so it does not say whether anything is left. `IsBlocked` says a step could not be observed, and
-  `IsComplete` says every observed step ended in the desired state; that is the value to test.
+  successful apply, so it does not say whether anything is left. `IsBlocked` says a step could not be observed or was blocked by a requirement, and
+  `IsComplete` says every step ended in the desired state; that is the value to test.
 
 Map the report to an exit code in the host. The repository's command-line tools use 0 for clean, 1 for changes pending and 2 for
 an error:

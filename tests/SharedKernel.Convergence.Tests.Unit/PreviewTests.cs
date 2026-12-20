@@ -48,7 +48,7 @@ public sealed class PreviewTests
     }
 
     [Fact]
-    public async Task A_blocked_step_stops_the_preview_and_later_steps_are_not_observed()
+    public async Task A_blocked_step_blocks_the_steps_after_it_and_they_are_not_observed()
     {
         // Arrange
         var laterObserved = 0;
@@ -66,7 +66,7 @@ public sealed class PreviewTests
         laterObserved.ShouldBe(0);
         report.IsBlocked.ShouldBeTrue();
         report.IsComplete.ShouldBeFalse();
-        report.Steps.Count.ShouldBe(1);
+        report.Steps.Select(static step => step.Observed.Kind).ToArray().ShouldBe([ObservationKind.Blocked, ObservationKind.Blocked]);
         report.Steps[0].Observed.Reason.ShouldBe("the tool is not installed yet");
     }
 
