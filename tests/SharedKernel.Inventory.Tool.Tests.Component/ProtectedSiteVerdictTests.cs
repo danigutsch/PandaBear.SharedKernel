@@ -16,7 +16,7 @@ public sealed class ProtectedSiteVerdictTests
         var result = await run.Invoke();
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldBe("Select a declared service of this type.\n");
         result.Output.ShouldBe(string.Empty);
         run.Reads.ShouldBe(0);
@@ -33,7 +33,7 @@ public sealed class ProtectedSiteVerdictTests
         var result = await run.Invoke();
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldBe("The site file cannot be read as UTF-8.\n");
         result.Output.ShouldBe(string.Empty);
         run.Reads.ShouldBe(0);
@@ -50,7 +50,7 @@ public sealed class ProtectedSiteVerdictTests
         var result = await run.Invoke();
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldBe("secrets[0].path: The referenced encrypted file is missing.\n");
         result.Output.ShouldBe(string.Empty);
         run.Reads.ShouldBe(0);
@@ -67,7 +67,7 @@ public sealed class ProtectedSiteVerdictTests
         var result = await run.Invoke();
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldBe("No identity.\n");
         result.Output.ShouldBe(string.Empty);
         run.Reads.ShouldBe(1);
@@ -84,7 +84,7 @@ public sealed class ProtectedSiteVerdictTests
         var result = await run.Invoke();
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldNotBeEmpty();
     }
@@ -99,7 +99,7 @@ public sealed class ProtectedSiteVerdictTests
         var result = await run.Invoke();
 
         // Assert
-        result.Exit.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldBe("Operator identity, issuer discovery and authorization-code clients verified.\n");
         result.Error.ShouldBe(string.Empty);
         run.Reads.ShouldBe(1);
@@ -118,7 +118,7 @@ public sealed class ProtectedSiteVerdictTests
         var result = await run.Invoke(omitted);
 
         // Assert
-        result.Exit.ShouldNotBe(0);
+        result.ExitCode.ShouldNotBe(0);
         result.Error.ShouldContain(omitted, StringComparison.Ordinal);
         run.Reads.ShouldBe(0);
     }

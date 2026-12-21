@@ -43,16 +43,14 @@ internal sealed class HeartbeatFixture : IDisposable
             args.AddRange(["--result", result]);
         }
 
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var exit = await root.Parse([.. args]).InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var transcript = output.ToString() + error;
+        var run = await InventoryCommandHarness.Capture(root.Parse([.. args]));
+        var transcript = run.Output + run.Error;
         foreach (var secret in new[] { FakeGatus.Token, "wrong-token", "private-heartbeat" })
         {
             transcript.ShouldNotContain(secret, StringComparison.Ordinal);
         }
 
-        return (exit, output.ToString().StartsWith('{', StringComparison.Ordinal) ? JsonNode.Parse(output.ToString())!.AsObject() : null, error.ToString());
+        return (run.ExitCode, run.Output.StartsWith('{', StringComparison.Ordinal) ? JsonNode.Parse(run.Output)!.AsObject() : null, run.Error);
     }
 
     /// <summary>Removes the temporary declaration and releases the transport.</summary>

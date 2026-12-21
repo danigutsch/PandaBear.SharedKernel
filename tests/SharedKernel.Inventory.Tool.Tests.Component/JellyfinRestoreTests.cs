@@ -17,7 +17,7 @@ public sealed class JellyfinRestoreTests
         var run = await backup.Verify();
 
         // Assert
-        run.ExitCode.ShouldBe(0, run.Error);
+        run.ShouldSucceed();
         run.Output.ShouldBe("OK 2 account(s) in jellyfin-backup-20260831024500.zip, written by Jellyfin 10.11.11 on 2026-08-31T02:45:00+02:00\n");
     }
 
@@ -32,7 +32,7 @@ public sealed class JellyfinRestoreTests
         var run = await backup.Verify(deployed: null);
 
         // Assert
-        run.ExitCode.ShouldBe(0, run.Error);
+        run.ShouldSucceed();
         run.Output.ShouldContain("written by Jellyfin 10.12.0", StringComparison.Ordinal);
     }
 
@@ -295,7 +295,7 @@ public sealed class JellyfinRestoreTests
         var run = await backup.Verify();
 
         // Assert
-        run.ExitCode.ShouldBe(0, run.Error);
+        run.ShouldSucceed();
         run.Output.ShouldBe("OK 1 account(s) in win.zip, written by Jellyfin 10.11.11 on an unrecorded date\n");
     }
 

@@ -150,15 +150,13 @@ public sealed class JellyfinTransportTests
         var root = new System.CommandLine.RootCommand { JellyfinCommandLine.Create(new JellyfinOperator(() => new DelegateHttpMessageHandler(async (request, ct) => await f.Server.Handle(request, ct)), static _ => "x")) };
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var code = await root.Parse(["jellyfin", "plan", "--site", path]).InvokeAsync(
-            new System.CommandLine.InvocationConfiguration { Output = new InvariantStringWriter(), Error = error, ProcessTerminationTimeout = null }, cancelled.Token);
+        var run = await InventoryCommandHarness.Capture(root.Parse(["jellyfin", "plan", "--site", path]), cancelled.Token);
 
         // Assert
-        code.ShouldNotBe(0);
-        error.ToString().ShouldNotContain("did not confirm", StringComparison.Ordinal);
+        run.ExitCode.ShouldNotBe(0);
+        run.Error.ShouldNotContain("did not confirm", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -239,14 +237,12 @@ public sealed class JellyfinTransportTests
         var path = Path.Join(directory.Path, "site.yml");
         await File.WriteAllTextAsync(path, JellyfinFixture.Declaration, TestContext.Current.CancellationToken);
         var root = new System.CommandLine.RootCommand { JellyfinCommandLine.Create(new JellyfinOperator(() => new DelegateHttpMessageHandler(async (request, ct) => await f.Server.Handle(request, ct)), static _ => "x")) };
-        using var error = new InvariantStringWriter();
 
         // Act
-        var code = await root.Parse(["jellyfin", "plan", "--site", path]).InvokeAsync(
-            new System.CommandLine.InvocationConfiguration { Output = new InvariantStringWriter(), Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
+        var run = await InventoryCommandHarness.Capture(root.Parse(["jellyfin", "plan", "--site", path]));
 
         // Assert
-        code.ShouldNotBe(0);
-        error.ToString().ShouldNotContain("did not confirm", StringComparison.Ordinal);
+        run.ExitCode.ShouldNotBe(0);
+        run.Error.ShouldNotContain("did not confirm", StringComparison.Ordinal);
     }
 }

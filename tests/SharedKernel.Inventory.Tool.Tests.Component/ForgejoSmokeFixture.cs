@@ -79,18 +79,15 @@ internal sealed class ForgejoSmokeFixture : IDisposable
         }
 
         var root = new RootCommand { ForgejoCommandLine.Create(smoke: real ? new ForgejoSmokeOperator() : new ForgejoSmokeOperator(Open, ThroughCustody ? null : Secret)) };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var result = await root.Parse(["forgejo", "smoke", "--site", path, "--timeout", timeout]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var transcript = output.ToString() + error;
+        var run = await InventoryCommandHarness.Capture(root.Parse(["forgejo", "smoke", "--site", path, "--timeout", timeout]));
+        var transcript = run.Output + run.Error;
         foreach (var secret in new[] { FakeStoreProofStore.Bearer, AdminPassword, ClientSecret, "wrong-secret", Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("forge-admin:" + AdminPassword)) })
         {
             transcript.ShouldNotContain(secret, StringComparison.Ordinal);
         }
 
         transcript.ShouldNotContain("private-forgejo-smoke", StringComparison.Ordinal);
-        return (result, transcript);
+        return (run.ExitCode, transcript);
 
         string? Secret(string reference)
         {

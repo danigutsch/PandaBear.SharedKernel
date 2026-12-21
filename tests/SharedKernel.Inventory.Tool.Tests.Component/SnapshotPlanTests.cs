@@ -15,11 +15,11 @@ public sealed class SnapshotPlanTests
         var plan = await SnapshotInputs.Run("plan", SnapshotInputs.Payload(Desired, SnapshotInputs.Live()));
 
         // Assert
-        plan.ExitCode.ShouldBe(0);
+        plan.ShouldSucceed();
         JsonNode.Parse(plan.Output)!["changes_needed"]!.AsArray().ShouldBeEmpty();
         JsonNode.Parse(plan.Output)!["actions"]![0]!["action"]!.GetValue<string>().ShouldBe("noop");
         var verify = await SnapshotInputs.Run("verify", SnapshotInputs.Payload(Desired, SnapshotInputs.Live()));
-        verify.ExitCode.ShouldBe(0);
+        verify.ShouldSucceed();
         verify.Output.ShouldContain("OK snapshot pool/data auto-%Y%m%d: live task already matches", StringComparison.Ordinal);
     }
 

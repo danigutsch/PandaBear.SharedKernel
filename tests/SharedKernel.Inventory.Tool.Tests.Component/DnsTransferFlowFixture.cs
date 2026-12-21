@@ -127,13 +127,10 @@ internal sealed class DnsTransferFlowFixture : IDisposable, IExecutableResolver,
         var command = DnsTransferCommandLine.Create(new(() => _clients++ == 0 ? _primary : _secondary,
             k => k switch { "DNS_TRANSFER_PRIMARY_PASSWORD" => PrimaryPassword, "DNS_TRANSFER_SECONDARY_PASSWORD" => "second", _ => "key" }, this, this));
         var root = new RootCommand { command };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var result = await root.Parse(["dns-transfer", mode, "--records", _file, "--primary-api", _pair.PrimaryOrigin, "--secondary-api", _pair.SecondaryOrigin,
-                "--primary-address", _pair.PrimaryAddress, "--secondary-address", _pair.SecondaryAddress, "--key-name", _pair.KeyName, "--primary-user", "primary-service", "--secondary-user", "secondary-service"])
-            .InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var value = output.ToString();
-        return (result, value.Length == 0 ? [] : JsonNode.Parse(value)!.AsObject(), error.ToString());
+        var run = await InventoryCommandHarness.Capture(root.Parse(["dns-transfer", mode, "--records", _file, "--primary-api", _pair.PrimaryOrigin, "--secondary-api", _pair.SecondaryOrigin,
+                "--primary-address", _pair.PrimaryAddress, "--secondary-address", _pair.SecondaryAddress, "--key-name", _pair.KeyName, "--primary-user", "primary-service", "--secondary-user", "secondary-service"]));
+        var value = run.Output;
+        return (run.ExitCode, value.Length == 0 ? [] : JsonNode.Parse(value)!.AsObject(), run.Error);
     }
 
     /// <inheritdoc />

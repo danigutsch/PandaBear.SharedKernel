@@ -41,7 +41,7 @@ internal static class PoolDiscoveryFixture
     }
 
     /// <summary>Executes pool resolution with a new input file for each observation.</summary>
-    public static async Task<(int ExitCode, string Output, string Error)> Resolve(JsonObject site)
+    public static async Task<CommandRun> Resolve(JsonObject site)
     {
         using var root = new TemporaryDirectory();
         var input = Path.Join(root.Path, "inventory.json");

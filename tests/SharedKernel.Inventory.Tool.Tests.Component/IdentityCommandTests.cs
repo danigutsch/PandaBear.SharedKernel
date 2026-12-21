@@ -60,16 +60,14 @@ public sealed class IdentityCommandTests
             response.Headers.Location = new Uri("/if/flow/lab/", UriKind.Relative);
             return response;
         }));
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
         var parsed = new RootCommand { command }.Parse(["identity", "verify", "--site", site, "--service", scenario == "unknown" ? "missing" : "identity", "--age-identity", "private.age"]);
 
         // Act
-        var result = await parsed.InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
+        var run = await InventoryCommandHarness.Capture(parsed);
 
         // Assert
-        result.ShouldBe(exit);
-        var report = error.ToString() + output;
+        run.ExitCode.ShouldBe(exit);
+        var report = run.Error + run.Output;
         report.ShouldNotContain("operator-proof", StringComparison.Ordinal);
     }
 }

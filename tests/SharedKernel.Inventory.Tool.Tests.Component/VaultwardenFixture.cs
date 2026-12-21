@@ -107,12 +107,9 @@ internal sealed class VaultwardenFixture : IDisposable
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);
         var worker = new VaultwardenOperator(Open, ThroughCustody ? null : Variables.GetValueOrDefault, Read, SelfTest, Deadline);
         var root = new RootCommand { VaultwardenCommandLine.Create(sync: worker) };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
         string[] arguments = inventory is null ? ["vaultwarden", "sync", verb, "--site", path] : ["vaultwarden", "sync", verb, "--site", path, "--inventory", inventory];
-        var result = await root.Parse(arguments).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var transcript = output.ToString() + error;
+        var run = await InventoryCommandHarness.Capture(root.Parse(arguments));
+        var transcript = run.Output + run.Error;
         foreach (var secret in new[] { MasterPassword, AlphaValue, BetaValue, "fixture-token", "fixture-verification-token", "private-vault", "literal-value", "hunter2" }.Concat(Stored.Values.Where(static value => value.Length > 0)))
         {
             transcript.ShouldNotContain(secret, StringComparison.Ordinal);
@@ -123,7 +120,7 @@ internal sealed class VaultwardenFixture : IDisposable
             Server.Writes.Count.ShouldBe(writesBefore);
         }
 
-        return (result, transcript);
+        return (run.ExitCode, transcript);
     }
 
     /// <summary>Runs one verb and requires its exact exit code and transcript.</summary>

@@ -96,7 +96,7 @@ public sealed class AuthentikBlueprintTests
         var result = await f.RunStreams("blueprints", "plan", declaration);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("FOUND custom/broken.yaml: error", StringComparison.Ordinal);
         result.Output.ShouldContain("OK 2 blueprint(s) present", StringComparison.Ordinal);
         result.Error.ShouldBeEmpty();

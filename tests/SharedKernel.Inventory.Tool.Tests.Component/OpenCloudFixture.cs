@@ -57,15 +57,15 @@ internal sealed class OpenCloudFixture : IDisposable
     }
 
     /// <summary>Runs <c>token mint</c> for a user into an output file in the fixture directory.</summary>
-    public async Task<(int Exit, string Output, string Error)> Mint(string user, string output = "minted.token", string declaration = Declaration)
+    public async Task<CommandRun> Mint(string user, string output = "minted.token", string declaration = Declaration)
         => await Run("token", "mint", "--site", await Write("token.yml", declaration), "--user", user, "--output", InDirectory(output));
 
     /// <summary>Runs <c>token revoke</c> for a user.</summary>
-    public async Task<(int Exit, string Output, string Error)> Revoke(string user, string declaration = Declaration)
+    public async Task<CommandRun> Revoke(string user, string declaration = Declaration)
         => await Run("token", "revoke", "--site", await Write("token.yml", declaration), "--user", user);
 
     /// <summary>Runs <c>token verify</c> for a user and a token that the environment supplies.</summary>
-    public async Task<(int Exit, string Output, string Error)> Verify(string user, string? token, bool revoked = false, string reference = "OC_PROOF_TOKEN")
+    public async Task<CommandRun> Verify(string user, string? token, bool revoked = false, string reference = "OC_PROOF_TOKEN")
     {
         Environment["OC_PROOF_TOKEN"] = token;
         return await Run(["token", "verify", "--site", await Write("token.yml", Declaration), "--user", user, "--token-env", reference, .. revoked ? RevokedFlag : []]);
@@ -76,7 +76,7 @@ internal sealed class OpenCloudFixture : IDisposable
     {
         var result = await Mint("alice", declaration: declaration);
 
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("Invalid OpenCloud token declaration", StringComparison.Ordinal);
         Reads.ShouldBeEmpty();
         Switch.Steps.ShouldBeEmpty();
@@ -84,7 +84,7 @@ internal sealed class OpenCloudFixture : IDisposable
     }
 
     /// <summary>Runs a command below <c>opencloud</c>, with the usual transcript check.</summary>
-    public async Task<(int Exit, string Output, string Error)> Run(params string[] arguments)
+    public async Task<CommandRun> Run(params string[] arguments)
     {
         var host = new OpenCloudHost(() => Server, reference =>
         {
@@ -92,17 +92,14 @@ internal sealed class OpenCloudFixture : IDisposable
             return Environment.GetValueOrDefault(reference);
         }, Switch, Switch);
         var root = new RootCommand { OpenCloudCommandLine.Create(host) };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var exit = await root.Parse(["opencloud", .. arguments]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var transcript = output.ToString() + error;
+        var run = await InventoryCommandHarness.Capture(root.Parse(["opencloud", .. arguments]));
+        var transcript = run.Output + run.Error;
         foreach (var secret in new[] { FakeOpenCloud.AdminToken, FakeOpenCloud.AdminPassword, "private output", "private error", "private transport" }.Concat(Server.Credentials))
         {
             transcript.ShouldNotContain(secret, StringComparison.Ordinal);
         }
 
-        return (exit, output.ToString(), error.ToString());
+        return run;
     }
 
     /// <summary>Removes the temporary files and releases the transport.</summary>

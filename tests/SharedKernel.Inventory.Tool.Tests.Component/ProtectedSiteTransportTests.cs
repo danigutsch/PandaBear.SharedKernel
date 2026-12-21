@@ -33,15 +33,12 @@ public sealed class ProtectedSiteTransportTests
                 return Result.Ok();
             });
         var verify = new RootCommand { identity.Create((_, _, _, _) => Task.FromResult(Result.Ok(SecretBytes.CopyOf("operator-proof"u8)))) };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var exit = await verify.Parse(["identity", "verify", "--site", site, "--service", "identity", "--age-identity", "private.age"])
-            .InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
+        var run = await InventoryCommandHarness.Capture(verify.Parse(["identity", "verify", "--site", site, "--service", "identity", "--age-identity", "private.age"]));
 
         // Assert
-        exit.ShouldBe(0, error.ToString());
+        run.ShouldSucceed();
         first.ShouldBe(HttpStatusCode.Found);
         server.Paths.ShouldBe(["/start", "/after"]);
         server.Cookies.ShouldBe([null, null]);

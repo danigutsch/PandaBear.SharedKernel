@@ -362,15 +362,12 @@ public sealed class SecretsFilesTests
         var path = Path.Join(f.Directory, "private-secrets.yml");
         await File.WriteAllTextAsync(path, Declaration, TestContext.Current.CancellationToken);
         var root = new System.CommandLine.RootCommand { SecretsHygieneCommandLine.Create() };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var result = await root.Parse(["secrets", "files", "verify", "--site", path]).InvokeAsync(
-            new System.CommandLine.InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
+        var run = await InventoryCommandHarness.Capture(root.Parse(["secrets", "files", "verify", "--site", path]));
 
         // Assert
-        result.ShouldBe(2);
-        error.ToString().ShouldContain("no store was found", StringComparison.Ordinal);
+        run.ExitCode.ShouldBe(2);
+        run.Error.ShouldContain("no store was found", StringComparison.Ordinal);
     }
 }

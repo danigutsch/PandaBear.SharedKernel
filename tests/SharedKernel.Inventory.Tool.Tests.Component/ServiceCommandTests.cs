@@ -19,7 +19,7 @@ public sealed class ServiceCommandTests
         var help = await Invoke("services", verb, "--help");
 
         // Assert
-        help.ExitCode.ShouldBe(0);
+        help.ShouldSucceed();
         help.Output.ShouldContain("--compose-file", StringComparison.Ordinal);
         help.Output.ShouldContain("--sha256", StringComparison.Ordinal);
         help.Output.ShouldContain("--host", StringComparison.Ordinal);

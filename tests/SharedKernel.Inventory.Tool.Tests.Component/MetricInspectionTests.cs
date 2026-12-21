@@ -33,7 +33,7 @@ public sealed class MetricInspectionTests
         var result = await MetricInspectionFixture.Invoke(native, command.Split(' '));
 
         // Assert
-        result.Exit.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain(expected, StringComparison.Ordinal);
         var request = native.Requests.ShouldHaveSingleItem();
         request.Method.ShouldBe(HttpMethod.Get);
@@ -61,7 +61,7 @@ public sealed class MetricInspectionTests
         var result = await MetricInspectionFixture.Invoke(native, [.. command.Split(' '), "--json"]);
 
         // Assert
-        result.Exit.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         using var doc = JsonDocument.Parse(result.Output);
         doc.RootElement.ValueKind.ShouldBe(kind);
         result.Output.ShouldNotContain("unrelated", StringComparison.Ordinal);
@@ -84,7 +84,7 @@ public sealed class MetricInspectionTests
         var result = await MetricInspectionFixture.Invoke(native, ["alerts", "--step", "1h"]);
 
         // Assert
-        result.Exit.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.Contains("NOTE", StringComparison.Ordinal).ShouldBe(note);
         result.Output.ShouldContain("QueueBacklog", StringComparison.Ordinal);
         result.Output.ShouldContain("The workshop queue is growing.", StringComparison.Ordinal);
@@ -108,7 +108,7 @@ public sealed class MetricInspectionTests
         var result = await MetricInspectionFixture.Invoke(native, ["alerts"]);
 
         // Assert
-        result.Exit.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("no unambiguous liveness reading", StringComparison.Ordinal);
         result.Output.ShouldContain("QueueBacklog", StringComparison.Ordinal);
         result.Output.ShouldNotContain("is DOWN", StringComparison.Ordinal);
@@ -126,7 +126,7 @@ public sealed class MetricInspectionTests
         var result = await MetricInspectionFixture.Invoke(native, ["alerts"]);
 
         // Assert
-        result.Exit.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("The evaluator is DOWN", StringComparison.Ordinal);
         result.Output.ShouldContain("no ALERTS series", StringComparison.Ordinal);
     }
@@ -144,7 +144,7 @@ public sealed class MetricInspectionTests
         var result = await MetricInspectionFixture.Invoke(native, raw ? ["rules", "--name", filter, "--json"] : ["rules", "--name", filter]);
 
         // Assert
-        result.Exit.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain(expected, StringComparison.Ordinal);
         native.Requests.ShouldBeEmpty();
     }
@@ -162,7 +162,7 @@ public sealed class MetricInspectionTests
         var result = await MetricInspectionFixture.Invoke(native, ["labels", "--endpoint", endpoint]);
 
         // Assert
-        result.Exit.ShouldBe(expected, result.Error);
+        result.ExitCode.ShouldBe(expected, result.Error);
         native.Requests.Count.ShouldBe(count);
         if (count > 0)
         {
@@ -184,7 +184,7 @@ public sealed class MetricInspectionTests
         var result = await MetricInspectionFixture.Invoke(native, view == "series" ? [view, "depth", "--json"] : [view, "--json"]);
 
         // Assert
-        result.Exit.ShouldBe(2, result.Output);
+        result.ExitCode.ShouldBe(2, result.Output);
         result.Error.ShouldContain("UNPROVEN", StringComparison.Ordinal);
     }
 
@@ -203,7 +203,7 @@ public sealed class MetricInspectionTests
         var result = await MetricInspectionFixture.Invoke(native, ["query", "depth"]);
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain(expected, StringComparison.Ordinal);
         result.Error.ShouldContain("depth", StringComparison.Ordinal);
         result.Error.ShouldNotContain("private-response", StringComparison.Ordinal);

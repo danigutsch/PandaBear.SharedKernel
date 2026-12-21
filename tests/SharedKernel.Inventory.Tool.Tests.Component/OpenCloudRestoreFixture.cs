@@ -45,11 +45,11 @@ internal sealed class OpenCloudRestoreFixture : IDisposable
             """;
 
     /// <summary>Runs <c>restore verify</c> with a declaration text.</summary>
-    public async Task<(int Exit, string Output, string Error)> Verify(string declaration, params string[] more)
+    public async Task<CommandRun> Verify(string declaration, params string[] more)
         => await inner.Run(["restore", "verify", "--site", await inner.Write("restore.yml", declaration), .. more]);
 
     /// <summary>Runs <c>restore verify</c> with a declaration path.</summary>
-    public async Task<(int Exit, string Output, string Error)> VerifyFile(string path) => await inner.Run("restore", "verify", "--site", path);
+    public async Task<CommandRun> VerifyFile(string path) => await inner.Run("restore", "verify", "--site", path);
 
     /// <summary>Writes a file in the fixture directory.</summary>
     public async Task<string> Write(string name, string content) => await inner.Write(name, content);

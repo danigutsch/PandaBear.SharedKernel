@@ -15,7 +15,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Mint();
 
         // Assert
-        result.Exit.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("written to the output file", StringComparison.Ordinal);
         var token = fixture.Server.Tokens.ShouldHaveSingleItem();
         token.Value.ShouldBe("metrics");
@@ -46,7 +46,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Mint();
 
         // Assert
-        result.Exit.ShouldBe(1);
+        result.ExitCode.ShouldBe(1);
         result.Error.ShouldContain(reason, StringComparison.Ordinal);
         result.Error.ShouldContain("revoked", StringComparison.Ordinal);
         fixture.Server.Tokens.ShouldBeEmpty();
@@ -68,8 +68,8 @@ public sealed class MetricsTokenTests
         var retried = await fixture.Mint();
 
         // Assert
-        failed.Exit.ShouldBe(1);
-        retried.Exit.ShouldBe(0, retried.Error);
+        failed.ExitCode.ShouldBe(1);
+        retried.ShouldSucceed();
         fixture.Server.Tokens.ShouldHaveSingleItem();
     }
 
@@ -89,7 +89,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Mint();
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("did not complete", StringComparison.Ordinal);
         fixture.Server.Tokens.ShouldBeEmpty();
         fixture.Server.Users.ShouldBe(["admin"]);
@@ -108,7 +108,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Mint();
 
         // Assert
-        result.Exit.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
     }
 
     [Theory]
@@ -124,7 +124,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Mint();
 
         // Assert
-        result.Exit.ShouldBe(1);
+        result.ExitCode.ShouldBe(1);
         result.Error.ShouldContain("cannot read the metrics endpoint", StringComparison.Ordinal);
         fixture.Server.Tokens.ShouldBeEmpty();
     }
@@ -140,7 +140,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Mint();
 
         // Assert
-        result.Exit.ShouldBe(1);
+        result.ExitCode.ShouldBe(1);
         fixture.Server.Tokens.ShouldBeEmpty();
         fixture.Server.Users.ShouldBe(["admin"]);
     }
@@ -156,7 +156,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Mint();
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("Delete it in the administration console", StringComparison.Ordinal);
         fixture.Server.Writes.ShouldBe(["user/login"]);
         fixture.Server.Users.ShouldContain("Metrics");
@@ -174,7 +174,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Mint();
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         var kept = await File.ReadAllTextAsync(fixture.Output, TestContext.Current.CancellationToken);
         kept.ShouldBe("keep");
         fixture.Server.Requests.ShouldBeEmpty();
@@ -192,7 +192,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Mint(output: fixture.InDirectory(missingDirectory ? "missing/metrics.token" : ""));
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
     }
 
@@ -208,9 +208,9 @@ public sealed class MetricsTokenTests
         var retried = await fixture.Mint();
 
         // Assert
-        refused.Exit.ShouldBe(2);
+        refused.ExitCode.ShouldBe(2);
         refused.Error.ShouldContain("did not complete", StringComparison.Ordinal);
-        retried.Exit.ShouldBe(0, retried.Error);
+        retried.ShouldSucceed();
         fixture.Server.Requests.Count(request => request.Path == "admin/users/create").ShouldBe(1);
     }
 
@@ -226,7 +226,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Mint(password: password);
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
     }
 
@@ -241,7 +241,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Mint();
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         fixture.Server.Users.ShouldBe(["admin"]);
         fixture.Server.Requests.Select(request => request.Path).ShouldNotContain("admin/sessions/delete");
     }
@@ -260,7 +260,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Mint();
 
         // Assert
-        result.Exit.ShouldBe(1);
+        result.ExitCode.ShouldBe(1);
         result.Error.ShouldContain("Cleanup incomplete", StringComparison.Ordinal);
         result.Error.ShouldContain("'metrics'", StringComparison.Ordinal);
     }
@@ -278,7 +278,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Mint();
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         fixture.Server.Writes.ShouldBe(["user/login"]);
     }
 
@@ -294,7 +294,7 @@ public sealed class MetricsTokenTests
 
         // Assert
         // The same override answers the token's privileged probe, so the run proceeds past the existence check and then fails there.
-        result.Exit.ShouldBe(1);
+        result.ExitCode.ShouldBe(1);
         result.Error.ShouldContain("Settings or Administration", StringComparison.Ordinal);
     }
 
@@ -311,7 +311,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Mint();
 
         // Assert
-        result.Exit.ShouldBe(exit);
+        result.ExitCode.ShouldBe(exit);
         fixture.Server.Tokens.ShouldBeEmpty();
         fixture.Server.Users.ShouldBe(["admin"]);
     }
@@ -327,7 +327,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Mint();
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         fixture.Server.Tokens.ShouldBeEmpty();
     }
 
@@ -344,8 +344,8 @@ public sealed class MetricsTokenTests
         var two = await second.Mint();
 
         // Assert
-        one.Exit.ShouldBe(0, one.Error);
-        two.Exit.ShouldBe(0, two.Error);
+        one.ShouldSucceed();
+        two.ShouldSucceed();
         var firstPassword = first.Server.Requests.Where(request => request.Path == "admin/users/create").ShouldHaveSingleItem().Form["pass"];
         var secondPassword = second.Server.Requests.Where(request => request.Path == "admin/users/create").ShouldHaveSingleItem().Form["pass"];
         firstPassword.ShouldNotBe(secondPassword);
@@ -363,7 +363,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Verify(token);
 
         // Assert
-        result.Exit.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("OK", StringComparison.Ordinal);
         fixture.Server.Requests.All(request => request.Bearer == token).ShouldBeTrue();
         fixture.Server.Writes.ShouldBeEmpty();
@@ -384,7 +384,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Verify(fixture.Server.Issue("metrics"));
 
         // Assert
-        result.Exit.ShouldBe(1);
+        result.ExitCode.ShouldBe(1);
         result.Error.ShouldContain(reason, StringComparison.Ordinal);
     }
 
@@ -399,7 +399,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Verify(fixture.Server.Issue("metrics"));
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("were not measured", StringComparison.Ordinal);
     }
 
@@ -414,7 +414,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Verify("unknown-token-value");
 
         // Assert
-        result.Exit.ShouldBe(1);
+        result.ExitCode.ShouldBe(1);
     }
 
     [Theory]
@@ -429,7 +429,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Verify("token", reference: reference);
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("MISSING", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -444,7 +444,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.VerifyDefault();
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("MISSING", StringComparison.Ordinal);
         fixture.Reads.ShouldBe(["TECHNITIUM_METRICS_TOKEN"]);
     }
@@ -471,9 +471,9 @@ public sealed class MetricsTokenTests
         var verified = await fixture.Verify("token", data);
 
         // Assert
-        minted.Exit.ShouldBe(2);
+        minted.ExitCode.ShouldBe(2);
         minted.Error.ShouldContain("Invalid Technitium metrics token declaration", StringComparison.Ordinal);
-        verified.Exit.ShouldBe(2);
+        verified.ExitCode.ShouldBe(2);
         fixture.Reads.ShouldBeEmpty();
         fixture.Server.Requests.ShouldBeEmpty();
     }

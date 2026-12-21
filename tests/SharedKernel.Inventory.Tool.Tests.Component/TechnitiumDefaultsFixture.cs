@@ -19,13 +19,10 @@ internal sealed class TechnitiumDefaultsFixture : IDisposable
         await File.WriteAllTextAsync(path, declaration.Replace("http://dns-admin.example.test:5380", "http://127.0.0.1:1", StringComparison.Ordinal)
             .Replace("TECHNITIUM_TEST_PASSWORD", variable, StringComparison.Ordinal), TestContext.Current.CancellationToken);
         var root = new RootCommand { TechnitiumCommandLine.Create() };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var exit = await root.Parse(["technitium", group, verb, "--site", path, .. more]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var transcript = output.ToString() + error;
+        var run = await InventoryCommandHarness.Capture(root.Parse(["technitium", group, verb, "--site", path, .. more]));
+        var transcript = run.Output + run.Error;
         transcript.ShouldNotContain("fixture-default-secret", StringComparison.Ordinal);
-        return (exit, error.ToString());
+        return (run.ExitCode, run.Error);
     }
 
     /// <summary>Gets a token output path under the fixture directory.</summary>

@@ -227,16 +227,13 @@ internal sealed class PostgresTlsFixture : IDisposable
             new CustodyOptions().Attach(root, store.Tools);
         }
 
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var result = await root.Parse(["postgres", "tls", .. arguments]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var transcript = output.ToString() + error;
+        var run = await InventoryCommandHarness.Capture(root.Parse(["postgres", "tls", .. arguments]));
+        var transcript = run.Output + run.Error;
         transcript.ShouldNotContain("PRIVATE KEY", StringComparison.Ordinal);
         transcript.ShouldNotContain("private-pg", StringComparison.Ordinal);
         transcript.ShouldNotContain(directory.Path, StringComparison.Ordinal);
         ShouldHoldNoKey(transcript);
-        return (result, transcript);
+        return (run.ExitCode, transcript);
     }
 
     private void ShouldHoldNoKey(string transcript)

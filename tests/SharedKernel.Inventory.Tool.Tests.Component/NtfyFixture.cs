@@ -83,11 +83,8 @@ internal sealed class NtfyFixture : IDisposable
         var path = Path.Join(directory.Path, "private-ntfy.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);
         var root = new RootCommand { NtfyCommandLine.Create(new NtfyDeviceOperator(Open, Secret)) };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var result = await root.Parse(["ntfy", "devices", "verify", "--site", path, "--timeout", timeout]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var transcript = output.ToString() + error;
+        var run = await InventoryCommandHarness.Capture(root.Parse(["ntfy", "devices", "verify", "--site", path, "--timeout", timeout]));
+        var transcript = run.Output + run.Error;
         foreach (var secret in new[] { PhonePassword, TabletPassword, DrillPassword, "wrong-secret", "Basic " })
         {
             transcript.ShouldNotContain(secret, StringComparison.Ordinal);
@@ -95,7 +92,7 @@ internal sealed class NtfyFixture : IDisposable
 
         transcript.ShouldNotContain("private-ntfy", StringComparison.Ordinal);
         Writes.ShouldBeEmpty();
-        return (result, transcript);
+        return (run.ExitCode, transcript);
 
         string? Secret(string reference)
         {

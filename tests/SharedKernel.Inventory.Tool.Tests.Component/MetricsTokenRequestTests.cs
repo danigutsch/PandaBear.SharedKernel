@@ -85,7 +85,7 @@ public sealed class MetricsTokenRequestTests
         var result = await fixture.Verify(token);
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldBe("UNPROVEN Technitium did not give a recognisable answer, so the token's rights were not measured.\n");
     }
 
@@ -101,7 +101,7 @@ public sealed class MetricsTokenRequestTests
         var result = await fixture.Verify(token);
 
         // Assert
-        result.Exit.ShouldBe(1);
+        result.ExitCode.ShouldBe(1);
         result.Error.ShouldBe("The token cannot read the metrics endpoint.\n");
     }
 

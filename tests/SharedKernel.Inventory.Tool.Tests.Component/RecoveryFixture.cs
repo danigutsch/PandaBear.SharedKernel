@@ -93,8 +93,6 @@ internal sealed class RecoveryFixture : IDisposable
             return Task.CompletedTask;
         });
         var root = new RootCommand { RecoveryCommandLine.Create(worker) };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
         List<string> arguments = ["recovery", "verify", "--site", path];
         if (service is not null)
         {
@@ -106,16 +104,15 @@ internal sealed class RecoveryFixture : IDisposable
             arguments.AddRange(["--timeout", timeout]);
         }
 
-        var result = await root.Parse([.. arguments]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var transcript = output.ToString() + error;
+        var run = await InventoryCommandHarness.Capture(root.Parse([.. arguments]));
+        var transcript = run.Output + run.Error;
         foreach (var secret in new[] { FakeRecoveryAuthentik.Password, FakeRecoveryAuthentik.TotpSecret, FakeRecoveryAuthentik.ClientSecret, FakeRecoveryVault.ApiKey, "access-value", "code-value", "session-value", "csrf-value",
             "signed-value", FakeRecoveryVault.Encrypted, "private-recovery", RecoveryTotp.Code(FakeRecoveryAuthentik.TotpSecret, Now) })
         {
             transcript.ShouldNotContain(secret, StringComparison.Ordinal);
         }
 
-        return (result, transcript);
+        return (run.ExitCode, transcript);
 
         string? Read(string name)
         {

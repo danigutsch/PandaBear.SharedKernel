@@ -15,7 +15,7 @@ public sealed class FirmwareStatusTests
         var run = await Run(roster, "--today", Today);
 
         // Assert
-        run.ExitCode.ShouldBe(0, run.Error);
+        run.ShouldSucceed();
         run.Output.ShouldBe("unknown  router: the router - - [human]\n          the router refuses every authenticated call\nunknown=1\n");
     }
 
@@ -130,7 +130,7 @@ public sealed class FirmwareStatusTests
         var run = await Run("version: 1\nstaleAfterDays: 90\ndevices: []\n", "--today", Today);
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         run.Output.ShouldBe("no devices in the roster\n");
     }
 
@@ -157,7 +157,7 @@ public sealed class FirmwareStatusTests
         var run = await Run(Roster(Device("a", string.Empty), Device("b", Reading("1", "2020-01-01"))), "--today", Today, "--fail-on-behind");
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
     }
 
     [Fact]
@@ -183,7 +183,7 @@ public sealed class FirmwareStatusTests
         var run = await Run(Roster(Device("a", Reading("1"), "{version: \"1\"}")));
 
         // Assert
-        run.ExitCode.ShouldBe(0, run.Error);
+        run.ShouldSucceed();
         run.Output.ShouldStartWith("stale ", StringComparison.Ordinal);
     }
 

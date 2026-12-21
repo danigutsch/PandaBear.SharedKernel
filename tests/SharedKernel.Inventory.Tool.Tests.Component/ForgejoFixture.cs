@@ -57,7 +57,7 @@ internal sealed class ForgejoFixture : IDisposable
     }
 
     /// <summary>Runs one command and returns its exit code, standard output and standard error apart; the transcript is checked for secrets.</summary>
-    public async Task<(int ExitCode, string Output, string Error)> RunStreams(string group, string verb, string declaration = Declaration, string? token = FakeForgejo.Token, bool bom = false, string[]? arguments = null, string? delegateToken = FakeForgejo.DelegateToken)
+    public async Task<CommandRun> RunStreams(string group, string verb, string declaration = Declaration, string? token = FakeForgejo.Token, bool bom = false, string[]? arguments = null, string? delegateToken = FakeForgejo.DelegateToken)
     {
         var path = Path.Join(directory.Path, "private-forge.yml");
         await File.WriteAllBytesAsync(path, [.. (bom ? System.Text.Encoding.UTF8.Preamble.ToArray() : []), .. System.Text.Encoding.UTF8.GetBytes(declaration)], TestContext.Current.CancellationToken);
@@ -69,17 +69,14 @@ internal sealed class ForgejoFixture : IDisposable
                 new ForgejoAuditOperator(Open, Secret),
                 runners: new ForgejoRunnersOperator(Open, Secret, HostName is null ? null : () => HostName))
         };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var result = await root.Parse(["forgejo", group, verb, "--site", path, .. arguments ?? []]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var transcript = output.ToString() + error;
+        var run = await InventoryCommandHarness.Capture(root.Parse(["forgejo", group, verb, "--site", path, .. arguments ?? []]));
+        var transcript = run.Output + run.Error;
         transcript.ShouldNotContain(FakeForgejo.Token, StringComparison.Ordinal);
         transcript.ShouldNotContain("wrong-token", StringComparison.Ordinal);
         transcript.ShouldNotContain("private-forge", StringComparison.Ordinal);
         transcript.ShouldNotContain("registration-token-", StringComparison.Ordinal);
         transcript.ShouldNotContain("temporary-user-token-", StringComparison.Ordinal);
-        return (result, output.ToString(), error.ToString());
+        return run;
 
         string? Secret(string reference)
         {

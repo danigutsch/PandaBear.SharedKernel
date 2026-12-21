@@ -77,18 +77,15 @@ internal sealed class AuthentikSmokeFixture : IDisposable
         }
 
         var root = new RootCommand { AuthentikCommandLine.Create(null, null, real ? new AuthentikSmokeOperator() : new AuthentikSmokeOperator(Open, Secret)) };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var result = await root.Parse(["authentik", "smoke", "--site", path, "--timeout", timeout]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var transcript = output.ToString() + error;
+        var run = await InventoryCommandHarness.Capture(root.Parse(["authentik", "smoke", "--site", path, "--timeout", timeout]));
+        var transcript = run.Output + run.Error;
         foreach (var secret in new[] { FakeStoreProofStore.Bearer, BreakGlassPassword, "wrong-secret", "csrf-", "session-", "authentik_session" })
         {
             transcript.ShouldNotContain(secret, StringComparison.Ordinal);
         }
 
         transcript.ShouldNotContain("private-authentik-smoke", StringComparison.Ordinal);
-        return (result, transcript);
+        return (run.ExitCode, transcript);
 
         string? Secret(string reference)
         {

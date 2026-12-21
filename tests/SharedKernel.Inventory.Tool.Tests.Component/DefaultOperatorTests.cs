@@ -15,16 +15,13 @@ public sealed class DefaultOperatorTests
         var path = Path.Join(directory.Path, "private-site.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);
         var root = new RootCommand { TechnitiumCommandLine.Create() };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var exit = await root.Parse(["technitium", group, verb, "--site", path]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
+        var run = await InventoryCommandHarness.Capture(root.Parse(["technitium", group, verb, "--site", path]));
 
         // Assert
-        exit.ShouldBe(2);
-        output.ToString().ShouldBeEmpty();
-        error.ToString().ShouldNotBeEmpty();
+        run.ExitCode.ShouldBe(2);
+        run.Output.ShouldBeEmpty();
+        run.Error.ShouldNotBeEmpty();
     }
 }

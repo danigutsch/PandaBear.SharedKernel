@@ -23,8 +23,7 @@ public sealed class PoolDiscoveryCommandTests
         var result = await Resolve(site);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
-        result.Error.ShouldBe(string.Empty);
+        result.ShouldSucceedQuietly();
         var pool = JsonNode.Parse(result.Output)!["pools"]![0]!;
         pool["name"]!.GetValue<string>().ShouldBe("archive");
         pool["state"]!.GetValue<string>().ShouldBe("present");

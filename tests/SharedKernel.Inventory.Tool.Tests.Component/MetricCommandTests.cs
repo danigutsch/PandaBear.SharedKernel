@@ -50,21 +50,19 @@ public sealed class MetricCommandTests
             native.EnqueueJson(HttpStatusCode.OK, timestamp);
         }
 
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
         var rootCommand = new RootCommand { MetricCommandLine.Create(() => native) };
         var parsed = rootCommand.Parse(["metrics", "read", "--site", site, "--service", scenario == "unknown" ? "journal" : "timeseries"]);
 
         // Act
-        var exit = await parsed.InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
+        var run = await InventoryCommandHarness.Capture(parsed);
 
         // Assert
-        exit.ShouldBe(exitCode);
+        run.ExitCode.ShouldBe(exitCode);
         if (scenario is not ("complete" or "empty"))
         {
-            output.ToString().ShouldBeEmpty();
-            error.ToString().ShouldNotBeEmpty();
-            error.ToString().ShouldNotContain("private response", StringComparison.Ordinal);
+            run.Output.ShouldBeEmpty();
+            run.Error.ShouldNotBeEmpty();
+            run.Error.ShouldNotContain("private response", StringComparison.Ordinal);
             native.Requests.Count.ShouldBe(scenario == "forbidden" ? 1 : 0);
             return;
         }
@@ -74,7 +72,7 @@ public sealed class MetricCommandTests
         valueRequest.GetLeftPart(UriPartial.Path).ShouldBe("http://192.0.2.83:8431/api/v1/query");
         Uri.UnescapeDataString(valueRequest.Query).ShouldContain("queue_items{job=\"warehouse\"}", StringComparison.Ordinal);
         var expected = scenario == "empty" ? """{"queue_depth":null}""" : """{"queue_depth":{"value":3,"timestamp":125.25}}""";
-        output.ToString().Trim().ShouldBe(expected);
-        error.ToString().ShouldBeEmpty();
+        run.Output.Trim().ShouldBe(expected);
+        run.Error.ShouldBeEmpty();
     }
 }

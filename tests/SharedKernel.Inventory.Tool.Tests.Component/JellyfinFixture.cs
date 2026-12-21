@@ -109,11 +109,8 @@ internal sealed class JellyfinFixture : IDisposable
         var path = Path.Join(directory.Path, "private-jellyfin.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);
         var root = new RootCommand { JellyfinCommandLine.Create(new JellyfinOperator(Open, Secret)) };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var result = await root.Parse(["jellyfin", verb, "--site", path]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var transcript = output.ToString() + error;
+        var run = await InventoryCommandHarness.Capture(root.Parse(["jellyfin", verb, "--site", path]));
+        var transcript = run.Output + run.Error;
         foreach (var secret in new[] { AdminPassword, PreviousPassword, AlicePassword, BobPassword, "fixture-token", "wrong-secret", "private-jellyfin" })
         {
             transcript.ShouldNotContain(secret, StringComparison.Ordinal);
@@ -124,7 +121,7 @@ internal sealed class JellyfinFixture : IDisposable
             Server.Writes.Count().ShouldBe(writesBefore);
         }
 
-        return (result, transcript);
+        return (run.ExitCode, transcript);
 
         string? Secret(string reference)
         {

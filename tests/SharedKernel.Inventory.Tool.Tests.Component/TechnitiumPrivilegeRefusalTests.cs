@@ -191,7 +191,7 @@ public sealed class TechnitiumPrivilegeRefusalTests
         var result = await fixture.Mint();
 
         // Assert
-        result.Exit.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         fixture.Server.Requests[0].Form.Keys.Order(StringComparer.Ordinal).ToList().ShouldBe(["includeInfo", "pass", "user"]);
     }
 
@@ -206,7 +206,7 @@ public sealed class TechnitiumPrivilegeRefusalTests
         var result = await fixture.Mint();
 
         // Assert
-        result.Exit.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Error.ShouldNotContain("Refused before any change", StringComparison.Ordinal);
     }
 }

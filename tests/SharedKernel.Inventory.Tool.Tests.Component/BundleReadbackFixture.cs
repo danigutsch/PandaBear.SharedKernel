@@ -30,7 +30,7 @@ internal sealed class BundleReadbackFixture : IDisposable
     }
 
     /// <summary>Runs a comparison with an optional structured report.</summary>
-    public async Task<(int ExitCode, string Output, string Error)> Verify(string json, bool report = false)
+    public async Task<CommandRun> Verify(string json, bool report = false)
     {
         await File.WriteAllTextAsync(Manifest, json, TestContext.Current.CancellationToken);
         string[] options = report ? ["--report-members"] : [];

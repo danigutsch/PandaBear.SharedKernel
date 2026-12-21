@@ -88,14 +88,11 @@ internal static class MonitoringCommandFixture
     }
 
     /// <summary>Invokes the original operator command with its normal site parser and a controlled HTTP transport.</summary>
-    public static async Task<(int Exit, string Output, string Error)> Invoke(TestHttpMessageHandler native, string pair = "workshop", string timeout = "10")
+    public static async Task<CommandRun> Invoke(TestHttpMessageHandler native, string pair = "workshop", string timeout = "10")
     {
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
         var root = new RootCommand { MonitoringCommandLine.Create(() => native) };
         var parsed = root.Parse(["monitoring", "verify", "--site", Site, "--pair", pair, "--timeout", timeout]);
-        var exit = await parsed.InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null },
-            TestContext.Current.CancellationToken);
-        return (exit, output.ToString(), error.ToString());
+        var run = await InventoryCommandHarness.Capture(parsed);
+        return run;
     }
 }

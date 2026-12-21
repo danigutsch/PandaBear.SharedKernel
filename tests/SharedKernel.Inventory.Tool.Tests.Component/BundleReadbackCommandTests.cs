@@ -18,7 +18,7 @@ public sealed class BundleReadbackCommandTests
         var result = await site.Verify("{\"version\":1,\"files\":{" + System.Text.Json.JsonSerializer.Serialize(name) + ":null}}");
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         var output = result.Output + result.Error;
         output.ShouldNotContain(name, StringComparison.Ordinal);
         output.ShouldNotContain(content, StringComparison.Ordinal);

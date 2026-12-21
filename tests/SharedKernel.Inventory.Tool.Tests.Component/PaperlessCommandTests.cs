@@ -50,13 +50,11 @@ public sealed class PaperlessCommandTests
         var parsed = InventoryCommandLine.Create().Parse(["documents", "verify-export", "--site", site, "--service", selected, "--directory", root.Path,
             "--manifest-sha256", scenario == "wrong-digest" ? new string('c', 64) : PaperlessExportFixture.Digest(manifest),
             "--metadata-sha256", PaperlessExportFixture.Digest(metadata), "--expected-count", "1"]);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var result = await parsed.InvokeAsync(new System.CommandLine.InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
+        var run = await InventoryCommandHarness.Capture(parsed);
 
         // Assert
-        result.ShouldBe(exit);
+        run.ExitCode.ShouldBe(exit);
     }
 }

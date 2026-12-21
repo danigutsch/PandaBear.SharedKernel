@@ -36,7 +36,7 @@ public sealed class ArchiveVerificationTests
         var result = await MetricInspectionFixture.Invoke(native, ["archives"], Site);
 
         // Assert
-        result.Exit.ShouldBe(expected, result.Error);
+        result.ExitCode.ShouldBe(expected, result.Error);
         var diagnostic = result.Output + result.Error;
         diagnostic.ShouldContain(message, StringComparison.Ordinal);
         native.Requests.Select(request => request.PathAndQuery.Split("&step=", StringSplitOptions.None)[1])
@@ -64,7 +64,7 @@ public sealed class ArchiveVerificationTests
         var result = await MetricInspectionFixture.Invoke(native, ["archives"], Site);
 
         // Assert
-        result.Exit.ShouldBe(exit);
+        result.ExitCode.ShouldBe(exit);
         result.Error.ShouldContain(message, StringComparison.Ordinal);
         result.Output.ShouldContain("OK monthly: 3 archived items", StringComparison.Ordinal);
     }
@@ -89,7 +89,7 @@ public sealed class ArchiveVerificationTests
         var result = await MetricInspectionFixture.Invoke(native, ["archives", "--root", folder.Path], Site);
 
         // Assert
-        result.Exit.ShouldBe(expected, result.Error);
+        result.ExitCode.ShouldBe(expected, result.Error);
         var diagnostic = result.Output + result.Error;
         diagnostic.ShouldContain(expected == 0 ? "SKIP nightly" : "roster", StringComparison.Ordinal);
         native.Requests.ShouldBeEmpty();
@@ -106,10 +106,10 @@ public sealed class ArchiveVerificationTests
         var unknown = await MetricInspectionFixture.Invoke(native, ["archives"]);
 
         // Assert
-        unknown.Exit.ShouldBe(2);
+        unknown.ExitCode.ShouldBe(2);
         unknown.Error.ShouldContain("declare at least one archive", StringComparison.Ordinal);
         var absent = await MetricInspectionFixture.Invoke(native, ["archives", "--root", folder.Path], Site);
-        absent.Exit.ShouldBe(2);
+        absent.ExitCode.ShouldBe(2);
         absent.Error.ShouldContain("roster", StringComparison.Ordinal);
         native.Requests.ShouldBeEmpty();
     }
@@ -133,7 +133,7 @@ public sealed class ArchiveVerificationTests
         var result = await MetricInspectionFixture.Invoke(native, ["archives"], site);
 
         // Assert
-        result.Exit.ShouldBe(expected, result.Error);
+        result.ExitCode.ShouldBe(expected, result.Error);
         native.Requests.ShouldBeEmpty();
     }
 }

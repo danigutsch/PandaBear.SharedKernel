@@ -13,7 +13,7 @@ public sealed class DrillTests
         var result = await f.Run(DrillFixture.PlanArguments("2026-09-01T00:30"));
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("window        23:00-06:00 local (7h00m)", StringComparison.Ordinal);
         result.Output.ShouldContain("down for      6h25m", StringComparison.Ordinal);
         result.Output.ShouldContain("latest start  23:35", StringComparison.Ordinal);
@@ -32,7 +32,7 @@ public sealed class DrillTests
         var late = await f.Run(DrillFixture.PlanArguments("2026-08-31T23:10", "--refuse-outside-window"));
 
         // Assert
-        late.ExitCode.ShouldBe(0, late.Error);
+        late.ShouldSucceed();
         late.Output.ShouldContain("verdict       PROCEED - stop at 23:10, back at 05:35, 0h25m before the window closes at 06:00.", StringComparison.Ordinal);
         late.Output.ShouldContain("(arm the restart before the stop, unit canary-restart)", StringComparison.Ordinal);
         late.Output.ShouldContain("latest start  23:35", StringComparison.Ordinal);
@@ -62,7 +62,7 @@ public sealed class DrillTests
         var preview = await f.Run(DrillFixture.PlanArguments("2026-09-01T12:00"));
 
         // Assert
-        preview.ExitCode.ShouldBe(0, preview.Error);
+        preview.ShouldSucceed();
         preview.Output.ShouldContain("verdict       REFUSE - 12:00 is outside the 23:00-06:00 window, so the drill waits for it.", StringComparison.Ordinal);
         var refused = await f.Run(DrillFixture.PlanArguments("2026-09-01T12:00", "--refuse-outside-window"));
         refused.ExitCode.ShouldBe(1);
@@ -96,7 +96,7 @@ public sealed class DrillTests
         var result = await f.Run(["plan", "--refuse-outside-window"]);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("stop at       23:10", StringComparison.Ordinal);
     }
 
@@ -160,7 +160,7 @@ public sealed class DrillTests
         var result = await f.Run(["report"]);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("drill record, last 12h", StringComparison.Ordinal);
         result.Output.ShouldContain("CanaryStale reached firing: YES", StringComparison.Ordinal);
         result.Output.ShouldContain("notifications (webhook): 3 sent, 0 failed", StringComparison.Ordinal);
@@ -195,7 +195,7 @@ public sealed class DrillTests
         var result = await f.Run(["report", "--window", "6h"]);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("CanaryStale reached firing: NO - the source was not down long enough", StringComparison.Ordinal);
         result.Output.ShouldContain("ALSO firing in the window: nothing else", StringComparison.Ordinal);
         result.Output.ShouldContain("notifications (webhook): 0 sent, 0 failed", StringComparison.Ordinal);
@@ -212,7 +212,7 @@ public sealed class DrillTests
         var result = await f.Run(["report"], DrillFixture.Declaration.Replace("\nnotificationIntegration: webhook", string.Empty, StringComparison.Ordinal));
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldNotContain("notifications", StringComparison.Ordinal);
         f.Queries.Count.ShouldBe(2);
     }
@@ -228,7 +228,7 @@ public sealed class DrillTests
         var result = await f.Run(["report"]);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldNotContain('\u001b');
         result.Output.ShouldContain("?(?)", StringComparison.Ordinal);
     }
@@ -423,7 +423,7 @@ public sealed class DrillTests
         var result = await f.Run(["report"]);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("Odd(?)", StringComparison.Ordinal);
         result.Output.ShouldContain("0 sent", StringComparison.Ordinal);
     }
@@ -439,7 +439,7 @@ public sealed class DrillTests
         var result = await f.Run(["report"], DrillFixture.Declaration.Replace("metrics.example.test:8428", $"127.0.0.1:{store.Port}", StringComparison.Ordinal));
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("CanaryStale reached firing: NO", StringComparison.Ordinal);
     }
 
@@ -453,7 +453,7 @@ public sealed class DrillTests
         var result = await f.Run(["plan"]);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("verdict       ", StringComparison.Ordinal);
     }
 

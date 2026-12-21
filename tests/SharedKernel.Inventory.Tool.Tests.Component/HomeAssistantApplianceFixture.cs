@@ -117,12 +117,9 @@ internal sealed class HomeAssistantApplianceFixture : IDisposable
             return Secrets.GetValueOrDefault(reference);
         }, Polling);
         var root = new RootCommand { HomeAssistantCommandLine.Create(null, appliance) };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
         string[] arguments = ["home-assistant", group, verb, "--site", path, .. reset ? new[] { "--reset-password" } : [], .. extra];
-        var result = await root.Parse(arguments).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var transcript = output.ToString() + error;
+        var run = await InventoryCommandHarness.Capture(root.Parse(arguments));
+        var transcript = run.Output + run.Error;
         foreach (var value in new[] { AlexPassword, BlakePassword, CameraPassword, CameraAddress, FakeHomeAssistant.OwnerPassword, FakeHomeAssistant.AdministratorPassword, FakeHomeAssistant.ReaderPassword, "access-", "refresh-", "private", "code-" })
         {
             transcript.ShouldNotContain(value, StringComparison.Ordinal);
@@ -133,7 +130,7 @@ internal sealed class HomeAssistantApplianceFixture : IDisposable
             Appliance.Outstanding.ShouldBeEmpty();
         }
 
-        return (result, transcript);
+        return (run.ExitCode, transcript);
     }
 
     /// <summary>Removes the temporary declaration and stops the appliance.</summary>

@@ -64,7 +64,7 @@ public sealed class DnsRecordFailureTests
         var result = await Invoke("dns-records", "summary", "--records", path);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("\"disabled\":false", StringComparison.Ordinal);
         result.Output.ShouldContain("\"comments\":null", StringComparison.Ordinal);
     }

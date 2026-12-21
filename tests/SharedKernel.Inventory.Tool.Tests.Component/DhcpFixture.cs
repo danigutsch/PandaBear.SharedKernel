@@ -50,17 +50,14 @@ internal sealed class DhcpFixture : IDisposable
             return password;
         });
         var root = new RootCommand { TechnitiumCommandLine.Create(null, null, operation) };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var exit = await root.Parse(["technitium", "dhcp", verb, "--site", path]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var transcript = output.ToString() + error;
+        var run = await InventoryCommandHarness.Capture(root.Parse(["technitium", "dhcp", verb, "--site", path]));
+        var transcript = run.Output + run.Error;
         foreach (var secret in new[] { FakeTechnitium.AdminPassword, FakeTechnitium.Session, "private-dhcp" })
         {
             transcript.ShouldNotContain(secret, StringComparison.Ordinal);
         }
 
-        return (exit, output.ToString().Length == 0 ? null : JsonNode.Parse(output.ToString())!.AsObject(), error.ToString());
+        return (run.ExitCode, run.Output.Length == 0 ? null : JsonNode.Parse(run.Output)!.AsObject(), run.Error);
     }
 
     /// <summary>Removes the temporary declaration and releases the transport.</summary>

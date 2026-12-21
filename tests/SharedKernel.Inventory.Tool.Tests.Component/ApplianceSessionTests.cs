@@ -12,15 +12,14 @@ public sealed class ApplianceSessionTests
     public async Task Refuses_invalid_timeout_and_unverified_middleware_urls_before_opening_a_session(string endpoint, string timeout)
     {
         // Arrange
-        using var errors = new InvariantStringWriter();
         var parsed = InventoryCommandLine.Create().Parse(["websocket-session", "truenas", "--endpoint", endpoint, "--timeout", timeout]);
 
         // Act
-        var exit = await parsed.InvokeAsync(new System.CommandLine.InvocationConfiguration { Error = errors, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
+        var run = await InventoryCommandHarness.Capture(parsed);
 
         // Assert
-        exit.ShouldBe(2);
-        errors.ToString().ShouldContain("timeout", StringComparison.Ordinal);
+        run.ExitCode.ShouldBe(2);
+        run.Error.ShouldContain("timeout", StringComparison.Ordinal);
     }
 
     [Theory]

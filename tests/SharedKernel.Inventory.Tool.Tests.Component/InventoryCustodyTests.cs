@@ -1,5 +1,3 @@
-using System.CommandLine;
-
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
 /// <summary>Proves that the whole inventory command tree takes the credentials options of the shared custody.</summary>
@@ -15,15 +13,12 @@ public sealed class InventoryCustodyTests
         store.Write("secrets/app.sops.yaml", "service:\n  token: fixture-current\n");
         store.Write("credentials.yml", Map);
         var site = Path.Join(RepositoryRoot.Locate("SharedKernel.slnx"), "samples", "homelab", "site.yaml");
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var code = await InventoryCommandLine.Create(store.Tools).Parse(["validate", "--site", site, "--credentials", Path.Join(store.Root, "credentials.yml"), "--credentials-identity", store.Identity])
-            .InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
+        var run = await InventoryCommandHarness.Capture(InventoryCommandLine.Create(store.Tools).Parse(["validate", "--site", site, "--credentials", Path.Join(store.Root, "credentials.yml"), "--credentials-identity", store.Identity]));
 
         // Assert
-        code.ShouldBe(0);
+        run.ShouldSucceed();
         store.Sops.Asked.ShouldBeEmpty();
     }
 }
