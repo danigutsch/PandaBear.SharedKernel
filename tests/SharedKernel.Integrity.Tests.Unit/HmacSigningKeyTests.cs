@@ -60,10 +60,10 @@ public sealed class HmacSigningKeyTests
     public void The_text_of_a_key_names_the_identifier_and_never_the_material()
     {
         // Arrange
-        HmacSigningKey.TryCreate("k1", TestSigningKeys.Material, out var key);
+        var key = TestSigningKeys.Create("k1");
 
         // Act
-        var text = key!.ToString();
+        var text = key.ToString();
 
         // Assert
         text.ShouldBe("HmacSigningKey k1 [redacted]");
@@ -91,12 +91,12 @@ public sealed class HmacSigningKeyTests
     public void The_tag_is_hmac_sha256_over_the_framed_fields()
     {
         // Arrange
-        HmacSigningKey.TryCreate("k1", TestSigningKeys.Material, out var key);
+        var key = TestSigningKeys.Create("k1");
         byte[] framing = [1, 0, 0, 0, 2, (byte)'k', (byte)'1'];
         var expected = Convert.ToHexStringLower(HMACSHA256.HashData(TestSigningKeys.Material, framing));
 
         // Act
-        using var signer = FramedHash.HmacSha256(key!);
+        using var signer = FramedHash.HmacSha256(key);
         var tag = signer.Append("k1").FinishHex();
 
         // Assert
@@ -107,9 +107,9 @@ public sealed class HmacSigningKeyTests
     public void Another_key_does_not_verify_the_tag()
     {
         // Arrange
-        HmacSigningKey.TryCreate("k1", TestSigningKeys.Material, out var key);
+        var key = TestSigningKeys.Create("k1");
         HmacSigningKey.TryCreate("k1", TestSigningKeys.Material.Reverse().ToArray(), out var other);
-        var tag = TestSigningKeys.Sign(key!, "content");
+        var tag = TestSigningKeys.Sign(key, "content");
 
         // Act
         using var verifier = FramedHash.HmacSha256(other!);

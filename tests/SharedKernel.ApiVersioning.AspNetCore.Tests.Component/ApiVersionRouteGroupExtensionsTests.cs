@@ -12,8 +12,7 @@ public sealed class ApiVersionRouteGroupExtensionsTests
     public void Maps_API_version_route_group_with_metadata()
     {
         // Arrange
-        var builder = WebApplication.CreateSlimBuilder();
-        var app = builder.Build();
+        var app = ApiVersionApplication.WithoutEndpoints();
         var version = new ApiVersionDefinition(new ApiVersion(1));
 
         // Act
@@ -21,16 +20,15 @@ public sealed class ApiVersionRouteGroupExtensionsTests
 
         // Assert
         var endpoint = ApiVersionEndpointTestHost.GetSingleEndpoint(app);
-        endpoint.RoutePattern.RawText.ShouldBe("/api/v1/status");
-        endpoint.Metadata.GetMetadata<ApiVersionDefinition>().ShouldBe(version);
+        endpoint.ShouldBeMappedAt("/api/v1/status");
+        endpoint.ShouldCarryVersion(version);
     }
 
     [Fact]
     public void Maps_API_version_route_group_with_normalized_prefix()
     {
         // Arrange
-        var builder = WebApplication.CreateSlimBuilder();
-        var app = builder.Build();
+        var app = ApiVersionApplication.WithoutEndpoints();
         var version = new ApiVersionDefinition(new ApiVersion(1, 1));
 
         // Act
@@ -38,15 +36,14 @@ public sealed class ApiVersionRouteGroupExtensionsTests
 
         // Assert
         var endpoint = ApiVersionEndpointTestHost.GetSingleEndpoint(app);
-        endpoint.RoutePattern.RawText.ShouldBe("/admin-api/v1.1/status");
+        endpoint.ShouldBeMappedAt("/admin-api/v1.1/status");
     }
 
     [Fact]
     public void Adds_API_version_metadata_to_endpoint()
     {
         // Arrange
-        var builder = WebApplication.CreateSlimBuilder();
-        var app = builder.Build();
+        var app = ApiVersionApplication.WithoutEndpoints();
         var version = new ApiVersionDefinition(new ApiVersion(2, 1));
 
         // Act
@@ -54,15 +51,14 @@ public sealed class ApiVersionRouteGroupExtensionsTests
 
         // Assert
         var endpoint = ApiVersionEndpointTestHost.GetSingleEndpoint(app);
-        endpoint.Metadata.GetMetadata<ApiVersionDefinition>().ShouldBe(version);
+        endpoint.ShouldCarryVersion(version);
     }
 
     [Fact]
     public void With_API_version_returns_original_builder()
     {
         // Arrange
-        var builder = WebApplication.CreateSlimBuilder();
-        var app = builder.Build();
+        var app = ApiVersionApplication.WithoutEndpoints();
         var version = new ApiVersionDefinition(new ApiVersion(2));
         var routeBuilder = app.MapGet("/health", () => "ok");
 
@@ -79,8 +75,7 @@ public sealed class ApiVersionRouteGroupExtensionsTests
     public void Rejects_empty_normalized_route_prefix(string routePrefix)
     {
         // Arrange
-        var builder = WebApplication.CreateSlimBuilder();
-        var app = builder.Build();
+        var app = ApiVersionApplication.WithoutEndpoints();
         var version = new ApiVersionDefinition(new ApiVersion(1));
 
         // Act

@@ -11,9 +11,8 @@ public sealed class PlaywrightMcpServerTests
     public async Task Prepare_checks_the_local_docker_context_then_pulls_the_image_into_the_diagnostics()
     {
         // Arrange
-        var machine = new FakeMachine();
+        var machine = FakeMachine.WithDocker();
         var docker = FakeMachine.GetExecutablePath("docker");
-        machine.SetExecutable("docker", docker);
         var runner = ScriptedProcessRunner.InOrder(
             new ProcessOutput(0, "default"),
             new ProcessOutput(0, LocalDockerEndpoint),
@@ -35,8 +34,7 @@ public sealed class PlaywrightMcpServerTests
     public async Task Clean_returns_the_exit_code_of_the_image_removal()
     {
         // Arrange
-        var machine = new FakeMachine();
-        machine.SetExecutable("docker", FakeMachine.GetExecutablePath("docker"));
+        var machine = FakeMachine.WithDocker();
         var runner = ScriptedProcessRunner.InOrder(
             new ProcessOutput(0, "default"),
             new ProcessOutput(0, LocalDockerEndpoint),
@@ -55,8 +53,7 @@ public sealed class PlaywrightMcpServerTests
     public async Task Serve_removes_its_container_after_the_server_exits()
     {
         // Arrange
-        var machine = new FakeMachine();
-        machine.SetExecutable("podman", FakeMachine.GetExecutablePath("podman"));
+        var machine = FakeMachine.WithPodman();
         var runner = ScriptedProcessRunner.InOrder(
             new ProcessOutput(0, "true"),
             new ProcessOutput(0, string.Empty),
@@ -81,8 +78,7 @@ public sealed class PlaywrightMcpServerTests
     public async Task A_remote_docker_override_fails_with_exit_code_2_before_any_process_starts()
     {
         // Arrange
-        var machine = new FakeMachine();
-        machine.SetExecutable("docker", FakeMachine.GetExecutablePath("docker"));
+        var machine = FakeMachine.WithDocker();
         machine.SetEnvironmentVariable("DOCKER_HOST", "tcp://remote:2375");
         var runner = ScriptedProcessRunner.InOrder();
         using var diagnostics = new InvariantStringWriter();
@@ -100,8 +96,7 @@ public sealed class PlaywrightMcpServerTests
     public async Task A_non_local_docker_context_fails_with_exit_code_1()
     {
         // Arrange
-        var machine = new FakeMachine();
-        machine.SetExecutable("docker", FakeMachine.GetExecutablePath("docker"));
+        var machine = FakeMachine.WithDocker();
         var runner = ScriptedProcessRunner.InOrder(
             new ProcessOutput(0, "remote-builder"),
             new ProcessOutput(0, "tcp://builder.example:2376"));

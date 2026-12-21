@@ -11,8 +11,9 @@ internal static class TestSigningKeys
     /// <returns>The key.</returns>
     public static HmacSigningKey Create(string keyId)
     {
-        HmacSigningKey.TryCreate(keyId, Material, out var key).ShouldBeTrue();
-        return key!;
+        return HmacSigningKey.TryCreate(keyId, Material, out var key)
+            ? key
+            : throw new InvalidOperationException($"The test key '{keyId}' could not be created.");
     }
 
     /// <summary>Signs one text field under a key.</summary>

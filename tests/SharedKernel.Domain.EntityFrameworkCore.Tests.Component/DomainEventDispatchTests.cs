@@ -14,9 +14,8 @@ public sealed class DomainEventDispatchTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var dispatcher = new RecordingDomainEventDispatcher();
-        await using var provider = OrderServices.BuildProvider(dispatcher);
-        await using var scope = provider.CreateAsyncScope();
-        var context = scope.ServiceProvider.GetRequiredService<OrderDbContext>();
+        await using var scenario = OrderScenario.Dispatching(dispatcher);
+        var context = scenario.Context;
         var order = new Order { Id = 7 };
         order.Place();
         context.Orders.Add(order);
@@ -35,9 +34,8 @@ public sealed class DomainEventDispatchTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var dispatcher = new RecordingDomainEventDispatcher();
-        await using var provider = OrderServices.BuildProvider(dispatcher);
-        await using var scope = provider.CreateAsyncScope();
-        var context = scope.ServiceProvider.GetRequiredService<OrderDbContext>();
+        await using var scenario = OrderScenario.Dispatching(dispatcher);
+        var context = scenario.Context;
         context.Orders.Add(new Order { Id = 1 });
 
         // Act
@@ -53,9 +51,8 @@ public sealed class DomainEventDispatchTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var dispatcher = new RecordingDomainEventDispatcher();
-        await using var provider = OrderServices.BuildProvider(dispatcher);
-        await using var scope = provider.CreateAsyncScope();
-        var context = scope.ServiceProvider.GetRequiredService<OrderDbContext>();
+        await using var scenario = OrderScenario.Dispatching(dispatcher);
+        var context = scenario.Context;
         var order = new Order { Id = 3 };
         context.Orders.Add(order);
         _ = await context.SaveChangesAsync(ct);
@@ -77,9 +74,8 @@ public sealed class DomainEventDispatchTests
         var first = new Order { Id = 4 };
         var second = new Order { Id = 5 };
         var dispatcher = new PlacingDomainEventDispatcher(second);
-        await using var provider = OrderServices.BuildProvider(dispatcher);
-        await using var scope = provider.CreateAsyncScope();
-        var context = scope.ServiceProvider.GetRequiredService<OrderDbContext>();
+        await using var scenario = OrderScenario.Dispatching(dispatcher);
+        var context = scenario.Context;
         context.Orders.AddRange(first, second);
         first.Place();
 
@@ -97,9 +93,8 @@ public sealed class DomainEventDispatchTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var dispatcher = new RecordingDomainEventDispatcher();
-        await using var provider = OrderServices.BuildProvider(dispatcher, new FailOnceSaveInterceptor());
-        await using var scope = provider.CreateAsyncScope();
-        var context = scope.ServiceProvider.GetRequiredService<OrderDbContext>();
+        await using var scenario = OrderScenario.DispatchingWithFirstSaveFailing(dispatcher);
+        var context = scenario.Context;
         var order = new Order { Id = 9 };
         order.Place();
         context.Orders.Add(order);
@@ -117,9 +112,8 @@ public sealed class DomainEventDispatchTests
     public async Task Synchronous_save_changes_is_rejected()
     {
         // Arrange
-        await using var provider = OrderServices.BuildProvider(new RecordingDomainEventDispatcher());
-        await using var scope = provider.CreateAsyncScope();
-        var context = scope.ServiceProvider.GetRequiredService<OrderDbContext>();
+        await using var scenario = OrderScenario.Dispatching(new RecordingDomainEventDispatcher());
+        var context = scenario.Context;
         context.Orders.Add(new Order { Id = 2 });
         Action save = () => context.SaveChanges();
 

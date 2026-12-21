@@ -17,8 +17,7 @@ public sealed class K6ArgumentPolicyTests
         var exception = Record.Exception(() => K6ArgumentPolicy.Validate(arguments, Controlled, allowHttpDebug: true, allowRemoteOutput: true));
 
         // Assert
-        exception.ShouldBeOfType<InvalidOperationException>().Message
-            .ShouldBe("--include-system-env-vars is not allowed: it passes the whole k6 environment to the script.");
+        exception.ShouldBeRefusedWith("--include-system-env-vars is not allowed: it passes the whole k6 environment to the script.");
     }
 
     [Theory]
@@ -34,8 +33,7 @@ public sealed class K6ArgumentPolicyTests
         var allowed = Record.Exception(() => K6ArgumentPolicy.Validate(arguments, Controlled, allowHttpDebug: true, allowRemoteOutput: false));
 
         // Assert
-        rejected.ShouldBeOfType<InvalidOperationException>().Message
-            .ShouldBe("--http-debug can expose request and response data. Pass --allow-http-debug for explicit local debugging.");
+        rejected.ShouldBeRefusedWith("--http-debug can expose request and response data. Pass --allow-http-debug for explicit local debugging.");
         allowed.ShouldBeNull();
     }
 
@@ -57,8 +55,7 @@ public sealed class K6ArgumentPolicyTests
         var allowed = Record.Exception(() => K6ArgumentPolicy.Validate(arguments, Controlled, allowHttpDebug: false, allowRemoteOutput: true));
 
         // Assert
-        rejected.ShouldBeOfType<InvalidOperationException>().Message
-            .ShouldBe("Custom k6 outputs are disabled by default. Pass --allow-remote-output after reviewing the output destination and credentials.");
+        rejected.ShouldBeRefusedWith("Custom k6 outputs are disabled by default. Pass --allow-remote-output after reviewing the output destination and credentials.");
         allowed.ShouldBeNull();
     }
 
@@ -74,8 +71,7 @@ public sealed class K6ArgumentPolicyTests
         var exception = Record.Exception(() => K6ArgumentPolicy.Validate(arguments, Controlled, allowHttpDebug: true, allowRemoteOutput: true));
 
         // Assert
-        exception.ShouldBeOfType<InvalidOperationException>().Message
-            .ShouldBe("--summary-export is not allowed: the tool writes k6-summary.json to the directory of the run.");
+        exception.ShouldBeRefusedWith("--summary-export is not allowed: the tool writes k6-summary.json to the directory of the run.");
     }
 
     [Theory]
@@ -90,8 +86,7 @@ public sealed class K6ArgumentPolicyTests
         var exception = Record.Exception(() => K6ArgumentPolicy.Validate(arguments, Controlled, allowHttpDebug: true, allowRemoteOutput: true));
 
         // Assert
-        exception.ShouldBeOfType<InvalidOperationException>().Message
-            .ShouldBe("--insecure-skip-tls-verify is not allowed.");
+        exception.ShouldBeRefusedWith("--insecure-skip-tls-verify is not allowed.");
     }
 
     [Theory]
@@ -109,8 +104,7 @@ public sealed class K6ArgumentPolicyTests
         var exception = Record.Exception(() => K6ArgumentPolicy.Validate(arguments, Controlled, allowHttpDebug: true, allowRemoteOutput: true));
 
         // Assert
-        exception.ShouldBeOfType<InvalidOperationException>().Message
-            .ShouldBe($"-e and --env cannot set {name}, which the tool sets from the scenario configuration.");
+        exception.ShouldBeRefusedWith($"-e and --env cannot set {name}, which the tool sets from the scenario configuration.");
     }
 
     [Theory]
@@ -144,7 +138,6 @@ public sealed class K6ArgumentPolicyTests
         var exception = Record.Exception(() => K6ArgumentPolicy.Validate(arguments, Controlled, allowHttpDebug: true, allowRemoteOutput: true));
 
         // Assert
-        exception.ShouldBeOfType<InvalidOperationException>().Message
-            .ShouldBe($"Pass k6 short options on their own, with any value as the next argument: {argument}");
+        exception.ShouldBeRefusedWith($"Pass k6 short options on their own, with any value as the next argument: {argument}");
     }
 }

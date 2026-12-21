@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace SharedKernel.Mediator.EntityFrameworkCore.Tests.Component;
@@ -10,11 +9,8 @@ public sealed class EfCoreCommandTransactionBehaviorTests
     public async Task Commands_run_the_next_handler()
     {
         // Arrange
-        var options = new DbContextOptionsBuilder<TestDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
-            .Options;
-        await using var dbContext = new TestDbContext(options);
-        var behavior = new TestCommandTransactionBehavior<TestCommand, int>(dbContext);
+        await using var scenario = TransactionScenario.InMemory();
+        var behavior = scenario.CommandTransaction<TestCommand, int>();
         var callCount = 0;
 
         // Act
@@ -36,12 +32,8 @@ public sealed class EfCoreCommandTransactionBehaviorTests
     public async Task Queries_bypass_the_transaction_path()
     {
         // Arrange
-        var options = new DbContextOptionsBuilder<TestDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
-            .Options;
-        var dbContext = new TestDbContext(options);
-        await dbContext.DisposeAsync();
-        var behavior = new TestCommandTransactionBehavior<TestQuery, int>(dbContext);
+        await using var scenario = await TransactionScenario.DisposedInMemory();
+        var behavior = scenario.CommandTransaction<TestQuery, int>();
 
         // Act
         var response = await behavior.Handle(
@@ -57,12 +49,8 @@ public sealed class EfCoreCommandTransactionBehaviorTests
     public async Task Commands_use_the_transaction_path_before_running_the_next_handler()
     {
         // Arrange
-        var options = new DbContextOptionsBuilder<TestDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
-            .Options;
-        var dbContext = new TestDbContext(options);
-        await dbContext.DisposeAsync();
-        var behavior = new TestCommandTransactionBehavior<TestCommand, int>(dbContext);
+        await using var scenario = await TransactionScenario.DisposedInMemory();
+        var behavior = scenario.CommandTransaction<TestCommand, int>();
         Func<Task> handle = async () =>
             await behavior.Handle(
                 new TestCommand(),
@@ -80,12 +68,8 @@ public sealed class EfCoreCommandTransactionBehaviorTests
     public async Task Commands_without_response_use_the_transaction_path_before_running_the_next_handler()
     {
         // Arrange
-        var options = new DbContextOptionsBuilder<TestDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
-            .Options;
-        var dbContext = new TestDbContext(options);
-        await dbContext.DisposeAsync();
-        var behavior = new TestCommandTransactionBehavior<NonGenericTestCommand, Unit>(dbContext);
+        await using var scenario = await TransactionScenario.DisposedInMemory();
+        var behavior = scenario.CommandTransaction<NonGenericTestCommand, Unit>();
         Func<Task> handle = async () =>
             await behavior.Handle(
                 new NonGenericTestCommand(),
@@ -162,11 +146,8 @@ public sealed class EfCoreCommandTransactionBehaviorTests
     public async Task Rejects_missing_request()
     {
         // Arrange
-        var options = new DbContextOptionsBuilder<TestDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
-            .Options;
-        await using var dbContext = new TestDbContext(options);
-        var behavior = new TestCommandTransactionBehavior<TestCommand, int>(dbContext);
+        await using var scenario = TransactionScenario.InMemory();
+        var behavior = scenario.CommandTransaction<TestCommand, int>();
         TestCommand? command = null;
         Func<Task> handle = async () =>
             await behavior.Handle(command!, () => ValueTask.FromResult(1), TestContext.Current.CancellationToken);
@@ -182,11 +163,8 @@ public sealed class EfCoreCommandTransactionBehaviorTests
     public async Task Rejects_missing_next_handler()
     {
         // Arrange
-        var options = new DbContextOptionsBuilder<TestDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
-            .Options;
-        await using var dbContext = new TestDbContext(options);
-        var behavior = new TestCommandTransactionBehavior<TestCommand, int>(dbContext);
+        await using var scenario = TransactionScenario.InMemory();
+        var behavior = scenario.CommandTransaction<TestCommand, int>();
         RequestHandlerContinuation<int>? next = null;
         Func<Task> handle = async () =>
             await behavior.Handle(new TestCommand(), next!, TestContext.Current.CancellationToken);

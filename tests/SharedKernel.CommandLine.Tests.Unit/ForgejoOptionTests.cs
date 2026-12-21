@@ -15,8 +15,7 @@ public sealed class ForgejoOptionTests
         var result = CommandParsing.Parse([option], "--forgejo", server);
 
         // Assert
-        result.Errors.ShouldBeEmpty();
-        result.GetValue(option).ShouldBe(new Uri(server));
+        result.ShouldParseTo(option, new Uri(server));
     }
 
     [Theory]
@@ -35,7 +34,7 @@ public sealed class ForgejoOptionTests
         var result = CommandParsing.Parse([option], "--forgejo", server);
 
         // Assert
-        CommandParsing.Errors(result).ShouldBe([ForgejoOption.InvalidMessage]);
+        result.ShouldFailWith(ForgejoOption.InvalidMessage);
     }
 
     [Fact]

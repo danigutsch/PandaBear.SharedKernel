@@ -1,18 +1,9 @@
-using SharedKernel.Testing;
-using SharedKernel.VaultManager.Tool.Tests.Component.Formats;
 
 namespace SharedKernel.Vault.Import.Tests.Unit;
 
 /// <summary>Tests that the format detector classifies vault files by content.</summary>
-public sealed class FormatDetectorTests : IDisposable
+public sealed class FormatDetectorTests
 {
-    private readonly TemporaryDirectory temporaryDirectory = new();
-
-    private string DirectoryPath => temporaryDirectory.Path;
-
-    /// <inheritdoc />
-    public void Dispose() => temporaryDirectory.Dispose();
-
     [Fact]
     public void Vault_export_detection_and_reading_are_available_without_the_command_line_tool()
     {
@@ -45,7 +36,8 @@ public sealed class FormatDetectorTests : IDisposable
     public void Detect_identifies_format_by_content(string sample, string expected)
     {
         // Arrange
-        string path = FormatSamples.WriteSample(DirectoryPath, sample);
+        using var vault = new VaultExportScenario();
+        string path = vault.Sample(sample);
 
         // Act
         var format = FormatDetector.Detect(path);
@@ -58,7 +50,8 @@ public sealed class FormatDetectorTests : IDisposable
     public void Detect_ignores_file_extension()
     {
         // Arrange
-        string path = FormatSamples.Write(DirectoryPath, "export.csv", Fixture.Read("keeper/web.json"));
+        using var vault = new VaultExportScenario();
+        string path = vault.Write("export.csv", Fixture.Read("keeper/web.json"));
 
         // Act
         var format = FormatDetector.Detect(path);

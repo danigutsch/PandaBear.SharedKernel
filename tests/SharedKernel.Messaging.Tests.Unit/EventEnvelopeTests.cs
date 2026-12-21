@@ -52,23 +52,8 @@ public sealed class EventEnvelopeTests
     public void Rejects_blank_envelope_spec(string? envelopeSpec)
     {
         // Arrange
-        Action create = () =>
-        {
-            _ = new EventEnvelope(
-                envelopeSpec!,
-                EnvelopeSpecVersion,
-                "event-1",
-                new Uri("urn:test"),
-                "catalog.media.original-stored.v1",
-                1,
-                TimeProvider.System.GetUtcNow(),
-                null,
-                JsonContentType,
-                null,
-                "{}",
-                EventPayloadEncoding.Json,
-                null);
-        };
+        var arguments = EventEnvelopeArguments.Valid with { EnvelopeSpec = envelopeSpec! };
+        Action create = () => _ = arguments.Create();
 
         // Act
         var exception = create.ShouldThrow<ArgumentException>();
@@ -83,23 +68,8 @@ public sealed class EventEnvelopeTests
     public void Rejects_blank_envelope_spec_version(string? envelopeSpecVersion)
     {
         // Arrange
-        Action create = () =>
-        {
-            _ = new EventEnvelope(
-                EnvelopeSpec,
-                envelopeSpecVersion!,
-                "event-1",
-                new Uri("urn:test"),
-                "catalog.media.original-stored.v1",
-                1,
-                TimeProvider.System.GetUtcNow(),
-                null,
-                JsonContentType,
-                null,
-                "{}",
-                EventPayloadEncoding.Json,
-                null);
-        };
+        var arguments = EventEnvelopeArguments.Valid with { EnvelopeSpecVersion = envelopeSpecVersion! };
+        Action create = () => _ = arguments.Create();
 
         // Act
         var exception = create.ShouldThrow<ArgumentException>();
@@ -114,23 +84,8 @@ public sealed class EventEnvelopeTests
     public void Rejects_blank_event_ID(string? eventId)
     {
         // Arrange
-        Action create = () =>
-        {
-            _ = new EventEnvelope(
-                EnvelopeSpec,
-                EnvelopeSpecVersion,
-                eventId!,
-                new Uri("urn:test"),
-                "catalog.media.original-stored.v1",
-                1,
-                TimeProvider.System.GetUtcNow(),
-                null,
-                JsonContentType,
-                null,
-                "{}",
-                EventPayloadEncoding.Json,
-                null);
-        };
+        var arguments = EventEnvelopeArguments.Valid with { EventId = eventId! };
+        Action create = () => _ = arguments.Create();
 
         // Act
         var exception = create.ShouldThrow<ArgumentException>();
@@ -143,23 +98,8 @@ public sealed class EventEnvelopeTests
     public void Rejects_null_source()
     {
         // Arrange
-        Action create = () =>
-        {
-            _ = new EventEnvelope(
-                EnvelopeSpec,
-                EnvelopeSpecVersion,
-                "event-1",
-                null!,
-                "catalog.media.original-stored.v1",
-                1,
-                TimeProvider.System.GetUtcNow(),
-                null,
-                JsonContentType,
-                null,
-                "{}",
-                EventPayloadEncoding.Json,
-                null);
-        };
+        var arguments = EventEnvelopeArguments.Valid with { Source = null! };
+        Action create = () => _ = arguments.Create();
 
         // Act
         var exception = create.ShouldThrow<ArgumentNullException>();
@@ -174,23 +114,8 @@ public sealed class EventEnvelopeTests
     public void Rejects_blank_event_type(string? eventType)
     {
         // Arrange
-        Action create = () =>
-        {
-            _ = new EventEnvelope(
-                EnvelopeSpec,
-                EnvelopeSpecVersion,
-                "event-1",
-                new Uri("urn:test"),
-                eventType!,
-                1,
-                TimeProvider.System.GetUtcNow(),
-                null,
-                JsonContentType,
-                null,
-                "{}",
-                EventPayloadEncoding.Json,
-                null);
-        };
+        var arguments = EventEnvelopeArguments.Valid with { EventType = eventType! };
+        Action create = () => _ = arguments.Create();
 
         // Act
         var exception = create.ShouldThrow<ArgumentException>();
@@ -204,24 +129,8 @@ public sealed class EventEnvelopeTests
     {
         // Arrange
         var eventType = new string('a', EventEnvelope.EventTypeMaxLength + 1);
-
-        Action create = () =>
-        {
-            _ = new EventEnvelope(
-                EnvelopeSpec,
-                EnvelopeSpecVersion,
-                "event-1",
-                new Uri("urn:test"),
-                eventType,
-                1,
-                TimeProvider.System.GetUtcNow(),
-                null,
-                JsonContentType,
-                null,
-                "{}",
-                EventPayloadEncoding.Json,
-                null);
-        };
+        var arguments = EventEnvelopeArguments.Valid with { EventType = eventType };
+        Action create = () => _ = arguments.Create();
 
         // Act
         var exception = create.ShouldThrow<ArgumentException>();
@@ -236,23 +145,8 @@ public sealed class EventEnvelopeTests
     public void Rejects_non_positive_event_version(int eventVersion)
     {
         // Arrange
-        Action create = () =>
-        {
-            _ = new EventEnvelope(
-                EnvelopeSpec,
-                EnvelopeSpecVersion,
-                "event-1",
-                new Uri("urn:test"),
-                "catalog.media.original-stored.v1",
-                eventVersion,
-                TimeProvider.System.GetUtcNow(),
-                null,
-                JsonContentType,
-                null,
-                "{}",
-                EventPayloadEncoding.Json,
-                null);
-        };
+        var arguments = EventEnvelopeArguments.Valid with { EventVersion = eventVersion };
+        Action create = () => _ = arguments.Create();
 
         // Act
         var exception = create.ShouldThrow<ArgumentOutOfRangeException>();
@@ -267,23 +161,8 @@ public sealed class EventEnvelopeTests
     public void Rejects_blank_payload_when_provided(string? payload)
     {
         // Arrange
-        Action create = () =>
-        {
-            _ = new EventEnvelope(
-                EnvelopeSpec,
-                EnvelopeSpecVersion,
-                "event-1",
-                new Uri("urn:test"),
-                "catalog.media.original-stored.v1",
-                1,
-                TimeProvider.System.GetUtcNow(),
-                null,
-                JsonContentType,
-                null,
-                payload,
-                EventPayloadEncoding.Json,
-                null);
-        };
+        var arguments = EventEnvelopeArguments.Valid with { Payload = payload };
+        Action create = () => _ = arguments.Create();
 
         // Act
         var exception = create.ShouldThrow<ArgumentException>();

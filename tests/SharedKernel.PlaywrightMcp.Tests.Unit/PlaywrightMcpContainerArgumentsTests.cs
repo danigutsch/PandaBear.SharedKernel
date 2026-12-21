@@ -5,18 +5,11 @@ namespace SharedKernel.PlaywrightMcp.Tests.Unit;
 [Trait(TestTraitNames.ScopeName, "unit")]
 public sealed class PlaywrightMcpContainerArgumentsTests
 {
-    private const string LocalDockerEndpoint = "unix:///var/run/docker.sock";
-
     [Fact]
     public void Docker_context_probe_pins_the_selected_current_context()
     {
         // Arrange
-        var options = new PlaywrightMcpRuntime(
-            ContainerEngine.Docker,
-            FakeMachine.GetExecutablePath("docker"),
-            false,
-            "omit",
-            "desktop-linux");
+        var options = PlaywrightRuntimes.DockerWithContext("desktop-linux");
 
         // Act
         var show = PlaywrightMcpContainerArguments.CreateDockerContextShowStartInfo(options);
@@ -40,12 +33,7 @@ public sealed class PlaywrightMcpContainerArgumentsTests
     public void Docker_defaults_to_local_offline_network_isolation()
     {
         // Arrange
-        var options = new PlaywrightMcpRuntime(
-            ContainerEngine.Docker,
-            FakeMachine.GetExecutablePath("docker"),
-            false,
-            "omit",
-            DockerEndpoint: LocalDockerEndpoint);
+        var options = PlaywrightRuntimes.LocalDocker();
 
         // Act
         var startInfo = PlaywrightMcpContainerArguments.CreateRuntimeStartInfo(options, "test-container");
@@ -110,12 +98,7 @@ public sealed class PlaywrightMcpContainerArgumentsTests
     public void Docker_network_opt_in_maps_the_local_host()
     {
         // Arrange
-        var options = new PlaywrightMcpRuntime(
-            ContainerEngine.Docker,
-            FakeMachine.GetExecutablePath("docker"),
-            true,
-            "allow",
-            DockerEndpoint: LocalDockerEndpoint);
+        var options = PlaywrightRuntimes.LocalDockerWithNetworkAndImages();
 
         // Act
         var startInfo = PlaywrightMcpContainerArguments.CreateRuntimeStartInfo(options, "test-container");
@@ -130,11 +113,7 @@ public sealed class PlaywrightMcpContainerArgumentsTests
     public void Podman_forces_local_mode_and_disables_implicit_read_only_tmpfs()
     {
         // Arrange
-        var options = new PlaywrightMcpRuntime(
-            ContainerEngine.Podman,
-            FakeMachine.GetExecutablePath("podman"),
-            false,
-            "omit");
+        var options = PlaywrightRuntimes.Podman();
 
         // Act
         var startInfo = PlaywrightMcpContainerArguments.CreateRuntimeStartInfo(options, "test-container");
@@ -152,7 +131,7 @@ public sealed class PlaywrightMcpContainerArgumentsTests
     }
 
     [Theory]
-    [InlineData("docker", "--host", LocalDockerEndpoint)]
+    [InlineData("docker", "--host", PlaywrightRuntimes.LocalDockerEndpoint)]
     [InlineData("podman", "--remote=false", null)]
     public void Prepare_pulls_the_exact_image_with_the_selected_local_engine(
         string engineName,
@@ -160,14 +139,7 @@ public sealed class PlaywrightMcpContainerArgumentsTests
         string? secondArgument)
     {
         // Arrange
-        var engine = engineName == "docker" ? ContainerEngine.Docker : ContainerEngine.Podman;
-        var executable = FakeMachine.GetExecutablePath(engineName);
-        var options = new PlaywrightMcpRuntime(
-            engine,
-            executable,
-            false,
-            "omit",
-            DockerEndpoint: engine == ContainerEngine.Docker ? LocalDockerEndpoint : null);
+        var options = engineName == "docker" ? PlaywrightRuntimes.LocalDocker() : PlaywrightRuntimes.Podman();
         var expectedArguments = secondArgument is null
             ? new[] { firstArgument, "pull", PlaywrightMcpServer.Image }
             : new[] { firstArgument, secondArgument, "pull", PlaywrightMcpServer.Image };
@@ -183,12 +155,7 @@ public sealed class PlaywrightMcpContainerArgumentsTests
     public void Image_pull_and_removal_capture_the_engine_output_and_errors()
     {
         // Arrange
-        var options = new PlaywrightMcpRuntime(
-            ContainerEngine.Docker,
-            FakeMachine.GetExecutablePath("docker"),
-            false,
-            "omit",
-            DockerEndpoint: LocalDockerEndpoint);
+        var options = PlaywrightRuntimes.LocalDocker();
 
         // Act
         var pull = PlaywrightMcpContainerArguments.CreatePullStartInfo(options);
@@ -205,12 +172,7 @@ public sealed class PlaywrightMcpContainerArgumentsTests
     public void Clean_removes_only_the_exact_pinned_image()
     {
         // Arrange
-        var options = new PlaywrightMcpRuntime(
-            ContainerEngine.Docker,
-            FakeMachine.GetExecutablePath("docker"),
-            false,
-            "omit",
-            DockerEndpoint: LocalDockerEndpoint);
+        var options = PlaywrightRuntimes.LocalDocker();
 
         // Act
         var startInfo = PlaywrightMcpContainerArguments.CreateImageRemoveStartInfo(options);
@@ -230,12 +192,7 @@ public sealed class PlaywrightMcpContainerArgumentsTests
     public void Docker_cleanup_verifies_that_the_named_container_is_absent()
     {
         // Arrange
-        var options = new PlaywrightMcpRuntime(
-            ContainerEngine.Docker,
-            FakeMachine.GetExecutablePath("docker"),
-            false,
-            "omit",
-            DockerEndpoint: LocalDockerEndpoint);
+        var options = PlaywrightRuntimes.LocalDocker();
 
         // Act
         var cleanup = PlaywrightMcpContainerArguments.CreateContainerCleanupStartInfo(options, "test-container");
@@ -267,11 +224,7 @@ public sealed class PlaywrightMcpContainerArgumentsTests
     public void Podman_rootless_probe_forces_local_mode()
     {
         // Arrange
-        var options = new PlaywrightMcpRuntime(
-            ContainerEngine.Podman,
-            FakeMachine.GetExecutablePath("podman"),
-            false,
-            "omit");
+        var options = PlaywrightRuntimes.Podman();
 
         // Act
         var startInfo = PlaywrightMcpContainerArguments.CreatePodmanRootlessProbeStartInfo(options);

@@ -7,45 +7,42 @@ public sealed class RootOptionTests
     public void Without_the_option_the_root_is_the_working_directory()
     {
         // Arrange
-        using var workingDirectory = new Testing.TemporaryDirectory();
-        var option = new RootOption(workingDirectory.Path);
+        using var scenario = RootScenario.InEmptyDirectory();
 
         // Act
-        var result = CommandParsing.Parse([option]);
+        var result = CommandParsing.Parse([scenario.Option]);
 
         // Assert
         result.Errors.ShouldBeEmpty();
-        option.GetDirectory(result).ShouldBe(Path.GetFullPath(workingDirectory.Path));
+        scenario.Option.GetDirectory(result).ShouldBe(Path.GetFullPath(scenario.WorkingDirectory));
     }
 
     [Fact]
     public void A_relative_root_resolves_against_the_working_directory()
     {
         // Arrange
-        using var workingDirectory = new Testing.TemporaryDirectory();
-        var option = new RootOption(workingDirectory.Path);
+        using var scenario = RootScenario.InEmptyDirectory();
 
         // Act
-        var result = CommandParsing.Parse([option], "--root", Path.Combine("..", "app"));
+        var result = CommandParsing.Parse([scenario.Option], "--root", Path.Combine("..", "app"));
 
         // Assert
         result.Errors.ShouldBeEmpty();
-        option.GetDirectory(result).ShouldBe(Path.GetFullPath(Path.Combine(workingDirectory.Path, "..", "app")));
+        scenario.Option.GetDirectory(result).ShouldBe(Path.GetFullPath(Path.Combine(scenario.WorkingDirectory, "..", "app")));
     }
 
     [Fact]
     public void An_absolute_root_is_kept()
     {
         // Arrange
-        using var workingDirectory = new Testing.TemporaryDirectory();
+        using var scenario = RootScenario.InEmptyDirectory();
         using var other = new Testing.TemporaryDirectory();
-        var option = new RootOption(workingDirectory.Path);
 
         // Act
-        var result = CommandParsing.Parse([option], "--root", other.Path);
+        var result = CommandParsing.Parse([scenario.Option], "--root", other.Path);
 
         // Assert
-        option.GetDirectory(result).ShouldBe(Path.GetFullPath(other.Path));
+        scenario.Option.GetDirectory(result).ShouldBe(Path.GetFullPath(other.Path));
     }
 
     [Theory]
@@ -55,39 +52,36 @@ public sealed class RootOptionTests
     public void An_empty_or_white_space_root_is_a_parse_error_instead_of_the_working_directory(string root)
     {
         // Arrange
-        using var workingDirectory = new Testing.TemporaryDirectory();
-        var option = new RootOption(workingDirectory.Path);
+        using var scenario = RootScenario.InEmptyDirectory();
 
         // Act
-        var result = CommandParsing.Parse([option], "--root", root);
+        var result = CommandParsing.Parse([scenario.Option], "--root", root);
 
         // Assert
-        CommandParsing.Errors(result).ShouldBe([RootOption.EmptyMessage]);
+        result.ShouldFailWith(RootOption.EmptyMessage);
     }
 
     [Fact]
     public void A_root_with_a_null_character_is_a_parse_error()
     {
         // Arrange
-        using var workingDirectory = new Testing.TemporaryDirectory();
-        var option = new RootOption(workingDirectory.Path);
+        using var scenario = RootScenario.InEmptyDirectory();
 
         // Act
-        var result = CommandParsing.Parse([option], "--root", "a\0b");
+        var result = CommandParsing.Parse([scenario.Option], "--root", "a\0b");
 
         // Assert
-        CommandParsing.Errors(result).ShouldBe([RootOption.NullCharacterMessage]);
+        result.ShouldFailWith(RootOption.NullCharacterMessage);
     }
 
     [Fact]
     public void A_root_option_without_a_value_is_a_parse_error()
     {
         // Arrange
-        using var workingDirectory = new Testing.TemporaryDirectory();
-        var option = new RootOption(workingDirectory.Path);
+        using var scenario = RootScenario.InEmptyDirectory();
 
         // Act
-        var result = CommandParsing.Parse([option], "--root");
+        var result = CommandParsing.Parse([scenario.Option], "--root");
 
         // Assert
         result.Errors.ShouldNotBeEmpty();
@@ -97,29 +91,26 @@ public sealed class RootOptionTests
     public void An_existing_root_is_returned_as_an_existing_directory()
     {
         // Arrange
-        using var workingDirectory = new Testing.TemporaryDirectory();
-        Directory.CreateDirectory(Path.Combine(workingDirectory.Path, "app"));
-        var option = new RootOption(workingDirectory.Path);
-        var result = CommandParsing.Parse([option], "--root", "app");
+        using var scenario = RootScenario.InEmptyDirectory().WithDirectory("app");
+        var result = CommandParsing.Parse([scenario.Option], "--root", "app");
 
         // Act
-        var directory = option.GetExistingDirectory(result);
+        var directory = scenario.Option.GetExistingDirectory(result);
 
         // Assert
-        directory.ShouldBe(Path.Combine(Path.GetFullPath(workingDirectory.Path), "app"));
+        directory.ShouldBe(Path.Combine(Path.GetFullPath(scenario.WorkingDirectory), "app"));
     }
 
     [Fact]
     public void A_missing_root_directory_fails_with_one_message_that_names_it()
     {
         // Arrange
-        using var workingDirectory = new Testing.TemporaryDirectory();
-        var option = new RootOption(workingDirectory.Path);
-        var result = CommandParsing.Parse([option], "--root", "missing");
-        var expected = Path.Combine(Path.GetFullPath(workingDirectory.Path), "missing");
+        using var scenario = RootScenario.InEmptyDirectory();
+        var result = CommandParsing.Parse([scenario.Option], "--root", "missing");
+        var expected = Path.Combine(Path.GetFullPath(scenario.WorkingDirectory), "missing");
 
         // Act
-        Action act = () => _ = option.GetExistingDirectory(result);
+        Action act = () => _ = scenario.Option.GetExistingDirectory(result);
         var exception = act.ShouldThrow<DirectoryNotFoundException>();
 
         // Assert
@@ -130,13 +121,11 @@ public sealed class RootOptionTests
     public void A_root_that_is_a_file_is_not_an_existing_directory()
     {
         // Arrange
-        using var workingDirectory = new Testing.TemporaryDirectory();
-        File.WriteAllText(Path.Combine(workingDirectory.Path, "file"), string.Empty);
-        var option = new RootOption(workingDirectory.Path);
-        var result = CommandParsing.Parse([option], "--root", "file");
+        using var scenario = RootScenario.InEmptyDirectory().WithFile("file");
+        var result = CommandParsing.Parse([scenario.Option], "--root", "file");
 
         // Act
-        Action act = () => _ = option.GetExistingDirectory(result);
+        Action act = () => _ = scenario.Option.GetExistingDirectory(result);
         var exception = act.ShouldThrow<DirectoryNotFoundException>();
 
         // Assert
@@ -147,12 +136,11 @@ public sealed class RootOptionTests
     public void A_missing_directory_message_escapes_control_characters()
     {
         // Arrange
-        using var workingDirectory = new Testing.TemporaryDirectory();
-        var option = new RootOption(workingDirectory.Path);
-        var result = CommandParsing.Parse([option], "--root", "a\u001bb");
+        using var scenario = RootScenario.InEmptyDirectory();
+        var result = CommandParsing.Parse([scenario.Option], "--root", "a\u001bb");
 
         // Act
-        Action act = () => _ = option.GetExistingDirectory(result);
+        Action act = () => _ = scenario.Option.GetExistingDirectory(result);
         var exception = act.ShouldThrow<DirectoryNotFoundException>();
 
         // Assert
@@ -163,16 +151,16 @@ public sealed class RootOptionTests
     public void The_option_is_named_root_and_keeps_the_description()
     {
         // Arrange
-        using var workingDirectory = new Testing.TemporaryDirectory();
+        using var scenario = RootScenario.InEmptyDirectory();
 
         // Act
-        var option = new RootOption(workingDirectory.Path, "Holds the configuration.");
+        var option = new RootOption(scenario.WorkingDirectory, "Holds the configuration.");
 
         // Assert
         option.Name.ShouldBe("--root");
         option.HelpName.ShouldBe("path");
         option.Description.ShouldBe("Holds the configuration.");
-        new RootOption(workingDirectory.Path).Description.ShouldBe(RootOption.DefaultDescription);
+        new RootOption(scenario.WorkingDirectory).Description.ShouldBe(RootOption.DefaultDescription);
     }
 
     [Fact]
@@ -190,11 +178,10 @@ public sealed class RootOptionTests
     public void A_null_parse_result_is_refused()
     {
         // Arrange
-        using var workingDirectory = new Testing.TemporaryDirectory();
-        var option = new RootOption(workingDirectory.Path);
+        using var scenario = RootScenario.InEmptyDirectory();
 
         // Act
-        Action act = () => _ = option.GetDirectory(null!);
+        Action act = () => _ = scenario.Option.GetDirectory(null!);
         var exception = act.ShouldThrow<ArgumentNullException>();
 
         // Assert

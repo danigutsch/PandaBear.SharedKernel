@@ -97,8 +97,7 @@ public sealed class HoldTests
 
         // Assert
         hold.IsReleased.ShouldBeTrue();
-        hold.ReleasedBy.ShouldBe("actor-2");
-        hold.ReleaseReasonCode.ShouldBe("claim-resolved");
+        hold.ShouldBeReleasedBy("actor-2", "claim-resolved");
         hold.ReleasedAt.ShouldBe(releasedAt);
     }
 
@@ -114,8 +113,7 @@ public sealed class HoldTests
 
         // Assert
         _ = second.ShouldThrow<InvalidOperationException>();
-        hold.ReleasedBy.ShouldBe("actor-2");
-        hold.ReleaseReasonCode.ShouldBe("claim-resolved");
+        hold.ShouldBeReleasedBy("actor-2", "claim-resolved");
     }
 
     [Fact]

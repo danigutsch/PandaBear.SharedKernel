@@ -6,6 +6,28 @@ internal sealed class FakeMachine : IExecutableResolver
     private readonly Dictionary<string, string?> _environment = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string?> _executables = new(StringComparer.Ordinal);
 
+    /// <summary>Starts with Docker installed and nothing else.</summary>
+    public static FakeMachine WithDocker() => WithInstalled("docker");
+
+    /// <summary>Starts with Podman installed and nothing else.</summary>
+    public static FakeMachine WithPodman() => WithInstalled("podman");
+
+    /// <summary>Starts with both Docker and Podman installed.</summary>
+    public static FakeMachine WithDockerAndPodman() => WithInstalled("docker", "podman");
+
+    /// <summary>Starts with the named engines installed at their fake paths.</summary>
+    /// <param name="engines">The executable names, such as <c>docker</c>.</param>
+    public static FakeMachine WithInstalled(params string[] engines)
+    {
+        var machine = new FakeMachine();
+        foreach (var engine in engines)
+        {
+            machine.SetExecutable(engine, GetExecutablePath(engine));
+        }
+
+        return machine;
+    }
+
     /// <summary>Gets the settings that the environment variables set so far spell.</summary>
     public PlaywrightMcpSettings Settings => PlaywrightMcpSettings.FromEnvironment(name => _environment.GetValueOrDefault(name));
 

@@ -17,6 +17,10 @@ internal static class UploadImages
         return image.ToByteArray();
     }
 
+    /// <summary>Opens a 16 by 16 pixel PNG as an upload stream.</summary>
+    /// <returns>The stream, which the caller disposes.</returns>
+    public static MemoryStream SmallPngUpload() => new(Create(16, 16, MagickFormat.Png));
+
     /// <summary>Encodes a JPEG that carries a profile that the sanitizer removes.</summary>
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>

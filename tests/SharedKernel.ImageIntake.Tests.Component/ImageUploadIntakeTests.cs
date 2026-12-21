@@ -54,24 +54,23 @@ public sealed class ImageUploadIntakeTests
     public async Task A_rejected_scan_stops_the_intake_before_sanitizing()
     {
         // Arrange
-        using var upload = new MemoryStream(UploadImages.Create(16, 16, MagickFormat.Png));
-        var stages = new List<ImageIntakeStage>();
-        var hooks = new ImageIntakeHooks { StageCompleted = (stage, _) => stages.Add(stage) };
+        using var upload = UploadImages.SmallPngUpload();
+        var stages = new RecordedStages();
 
         // Act
-        var result = await ImageUploadIntake.Process(upload, "image/png", new ScriptedScanner(MalwareScanResult.Rejected), IntakeOptions.Create(hooks), TestContext.Current.CancellationToken);
+        var result = await ImageUploadIntake.Process(upload, "image/png", new ScriptedScanner(MalwareScanResult.Rejected), IntakeOptions.Create(stages.Hooks), TestContext.Current.CancellationToken);
 
         // Assert
         result.Status.ShouldBe(ImageIntakeStatus.ScanRejected);
         result.Image.ShouldBeNull();
-        stages.ShouldBe([ImageIntakeStage.Spool, ImageIntakeStage.Scan]);
+        stages.ShouldHaveCompleted(ImageIntakeStage.Spool, ImageIntakeStage.Scan);
     }
 
     [Fact]
     public async Task A_scanner_that_fails_makes_the_intake_unavailable_and_reports_the_exception()
     {
         // Arrange
-        using var upload = new MemoryStream(UploadImages.Create(16, 16, MagickFormat.Png));
+        using var upload = UploadImages.SmallPngUpload();
         var failure = new IOException("scanner down");
         Exception? reported = null;
         var hooks = new ImageIntakeHooks { ScannerFailed = exception => reported = exception };
@@ -88,7 +87,7 @@ public sealed class ImageUploadIntakeTests
     public async Task A_scanner_that_answers_failed_makes_the_intake_unavailable()
     {
         // Arrange
-        using var upload = new MemoryStream(UploadImages.Create(16, 16, MagickFormat.Png));
+        using var upload = UploadImages.SmallPngUpload();
 
         // Act
         var result = await ImageUploadIntake.Process(upload, "image/png", new ScriptedScanner(MalwareScanResult.Failed), IntakeOptions.Create(), TestContext.Current.CancellationToken);
@@ -101,7 +100,7 @@ public sealed class ImageUploadIntakeTests
     public async Task Disabled_scanning_accepts_the_image_and_says_so()
     {
         // Arrange
-        using var upload = new MemoryStream(UploadImages.Create(16, 16, MagickFormat.Png));
+        using var upload = UploadImages.SmallPngUpload();
 
         // Act
         var result = await ImageUploadIntake.Process(upload, "image/png", new ScriptedScanner(MalwareScanResult.Disabled), IntakeOptions.Create(), TestContext.Current.CancellationToken);
@@ -120,7 +119,7 @@ public sealed class ImageUploadIntakeTests
     public async Task A_declared_type_that_is_not_allowed_is_refused_without_scanning(string? declared)
     {
         // Arrange
-        using var upload = new MemoryStream(UploadImages.Create(16, 16, MagickFormat.Png));
+        using var upload = UploadImages.SmallPngUpload();
         var scanner = new ScriptedScanner();
 
         // Act
@@ -128,14 +127,14 @@ public sealed class ImageUploadIntakeTests
 
         // Assert
         result.Status.ShouldBe(ImageIntakeStatus.UnsupportedDeclaredType);
-        scanner.Calls.ShouldBe(0);
+        scanner.ShouldNotHaveScanned();
     }
 
     [Fact]
     public async Task Parameters_of_the_declared_type_are_ignored()
     {
         // Arrange
-        using var upload = new MemoryStream(UploadImages.Create(16, 16, MagickFormat.Png));
+        using var upload = UploadImages.SmallPngUpload();
 
         // Act
         var result = await ImageUploadIntake.Process(upload, "Image/PNG; charset=binary", new ScriptedScanner(), IntakeOptions.Create(), TestContext.Current.CancellationToken);
@@ -148,7 +147,7 @@ public sealed class ImageUploadIntakeTests
     public async Task A_format_that_differs_from_the_declared_type_is_a_mismatch()
     {
         // Arrange
-        using var upload = new MemoryStream(UploadImages.Create(16, 16, MagickFormat.Png));
+        using var upload = UploadImages.SmallPngUpload();
 
         // Act
         var result = await ImageUploadIntake.Process(upload, "image/jpeg", new ScriptedScanner(), IntakeOptions.Create(), TestContext.Current.CancellationToken);
@@ -169,7 +168,7 @@ public sealed class ImageUploadIntakeTests
 
         // Assert
         result.Status.ShouldBe(ImageIntakeStatus.NotAnImage);
-        scanner.Calls.ShouldBe(1);
+        scanner.ShouldHaveScannedOnce();
     }
 
     [Fact]
@@ -184,7 +183,7 @@ public sealed class ImageUploadIntakeTests
 
         // Assert
         result.Status.ShouldBe(ImageIntakeStatus.InvalidLength);
-        scanner.Calls.ShouldBe(0);
+        scanner.ShouldNotHaveScanned();
     }
 
     [Fact]
@@ -200,7 +199,7 @@ public sealed class ImageUploadIntakeTests
 
         // Assert
         result.Status.ShouldBe(ImageIntakeStatus.InvalidLength);
-        scanner.Calls.ShouldBe(0);
+        scanner.ShouldNotHaveScanned();
     }
 
     [Fact]
@@ -253,22 +252,21 @@ public sealed class ImageUploadIntakeTests
     public async Task Every_stage_reports_its_duration_in_order()
     {
         // Arrange
-        using var upload = new MemoryStream(UploadImages.Create(16, 16, MagickFormat.Png));
-        var stages = new List<ImageIntakeStage>();
-        var hooks = new ImageIntakeHooks { StageCompleted = (stage, _) => stages.Add(stage) };
+        using var upload = UploadImages.SmallPngUpload();
+        var stages = new RecordedStages();
 
         // Act
-        await ImageUploadIntake.Process(upload, "image/png", new ScriptedScanner(), IntakeOptions.Create(hooks), TestContext.Current.CancellationToken);
+        await ImageUploadIntake.Process(upload, "image/png", new ScriptedScanner(), IntakeOptions.Create(stages.Hooks), TestContext.Current.CancellationToken);
 
         // Assert
-        stages.ShouldBe([ImageIntakeStage.Spool, ImageIntakeStage.Scan, ImageIntakeStage.Sanitize, ImageIntakeStage.Probe]);
+        stages.ShouldHaveCompleted(ImageIntakeStage.Spool, ImageIntakeStage.Scan, ImageIntakeStage.Sanitize, ImageIntakeStage.Probe);
     }
 
     [Fact]
     public async Task Cancellation_propagates_instead_of_becoming_a_status()
     {
         // Arrange
-        using var upload = new MemoryStream(UploadImages.Create(16, 16, MagickFormat.Png));
+        using var upload = UploadImages.SmallPngUpload();
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 

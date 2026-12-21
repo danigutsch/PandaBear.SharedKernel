@@ -1,4 +1,3 @@
-using System.Text.Json;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.ContentRights;
 
@@ -22,19 +21,14 @@ public sealed class PhotoLicenseJsonLdTests
 
         // Act
         var json = PhotoLicenseJsonLd.Serialize(image, credit);
-        using var parsed = JsonDocument.Parse(json.ShouldNotBeNull());
-        var metadata = parsed.RootElement;
-        var creator = metadata.GetProperty("creator").EnumerateArray().ShouldHaveSingleItem();
-        var hasLicense = metadata.TryGetProperty("license", out var license);
-        var publishedTerms = hasLicense ? license.GetString() : null;
-        var expectedTerms = includesLicense ? terms : null;
+        using var metadata = PhotoLicenseMetadata.Parse(json);
+        var creator = metadata.Creators().ShouldHaveSingleItem();
 
         // Assert
         creator.GetProperty("name").GetString().ShouldBe(recorded.Author);
-        metadata.GetProperty("contentUrl").GetString().ShouldBe(image.Value);
-        hasLicense.ShouldBe(includesLicense);
-        publishedTerms.ShouldBe(expectedTerms);
-        json.ShouldNotContain("https://archive.example.org/serra", StringComparison.Ordinal);
+        metadata.Text("contentUrl").ShouldBe(image.Value);
+        metadata.ShouldPublishLicenseTerms(includesLicense ? terms : null);
+        metadata.ShouldNotDisclose("https://archive.example.org/serra");
     }
 
     [Fact]
@@ -92,22 +86,20 @@ public sealed class PhotoLicenseJsonLdTests
 
         // Act
         var json = PhotoLicenseJsonLd.Serialize(image, credit, request);
-        using var doc = JsonDocument.Parse(json.ShouldNotBeNull());
-        var root = doc.RootElement;
-        var creators = root.GetProperty("creator").EnumerateArray().ToArray();
+        using var metadata = PhotoLicenseMetadata.Parse(json);
+        var creators = metadata.Creators();
 
         // Assert
-        root.GetProperty("@context").GetString().ShouldBe("https://schema.org");
-        root.GetProperty("@type").GetString().ShouldBe("ImageObject");
-        root.GetProperty("contentUrl").GetString().ShouldBe(image.Value);
-        root.GetProperty("creditText").GetString().ShouldBe(credit.CreditLine);
-        root.GetProperty("copyrightNotice").GetString().ShouldBe(credit.CopyrightNotice);
-        root.GetProperty("license").GetString().ShouldBe("https://creativecommons.org/licenses/by/4.0/");
-        root.GetProperty("acquireLicensePage").GetString().ShouldBe(request.Value);
+        metadata.Text("@context").ShouldBe("https://schema.org");
+        metadata.Text("@type").ShouldBe("ImageObject");
+        metadata.Text("contentUrl").ShouldBe(image.Value);
+        metadata.Text("creditText").ShouldBe(credit.CreditLine);
+        metadata.Text("copyrightNotice").ShouldBe(credit.CopyrightNotice);
+        metadata.ShouldPublishLicenseTerms("https://creativecommons.org/licenses/by/4.0/");
+        metadata.Text("acquireLicensePage").ShouldBe(request.Value);
         creators.Select(creator => creator.GetProperty("@type").GetString()).ShouldBe(["Person", "Organization"]);
         creators.Select(creator => creator.GetProperty("name").GetString()).ShouldBe(["Ana Costa", "Arquivo Municipal"]);
-        json.ShouldNotContain("https://archive.example.org/", StringComparison.Ordinal);
-        json.ShouldNotContain("Cropped for the gallery", StringComparison.Ordinal);
+        metadata.ShouldNotDisclose("https://archive.example.org/", "Cropped for the gallery");
     }
 
     [Theory]
@@ -128,11 +120,10 @@ public sealed class PhotoLicenseJsonLdTests
 
         // Act
         var json = PhotoLicenseJsonLd.Serialize(image, credit);
-        using var doc = JsonDocument.Parse(json.ShouldNotBeNull());
-        var properties = doc.RootElement.EnumerateObject().Select(property => property.Name).ToArray();
+        using var metadata = PhotoLicenseMetadata.Parse(json);
 
         // Assert
-        properties.ShouldBe(["@context", "@type", "contentUrl", "creditText"]);
+        metadata.ShouldHaveProperties("@context", "@type", "contentUrl", "creditText");
     }
 
     [Theory]
@@ -149,10 +140,10 @@ public sealed class PhotoLicenseJsonLdTests
 
         // Act
         var json = PhotoLicenseJsonLd.Serialize(image, credit);
-        using var doc = JsonDocument.Parse(json.ShouldNotBeNull());
+        using var metadata = PhotoLicenseMetadata.Parse(json);
 
         // Assert
-        doc.RootElement.GetProperty("license").GetString().ShouldBe(terms);
+        metadata.ShouldPublishLicenseTerms(terms);
     }
 
     [Fact]
@@ -165,13 +156,11 @@ public sealed class PhotoLicenseJsonLdTests
 
         // Act
         var json = PhotoLicenseJsonLd.Serialize(image, credit, request);
-        using var doc = JsonDocument.Parse(json.ShouldNotBeNull());
-        var root = doc.RootElement;
-        var hasLicense = root.TryGetProperty("license", out _);
+        using var metadata = PhotoLicenseMetadata.Parse(json);
 
         // Assert
-        root.GetProperty("acquireLicensePage").GetString().ShouldBe(request.Value);
-        hasLicense.ShouldBeFalse();
+        metadata.Text("acquireLicensePage").ShouldBe(request.Value);
+        metadata.ShouldPublishLicenseTerms(null);
     }
 
     [Fact]
@@ -184,13 +173,13 @@ public sealed class PhotoLicenseJsonLdTests
 
         // Act
         var json = PhotoLicenseJsonLd.Serialize(image, credit);
-        using var doc = JsonDocument.Parse(json.ShouldNotBeNull());
+        using var metadata = PhotoLicenseMetadata.Parse(json);
 
         // Assert
         json.ShouldNotContain("<", StringComparison.Ordinal);
         json.ShouldNotContain(">", StringComparison.Ordinal);
         json.ShouldNotContain("&", StringComparison.Ordinal);
-        doc.RootElement.GetProperty("creditText").GetString().ShouldBe(creditLine);
-        doc.RootElement.GetProperty("contentUrl").GetString().ShouldBe(image.Value);
+        metadata.Text("creditText").ShouldBe(creditLine);
+        metadata.Text("contentUrl").ShouldBe(image.Value);
     }
 }

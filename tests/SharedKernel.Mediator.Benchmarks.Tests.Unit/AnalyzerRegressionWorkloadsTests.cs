@@ -48,10 +48,14 @@ public sealed class AnalyzerRegressionWorkloadsTests
         var larger = WorkloadRuns.Workload(WorkloadRuns.LargerCount, analyzer);
 
         // Act
-        var smallDiagnostics = await WorkloadRuns.Diagnostics(small);
-        var largerDiagnostics = await WorkloadRuns.Diagnostics(larger);
+        var smallRun = await WorkloadRuns.Run(small);
+        var largerRun = await WorkloadRuns.Run(larger);
 
         // Assert
+        smallRun.ShouldHaveRunItsAnalyzer();
+        largerRun.ShouldHaveRunItsAnalyzer();
+        var smallDiagnostics = smallRun.Diagnostics;
+        var largerDiagnostics = largerRun.Diagnostics;
         small.CreateCompilation().GetDiagnostics(TestContext.Current.CancellationToken)
             .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
             .ShouldBeEmpty();

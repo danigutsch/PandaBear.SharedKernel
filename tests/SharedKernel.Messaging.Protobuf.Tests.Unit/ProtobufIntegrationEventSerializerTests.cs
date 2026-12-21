@@ -64,8 +64,7 @@ public sealed class ProtobufIntegrationEventSerializerTests
         var exception = act.ShouldThrow<NotSupportedException>();
 
         // Assert
-        exception.Message.ShouldContain("test.json.created", StringComparison.Ordinal);
-        exception.Message.ShouldContain("fallback serializer", StringComparison.Ordinal);
+        exception.ShouldMention("test.json.created", "fallback serializer");
     }
 
     [Fact]
@@ -89,7 +88,7 @@ public sealed class ProtobufIntegrationEventSerializerTests
         var exception = act.ShouldThrow<ArgumentException>();
 
         // Assert
-        exception.Message.ShouldContain("EventPayloadEncoding.Base64", StringComparison.Ordinal);
+        exception.ShouldMention("EventPayloadEncoding.Base64");
     }
 
     [Fact]

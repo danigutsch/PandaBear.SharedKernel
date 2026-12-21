@@ -24,8 +24,7 @@ public sealed class NumberOptionTests
         var result = CommandParsing.Parse([option], "--timeout", token);
 
         // Assert
-        result.Errors.ShouldBeEmpty();
-        result.GetValue(option).ShouldBe(expected);
+        result.ShouldParseTo(option, expected);
     }
 
     [Theory]
@@ -47,7 +46,7 @@ public sealed class NumberOptionTests
         var result = CommandParsing.Parse([option], "--timeout", token);
 
         // Assert
-        CommandParsing.Errors(result).ShouldBe([option.InvalidMessage]);
+        result.ShouldFailWith(option.InvalidMessage);
     }
 
     [Theory]
@@ -64,8 +63,7 @@ public sealed class NumberOptionTests
         var result = CommandParsing.Parse([option], "--timeout", token);
 
         // Assert
-        result.Errors.ShouldBeEmpty();
-        result.GetValue(option).ShouldBe(expected);
+        result.ShouldParseTo(option, expected);
     }
 
     [Fact]
@@ -96,8 +94,7 @@ public sealed class NumberOptionTests
         var result = CommandParsing.Parse([option], "--percent", token);
 
         // Assert
-        result.Errors.ShouldBeEmpty();
-        result.GetValue(option).ShouldBe((decimal)expected);
+        result.ShouldParseTo(option, (decimal)expected);
     }
 
     [Fact]
@@ -110,7 +107,7 @@ public sealed class NumberOptionTests
         var result = CommandParsing.Parse([option], "--percent", "1,000");
 
         // Assert
-        CommandParsing.Errors(result).ShouldBe(["--percent requires a number with an optional '.' decimal point and no thousands separator, such as 2.5."]);
+        result.ShouldFailWith("--percent requires a number with an optional '.' decimal point and no thousands separator, such as 2.5.");
     }
 
     [Fact]

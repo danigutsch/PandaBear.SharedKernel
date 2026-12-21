@@ -29,8 +29,8 @@ public sealed class ReviewHistoryTests
             .ShouldBeSuccess();
 
         // Assert
-        skipped.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.Conflict);
-        repeated.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.Conflict);
+        skipped.ShouldBeConflict();
+        repeated.ShouldBeConflict();
         history.ExpectedHumanLane.ShouldBe(TechnicalLane);
         history.Entries.ShouldBeEmpty();
         first.ExpectedHumanLane.ShouldBe(ApprovalLane);
@@ -54,7 +54,7 @@ public sealed class ReviewHistoryTests
         // Assert
         advisory.ExpectedHumanLane.ShouldBe(TechnicalLane);
         advisory.IsApproved.ShouldBeFalse();
-        invalid.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid);
+        invalid.ShouldBeInvalid();
         var entry = advisory.Entries.ShouldHaveSingleItem();
         entry.Revision.ShouldBe(revision);
         entry.Decision.ShouldBe(ReviewDecision.Advisory);
@@ -71,8 +71,7 @@ public sealed class ReviewHistoryTests
         var editedRevision = new ReviewRevision(2, ContentB);
         var revertedRevision = new ReviewRevision(3, ContentA);
         var history = ReviewHistory.Start(firstRevision, [TechnicalLane]);
-        var approved = history.RecordHumanDecision(firstRevision, TechnicalLane, ReviewDecision.Approved, Human, OccurredAt, "verified")
-            .ShouldBeSuccess();
+        var approved = history.Approve(firstRevision, TechnicalLane);
 
         // Act
         var edited = approved.StartRevision(editedRevision).ShouldBeSuccess();
@@ -87,8 +86,8 @@ public sealed class ReviewHistoryTests
         reverted.ExpectedHumanLane.ShouldBe(TechnicalLane);
         reverted.Entries.ShouldBe(approved.Entries);
         reverted.Entries.ShouldHaveSingleItem().Revision.ShouldBe(firstRevision);
-        stale.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.Conflict);
-        outOfOrder.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.Conflict);
+        stale.ShouldBeConflict();
+        outOfOrder.ShouldBeConflict();
     }
 
     [Fact]
@@ -98,8 +97,7 @@ public sealed class ReviewHistoryTests
         var revision = new ReviewRevision(1, ContentA);
         var editedRevision = new ReviewRevision(2, ContentB);
         var history = ReviewHistory.Start(revision, [TechnicalLane, ApprovalLane]);
-        var first = history.RecordHumanDecision(revision, TechnicalLane, ReviewDecision.Approved, Human, OccurredAt, "verified")
-            .ShouldBeSuccess();
+        var first = history.Approve(revision, TechnicalLane);
 
         // Act
         var rejected = first.RecordHumanDecision(revision, ApprovalLane, ReviewDecision.ChangesRequested, Human, OccurredAt, "revise")
@@ -111,7 +109,7 @@ public sealed class ReviewHistoryTests
         rejected.ChangesRequested.ShouldBeTrue();
         rejected.IsApproved.ShouldBeFalse();
         rejected.ExpectedHumanLane.ShouldBeNull();
-        rejectedApproval.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.Conflict);
+        rejectedApproval.ShouldBeConflict();
         edited.ChangesRequested.ShouldBeFalse();
         edited.ExpectedHumanLane.ShouldBe(TechnicalLane);
         edited.Entries.Select(entry => entry.Decision).ShouldBe([ReviewDecision.Approved, ReviewDecision.ChangesRequested]);
@@ -153,8 +151,8 @@ public sealed class ReviewHistoryTests
         var stale = history.RecordAdvisory(wrongHash, TechnicalLane, Automation, OccurredAt, "stale");
 
         // Assert
-        unknownLane.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid);
-        stale.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.Conflict);
+        unknownLane.ShouldBeInvalid();
+        stale.ShouldBeConflict();
         history.Entries.ShouldBeEmpty();
     }
 

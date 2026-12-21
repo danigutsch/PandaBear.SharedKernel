@@ -9,9 +9,8 @@ public sealed class PlaywrightMcpRuntimeTests
     public void Selects_the_only_installed_engine_with_secure_defaults()
     {
         // Arrange
-        var environment = new FakeMachine();
+        var environment = FakeMachine.WithDocker();
         var dockerPath = FakeMachine.GetExecutablePath("docker");
-        environment.SetExecutable("docker", dockerPath);
 
         // Act
         var options = PlaywrightMcpRuntime.Resolve(environment.Settings, environment);
@@ -27,9 +26,7 @@ public sealed class PlaywrightMcpRuntimeTests
     public void Requires_explicit_selection_when_both_engines_are_installed()
     {
         // Arrange
-        var environment = new FakeMachine();
-        environment.SetExecutable("docker", FakeMachine.GetExecutablePath("docker"));
-        environment.SetExecutable("podman", FakeMachine.GetExecutablePath("podman"));
+        var environment = FakeMachine.WithDockerAndPodman();
 
         // Act
         Action parse = () => PlaywrightMcpRuntime.Resolve(environment.Settings, environment);
@@ -51,8 +48,7 @@ public sealed class PlaywrightMcpRuntimeTests
         string expectedMessage)
     {
         // Arrange
-        var environment = new FakeMachine();
-        environment.SetExecutable(engine, FakeMachine.GetExecutablePath(engine));
+        var environment = FakeMachine.WithInstalled(engine);
         environment.SetEnvironmentVariable("PLAYWRIGHT_MCP_ENGINE", engine);
         environment.SetEnvironmentVariable(variable, value);
 
@@ -68,8 +64,7 @@ public sealed class PlaywrightMcpRuntimeTests
     public void Requires_explicit_opt_in_for_network_and_image_responses()
     {
         // Arrange
-        var environment = new FakeMachine();
-        environment.SetExecutable("podman", FakeMachine.GetExecutablePath("podman"));
+        var environment = FakeMachine.WithPodman();
         environment.SetEnvironmentVariable("PLAYWRIGHT_MCP_NETWORK_ACCESS", "1");
         environment.SetEnvironmentVariable("PLAYWRIGHT_MCP_IMAGE_RESPONSES", "allow");
 
@@ -91,8 +86,7 @@ public sealed class PlaywrightMcpRuntimeTests
         string expectedMessage)
     {
         // Arrange
-        var environment = new FakeMachine();
-        environment.SetExecutable("docker", FakeMachine.GetExecutablePath("docker"));
+        var environment = FakeMachine.WithDocker();
         environment.SetEnvironmentVariable(variable, value);
 
         // Act

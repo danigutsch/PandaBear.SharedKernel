@@ -9,12 +9,7 @@ public sealed class ApiVersionCatalogTests
     public void Selects_latest_non_retired_version_by_default()
     {
         // Arrange
-        var catalog = new ApiVersionCatalog(
-        [
-            new ApiVersionDefinition(new ApiVersion(1), ApiVersionStatus.Deprecated),
-            new ApiVersionDefinition(new ApiVersion(2), ApiVersionStatus.Active),
-            new ApiVersionDefinition(new ApiVersion(3), ApiVersionStatus.Retired)
-        ]);
+        var catalog = ApiVersionCatalogScenario.DeprecatedActiveAndRetired();
 
         // Act
         ApiVersionDefinition selected = catalog.Select();
@@ -45,12 +40,7 @@ public sealed class ApiVersionCatalogTests
     public void Selectable_versions_exclude_retired_versions()
     {
         // Arrange
-        var catalog = new ApiVersionCatalog(
-        [
-            new ApiVersionDefinition(new ApiVersion(1), ApiVersionStatus.Deprecated),
-            new ApiVersionDefinition(new ApiVersion(2), ApiVersionStatus.Active),
-            new ApiVersionDefinition(new ApiVersion(3), ApiVersionStatus.Retired)
-        ]);
+        var catalog = ApiVersionCatalogScenario.DeprecatedActiveAndRetired();
 
         // Act
         ApiVersion[] versions = [.. catalog.SelectableVersions.Select(static item => item.Version)];

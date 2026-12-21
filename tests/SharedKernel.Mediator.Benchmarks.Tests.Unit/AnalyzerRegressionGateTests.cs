@@ -63,7 +63,7 @@ public sealed class AnalyzerRegressionGateTests
         var verdict = AnalyzerRegressionGate.Evaluate(Baselines.Collection(expected), expected, actual);
 
         // Assert
-        verdict.ShouldBe(new AnalyzerSuiteVerdict(AnalyzerSuiteOutcome.Failed, "allocated bytes 1201 exceed 1200"));
+        verdict.ShouldFail("allocated bytes 1201 exceed 1200");
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public sealed class AnalyzerRegressionGateTests
         var verdict = AnalyzerRegressionGate.Evaluate(Baselines.Collection(expected), expected, actual);
 
         // Assert
-        verdict.ShouldBe(new AnalyzerSuiteVerdict(AnalyzerSuiteOutcome.Failed, "diagnostic count 9 differs from the baseline count 10"));
+        verdict.ShouldFail("diagnostic count 9 differs from the baseline count 10");
     }
 
     [Theory]
@@ -94,7 +94,7 @@ public sealed class AnalyzerRegressionGateTests
         var verdict = AnalyzerRegressionGate.Evaluate(Baselines.Collection(expected), expected, actual);
 
         // Assert
-        verdict.ShouldBe(new AnalyzerSuiteVerdict(AnalyzerSuiteOutcome.Failed, "the baseline entry has no usable allocation or PairedCpuRatio value"));
+        verdict.ShouldFail("the baseline entry has no usable allocation or PairedCpuRatio value");
     }
 
     [Theory]

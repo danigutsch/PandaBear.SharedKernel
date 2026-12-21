@@ -65,7 +65,7 @@ public sealed class IdempotentCommandRunnerTests
 
         // Assert
         reuse.Status.ShouldBe(ResultStatus.Conflict);
-        reuse.ErrorDetails.ShouldNotBeNull().Code.ShouldBe(ResultErrorCodes.Conflict);
+        reuse.ShouldHaveErrorCode(ResultErrorCodes.Conflict);
         command.Runs.ShouldBe(1);
     }
 
@@ -80,7 +80,7 @@ public sealed class IdempotentCommandRunnerTests
         var reuse = await runner.Execute(Operation, Fingerprint, Owner, command.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        reuse.ErrorDetails.ShouldNotBeNull().Code.ShouldBe(ResultErrorCodes.Conflict);
+        reuse.ShouldHaveErrorCode(ResultErrorCodes.Conflict);
         command.Runs.ShouldBe(0);
     }
 
@@ -103,7 +103,7 @@ public sealed class IdempotentCommandRunnerTests
 
         // Assert
         loser.Status.ShouldBe(ResultStatus.Conflict);
-        loser.ErrorDetails.ShouldNotBeNull().Code.ShouldBe(ResultErrorCodes.ConcurrencyConflict);
+        loser.ShouldHaveErrorCode(ResultErrorCodes.ConcurrencyConflict);
         winner.Value.ShouldBe(CreatedId);
         command.Runs.ShouldBe(1);
     }
@@ -125,7 +125,7 @@ public sealed class IdempotentCommandRunnerTests
 
         // Assert
         failed.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("The booking is closed.");
-        duringClaim.ErrorDetails.ShouldNotBeNull().Code.ShouldBe(ResultErrorCodes.ConcurrencyConflict);
+        duringClaim.ShouldHaveErrorCode(ResultErrorCodes.ConcurrencyConflict);
         retried.Value.ShouldBe(CreatedId);
         command.Runs.ShouldBe(1);
         store.CallCount(IdempotencyStoreOperation.Complete).ShouldBe(1);

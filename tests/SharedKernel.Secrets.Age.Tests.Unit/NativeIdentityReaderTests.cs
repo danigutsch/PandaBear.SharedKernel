@@ -41,10 +41,7 @@ public sealed class NativeIdentityReaderTests
 
         // Assert
         result.ShouldBeSuccess().Value.ShouldBe(TestRecipients.First);
-        var request = runner.Requests.ShouldHaveSingleItem();
-        request.Executable.ShouldBe(Keygen);
-        request.Arguments.ShouldBe(["-y"]);
-        request.Environment.ShouldBeEmpty();
+        var request = runner.ShouldHaveRunOnce(Keygen, "-y");
         runner.Inputs.ShouldHaveSingleItem().ShouldBe(input);
         request.StandardInput.Span.IndexOfAnyExcept((byte)0).ShouldBe(-1);
     }

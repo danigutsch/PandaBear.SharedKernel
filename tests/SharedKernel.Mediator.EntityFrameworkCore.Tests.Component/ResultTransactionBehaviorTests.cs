@@ -1,6 +1,4 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 using SharedKernel.Results;
 
 namespace SharedKernel.Mediator.EntityFrameworkCore.Tests.Component;
@@ -12,15 +10,8 @@ public sealed class ResultTransactionBehaviorTests
     public async Task Non_relational_providers_run_the_next_handler_without_a_transaction()
     {
         // Arrange
-        var options = new DbContextOptionsBuilder<TestDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
-            .Options;
-        await using var dbContext = new TestDbContext(options);
-        await using var provider = new ServiceCollection().BuildServiceProvider();
-        var behavior = new ResultTransactionBehavior<ResultTransactionCommand, Result>(
-            dbContext,
-            provider.GetRequiredService<IServiceScopeFactory>(),
-            NullLogger.Instance);
+        await using var scenario = TransactionScenario.InMemory();
+        var behavior = scenario.ResultTransaction<ResultTransactionCommand>();
 
         // Act
         var result = await behavior.Handle(
@@ -36,14 +27,8 @@ public sealed class ResultTransactionBehaviorTests
     public async Task Declared_locks_are_refused_on_a_relational_provider_without_them()
     {
         // Arrange
-        var options = new DbContextOptionsBuilder<TestDbContext>().UseSqlite("Data Source=:memory:").Options;
-        await using var dbContext = new TestDbContext(options);
-        await dbContext.Database.OpenConnectionAsync(TestContext.Current.CancellationToken);
-        await using var provider = new ServiceCollection().BuildServiceProvider();
-        var behavior = new ResultTransactionBehavior<LockingResultTransactionCommand, Result>(
-            dbContext,
-            provider.GetRequiredService<IServiceScopeFactory>(),
-            NullLogger.Instance);
+        await using var scenario = await TransactionScenario.Sqlite(TestContext.Current.CancellationToken);
+        var behavior = scenario.ResultTransaction<LockingResultTransactionCommand>();
         var handled = false;
 
         // Act
@@ -59,21 +44,15 @@ public sealed class ResultTransactionBehaviorTests
         // Assert
         exception.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe("Declared transaction locks require the Npgsql provider.");
         handled.ShouldBeFalse();
-        dbContext.Database.CurrentTransaction.ShouldBeNull();
+        scenario.DbContext.Database.CurrentTransaction.ShouldBeNull();
     }
 
     [Fact]
     public async Task Commands_without_declared_locks_run_in_a_transaction_on_any_relational_provider()
     {
         // Arrange
-        var options = new DbContextOptionsBuilder<TestDbContext>().UseSqlite("Data Source=:memory:").Options;
-        await using var dbContext = new TestDbContext(options);
-        await dbContext.Database.OpenConnectionAsync(TestContext.Current.CancellationToken);
-        await using var provider = new ServiceCollection().BuildServiceProvider();
-        var behavior = new ResultTransactionBehavior<ResultTransactionCommand, Result>(
-            dbContext,
-            provider.GetRequiredService<IServiceScopeFactory>(),
-            NullLogger.Instance);
+        await using var scenario = await TransactionScenario.Sqlite(TestContext.Current.CancellationToken);
+        var behavior = scenario.ResultTransaction<ResultTransactionCommand>();
         var ranInTransaction = false;
 
         // Act
@@ -81,7 +60,7 @@ public sealed class ResultTransactionBehaviorTests
             new ResultTransactionCommand(),
             () =>
             {
-                ranInTransaction = dbContext.Database.CurrentTransaction is not null;
+                ranInTransaction = scenario.DbContext.Database.CurrentTransaction is not null;
                 return ValueTask.FromResult(Result.Ok());
             },
             TestContext.Current.CancellationToken);
@@ -89,7 +68,7 @@ public sealed class ResultTransactionBehaviorTests
         // Assert
         result.IsSuccess.ShouldBeTrue();
         ranInTransaction.ShouldBeTrue();
-        dbContext.Database.CurrentTransaction.ShouldBeNull();
+        scenario.DbContext.Database.CurrentTransaction.ShouldBeNull();
     }
 
     [Theory]
@@ -98,20 +77,9 @@ public sealed class ResultTransactionBehaviorTests
     public async Task Every_hook_of_the_outcome_runs_although_an_earlier_one_fails(bool succeeds, string expectedOutcome)
     {
         // Arrange
-        var options = new DbContextOptionsBuilder<TestDbContext>().UseSqlite("Data Source=:memory:").Options;
-        await using var dbContext = new TestDbContext(options);
-        await dbContext.Database.OpenConnectionAsync(TestContext.Current.CancellationToken);
         List<string> outcomes = [];
-        await using var provider = new ServiceCollection()
-            .AddSingleton<IAfterCommit<ResultTransactionCommand, Result>>(new RecordingOutcomeHook(outcomes, fails: true))
-            .AddSingleton<IAfterCommit<ResultTransactionCommand, Result>>(new RecordingOutcomeHook(outcomes, fails: false))
-            .AddSingleton<IAfterRollback<ResultTransactionCommand, Result>>(new RecordingOutcomeHook(outcomes, fails: true))
-            .AddSingleton<IAfterRollback<ResultTransactionCommand, Result>>(new RecordingOutcomeHook(outcomes, fails: false))
-            .BuildServiceProvider();
-        var behavior = new ResultTransactionBehavior<ResultTransactionCommand, Result>(
-            dbContext,
-            provider.GetRequiredService<IServiceScopeFactory>(),
-            NullLogger.Instance);
+        await using var scenario = await TransactionScenario.SqliteWithFailingThenWorkingHooks(outcomes, TestContext.Current.CancellationToken);
+        var behavior = scenario.ResultTransaction<ResultTransactionCommand>();
 
         // Act
         var result = await behavior.Handle(
@@ -128,16 +96,10 @@ public sealed class ResultTransactionBehaviorTests
     public async Task A_committed_result_stays_when_its_hooks_cannot_be_created()
     {
         // Arrange
-        var options = new DbContextOptionsBuilder<TestDbContext>().UseSqlite("Data Source=:memory:").Options;
-        await using var dbContext = new TestDbContext(options);
-        await dbContext.Database.OpenConnectionAsync(TestContext.Current.CancellationToken);
-        await using var provider = new ServiceCollection()
-            .AddTransient<IAfterCommit<ResultTransactionCommand, Result>>(static _ => throw new InvalidOperationException("hook unavailable"))
-            .BuildServiceProvider();
-        var behavior = new ResultTransactionBehavior<ResultTransactionCommand, Result>(
-            dbContext,
-            provider.GetRequiredService<IServiceScopeFactory>(),
-            NullLogger.Instance);
+        await using var scenario = await TransactionScenario.Sqlite(
+            TestContext.Current.CancellationToken,
+            static services => services.AddTransient<IAfterCommit<ResultTransactionCommand, Result>>(static _ => throw new InvalidOperationException("hook unavailable")));
+        var behavior = scenario.ResultTransaction<ResultTransactionCommand>();
 
         // Act
         var result = await behavior.Handle(

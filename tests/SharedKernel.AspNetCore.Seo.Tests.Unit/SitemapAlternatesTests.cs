@@ -5,7 +5,6 @@ namespace SharedKernel.AspNetCore.Seo.Tests.Unit;
 /// <summary>Tests the hreflang alternate links of sitemap entries.</summary>
 public sealed class SitemapAlternatesTests
 {
-    private static readonly XNamespace Sitemap = "http://www.sitemaps.org/schemas/sitemap/0.9";
     private static readonly XNamespace Xhtml = "http://www.w3.org/1999/xhtml";
 
     [Fact]
@@ -21,18 +20,17 @@ public sealed class SitemapAlternatesTests
         var entry = new SitemapEntry(new Uri("https://example.com/pt/tours"), null, alternates);
 
         // Act
-        await using var stream = await SitemapXmlSerializer.Serialize([entry], TestContext.Current.CancellationToken);
-        var document = await XDocument.LoadAsync(stream, LoadOptions.None, TestContext.Current.CancellationToken);
+        var sitemap = await RenderedSitemap.Of([entry], TestContext.Current.CancellationToken);
 
         // Assert
-        var url = document.Root.ShouldNotBeNull().Elements(Sitemap + "url").ShouldHaveSingleItem();
+        var url = sitemap.ShouldHaveSingleUrl();
         var links = url.Elements(Xhtml + "link").ToArray();
         links.Length.ShouldBe(3);
         links.Select(static link => link.Attribute("rel")!.Value).ShouldBe(["alternate", "alternate", "alternate"]);
         links.Select(static link => link.Attribute("hreflang")!.Value).ShouldBe(["pt", "en", "x-default"]);
         links.Select(static link => link.Attribute("href")!.Value)
             .ShouldBe(["https://example.com/pt/tours", "https://example.com/en/tours", "https://example.com/pt/tours"]);
-        document.Root.Attribute(XNamespace.Xmlns + "xhtml")!.Value.ShouldBe(Xhtml.NamespaceName);
+        sitemap.Document.Root!.Attribute(XNamespace.Xmlns + "xhtml")!.Value.ShouldBe(Xhtml.NamespaceName);
     }
 
     [Fact]
@@ -45,11 +43,10 @@ public sealed class SitemapAlternatesTests
             [new SitemapAlternate("en", new Uri("https://example.com/en"))]);
 
         // Act
-        await using var stream = await SitemapXmlSerializer.Serialize([entry], TestContext.Current.CancellationToken);
-        var document = await XDocument.LoadAsync(stream, LoadOptions.None, TestContext.Current.CancellationToken);
+        var sitemap = await RenderedSitemap.Of([entry], TestContext.Current.CancellationToken);
 
         // Assert
-        var names = document.Root.ShouldNotBeNull().Element(Sitemap + "url")!.Elements().Select(static e => e.Name.LocalName);
+        var names = sitemap.ShouldHaveSingleUrl().Elements().Select(static e => e.Name.LocalName);
         names.ShouldBe(["loc", "lastmod", "link"]);
     }
 
@@ -63,14 +60,12 @@ public sealed class SitemapAlternatesTests
             [new SitemapAlternate("en", new Uri("https://example.com/en?a=1&b=<2>"))]);
 
         // Act
-        await using var stream = await SitemapXmlSerializer.Serialize([entry], TestContext.Current.CancellationToken);
-        using var reader = new StreamReader(stream);
-        var text = await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
+        var sitemap = await RenderedSitemap.Of([entry], TestContext.Current.CancellationToken);
 
         // Assert
-        text.ShouldContain("a=1&amp;b=", StringComparison.Ordinal);
-        text.ShouldNotContain("<2>", StringComparison.Ordinal);
-        XDocument.Parse(text).Root.ShouldNotBeNull();
+        sitemap.Text.ShouldContain("a=1&amp;b=", StringComparison.Ordinal);
+        sitemap.Text.ShouldNotContain("<2>", StringComparison.Ordinal);
+        sitemap.Document.Root.ShouldNotBeNull();
     }
 
     [Fact]
@@ -80,12 +75,10 @@ public sealed class SitemapAlternatesTests
         var entry = new SitemapEntry(new Uri("https://example.com/"));
 
         // Act
-        await using var stream = await SitemapXmlSerializer.Serialize([entry], TestContext.Current.CancellationToken);
-        using var reader = new StreamReader(stream);
-        var text = await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
+        var sitemap = await RenderedSitemap.Of([entry], TestContext.Current.CancellationToken);
 
         // Assert
-        text.ShouldNotContain("xhtml", StringComparison.Ordinal);
+        sitemap.Text.ShouldNotContain("xhtml", StringComparison.Ordinal);
         entry.Alternates.ShouldBeEmpty();
     }
 
