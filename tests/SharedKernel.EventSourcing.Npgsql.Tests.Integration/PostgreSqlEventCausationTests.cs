@@ -10,9 +10,8 @@ public sealed class PostgreSqlEventCausationTests(PostgreSqlTestServerFixture fi
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
-        await using var store = new PostgreSqlEventStore(ConnectionString, new TestEventSerializer(), options);
-        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, ct);
+        await using var scenario = await PostgreSqlEventSourcingScenario.Migrated(ConnectionString);
+        var store = scenario.Store;
         var stream = StreamId.From("affected-stream");
         var prior = await store.Append(stream, ExpectedStreamRevision.NoStream, [new TestEvent("accepted")], ct);
         var previousEvent = prior.ShouldHaveSingleItem();
@@ -37,9 +36,8 @@ public sealed class PostgreSqlEventCausationTests(PostgreSqlTestServerFixture fi
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
-        await using var store = new PostgreSqlEventStore(ConnectionString, new TestEventSerializer(), options);
-        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, ct);
+        await using var scenario = await PostgreSqlEventSourcingScenario.Migrated(ConnectionString);
+        var store = scenario.Store;
         var stream = StreamId.From("unchanged-stream");
         var original = await store.Append(stream, ExpectedStreamRevision.NoStream, [new TestEvent("accepted")], ct);
         var committed = original.ShouldHaveSingleItem();
@@ -71,9 +69,8 @@ public sealed class PostgreSqlEventCausationTests(PostgreSqlTestServerFixture fi
         var ct = TestContext.Current.CancellationToken;
         using var appendCancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var serializer = new CancelOnSecondEventSerializer(appendCancellation);
-        var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
-        await using var store = new PostgreSqlEventStore(ConnectionString, serializer, options);
-        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, ct);
+        await using var scenario = await PostgreSqlEventSourcingScenario.Migrated(ConnectionString, serializer: serializer);
+        var store = scenario.Store;
         var stream = StreamId.From("cancelled-batch");
         var cause = Guid.NewGuid();
 

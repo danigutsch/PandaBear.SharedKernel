@@ -9,9 +9,8 @@ public sealed class PostgreSqlEventStoreTests(PostgreSqlTestServerFixture fixtur
     public async Task Append_with_no_stream_loads_persisted_events_in_revision_order()
     {
         // Arrange
-        var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
-        await using var store = new PostgreSqlEventStore(ConnectionString, new TestEventSerializer(), options);
-        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
+        await using var scenario = await PostgreSqlEventSourcingScenario.Migrated(ConnectionString);
+        var store = scenario.Store;
         var streamId = StreamId.From("catalog-tour-test-1");
         var events = new TestEvent[]
         {
@@ -50,9 +49,8 @@ public sealed class PostgreSqlEventStoreTests(PostgreSqlTestServerFixture fixtur
     public async Task Append_returns_the_recorded_at_persisted_for_subsequent_load()
     {
         // Arrange
-        var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
-        await using var store = new PostgreSqlEventStore(ConnectionString, new TestEventSerializer(), options);
-        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
+        await using var scenario = await PostgreSqlEventSourcingScenario.Migrated(ConnectionString);
+        var store = scenario.Store;
         var streamId = StreamId.From("catalog-tour-recorded-at");
 
         // Act
@@ -71,9 +69,8 @@ public sealed class PostgreSqlEventStoreTests(PostgreSqlTestServerFixture fixtur
     public async Task Append_with_stale_expected_revision_reports_conflict()
     {
         // Arrange
-        var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
-        await using var store = new PostgreSqlEventStore(ConnectionString, new TestEventSerializer(), options);
-        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
+        await using var scenario = await PostgreSqlEventSourcingScenario.Migrated(ConnectionString);
+        var store = scenario.Store;
         var streamId = StreamId.From("catalog-tour-test-2");
         await store.Append(
             streamId,
@@ -99,9 +96,8 @@ public sealed class PostgreSqlEventStoreTests(PostgreSqlTestServerFixture fixtur
     public async Task Append_with_concurrent_no_stream_writers_reports_conflicts()
     {
         // Arrange
-        var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
-        await using var store = new PostgreSqlEventStore(ConnectionString, new TestEventSerializer(), options);
-        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
+        await using var scenario = await PostgreSqlEventSourcingScenario.Migrated(ConnectionString);
+        var store = scenario.Store;
         var streamId = StreamId.From("catalog-tour-concurrent");
 
         // Act
@@ -123,9 +119,8 @@ public sealed class PostgreSqlEventStoreTests(PostgreSqlTestServerFixture fixtur
     public async Task Append_with_concurrent_any_writers_appends_all_events()
     {
         // Arrange
-        var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
-        await using var store = new PostgreSqlEventStore(ConnectionString, new TestEventSerializer(), options);
-        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
+        await using var scenario = await PostgreSqlEventSourcingScenario.Migrated(ConnectionString);
+        var store = scenario.Store;
         var streamId = StreamId.From("catalog-tour-any-concurrent");
 
         // Act
@@ -148,9 +143,8 @@ public sealed class PostgreSqlEventStoreTests(PostgreSqlTestServerFixture fixtur
     public async Task Append_with_specific_revision_after_empty_stream_reports_conflict()
     {
         // Arrange
-        var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
-        await using var store = new PostgreSqlEventStore(ConnectionString, new TestEventSerializer(), options);
-        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
+        await using var scenario = await PostgreSqlEventSourcingScenario.Migrated(ConnectionString);
+        var store = scenario.Store;
         var streamId = StreamId.From("catalog-tour-empty-conflict");
 
         // Act
@@ -168,9 +162,8 @@ public sealed class PostgreSqlEventStoreTests(PostgreSqlTestServerFixture fixtur
     public async Task Load_after_loads_events_in_global_position_order()
     {
         // Arrange
-        var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
-        await using var store = new PostgreSqlEventStore(ConnectionString, new TestEventSerializer(), options);
-        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
+        await using var scenario = await PostgreSqlEventSourcingScenario.Migrated(ConnectionString);
+        var store = scenario.Store;
         var firstStreamId = StreamId.From("catalog-tour-global-1");
         var secondStreamId = StreamId.From("catalog-tour-global-2");
         await store.Append(
@@ -202,9 +195,8 @@ public sealed class PostgreSqlEventStoreTests(PostgreSqlTestServerFixture fixtur
     public async Task Load_after_can_checkpoint_concurrent_cross_stream_appends()
     {
         // Arrange
-        var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
-        await using var store = new PostgreSqlEventStore(ConnectionString, new TestEventSerializer(), options);
-        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
+        await using var scenario = await PostgreSqlEventSourcingScenario.Migrated(ConnectionString);
+        var store = scenario.Store;
 
         // Act
         var appendTasks = Enumerable.Range(1, 10)

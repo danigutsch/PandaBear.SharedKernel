@@ -32,6 +32,13 @@ internal sealed class GeneratedIntegrationEventConsumerHost : IDisposable
     public IIntegrationEventSerializer Serializer => provider.GetRequiredService<IIntegrationEventSerializer>();
 
     /// <summary>
+    /// Creates a CloudEvents envelope that carries the event serialized by the host's serializer.
+    /// </summary>
+    public EventEnvelope EnvelopeFor<TIntegrationEvent>(TIntegrationEvent integrationEvent)
+        where TIntegrationEvent : IIntegrationEvent =>
+        TestEventEnvelopeFactory.Create(integrationEvent, Serializer.Serialize(integrationEvent));
+
+    /// <summary>
     /// Builds a host with scope validation enabled, handlers for both test events, consumers for both event types and the generated registrations.
     /// </summary>
     public static GeneratedIntegrationEventConsumerHost Create()

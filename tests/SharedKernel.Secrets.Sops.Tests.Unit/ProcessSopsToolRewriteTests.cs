@@ -14,7 +14,7 @@ public sealed class ProcessSopsToolRewriteTests
     public async Task UpdateKeys_syncs_a_private_copy_of_the_document_to_a_config_that_lists_exactly_the_recipients()
     {
         // Arrange
-        var document = Encoding.UTF8.GetBytes(SopsSamples.Yaml([TestRecipients.First]));
+        var document = EncryptedDocuments.YamlForFirstRecipient();
         string? config = null;
         string? copied = null;
         string? workingDirectory = null;
@@ -56,11 +56,11 @@ public sealed class ProcessSopsToolRewriteTests
         });
 
         // Act
-        var result = await new ProcessSopsTool(runner, Sops).UpdateKeys(Encoding.UTF8.GetBytes(SopsSamples.Yaml([TestRecipients.First])), SopsFormat.Yaml, Identity, TestRecipients.Set(TestRecipients.Second), TestContext.Current.CancellationToken);
+        var result = await new ProcessSopsTool(runner, Sops).UpdateKeys(EncryptedDocuments.YamlForFirstRecipient(), SopsFormat.Yaml, Identity, TestRecipients.Set(TestRecipients.Second), TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBeSuccess();
-        copyMode.ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        copyMode.ShouldBeOwnerReadWriteOnly();
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public sealed class ProcessSopsToolRewriteTests
         });
 
         // Act
-        var result = await new ProcessSopsTool(runner, Sops).UpdateKeys(Encoding.UTF8.GetBytes(SopsSamples.Yaml([TestRecipients.First])), SopsFormat.Yaml, Identity, TestRecipients.Set(TestRecipients.Second), TestContext.Current.CancellationToken);
+        var result = await new ProcessSopsTool(runner, Sops).UpdateKeys(EncryptedDocuments.YamlForFirstRecipient(), SopsFormat.Yaml, Identity, TestRecipients.Set(TestRecipients.Second), TestContext.Current.CancellationToken);
 
         // Assert
         result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("sops exited with code 128: Failed to get the data key required to decrypt the SOPS file.");
@@ -142,7 +142,7 @@ public sealed class ProcessSopsToolRewriteTests
         var tool = new ProcessSopsTool(FakeToolRunner.Succeeding(), Sops);
         var recipients = TestRecipients.Set(TestRecipients.First);
         var token = TestContext.Current.CancellationToken;
-        var document = Encoding.UTF8.GetBytes(SopsSamples.Yaml([TestRecipients.First]));
+        var document = EncryptedDocuments.YamlForFirstRecipient();
 
         // Act
         var calls = new Func<Task>[]

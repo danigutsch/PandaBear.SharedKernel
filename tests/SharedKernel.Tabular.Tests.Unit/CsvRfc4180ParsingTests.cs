@@ -118,7 +118,7 @@ public sealed class CsvRfc4180ParsingTests
 
         // Assert
         text.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid).Detail.ShouldContain("line 3", StringComparison.Ordinal);
-        utf8.ErrorDetails!.Detail.ShouldBe(text.ErrorDetails!.Detail);
+        utf8.ShouldFailWithTheDetailOf(text);
     }
 
     [Theory]
@@ -133,7 +133,7 @@ public sealed class CsvRfc4180ParsingTests
         // Assert
         text.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid).Detail.ShouldContain(line, StringComparison.Ordinal);
         text.ErrorDetails!.Detail.ShouldContain("quoted", StringComparison.Ordinal);
-        utf8.ErrorDetails!.Detail.ShouldBe(text.ErrorDetails!.Detail);
+        utf8.ShouldFailWithTheDetailOf(text);
     }
 
     [Fact]
@@ -145,7 +145,7 @@ public sealed class CsvRfc4180ParsingTests
 
         // Assert
         text.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid).Detail.ShouldContain("line 2", StringComparison.Ordinal);
-        utf8.ErrorDetails!.Detail.ShouldBe(text.ErrorDetails!.Detail);
+        utf8.ShouldFailWithTheDetailOf(text);
     }
 
     [Fact]

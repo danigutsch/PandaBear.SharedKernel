@@ -15,8 +15,8 @@ public sealed class PostgreSqlControlledTimeTests(PostgreSqlTestServerFixture fi
         var clock = new CountingTimeProvider(time);
         var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
         options.TimeProvider = clock;
-        await using var store = new PostgreSqlEventStore(ConnectionString, new TestEventSerializer(), options);
-        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
+        await using var scenario = await PostgreSqlEventSourcingScenario.Migrated(ConnectionString, options);
+        var store = scenario.Store;
         var id = StreamId.From("controlled-time");
 
         // Act
@@ -65,8 +65,8 @@ public sealed class PostgreSqlControlledTimeTests(PostgreSqlTestServerFixture fi
         var instant = new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
         var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
         options.TimeProvider = new FakeTimeProvider(instant);
-        await using var store = new PostgreSqlProjectionCheckpointStore(ConnectionString, options);
-        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
+        await using var scenario = await PostgreSqlEventSourcingScenario.Migrated(ConnectionString, options);
+        var store = scenario.Checkpoints;
 
         // Act
         await store.Save(new ProjectionCheckpoint("projection", 1), TestContext.Current.CancellationToken);

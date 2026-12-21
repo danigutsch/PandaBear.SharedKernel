@@ -50,7 +50,7 @@ public sealed class MediatorPackageConsumptionTests(MediatorPackageFeedFixture p
         var buildOutput = await workspace.Build();
 
         // Assert
-        buildOutput.ShouldContain("Build succeeded.", StringComparison.Ordinal);
+        buildOutput.ShouldHaveSucceeded();
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public sealed class MediatorPackageConsumptionTests(MediatorPackageFeedFixture p
         var dependencyInjectionFiles = workspace.GetGeneratedFiles("SharedKernel.Mediator.Generated.DependencyInjection.g.cs");
 
         // Assert
-        buildOutput.ShouldContain("Build succeeded.", StringComparison.Ordinal);
+        buildOutput.ShouldHaveSucceeded();
         runOutput.ShouldContain("result=VT-42", StringComparison.Ordinal);
         runOutput.ShouldContain("handler-pipeline-same-within-scope=true", StringComparison.Ordinal);
         runOutput.ShouldContain("handler-pipeline-different-across-scopes=true", StringComparison.Ordinal);
@@ -93,7 +93,7 @@ public sealed class MediatorPackageConsumptionTests(MediatorPackageFeedFixture p
             .ShouldHaveSingleItem();
 
         // Assert
-        buildOutput.ShouldContain("Build succeeded.", StringComparison.Ordinal);
+        buildOutput.ShouldHaveSucceeded();
         runOutput.ShouldContain("handled=019bfab5-71f0-7d01-940b-e857478d0a32;payload=true;asyncDisposed=1", StringComparison.Ordinal);
         mediatorDependencyInjection.ShouldNotContain("IDomainEventDispatcher", StringComparison.Ordinal);
         integrationEventGeneration.ShouldContain("GeneratedIntegrationEventSerializer", StringComparison.Ordinal);
@@ -160,16 +160,11 @@ public sealed class MediatorPackageConsumptionTests(MediatorPackageFeedFixture p
         publishDirectoryExists.ShouldBeTrue();
         publishedExecutableExists.ShouldBeTrue();
         trimWarningCount.ShouldBe(0);
-        var actualValue = nativeBinarySize > 0;
-        actualValue.ShouldBeTrue("Native binary size must be greater than zero.");
-        var actualValue2 = coldStartMeasurement.Duration > TimeSpan.Zero;
-        actualValue2.ShouldBeTrue("Cold start time must be measurable.");
-        var actualValue3 = runtimeMetrics.FirstDispatch > TimeSpan.Zero;
-        actualValue3.ShouldBeTrue("First dispatch time must be measurable.");
-        var actualValue4 = runtimeMetrics.SteadyStateDispatch > TimeSpan.Zero;
-        actualValue4.ShouldBeTrue("Steady-state dispatch time must be measurable.");
-        var actualValue5 = generatedSourceSize > 0;
-        actualValue5.ShouldBeTrue("Generated source size must be greater than zero.");
+        nativeBinarySize.ShouldBeGreaterThan(0, "Native binary size must be greater than zero.");
+        coldStartMeasurement.Duration.ShouldBeGreaterThan(TimeSpan.Zero, "Cold start time must be measurable.");
+        runtimeMetrics.FirstDispatch.ShouldBeGreaterThan(TimeSpan.Zero, "First dispatch time must be measurable.");
+        runtimeMetrics.SteadyStateDispatch.ShouldBeGreaterThan(TimeSpan.Zero, "Steady-state dispatch time must be measurable.");
+        generatedSourceSize.ShouldBeGreaterThan(0, "Generated source size must be greater than zero.");
         coldStartMeasurement.Output.ShouldContain("pipeline-before=LookupTour", StringComparison.Ordinal);
         coldStartMeasurement.Output.ShouldContain("pipeline-after=LookupTour", StringComparison.Ordinal);
         coldStartMeasurement.Output.ShouldContain("notification-handled=VT-42", StringComparison.Ordinal);
@@ -195,24 +190,7 @@ public sealed class MediatorPackageConsumptionTests(MediatorPackageFeedFixture p
               </ItemGroup>
             </Project>
             """,
-            ("Consumer.cs", """
-            using System.Threading;
-            using System.Threading.Tasks;
-            using SharedKernel.Mediator;
-
-            namespace Consumer;
-
-            public sealed record FindTour(int Id) : IQuery<string>;
-
-            public sealed class DispatchingService(ISender sender)
-            {
-                public async Task<string> Dispatch(CancellationToken ct)
-                {
-                    // SKMED006: ct is available but not forwarded
-                    return await sender.Send(new FindTour(1), CancellationToken.None);
-                }
-            }
-            """));
+            ("Consumer.cs", MediatorConsumerSources.CancellationNotForwarded));
 
         // Act
         var buildOutput = await workspace.Build();
@@ -241,24 +219,7 @@ public sealed class MediatorPackageConsumptionTests(MediatorPackageFeedFixture p
               </ItemGroup>
             </Project>
             """,
-            ("Consumer.cs", """
-            using System.Threading;
-            using System.Threading.Tasks;
-            using SharedKernel.Mediator;
-
-            namespace Consumer;
-
-            public sealed record FindTour(int Id) : IQuery<string>;
-
-            public sealed class DispatchingService(ISender sender)
-            {
-                public async Task<string> Dispatch(CancellationToken ct)
-                {
-                    // SKMED006: ct is available but not forwarded
-                    return await sender.Send(new FindTour(1), CancellationToken.None);
-                }
-            }
-            """));
+            ("Consumer.cs", MediatorConsumerSources.CancellationNotForwarded));
 
         var buildOutputBefore = await workspace.Build();
         buildOutputBefore.ShouldContain("SKMED006", StringComparison.Ordinal);
@@ -269,7 +230,7 @@ public sealed class MediatorPackageConsumptionTests(MediatorPackageFeedFixture p
 
         // Assert
         buildOutputAfter.ShouldNotContain("SKMED006", StringComparison.Ordinal);
-        buildOutputAfter.ShouldContain("Build succeeded.", StringComparison.Ordinal);
+        buildOutputAfter.ShouldHaveSucceeded();
     }
 
     [Fact]
@@ -311,7 +272,7 @@ public sealed class MediatorPackageConsumptionTests(MediatorPackageFeedFixture p
         var buildOutput = await workspace.Build();
 
         // Assert
-        buildOutput.ShouldContain("Build succeeded.", StringComparison.Ordinal);
+        buildOutput.ShouldHaveSucceeded();
     }
 
     [Fact]
@@ -348,21 +309,7 @@ public sealed class MediatorPackageConsumptionTests(MediatorPackageFeedFixture p
 
             [assembly: MediatorModule]
             """),
-            ("Handler.cs", """
-            using System.Threading;
-            using System.Threading.Tasks;
-            using SharedKernel.Mediator;
-
-            namespace MediatorLibraryModule;
-
-            public sealed record LookupTour(string Code) : IQuery<string>;
-
-            public sealed class LookupTourHandler : IQueryHandler<LookupTour, string>
-            {
-                public ValueTask<string> Handle(LookupTour request, CancellationToken ct)
-                    => ValueTask.FromResult(request.Code);
-            }
-            """));
+            ("Handler.cs", MediatorConsumerSources.LookupTourHandler("MediatorLibraryModule")));
 
         workspace.WriteProject(
             $$"""
@@ -402,7 +349,7 @@ public sealed class MediatorPackageConsumptionTests(MediatorPackageFeedFixture p
         var consumerBuildOutput = await workspace.Build();
 
         // Assert
-        consumerBuildOutput.ShouldContain("Build succeeded.", StringComparison.Ordinal);
+        consumerBuildOutput.ShouldHaveSucceeded();
 
         var libraryGeneratedFiles = workspace.GetAdditionalProjectGeneratedFiles(libraryName, "SharedKernel.Mediator.Generated.AppMediator.g.cs");
         var consumerGeneratedFiles = workspace.GetGeneratedFiles("SharedKernel.Mediator.Generated.AppMediator.g.cs");
@@ -457,21 +404,7 @@ public sealed class MediatorPackageConsumptionTests(MediatorPackageFeedFixture p
 
         var appFiles = new (string FileName, string Content)[]
         {
-            ("LookupTour.cs", """
-            using System.Threading;
-            using System.Threading.Tasks;
-            using SharedKernel.Mediator;
-
-            namespace MediatorComposedApp;
-
-            public sealed record LookupTour(string Code) : IQuery<string>;
-
-            public sealed class LookupTourHandler : IQueryHandler<LookupTour, string>
-            {
-                public ValueTask<string> Handle(LookupTour request, CancellationToken ct)
-                    => ValueTask.FromResult(request.Code);
-            }
-            """),
+            ("LookupTour.cs", MediatorConsumerSources.LookupTourHandler("MediatorComposedApp")),
             ("MediatorHarness.cs", MediatorConsumerSourceTemplates.CreateHarness("MediatorComposedApp")),
             ("Program.cs", """
             using MediatorComposedApp;
@@ -512,7 +445,7 @@ public sealed class MediatorPackageConsumptionTests(MediatorPackageFeedFixture p
         var runOutput = await workspace.Run();
 
         // Assert
-        buildOutput.ShouldContain("Build succeeded.", StringComparison.Ordinal);
+        buildOutput.ShouldHaveSucceeded();
         runOutput.ShouldContain("lookup=VT-42", StringComparison.Ordinal);
         runOutput.ShouldContain("getTour=Tour-7", StringComparison.Ordinal);
     }

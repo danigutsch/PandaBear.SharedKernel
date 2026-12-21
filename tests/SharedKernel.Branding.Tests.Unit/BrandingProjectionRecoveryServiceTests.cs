@@ -7,11 +7,16 @@ namespace SharedKernel.Branding.Tests.Unit;
 [Trait(TestTraitNames.CapabilityName, TestTraits.ProjectionCapability)]
 public sealed class BrandingProjectionRecoveryServiceTests
 {
-    private readonly InMemoryBrandingProjectionStore store = new();
+    private readonly BrandingProjectionScenario scenario = new();
+    private readonly InMemoryBrandingProjectionStore store;
     private readonly BrandingProjectionRecoveryService sut;
 
     /// <summary>Creates the BrandingProjectionRecoveryServiceTests fixture.</summary>
-    public BrandingProjectionRecoveryServiceTests() => sut = new BrandingProjectionRecoveryService(store, TimeProvider.System);
+    public BrandingProjectionRecoveryServiceTests()
+    {
+        store = scenario.Store;
+        sut = scenario.Recovery;
+    }
 
     [Fact]
     public async Task Begin_fences_once()
@@ -42,8 +47,8 @@ public sealed class BrandingProjectionRecoveryServiceTests
     public async Task AuthorizeReseed_requires_the_expected_watermark()
     {
         // Arrange
-        await new BrandingProjectionApplier(store, TimeProvider.System).Apply(BrandingEventFactory.Event(2), TestContext.Current.CancellationToken);
-        await sut.Begin("lost", TestContext.Current.CancellationToken);
+        await scenario.Seed(BrandingEventFactory.Event(2), TestContext.Current.CancellationToken);
+        await scenario.Fence("lost", TestContext.Current.CancellationToken);
 
         // Act
         var result = await sut.AuthorizeReseed(BrandingEventFactory.Request(BrandingEventFactory.Epoch, 1, BrandingEventFactory.Epoch, 2), TestContext.Current.CancellationToken);
@@ -56,8 +61,8 @@ public sealed class BrandingProjectionRecoveryServiceTests
     public async Task AuthorizeReseed_refuses_a_same_epoch_reseed_that_moves_backwards()
     {
         // Arrange
-        await new BrandingProjectionApplier(store, TimeProvider.System).Apply(BrandingEventFactory.Event(5), TestContext.Current.CancellationToken);
-        await sut.Begin("lost", TestContext.Current.CancellationToken);
+        await scenario.Seed(BrandingEventFactory.Event(5), TestContext.Current.CancellationToken);
+        await scenario.Fence("lost", TestContext.Current.CancellationToken);
 
         // Act
         var result = await sut.AuthorizeReseed(BrandingEventFactory.Request(BrandingEventFactory.Epoch, 5, BrandingEventFactory.Epoch, 4), TestContext.Current.CancellationToken);
@@ -70,7 +75,7 @@ public sealed class BrandingProjectionRecoveryServiceTests
     public async Task AuthorizeReseed_refuses_an_empty_identity()
     {
         // Arrange
-        await sut.Begin("lost", TestContext.Current.CancellationToken);
+        await scenario.Fence("lost", TestContext.Current.CancellationToken);
         var request = BrandingEventFactory.Request(null, null, Guid.Empty, 1);
 
         // Act
@@ -84,7 +89,7 @@ public sealed class BrandingProjectionRecoveryServiceTests
     public async Task AuthorizeReseed_records_the_authorization_when_the_projection_was_lost()
     {
         // Arrange
-        await sut.Begin("lost", TestContext.Current.CancellationToken);
+        await scenario.Fence("lost", TestContext.Current.CancellationToken);
         var request = BrandingEventFactory.Request(null, null, BrandingEventFactory.Epoch, 7);
 
         // Act

@@ -51,19 +51,14 @@ public sealed class PreviewTests
     public async Task A_blocked_step_blocks_the_steps_after_it_and_they_are_not_observed()
     {
         // Arrange
-        var laterObserved = 0;
         var blocked = ConvergenceStep.From("tools", _ => Task.FromResult(StepObservation.Blocked("the tool is not installed yet")));
-        var later = ConvergenceStep.From("later", _ =>
-        {
-            laterObserved++;
-            return Task.FromResult(StepObservation.Satisfied());
-        });
+        var later = new CountedStep("later");
 
         // Act
         var report = await new ConvergenceRun([blocked, later]).Run(cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
-        laterObserved.ShouldBe(0);
+        later.Observations.ShouldBe(0);
         report.IsBlocked.ShouldBeTrue();
         report.IsComplete.ShouldBeFalse();
         report.Steps.Select(static step => step.Observed.Kind).ToArray().ShouldBe([ObservationKind.Blocked, ObservationKind.Blocked]);
