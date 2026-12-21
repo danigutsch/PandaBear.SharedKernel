@@ -143,8 +143,21 @@ succeeds and that plan is empty. Retrying replans against the state that actuall
 state at the execution boundary so a change already satisfied at that point is safe to repeat. For an installation with a
 checksum pin, the executor must verify the artifact before installing it. Installed-state readers verify version convergence.
 
-The CLI offers `plan`, `updates`, and a terminal `review` view with confirmed changes to the package declaration.
-Manager-specific execution and elevation remain with the host supplying the ports.
+`SystemPackageInstaller` is the shipped executor for apt, snap, Flatpak, cargo-binstall and npm. Its static `Classify`
+says which changes need elevation and which it refuses, so a host passes it to `PackageApplyPorts` as both executors and
+keeps its own approval of elevation:
+
+```csharp
+var installer = new SystemPackageInstaller(PathExecutableResolver.Default, new SystemProcessRunner(), configuration.Installation, homeDirectory);
+var ports = new PackageApplyPorts(installer, SystemPackageInstaller.Classify, installer, (manager, change) => approved);
+```
+
+apt, snap and Flatpak run through `/usr/bin/sudo` from fixed paths. cargo and npm require an exact version. A checksum pin
+is honoured for apt only, through `AptBootstrap`. `MisePackageTools.Select` finds the npm of the active mise installation;
+use it as the resolver and `Wrap` the runners of both the inventory and the installer, so npm is read and installed through
+`mise exec`. `PackagesConfiguration.Installation` carries the declaration's choices.
+
+The CLI offers `plan`, `apply`, `updates`, and a terminal `review` view with confirmed changes to the package declaration.
 
 ## Limits to know
 

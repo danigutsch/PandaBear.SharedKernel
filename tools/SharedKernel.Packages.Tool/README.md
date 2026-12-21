@@ -5,7 +5,8 @@
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
 Compares the packages that a repository declares in `.config/sharedkernel-packages.json`, per package manager, with the
-packages that are installed. It reads and reports; it installs, removes, and updates nothing. It refuses a declaration in
+packages that are installed. Only `apply --execute` installs; every other command reads and reports, and nothing removes
+packages. It refuses a declaration in
 which one package has more than one owner, because two package managers would then fight over it.
 
 ## Prerequisites
@@ -73,7 +74,7 @@ Press F2 to edit the selected manager's comma-separated set of `name` or `name=v
 Ctrl+S validates the whole declaration and asks before saving. The default is Cancel.
 Esc leaves the editor. A confirmed save replaces that manager's set in the repository file and closes review.
 The file must still match the snapshot opened by review. Installed state and evaluated update decisions describe
-the original declaration. Package installation remains with a host that supplies the convergence ports.
+the original declaration. Saving installs nothing; run `apply` for that.
 
 `plan` takes `--root <path>`, the repository root, which defaults to the current directory. A relative root resolves from
 the current directory, an empty value is a command-line error, and a root that is not an existing directory fails with `--root is not an existing directory: <path>`. It prints one line for each
@@ -85,6 +86,40 @@ apt: install libreoffice
 cargo: change ripgrep from 13.0.0 to 14.1.0
 2 of 14 declared packages need a change.
 ```
+
+## Applying
+
+`apply` lists each missing or differing package with the privilege its installation needs, and installs nothing:
+
+```text
+dotnet syspackages apply
+dotnet syspackages apply --execute
+dotnet syspackages apply --execute --allow-elevation
+```
+
+```text
+apt: install git (elevated)
+cargo: install ripgrep=14.1.0 (unprivileged)
+Preview only. Pass --execute to install.
+```
+
+`--execute` installs the unprivileged changes. apt, snap and Flatpak changes also need `--allow-elevation`; they run
+through `/usr/bin/sudo` with fixed program paths, and `sudo` asks for a password on the terminal when it needs one. A failed
+or refused change does not stop the later ones. The installed packages are then read again, so exit code 0 means the
+declaration is met.
+
+| Manager | Installed with | Supported declaration |
+| --- | --- | --- |
+| `apt` | `apt-get --no-remove` | A name, after `apt-cache` shows a package with exactly that name. `name=version` refreshes the apt sources and installs without recommended packages. |
+| `snap` | `snap install` | A name. |
+| `flatpak` | `flatpak install --system` from the configured remote | An application ID. |
+| `cargo` | `cargo-binstall`, never compiling | `name=version` with a full `major.minor.patch` version. |
+| `npm` | `npm install --global` | `name=version` with a full `major.minor.patch` version. |
+| `brew` | Not supported | |
+
+Everything else is listed as `unsupported`. The programs start in the home directory, so configuration files in the
+repository do not change what is installed. The tool adds no package sources or Flatpak remotes and installs no package
+manager.
 
 ## Configuration
 
@@ -101,12 +136,21 @@ cargo: change ripgrep from 13.0.0 to 14.1.0
     "snap": ["firefox"],
     "brew": ["ripgrep"]
   },
-  "minimumReleaseAgeDays": 7
+  "minimumReleaseAgeDays": 7,
+  "installation": {
+    "npm": "mise",
+    "flatpakRemote": "flathub",
+    "aptWithoutRecommends": ["podman-docker"]
+  }
 }
 ```
 
 - The managers are `apt`, `cargo`, `npm`, `flatpak`, `snap`, and `brew`. Each entry is a package name, or `name=version` to require
   exactly that version.
+- `installation` and each of its settings are optional. `npm` is `npm` (the default, found on `PATH`) or `mise`, which
+  makes every command read and install global packages with the npm that mise selects in the home directory, through
+  `mise exec`, without installing tools. `flatpakRemote` names a system remote that is already configured; the default is
+  `flathub`. `aptWithoutRecommends` lists apt packages installed without their recommended packages.
 - `minimumReleaseAgeDays` is optional, a whole number from 0 to 3650, and read by `updates` only.
 - **One owner per package.** A name that appears under two managers, or twice under one, is an error that names the
   package and the managers, and nothing is run. The owner is the name: a pin does not make two declarations different.
@@ -121,6 +165,9 @@ cargo: change ripgrep from 13.0.0 to 14.1.0
 | 0 | Every declared package is installed. |
 | 1 | A declared package is missing or at another version. Nothing else is wrong. |
 | 2 | The result cannot be known: a package has more than one owner, the configuration is invalid or missing, a tool is not on `PATH`, `--root` is not an existing directory, or a tool failed, ran too long, wrote too much, or printed something unreadable. |
+
+For `apply` without `--execute` the codes are those of `plan`. With `--execute`, 0 means the second read found every
+declared package, and 2 means a change failed, was refused or is unsupported, or a package is still missing.
 
 For `updates`, 0 means every declared, installed, unpinned package was checked and the decisions were printed, and 2 means the result
 is unknown or incomplete: the network was not allowed, the age is missing or invalid, a tool is missing or unreadable, any

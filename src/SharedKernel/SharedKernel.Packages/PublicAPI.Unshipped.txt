@@ -270,3 +270,18 @@ SharedKernel.Packages.PackageConfigurationEdit.EntriesFor(SharedKernel.Packages.
 SharedKernel.Packages.PackageConfigurationEdit.Prepare(SharedKernel.Packages.PackageManagerKind manager, string![]! entries) -> byte[]?
 SharedKernel.Packages.PackageConfigurationEdit.Save(byte[]! replacement, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 static SharedKernel.Packages.PackageConfigurationEdit.Open(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackageConfigurationEdit!>!
+SharedKernel.Packages.MisePackageTools
+SharedKernel.Packages.MisePackageTools.Find(string! command) -> string?
+SharedKernel.Packages.MisePackageTools.Wrap(SharedKernel.Processes.IProcessRunner! runner) -> SharedKernel.Processes.IProcessRunner!
+SharedKernel.Packages.PackageInstallationPolicy
+SharedKernel.Packages.PackageInstallationPolicy.AptWithoutRecommends.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.PackageName!>!
+SharedKernel.Packages.PackageInstallationPolicy.FlatpakRemote.get -> string!
+SharedKernel.Packages.PackageInstallationPolicy.NpmThroughMise.get -> bool
+SharedKernel.Packages.PackageInstallationPolicy.PackageInstallationPolicy(bool npmThroughMise = false, string! flatpakRemote = "flathub", System.Collections.Generic.IEnumerable<SharedKernel.Packages.PackageName!>? aptWithoutRecommends = null) -> void
+SharedKernel.Packages.PackagesConfiguration.Installation.get -> SharedKernel.Packages.PackageInstallationPolicy!
+SharedKernel.Packages.SystemPackageInstaller
+SharedKernel.Packages.SystemPackageInstaller.Apply(SharedKernel.Packages.PackageManagerKind manager, SharedKernel.Packages.PackageChange! change, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result>!
+SharedKernel.Packages.SystemPackageInstaller.SystemPackageInstaller(SharedKernel.Processes.IExecutableResolver! executables, SharedKernel.Processes.IProcessRunner! runner, SharedKernel.Packages.PackageInstallationPolicy! policy, string! workingDirectory) -> void
+static SharedKernel.Packages.MisePackageTools.Select(SharedKernel.Processes.IExecutableResolver! executables, SharedKernel.Processes.IProcessRunner! observer, string! workingDirectory, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.MisePackageTools!>!
+static SharedKernel.Packages.PackageInstallationPolicy.Default.get -> SharedKernel.Packages.PackageInstallationPolicy!
+static SharedKernel.Packages.SystemPackageInstaller.Classify(SharedKernel.Packages.PackageManagerKind manager, SharedKernel.Packages.PackageChange! change) -> SharedKernel.Packages.PackageChangePrivilege

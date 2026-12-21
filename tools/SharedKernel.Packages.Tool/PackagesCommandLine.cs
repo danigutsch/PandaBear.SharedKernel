@@ -14,19 +14,23 @@ internal static class PackagesCommandLine
     /// <param name="runner">Runs the package tools.</param>
     /// <param name="createUpdateSources">Creates the network sources for <c>updates</c>; the real ones when <see langword="null"/>. Called only after <c>--allow-network</c>.</param>
     /// <param name="reviewTerminal">The terminal for <c>review</c>; the current process terminal when <see langword="null"/>.</param>
+    /// <param name="installer">Runs the installing programs for <c>apply</c>; without a time limit when <see langword="null"/>.</param>
+    /// <param name="homeDirectory">The directory that installers and mise start in; the user's home when <see langword="null"/>.</param>
     /// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
     public static RootCommand Create(
         string workingDirectory,
         IExecutableResolver executables,
         IProcessRunner runner,
         Func<UpdateSources>? createUpdateSources = null,
-        PackageReviewTerminal? reviewTerminal = null)
+        PackageReviewTerminal? reviewTerminal = null,
+        IProcessRunner? installer = null,
+        string? homeDirectory = null)
     {
         ArgumentNullException.ThrowIfNull(workingDirectory);
         ArgumentNullException.ThrowIfNull(executables);
         ArgumentNullException.ThrowIfNull(runner);
 
-        var inventory = new PackageInventory(runner, executables);
+        var host = new PackageHost(executables, runner, installer ?? new SystemProcessRunner(), homeDirectory ?? HomeDirectory());
         var rootOption = new RootOption(workingDirectory);
         var plan = new Command("plan", "Report the declared packages that are not installed or are installed at another version. Changes nothing.")
         {
@@ -36,7 +40,7 @@ internal static class PackagesCommandLine
             parseResult,
             async (output, error) => await PlanCommand.Run(
                 rootOption.GetExistingDirectory(parseResult),
-                inventory,
+                host,
                 output,
                 error,
                 cancellationToken).ConfigureAwait(false),
@@ -47,11 +51,16 @@ internal static class PackagesCommandLine
         // Consumer caller tests parse command lines with [diagram] without running them.
         root.Directives.Add(new DiagramDirective());
         root.Subcommands.Add(plan);
+        root.Subcommands.Add(ApplyCommand.Create(workingDirectory, host));
         var updateSources = createUpdateSources ?? UpdateSources.CreateDefault;
-        root.Subcommands.Add(UpdatesCommand.Create(workingDirectory, inventory, updateSources));
-        root.Subcommands.Add(PackageReviewCommand.Create(workingDirectory, inventory, updateSources, reviewTerminal ?? PackageReviewTerminal.Console));
+        root.Subcommands.Add(UpdatesCommand.Create(workingDirectory, host, updateSources));
+        root.Subcommands.Add(PackageReviewCommand.Create(workingDirectory, host, updateSources, reviewTerminal ?? PackageReviewTerminal.Console));
         return root;
     }
+
+    // A service account can have no home; the root directory holds no user configuration.
+    private static string HomeDirectory() =>
+        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) is { Length: > 0 } home ? home : Path.GetPathRoot(Environment.CurrentDirectory)!;
 
     /// <summary>Runs <paramref name="action"/> and prints the message of a configuration or file error instead of failing.</summary>
     public static async Task<int> Execute(ParseResult parseResult, Func<TextWriter, TextWriter, Task<int>> action, CancellationToken cancellationToken)

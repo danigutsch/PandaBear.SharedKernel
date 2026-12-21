@@ -20,7 +20,7 @@ internal static class UpdatesCommand
     private const string AgeOptionName = "--minimum-release-age-days";
 
     /// <summary>Builds the <c>updates</c> command.</summary>
-    public static Command Create(string workingDirectory, PackageInventory inventory, Func<UpdateSources> createSources)
+    public static Command Create(string workingDirectory, PackageHost host, Func<UpdateSources> createSources)
     {
         var rootOption = new RootOption(workingDirectory);
         var ageOption = MinimumAgeOption();
@@ -40,7 +40,7 @@ internal static class UpdatesCommand
                 rootOption.GetExistingDirectory(parseResult),
                 parseResult.GetValue(ageOption),
                 parseResult.GetValue(networkOption) ? NetworkAccess.Allowed : NetworkAccess.Denied,
-                inventory,
+                host,
                 createSources,
                 output,
                 error,
@@ -60,7 +60,7 @@ internal static class UpdatesCommand
         string root,
         int? minimumAgeDays,
         NetworkAccess access,
-        PackageInventory inventory,
+        PackageHost host,
         Func<UpdateSources> createSources,
         TextWriter output,
         TextWriter error,
@@ -80,6 +80,7 @@ internal static class UpdatesCommand
             return PlanCommand.FailureExitCode;
         }
 
+        var inventory = await host.Inventory(configuration, cancellationToken).ConfigureAwait(false);
         var report = await inventory.CheckUpdates(configuration.Packages, minimumAge.Value, access, createSources, cancellationToken).ConfigureAwait(false);
         foreach (var manager in report.Unsupported)
         {
