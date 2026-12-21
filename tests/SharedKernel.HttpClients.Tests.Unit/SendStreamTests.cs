@@ -17,14 +17,12 @@ public sealed class SendStreamTests
     {
         // Arrange
         using var content = new TrackingStringContent("file", Octets);
-        using var handler = new HttpOutcomeMapperTestHandler((_, _) => Task.FromResult(
-            new HttpResponseMessage(HttpStatusCode.OK) { Content = content, Headers = { ETag = new EntityTagHeaderValue("\"7\"") } }));
-        using var client = new HttpClient(handler, disposeHandler: false) { BaseAddress = BaseAddress };
+        using var scenario = HttpOutcomeScenario.Responding(
+            () => new HttpResponseMessage(HttpStatusCode.OK) { Content = content, Headers = { ETag = new EntityTagHeaderValue("\"7\"") } },
+            BaseAddress);
 
         // Act
-        var outcome = await HttpOutcomeMapper.SendStream(
-            client, new HttpRequestMessage(HttpMethod.Post, "/export"), HttpStatusCode.OK, Octets, Json.ContractValidationProblemDto,
-            static (message, stream) => new StreamDownload(message, stream), TestContext.Current.CancellationToken);
+        var outcome = await scenario.Download(HttpMethod.Post, Octets);
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.Succeeded);
@@ -41,13 +39,12 @@ public sealed class SendStreamTests
     {
         // Arrange
         using var content = new TrackingStringContent("x", "text/html");
-        using var handler = new HttpOutcomeMapperTestHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content }));
-        using var client = new HttpClient(handler, disposeHandler: false) { BaseAddress = BaseAddress };
+        using var scenario = HttpOutcomeScenario.Responding(
+            () => new HttpResponseMessage(HttpStatusCode.OK) { Content = content },
+            BaseAddress);
 
         // Act
-        var outcome = await HttpOutcomeMapper.SendStream(
-            client, new HttpRequestMessage(HttpMethod.Get, "/export"), HttpStatusCode.OK, Octets, Json.ContractValidationProblemDto,
-            static (message, stream) => new StreamDownload(message, stream), TestContext.Current.CancellationToken);
+        var outcome = await scenario.Download(HttpMethod.Get, Octets);
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.UnsupportedContentType);
@@ -59,13 +56,10 @@ public sealed class SendStreamTests
     public async Task A_missing_download_is_a_not_found_outcome_and_not_null()
     {
         // Arrange
-        using var handler = new HttpOutcomeMapperTestHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)));
-        using var client = new HttpClient(handler, disposeHandler: false) { BaseAddress = BaseAddress };
+        using var scenario = HttpOutcomeScenario.Responding(() => new HttpResponseMessage(HttpStatusCode.NotFound), BaseAddress);
 
         // Act
-        var outcome = await HttpOutcomeMapper.SendStream(
-            client, new HttpRequestMessage(HttpMethod.Get, "/export"), HttpStatusCode.OK, requiredMediaType: null, Json.ContractValidationProblemDto,
-            static (message, stream) => new StreamDownload(message, stream), TestContext.Current.CancellationToken);
+        var outcome = await scenario.Download(HttpMethod.Get, requiredMediaType: null);
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.NotFound);
@@ -80,14 +74,11 @@ public sealed class SendStreamTests
     public async Task A_refusal_keeps_its_kind_and_problem_code(HttpStatusCode status, HttpOutcomeKind kind)
     {
         // Arrange
-        using var handler = new HttpOutcomeMapperTestHandler((_, _) => Task.FromResult(
-            HttpOutcomeMapperTestResponses.Json(status, """{"code":"some_code"}""", "application/problem+json")));
-        using var client = new HttpClient(handler, disposeHandler: false) { BaseAddress = BaseAddress };
+        using var scenario = HttpOutcomeScenario.Responding(
+            status, """{"code":"some_code"}""", "application/problem+json", BaseAddress);
 
         // Act
-        var outcome = await HttpOutcomeMapper.SendStream(
-            client, new HttpRequestMessage(HttpMethod.Get, "/export"), HttpStatusCode.OK, requiredMediaType: null, Json.ContractValidationProblemDto,
-            static (message, stream) => new StreamDownload(message, stream), TestContext.Current.CancellationToken);
+        var outcome = await scenario.Download(HttpMethod.Get, requiredMediaType: null);
 
         // Assert
         outcome.Kind.ShouldBe(kind);
@@ -98,14 +89,11 @@ public sealed class SendStreamTests
     public async Task A_bad_request_keeps_its_validation_errors()
     {
         // Arrange
-        using var handler = new HttpOutcomeMapperTestHandler((_, _) => Task.FromResult(HttpOutcomeMapperTestResponses.Json(
-            HttpStatusCode.BadRequest, """{"errors":{"since":["Invalid."]}}""", "application/problem+json")));
-        using var client = new HttpClient(handler, disposeHandler: false) { BaseAddress = BaseAddress };
+        using var scenario = HttpOutcomeScenario.Responding(
+            HttpStatusCode.BadRequest, """{"errors":{"since":["Invalid."]}}""", "application/problem+json", BaseAddress);
 
         // Act
-        var outcome = await HttpOutcomeMapper.SendStream(
-            client, new HttpRequestMessage(HttpMethod.Get, "/export"), HttpStatusCode.OK, requiredMediaType: null, Json.ContractValidationProblemDto,
-            static (message, stream) => new StreamDownload(message, stream), TestContext.Current.CancellationToken);
+        var outcome = await scenario.Download(HttpMethod.Get, requiredMediaType: null);
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.ValidationProblem);
@@ -118,13 +106,12 @@ public sealed class SendStreamTests
     public async Task A_failed_send_is_an_outcome(Type exceptionType, HttpOutcomeKind kind)
     {
         // Arrange
-        using var handler = new HttpOutcomeMapperTestHandler((_, _) => throw (Exception)Activator.CreateInstance(exceptionType)!);
-        using var client = new HttpClient(handler, disposeHandler: false) { BaseAddress = BaseAddress };
+        using var scenario = HttpOutcomeScenario.Handling(
+            (_, _) => throw (Exception)Activator.CreateInstance(exceptionType)!,
+            BaseAddress);
 
         // Act
-        var outcome = await HttpOutcomeMapper.SendStream(
-            client, new HttpRequestMessage(HttpMethod.Get, "/export"), HttpStatusCode.OK, requiredMediaType: null, Json.ContractValidationProblemDto,
-            static (message, stream) => new StreamDownload(message, stream), TestContext.Current.CancellationToken);
+        var outcome = await scenario.Download(HttpMethod.Get, requiredMediaType: null);
 
         // Assert
         outcome.Kind.ShouldBe(kind);
@@ -134,15 +121,12 @@ public sealed class SendStreamTests
     public async Task A_canceled_caller_is_rethrown()
     {
         // Arrange
-        using var handler = new HttpOutcomeMapperTestHandler((_, token) => Task.FromCanceled<HttpResponseMessage>(token));
-        using var client = new HttpClient(handler, disposeHandler: false) { BaseAddress = BaseAddress };
+        using var scenario = HttpOutcomeScenario.Handling((_, token) => Task.FromCanceled<HttpResponseMessage>(token), BaseAddress);
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
 
         // Act
-        var send = async () => await HttpOutcomeMapper.SendStream(
-            client, new HttpRequestMessage(HttpMethod.Get, "/export"), HttpStatusCode.OK, requiredMediaType: null, Json.ContractValidationProblemDto,
-            static (message, stream) => new StreamDownload(message, stream), cancellation.Token);
+        var send = async () => await scenario.Download(HttpMethod.Get, requiredMediaType: null, cancellation.Token);
 
         // Assert
         await send.ShouldThrowAssignableTo<OperationCanceledException>();
@@ -153,12 +137,13 @@ public sealed class SendStreamTests
     {
         // Arrange
         using var content = new TrackingStringContent("x", Octets);
-        using var handler = new HttpOutcomeMapperTestHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content }));
-        using var client = new HttpClient(handler, disposeHandler: false) { BaseAddress = BaseAddress };
+        using var scenario = HttpOutcomeScenario.Responding(
+            () => new HttpResponseMessage(HttpStatusCode.OK) { Content = content },
+            BaseAddress);
 
         // Act
         var send = async () => await HttpOutcomeMapper.SendStream<StreamDownload>(
-            client, new HttpRequestMessage(HttpMethod.Get, "/export"), HttpStatusCode.OK, requiredMediaType: null, Json.ContractValidationProblemDto,
+            scenario.Client, new HttpRequestMessage(HttpMethod.Get, "/export"), HttpStatusCode.OK, requiredMediaType: null, Json.ContractValidationProblemDto,
             static (_, _) => throw new InvalidOperationException("no"), TestContext.Current.CancellationToken);
 
         // Assert
@@ -171,12 +156,13 @@ public sealed class SendStreamTests
     {
         // Arrange
         using var content = new TrackingStringContent("x", Octets);
-        using var handler = new HttpOutcomeMapperTestHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content }));
-        using var client = new HttpClient(handler, disposeHandler: false) { BaseAddress = BaseAddress };
+        using var scenario = HttpOutcomeScenario.Responding(
+            () => new HttpResponseMessage(HttpStatusCode.OK) { Content = content },
+            BaseAddress);
 
         // Act
         var send = async () => await HttpOutcomeMapper.SendStream<StreamDownload>(
-            client, new HttpRequestMessage(HttpMethod.Get, "/export"), HttpStatusCode.OK, requiredMediaType: null, Json.ContractValidationProblemDto,
+            scenario.Client, new HttpRequestMessage(HttpMethod.Get, "/export"), HttpStatusCode.OK, requiredMediaType: null, Json.ContractValidationProblemDto,
             static (_, _) => null!, TestContext.Current.CancellationToken);
 
         // Assert

@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Text;
 using SharedKernel.Testing;
 
@@ -13,8 +12,6 @@ public sealed class HttpOutcomeProblemCodeTests
 {
     private const int CodeBodyLimit = 64 * 1024;
 
-    private static readonly Uri BaseAddress = new("https://catalog.example.test");
-    private static readonly HttpOutcomeMapperTestsJsonContext Json = HttpOutcomeMapperTestsJsonContext.Default;
 
     /// <summary>Gets bodies without a usable code.</summary>
     public static TheoryData<string> BodiesWithoutCode => new()
@@ -55,18 +52,14 @@ public sealed class HttpOutcomeProblemCodeTests
     public async Task A_failed_response_exposes_its_problem_code(HttpStatusCode statusCode, HttpOutcomeKind expectedKind)
     {
         // Arrange
-        using var handler = new HttpOutcomeMapperTestHandler((_, _) => Task.FromResult(HttpOutcomeMapperTestResponses.Json(
+        using var scenario = HttpOutcomeScenario.Responding(
             statusCode,
             """{"title":"Failed","detail":"Secret detail.","code":"already_created"}""",
-            "application/problem+json")));
-        using var client = new HttpClient(handler, disposeHandler: false) { BaseAddress = BaseAddress };
-        var ct = TestContext.Current.CancellationToken;
+            "application/problem+json");
 
         // Act
-        var outcome = await HttpOutcomeMapper.Send(
-            client, new HttpRequestMessage(HttpMethod.Post, "/tours"), HttpStatusCode.Created, Json.ContractValidationProblemDto, ct);
-        var valued = await HttpOutcomeMapper.Send(
-            client, new HttpRequestMessage(HttpMethod.Post, "/tours"), HttpStatusCode.Created, Json.HttpOutcomeMapperTestPayload, Json.ContractValidationProblemDto, ct);
+        var outcome = await scenario.PostWithoutValue("/tours", HttpStatusCode.Created);
+        var valued = await scenario.Post("/tours", HttpStatusCode.Created);
 
         // Assert
         outcome.Kind.ShouldBe(expectedKind);
@@ -83,18 +76,14 @@ public sealed class HttpOutcomeProblemCodeTests
     public async Task A_validation_problem_exposes_its_code_next_to_the_field_errors()
     {
         // Arrange
-        using var handler = new HttpOutcomeMapperTestHandler((_, _) => Task.FromResult(HttpOutcomeMapperTestResponses.Json(
+        using var scenario = HttpOutcomeScenario.Responding(
             HttpStatusCode.BadRequest,
             """{"errors":{"name":["Name is required."]},"code":"invalid"}""",
-            "application/problem+json")));
-        using var client = new HttpClient(handler, disposeHandler: false) { BaseAddress = BaseAddress };
-        var ct = TestContext.Current.CancellationToken;
+            "application/problem+json");
 
         // Act
-        var outcome = await HttpOutcomeMapper.Send(
-            client, new HttpRequestMessage(HttpMethod.Post, "/tours"), HttpStatusCode.Created, Json.ContractValidationProblemDto, ct);
-        var valued = await HttpOutcomeMapper.Send(
-            client, new HttpRequestMessage(HttpMethod.Post, "/tours"), HttpStatusCode.Created, Json.HttpOutcomeMapperTestPayload, Json.ContractValidationProblemDto, ct);
+        var outcome = await scenario.PostWithoutValue("/tours", HttpStatusCode.Created);
+        var valued = await scenario.Post("/tours", HttpStatusCode.Created);
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.ValidationProblem);
@@ -109,17 +98,10 @@ public sealed class HttpOutcomeProblemCodeTests
     public async Task A_missing_or_malformed_code_is_ignored(string body)
     {
         // Arrange
-        using var handler = new HttpOutcomeMapperTestHandler((_, _) => Task.FromResult(
-            HttpOutcomeMapperTestResponses.Json(HttpStatusCode.Conflict, body, "application/problem+json")));
-        using var client = new HttpClient(handler, disposeHandler: false) { BaseAddress = BaseAddress };
+        using var scenario = HttpOutcomeScenario.Responding(HttpStatusCode.Conflict, body, "application/problem+json");
 
         // Act
-        var outcome = await HttpOutcomeMapper.Send(
-            client,
-            new HttpRequestMessage(HttpMethod.Post, "/tours"),
-            HttpStatusCode.Created,
-            Json.ContractValidationProblemDto,
-            TestContext.Current.CancellationToken);
+        var outcome = await scenario.PostWithoutValue("/tours", HttpStatusCode.Created);
 
         // Assert
         outcome.ShouldBe(new HttpOutcome { Kind = HttpOutcomeKind.Conflict, StatusCode = HttpStatusCode.Conflict });
@@ -130,17 +112,10 @@ public sealed class HttpOutcomeProblemCodeTests
     {
         // Arrange
         var code = new string('a', 128);
-        using var handler = new HttpOutcomeMapperTestHandler((_, _) => Task.FromResult(
-            HttpOutcomeMapperTestResponses.Json(HttpStatusCode.Conflict, $$"""{"code":"{{code}}"}""")));
-        using var client = new HttpClient(handler, disposeHandler: false) { BaseAddress = BaseAddress };
+        using var scenario = HttpOutcomeScenario.Responding(HttpStatusCode.Conflict, $$"""{"code":"{{code}}"}""");
 
         // Act
-        var outcome = await HttpOutcomeMapper.Send(
-            client,
-            new HttpRequestMessage(HttpMethod.Post, "/tours"),
-            HttpStatusCode.Created,
-            Json.ContractValidationProblemDto,
-            TestContext.Current.CancellationToken);
+        var outcome = await scenario.PostWithoutValue("/tours", HttpStatusCode.Created);
 
         // Assert
         outcome.ProblemCode.ShouldBe(code);
@@ -154,25 +129,16 @@ public sealed class HttpOutcomeProblemCodeTests
     {
         // Arrange
         using var responseBody = new TrackingReadStream("""{"code":"already_created"}"""u8.ToArray());
-        using var handler = new HttpOutcomeMapperTestHandler((_, _) => Task.FromResult(new HttpResponseMessage(statusCode)
-        {
-            Content = new StreamContent(responseBody) { Headers = { ContentType = new MediaTypeHeaderValue(mediaType) } },
-        }));
-        using var client = new HttpClient(handler, disposeHandler: false) { BaseAddress = BaseAddress };
+        using var scenario = HttpOutcomeScenario.Responding(
+            () => HttpOutcomeMapperTestResponses.Stream(statusCode, responseBody, mediaType));
 
         // Act
-        var outcome = await HttpOutcomeMapper.Send(
-            client,
-            new HttpRequestMessage(HttpMethod.Post, "/tours"),
-            HttpStatusCode.Created,
-            Json.ContractValidationProblemDto,
-            TestContext.Current.CancellationToken);
+        var outcome = await scenario.PostWithoutValue("/tours", HttpStatusCode.Created);
 
         // Assert
         outcome.Kind.ShouldBe(expectedKind);
         outcome.ProblemCode.ShouldBeNull();
-        responseBody.ReadCount.ShouldBe(0);
-        responseBody.IsDisposed.ShouldBeTrue();
+        responseBody.ShouldBeDisposedUnread();
     }
 
     [Theory]
@@ -184,23 +150,12 @@ public sealed class HttpOutcomeProblemCodeTests
         // Arrange
         var oversized = Encoding.UTF8.GetBytes($$"""{"code":"already_created","detail":"{{new string('x', CodeBodyLimit * 2)}}"}""");
         using var responseBody = new TrackingReadStream(oversized);
-        using var handler = new HttpOutcomeMapperTestHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Conflict)
-        {
-            Content = new StreamContent(responseBody) { Headers = { ContentType = new MediaTypeHeaderValue("application/problem+json") } },
-        }));
-        using var client = new HttpClient(handler, disposeHandler: false)
-        {
-            BaseAddress = BaseAddress,
-            MaxResponseContentBufferSize = Math.Min(clientLimit, int.MaxValue),
-        };
+        using var scenario = HttpOutcomeScenario.Responding(
+            () => HttpOutcomeMapperTestResponses.Stream(HttpStatusCode.Conflict, responseBody, "application/problem+json"),
+            maxResponseContentBufferSize: Math.Min(clientLimit, int.MaxValue));
 
         // Act
-        var outcome = await HttpOutcomeMapper.Send(
-            client,
-            new HttpRequestMessage(HttpMethod.Post, "/tours"),
-            HttpStatusCode.Created,
-            Json.ContractValidationProblemDto,
-            TestContext.Current.CancellationToken);
+        var outcome = await scenario.PostWithoutValue("/tours", HttpStatusCode.Created);
 
         // Assert
         outcome.Kind.ShouldBe(HttpOutcomeKind.Conflict);
@@ -214,19 +169,11 @@ public sealed class HttpOutcomeProblemCodeTests
     {
         // Arrange
         using var responseBody = new ThrowingReadStream(new IOException("Secret path."));
-        using var handler = new HttpOutcomeMapperTestHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Conflict)
-        {
-            Content = new StreamContent(responseBody) { Headers = { ContentType = new MediaTypeHeaderValue("application/problem+json") } },
-        }));
-        using var client = new HttpClient(handler, disposeHandler: false) { BaseAddress = BaseAddress };
+        using var scenario = HttpOutcomeScenario.Responding(
+            () => HttpOutcomeMapperTestResponses.Stream(HttpStatusCode.Conflict, responseBody, "application/problem+json"));
 
         // Act
-        var outcome = await HttpOutcomeMapper.Send(
-            client,
-            new HttpRequestMessage(HttpMethod.Post, "/tours"),
-            HttpStatusCode.Created,
-            Json.ContractValidationProblemDto,
-            TestContext.Current.CancellationToken);
+        var outcome = await scenario.PostWithoutValue("/tours", HttpStatusCode.Created);
 
         // Assert
         outcome.ShouldBe(new HttpOutcome { Kind = HttpOutcomeKind.Conflict, StatusCode = HttpStatusCode.Conflict });
@@ -237,20 +184,12 @@ public sealed class HttpOutcomeProblemCodeTests
     {
         // Arrange
         using var responseBody = new BlockingReadStream();
-        using var handler = new HttpOutcomeMapperTestHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Conflict)
-        {
-            Content = new StreamContent(responseBody) { Headers = { ContentType = new MediaTypeHeaderValue("application/problem+json") } },
-        }));
-        using var client = new HttpClient(handler, disposeHandler: false) { BaseAddress = BaseAddress, Timeout = TimeSpan.FromMilliseconds(100) };
+        using var scenario = HttpOutcomeScenario.Responding(
+            () => HttpOutcomeMapperTestResponses.Stream(HttpStatusCode.Conflict, responseBody, "application/problem+json"),
+            timeout: TimeSpan.FromMilliseconds(100));
 
         // Act
-        var outcome = await HttpOutcomeMapper.Send(
-            client,
-            new HttpRequestMessage(HttpMethod.Post, "/tours"),
-            HttpStatusCode.Created,
-            Json.HttpOutcomeMapperTestPayload,
-            Json.ContractValidationProblemDto,
-            TestContext.Current.CancellationToken);
+        var outcome = await scenario.Post("/tours", HttpStatusCode.Created);
 
         // Assert
         responseBody.ReadStarted.IsCompletedSuccessfully.ShouldBeTrue();
@@ -264,15 +203,12 @@ public sealed class HttpOutcomeProblemCodeTests
         // Arrange
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         using var responseBody = new BlockingReadStream(cts.Cancel);
-        using var handler = new HttpOutcomeMapperTestHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Conflict)
-        {
-            Content = new StreamContent(responseBody) { Headers = { ContentType = new MediaTypeHeaderValue("application/problem+json") } },
-        }));
-        using var client = new HttpClient(handler, disposeHandler: false) { BaseAddress = BaseAddress, Timeout = TimeSpan.FromMinutes(1) };
+        using var scenario = HttpOutcomeScenario.Responding(
+            () => HttpOutcomeMapperTestResponses.Stream(HttpStatusCode.Conflict, responseBody, "application/problem+json"),
+            timeout: TimeSpan.FromMinutes(1));
 
         // Act
-        Func<Task> send = async () => await HttpOutcomeMapper.Send(
-            client, new HttpRequestMessage(HttpMethod.Post, "/tours"), HttpStatusCode.Created, Json.ContractValidationProblemDto, cts.Token);
+        Func<Task> send = async () => await scenario.PostWithoutValue("/tours", HttpStatusCode.Created, cts.Token);
         var thrown = await send.ShouldThrowAssignableTo<OperationCanceledException>();
 
         // Assert
@@ -295,17 +231,10 @@ public sealed class HttpOutcomeProblemCodeTests
             ActivityStopped = stopped.Enqueue,
         };
         ActivitySource.AddActivityListener(listener);
-        using var handler = new HttpOutcomeMapperTestHandler((_, _) => Task.FromResult(
-            HttpOutcomeMapperTestResponses.Json(HttpStatusCode.Conflict, $$"""{"code":"{{code}}"}""")));
-        using var client = new HttpClient(handler, disposeHandler: false) { BaseAddress = BaseAddress };
+        using var scenario = HttpOutcomeScenario.Responding(HttpStatusCode.Conflict, $$"""{"code":"{{code}}"}""");
 
         // Act
-        var outcome = await HttpOutcomeMapper.Send(
-            client,
-            new HttpRequestMessage(HttpMethod.Post, "/tours"),
-            HttpStatusCode.Created,
-            Json.ContractValidationProblemDto,
-            TestContext.Current.CancellationToken);
+        var outcome = await scenario.PostWithoutValue("/tours", HttpStatusCode.Created);
 
         // Assert
         outcome.ProblemCode.ShouldBe(code);

@@ -4,7 +4,7 @@ using SharedKernel.Observability.Npgsql;
 
 namespace SharedKernel.Observability.Tests.Unit;
 
-/// <summary>Holds a service collection populated by AddPostgreSqlIndexHealthMonitoring so tests can inspect the resulting registrations.</summary>
+/// <summary>Holds a service collection that tests register PostgreSQL index-health monitoring in and then inspect.</summary>
 internal sealed class PostgreSqlIndexHealthMonitoringRegistrationScope
 {
     private readonly ServiceCollection _services = [];
@@ -24,20 +24,24 @@ internal sealed class PostgreSqlIndexHealthMonitoringRegistrationScope
         .Single(descriptor => descriptor.ServiceType == typeof(IHostedService))
         .ImplementationType;
 
-    /// <summary>Creates a scope registering monitoring for the connection strings with default options.</summary>
-    public static PostgreSqlIndexHealthMonitoringRegistrationScope Create(IEnumerable<string> connectionStrings)
+    /// <summary>Creates a scope whose service collection has no monitoring registered.</summary>
+    public static PostgreSqlIndexHealthMonitoringRegistrationScope Empty()
     {
-        return Create(connectionStrings, new PostgreSqlIndexHealthMonitoringOptions());
+        return new PostgreSqlIndexHealthMonitoringRegistrationScope();
     }
 
-    /// <summary>Creates a scope registering monitoring for the connection strings with the supplied options.</summary>
-    public static PostgreSqlIndexHealthMonitoringRegistrationScope Create(
-        IEnumerable<string> connectionStrings,
-        PostgreSqlIndexHealthMonitoringOptions options)
+    /// <summary>Creates a scope with monitoring already registered for the connection strings with default options.</summary>
+    public static PostgreSqlIndexHealthMonitoringRegistrationScope Registered(IEnumerable<string> connectionStrings)
     {
-        var scope = new PostgreSqlIndexHealthMonitoringRegistrationScope();
-        scope.Add(connectionStrings, options);
+        var scope = Empty();
+        scope.Add(connectionStrings, new PostgreSqlIndexHealthMonitoringOptions());
         return scope;
+    }
+
+    /// <summary>Calls AddPostgreSqlIndexHealthMonitoring on the scope's service collection with default options.</summary>
+    public void Add(IEnumerable<string> connectionStrings)
+    {
+        Add(connectionStrings, new PostgreSqlIndexHealthMonitoringOptions());
     }
 
     /// <summary>Calls AddPostgreSqlIndexHealthMonitoring on the scope's service collection, allowing repeated registration.</summary>

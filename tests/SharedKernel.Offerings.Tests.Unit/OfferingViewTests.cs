@@ -16,7 +16,7 @@ public sealed class OfferingViewTests
         var images = new ImageLibrary();
         var cover = images.Add(Portuguese);
         var step = images.Add(Portuguese);
-        var offering = Valid(Tour(Translation(status: PublicationStatus.Published) with { PriceLabels = ["Barco"], DateNote = null, NotIncluded = ["Voos"], PracticalInfo = ["Chegada"] }) with
+        var offering = ValidOffering(Tour(Translation(status: PublicationStatus.Published) with { PriceLabels = ["Barco"], DateNote = null, NotIncluded = ["Voos"], PracticalInfo = ["Chegada"] }) with
         {
             CoverId = cover,
             GalleryIds = [step],
@@ -79,7 +79,7 @@ public sealed class OfferingViewTests
     public void The_seo_title_and_description_fall_back_to_the_title_and_summary()
     {
         // Arrange
-        var offering = Valid(Tour(Translation(status: PublicationStatus.Published), Translation("en", PublicationStatus.Published) with { SeoTitle = "Bike the Romantic Road", SeoDescription = "Eight days." }));
+        var offering = ValidOffering(Tour(Translation(status: PublicationStatus.Published), Translation("en", PublicationStatus.Published) with { SeoTitle = "Bike the Romantic Road", SeoDescription = "Eight days." }));
 
         // Act
         var portuguese = offering.PublishedIn(Portuguese, Cultures).ShouldNotBeNull();
@@ -96,7 +96,7 @@ public sealed class OfferingViewTests
     public void A_view_falls_back_to_the_same_language_then_the_default_and_never_mixes_translations()
     {
         // Arrange
-        var offering = Valid(Tour(Translation(status: PublicationStatus.Published), Translation("en") with { Title = "Draft only" }));
+        var offering = ValidOffering(Tour(Translation(status: PublicationStatus.Published), Translation("en") with { Title = "Draft only" }));
 
         // Act
         var brazilian = offering.PublishedIn(Brazilian, Cultures).ShouldNotBeNull();
@@ -115,7 +115,7 @@ public sealed class OfferingViewTests
     public void An_offering_without_a_published_translation_has_no_view()
     {
         // Arrange
-        var offering = Valid(Tour());
+        var offering = ValidOffering(Tour());
 
         // Act
         var view = offering.PublishedIn(Portuguese, Cultures);
@@ -134,7 +134,7 @@ public sealed class OfferingViewTests
     public void Only_a_scheduled_offering_with_a_link_asks_to_sign_up_and_shows_the_link(OfferingAvailability availability, bool link, OfferingCallToAction expected, bool shown)
     {
         // Arrange
-        var offering = Valid(Tour(Translation(status: PublicationStatus.Published)) with
+        var offering = ValidOffering(Tour(Translation(status: PublicationStatus.Published)) with
         {
             Schedule = Schedule(availability, new DateOnly(2027, 9, 20), new DateOnly(2027, 9, 22)),
             SignUpLink = link ? "https://forms.example.org/romantic-road" : null,
@@ -162,7 +162,7 @@ public sealed class OfferingViewTests
         var schedule = availability == OfferingAvailability.OnRequest
             ? Schedule(availability)
             : Schedule(availability, new DateOnly(2027, 9, 20), new DateOnly(2027, 9, 22));
-        var offering = Valid(Tour(Translation(status: PublicationStatus.Published)) with
+        var offering = ValidOffering(Tour(Translation(status: PublicationStatus.Published)) with
         {
             Schedule = schedule,
             SignUpLink = link ? "https://forms.example.org/romantic-road" : null,
@@ -180,7 +180,7 @@ public sealed class OfferingViewTests
     public void An_offering_on_request_asks_for_contact_and_shows_its_note()
     {
         // Arrange
-        var offering = Valid(Tour(Translation(status: PublicationStatus.Published) with { DateNote = "Sob medida" }) with { Schedule = Schedule(OfferingAvailability.OnRequest) });
+        var offering = ValidOffering(Tour(Translation(status: PublicationStatus.Published) with { DateNote = "Sob medida" }) with { Schedule = Schedule(OfferingAvailability.OnRequest) });
 
         // Act
         var view = offering.PublishedIn(Portuguese, Cultures).ShouldNotBeNull();

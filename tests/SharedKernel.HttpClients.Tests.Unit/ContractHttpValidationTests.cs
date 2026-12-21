@@ -16,10 +16,7 @@ public sealed class ContractHttpValidationTests
         using var response = new HttpResponseMessage(HttpStatusCode.NoContent);
 
         // Act
-        await ContractHttpValidation.EnsureSuccessOrThrowValidationException(
-            response,
-            ContractHttpValidationTestsJsonContext.Default.ContractValidationProblemDto,
-            TestContext.Current.CancellationToken);
+        await ContractValidationProblem.Validate(response);
 
         // Assert
         response.IsSuccessStatusCode.ShouldBeTrue();
@@ -32,10 +29,8 @@ public sealed class ContractHttpValidationTests
         using var response = new HttpResponseMessage(HttpStatusCode.NotFound);
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<HttpRequestException>((Func<Task>)(async () => await ContractHttpValidation.EnsureSuccessOrThrowValidationException(
-            response,
-            ContractHttpValidationTestsJsonContext.Default.ContractValidationProblemDto,
-            TestContext.Current.CancellationToken)));
+        Func<Task> validate = async () => await ContractValidationProblem.Validate(response);
+        var exception = await validate.ShouldThrow<HttpRequestException>();
 
         // Assert
         exception.StatusCode.ShouldBe(HttpStatusCode.NotFound);
@@ -45,23 +40,18 @@ public sealed class ContractHttpValidationTests
     public async Task Ensure_success_throws_validation_exception_with_errors_for_validation_problem()
     {
         // Arrange
-        using var response = new HttpResponseMessage(HttpStatusCode.BadRequest)
-        {
-            Content = new StringContent("""
+        using var response = ContractValidationProblem.Response("""
                 {
                   "errors": {
                     "Name": ["Name is required.", "Name is too short."],
                     "Email": ["Email is invalid."]
                   }
                 }
-                """, Encoding.UTF8, "application/problem+json")
-        };
+                """);
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ContractValidationException>((Func<Task>)(async () => await ContractHttpValidation.EnsureSuccessOrThrowValidationException(
-            response,
-            ContractHttpValidationTestsJsonContext.Default.ContractValidationProblemDto,
-            TestContext.Current.CancellationToken)));
+        Func<Task> validate = async () => await ContractValidationProblem.Validate(response);
+        var exception = await validate.ShouldThrow<ContractValidationException>();
 
         // Assert
         exception.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
@@ -75,16 +65,11 @@ public sealed class ContractHttpValidationTests
     public async Task Ensure_success_preserves_JSON_exception_for_malformed_validation_problem()
     {
         // Arrange
-        using var response = new HttpResponseMessage(HttpStatusCode.BadRequest)
-        {
-            Content = new StringContent("{ not json", Encoding.UTF8, "application/problem+json")
-        };
+        using var response = ContractValidationProblem.Response("{ not json");
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ContractValidationException>((Func<Task>)(async () => await ContractHttpValidation.EnsureSuccessOrThrowValidationException(
-            response,
-            ContractHttpValidationTestsJsonContext.Default.ContractValidationProblemDto,
-            TestContext.Current.CancellationToken)));
+        Func<Task> validate = async () => await ContractValidationProblem.Validate(response);
+        var exception = await validate.ShouldThrow<ContractValidationException>();
 
         // Assert
         exception.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
@@ -104,10 +89,8 @@ public sealed class ContractHttpValidationTests
         };
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ContractValidationException>((Func<Task>)(async () => await ContractHttpValidation.EnsureSuccessOrThrowValidationException(
-            response,
-            ContractHttpValidationTestsJsonContext.Default.ContractValidationProblemDto,
-            TestContext.Current.CancellationToken)));
+        Func<Task> validate = async () => await ContractValidationProblem.Validate(response);
+        var exception = await validate.ShouldThrow<ContractValidationException>();
 
         // Assert
         exception.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
@@ -121,25 +104,18 @@ public sealed class ContractHttpValidationTests
     public async Task Ensure_success_throws_validation_exception_when_validation_problem_has_no_errors()
     {
         // Arrange
-        using var response = new HttpResponseMessage(HttpStatusCode.BadRequest)
-        {
-            Content = new StringContent("""
+        using var response = ContractValidationProblem.Response("""
                 {
                   "title": "One or more validation errors occurred."
                 }
-                """, Encoding.UTF8, "application/problem+json")
-        };
+                """);
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ContractValidationException>((Func<Task>)(async () => await ContractHttpValidation.EnsureSuccessOrThrowValidationException(
-            response,
-            ContractHttpValidationTestsJsonContext.Default.ContractValidationProblemDto,
-            TestContext.Current.CancellationToken)));
+        Func<Task> validate = async () => await ContractValidationProblem.Validate(response);
+        var exception = await validate.ShouldThrow<ContractValidationException>();
 
         // Assert
-        exception.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        exception.ValidationErrors.ShouldBeEmpty();
-        exception.Message.ShouldBe("Validation problem response body did not contain errors.");
+        exception.ShouldHaveNoErrors("Validation problem response body did not contain errors.");
     }
 
     [Theory]
@@ -151,21 +127,14 @@ public sealed class ContractHttpValidationTests
     public async Task Ensure_success_rejects_invalid_validation_error_entries(string content)
     {
         // Arrange
-        using var response = new HttpResponseMessage(HttpStatusCode.BadRequest)
-        {
-            Content = new StringContent(content, Encoding.UTF8, "application/problem+json")
-        };
+        using var response = ContractValidationProblem.Response(content);
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ContractValidationException>((Func<Task>)(async () => await ContractHttpValidation.EnsureSuccessOrThrowValidationException(
-            response,
-            ContractHttpValidationTestsJsonContext.Default.ContractValidationProblemDto,
-            TestContext.Current.CancellationToken)));
+        Func<Task> validate = async () => await ContractValidationProblem.Validate(response);
+        var exception = await validate.ShouldThrow<ContractValidationException>();
 
         // Assert
-        exception.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        exception.ValidationErrors.ShouldBeEmpty();
-        exception.Message.ShouldBe("Validation problem response body was malformed.");
+        exception.ShouldHaveNoErrors("Validation problem response body was malformed.");
     }
 
     [Fact]
@@ -180,10 +149,8 @@ public sealed class ContractHttpValidationTests
         using var response = new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = content };
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ContractValidationException>((Func<Task>)(async () => await ContractHttpValidation.EnsureSuccessOrThrowValidationException(
-            response,
-            ContractHttpValidationTestsJsonContext.Default.ContractValidationProblemDto,
-            TestContext.Current.CancellationToken)));
+        Func<Task> validate = async () => await ContractValidationProblem.Validate(response);
+        var exception = await validate.ShouldThrow<ContractValidationException>();
 
         // Assert
         exception.Message.ShouldBe("Validation problem response body was malformed.");
@@ -196,16 +163,12 @@ public sealed class ContractHttpValidationTests
     public async Task Send_returns_generic_malformed_body_message_for_invalid_validation_problem_JSON()
     {
         // Arrange
-        using var handler = new HttpOutcomeMapperTestHandler((_, _) => Task.FromResult(
-            new HttpResponseMessage(HttpStatusCode.BadRequest)
-            {
-                Content = new StringContent("not json alice@example.test", Encoding.UTF8, "application/problem+json")
-            }));
-        using var client = new HttpClient(handler) { BaseAddress = new Uri("https://admin.example.test") };
+        using var scenario = HttpOutcomeScenario.Responding(
+            HttpStatusCode.BadRequest, "not json alice@example.test", "application/problem+json", HttpOutcomeScenario.Admin);
 
         // Act
         var outcome = await HttpOutcomeMapper.Send(
-            client,
+            scenario.Client,
             new HttpRequestMessage(HttpMethod.Post, "/documents"),
             HttpStatusCode.Created,
             ContractHttpValidationTestsJsonContext.Default.ContractValidationProblemDto,

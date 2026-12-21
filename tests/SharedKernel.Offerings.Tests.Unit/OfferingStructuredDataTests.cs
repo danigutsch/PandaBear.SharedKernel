@@ -125,7 +125,7 @@ public sealed class OfferingStructuredDataTests
     public void Price_names_are_asked_in_the_culture_of_the_text_shown()
     {
         // Arrange
-        var view = Valid(Tour(Translation(status: PublicationStatus.Published))).PublishedIn(English, Cultures).ShouldNotBeNull();
+        var view = ValidOffering(Tour(Translation(status: PublicationStatus.Published))).PublishedIn(English, Cultures).ShouldNotBeNull();
         var asked = new List<ContentCulture>();
 
         // Act

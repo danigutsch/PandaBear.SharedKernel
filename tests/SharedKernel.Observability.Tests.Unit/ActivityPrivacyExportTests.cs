@@ -1,7 +1,4 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
-using OpenTelemetry;
-using OpenTelemetry.Trace;
 
 namespace SharedKernel.Observability.Tests.Unit;
 
@@ -32,17 +29,10 @@ public sealed class ActivityPrivacyExportTests
             "db.query.parameter.contact", "http.request.header.authorization", "http.response.header.set-cookie"
         ];
         var attributeNames = sensitiveAttributes.Select(name => upperCase ? name.ToUpperInvariant() : name).ToArray();
-        var exported = new ConcurrentQueue<Activity>();
-        using var source = new ActivitySource($"privacy-test-{Guid.NewGuid():N}");
-        using var exporter = new PrivacyActivityExporter(exported);
-        using var provider = Sdk.CreateTracerProviderBuilder()
-            .AddSource(source.Name)
-            .AddProcessor(new ActivityPrivacyProcessor())
-            .AddProcessor(new SimpleActivityExportProcessor(exporter))
-            .Build();
+        using var scope = new ActivityPrivacyTestScope();
 
         // Act
-        using (var activity = source.StartActivity("operation").ShouldNotBeNull())
+        using (var activity = scope.Source.StartActivity("operation").ShouldNotBeNull())
         {
             foreach (var name in attributeNames)
             {
@@ -58,10 +48,10 @@ public sealed class ActivityPrivacyExportTests
             activity.SetTag("aws.operation", "PutObject");
         }
 
-        provider.ForceFlush();
+        scope.Flush();
 
         // Assert
-        var result = exported.ShouldHaveSingleItem();
+        var result = scope.Exported.ShouldHaveSingleItem();
         foreach (var name in attributeNames)
         {
             result.GetTagItem(name).ShouldBeNull();
@@ -80,17 +70,10 @@ public sealed class ActivityPrivacyExportTests
     public void Trace_export_scrubs_exception_objects_and_status_description_while_bounding_error_types()
     {
         // Arrange
-        var exported = new ConcurrentQueue<Activity>();
-        using var source = new ActivitySource($"privacy-test-{Guid.NewGuid():N}");
-        using var exporter = new PrivacyActivityExporter(exported);
-        using var provider = Sdk.CreateTracerProviderBuilder()
-            .AddSource(source.Name)
-            .AddProcessor(new ActivityPrivacyProcessor())
-            .AddProcessor(new SimpleActivityExportProcessor(exporter))
-            .Build();
+        using var scope = new ActivityPrivacyTestScope();
 
         // Act
-        using (var activity = source.StartActivity("operation").ShouldNotBeNull())
+        using (var activity = scope.Source.StartActivity("operation").ShouldNotBeNull())
         {
             activity.SetTag("diagnostic.failure", new InvalidOperationException("private@example.test"));
             activity.SetTag("ERROR.TYPE", new string('e', 257));
@@ -99,10 +82,10 @@ public sealed class ActivityPrivacyExportTests
             activity.SetStatus(ActivityStatusCode.Error, "private@example.test");
         }
 
-        provider.ForceFlush();
+        scope.Flush();
 
         // Assert
-        var result = exported.ShouldHaveSingleItem();
+        var result = scope.Exported.ShouldHaveSingleItem();
         result.Status.ShouldBe(ActivityStatusCode.Error);
         result.StatusDescription.ShouldBeNull();
         result.GetTagItem("diagnostic.failure").ShouldBeNull();
@@ -121,14 +104,7 @@ public sealed class ActivityPrivacyExportTests
         string expectedName)
     {
         // Arrange
-        var exported = new ConcurrentQueue<Activity>();
-        using var source = new ActivitySource($"privacy-test-{Guid.NewGuid():N}");
-        using var exporter = new PrivacyActivityExporter(exported);
-        using var provider = Sdk.CreateTracerProviderBuilder()
-            .AddSource(source.Name)
-            .AddProcessor(new ActivityPrivacyProcessor())
-            .AddProcessor(new SimpleActivityExportProcessor(exporter))
-            .Build();
+        using var scope = new ActivityPrivacyTestScope();
         string[] privateTags =
         [
             "db.name", "db.namespace", "db.user", "db.collection.name", "db.stored_procedure.name",
@@ -137,7 +113,7 @@ public sealed class ActivityPrivacyExportTests
         ];
 
         // Act
-        using (var activity = source.StartActivity(incomingName, ActivityKind.Client).ShouldNotBeNull())
+        using (var activity = scope.Source.StartActivity(incomingName, ActivityKind.Client).ShouldNotBeNull())
         {
             activity.SetTag(databaseSystemTag, "postgresql");
             foreach (var tag in privateTags)
@@ -149,10 +125,10 @@ public sealed class ActivityPrivacyExportTests
             activity.SetStatus(ActivityStatusCode.Error);
         }
 
-        provider.ForceFlush();
+        scope.Flush();
 
         // Assert
-        var result = exported.ShouldHaveSingleItem();
+        var result = scope.Exported.ShouldHaveSingleItem();
         var remainingPrivateTags = result.TagObjects.Select(static attribute => attribute.Key)
             .Intersect(privateTags, StringComparer.Ordinal);
         remainingPrivateTags.ShouldBeEmpty();
@@ -168,17 +144,10 @@ public sealed class ActivityPrivacyExportTests
     public void Trace_export_redacts_urls_without_requiring_aws_or_bucket_attributes(bool awsAttributes)
     {
         // Arrange
-        var exported = new ConcurrentQueue<Activity>();
-        using var source = new ActivitySource($"privacy-test-{Guid.NewGuid():N}");
-        using var exporter = new PrivacyActivityExporter(exported);
-        using var provider = Sdk.CreateTracerProviderBuilder()
-            .AddSource(source.Name)
-            .AddProcessor(new ActivityPrivacyProcessor())
-            .AddProcessor(new SimpleActivityExportProcessor(exporter))
-            .Build();
+        using var scope = new ActivityPrivacyTestScope();
 
         // Act
-        using (var activity = source.StartActivity("credentials").ShouldNotBeNull())
+        using (var activity = scope.Source.StartActivity("credentials").ShouldNotBeNull())
         {
             if (awsAttributes)
             {
@@ -190,10 +159,10 @@ public sealed class ActivityPrivacyExportTests
             activity.SetTag("operation.result", "completed");
         }
 
-        provider.ForceFlush();
+        scope.Flush();
 
         // Assert
-        var result = exported.ShouldHaveSingleItem();
+        var result = scope.Exported.ShouldHaveSingleItem();
         result.GetTagItem("aws.request_id").ShouldBeNull();
         result.GetTagItem("aws.extended_request_id").ShouldBeNull();
         result.GetTagItem("url.full").ShouldBeNull();

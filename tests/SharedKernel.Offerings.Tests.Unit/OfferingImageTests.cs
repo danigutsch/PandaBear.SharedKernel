@@ -19,7 +19,7 @@ public sealed class OfferingImageTests
         var step = _images.Add(Portuguese);
 
         // Act
-        var offering = Valid(Tour() with
+        var offeringResult = Create(Tour() with
         {
             CoverId = cover,
             GalleryIds = [first, second],
@@ -27,6 +27,7 @@ public sealed class OfferingImageTests
         }, _images);
 
         // Assert
+        var offering = offeringResult.ShouldBeSuccess();
         offering.CoverId.ShouldBe(cover);
         offering.GalleryIds.ShouldBe([first, second]);
         offering.ImageIds.ShouldBe([cover, first, second, step]);
@@ -36,9 +37,10 @@ public sealed class OfferingImageTests
     public void The_cover_need_not_be_in_the_gallery_but_must_exist()
     {
         // Act
-        var missing = Refused(Tour() with { CoverId = Guid.CreateVersion7() }, _images);
+        var missingResult = Create(Tour() with { CoverId = Guid.CreateVersion7() }, _images);
 
         // Assert
+        var missing = missingResult.ShouldBeRefused();
         missing.ShouldHaveValidationError(OfferingFields.CoverId, "The cover image does not exist.");
     }
 
@@ -50,11 +52,14 @@ public sealed class OfferingImageTests
         Guid[] many = [.. Enumerable.Range(0, 4).Select(_ => _images.Add(Portuguese))];
 
         // Act
-        var tooMany = Refused(Tour() with { GalleryIds = many }, _images);
-        var missing = Refused(Tour() with { GalleryIds = [image, Guid.CreateVersion7()] }, _images);
-        var twice = Refused(Tour() with { GalleryIds = [image, image] }, _images);
+        var tooManyResult = Create(Tour() with { GalleryIds = many }, _images);
+        var missingResult = Create(Tour() with { GalleryIds = [image, Guid.CreateVersion7()] }, _images);
+        var twiceResult = Create(Tour() with { GalleryIds = [image, image] }, _images);
 
         // Assert
+        var tooMany = tooManyResult.ShouldBeRefused();
+        var missing = missingResult.ShouldBeRefused();
+        var twice = twiceResult.ShouldBeRefused();
         tooMany.ShouldHaveValidationError(OfferingFields.GalleryIds, "A gallery cannot hold more than 3 images.");
         missing.ShouldHaveValidationError(OfferingFields.GalleryIds, "A gallery image does not exist.");
         twice.ShouldHaveValidationError(OfferingFields.GalleryIds, "A gallery image appears twice.");
@@ -73,10 +78,11 @@ public sealed class OfferingImageTests
         };
 
         // Act
-        var error = Refused(definition, _images);
+        var errorResult = Create(definition, _images);
         var ineligible = OfferingPublishing.FindIneligible([cover, portugueseOnly, portugueseOnly], English, _images);
 
         // Assert
+        var error = errorResult.ShouldBeRefused();
         Fields(error).ShouldBe([OfferingFields.Of(English, OfferingFields.Images)]);
         error.ShouldHaveValidationError("en.images", "Every image must be eligible in this language before publishing; 1 are not.");
         ineligible.ShouldBe([portugueseOnly]);

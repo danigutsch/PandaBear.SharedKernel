@@ -12,13 +12,14 @@ public sealed class PostgreSqlIndexHealthMonitoringServiceCollectionExtensionsTe
     public void AddPostgreSqlIndexHealthMonitoring_registers_one_hosted_service_for_multiple_databases()
     {
         // Arrange
-        var registration = PostgreSqlIndexHealthMonitoringRegistrationScope.Create(
+        var registration = PostgreSqlIndexHealthMonitoringRegistrationScope.Empty();
+
+        // Act
+        registration.Add(
         [
             "Host=localhost;Database=admin;Username=monitor;Password=test-only",
             "Host=localhost;Database=catalog;Username=monitor;Password=test-only",
         ]);
-
-        // Act
 
         // Assert
         registration.HostedServiceCount.ShouldBe(1);
@@ -30,7 +31,7 @@ public sealed class PostgreSqlIndexHealthMonitoringServiceCollectionExtensionsTe
     public void AddPostgreSqlIndexHealthMonitoring_rejects_a_second_registration()
     {
         // Arrange
-        var registration = PostgreSqlIndexHealthMonitoringRegistrationScope.Create(
+        var registration = PostgreSqlIndexHealthMonitoringRegistrationScope.Registered(
         ["Host=localhost;Database=admin;Username=monitor;Password=test-only"]);
 
         // Act
@@ -46,9 +47,10 @@ public sealed class PostgreSqlIndexHealthMonitoringServiceCollectionExtensionsTe
     public void AddPostgreSqlIndexHealthMonitoring_rejects_an_empty_connection_set()
     {
         // Arrange
-        Action register = () => PostgreSqlIndexHealthMonitoringRegistrationScope.Create([]);
+        var registration = PostgreSqlIndexHealthMonitoringRegistrationScope.Empty();
 
         // Act
+        Action register = () => registration.Add([]);
         var exception = register.ShouldThrow<ArgumentException>();
 
         // Assert
@@ -59,9 +61,10 @@ public sealed class PostgreSqlIndexHealthMonitoringServiceCollectionExtensionsTe
     public void AddPostgreSqlIndexHealthMonitoring_rejects_a_whitespace_connection_string()
     {
         // Arrange
-        Action register = () => PostgreSqlIndexHealthMonitoringRegistrationScope.Create([" "]);
+        var registration = PostgreSqlIndexHealthMonitoringRegistrationScope.Empty();
 
         // Act
+        Action register = () => registration.Add([" "]);
         var exception = register.ShouldThrow<ArgumentException>();
 
         // Assert
@@ -73,10 +76,11 @@ public sealed class PostgreSqlIndexHealthMonitoringServiceCollectionExtensionsTe
     {
         // Arrange
         const string sentinelSecret = "sentinel-secret-must-not-appear";
-        Action register = () => PostgreSqlIndexHealthMonitoringRegistrationScope.Create(
-            [$"Host=localhost;Password={sentinelSecret};unsupported-key=true"]);
+        var registration = PostgreSqlIndexHealthMonitoringRegistrationScope.Empty();
 
         // Act
+        Action register = () => registration.Add(
+            [$"Host=localhost;Password={sentinelSecret};unsupported-key=true"]);
         var exception = register.ShouldThrow<ArgumentException>();
 
         // Assert
@@ -87,11 +91,12 @@ public sealed class PostgreSqlIndexHealthMonitoringServiceCollectionExtensionsTe
     public void AddPostgreSqlIndexHealthMonitoring_rejects_a_polling_interval_below_one_minute()
     {
         // Arrange
-        Action register = () => PostgreSqlIndexHealthMonitoringRegistrationScope.Create(
-            ["Host=localhost;Database=admin;Username=monitor;Password=test-only"],
-            new PostgreSqlIndexHealthMonitoringOptions { PollingInterval = TimeSpan.FromSeconds(59) });
+        var registration = PostgreSqlIndexHealthMonitoringRegistrationScope.Empty();
 
         // Act
+        Action register = () => registration.Add(
+            ["Host=localhost;Database=admin;Username=monitor;Password=test-only"],
+            new PostgreSqlIndexHealthMonitoringOptions { PollingInterval = TimeSpan.FromSeconds(59) });
         var exception = register.ShouldThrow<InvalidOperationException>();
 
         // Assert
@@ -102,11 +107,12 @@ public sealed class PostgreSqlIndexHealthMonitoringServiceCollectionExtensionsTe
     public void AddPostgreSqlIndexHealthMonitoring_rejects_a_polling_interval_above_one_day()
     {
         // Arrange
-        Action register = () => PostgreSqlIndexHealthMonitoringRegistrationScope.Create(
-            ["Host=localhost;Database=admin;Username=monitor;Password=test-only"],
-            new PostgreSqlIndexHealthMonitoringOptions { PollingInterval = TimeSpan.FromDays(1).Add(TimeSpan.FromSeconds(1)) });
+        var registration = PostgreSqlIndexHealthMonitoringRegistrationScope.Empty();
 
         // Act
+        Action register = () => registration.Add(
+            ["Host=localhost;Database=admin;Username=monitor;Password=test-only"],
+            new PostgreSqlIndexHealthMonitoringOptions { PollingInterval = TimeSpan.FromDays(1).Add(TimeSpan.FromSeconds(1)) });
         var exception = register.ShouldThrow<InvalidOperationException>();
 
         // Assert
@@ -117,25 +123,28 @@ public sealed class PostgreSqlIndexHealthMonitoringServiceCollectionExtensionsTe
     public void AddPostgreSqlIndexHealthMonitoring_rejects_a_command_timeout_above_five_minutes()
     {
         // Arrange
-        Action register = () => PostgreSqlIndexHealthMonitoringRegistrationScope.Create(
-            ["Host=localhost;Database=admin;Username=monitor;Password=test-only"],
-            new PostgreSqlIndexHealthMonitoringOptions { CommandTimeout = TimeSpan.FromMinutes(5).Add(TimeSpan.FromSeconds(1)) });
+        var registration = PostgreSqlIndexHealthMonitoringRegistrationScope.Empty();
 
         // Act
+        Action register = () => registration.Add(
+            ["Host=localhost;Database=admin;Username=monitor;Password=test-only"],
+            new PostgreSqlIndexHealthMonitoringOptions { CommandTimeout = TimeSpan.FromMinutes(5).Add(TimeSpan.FromSeconds(1)) });
         var exception = register.ShouldThrow<InvalidOperationException>();
 
         // Assert
         exception.Message.ShouldContain("command timeout", StringComparison.Ordinal);
     }
+
     [Fact]
     public void AddPostgreSqlIndexHealthMonitoring_rejects_a_zero_command_timeout()
     {
         // Arrange
-        Action register = () => PostgreSqlIndexHealthMonitoringRegistrationScope.Create(
-            ["Host=localhost;Database=admin;Username=monitor;Password=test-only"],
-            new PostgreSqlIndexHealthMonitoringOptions { CommandTimeout = TimeSpan.Zero });
+        var registration = PostgreSqlIndexHealthMonitoringRegistrationScope.Empty();
 
         // Act
+        Action register = () => registration.Add(
+            ["Host=localhost;Database=admin;Username=monitor;Password=test-only"],
+            new PostgreSqlIndexHealthMonitoringOptions { CommandTimeout = TimeSpan.Zero });
         var exception = register.ShouldThrow<InvalidOperationException>();
 
         // Assert
