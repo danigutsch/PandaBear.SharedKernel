@@ -794,9 +794,12 @@ public sealed class SecretScanner
         return ruleId switch
         {
             DetectorRuleIds.GenericHighEntropy => 0,
-            DetectorRuleIds.SecurityQuestion or DetectorRuleIds.BitwardenRecoveryCode => 3,
-            _ when ruleId.StartsWith("notes-", StringComparison.Ordinal) => 1,
-            _ => 2,
+
+            // WHY: a password line keeps its label, which the generic rule for code and configuration does not know.
+            SecretRuleCatalog.AssignedPasswordRule => 1,
+            _ when ruleId.StartsWith("notes-", StringComparison.Ordinal) => 2,
+            DetectorRuleIds.SecurityQuestion or DetectorRuleIds.BitwardenRecoveryCode => 4,
+            _ => 3,
         };
     }
 
