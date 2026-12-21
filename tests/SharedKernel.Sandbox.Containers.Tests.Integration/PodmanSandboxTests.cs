@@ -279,7 +279,8 @@ public sealed class PodmanSandboxTests
         Func<Task> run = async () => await box.Sandbox.Run(command, ct);
 
         // Assert
-        (await run.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("image not known", StringComparison.Ordinal);
+        var exception = await run.ShouldThrow<InvalidOperationException>();
+        exception.Message.ShouldContain("image not known", StringComparison.Ordinal);
     }
 
     [Fact(SkipType = typeof(Podman), SkipUnless = nameof(Podman.IsAvailable), Skip = Podman.MissingReason)]

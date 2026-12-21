@@ -43,7 +43,8 @@ internal static class CandidateApiComparison
             var candidate = await CandidateArchiveSnapshot.Create(candidateManifest, Path.Combine(scratch, "candidate"),
                 requireCoordinatedDependencies: true, ct).ConfigureAwait(false);
             var executable = Path.GetFullPath(apiCompatPath);
-            var version = (await commands.Run(executable, ["--version"], scratch, ct).ConfigureAwait(false)).Trim();
+            var versionOutput = await commands.Run(executable, ["--version"], scratch, ct).ConfigureAwait(false);
+            var version = versionOutput.Trim();
             _ = SemanticVersion.Parse(version);
 
             var packages = await ComparePackages(commands, executable, scratch, baseline, candidate, ct).ConfigureAwait(false);

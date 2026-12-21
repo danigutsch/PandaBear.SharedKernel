@@ -95,7 +95,8 @@ public sealed class RecoveryEngine
         using var stage = PlaintextWorkspace.Open("verify-" + target.Cluster, archive);
         {
             var bundle = Path.Join(stage.DirectoryPath, "bundle.tar");
-            if ((await _age.DecryptFile(identity, archive, bundle, ct).ConfigureAwait(false)).IsFailure)
+            var decryption = await _age.DecryptFile(identity, archive, bundle, ct).ConfigureAwait(false);
+            if (decryption.IsFailure)
             {
                 throw new RecoveryException("The independent recovery identity could not decrypt the selected archive.");
             }

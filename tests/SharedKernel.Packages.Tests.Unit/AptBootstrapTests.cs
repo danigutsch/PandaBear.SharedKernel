@@ -123,7 +123,8 @@ public sealed class AptBootstrapTests
 
         // Assert
         plan.ShouldBeSuccess().ShouldBeEmpty();
-        (await bootstrap.Apply(Desired, cancellationToken: TestContext.Current.CancellationToken)).IsSuccess.ShouldBeTrue();
+        var applied = await bootstrap.Apply(Desired, cancellationToken: TestContext.Current.CancellationToken);
+        applied.IsSuccess.ShouldBeTrue();
 
         elevated.Runs.ShouldBeEmpty();
     }
@@ -137,7 +138,8 @@ public sealed class AptBootstrapTests
         var bootstrap = new AptBootstrap(observe, elevated);
 
         // Act, Assert
-        (await bootstrap.Apply(Desired, cancellationToken: TestContext.Current.CancellationToken)).IsFailure.ShouldBeTrue();
+        var applied = await bootstrap.Apply(Desired, cancellationToken: TestContext.Current.CancellationToken);
+        applied.IsFailure.ShouldBeTrue();
         elevated.Runs.Count.ShouldBe(1);
         elevated.Runs[0].Arguments.ShouldContain("update");
         elevated.Runs[0].Arguments.ShouldContain("--error-on=any");
@@ -156,9 +158,10 @@ public sealed class AptBootstrapTests
 
         // Act
         var desired = PackageSet.Create([PackageFactory.Require(name)]).Value;
+        var applied = await bootstrap.Apply(desired, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
-        (await bootstrap.Apply(desired, cancellationToken: TestContext.Current.CancellationToken)).IsFailure.ShouldBeTrue();
+        applied.IsFailure.ShouldBeTrue();
 
         runner.Runs.ShouldBeEmpty();
     }

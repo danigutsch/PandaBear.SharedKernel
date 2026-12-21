@@ -117,9 +117,12 @@ public sealed class RealStoreTests
         // Assert
         value.ShouldBe("fixture-current");
         stored.ShouldBe("fixture-stored");
-        (await readUndeclared.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("An encrypted file is not declared in the site's recipient policy.");
-        (await writeUndeclared.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("An encrypted file is not declared in the site's recipient policy.");
-        (await checkUndeclared.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("An encrypted file is not declared in the site's recipient policy.");
+        var readUndeclaredRefusal = await readUndeclared.ShouldThrow<CustodyRefusalException>();
+        readUndeclaredRefusal.Message.ShouldBe("An encrypted file is not declared in the site's recipient policy.");
+        var writeUndeclaredRefusal = await writeUndeclared.ShouldThrow<CustodyRefusalException>();
+        writeUndeclaredRefusal.Message.ShouldBe("An encrypted file is not declared in the site's recipient policy.");
+        var checkUndeclaredRefusal = await checkUndeclared.ShouldThrow<CustodyRefusalException>();
+        checkUndeclaredRefusal.Message.ShouldBe("An encrypted file is not declared in the site's recipient policy.");
     }
 
     [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.Available), Skip = Skip)]
@@ -140,9 +143,12 @@ public sealed class RealStoreTests
         Func<Task> write = async () => await store.Store(reference, "x", TestContext.Current.CancellationToken);
 
         // Act, Assert
-        (await read.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("An encrypted file does not match the site's declared recipient policy.");
-        (await revision.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("An encrypted file does not match the site's declared recipient policy.");
-        (await write.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("An encrypted file does not match the site's declared recipient policy.");
+        var readRefusal = await read.ShouldThrow<CustodyRefusalException>();
+        readRefusal.Message.ShouldBe("An encrypted file does not match the site's declared recipient policy.");
+        var revisionRefusal = await revision.ShouldThrow<CustodyRefusalException>();
+        revisionRefusal.Message.ShouldBe("An encrypted file does not match the site's declared recipient policy.");
+        var writeRefusal = await write.ShouldThrow<CustodyRefusalException>();
+        writeRefusal.Message.ShouldBe("An encrypted file does not match the site's declared recipient policy.");
         site.Read("secrets/app.sops.yaml").ShouldBe(before);
     }
 
@@ -157,7 +163,8 @@ public sealed class RealStoreTests
         Func<Task> load = async () => await SitePolicy.Load(Path.Join(directory.Path, "bad.yml"), TestContext.Current.CancellationToken);
 
         // Assert
-        (await load.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("The site declaration named by the credentials document cannot be read or is invalid.");
+        var loadRefusal = await load.ShouldThrow<CustodyRefusalException>();
+        loadRefusal.Message.ShouldBe("The site declaration named by the credentials document cannot be read or is invalid.");
     }
 
     [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.Available), Skip = Skip)]
@@ -176,7 +183,8 @@ public sealed class RealStoreTests
         Func<Task> read = async () => await store.Read(SecretRef.Create("secrets/app.sops.yaml#service.token").Value, null, TestContext.Current.CancellationToken);
 
         // Assert
-        (await read.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("The recipient metadata of an encrypted file cannot be read.");
+        var readRefusal = await read.ShouldThrow<CustodyRefusalException>();
+        readRefusal.Message.ShouldBe("The recipient metadata of an encrypted file cannot be read.");
     }
 
     [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.Available), Skip = Skip)]
@@ -222,7 +230,8 @@ public sealed class RealStoreTests
         Func<Task> keep = async () => await store.StoreMany([(reference, [1, 2, 3])], TestContext.Current.CancellationToken);
 
         // Assert
-        (await keep.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("An encrypted file does not match the site's declared recipient policy.");
+        var keepRefusal = await keep.ShouldThrow<CustodyRefusalException>();
+        keepRefusal.Message.ShouldBe("An encrypted file does not match the site's declared recipient policy.");
         custody.Sops.Set.ShouldBeEmpty();
     }
 }

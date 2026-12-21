@@ -64,7 +64,8 @@ public sealed class ForgejoDeclarationTests
         data.ShouldNotBe(ForgejoFixture.Declaration);
         foreach (var group in new[] { "protection", "access" })
         {
-            (await fixture.Run(group, "apply", data)).ExitCode.ShouldBe(2);
+            var refused = await fixture.Run(group, "apply", data);
+            refused.ExitCode.ShouldBe(2);
         }
 
         fixture.SecretReads.ShouldBe(0);
@@ -87,7 +88,8 @@ public sealed class ForgejoDeclarationTests
         var only = group == "protection" ? declaration[..accessAt] : declaration[..protectionAt] + declaration[accessAt..];
 
         // Assert
-        (await fixture.Run(group, "plan", only)).ExitCode.ShouldBe(0);
+        var planned = await fixture.Run(group, "plan", only);
+        planned.ExitCode.ShouldBe(0);
         var other = group == "protection" ? "access" : "protection";
         var result = await fixture.Run(other, "plan", only);
         result.Output.ShouldContain(group == "protection" ? "no access section" : "no protection section", StringComparison.Ordinal);
@@ -103,7 +105,8 @@ public sealed class ForgejoDeclarationTests
         var declaration = ForgejoFixture.Declaration.Replace("  organization: acme\n", "  organization: acme\n  team: Owners\n", StringComparison.Ordinal);
 
         // Assert
-        (await fixture.Run("access", "plan", declaration, bom: true)).ExitCode.ShouldBe(0);
+        var bomPlan = await fixture.Run("access", "plan", declaration, bom: true);
+        bomPlan.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -116,8 +119,10 @@ public sealed class ForgejoDeclarationTests
         var local = ForgejoFixture.Declaration.Replace("https://forge.test", "http://127.0.0.1:3000", StringComparison.Ordinal);
 
         // Assert
-        (await fixture.Run("access", "plan", local)).ExitCode.ShouldBe(0);
-        (await fixture.Run("access", "plan", ForgejoFixture.Declaration + new string('#', 300_000))).ExitCode.ShouldBe(2);
+        var localPlan = await fixture.Run("access", "plan", local);
+        localPlan.ExitCode.ShouldBe(0);
+        var oversizedPlan = await fixture.Run("access", "plan", ForgejoFixture.Declaration + new string('#', 300_000));
+        oversizedPlan.ExitCode.ShouldBe(2);
     }
 
     [Fact]
@@ -127,8 +132,10 @@ public sealed class ForgejoDeclarationTests
         using var fixture = new ForgejoFixture();
 
         // Act, Assert
-        (await fixture.Run("protection", "apply", token: null)).ExitCode.ShouldBe(2);
-        (await fixture.Run("access", "apply", token: "  ")).ExitCode.ShouldBe(2);
+        var protectionApply = await fixture.Run("protection", "apply", token: null);
+        protectionApply.ExitCode.ShouldBe(2);
+        var accessApply = await fixture.Run("access", "apply", token: "  ");
+        accessApply.ExitCode.ShouldBe(2);
         fixture.Forge.Requests.ShouldBeEmpty();
     }
 

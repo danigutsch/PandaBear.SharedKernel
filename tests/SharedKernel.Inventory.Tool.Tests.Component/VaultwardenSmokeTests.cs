@@ -47,7 +47,8 @@ public sealed class VaultwardenSmokeTests
         result.Output.ShouldNotContain("OK self-registration", StringComparison.Ordinal);
         result.Output.ShouldContain("OK https://auth.test/application/o/vaultwarden/.well-known/openid-configuration", StringComparison.Ordinal);
         f.Vault.Down = false;
-        (await f.Run()).ExitCode.ShouldBe(0);
+        var smokeRun = await f.Run();
+        smokeRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -64,7 +65,8 @@ public sealed class VaultwardenSmokeTests
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL self-registration is open: https://vault.test/identity/accounts/register/send-verification-email accepted a registration request (200). Set SIGNUPS_ALLOWED=false", StringComparison.Ordinal);
         f.Vault.Signups = false;
-        (await f.Run()).ExitCode.ShouldBe(0);
+        var smokeRun = await f.Run();
+        smokeRun.ExitCode.ShouldBe(0);
     }
 
     [Theory]
@@ -118,7 +120,8 @@ public sealed class VaultwardenSmokeTests
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL https://vault.test/identity/sso/prevalidate: HTTP 400 and no token: single sign-on is off or not configured (SSO sign-in is not available)", StringComparison.Ordinal);
         f.Vault.Sso = true;
-        (await f.Run()).ExitCode.ShouldBe(0);
+        var smokeRun = await f.Run();
+        smokeRun.ExitCode.ShouldBe(0);
     }
 
     [Theory]
@@ -138,7 +141,8 @@ public sealed class VaultwardenSmokeTests
         result.Output.ShouldContain($"FAIL https://vault.test/ answers {reading}, so the vault is framable", StringComparison.Ordinal);
         result.Output.ShouldContain("OK /webauthn-connector.html is framable", StringComparison.Ordinal);
         f.Vault.FrameGuard = "deny";
-        (await f.Run()).ExitCode.ShouldBe(0);
+        var smokeRun = await f.Run();
+        smokeRun.ExitCode.ShouldBe(0);
     }
 
     [Theory]
@@ -158,7 +162,8 @@ public sealed class VaultwardenSmokeTests
         result.Output.ShouldContain($"FAIL https://vault.test/webauthn-connector.html answers X-Frame-Options: {header}. The two-step login prompt is a same-origin iframe", StringComparison.Ordinal);
         result.Output.ShouldContain("OK https://vault.test/ answers X-Frame-Options: DENY", StringComparison.Ordinal);
         f.Vault.ConnectorGuard = "SAMEORIGIN";
-        (await f.Run()).ExitCode.ShouldBe(0);
+        var smokeRun = await f.Run();
+        smokeRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -199,7 +204,8 @@ public sealed class VaultwardenSmokeTests
         html.Output.ShouldNotContain("OK WebAuthn", StringComparison.Ordinal);
         f.Vault.ConfigIsHtml = false;
         f.Vault.Domain = "https://vault.test";
-        (await f.Run()).ExitCode.ShouldBe(0);
+        var smokeRun = await f.Run();
+        smokeRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -217,7 +223,8 @@ public sealed class VaultwardenSmokeTests
         result.Output.ShouldContain("issuer is 'https://auth.test/application/o/other/', not the declared 'https://auth.test/application/o/vaultwarden/'", StringComparison.Ordinal);
         result.Output.ShouldContain("OK https://vault.test/alive -> 200", StringComparison.Ordinal);
         f.Provider.Down = true;
-        (await f.Run()).Output.ShouldContain("FAIL https://auth.test/application/o/vaultwarden/.well-known/openid-configuration: discovery answered no answer", StringComparison.Ordinal);
+        var smokeRun = await f.Run();
+        smokeRun.Output.ShouldContain("FAIL https://auth.test/application/o/vaultwarden/.well-known/openid-configuration: discovery answered no answer", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -258,7 +265,8 @@ public sealed class VaultwardenSmokeTests
         using var f = new VaultwardenSmokeFixture();
 
         // Act, Assert
-        (await f.Run(timeout: timeout)).ExitCode.ShouldBe(2);
+        var smokeRun = await f.Run(timeout: timeout);
+        smokeRun.ExitCode.ShouldBe(2);
         f.Transports.ShouldBe(0);
     }
 
@@ -298,8 +306,10 @@ public sealed class VaultwardenSmokeTests
         using var f = new VaultwardenSmokeFixture();
 
         // Act, Assert
-        (await f.Run(missing: true)).Output.ShouldContain("Invalid Vaultwarden smoke declaration.", StringComparison.Ordinal);
-        (await f.Run("version: 1\n# " + new string('x', 300_000))).Output.ShouldContain("Invalid Vaultwarden smoke declaration", StringComparison.Ordinal);
+        var smokeRun = await f.Run(missing: true);
+        smokeRun.Output.ShouldContain("Invalid Vaultwarden smoke declaration.", StringComparison.Ordinal);
+        var secondSmokeRun = await f.Run("version: 1\n# " + new string('x', 300_000));
+        secondSmokeRun.Output.ShouldContain("Invalid Vaultwarden smoke declaration", StringComparison.Ordinal);
         f.Transports.ShouldBe(0);
     }
 

@@ -28,7 +28,8 @@ public sealed class StaticTypeForDynamicCodeFixTests
         var actions = await StaticTypeForDynamicScenario.Actions(workspace);
         await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
         var changed = await workspace.GetDocumentText();
-        var errors = (await workspace.GetCompilationDiagnostics()).Where(static item => item.Severity == DiagnosticSeverity.Error);
+        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
+        var errors = compilationDiagnostics.Where(static item => item.Severity == DiagnosticSeverity.Error);
         var remaining = await workspace.GetAnalyzerDiagnostics(new StyleAnalyzer());
 
         // Assert

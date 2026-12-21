@@ -62,9 +62,12 @@ public sealed class ForgejoAuditTests
         f.Forge.AddMerge("acme/widgets", 12, "2026-03-01T10:00:00Z", "a1", FakeForgejo.Status(Context, "success", "2026-03-01T10:20:00Z"));
 
         // Act, Assert
-        (await f.Run("protection", "audit", ForgejoDeclarations.WithKnownOverrides(ForgejoDeclarations.Override(12)))).ExitCode.ShouldBe(0);
-        (await f.Run("protection", "audit", ForgejoDeclarations.WithKnownOverrides(ForgejoDeclarations.Override(11)))).ExitCode.ShouldBe(1);
-        (await f.Run("protection", "audit", ForgejoDeclarations.WithKnownOverrides(ForgejoDeclarations.Override(12).Replace("acme/widgets", "acme/scratch", StringComparison.Ordinal)))).ExitCode.ShouldBe(1);
+        var excused = await f.Run("protection", "audit", ForgejoDeclarations.WithKnownOverrides(ForgejoDeclarations.Override(12)));
+        excused.ExitCode.ShouldBe(0);
+        var otherNumber = await f.Run("protection", "audit", ForgejoDeclarations.WithKnownOverrides(ForgejoDeclarations.Override(11)));
+        otherNumber.ExitCode.ShouldBe(1);
+        var otherRepository = await f.Run("protection", "audit", ForgejoDeclarations.WithKnownOverrides(ForgejoDeclarations.Override(12).Replace("acme/widgets", "acme/scratch", StringComparison.Ordinal)));
+        otherRepository.ExitCode.ShouldBe(1);
     }
 
     [Fact]
@@ -91,7 +94,8 @@ public sealed class ForgejoAuditTests
         f.Forge.AddMerge("acme/widgets", 21, "2026-03-01T10:00:00Z", "b2", FakeForgejo.Status(Context, "success", "2026-03-01T10:00:00+00:00"));
 
         // Act, Assert
-        (await f.Run("protection", "audit")).ExitCode.ShouldBe(0);
+        var audited = await f.Run("protection", "audit");
+        audited.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -102,7 +106,8 @@ public sealed class ForgejoAuditTests
         f.Forge.AddMerge("acme/widgets", 22, "2026-03-01T12:00:00+02:00", "b3", FakeForgejo.Status(Context, "success", "2026-03-01T09:30:00Z"));
 
         // Act, Assert
-        (await f.Run("protection", "audit")).ExitCode.ShouldBe(0);
+        var audited = await f.Run("protection", "audit");
+        audited.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -183,7 +188,8 @@ public sealed class ForgejoAuditTests
         f.Forge.AddMerge("acme/widgets", 63, "2026-02-02T10:00:00Z", "a631", FakeForgejo.Status(Context, "success", "2026-02-01T10:00:00Z"));
 
         // Act, Assert
-        (await f.Run("protection", "audit")).ExitCode.ShouldBe(0);
+        var audited = await f.Run("protection", "audit");
+        audited.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -210,7 +216,8 @@ public sealed class ForgejoAuditTests
         f.Forge.AddMerge("acme/widgets", 50, "2026-02-01T10:00:00Z", "f1", FakeForgejo.Status(Context, "success", "2026-02-01T11:00:00Z"));
 
         // Act, Assert
-        (await f.Run("protection", "audit")).ExitCode.ShouldBe(1);
+        var audited = await f.Run("protection", "audit");
+        audited.ExitCode.ShouldBe(1);
     }
 
     [Fact]
@@ -302,7 +309,8 @@ public sealed class ForgejoAuditTests
         f.Forge.AddMerge("acme/widgets", 81, "2026-03-01T10:00:00Z", "ad", new System.Text.Json.Nodes.JsonObject { ["context"] = Context, ["status"] = "success" });
 
         // Act, Assert
-        (await f.Run("protection", "audit")).ExitCode.ShouldBe(2);
+        var audited = await f.Run("protection", "audit");
+        audited.ExitCode.ShouldBe(2);
     }
 
     [Fact]
@@ -318,7 +326,8 @@ public sealed class ForgejoAuditTests
         wrong.ExitCode.ShouldBe(2);
         wrong.Output.ShouldContain("HTTP 401", StringComparison.Ordinal);
         var onlyAccess = ForgejoFixture.Declaration[..ForgejoFixture.Declaration.IndexOf("protection:", StringComparison.Ordinal)] + ForgejoFixture.Declaration[ForgejoFixture.Declaration.IndexOf("access:", StringComparison.Ordinal)..];
-        (await f.Run("protection", "audit", onlyAccess)).Output.ShouldContain("no protection section", StringComparison.Ordinal);
+        var audited = await f.Run("protection", "audit", onlyAccess);
+        audited.Output.ShouldContain("no protection section", StringComparison.Ordinal);
         f.Forge.Writes.ShouldBeEmpty();
     }
 
@@ -342,7 +351,8 @@ public sealed class ForgejoAuditTests
         // Act, Assert
         foreach (var verb in new[] { "audit", "plan" })
         {
-            (await f.Run("protection", verb, ForgejoDeclarations.WithKnownOverrides(entries))).ExitCode.ShouldBe(2);
+            var run = await f.Run("protection", verb, ForgejoDeclarations.WithKnownOverrides(entries));
+            run.ExitCode.ShouldBe(2);
         }
 
         f.SecretReads.ShouldBe(0);
@@ -357,10 +367,12 @@ public sealed class ForgejoAuditTests
 
         // Act
         var declaration = ForgejoDeclarations.WithKnownOverrides(ForgejoDeclarations.Override(3) + "      mergedAt: 2026-03-01T10:00:00Z\n");
+        var planned = await f.Run("protection", "plan", declaration);
 
         // Assert
-        (await f.Run("protection", "plan", declaration)).ExitCode.ShouldBe(0);
-        (await f.Run("protection", "audit", declaration)).ExitCode.ShouldBe(0);
+        planned.ExitCode.ShouldBe(0);
+        var audited = await f.Run("protection", "audit", declaration);
+        audited.ExitCode.ShouldBe(0);
     }
 
     [Fact]

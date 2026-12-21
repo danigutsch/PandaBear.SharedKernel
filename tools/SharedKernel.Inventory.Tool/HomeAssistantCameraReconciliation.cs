@@ -18,7 +18,8 @@ internal sealed class HomeAssistantCameraReconciliation(HomeAssistantContext con
         // Listing entries needs no privilege upstream; adding one through the config flow needs an administrator.
         var role = verb == "apply" ? HomeAssistantRole.Administrator : HomeAssistantRole.Reader;
         var entries = Entries(await context.Authenticate(role, ct).ConfigureAwait(false));
-        if ((await entries.Titles(Handler, ct).ConfigureAwait(false)).Contains(camera.Name))
+        var titles = await entries.Titles(Handler, ct).ConfigureAwait(false);
+        if (titles.Contains(camera.Name))
         {
             await context.Output.WriteLineAsync("No changes.".AsMemory(), ct).ConfigureAwait(false);
             return 0;
@@ -32,7 +33,8 @@ internal sealed class HomeAssistantCameraReconciliation(HomeAssistantContext con
 
         await Create(entries, camera, password, ct).ConfigureAwait(false);
         var readback = Entries(await context.Login(role, ct).ConfigureAwait(false));
-        if (!(await readback.Titles(Handler, ct).ConfigureAwait(false)).Contains(camera.Name))
+        var readbackTitles = await readback.Titles(Handler, ct).ConfigureAwait(false);
+        if (!readbackTitles.Contains(camera.Name))
         {
             throw new ReadbackMismatchException("Independent entry readback did not confirm the change.");
         }

@@ -42,7 +42,8 @@ public sealed class ForgejoIssueStoreTests
         Func<Task> add = async () => await store.AddLabel(2, "agent: working", TestContext.Current.CancellationToken);
 
         // Assert
-        (await add.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("agent: working", StringComparison.Ordinal);
+        var addException = await add.ShouldThrow<InvalidOperationException>();
+        addException.Message.ShouldContain("agent: working", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -103,7 +104,8 @@ public sealed class ForgejoIssueStoreTests
         Func<Task> comment = async () => await store.Comment(2, "Hello", TestContext.Current.CancellationToken);
 
         // Assert
-        (await comment.ShouldThrow<InvalidOperationException>()).Message.ShouldBe("Forgejo issues failed with HTTP 403.");
+        var commentException = await comment.ShouldThrow<InvalidOperationException>();
+        commentException.Message.ShouldBe("Forgejo issues failed with HTTP 403.");
     }
 
     [Fact]

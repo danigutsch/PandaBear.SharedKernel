@@ -190,7 +190,8 @@ public sealed class RepositoryValidationTests
         result.Error.ShouldContain("Build failed.", StringComparison.Ordinal);
         processes.Commands.Any(static command => command.StartsWith("dotnet test", StringComparison.Ordinal)).ShouldBeFalse();
         var execution = Path.Combine(selection, "execution-library");
-        var timings = (await File.ReadAllLinesAsync(Path.Combine(execution, "phase-timings.tsv"), ct)).Select(static line => line.Split('\t')).ToArray();
+        var timingLines = await File.ReadAllLinesAsync(Path.Combine(execution, "phase-timings.tsv"), ct);
+        var timings = timingLines.Select(static line => line.Split('\t')).ToArray();
         timings[0].ShouldBe(["phase", "started_at_utc", "duration_seconds", "status"]);
         timings[1..].Select(static line => line[0] + " " + line[3]).ShouldBe(["load passed", "restore passed", "build failed", "total failed"]);
         var restoreLog = await File.ReadAllTextAsync(Path.Combine(execution, "restore.log"), ct);

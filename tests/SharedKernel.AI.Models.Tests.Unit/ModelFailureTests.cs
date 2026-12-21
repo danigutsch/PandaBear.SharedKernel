@@ -259,7 +259,8 @@ public sealed class ModelFailureTests
         clock.Advance(TimeSpan.FromMinutes(2));
 
         Func<Task> act = async () => await answer;
-        (await act.ShouldThrow<ModelRequestException>()).Problem.ShouldBe(ModelProblem.Unavailable);
+        var exception = await act.ShouldThrow<ModelRequestException>();
+        exception.Problem.ShouldBe(ModelProblem.Unavailable);
     }
 
     /// <summary>A canceled request is a cancellation and not a failure of the provider.</summary>

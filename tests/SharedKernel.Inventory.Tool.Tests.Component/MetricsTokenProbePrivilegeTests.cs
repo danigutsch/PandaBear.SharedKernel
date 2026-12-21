@@ -34,9 +34,10 @@ public sealed class MetricsTokenProbePrivilegeTests
 
         // Act
         Func<Task> probe = async () => await new MetricsTokenProbe(http).ReachesPrivileged("fixture-token", TestContext.Current.CancellationToken);
+        var exception = await probe.ShouldThrow<InvalidDataException>();
 
         // Assert
-        (await probe.ShouldThrow<InvalidDataException>()).Message.ShouldBe("An unrecognised answer was returned for a privileged probe.");
+        exception.Message.ShouldBe("An unrecognised answer was returned for a privileged probe.");
         handler.Requests.Count.ShouldBe(1);
     }
 }

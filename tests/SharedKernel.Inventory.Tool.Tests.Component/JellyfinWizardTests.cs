@@ -36,7 +36,8 @@ public sealed class JellyfinWizardTests
         var data = JellyfinFixture.Declaration[..JellyfinFixture.Declaration.IndexOf("network:", StringComparison.Ordinal)];
 
         // Assert
-        (await f.Run("plan", data)).Output.ShouldContain("then nothing else are compared", StringComparison.Ordinal);
+        var planned = await f.Run("plan", data);
+        planned.Output.ShouldContain("then nothing else are compared", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -83,7 +84,8 @@ public sealed class JellyfinWizardTests
         using var f = new JellyfinFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         f.Server.Requests.Clear();
         var plan = await f.Run("plan");
         plan.ExitCode.ShouldBe(0);
@@ -157,7 +159,8 @@ public sealed class JellyfinWizardTests
         f.Server.StartWizardAs("outsider", "x");
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(2);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(2);
         f.Server.Writes.Select(static request => request.Path).ShouldBe(["/Startup/User"]);
         f.Server.WizardConfiguration.ShouldBeNull();
     }

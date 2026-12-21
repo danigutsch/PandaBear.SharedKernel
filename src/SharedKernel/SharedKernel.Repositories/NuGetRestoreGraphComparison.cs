@@ -79,7 +79,8 @@ public static class NuGetRestoreGraphComparison
     {
         var git = new RoadmapGitRepository();
         var revision = await git.ReadHead(root, cancellationToken).ConfigureAwait(false);
-        var dirty = (await git.ReadStatus(root, cancellationToken).ConfigureAwait(false)).Length != 0;
+        var status = await git.ReadStatus(root, cancellationToken).ConfigureAwait(false);
+        var dirty = status.Length != 0;
         var solution = await FindSolution(root, revision, cancellationToken).ConfigureAwait(false);
         var runner = new BoundedProcessRunner();
         var version = await RunDotnet(root, runner, ["--version"], cancellationToken).ConfigureAwait(false);

@@ -87,7 +87,8 @@ public sealed class StoreProofTests
         result.Output.ShouldContain("UNPROVEN store proof 'app-scraped': The metrics store answered HTTP 401.", StringComparison.Ordinal);
         result.Output.ShouldNotContain("other-bearer-value", StringComparison.Ordinal);
         f.Secrets["STORE_REF"] = FakeStoreProofStore.Bearer;
-        (await f.Run(StoreProofSetup.Forgejo())).ExitCode.ShouldBe(0);
+        var run = await f.Run(StoreProofSetup.Forgejo());
+        run.ExitCode.ShouldBe(0);
     }
 
     [Theory]
@@ -126,7 +127,8 @@ public sealed class StoreProofTests
         result.Output.ShouldContain("UNPROVEN store proof 'wrong-credential-refused' was not asked", StringComparison.Ordinal);
         f.Store.Requests.ShouldHaveSingleItem();
         f.Store.Down = false;
-        (await f.Run(StoreProofSetup.Forgejo())).ExitCode.ShouldBe(0);
+        var run = await f.Run(StoreProofSetup.Forgejo());
+        run.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -231,13 +233,16 @@ public sealed class StoreProofTests
     {
         // Act
         using var f = StoreProofSetup.Healthy();
+        var noQueries = await f.Run(StoreProofSetup.Forgejo("storeProofs:\n  store: https://metrics.test\n  queries: []"));
 
         // Assert
-        (await f.Run(StoreProofSetup.Forgejo("storeProofs:\n  store: https://metrics.test\n  queries: []"))).ExitCode.ShouldBe(2);
+        noQueries.ExitCode.ShouldBe(2);
         var many = string.Concat(Enumerable.Range(0, 33).Select(static i => $"    - name: p{i}\n      query: 'up'\n      expect: '> 0'\n      failure: f\n"));
-        (await f.Run(StoreProofSetup.Forgejo("storeProofs:\n  store: https://metrics.test\n  queries:\n" + many))).ExitCode.ShouldBe(2);
+        var tooManyQueries = await f.Run(StoreProofSetup.Forgejo("storeProofs:\n  store: https://metrics.test\n  queries:\n" + many));
+        tooManyQueries.ExitCode.ShouldBe(2);
         var long_ = new string('x', 301);
-        (await f.Run(StoreProofSetup.Forgejo($"storeProofs:\n  store: https://metrics.test\n  queries:\n    - name: p\n      query: 'up'\n      expect: '> 0'\n      failure: {long_}"))).ExitCode.ShouldBe(2);
+        var oversizedText = await f.Run(StoreProofSetup.Forgejo($"storeProofs:\n  store: https://metrics.test\n  queries:\n    - name: p\n      query: 'up'\n      expect: '> 0'\n      failure: {long_}"));
+        oversizedText.ExitCode.ShouldBe(2);
         f.Store.Requests.ShouldBeEmpty();
     }
 
@@ -277,7 +282,8 @@ public sealed class StoreProofTests
         result.Output.ShouldContain("FAIL store proof 'exporter-login'", StringComparison.Ordinal);
         f.Store.Requests.Count.ShouldBe(3);
         f.Store.Vector(StoreProofSetup.Pg, "1");
-        (await f.Run(StoreProofSetup.Authentik())).ExitCode.ShouldBe(0);
+        var run = await f.Run(StoreProofSetup.Authentik());
+        run.ExitCode.ShouldBe(0);
         f.Store.Requests.Count.ShouldBe(6);
     }
 

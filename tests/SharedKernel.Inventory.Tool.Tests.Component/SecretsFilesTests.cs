@@ -156,7 +156,8 @@ public sealed class SecretsFilesTests
         scope.SetAll("fixture-value");
 
         // Act, Assert
-        (await f.Run("files verify", Declaration)).ExitCode.ShouldBe(0);
+        var verification = await f.Run("files verify", Declaration);
+        verification.ExitCode.ShouldBe(0);
         f.Sops.Starts.ShouldHaveSingleItem().Environment.Keys.Intersect(scope.Names, StringComparer.OrdinalIgnoreCase).ShouldBeEmpty();
     }
 
@@ -351,7 +352,8 @@ public sealed class SecretsFilesTests
         // Assert
         onlyDocument.ExitCode.ShouldBe(2);
         onlyDocument.Output.ShouldContain("no files section", StringComparison.Ordinal);
-        (await f.Run("files verify", string.Empty, missing: true)).ExitCode.ShouldBe(2);
+        var verification = await f.Run("files verify", string.Empty, missing: true);
+        verification.ExitCode.ShouldBe(2);
     }
 
     [Fact]

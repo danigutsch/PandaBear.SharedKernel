@@ -46,16 +46,18 @@ internal static class MutationTestRun
         var stryker = Path.Combine(toolPath, OperatingSystem.IsWindows() ? PackageId + ".exe" : PackageId);
         if (!File.Exists(stryker))
         {
-            await output.WriteAsync((await run(
-                "dotnet", ["tool", "install", PackageId, "--version", mutation.StrykerVersion, "--tool-path", toolPath], root, ct).ConfigureAwait(false)).AsMemory(), CancellationToken.None)
+            var installOutput = await run(
+                "dotnet", ["tool", "install", PackageId, "--version", mutation.StrykerVersion, "--tool-path", toolPath], root, ct).ConfigureAwait(false);
+            await output.WriteAsync(installOutput.AsMemory(), CancellationToken.None)
                 .ConfigureAwait(false);
         }
 
         for (var index = 0; index < configFiles.Length; index++)
         {
             await output.WriteLineAsync(("==> " + selected[index].Label).AsMemory(), CancellationToken.None).ConfigureAwait(false);
-            await output.WriteAsync((await run(
-                stryker, Arguments(configFiles[index], selected[index].Mutate), Path.GetDirectoryName(configFiles[index])!, ct).ConfigureAwait(false)).AsMemory(), CancellationToken.None)
+            var mutationOutput = await run(
+                stryker, Arguments(configFiles[index], selected[index].Mutate), Path.GetDirectoryName(configFiles[index])!, ct).ConfigureAwait(false);
+            await output.WriteAsync(mutationOutput.AsMemory(), CancellationToken.None)
                 .ConfigureAwait(false);
         }
     }

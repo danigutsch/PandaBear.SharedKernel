@@ -150,7 +150,8 @@ public sealed class VaultwardenDeclarationTests
         f.Stored["app.sops.yaml#vault.alpha"] = string.Empty;
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(2);
+        var applyRun = await f.Run("apply");
+        applyRun.ExitCode.ShouldBe(2);
         f.Server.Requests.ShouldBeEmpty();
     }
 
@@ -168,7 +169,8 @@ public sealed class VaultwardenDeclarationTests
         // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         f.Variables.Clear();
-        (await f.Run("verify", declaration)).ExitCode.ShouldBe(0);
+        var verifyRun = await f.Run("verify", declaration);
+        verifyRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -195,9 +197,10 @@ public sealed class VaultwardenDeclarationTests
 
         // Act
         var declaration = VaultwardenFixture.Declaration.Replace("kdf: {type: argon2id, iterations: 2, memoryMiB: 16, parallelism: 1}", "kdf: {type: pbkdf2, iterations: 100000}", StringComparison.Ordinal);
+        var applyRun = await f.Run("apply", declaration);
 
         // Assert
-        (await f.Run("apply", declaration)).ExitCode.ShouldBe(0);
+        applyRun.ExitCode.ShouldBe(0);
         f.Server.Account!["kdf"]!.GetValue<int>().ShouldBe(0);
         f.Server.Account["kdfIterations"]!.GetValue<int>().ShouldBe(100_000);
     }

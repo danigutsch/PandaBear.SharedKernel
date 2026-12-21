@@ -63,9 +63,10 @@ public sealed class HomeAssistantBackupTargetTests
 
         // Act
         await File.WriteAllTextAsync(path, """{"mounts":[],"default_backup_mount":null}""", TestContext.Current.CancellationToken);
+        var confirmed = await f.Run("backup-target", "confirm", f.Declaration(null, null, Section), false, "--live", path);
 
         // Assert
-        (await f.Run("backup-target", "confirm", f.Declaration(null, null, Section), false, "--live", path)).ExitCode.ShouldBe(1);
+        confirmed.ExitCode.ShouldBe(1);
         await File.WriteAllTextAsync(path, """{"mounts":[{"name":"nas_backups","type":"nfs","usage":"backup","server":"nas.example.test","path":"/export/ha-backups","state":"active\u001b[31m"}],"default_backup_mount":"nas_backups"}""", TestContext.Current.CancellationToken);
         var hostile = await f.Run("backup-target", "confirm", f.Declaration(null, null, Section), false, "--live", path);
         hostile.ExitCode.ShouldBe(1);
@@ -85,9 +86,11 @@ public sealed class HomeAssistantBackupTargetTests
 
         // Act
         await File.WriteAllTextAsync(path, live, TestContext.Current.CancellationToken);
+        var verified = await f.Run("backup-target", "verify", f.Declaration(null, null, Section), false, "--live", path);
 
         // Assert
-        (await f.Run("backup-target", "verify", f.Declaration(null, null, Section), false, "--live", path)).ExitCode.ShouldBe(2);
-        (await f.Run("backup-target", "plan", f.Declaration(null, null, Section), false, "--live", f.Scratch("missing.json"))).ExitCode.ShouldBe(2);
+        verified.ExitCode.ShouldBe(2);
+        var planned = await f.Run("backup-target", "plan", f.Declaration(null, null, Section), false, "--live", f.Scratch("missing.json"));
+        planned.ExitCode.ShouldBe(2);
     }
 }

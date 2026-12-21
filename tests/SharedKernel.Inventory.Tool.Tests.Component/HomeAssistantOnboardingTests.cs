@@ -56,9 +56,10 @@ public sealed class HomeAssistantOnboardingTests
 
         // Act
         var data = HomeAssistantOnboardingFixture.Declaration.Replace(source, invalid, StringComparison.Ordinal);
+        var applied = await fixture.Run("apply", data);
 
         // Assert
-        (await fixture.Run("apply", data)).ExitCode.ShouldBe(2);
+        applied.ExitCode.ShouldBe(2);
         fixture.Http.Requests.ShouldBeEmpty();
     }
 
@@ -69,7 +70,8 @@ public sealed class HomeAssistantOnboardingTests
         using var fixture = new HomeAssistantOnboardingFixture();
 
         // Act, Assert
-        (await fixture.Run("apply", password: null)).ExitCode.ShouldBe(2);
+        var applied = await fixture.Run("apply", password: null);
+        applied.ExitCode.ShouldBe(2);
         fixture.Http.Requests.ShouldBeEmpty();
     }
 }

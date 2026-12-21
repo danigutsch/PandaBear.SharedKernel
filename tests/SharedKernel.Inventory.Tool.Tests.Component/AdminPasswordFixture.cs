@@ -71,7 +71,11 @@ internal sealed class AdminPasswordFixture(string live) : IDisposable
     }
 
     /// <summary>Returns the help text of one command.</summary>
-    public async Task<string> Help(string verb) => (await Raw([verb, "--help"])).Output;
+    public async Task<string> Help(string verb)
+    {
+        var help = await Raw([verb, "--help"]);
+        return help.Output;
+    }
 
     /// <summary>Runs one command without its site option.</summary>
     public async Task<CommandRun> Missing(string verb) => await Raw([verb]);

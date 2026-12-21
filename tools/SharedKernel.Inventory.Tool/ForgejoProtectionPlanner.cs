@@ -69,8 +69,11 @@ internal static class ForgejoProtectionPlanner
         if (!listed.ContainsKey(entry.Repository))
         {
             plan.Problems.Add($"{entry.Repository}: exempt from protection but not in the API listing. The entry is finished work nobody deleted, or a name that matches no repository while the real one goes uncovered.");
+            return;
         }
-        else if ((await api.Array($"repos/{entry.Repository}/branch_protections", ct).ConfigureAwait(false)).Count > 0)
+
+        var rules = await api.Array($"repos/{entry.Repository}/branch_protections", ct).ConfigureAwait(false);
+        if (rules.Count > 0)
         {
             plan.Problems.Add($"{entry.Repository}: named under unprotected while it still carries a branch protection rule. Exempting it stops the rule being diffed without removing it, so it drifts unread.");
         }

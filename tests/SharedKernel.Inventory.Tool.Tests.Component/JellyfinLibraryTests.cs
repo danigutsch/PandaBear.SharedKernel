@@ -12,7 +12,8 @@ public sealed class JellyfinLibraryTests
         f.Server.ClearLibraries();
 
         // Act, Assert
-        (await f.Run("plan")).Output.ShouldContain("PENDING library Films: missing, declared at /media/Films", StringComparison.Ordinal);
+        var planned = await f.Run("plan");
+        planned.Output.ShouldContain("PENDING library Films: missing, declared at /media/Films", StringComparison.Ordinal);
         var result = await f.Run("apply");
         result.ExitCode.ShouldBe(0, result.Output);
         var write = f.Server.Writes.ShouldHaveSingleItem();
@@ -33,7 +34,8 @@ public sealed class JellyfinLibraryTests
         var data = JellyfinFixture.Declaration.Replace("name: Films", "name: 'Home & Away'", StringComparison.Ordinal);
 
         // Assert
-        (await f.Run("apply", data)).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply", data);
+        applied.ExitCode.ShouldBe(0);
         f.Server.Writes.ShouldHaveSingleItem().Path.ShouldContain("name=Home%20%26%20Away&", StringComparison.Ordinal);
     }
 

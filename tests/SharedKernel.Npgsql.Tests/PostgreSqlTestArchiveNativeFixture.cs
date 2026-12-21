@@ -78,7 +78,8 @@ internal sealed class PostgreSqlTestArchiveNativeFixture
     public static async Task<int> ReadMarker(NpgsqlDataSource database, CancellationToken ct)
     {
         await using var command = database.CreateCommand("SELECT value FROM public.archive_recovery_marker;");
-        return (int)(await command.ExecuteScalarAsync(ct)).ShouldNotBeNull();
+        var marker = await command.ExecuteScalarAsync(ct);
+        return (int)marker.ShouldNotBeNull();
     }
 
     /// <summary>Gets the restored table's actual PostgreSQL owner.</summary>
@@ -86,7 +87,8 @@ internal sealed class PostgreSqlTestArchiveNativeFixture
     {
         await using var command = database.CreateCommand(
             "SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid = to_regclass('public.lease_owned_table');");
-        return (string)(await command.ExecuteScalarAsync(ct)).ShouldNotBeNull();
+        var owner = await command.ExecuteScalarAsync(ct);
+        return (string)owner.ShouldNotBeNull();
     }
 
     private static string OwnedIdentifier(TemporaryPostgreSqlRole owner)

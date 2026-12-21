@@ -16,7 +16,8 @@ internal static class AuthentikPasswordLinks
             return true;
         }
 
-        var live = (await AuthentikDirectory.Users(api, ct).ConfigureAwait(false)).ToDictionary(static account => account.Username, static account => account.Pk, StringComparer.Ordinal);
+        var users = await AuthentikDirectory.Users(api, ct).ConfigureAwait(false);
+        var live = users.ToDictionary(static account => account.Username, static account => account.Pk, StringComparer.Ordinal);
         var links = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var username in usernames.Distinct(StringComparer.Ordinal))
         {

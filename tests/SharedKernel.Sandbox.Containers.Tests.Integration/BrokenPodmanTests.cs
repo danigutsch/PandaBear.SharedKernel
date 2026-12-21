@@ -16,7 +16,8 @@ public sealed class BrokenPodmanTests
         Func<Task> run = async () => await new PodmanSandbox(podman).Run(podman.Command, TestContext.Current.CancellationToken);
 
         // Assert
-        (await run.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("rootless", StringComparison.Ordinal);
+        var runException = await run.ShouldThrow<InvalidOperationException>();
+        runException.Message.ShouldContain("rootless", StringComparison.Ordinal);
         podman.Calls.ShouldBe(["info"]);
     }
 
@@ -30,7 +31,8 @@ public sealed class BrokenPodmanTests
         Func<Task> run = async () => await new PodmanSandbox(podman).Run(podman.Command, TestContext.Current.CancellationToken);
 
         // Assert
-        (await run.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("keeps containers", StringComparison.Ordinal);
+        var runException = await run.ShouldThrow<InvalidOperationException>();
+        runException.Message.ShouldContain("keeps containers", StringComparison.Ordinal);
         podman.Calls.ShouldBe(["info"]);
     }
 
@@ -45,7 +47,8 @@ public sealed class BrokenPodmanTests
         Func<Task> run = async () => await new PodmanSandbox(podman).Run(command, TestContext.Current.CancellationToken);
 
         // Assert
-        (await run.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("bytes free", StringComparison.Ordinal);
+        var runException = await run.ShouldThrow<InvalidOperationException>();
+        runException.Message.ShouldContain("bytes free", StringComparison.Ordinal);
         podman.Calls.ShouldBe(["info"]);
     }
 
@@ -59,7 +62,8 @@ public sealed class BrokenPodmanTests
         Func<Task> run = async () => await new PodmanSandbox(podman).Run(podman.Command, TestContext.Current.CancellationToken);
 
         // Assert
-        (await run.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("no storage", StringComparison.Ordinal);
+        var runException = await run.ShouldThrow<InvalidOperationException>();
+        runException.Message.ShouldContain("no storage", StringComparison.Ordinal);
         podman.Calls.ShouldBe(["info"]);
     }
 
@@ -73,7 +77,8 @@ public sealed class BrokenPodmanTests
         Func<Task> run = async () => await new PodmanSandbox(new PathExecutableResolver(string.Empty, false)).Run(podman.Command, TestContext.Current.CancellationToken);
 
         // Assert
-        (await run.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("podman", StringComparison.Ordinal);
+        var runException = await run.ShouldThrow<InvalidOperationException>();
+        runException.Message.ShouldContain("podman", StringComparison.Ordinal);
     }
 
     [Theory(SkipType = typeof(PlatformProbes), SkipUnless = nameof(PlatformProbes.IsLinux), Skip = PlatformProbes.NotLinuxReason)]
@@ -93,7 +98,8 @@ public sealed class BrokenPodmanTests
         Func<Task> run = async () => await new PodmanSandbox(podman).Run(podman.Command, TestContext.Current.CancellationToken);
 
         // Assert
-        (await run.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("pasta failed", StringComparison.Ordinal);
+        var runException = await run.ShouldThrow<InvalidOperationException>();
+        runException.Message.ShouldContain("pasta failed", StringComparison.Ordinal);
         podman.Calls.ShouldBe(["info", "run", "inspect", "rm"]);
     }
 
@@ -125,7 +131,8 @@ public sealed class BrokenPodmanTests
         Func<Task> run = async () => await new PodmanSandbox(podman).Run(command, TestContext.Current.CancellationToken);
 
         // Assert
-        (await run.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("storage is busy", StringComparison.Ordinal);
+        var runException = await run.ShouldThrow<InvalidOperationException>();
+        runException.Message.ShouldContain("storage is busy", StringComparison.Ordinal);
     }
 
     [Fact(SkipType = typeof(PlatformProbes), SkipUnless = nameof(PlatformProbes.IsLinux), Skip = PlatformProbes.NotLinuxReason)]
@@ -187,7 +194,8 @@ public sealed class BrokenPodmanTests
         Func<Task> prepare = async () => await new PodmanSandbox(podman).Prepare(podman.Command.Image, TestContext.Current.CancellationToken);
 
         // Assert
-        (await prepare.ShouldThrow<InvalidOperationException>()).Message.ShouldContain(problem, StringComparison.Ordinal);
+        var prepareException = await prepare.ShouldThrow<InvalidOperationException>();
+        prepareException.Message.ShouldContain(problem, StringComparison.Ordinal);
     }
 
     [Fact]

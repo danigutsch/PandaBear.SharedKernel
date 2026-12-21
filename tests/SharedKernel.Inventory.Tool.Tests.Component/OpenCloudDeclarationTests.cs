@@ -89,6 +89,7 @@ public sealed class OpenCloudDeclarationTests
         exit.ShouldBe(0, error);
         output.ShouldContain("token", StringComparison.Ordinal);
         output.ShouldContain("restore", StringComparison.Ordinal);
-        (await InventoryCommandHarness.Invoke("opencloud", "token", "--help")).Output.ShouldContain("revoke", StringComparison.Ordinal);
+        var help = await InventoryCommandHarness.Invoke("opencloud", "token", "--help");
+        help.Output.ShouldContain("revoke", StringComparison.Ordinal);
     }
 }

@@ -67,7 +67,8 @@ public sealed class ImmichImportTests
         // Assert
         foreach (var execute in new[] { false, true, true })
         {
-            (await ImmichImportFiles.Import(f, execute)).ExitCode.ShouldBe(0);
+            var import = await ImmichImportFiles.Import(f, execute);
+            import.ExitCode.ShouldBe(0);
             ImmichSourceFiles.Snapshot(f.Source).ShouldBe(before);
         }
 
@@ -86,7 +87,8 @@ public sealed class ImmichImportTests
         ImmichImportFiles.Camera(f);
 
         // Act, Assert
-        (await ImmichImportFiles.Import(f, execute: true)).ExitCode.ShouldBe(0);
+        var import = await ImmichImportFiles.Import(f, execute: true);
+        import.ExitCode.ShouldBe(0);
         var uploads = f.Server.Uploads.Count;
         var again = await ImmichImportFiles.Import(f, execute: true);
         again.ExitCode.ShouldBe(0, again.Output);
@@ -193,7 +195,8 @@ public sealed class ImmichImportTests
         wrong.Output.ShouldNotContain("wrong-key", StringComparison.Ordinal);
         f.Environment.Remove("IMMICH_KEY_REF");
         var requests = f.Server.Requests.Count;
-        (await ImmichImportFiles.Import(f, execute: true)).Output.ShouldContain("API key named by the declaration is missing", StringComparison.Ordinal);
+        var import = await ImmichImportFiles.Import(f, execute: true);
+        import.Output.ShouldContain("API key named by the declaration is missing", StringComparison.Ordinal);
         f.Server.Requests.Count.ShouldBe(requests);
         f.Server.Uploads.ShouldBeEmpty();
     }

@@ -33,7 +33,8 @@ public sealed class FormatVerifier
         ArgumentNullException.ThrowIfNull(output);
 
         var selection = await SelectionPlanFile.Read(selectionDirectory, ct).ConfigureAwait(false);
-        var revision = (await _machine.RunGit(["rev-parse", "HEAD"], root, ct).ConfigureAwait(false)).Trim();
+        var head = await _machine.RunGit(["rev-parse", "HEAD"], root, ct).ConfigureAwait(false);
+        var revision = head.Trim();
         if (!string.Equals(revision, selection.Revision, StringComparison.Ordinal))
         {
             throw new InvalidOperationException("The formatting plan revision does not match this checkout.");

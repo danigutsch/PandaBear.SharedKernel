@@ -89,7 +89,8 @@ public sealed class ServiceInputsTests
         using var root = new TemporaryDirectory();
         var token = TestContext.Current.CancellationToken;
         var samples = Path.Combine(RepositoryRoot.Locate("SharedKernel.slnx"), "samples", "homelab");
-        var owners = (await InventoryYamlReader.ReadFile(Path.Combine(samples, "site.yaml"), token)).Value;
+        var read = await InventoryYamlReader.ReadFile(Path.Combine(samples, "site.yaml"), token);
+        var owners = read.Value;
         var site = ServiceArtifactFixture.Site() with
         {
             RecipientGroups = owners.RecipientGroups,

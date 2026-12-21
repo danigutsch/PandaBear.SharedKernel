@@ -105,7 +105,8 @@ internal sealed class RecoveryTestSite(string folder, string id, string project,
                 {
                     // A Docker-compatible runtime can report failure after removing an already stopped container.
                     // Accept that outcome only when the project independently reports the selected service as absent.
-                    if ((await ComposeCommand(ct, "ps", "--all", "--quiet", service)).Length != 0)
+                    var remaining = await ComposeCommand(ct, "ps", "--all", "--quiet", service);
+                    if (remaining.Length != 0)
                     {
                         throw;
                     }

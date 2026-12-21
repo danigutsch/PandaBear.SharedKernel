@@ -11,7 +11,7 @@ public sealed class CredentialsDocumentTests
         f.ThroughCustody = true;
         using var store = new CustodyStore();
         store.Write("secrets/smoke.sops.yaml", $"smoke:\n  admin: {ForgejoSmokeFixture.AdminPassword}\n  client: {ForgejoSmokeFixture.ClientSecret}\n  store: {FakeStoreProofStore.Bearer}\n");
-        using var scope = (await store.Prepare("""
+        var prepared = await store.Prepare("""
             version: 1
             credentials:
               ADMIN_REF:
@@ -20,7 +20,8 @@ public sealed class CredentialsDocumentTests
                 secret: secrets/smoke.sops.yaml#smoke.client
               STORE_REF:
                 secret: secrets/smoke.sops.yaml#smoke.store
-            """)).Enter();
+            """);
+        using var scope = prepared.Enter();
 
         // Act
         var result = await f.Run(StoreProofSetup.Forgejo());
@@ -37,7 +38,8 @@ public sealed class CredentialsDocumentTests
         using var f = new RecoveryFixture { ThroughCustody = true };
         using var store = new CustodyStore();
         store.Write("secrets/recovery.sops.yaml", $"recovery:\n  apiKey: {FakeRecoveryVault.ApiKey}\n");
-        using var scope = (await store.Prepare("version: 1\ncredentials:\n  TEST_API_KEY_REF:\n    secret: secrets/recovery.sops.yaml#recovery.apiKey\n")).Enter();
+        var prepared = await store.Prepare("version: 1\ncredentials:\n  TEST_API_KEY_REF:\n    secret: secrets/recovery.sops.yaml#recovery.apiKey\n");
+        using var scope = prepared.Enter();
 
         // Act
         var result = await f.Run("vaultwarden");
@@ -54,7 +56,8 @@ public sealed class CredentialsDocumentTests
         using var f = new VaultwardenFixture { ThroughCustody = true };
         using var store = new CustodyStore();
         store.Write("secrets/vault.sops.yaml", $"vault:\n  master: {VaultwardenFixture.MasterPassword}\n");
-        using var scope = (await store.Prepare("version: 1\ncredentials:\n  MASTER_REF:\n    secret: secrets/vault.sops.yaml#vault.master\n")).Enter();
+        var prepared = await store.Prepare("version: 1\ncredentials:\n  MASTER_REF:\n    secret: secrets/vault.sops.yaml#vault.master\n");
+        using var scope = prepared.Enter();
 
         // Act
         var result = await f.Run("apply");

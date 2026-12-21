@@ -112,7 +112,7 @@ internal static class ProjectSelectionPlan
         var revision = "unavailable";
         try
         {
-            revision = (await Git(["rev-parse", "HEAD"]).ConfigureAwait(false)).Trim();
+            revision = await Trimmed(Git(["rev-parse", "HEAD"])).ConfigureAwait(false);
         }
         catch (Exception exception) when (!ct.IsCancellationRequested && exception is InvalidOperationException or TimeoutException)
         {
@@ -233,5 +233,11 @@ internal static class ProjectSelectionPlan
         }
 
         return Encoding.UTF8.GetString(buffer.ToArray());
+    }
+
+    private static async Task<string> Trimmed(Task<string> output)
+    {
+        var text = await output.ConfigureAwait(false);
+        return text.Trim();
     }
 }

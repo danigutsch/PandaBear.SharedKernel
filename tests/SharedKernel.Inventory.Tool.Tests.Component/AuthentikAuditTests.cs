@@ -39,7 +39,8 @@ public sealed class AuthentikAuditTests
         failed.Output.ShouldContain("UNACCOUNTED group hand-made", StringComparison.Ordinal);
         failed.Output.ShouldContain("FAIL 4 declared, 1 managed by authentik, 1 recorded live-only, 1 unaccounted", StringComparison.Ordinal);
         var declared = AuthentikFixture.Declaration.Replace("- ops-team", "- ops-team\n      - hand-made", StringComparison.Ordinal);
-        (await f.Run("audit", "verify", declared)).ExitCode.ShouldBe(0);
+        var verifyRun = await f.Run("audit", "verify", declared);
+        verifyRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -49,7 +50,8 @@ public sealed class AuthentikAuditTests
         using var f = new AuthentikFixture();
 
         // Act, Assert
-        (await f.Run("audit", "verify")).ExitCode.ShouldBe(0);
+        var verifyRun = await f.Run("audit", "verify");
+        verifyRun.ExitCode.ShouldBe(0);
         f.Server.Requests.Count.ShouldBe(AuthentikKind.All.Count + 1);
         f.Server.Requests.Where(static request => !request.Path.EndsWith("/core/users/me/", StringComparison.Ordinal)).All(static request => request.Method == "GET" && request.Authorization == "Bearer " + FakeAuthentik.Token && request.Path.Contains("page=1&page_size=200", StringComparison.Ordinal)).ShouldBeTrue();
         f.Server.Requests.ShouldContain(static request => request.Path == "/api/v3/core/groups/?include_users=false&page=1&page_size=200");
@@ -236,7 +238,8 @@ public sealed class AuthentikAuditTests
         f.Server.Endless = true;
 
         // Act, Assert
-        (await f.Run("audit", "verify")).ExitCode.ShouldBe(2);
+        var verifyRun = await f.Run("audit", "verify");
+        verifyRun.ExitCode.ShouldBe(2);
         f.Server.Requests.Count.ShouldBe(501);
     }
 
@@ -353,7 +356,8 @@ public sealed class AuthentikAuditTests
         using var f = new AuthentikFixture();
 
         // Act, Assert
-        (await f.Run("audit", "verify", token: token)).Output.ShouldContain("missing or malformed", StringComparison.Ordinal);
+        var verifyRun = await f.Run("audit", "verify", token: token);
+        verifyRun.Output.ShouldContain("missing or malformed", StringComparison.Ordinal);
         f.Transports.ShouldBe(0);
     }
 
@@ -365,12 +369,14 @@ public sealed class AuthentikAuditTests
 
         // Act
         await File.WriteAllBytesAsync(f.PathOf("private-authentik.yml"), [0xFF, 0xFE, 0xFD], TestContext.Current.CancellationToken);
+        var verifyRun = await f.Run("audit", "verify", declared: false);
 
         // Assert
-        (await f.Run("audit", "verify", declared: false)).Output.ShouldContain("Invalid Authentik site declaration: The declaration is not valid UTF-8.", StringComparison.Ordinal);
+        verifyRun.Output.ShouldContain("Invalid Authentik site declaration: The declaration is not valid UTF-8.", StringComparison.Ordinal);
         File.Delete(f.PathOf("private-authentik.yml"));
         Directory.CreateDirectory(f.PathOf("private-authentik.yml"));
-        (await f.Run("audit", "verify", declared: false)).Output.ShouldContain("Invalid Authentik site declaration.", StringComparison.Ordinal);
+        var secondVerifyRun = await f.Run("audit", "verify", declared: false);
+        secondVerifyRun.Output.ShouldContain("Invalid Authentik site declaration.", StringComparison.Ordinal);
         f.SecretReads.ShouldBe(0);
     }
 
@@ -395,7 +401,8 @@ public sealed class AuthentikAuditTests
         using var f = new AuthentikFixture();
 
         // Act, Assert
-        (await f.Run("audit", "verify", AuthentikFixture.Declaration.Replace("https://auth.test", "http://127.0.0.1:9000", StringComparison.Ordinal))).ExitCode.ShouldBe(0);
+        var verifyRun = await f.Run("audit", "verify", AuthentikFixture.Declaration.Replace("https://auth.test", "http://127.0.0.1:9000", StringComparison.Ordinal));
+        verifyRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -406,7 +413,8 @@ public sealed class AuthentikAuditTests
         f.Server.NextOverride = JsonValue.Create(1);
 
         // Act, Assert
-        (await f.Run("audit", "verify")).ExitCode.ShouldBe(0);
+        var verifyRun = await f.Run("audit", "verify");
+        verifyRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -422,7 +430,8 @@ public sealed class AuthentikAuditTests
         refused.ExitCode.ShouldBe(2);
         refused.Output.ShouldContain("(HTTP 403)", StringComparison.Ordinal);
         f.Server.Requests.Count.ShouldBe(1);
-        (await f.Run("audit", "verify")).ExitCode.ShouldBe(0);
+        var verifyRun = await f.Run("audit", "verify");
+        verifyRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -432,11 +441,14 @@ public sealed class AuthentikAuditTests
         using var f = new AuthentikFixture();
 
         // Act, Assert
-        (await f.Run("audit", "verify", token: " ")).Output.ShouldContain("token named by the declaration is missing", StringComparison.Ordinal);
+        var verifyRun = await f.Run("audit", "verify", token: " ");
+        verifyRun.Output.ShouldContain("token named by the declaration is missing", StringComparison.Ordinal);
         var blueprintsOnly = AuthentikFixture.Declaration[..AuthentikFixture.Declaration.IndexOf("audit:", StringComparison.Ordinal)] + AuthentikFixture.Declaration[AuthentikFixture.Declaration.IndexOf("blueprints:", StringComparison.Ordinal)..];
-        (await f.Run("audit", "verify", blueprintsOnly)).Output.ShouldContain("has no audit section", StringComparison.Ordinal);
+        var secondVerifyRun = await f.Run("audit", "verify", blueprintsOnly);
+        secondVerifyRun.Output.ShouldContain("has no audit section", StringComparison.Ordinal);
         using var empty = new AuthentikFixture();
-        (await empty.Run("audit", "verify", declared: false)).Output.ShouldContain("Invalid Authentik site declaration.", StringComparison.Ordinal);
+        var thirdVerifyRun = await empty.Run("audit", "verify", declared: false);
+        thirdVerifyRun.Output.ShouldContain("Invalid Authentik site declaration.", StringComparison.Ordinal);
         f.Transports.ShouldBe(0);
         f.Server.Requests.ShouldBeEmpty();
     }

@@ -84,7 +84,8 @@ public sealed class ForgejoResponseShapeTests
         f.Forge.Replace("/statuses", """[{"status":"success"},{"context":"ci / build (pull_request)"}]""");
 
         // Act, Assert
-        (await f.Run("protection", "apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("protection", "apply");
+        applyRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -132,7 +133,8 @@ public sealed class ForgejoResponseShapeTests
         f.Forge.Replace(fragment, json);
 
         // Act, Assert
-        (await f.Run("protection", "plan")).ExitCode.ShouldBe(2);
+        var planRun = await f.Run("protection", "plan");
+        planRun.ExitCode.ShouldBe(2);
     }
 
     [Theory]
@@ -148,7 +150,8 @@ public sealed class ForgejoResponseShapeTests
         f.Forge.Replace("acme/teams", teams);
 
         // Act, Assert
-        (await f.Run("access", "apply")).ExitCode.ShouldBe(2);
+        var applyRun = await f.Run("access", "apply");
+        applyRun.ExitCode.ShouldBe(2);
         f.Forge.Writes.ShouldBeEmpty();
     }
 
@@ -163,7 +166,8 @@ public sealed class ForgejoResponseShapeTests
         f.Forge.Replace(fragment, json);
 
         // Act, Assert
-        (await f.Run("access", "plan")).ExitCode.ShouldBe(2);
+        var planRun = await f.Run("access", "plan");
+        planRun.ExitCode.ShouldBe(2);
     }
 
     [Fact]
@@ -177,9 +181,10 @@ public sealed class ForgejoResponseShapeTests
         // Act
         await File.WriteAllTextAsync(path, ForgejoFixture.Declaration.Replace("FORGE_TOKEN_REF", Variable, StringComparison.Ordinal)
             .Replace("https://forge.test", "http://127.0.0.1:1", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+        var planRun = await InventoryCommandHarness.Invoke("forgejo", "access", "plan", "--site", path);
 
         // Assert
-        (await InventoryCommandHarness.Invoke("forgejo", "access", "plan", "--site", path)).Error.ShouldContain("token named by the declaration is missing", StringComparison.Ordinal);
+        planRun.Error.ShouldContain("token named by the declaration is missing", StringComparison.Ordinal);
         using var scoped = new ScopedEnvironmentVariable(Variable, "synthetic-token-value");
         var result = await InventoryCommandHarness.Invoke("forgejo", "access", "plan", "--site", path);
         result.ExitCode.ShouldBe(2);

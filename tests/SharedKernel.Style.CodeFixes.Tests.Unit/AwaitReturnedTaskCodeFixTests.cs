@@ -278,7 +278,8 @@ public sealed class AwaitReturnedTaskCodeFixTests
                 void Lambdas() { Func<Task<int>> load = () => { return Inner(); }; }
             """);
         var provider = new StyleCodeFixProvider();
-        var diagnostics = (await workspace.GetAnalyzerDiagnostics(new RequireAsyncAnalyzer())).ToArray();
+        var analyzerDiagnostics = await workspace.GetAnalyzerDiagnostics(new RequireAsyncAnalyzer());
+        var diagnostics = analyzerDiagnostics.ToArray();
         diagnostics.Length.ShouldBe(3);
         var actions = await workspace.GetCodeActions(provider, diagnostics[0]);
 

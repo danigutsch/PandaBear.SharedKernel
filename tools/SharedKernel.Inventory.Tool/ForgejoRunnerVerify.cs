@@ -25,7 +25,8 @@ internal static class ForgejoRunnerVerify
         }
 
         var declared = declaration.Registrations.SelectMany(static entry => entry.Serves).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var undeclared = (await api.ActionsRepositories(ct).ConfigureAwait(false)).Where(name => !declared.Contains(name)).Order(StringComparer.OrdinalIgnoreCase).ToArray();
+        var enabled = await api.ActionsRepositories(ct).ConfigureAwait(false);
+        var undeclared = enabled.Where(name => !declared.Contains(name)).Order(StringComparer.OrdinalIgnoreCase).ToArray();
         if (undeclared.Length > 0)
         {
             await report.Add(SmokeVerdict.Fail(ForgejoOutputText.Clean($"{string.Join(", ", undeclared)} has Actions enabled and is not under serves of any registration. Its jobs compete for the same runner slots and appear in no declared queue. Declare it, or turn its Actions off."))).ConfigureAwait(false);

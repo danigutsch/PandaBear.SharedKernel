@@ -48,7 +48,8 @@ public sealed class SiteFooterBrowserTests(ChromiumFixture chromium) : IClassFix
         var phoneMiddle = phone.Y + (phone.Height / 2);
         Math.Abs(labelMiddle - phoneMiddle).ShouldBeLessThanOrEqualTo(1);
         phone.X.ShouldBeGreaterThan(label.X);
-        (await page.Box("#contact")).Width.ShouldBeGreaterThanOrEqualTo(item.Width);
+        var contactBox = await page.Box("#contact");
+        contactBox.Width.ShouldBeGreaterThanOrEqualTo(item.Width);
     }
 
     [ChromiumFact]

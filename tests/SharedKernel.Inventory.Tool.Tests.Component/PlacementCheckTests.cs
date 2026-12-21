@@ -23,9 +23,10 @@ public sealed class PlacementCheckTests
     {
         // Act
         var document = Document(Row("transcoder", "{pin: igpu_transcode}"), $"[{Declares("transcoder", "alpha")}]");
+        var checkRun = await Run(document, "check");
 
         // Assert
-        (await Run(document, "check")).ExitCode.ShouldBe(0);
+        checkRun.ExitCode.ShouldBe(0);
         var constrained = await Run(document, "check", "--mode", "constrained");
 
         constrained.ExitCode.ShouldBe(1);
@@ -72,7 +73,8 @@ public sealed class PlacementCheckTests
         var facts = "{household_facing: true}";
 
         // Act, Assert
-        (await Check(facts, "alpha")).ExitCode.ShouldBe(0);
+        var checkRun = await Check(facts, "alpha");
+        checkRun.ExitCode.ShouldBe(0);
         var rolledBack = await Check(facts, "alpha", "constrained");
         var advisory = await Check(facts, "alpha", "constrained", ", movable: true");
 

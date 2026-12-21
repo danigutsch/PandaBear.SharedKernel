@@ -116,8 +116,14 @@ internal sealed class IsolatedPodmanCgroupBudget
         var observation = Observe(verifyFiles, query, observationLifetime.Token);
         try
         {
-            if (await Task.WhenAny(child, observation).ConfigureAwait(false) == observation
-                && (await observation.ConfigureAwait(false)).Failure is { } placementFailure && !child.IsCompleted)
+            string? earlyFailure = null;
+            if (await Task.WhenAny(child, observation).ConfigureAwait(false) == observation)
+            {
+                var early = await observation.ConfigureAwait(false);
+                earlyFailure = early.Failure;
+            }
+
+            if (earlyFailure is { } placementFailure && !child.IsCompleted)
             {
                 await childLifetime.CancelAsync().ConfigureAwait(false);
                 try

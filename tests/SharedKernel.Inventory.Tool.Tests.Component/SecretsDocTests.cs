@@ -35,7 +35,8 @@ public sealed class SecretsDocTests
         // Assert
         again.ExitCode.ShouldBe(0);
         again.Output.ShouldContain("already current", StringComparison.Ordinal);
-        (await f.Run("doc verify", Declaration)).ExitCode.ShouldBe(0);
+        var verifyRun = await f.Run("doc verify", Declaration);
+        verifyRun.ExitCode.ShouldBe(0);
         f.Read("docs/runbook.md").ShouldBe(written);
     }
 
@@ -64,10 +65,13 @@ public sealed class SecretsDocTests
         f.Write("registry.yml", Registry.Replace("origin: external", "origin: vendor", StringComparison.Ordinal));
 
         // Act, Assert
-        (await f.Run("doc verify", Declaration)).ExitCode.ShouldBe(1);
-        (await f.Run("doc generate", Declaration)).ExitCode.ShouldBe(0);
+        var verifyRun = await f.Run("doc verify", Declaration);
+        verifyRun.ExitCode.ShouldBe(1);
+        var generateRun = await f.Run("doc generate", Declaration);
+        generateRun.ExitCode.ShouldBe(0);
         f.Read("docs/runbook.md").ShouldContain("| vendor |", StringComparison.Ordinal);
-        (await f.Run("doc verify", Declaration)).ExitCode.ShouldBe(0);
+        var secondVerifyRun = await f.Run("doc verify", Declaration);
+        secondVerifyRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -75,14 +79,16 @@ public sealed class SecretsDocTests
     {
         // Act
         using var f = Site(Runbook().Replace("\n", "\r\n", StringComparison.Ordinal).TrimEnd('\r', '\n'));
+        var generateRun = await f.Run("doc generate", Declaration);
 
         // Assert
-        (await f.Run("doc generate", Declaration)).ExitCode.ShouldBe(0);
+        generateRun.ExitCode.ShouldBe(0);
         var text = f.Read("docs/runbook.md");
         text.ShouldContain("\r\n### Stored secrets", StringComparison.Ordinal);
         text.Replace("\r\n", "", StringComparison.Ordinal).ShouldNotContain('\n');
         text.ShouldEndWith("After.", StringComparison.Ordinal);
-        (await f.Run("doc verify", Declaration)).ExitCode.ShouldBe(0);
+        var verifyRun = await f.Run("doc verify", Declaration);
+        verifyRun.ExitCode.ShouldBe(0);
     }
 
     [Theory]
@@ -204,9 +210,10 @@ public sealed class SecretsDocTests
 
         // Act
         var declaration = Small(string.Empty, "      heading: \"## Items\"\n      columns:\n        - header: Name\n          field: name\n        - header: Flags\n          flags:\n            - text: set\n              when:\n                truthy: set\n");
+        var generateRun = await f.Run("doc generate", declaration);
 
         // Assert
-        (await f.Run("doc generate", declaration)).ExitCode.ShouldBe(0);
+        generateRun.ExitCode.ShouldBe(0);
         f.Read("docs/runbook.md").ReplaceLineEndings("\n").ShouldBe("x\nBEGIN\n\n## Items (1)\n\n| Name | Flags |\n|---|---|\n| a | - |\n\nEND\ny\n");
     }
 
@@ -256,9 +263,10 @@ public sealed class SecretsDocTests
                     - header: Name
                       field: name
             """.Replace("\n        ", "\n      ", StringComparison.Ordinal));
+        var generateRun = await f.Run("doc generate", declaration);
 
         // Assert
-        (await f.Run("doc generate", declaration)).ExitCode.ShouldBe(0);
+        generateRun.ExitCode.ShouldBe(0);
         f.Read("docs/runbook.md").ShouldContain("## Items (7: 2 tagged, 1 flagged, 4 allowed, 0 nested)", StringComparison.Ordinal);
     }
 

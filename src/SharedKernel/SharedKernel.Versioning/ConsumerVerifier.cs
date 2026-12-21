@@ -77,8 +77,7 @@ public sealed class ConsumerVerifier(IProcessRunner processRunner, IExecutableRe
         {
             try
             {
-                revision = (await _commands.Run("git", ["rev-parse", "HEAD"], options.RepoRoot, ct).ConfigureAwait(false)).Trim();
-                dirty = (await _commands.Run("git", ["status", "--porcelain"], options.RepoRoot, ct).ConfigureAwait(false)).Length != 0;
+                (revision, dirty) = await ReadCheckout(options.RepoRoot, ct).ConfigureAwait(false);
                 evidence = CandidateManifest.Load(options.Candidate).Evidence;
                 var version = evidence["packageVersion"]?.GetValue<string>() ?? throw new ArgumentException("Candidate package version is unavailable.");
                 _ = SemanticVersion.Parse(version);
@@ -485,5 +484,12 @@ public sealed class ConsumerVerifier(IProcessRunner processRunner, IExecutableRe
         {
             error.WriteLine("Warning: the scratch directory " + scratch + " was not deleted: " + exception.Message);
         }
+    }
+
+    private async Task<(string Revision, bool Dirty)> ReadCheckout(string repoRoot, CancellationToken ct)
+    {
+        var head = await _commands.Run("git", ["rev-parse", "HEAD"], repoRoot, ct).ConfigureAwait(false);
+        var changes = await _commands.Run("git", ["status", "--porcelain"], repoRoot, ct).ConfigureAwait(false);
+        return (head.Trim(), changes.Length != 0);
     }
 }

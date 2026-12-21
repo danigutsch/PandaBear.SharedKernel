@@ -194,7 +194,8 @@ public sealed class SiteBandsBrowserTests(ChromiumFixture chromium) : IClassFixt
         // Assert
         behindHeader.ShouldBe("#1d4ed8");
         behindHero.ShouldBe("#1d4ed8");
-        (await page.Box(".site-hero")).Y.ShouldBe(0);
+        var heroBox = await page.Box(".site-hero");
+        heroBox.Y.ShouldBe(0);
     }
 
     [ChromiumTheory]
@@ -240,7 +241,8 @@ public sealed class SiteBandsBrowserTests(ChromiumFixture chromium) : IClassFixt
         linkColor.ShouldBe("rgb(255, 255, 255)");
         var actionColor = await page.Style("#action", "color");
         actionColor.ShouldBe("rgb(255, 255, 255)");
-        var behindLink = await page.Pixel(2, (await page.Box(".site-nav__item > a")).Y + 2);
+        var navLinkBox = await page.Box(".site-nav__item > a");
+        var behindLink = await page.Pixel(2, navLinkBox.Y + 2);
         behindLink.ShouldBe("#1d4ed8");
     }
 
@@ -445,7 +447,8 @@ public sealed class SiteBandsBrowserTests(ChromiumFixture chromium) : IClassFixt
         // Assert
         var hero = await page.Box(".site-hero");
         var text = await page.Box(".site-hero__text");
-        var paddingBottom = double.Parse((await page.Style(".site-hero", "padding-bottom")).Replace("px", string.Empty, StringComparison.Ordinal), System.Globalization.CultureInfo.InvariantCulture);
+        var paddingBottomStyle = await page.Style(".site-hero", "padding-bottom");
+        var paddingBottom = double.Parse(paddingBottomStyle.Replace("px", string.Empty, StringComparison.Ordinal), System.Globalization.CultureInfo.InvariantCulture);
         Math.Abs(hero.Bottom - (text.Bottom + paddingBottom)).ShouldBeLessThanOrEqualTo(1);
         if (width >= 768)
         {

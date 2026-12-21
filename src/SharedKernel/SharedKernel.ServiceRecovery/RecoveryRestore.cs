@@ -23,7 +23,8 @@ internal static class RecoveryRestore
             var digest = await RecoveryFence.Digest(copy, ct).ConfigureAwait(false);
             await RecoveryFence.Verify(source, digest, ct).ConfigureAwait(false);
             var unpacked = Path.Join(staging.DirectoryPath, "bundle.tar");
-            if ((await age.DecryptFile(identity, copy, unpacked, ct).ConfigureAwait(false)).IsFailure)
+            var decryption = await age.DecryptFile(identity, copy, unpacked, ct).ConfigureAwait(false);
+            if (decryption.IsFailure)
             {
                 throw new RecoveryException("The independent recovery identity could not decrypt the selected archive.");
             }

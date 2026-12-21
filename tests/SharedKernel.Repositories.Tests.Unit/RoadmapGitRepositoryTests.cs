@@ -105,7 +105,8 @@ public sealed class RoadmapGitRepositoryTests
         Func<Task> read = async () => _ = await repository.ReadHead("/tmp/repository", TestContext.Current.CancellationToken);
 
         // Assert
-        (await read.ShouldThrow<InvalidOperationException>()).Message.ShouldBe(expected);
+        var inspectionException = await read.ShouldThrow<InvalidOperationException>();
+        inspectionException.Message.ShouldBe(expected);
     }
 
     [Theory]
@@ -121,7 +122,8 @@ public sealed class RoadmapGitRepositoryTests
         Func<Task> read = async () => _ = await repository.ReadHead("/tmp/repository", TestContext.Current.CancellationToken);
 
         // Assert
-        (await read.ShouldThrow<InvalidOperationException>()).Message.ShouldBe("Roadmap automation Git inspection failed.");
+        var failureException = await read.ShouldThrow<InvalidOperationException>();
+        failureException.Message.ShouldBe("Roadmap automation Git inspection failed.");
     }
 
     [Fact]

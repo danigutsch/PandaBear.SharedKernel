@@ -63,7 +63,8 @@ public sealed class TemplateMessageTests
         Func<Task> expand = async () => await TemplateRun.Expand(store, People, "names:\n  each:\n    from: {file: rows.yaml#rows}\n    as: {a: \"{big}\", b: \"{big}\"}\n");
 
         // Assert
-        (await expand.ShouldThrow<FormatException>()).Message.ShouldBe("The expanded declaration is too large.");
+        var exception = await expand.ShouldThrow<FormatException>();
+        exception.Message.ShouldBe("The expanded declaration is too large.");
     }
 
     [Theory]
@@ -200,7 +201,8 @@ public sealed class TemplateMessageTests
         }
         else
         {
-            (await expand.ShouldThrow<FormatException>()).Message.ShouldBe("A template text is too long.");
+            var exception = await expand.ShouldThrow<FormatException>();
+            exception.Message.ShouldBe("A template text is too long.");
         }
     }
 
@@ -215,6 +217,7 @@ public sealed class TemplateMessageTests
         Func<Task> expand = async () => await TemplateRun.Expand(store, People, "names:\n  each:\n    from: {file: rows.yaml#rows}\n    as: \"{id}\"\n");
 
         // Assert
-        (await expand.ShouldThrow<FormatException>()).Message.ShouldStartWith("A source must name a list of at most 10000 mappings.", StringComparison.Ordinal);
+        var exception = await expand.ShouldThrow<FormatException>();
+        exception.Message.ShouldStartWith("A source must name a list of at most 10000 mappings.", StringComparison.Ordinal);
     }
 }

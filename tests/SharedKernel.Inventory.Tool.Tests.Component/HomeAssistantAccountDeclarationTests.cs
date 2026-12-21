@@ -28,9 +28,10 @@ public sealed class HomeAssistantAccountDeclarationTests
 
         // Act
         var people = HomeAssistantApplianceFixture.People.Replace(source, replacement, StringComparison.Ordinal);
+        var applyRun = await f.Run("accounts", "apply", f.Declaration(people));
 
         // Assert
-        (await f.Run("accounts", "apply", f.Declaration(people))).ExitCode.ShouldBe(2);
+        applyRun.ExitCode.ShouldBe(2);
         f.SecretReads.ShouldBeEmpty();
         f.Appliance.Requests.ShouldBeEmpty();
     }
@@ -59,9 +60,10 @@ public sealed class HomeAssistantAccountDeclarationTests
 
         // Act
         var declaration = f.Declaration();
+        var site = await HomeAssistantSiteFile.Read(f, declaration.Replace(source, prefix + new string('a', 255), StringComparison.Ordinal));
 
         // Assert
-        (await HomeAssistantSiteFile.Read(f, declaration.Replace(source, prefix + new string('a', 255), StringComparison.Ordinal))).People.ShouldNotBeNull().Count.ShouldBe(2);
+        site.People.ShouldNotBeNull().Count.ShouldBe(2);
         Func<Task> read = async () => await HomeAssistantSiteFile.Read(f, declaration.Replace(source, prefix + new string('a', 256), StringComparison.Ordinal));
         await read.ShouldThrow<FormatException>();
     }
@@ -74,9 +76,10 @@ public sealed class HomeAssistantAccountDeclarationTests
 
         // Act
         var people = "people:\n" + string.Concat(Enumerable.Range(0, 51).Select(static i => $"  - username: p{i}\n    name: P {i}\n    passwordRef: REF_{i}\n"));
+        var planRun = await f.Run("accounts", "plan", f.Declaration(people));
 
         // Assert
-        (await f.Run("accounts", "plan", f.Declaration(people))).ExitCode.ShouldBe(2);
+        planRun.ExitCode.ShouldBe(2);
         f.Appliance.Requests.ShouldBeEmpty();
     }
 
@@ -88,11 +91,13 @@ public sealed class HomeAssistantAccountDeclarationTests
 
         // Act
         var declaration = f.Declaration(people: string.Empty);
+        var planRun = await f.Run("accounts", "plan", declaration);
 
         // Assert
-        (await f.Run("accounts", "plan", declaration)).ExitCode.ShouldBe(2);
+        planRun.ExitCode.ShouldBe(2);
         f.Appliance.Requests.ShouldBeEmpty();
-        (await f.Run("camera", "plan", declaration)).ExitCode.ShouldBe(0);
+        var secondPlanRun = await f.Run("camera", "plan", declaration);
+        secondPlanRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]

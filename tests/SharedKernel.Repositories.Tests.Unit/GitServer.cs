@@ -49,7 +49,8 @@ internal sealed class GitServer : IAsyncDisposable
     {
         using var source = new TemporaryDirectory();
         await TestGit.Run(source.Path, ["init", "--quiet", "--initial-branch=trunk"], ct);
-        if ((await TestGit.TryRun(Repository, ["rev-parse", "--verify", "--quiet", "trunk"], ct)).ExitCode == 0)
+        var trunk = await TestGit.TryRun(Repository, ["rev-parse", "--verify", "--quiet", "trunk"], ct);
+        if (trunk.ExitCode == 0)
         {
             await TestGit.Run(source.Path, ["pull", "--quiet", Repository, "trunk"], ct);
         }

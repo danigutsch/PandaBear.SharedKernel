@@ -150,7 +150,8 @@ internal sealed class PostgreSqlIntegrationEventTransportScenario : IAsyncDispos
         var firstClaim = Claim(firstContext, "worker-1", ct).AsTask();
         var secondClaim = Claim(secondContext, "worker-2", ct).AsTask();
 
-        return (await Task.WhenAll(firstClaim, secondClaim)).SelectMany(static messages => messages).ToArray();
+        var claimedBatches = await Task.WhenAll(firstClaim, secondClaim);
+        return claimedBatches.SelectMany(static messages => messages).ToArray();
     }
 
     /// <summary>
@@ -212,8 +213,10 @@ internal sealed class PostgreSqlIntegrationEventTransportScenario : IAsyncDispos
     public async ValueTask ReplayPoisoned(string eventId, DateTimeOffset now, CancellationToken ct)
     {
         await using var dbContext = CreateDbContext();
-        (await IntegrationEventTransportPoison.CountPoisoned(dbContext, ConsumerName, ct)).ShouldBe(1);
-        (await IntegrationEventTransportPoison.ReleasePoisoned(dbContext, ConsumerName, eventId, now, ct)).ShouldBeTrue();
+        var poisonedCount = await IntegrationEventTransportPoison.CountPoisoned(dbContext, ConsumerName, ct);
+        poisonedCount.ShouldBe(1);
+        var released = await IntegrationEventTransportPoison.ReleasePoisoned(dbContext, ConsumerName, eventId, now, ct);
+        released.ShouldBeTrue();
     }
 
     private ServiceProvider CreateConsumerProvider(

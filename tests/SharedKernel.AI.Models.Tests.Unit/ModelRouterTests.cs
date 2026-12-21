@@ -147,7 +147,8 @@ public sealed class ModelRouterTests
         Func<Task> act = async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
 
         // Assert
-        (await act.ShouldThrow<ModelRequestException>()).Problem.ShouldBe(ModelProblem.RequestRefused);
+        var refusal = await act.ShouldThrow<ModelRequestException>();
+        refusal.Problem.ShouldBe(ModelProblem.RequestRefused);
         second.Requests.ShouldBeEmpty();
     }
 
@@ -457,6 +458,7 @@ public sealed class ModelRouterTests
         Func<Task> act = async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
 
         // Assert
-        (await act.ShouldThrow<NoModelAvailableException>()).RetryAt.ShouldBe(TestProviders.Now.AddMinutes(3));
+        var unavailable = await act.ShouldThrow<NoModelAvailableException>();
+        unavailable.RetryAt.ShouldBe(TestProviders.Now.AddMinutes(3));
     }
 }

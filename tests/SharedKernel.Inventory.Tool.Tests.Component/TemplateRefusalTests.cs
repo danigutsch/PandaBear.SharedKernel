@@ -138,7 +138,8 @@ public sealed class TemplateRefusalTests
         Func<Task> expand = async () => await TemplateRun.Json(store, "names:\n  each:\n    from:\n      file: binary.yaml#rows\n    as: x\n");
 
         // Assert
-        (await expand.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("A roster file cannot be read.");
+        var expandRefusal = await expand.ShouldThrow<CustodyRefusalException>();
+        expandRefusal.Message.ShouldBe("A roster file cannot be read.");
     }
 
     [Fact]
@@ -168,7 +169,8 @@ public sealed class TemplateRefusalTests
         Func<Task> expand = async () => await TemplateRun.Json(store, "names:\n  each:\n    from:\n      file: link.yaml#rows\n    as: x\n");
 
         // Assert
-        (await expand.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("A roster file cannot be read.");
+        var expandRefusal = await expand.ShouldThrow<CustodyRefusalException>();
+        expandRefusal.Message.ShouldBe("A roster file cannot be read.");
     }
 
     [Fact]
@@ -182,7 +184,8 @@ public sealed class TemplateRefusalTests
         Func<Task> expand = async () => await TemplateRun.Json(store, "names:\n  each:\n    from:\n      file: big.yaml#rows\n    as: x\n");
 
         // Assert
-        (await expand.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("A roster file is larger than 1 MiB.");
+        var expandRefusal = await expand.ShouldThrow<CustodyRefusalException>();
+        expandRefusal.Message.ShouldBe("A roster file is larger than 1 MiB.");
     }
 
     [Theory]

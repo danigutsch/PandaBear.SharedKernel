@@ -59,8 +59,10 @@ public sealed class ImmichAdminTests
         f.Server.Config["oauth"]!["clientSecret"]!.GetValue<string>().ShouldBe(FakeImmich.ClientSecret);
         f.Server.Config["machineLearning"]!["urls"]!.ToJsonString().ShouldBe("[\"http://ml.example.test:3003\"]");
         f.Server.Config["job"]!["thumbnailGeneration"]!["concurrency"]!.GetValue<int>().ShouldBe(2);
-        (await f.Run("admin", "plan")).Output.ShouldNotContain("PENDING", StringComparison.Ordinal);
-        (await f.Run("admin", "verify")).ExitCode.ShouldBe(0);
+        var planRun = await f.Run("admin", "plan");
+        planRun.Output.ShouldNotContain("PENDING", StringComparison.Ordinal);
+        var verifyRun = await f.Run("admin", "verify");
+        verifyRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -70,7 +72,8 @@ public sealed class ImmichAdminTests
         using var f = new ImmichFixture();
 
         // Act, Assert
-        (await f.Run("admin", "apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("admin", "apply");
+        applyRun.ExitCode.ShouldBe(0);
         var before = f.Server.Requests.Count;
         var second = await f.Run("admin", "apply");
         second.ExitCode.ShouldBe(0, second.Output);
@@ -85,7 +88,8 @@ public sealed class ImmichAdminTests
         using var f = new ImmichFixture();
 
         // Act, Assert
-        (await f.Run("admin", "apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("admin", "apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Server.Config["storageTemplate"]!["hashVerificationEnabled"]!.GetValue<bool>().ShouldBeTrue();
         f.Server.Config["oauth"]!["timeout"]!.GetValue<int>().ShouldBe(30000);
         f.Server.Config["ffmpeg"]!["crf"]!.GetValue<int>().ShouldBe(23);
@@ -99,13 +103,16 @@ public sealed class ImmichAdminTests
         using var f = new ImmichFixture();
 
         // Act, Assert
-        (await f.Run("admin", "apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("admin", "apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Server.Config["oauth"]!["buttonText"] = "Changed in the interface";
         var result = await f.Run("admin", "plan");
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).ShouldHaveSingleItem().ShouldContain("oauth.buttonText", StringComparison.Ordinal);
-        (await f.Run("admin", "verify")).ExitCode.ShouldBe(1);
-        (await f.Run("admin", "apply")).Output.ShouldContain("CHANGED settings (1 value(s))", StringComparison.Ordinal);
+        var verifyRun = await f.Run("admin", "verify");
+        verifyRun.ExitCode.ShouldBe(1);
+        var secondApplyRun = await f.Run("admin", "apply");
+        secondApplyRun.Output.ShouldContain("CHANGED settings (1 value(s))", StringComparison.Ordinal);
         f.Server.Config["oauth"]!["buttonText"]!.GetValue<string>().ShouldBe("Sign in with Example");
     }
 
@@ -116,7 +123,8 @@ public sealed class ImmichAdminTests
         using var f = new ImmichFixture();
 
         // Act, Assert
-        (await f.Run("admin", "apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("admin", "apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Server.Config["oauth"]!["mobileOverrideEnabled"] = true;
         f.Server.Config["oauth"]!["mobileRedirectUri"] = "https://elsewhere.example.test/cb";
         var result = await f.Run("admin", "verify");
@@ -132,13 +140,15 @@ public sealed class ImmichAdminTests
         using var f = new ImmichFixture();
 
         // Act, Assert
-        (await f.Run("admin", "apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("admin", "apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Server.Config["oauth"]!["clientSecret"] = "rotated-in-the-interface";
         var result = await f.Run("admin", "verify");
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("DRIFT oauth.clientSecret: does not match the declared secret", StringComparison.Ordinal);
         result.Output.ShouldNotContain("rotated-in-the-interface", StringComparison.Ordinal);
-        (await f.Run("admin", "apply")).ExitCode.ShouldBe(0);
+        var secondApplyRun = await f.Run("admin", "apply");
+        secondApplyRun.ExitCode.ShouldBe(0);
         f.Server.Config["oauth"]!["clientSecret"]!.GetValue<string>().ShouldBe(FakeImmich.ClientSecret);
     }
 
@@ -149,12 +159,16 @@ public sealed class ImmichAdminTests
         using var f = new ImmichFixture();
 
         // Act, Assert
-        (await f.Run("admin", "apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("admin", "apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Server.Config["oauth"]!["clientSecret"] = 5;
-        (await f.Run("admin", "verify")).Output.ShouldContain("DRIFT oauth.clientSecret: does not match the declared secret", StringComparison.Ordinal);
+        var verifyRun = await f.Run("admin", "verify");
+        verifyRun.Output.ShouldContain("DRIFT oauth.clientSecret: does not match the declared secret", StringComparison.Ordinal);
         f.Server.Config.Remove("oauth");
-        (await f.Run("admin", "verify")).ExitCode.ShouldBe(1);
-        (await f.Run("admin", "apply")).ExitCode.ShouldBe(0);
+        var secondVerifyRun = await f.Run("admin", "verify");
+        secondVerifyRun.ExitCode.ShouldBe(1);
+        var secondApplyRun = await f.Run("admin", "apply");
+        secondApplyRun.ExitCode.ShouldBe(0);
         f.Server.Config["oauth"]!["clientSecret"]!.GetValue<string>().ShouldBe(FakeImmich.ClientSecret);
     }
 
@@ -180,15 +194,18 @@ public sealed class ImmichAdminTests
         using var f = new ImmichFixture();
 
         // Act, Assert
-        (await f.Run("admin", "apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("admin", "apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Server.Config["passwordLogin"]!["enabled"] = false;
         var verify = await f.Run("admin", "verify");
         verify.ExitCode.ShouldBe(1);
         verify.Output.ShouldContain("DRIFT passwordLogin.enabled: false (want true)", StringComparison.Ordinal);
-        (await f.Run("admin", "apply")).ExitCode.ShouldBe(0);
+        var secondApplyRun = await f.Run("admin", "apply");
+        secondApplyRun.ExitCode.ShouldBe(0);
         f.Server.Config["passwordLogin"]!["enabled"]!.GetValue<bool>().ShouldBeTrue();
         f.Server.Config.Remove("passwordLogin");
-        (await f.Run("admin", "verify")).Output.ShouldContain("DRIFT passwordLogin.enabled: <unset> (want true)", StringComparison.Ordinal);
+        var verifyRun = await f.Run("admin", "verify");
+        verifyRun.Output.ShouldContain("DRIFT passwordLogin.enabled: <unset> (want true)", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -198,13 +215,15 @@ public sealed class ImmichAdminTests
         using var f = new ImmichFixture();
 
         // Act, Assert
-        (await f.Run("admin", "apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("admin", "apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Server.Config.Remove("machineLearning");
         f.Server.Config["backup"] = new JsonObject();
         var verify = await f.Run("admin", "verify");
         verify.Output.ShouldContain("DRIFT machineLearning.urls: <unset>", StringComparison.Ordinal);
         verify.Output.ShouldContain("DRIFT backup.database.cronExpression: <unset>", StringComparison.Ordinal);
-        (await f.Run("admin", "apply")).ExitCode.ShouldBe(0);
+        var secondApplyRun = await f.Run("admin", "apply");
+        secondApplyRun.ExitCode.ShouldBe(0);
         f.Server.Config["backup"]!["database"]!["keepLastAmount"]!.GetValue<int>().ShouldBe(14);
     }
 
@@ -215,7 +234,8 @@ public sealed class ImmichAdminTests
         using var f = new ImmichFixture();
 
         // Act, Assert
-        (await f.Run("admin", "apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("admin", "apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Server.Config["oauth"]!["clientId"] = "drifted";
         f.Environment["IMMICH_PASSWORD_REF"] = "wrong-password";
         var failed = await f.Run("admin", "apply");
@@ -224,7 +244,8 @@ public sealed class ImmichAdminTests
         f.Server.Config["oauth"]!["clientId"]!.GetValue<string>().ShouldBe("drifted");
         f.Server.Requests.Select(static r => r.Path).Count(static path => path == "auth/admin-sign-up").ShouldBe(1);
         f.Environment["IMMICH_PASSWORD_REF"] = FakeImmich.Password;
-        (await f.Run("admin", "apply")).ExitCode.ShouldBe(0);
+        var secondApplyRun = await f.Run("admin", "apply");
+        secondApplyRun.ExitCode.ShouldBe(0);
         f.Server.Config["oauth"]!["clientId"]!.GetValue<string>().ShouldBe("photos");
     }
 
@@ -263,7 +284,8 @@ public sealed class ImmichAdminTests
 
         // Assert
         plan.Output.ShouldNotContain("alice", StringComparison.OrdinalIgnoreCase);
-        (await f.Run("admin", "apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("admin", "apply");
+        applyRun.ExitCode.ShouldBe(0);
         var verify = await f.Run("admin", "verify");
         verify.ExitCode.ShouldBe(0, verify.Output);
         f.Server.IsAdmin("u-alice").ShouldBeTrue();
@@ -277,8 +299,10 @@ public sealed class ImmichAdminTests
         using var f = new ImmichFixture();
 
         // Act, Assert
-        (await f.Run("admin", "apply")).ExitCode.ShouldBe(0);
-        (await f.Run("admin", "verify")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("admin", "apply");
+        applyRun.ExitCode.ShouldBe(0);
+        var verifyRun = await f.Run("admin", "verify");
+        verifyRun.ExitCode.ShouldBe(0);
         f.Server.AddUser("u-bob", "bob@example.test", isAdmin: false);
         var drift = await f.Run("admin", "verify");
         drift.ExitCode.ShouldBe(1);
@@ -295,12 +319,14 @@ public sealed class ImmichAdminTests
         using var f = new ImmichFixture();
 
         // Act, Assert
-        (await f.Run("admin", "apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("admin", "apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Server.AdminName = "Renamed in the interface";
         var verify = await f.Run("admin", "verify");
         verify.ExitCode.ShouldBe(1);
         verify.Output.ShouldContain("DRIFT administrator display name should be Site Admin", StringComparison.Ordinal);
-        (await f.Run("admin", "apply")).Output.ShouldContain("CHANGED administrator display name", StringComparison.Ordinal);
+        var secondApplyRun = await f.Run("admin", "apply");
+        secondApplyRun.Output.ShouldContain("CHANGED administrator display name", StringComparison.Ordinal);
         f.Server.AdminName.ShouldBe("Site Admin");
     }
 
@@ -311,7 +337,8 @@ public sealed class ImmichAdminTests
         using var f = new ImmichFixture();
 
         // Act, Assert
-        (await f.Run("admin", "apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("admin", "apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Server.Config["oauth"]!["clientId"] = "drifted";
         f.Server.IgnoreConfigWrites = true;
         var result = await f.Run("admin", "apply");
@@ -326,9 +353,12 @@ public sealed class ImmichAdminTests
         using var f = new ImmichFixture();
 
         // Act, Assert
-        (await f.Run("admin", "apply")).ExitCode.ShouldBe(0);
-        (await f.Run("admin", "plan")).ExitCode.ShouldBe(0);
-        (await f.Run("admin", "verify")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("admin", "apply");
+        applyRun.ExitCode.ShouldBe(0);
+        var planRun = await f.Run("admin", "plan");
+        planRun.ExitCode.ShouldBe(0);
+        var verifyRun = await f.Run("admin", "verify");
+        verifyRun.ExitCode.ShouldBe(0);
         f.Server.Logouts.ShouldBe(f.Server.Logins);
         f.Server.Fail("GET", "system-config", HttpStatusCode.InternalServerError);
         var failed = await f.Run("admin", "verify");
@@ -344,7 +374,8 @@ public sealed class ImmichAdminTests
         using var f = new ImmichFixture();
 
         // Act, Assert
-        (await f.Run("admin", "apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("admin", "apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Server.Fail("POST", "auth/logout", HttpStatusCode.BadGateway);
         var result = await f.Run("admin", "verify");
         result.ExitCode.ShouldBe(0, result.Output);
@@ -366,7 +397,8 @@ public sealed class ImmichAdminTests
         result.Output.ShouldContain("A credential named by the declaration is missing from the environment.", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
         f.Environment.Remove("IMMICH_PASSWORD_REF");
-        (await f.Run("admin", "plan")).ExitCode.ShouldBe(2);
+        var planRun = await f.Run("admin", "plan");
+        planRun.ExitCode.ShouldBe(2);
         f.Server.Requests.ShouldBeEmpty();
     }
 
@@ -393,7 +425,8 @@ public sealed class ImmichAdminTests
         using var f = new ImmichFixture();
 
         // Act, Assert
-        (await f.RunWith(ImmichFixture.Declaration, ["admin", "plan", "--site", "{site}"], CancellationToken.None, bom: true)).ExitCode.ShouldBe(0);
+        var planRun = await f.RunWith(ImmichFixture.Declaration, ["admin", "plan", "--site", "{site}"], CancellationToken.None, bom: true);
+        planRun.ExitCode.ShouldBe(0);
         var result = await f.RunWith(ImmichDeclarations.PhotosOnly, ["admin", "plan", "--site", "{site}"], CancellationToken.None);
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("has no admin section.", StringComparison.Ordinal);
@@ -442,12 +475,15 @@ public sealed class ImmichAdminTests
 
         // Act
         var noAdmin = ImmichFixture.Declaration[..ImmichFixture.Declaration.IndexOf("admin:", StringComparison.Ordinal)] + ImmichFixture.Declaration[ImmichFixture.Declaration.IndexOf("settings:", StringComparison.Ordinal)..];
+        var planRun = await f.RunWith(noAdmin, ["admin", "plan", "--site", "{site}"], CancellationToken.None);
 
         // Assert
-        (await f.RunWith(noAdmin, ["admin", "plan", "--site", "{site}"], CancellationToken.None)).Output.ShouldContain("settings need an admin section", StringComparison.Ordinal);
+        planRun.Output.ShouldContain("settings need an admin section", StringComparison.Ordinal);
         var huge = ImmichFixture.Declaration + new string('#', 300_000);
-        (await f.RunWith(huge, ["admin", "plan", "--site", "{site}"], CancellationToken.None)).Output.ShouldContain("larger than 256 KiB", StringComparison.Ordinal);
-        (await f.RunWith(ImmichFixture.Declaration, ["admin", "plan", "--site", Path.Join(f.Root, "missing.yml")], CancellationToken.None)).Output.ShouldContain("Invalid Immich site declaration.", StringComparison.Ordinal);
+        var secondPlanRun = await f.RunWith(huge, ["admin", "plan", "--site", "{site}"], CancellationToken.None);
+        secondPlanRun.Output.ShouldContain("larger than 256 KiB", StringComparison.Ordinal);
+        var thirdPlanRun = await f.RunWith(ImmichFixture.Declaration, ["admin", "plan", "--site", Path.Join(f.Root, "missing.yml")], CancellationToken.None);
+        thirdPlanRun.Output.ShouldContain("Invalid Immich site declaration.", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
     }
 
@@ -463,7 +499,8 @@ public sealed class ImmichAdminTests
         using var f = new ImmichFixture();
 
         // Act, Assert
-        (await f.Run("admin", "apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("admin", "apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Server.Replace(fragment, body);
         var result = await f.Run("admin", "verify");
         result.ExitCode.ShouldBe(2, result.Output);

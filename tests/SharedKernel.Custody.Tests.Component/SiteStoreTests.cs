@@ -21,9 +21,12 @@ public sealed class SiteStoreTests
         Func<Task> keep = async () => await store.Store(reference, "x", TestContext.Current.CancellationToken);
 
         // Act, Assert
-        (await read.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("The sops program was not found on the path.");
-        (await check.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("The sops program was not found on the path.");
-        (await keep.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("The sops program was not found on the path.");
+        var readException = await read.ShouldThrow<CustodyRefusalException>();
+        readException.Message.ShouldBe("The sops program was not found on the path.");
+        var checkException = await check.ShouldThrow<CustodyRefusalException>();
+        checkException.Message.ShouldBe("The sops program was not found on the path.");
+        var keepException = await keep.ShouldThrow<CustodyRefusalException>();
+        keepException.Message.ShouldBe("The sops program was not found on the path.");
     }
 
     [Fact]
@@ -38,8 +41,10 @@ public sealed class SiteStoreTests
         Func<Task> keep = async () => await store.Store(reference, "x", TestContext.Current.CancellationToken);
 
         // Act, Assert
-        (await check.ShouldThrow<CustodyRefusalException>()).Message.ShouldContain("--credentials-identity", StringComparison.Ordinal);
-        (await keep.ShouldThrow<CustodyRefusalException>()).Message.ShouldContain("--credentials-identity", StringComparison.Ordinal);
+        var checkException = await check.ShouldThrow<CustodyRefusalException>();
+        checkException.Message.ShouldContain("--credentials-identity", StringComparison.Ordinal);
+        var keepException = await keep.ShouldThrow<CustodyRefusalException>();
+        keepException.Message.ShouldContain("--credentials-identity", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -55,8 +60,10 @@ public sealed class SiteStoreTests
         Func<Task> broken = async () => await failing.Read(reference, "HEAD", TestContext.Current.CancellationToken);
 
         // Act, Assert
-        (await missing.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("git was not found on the path.");
-        (await broken.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("git could not run.");
+        var missingException = await missing.ShouldThrow<CustodyRefusalException>();
+        missingException.Message.ShouldBe("git was not found on the path.");
+        var brokenException = await broken.ShouldThrow<CustodyRefusalException>();
+        brokenException.Message.ShouldBe("git could not run.");
     }
 
     [Fact]
@@ -71,7 +78,8 @@ public sealed class SiteStoreTests
         Func<Task> read = async () => await store.Read(SecretRef.Create("secrets/app.sops.yaml#service.token").Value, "HEAD", TestContext.Current.CancellationToken);
 
         // Assert
-        (await read.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("An encrypted file exceeds the supported size.");
+        var readException = await read.ShouldThrow<CustodyRefusalException>();
+        readException.Message.ShouldBe("An encrypted file exceeds the supported size.");
     }
 
     [Fact]
@@ -86,7 +94,8 @@ public sealed class SiteStoreTests
         Func<Task> keep = async () => await store.Store(SecretRef.Create("secrets/app.sops.txt#service.token").Value, "x", TestContext.Current.CancellationToken);
 
         // Assert
-        (await keep.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("An encrypted file is outside the site store or is not a YAML or JSON file.");
+        var keepException = await keep.ShouldThrow<CustodyRefusalException>();
+        keepException.Message.ShouldBe("An encrypted file is outside the site store or is not a YAML or JSON file.");
     }
 
     [Fact(SkipUnless = nameof(Unix), Skip = "Creating a symbolic link needs a privilege on Windows.")]
@@ -102,7 +111,8 @@ public sealed class SiteStoreTests
         Func<Task> read = async () => await store.Read(SecretRef.Create("link.sops.yaml#service.token").Value, null, TestContext.Current.CancellationToken);
 
         // Assert
-        (await read.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("An encrypted file is outside the site store.");
+        var readException = await read.ShouldThrow<CustodyRefusalException>();
+        readException.Message.ShouldBe("An encrypted file is outside the site store.");
         site.Sops.Asked.ShouldBeEmpty();
     }
 
@@ -179,7 +189,8 @@ public sealed class SiteStoreTests
         Func<Task> keep = async () => await store.StoreMany([(SecretRef.Create("secrets/a.sops.yaml#a.x").Value, value), (SecretRef.Create("secrets/b.sops.yaml#b.y").Value, value)], TestContext.Current.CancellationToken);
 
         // Assert
-        (await keep.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("The values of one mint go to the keys of a single encrypted file.");
+        var keepException = await keep.ShouldThrow<CustodyRefusalException>();
+        keepException.Message.ShouldBe("The values of one mint go to the keys of a single encrypted file.");
         site.Sops.Set.ShouldBeEmpty();
     }
 
@@ -223,8 +234,10 @@ public sealed class SiteStoreTests
         Func<Task> missing = async () => await store.Check(SecretRef.Create("secrets/none.sops.yaml#service.token").Value, TestContext.Current.CancellationToken);
 
         // Act, Assert
-        (await trial.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("The encrypted file to store into cannot be decrypted with the supplied identity.");
-        (await missing.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("The encrypted file to store into does not exist; create it with the secrets tool first.");
+        var trialException = await trial.ShouldThrow<CustodyRefusalException>();
+        trialException.Message.ShouldBe("The encrypted file to store into cannot be decrypted with the supplied identity.");
+        var missingException = await missing.ShouldThrow<CustodyRefusalException>();
+        missingException.Message.ShouldBe("The encrypted file to store into does not exist; create it with the secrets tool first.");
     }
 
     [Fact]
@@ -241,7 +254,8 @@ public sealed class SiteStoreTests
         Func<Task> edge = async () => await store.Read(SecretRef.Create("secrets/edge.sops.yaml#a.b").Value, "HEAD", TestContext.Current.CancellationToken);
 
         // Assert
-        (await keep.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("An encrypted file exceeds the supported size.");
+        var keepException = await keep.ShouldThrow<CustodyRefusalException>();
+        keepException.Message.ShouldBe("An encrypted file exceeds the supported size.");
         await edge.ShouldThrow<FormatException>(); // the fake sops cannot parse the filler, so the size check let the file through
     }
 }

@@ -47,11 +47,13 @@ internal static class PreviewInputs
         string catalog = Path.Combine(directory, "catalog.json");
         string decisions = Path.Combine(directory, "decisions.json");
 
-        (await CommandLineRun.Invoke(environment, ["catalog", vault, "-o", catalog, "--decisions", decisions], ct)).ExitCode.ShouldBe(0);
+        var cataloged = await CommandLineRun.Invoke(environment, ["catalog", vault, "-o", catalog, "--decisions", decisions], ct);
+        cataloged.ExitCode.ShouldBe(0);
         var decisionsDocument = JsonNode.Parse(await File.ReadAllTextAsync(decisions, ct)).ShouldNotBeNull();
         decisionsDocument["notes"].ShouldNotBeNull()[0].ShouldNotBeNull()["decision"] = "Share";
         await File.WriteAllTextAsync(decisions, decisionsDocument.ToJsonString(), ct);
-        (await CommandLineRun.Invoke(environment, ["catalog", vault, "-o", catalog, "--decisions", decisions, "--force"], ct)).ExitCode.ShouldBe(0);
+        var recataloged = await CommandLineRun.Invoke(environment, ["catalog", vault, "-o", catalog, "--decisions", decisions, "--force"], ct);
+        recataloged.ExitCode.ShouldBe(0);
         return (vault, catalog, decisions);
     }
 

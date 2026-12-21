@@ -43,7 +43,14 @@ internal sealed class HomeAssistantReconciliation(HomeAssistantApi api, HomeAssi
         var readback = await api.Login(password, ct).ConfigureAwait(false);
         await owner(site, readback, false, ct).ConfigureAwait(false);
         var remaining = await api.Pending(ct).ConfigureAwait(false);
-        if (remaining?.Count > 0 || (await Drift(api, site.Location, readback, remaining is null, ct).ConfigureAwait(false)).Length > 0)
+        var unconfirmed = remaining?.Count > 0;
+        if (!unconfirmed)
+        {
+            var readbackDrift = await Drift(api, site.Location, readback, remaining is null, ct).ConfigureAwait(false);
+            unconfirmed = readbackDrift.Length > 0;
+        }
+
+        if (unconfirmed)
         {
             throw new ReadbackMismatchException("Independent owner readback did not confirm the change.");
         }

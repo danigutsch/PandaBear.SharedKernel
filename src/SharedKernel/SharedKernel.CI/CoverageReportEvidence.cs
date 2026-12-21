@@ -28,7 +28,8 @@ internal static class CoverageReportEvidence
     public static async Task<string> ReadTree(string root, Func<string[], string, CancellationToken, Task<string>> runGit, CancellationToken ct)
     {
         await RequireTrackedMatch(root, runGit, ct).ConfigureAwait(false);
-        var tree = (await runGit(["write-tree"], root, ct).ConfigureAwait(false)).Trim();
+        var written = await runGit(["write-tree"], root, ct).ConfigureAwait(false);
+        var tree = written.Trim();
         return ProjectSelectionPlan.IsObjectId(tree) ? tree : throw new InvalidOperationException("Git did not return a staged tree object ID.");
     }
 

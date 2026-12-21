@@ -19,8 +19,10 @@ public sealed class RealProgramsUpdateRotateAndEditTests
         var keys = Directory.CreateDirectory(Path.Combine(repository.Path, "keys")).FullName;
         var identityA = Path.Combine(keys, "a.txt");
         var identityB = Path.Combine(keys, "b.txt");
-        var recipientA = RealPrograms.RecipientFrom((await Run(repository.Path, runner, RealPrograms.Find, null, null, "keygen", "--output", identityA, "--force")).Output);
-        var recipientB = RealPrograms.RecipientFrom((await Run(repository.Path, runner, RealPrograms.Find, null, null, "keygen", "--output", identityB, "--force")).Output);
+        var keygenA = await Run(repository.Path, runner, RealPrograms.Find, null, null, "keygen", "--output", identityA, "--force");
+        var recipientA = RealPrograms.RecipientFrom(keygenA.Output);
+        var keygenB = await Run(repository.Path, runner, RealPrograms.Find, null, null, "keygen", "--output", identityB, "--force");
+        var recipientB = RealPrograms.RecipientFrom(keygenB.Output);
         var configuration = Path.Combine(repository.Path, ".config", "sharedkernel-secrets.json");
         Directory.CreateDirectory(Path.GetDirectoryName(configuration)!);
         await System.IO.File.WriteAllTextAsync(configuration, TestRecipients.Config(1, recipientA), TestContext.Current.CancellationToken);
@@ -61,7 +63,8 @@ public sealed class RealProgramsUpdateRotateAndEditTests
         using var memory = MemoryRoot.Create();
         var runner = new SystemToolRunner();
         var identity = Path.Combine(repository.Path, "a.txt");
-        var recipient = RealPrograms.RecipientFrom((await Run(repository.Path, runner, RealPrograms.Find, null, null, "keygen", "--output", identity, "--force")).Output);
+        var keygen = await Run(repository.Path, runner, RealPrograms.Find, null, null, "keygen", "--output", identity, "--force");
+        var recipient = RealPrograms.RecipientFrom(keygen.Output);
         Directory.CreateDirectory(Path.Combine(repository.Path, ".config"));
         await System.IO.File.WriteAllTextAsync(Path.Combine(repository.Path, ".config", "sharedkernel-secrets.json"), TestRecipients.Config(1, recipient), TestContext.Current.CancellationToken);
         await Run(repository.Path, runner, RealPrograms.Find, Encoding.UTF8.GetBytes("db:\n  password: hunter2\n"), null, "encrypt", File, "--force");

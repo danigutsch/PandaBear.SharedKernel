@@ -16,7 +16,8 @@ public sealed class GeneratorCheckTests
         using var fixture = GeneratorFixture.For(SyntheticSites.Named("alpha"));
 
         // Assert
-        (await fixture.Run(command)).Exit.ShouldBe(0);
+        var outcome = await fixture.Run(command);
+        outcome.Exit.ShouldBe(0);
         var fresh = await fixture.Run([.. command, "--check"]);
         fresh.Exit.ShouldBe(0, fresh.Transcript);
         fresh.Output.ShouldBe($"OK {output} matches the declarations\n");
@@ -56,14 +57,16 @@ public sealed class GeneratorCheckTests
         var path = $"tmp/{site.Person}.floccus.export.json";
 
         // Act, Assert
-        (await fixture.Run("profile", "bookmarks", "--person", site.Person, "--check")).Exit.ShouldBe(0);
+        var check = await fixture.Run("profile", "bookmarks", "--person", site.Person, "--check");
+        check.Exit.ShouldBe(0);
 
         fixture.Edit(path, "\"xbel\"", "\"html\"");
         var stale = await fixture.Run("profile", "bookmarks", "--person", site.Person, "--check");
         stale.Exit.ShouldBe(1);
         fixture.Read(path).ShouldContain("\"html\"", StringComparison.Ordinal);
 
-        (await fixture.Run("profile", "bookmarks", "--person", site.Person)).Exit.ShouldBe(0);
+        var written = await fixture.Run("profile", "bookmarks", "--person", site.Person);
+        written.Exit.ShouldBe(0);
         GeneratorCommands.ShouldMatchGolden(fixture, site, path);
     }
 

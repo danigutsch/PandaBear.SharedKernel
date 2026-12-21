@@ -28,7 +28,8 @@ public sealed class PoolPlanTests
         Apply(site, """pool/topology/dedup=[{"type":"stripe","disks":[{"id":"cache-1","serial":"serial-n"}]}]""");
 
         // Act
-        var plan = JsonNode.Parse((await Run(site)).Output)!;
+        var run = await Run(site);
+        var plan = JsonNode.Parse(run.Output)!;
 
         // Assert
         plan["action"]!.GetValue<string>().ShouldBe("create");
@@ -45,7 +46,8 @@ public sealed class PoolPlanTests
         Apply(site, "pool/guid=18446744073709551614", "pool/recreate=true");
 
         // Act
-        var plan = JsonNode.Parse((await Run(site)).Output)!;
+        var run = await Run(site);
+        var plan = JsonNode.Parse(run.Output)!;
 
         // Assert
         plan["action"]!.GetValue<string>().ShouldBe("create");
@@ -75,7 +77,8 @@ public sealed class PoolPlanTests
         Apply(site, "pool/guid=", "disks/0/pool=null", "disks/1/pool=null");
 
         // Act, Assert
-        (await Run(site)).Output.ShouldContain("\"action\":\"none\"", StringComparison.Ordinal);
+        var run = await Run(site);
+        run.Output.ShouldContain("\"action\":\"none\"", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -106,7 +109,8 @@ public sealed class PoolPlanTests
         Apply(site, """importable/1={"name":"archive","guid":"5","disks":["sdc"]}""");
 
         // Act, Assert
-        JsonNode.Parse((await Run(site)).Output)!["guid"]!.GetValue<string>().ShouldBe("9187");
+        var run = await Run(site);
+        JsonNode.Parse(run.Output)!["guid"]!.GetValue<string>().ShouldBe("9187");
     }
 
     [Theory]
@@ -134,7 +138,9 @@ public sealed class PoolPlanTests
     public async Task The_same_observations_always_give_the_same_text()
     {
         // Act, Assert
-        (await Run(Imported())).Output.ShouldBe((await Run(Imported())).Output);
+        var firstRun = await Run(Imported());
+        var secondRun = await Run(Imported());
+        firstRun.Output.ShouldBe(secondRun.Output);
     }
 
     [Fact]

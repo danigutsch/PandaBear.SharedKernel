@@ -34,8 +34,10 @@ internal sealed class ForgejoAccessOperator(Func<HttpMessageHandler>? openTransp
         var team = teams.FirstOrDefault(entry => string.Equals(ForgejoApi.OptionalText(entry, "name"), declaration.Team, StringComparison.OrdinalIgnoreCase))
             ?? throw new InvalidDataException("The organization has no team with the declared name.");
         var id = team["id"] is JsonValue { } value && value.TryGetValue<long>(out var number) && number > 0 ? number : throw new InvalidDataException("The team has no identifier.");
-        var accounts = (await api.List("admin/users", ct).ConfigureAwait(false)).Select(static user => ForgejoApi.Text(user, "login")).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var members = (await api.List($"teams/{id.ToString(CultureInfo.InvariantCulture)}/members", ct).ConfigureAwait(false)).Select(static user => ForgejoApi.Text(user, "login")).ToArray();
+        var users = await api.List("admin/users", ct).ConfigureAwait(false);
+        var accounts = users.Select(static user => ForgejoApi.Text(user, "login")).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var teamMembers = await api.List($"teams/{id.ToString(CultureInfo.InvariantCulture)}/members", ct).ConfigureAwait(false);
+        var members = teamMembers.Select(static user => ForgejoApi.Text(user, "login")).ToArray();
         var memberSet = members.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var declared = declaration.Members.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var keys = declaration.Keys.Count > 0 ? await ForgejoKeyPlanner.Build(api, declaration.Keys, accounts, ct).ConfigureAwait(false) : null;

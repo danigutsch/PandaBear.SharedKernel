@@ -12,7 +12,8 @@ public sealed class RosterDeclarationTests
         var explicitSite = RosterSite.Declare(store, "explicit.yml", AuthentikPeopleFixture.Declaration);
         var rendered = AuthentikPeopleFixture.Declaration[..AuthentikPeopleFixture.Declaration.IndexOf("  members:", StringComparison.Ordinal)] + "  " + RosterSite.MembersTemplate;
         var templated = RosterSite.Declare(store, "templated.yml", rendered);
-        using var scope = (await store.Prepare()).Enter();
+        var prepared = await store.Prepare();
+        using var scope = prepared.Enter();
 
         var expected = await AuthentikSite.Read(explicitSite, TestContext.Current.CancellationToken);
 
@@ -35,7 +36,8 @@ public sealed class RosterDeclarationTests
         var templated = OpenCloudFixture.Declaration.Replace("roster: [alice, bob]",
             "roster:\n  each:\n    from:\n      secret: people.sops.yaml#people\n    where:\n      authentik_groups: family\n    as: \"{username}\"", StringComparison.Ordinal);
         var path = RosterSite.Declare(store, "opencloud.yml", templated);
-        using var scope = (await store.Prepare()).Enter();
+        var prepared = await store.Prepare();
+        using var scope = prepared.Enter();
 
         // Act
         var site = await OpenCloudTokenSite.Read(path, TestContext.Current.CancellationToken);
@@ -55,7 +57,8 @@ public sealed class RosterDeclarationTests
         var accounts = "  accounts:\n    each:\n      from:\n        secret: people.sops.yaml#people\n      where:\n        jellyfin: true\n      as:\n        name: \"{username}\"\n        passwordRef: \"{username|upper}_REF\"\n";
         var expectedPath = RosterSite.Declare(store, "explicit.yml", declaration);
         var actualPath = RosterSite.Declare(store, "templated.yml", declaration.Replace(original, accounts, StringComparison.Ordinal));
-        using var scope = (await store.Prepare()).Enter();
+        var prepared = await store.Prepare();
+        using var scope = prepared.Enter();
 
         var expected = await JellyfinSiteReader.Read(expectedPath, TestContext.Current.CancellationToken);
 
@@ -77,7 +80,8 @@ public sealed class RosterDeclarationTests
         var head = NtfyFixture.Declaration[..NtfyFixture.Declaration.IndexOf("devices:", StringComparison.Ordinal)];
         var tail = NtfyFixture.Declaration[NtfyFixture.Declaration.IndexOf("drill:", StringComparison.Ordinal)..];
         var templated = RosterSite.Declare(store, "templated.yml", head + RosterSite.DevicesTemplate + "\n" + tail);
-        using var scope = (await store.Prepare()).Enter();
+        var prepared = await store.Prepare();
+        using var scope = prepared.Enter();
 
         var expected = await NtfyDeviceSite.Read(explicitSite, TestContext.Current.CancellationToken);
 
@@ -98,7 +102,8 @@ public sealed class RosterDeclarationTests
         var head = NtfyFixture.Declaration[..NtfyFixture.Declaration.IndexOf("devices:", StringComparison.Ordinal)];
         var tail = NtfyFixture.Declaration[NtfyFixture.Declaration.IndexOf("drill:", StringComparison.Ordinal)..];
         var path = RosterSite.Declare(store, "templated.yml", head + RosterSite.DevicesTemplate + "\n" + tail);
-        using var scope = (await store.Prepare()).Enter();
+        var prepared = await store.Prepare();
+        using var scope = prepared.Enter();
 
         var site = await NtfyDeviceSite.Read(path, TestContext.Current.CancellationToken);
 

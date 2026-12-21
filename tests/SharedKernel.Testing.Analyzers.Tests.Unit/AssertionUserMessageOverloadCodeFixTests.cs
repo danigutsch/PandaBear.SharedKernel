@@ -357,7 +357,8 @@ public sealed class AssertionUserMessageOverloadCodeFixTests
         // Act
         var actions = await workspace.GetCodeActions(provider, diagnostic);
         await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
-        var updated = (await workspace.GetDocumentText()).ReplaceLineEndings("\n");
+        var updatedText = await workspace.GetDocumentText();
+        var updated = updatedText.ReplaceLineEndings("\n");
 
         // Assert
         updated.ShouldContain(expected.ReplaceLineEndings("\n"), StringComparison.Ordinal);
@@ -477,7 +478,8 @@ public sealed class AssertionUserMessageOverloadCodeFixTests
         // Act
         var actions = await workspace.GetCodeActions(provider, diagnostic);
         await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
-        var updated = (await workspace.GetDocumentText()).ReplaceLineEndings("\n");
+        var updatedText = await workspace.GetDocumentText();
+        var updated = updatedText.ReplaceLineEndings("\n");
 
         // Assert
         updated.ShouldStartWith(expectedStart, StringComparison.Ordinal);

@@ -37,7 +37,8 @@ public sealed class AssertionDelegateInliningTests
         var original = AnalyzerTestHarness.CreateCompilation(source);
         original.GetDiagnostics(TestContext.Current.CancellationToken).Where(static d => d.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
         var originalModel = original.GetSemanticModel(original.SyntaxTrees.Single());
-        var originalSymbol = (await original.SyntaxTrees.Single().GetRootAsync(TestContext.Current.CancellationToken)).DescendantNodes()
+        var originalRoot = await original.SyntaxTrees.Single().GetRootAsync(TestContext.Current.CancellationToken);
+        var originalSymbol = originalRoot.DescendantNodes()
             .OfType<InvocationExpressionSyntax>()
             .Select(node => originalModel.GetSymbolInfo(node, TestContext.Current.CancellationToken).Symbol)
             .OfType<IMethodSymbol>().Where(method => method.Name == assertionMethod).ShouldHaveSingleItem();

@@ -11,14 +11,16 @@ internal sealed class DhcpApi(TechnitiumApi api)
     /// <exception cref="InvalidDataException">A native response is incomplete or has an unexpected shape.</exception>
     public async Task<DhcpState> Read(string name, CancellationToken ct)
     {
-        var listed = (await api.Post("dhcp/scopes/list", [], ct).ConfigureAwait(false))["response"]?["scopes"] as JsonArray ?? throw Invalid();
+        var listing = await api.Post("dhcp/scopes/list", [], ct).ConfigureAwait(false);
+        var listed = listing["response"]?["scopes"] as JsonArray ?? throw Invalid();
         var summary = listed.Select(item => item as JsonObject ?? throw Invalid()).FirstOrDefault(item => (string?)item["name"] == name);
         if (summary is null)
         {
             return new(false, false, null);
         }
 
-        var detail = (await api.Post("dhcp/scopes/get", new() { ["name"] = name }, ct).ConfigureAwait(false))["response"] as JsonObject ?? throw Invalid();
+        var reply = await api.Post("dhcp/scopes/get", new() { ["name"] = name }, ct).ConfigureAwait(false);
+        var detail = reply["response"] as JsonObject ?? throw Invalid();
         return new(true, (bool?)summary["enabled"] ?? throw Invalid(), Scope(name, detail));
     }
 

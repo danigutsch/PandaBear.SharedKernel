@@ -48,7 +48,11 @@ public sealed class PostgreSqlTestDatabasePoolOptionsTests(PostgreSqlTestServerF
         await using var second = await lease.DataSource.OpenConnectionAsync(ct);
         using var wait = CancellationTokenSource.CreateLinkedTokenSource(ct);
         wait.CancelAfter(TimeSpan.FromSeconds(2));
-        Func<Task> third = async () => await (await lease.DataSource.OpenConnectionAsync(wait.Token)).DisposeAsync();
+        Func<Task> third = async () =>
+        {
+            var connection = await lease.DataSource.OpenConnectionAsync(wait.Token);
+            await connection.DisposeAsync();
+        };
 
         // Act
         _ = await third.ShouldThrowAssignableTo<Exception>();

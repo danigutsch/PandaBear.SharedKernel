@@ -50,7 +50,7 @@ public static class GitHubDependencySnapshot
 
             var git = new RoadmapGitRepository();
             if (await git.ReadHead(root, cancellationToken).ConfigureAwait(false) != sha
-                || (await git.ReadStatus(root, cancellationToken).ConfigureAwait(false)).Length != 0)
+                || await git.ReadStatus(root, cancellationToken).ConfigureAwait(false) is not [])
             {
                 throw new InvalidOperationException("Snapshot inputs must be the exact clean reviewed commit.");
             }
@@ -71,7 +71,8 @@ public static class GitHubDependencySnapshot
 
     private static async Task<string> Build(string root, string sha, string reference, string job, string correlator, RoadmapGitRepository git, CancellationToken cancellationToken)
     {
-        var solutions = (await git.ReadCommittedRootPaths(root, sha, cancellationToken).ConfigureAwait(false))
+        var rootPaths = await git.ReadCommittedRootPaths(root, sha, cancellationToken).ConfigureAwait(false);
+        var solutions = rootPaths
             .Where(path => path.EndsWith(".slnx", StringComparison.OrdinalIgnoreCase))
             .Select(path => Path.GetFullPath(path, root))
             .ToArray();

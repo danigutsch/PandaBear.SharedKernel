@@ -66,8 +66,7 @@ internal static class CoverageGate
             threshold = coverage.ThresholdPercent;
             configurationHash = Convert.ToHexStringLower(SHA256.HashData(await BoundedFile.Read(
                 RepositoryPath.Parse(CiConfigurationFile.RelativePath).ResolveUnder(root), MaxConfigurationBytes, CiConfigurationFile.RelativePath, ct).ConfigureAwait(false)));
-            revision = (await run("git", ["rev-parse", "HEAD"], root, ct).ConfigureAwait(false)).Trim();
-            parents = (await run("git", ["rev-parse", "HEAD^@"], root, ct).ConfigureAwait(false)).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            (revision, parents) = await ReadCommit(root, run, ct).ConfigureAwait(false);
 
             await RequireCommittedTree(root, run, ct).ConfigureAwait(false);
 
@@ -138,5 +137,13 @@ internal static class CoverageGate
                 CultureInfo.InvariantCulture,
                 $"The working tree has uncommitted changes to {uncommitted} tracked file(s) (see git status). The source files and symbols read by coverage verify must match HEAD. Commit or stash the changes, rebuild, and record the symbols again."));
         }
+    }
+
+    private static async Task<(string Revision, string[] Parents)> ReadCommit(
+        string root, Func<string, string[], string, CancellationToken, Task<string>> run, CancellationToken ct)
+    {
+        var head = await run("git", ["rev-parse", "HEAD"], root, ct).ConfigureAwait(false);
+        var parents = await run("git", ["rev-parse", "HEAD^@"], root, ct).ConfigureAwait(false);
+        return (head.Trim(), parents.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
     }
 }

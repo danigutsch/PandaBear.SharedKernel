@@ -80,9 +80,10 @@ public sealed class HomeAssistantRestoreTests
 
         // Act
         await File.WriteAllTextAsync(Path.Join(root, "bad.tar"), new string('x', 2048), TestContext.Current.CancellationToken);
+        var verified = await f.Run("restore", "verify", f.Declaration(null, null, Section), false, "--archive-root", root);
 
         // Assert
-        (await f.Run("restore", "verify", f.Declaration(null, null, Section), false, "--archive-root", root)).ExitCode.ShouldBe(1);
+        verified.ExitCode.ShouldBe(1);
 
         File.Delete(Path.Join(root, "bad.tar"));
         await HomeAssistantRestoreArchiveBuilder.Write(root, "good.tar");
@@ -103,10 +104,12 @@ public sealed class HomeAssistantRestoreTests
         f.Secrets["ADMIN_CREDENTIAL"] = "synthetic-wrong";
 
         // Act, Assert
-        (await f.Run("restore", "verify", f.Declaration(null, null, Section), false, "--archive-root", root)).ExitCode.ShouldBe(1);
+        var refused = await f.Run("restore", "verify", f.Declaration(null, null, Section), false, "--archive-root", root);
+        refused.ExitCode.ShouldBe(1);
         f.Appliance.Core.Uploads.ShouldBeEmpty();
         f.Secrets["ADMIN_CREDENTIAL"] = FakeHomeAssistant.AdministratorPassword;
-        (await f.Run("restore", "verify", f.Declaration(null, null, Section), false, "--archive-root", root)).ExitCode.ShouldBe(0);
+        var verified = await f.Run("restore", "verify", f.Declaration(null, null, Section), false, "--archive-root", root);
+        verified.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -211,7 +214,8 @@ public sealed class HomeAssistantRestoreTests
         f.Appliance.Refused.Add("backup/info");
 
         // Act, Assert
-        (await f.Run("restore", "confirm", f.Declaration(null, null, Section), false, "abc12345")).ExitCode.ShouldBe(2);
+        var confirmed = await f.Run("restore", "confirm", f.Declaration(null, null, Section), false, "abc12345");
+        confirmed.ExitCode.ShouldBe(2);
     }
 
     [Fact]

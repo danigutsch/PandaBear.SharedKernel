@@ -21,7 +21,8 @@ public sealed class HomeAssistantMalformedResponseTests
         f.Appliance.Listing = System.Text.Json.Nodes.JsonNode.Parse(listing);
 
         // Act, Assert
-        (await f.Run("accounts", "apply")).ExitCode.ShouldBe(2);
+        var applyRun = await f.Run("accounts", "apply");
+        applyRun.ExitCode.ShouldBe(2);
         f.Appliance.Writes.ShouldBeEmpty();
     }
 
@@ -49,7 +50,8 @@ public sealed class HomeAssistantMalformedResponseTests
         f.Appliance.MalformedCreate = true;
 
         // Act, Assert
-        (await f.Run("accounts", "apply")).ExitCode.ShouldBe(2);
+        var applyRun = await f.Run("accounts", "apply");
+        applyRun.ExitCode.ShouldBe(2);
         f.Appliance.Writes.ShouldBe(["config/auth/create"]);
     }
 
@@ -61,7 +63,8 @@ public sealed class HomeAssistantMalformedResponseTests
         f.Secrets["PERSON_ALEX"] = string.Empty;
 
         // Act, Assert
-        (await f.Run("accounts", "apply")).ExitCode.ShouldBe(2);
+        var applyRun = await f.Run("accounts", "apply");
+        applyRun.ExitCode.ShouldBe(2);
         f.Appliance.Writes.ShouldBeEmpty();
     }
 
@@ -73,7 +76,8 @@ public sealed class HomeAssistantMalformedResponseTests
         f.Appliance.RejectSocket = true;
 
         // Act, Assert
-        (await f.Run("accounts", "plan")).ExitCode.ShouldBe(2);
+        var planRun = await f.Run("accounts", "plan");
+        planRun.ExitCode.ShouldBe(2);
     }
 
     [Fact]
@@ -86,9 +90,10 @@ public sealed class HomeAssistantMalformedResponseTests
 
         // Act
         var declaration = f.Declaration(people).Replace("username: emergency", "username: carol", StringComparison.Ordinal);
+        var applyRun = await f.Run("accounts", "apply", declaration, reset: true);
 
         // Assert
-        (await f.Run("accounts", "apply", declaration, reset: true)).ExitCode.ShouldBe(2);
+        applyRun.ExitCode.ShouldBe(2);
         f.Appliance.Writes.ShouldBeEmpty();
     }
 
@@ -100,7 +105,8 @@ public sealed class HomeAssistantMalformedResponseTests
         f.Appliance.DropAfter = "config/auth/list";
 
         // Act, Assert
-        (await f.Run("accounts", "plan")).ExitCode.ShouldBe(0);
+        var planRun = await f.Run("accounts", "plan");
+        planRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -112,9 +118,10 @@ public sealed class HomeAssistantMalformedResponseTests
 
         // Act
         var declaration = f.Declaration().Replace("ADMIN_CREDENTIAL", "SHAREDKERNEL_TEST_HA_ADMIN", StringComparison.Ordinal);
+        var planRun = await f.Run("accounts", "plan", declaration);
 
         // Assert
-        (await f.Run("accounts", "plan", declaration)).ExitCode.ShouldBe(0);
+        planRun.ExitCode.ShouldBe(0);
     }
 
     [Theory]
@@ -128,7 +135,8 @@ public sealed class HomeAssistantMalformedResponseTests
         f.Appliance.Replacements[route] = (status, body);
 
         // Act, Assert
-        (await f.Run("camera", "apply")).ExitCode.ShouldBe(2);
+        var applyRun = await f.Run("camera", "apply");
+        applyRun.ExitCode.ShouldBe(2);
         f.Appliance.Requests.ShouldNotContain(static request => request.StartsWith("POST /api/config", StringComparison.Ordinal));
     }
 
@@ -140,7 +148,8 @@ public sealed class HomeAssistantMalformedResponseTests
         f.Appliance.Replacements[Entries] = (200, "[" + new string(' ', 1_100_000) + "]");
 
         // Act, Assert
-        (await f.Run("camera", "plan")).ExitCode.ShouldBe(2);
+        var planRun = await f.Run("camera", "plan");
+        planRun.ExitCode.ShouldBe(2);
     }
 
     [Fact]
@@ -171,7 +180,8 @@ public sealed class HomeAssistantMalformedResponseTests
         f.Appliance.Replacements[route] = (200, body);
 
         // Act, Assert
-        (await f.Run("camera", "apply")).ExitCode.ShouldBe(2);
+        var applyRun = await f.Run("camera", "apply");
+        applyRun.ExitCode.ShouldBe(2);
         f.Appliance.Entries.ShouldBeEmpty();
     }
 }

@@ -127,7 +127,8 @@ internal static class LinkCorpus
 
         // A CRLF blob in the index under eol=lf while the working tree holds LF.
         repository.WriteText("data/blob.txt", "blob\r\n");
-        var objectId = (await Git(repository, ["hash-object", "-w", "--no-filters", "data/blob.txt"], cancellationToken)).StandardOutput.Trim();
+        var hashed = await Git(repository, ["hash-object", "-w", "--no-filters", "data/blob.txt"], cancellationToken);
+        var objectId = hashed.StandardOutput.Trim();
         await repository.SetIndexEntry("100644", objectId, "data/blob.txt", cancellationToken);
         repository.WriteText("data/blob.txt", "blob\n");
 

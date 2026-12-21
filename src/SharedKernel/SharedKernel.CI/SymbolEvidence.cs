@@ -23,7 +23,8 @@ internal static class SymbolEvidence
     public static async Task Record(
         string root, CoverageConfiguration coverage, string output, Func<string, string[], string, CancellationToken, Task<string>> run, TextWriter standardOutput, CancellationToken ct)
     {
-        var revision = (await run("git", ["rev-parse", "HEAD"], root, ct).ConfigureAwait(false)).Trim();
+        var head = await run("git", ["rev-parse", "HEAD"], root, ct).ConfigureAwait(false);
+        var revision = head.Trim();
         var paths = FindReleaseFiles(root, coverage);
         if (paths.Length == 0)
         {

@@ -70,8 +70,11 @@ internal static class CodeFixTestWorkspace
     /// <summary>Gets all mediator generator diagnostics for the current state of the primary project.</summary>
     /// <param name="workspace">The workspace whose primary project the generator runs over.</param>
     /// <returns>The diagnostics emitted by the mediator source generator.</returns>
-    public static async Task<ImmutableArray<Diagnostic>> GetGeneratorDiagnostics(this CodeFixWorkspace workspace) =>
-        (await RunGenerator(workspace).ConfigureAwait(false)).Diagnostics;
+    public static async Task<ImmutableArray<Diagnostic>> GetGeneratorDiagnostics(this CodeFixWorkspace workspace)
+    {
+        var generation = await RunGenerator(workspace).ConfigureAwait(false);
+        return generation.Diagnostics;
+    }
 
     /// <summary>Gets the single mediator generator diagnostic with the requested identifier.</summary>
     /// <param name="workspace">The workspace whose primary project the generator runs over.</param>

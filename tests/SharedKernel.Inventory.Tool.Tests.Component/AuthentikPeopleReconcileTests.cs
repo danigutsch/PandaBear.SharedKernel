@@ -32,8 +32,10 @@ public sealed class AuthentikPeopleReconcileTests
         using var f = new AuthentikPeopleFixture();
 
         // Act, Assert
-        (await f.Run("verify")).ExitCode.ShouldBe(1);
-        (await f.Run("apply", extra: ["--links-file", f.PathOf("links.txt")])).ExitCode.ShouldBe(0);
+        var beforeApply = await f.Run("verify");
+        beforeApply.ExitCode.ShouldBe(1);
+        var applied = await f.Run("apply", extra: ["--links-file", f.PathOf("links.txt")]);
+        applied.ExitCode.ShouldBe(0);
         var after = await f.Run("verify");
         after.ExitCode.ShouldBe(0, after.Output);
         after.Output.ShouldContain("OK live users and groups match the declaration", StringComparison.Ordinal);
@@ -172,8 +174,8 @@ public sealed class AuthentikPeopleReconcileTests
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("declared groups are missing in Authentik, nothing was changed: ghost", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
-        (await f.Run("plan", AuthentikPeopleFixture.Declaration.Replace("groups: [family]", "groups: [family, ghost]", StringComparison.Ordinal))).Output
-            .ShouldContain("WARN group ghost", StringComparison.Ordinal);
+        var planned = await f.Run("plan", AuthentikPeopleFixture.Declaration.Replace("groups: [family]", "groups: [family, ghost]", StringComparison.Ordinal));
+        planned.Output.ShouldContain("WARN group ghost", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -191,7 +193,8 @@ public sealed class AuthentikPeopleReconcileTests
         denied.Output.ShouldContain("(HTTP 403)", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
         f.Server.Has("alice").ShouldBeFalse();
-        (await f.Run("apply", extra: ["--links-file", links])).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply", extra: ["--links-file", links]);
+        applied.ExitCode.ShouldBe(0);
         f.Server.Has("alice").ShouldBeTrue();
     }
 

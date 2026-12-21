@@ -113,7 +113,8 @@ public sealed class PostgresTlsStoreTests
         store.Write("credentials.yml", "version: 1\n");
 
         // Act, Assert
-        (await f.MintInto(store, "--store-certificate", Certificate, "--store-key", Key)).ExitCode.ShouldBe(0);
+        var minted = await f.MintInto(store, "--store-certificate", Certificate, "--store-key", Key);
+        minted.ExitCode.ShouldBe(0);
 
         var whole = await f.VerifyFromStore(store, "--from-store-certificate", Certificate, "--from-store-key", Key);
         store.Write("secrets/pg.sops.yaml", "postgres:\n  certificate: \"\"\n");

@@ -81,13 +81,16 @@ public sealed class ApplianceSessionTests
         {
             await ApplianceSessionFixture.Send(ws, """{"type":"auth_required"}""", ct);
             var peer = new ApplianceJsonSocket(ws);
-            (await peer.Receive(ct))["access_token"]!.GetValue<string>().ShouldBe("fixture");
+            var authentication = await peer.Receive(ct);
+            authentication["access_token"]!.GetValue<string>().ShouldBe("fixture");
             await ApplianceSessionFixture.Send(ws, """{"type":"auth_ok"}""", ct);
-            (await peer.Receive(ct))["id"]!.GetValue<int>().ShouldBe(1);
+            var firstRequest = await peer.Receive(ct);
+            firstRequest["id"]!.GetValue<int>().ShouldBe(1);
             await ApplianceSessionFixture.Send(ws, """{"id":"1","type":"result","success":true}""", ct);
             await ApplianceSessionFixture.Send(ws, """{"id":1,"type":"event"}""", ct);
             await ApplianceSessionFixture.Send(ws, """{"id":1,"type":"result","success":false,"error":"fixture-private"}""", ct);
-            (await peer.Receive(ct))["id"]!.GetValue<int>().ShouldBe(2);
+            var secondRequest = await peer.Receive(ct);
+            secondRequest["id"]!.GetValue<int>().ShouldBe(2);
             await ApplianceSessionFixture.Send(ws, """{"id":2,"type":"result","success":true,"result":"é"}""", ct);
         });
 

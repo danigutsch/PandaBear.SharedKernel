@@ -70,7 +70,8 @@ public sealed class CatalogCommandTests : IDisposable
         string catalogPath = Path.Combine(DirectoryPath, "catalog.json");
         string output = Path.Combine(DirectoryPath, "organized.json");
         var environment = new TestPrompts(ExportPassword).Environment();
-        (await CommandLineRun.Invoke(environment, ["catalog", vault, "-o", catalogPath], TestContext.Current.CancellationToken)).ExitCode.ShouldBe(0);
+        var cataloged = await CommandLineRun.Invoke(environment, ["catalog", vault, "-o", catalogPath], TestContext.Current.CancellationToken);
+        cataloged.ExitCode.ShouldBe(0);
         await File.AppendAllTextAsync(vault, " ", TestContext.Current.CancellationToken);
 
         // Act
@@ -90,7 +91,8 @@ public sealed class CatalogCommandTests : IDisposable
         string catalogPath = Path.Combine(DirectoryPath, "catalog.json");
         string output = Path.Combine(DirectoryPath, "organized.json");
         var environment = new TestPrompts(ExportPassword).Environment();
-        (await CommandLineRun.Invoke(environment, ["catalog", vault, "-o", catalogPath], TestContext.Current.CancellationToken)).ExitCode.ShouldBe(0);
+        var cataloged = await CommandLineRun.Invoke(environment, ["catalog", vault, "-o", catalogPath], TestContext.Current.CancellationToken);
+        cataloged.ExitCode.ShouldBe(0);
         var document = JsonNode.Parse(await File.ReadAllTextAsync(catalogPath, TestContext.Current.CancellationToken)).ShouldNotBeNull();
         document["items"].ShouldNotBeNull()[0].ShouldNotBeNull()["notes"] = new JsonObject { ["decision"] = "Share", ["text"] = "replaced" };
         await File.WriteAllTextAsync(catalogPath, document.ToJsonString(), TestContext.Current.CancellationToken);
@@ -113,7 +115,8 @@ public sealed class CatalogCommandTests : IDisposable
         string catalogPath = Path.Combine(DirectoryPath, "catalog.json");
         string output = Path.Combine(DirectoryPath, "organized.json");
         var environment = new TestPrompts(ExportPassword).Environment();
-        (await CommandLineRun.Invoke(environment, ["catalog", vault, "-o", catalogPath], TestContext.Current.CancellationToken)).ExitCode.ShouldBe(0);
+        var cataloged = await CommandLineRun.Invoke(environment, ["catalog", vault, "-o", catalogPath], TestContext.Current.CancellationToken);
+        cataloged.ExitCode.ShouldBe(0);
         var document = JsonNode.Parse(await File.ReadAllTextAsync(catalogPath, TestContext.Current.CancellationToken)).ShouldNotBeNull();
         var backup = document["items"].ShouldNotBeNull().AsArray().ShouldHaveSingleItem(item => item!["name"]!.GetValue<string>() == "Backup").ShouldNotBeNull();
         backup["name"] = new string('x', 1001);

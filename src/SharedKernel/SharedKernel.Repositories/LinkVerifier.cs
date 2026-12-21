@@ -131,9 +131,13 @@ public static class LinkVerifier
         }
 
         // An unreadable target has no anchors, so its fragment is reported as missing.
-        var targetAnchors = string.Equals(resolved, path, PathComparison)
-            ? anchors
-            : MarkdownLinkRules.Anchors((await ReadText(resolved, cancellationToken).ConfigureAwait(false)).Text ?? string.Empty);
+        var targetAnchors = anchors;
+        if (!string.Equals(resolved, path, PathComparison))
+        {
+            var linked = await ReadText(resolved, cancellationToken).ConfigureAwait(false);
+            targetAnchors = MarkdownLinkRules.Anchors(linked.Text ?? string.Empty);
+        }
+
         return targetAnchors.Contains(MarkdownLinkRules.Lower(MarkdownLinkRules.Unquote(fragment)))
             ? null
             : $"missing Markdown anchor '{fragment}' in {(targetPath.Length == 0 ? relative : targetPath)}";

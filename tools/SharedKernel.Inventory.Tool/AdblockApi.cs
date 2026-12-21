@@ -92,7 +92,10 @@ internal sealed class AdblockApi(TechnitiumApi api, int maximumNodes = 100_000)
     }
 
     private async Task<JsonObject> Object(string path, Dictionary<string, string> fields, CancellationToken ct)
-        => (await api.Post(path, fields, ct).ConfigureAwait(false))["response"] as JsonObject ?? throw Invalid();
+    {
+        var reply = await api.Post(path, fields, ct).ConfigureAwait(false);
+        return reply["response"] as JsonObject ?? throw Invalid();
+    }
 
     private static string Name(string? value) => PrimaryDnsZone.CanonicalName(value ?? "");
 

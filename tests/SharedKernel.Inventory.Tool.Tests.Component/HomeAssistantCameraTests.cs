@@ -15,7 +15,8 @@ public sealed class HomeAssistantCameraTests
         // Assert
         plan.ExitCode.ShouldBe(0, plan.Output);
         plan.Output.ShouldContain("create: camera entry", StringComparison.Ordinal);
-        (await f.Run("camera", "verify")).ExitCode.ShouldBe(1);
+        var verifyRun = await f.Run("camera", "verify");
+        verifyRun.ExitCode.ShouldBe(1);
         f.Appliance.Requests.ShouldNotContain(static request => request.Contains("/flow", StringComparison.Ordinal));
         f.Appliance.Entries.ShouldBeEmpty();
     }
@@ -44,7 +45,8 @@ public sealed class HomeAssistantCameraTests
         again.ExitCode.ShouldBe(0);
         again.Output.ShouldContain("No changes.", StringComparison.Ordinal);
         f.Appliance.Requests.ShouldNotContain(static request => request.StartsWith("POST /api/config", StringComparison.Ordinal));
-        (await f.Run("camera", "verify")).ExitCode.ShouldBe(0);
+        var verifyRun = await f.Run("camera", "verify");
+        verifyRun.ExitCode.ShouldBe(0);
         f.Appliance.Entries.ShouldHaveSingleItem();
     }
 
@@ -56,7 +58,8 @@ public sealed class HomeAssistantCameraTests
         f.Appliance.Entries.Add(("other", "Hall camera"));
 
         // Act, Assert
-        (await f.Run("camera", "apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("camera", "apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Appliance.Entries.Count.ShouldBe(2);
         f.Appliance.Requests.ShouldNotContain(static request => request.StartsWith("GET /api/config/config_entries/flow", StringComparison.Ordinal));
         f.Appliance.Requests.Count(static request => request.StartsWith("DELETE", StringComparison.Ordinal)).ShouldBe(0);
@@ -87,7 +90,8 @@ public sealed class HomeAssistantCameraTests
         f.Appliance.IgnoreWrites = true;
 
         // Act, Assert
-        (await f.Run("camera", "apply")).ExitCode.ShouldBe(1);
+        var applyRun = await f.Run("camera", "apply");
+        applyRun.ExitCode.ShouldBe(1);
     }
 
     [Theory]
@@ -100,7 +104,8 @@ public sealed class HomeAssistantCameraTests
         f.Secrets.Remove(reference);
 
         // Act, Assert
-        (await f.Run("camera", "apply")).ExitCode.ShouldBe(2);
+        var applyRun = await f.Run("camera", "apply");
+        applyRun.ExitCode.ShouldBe(2);
         f.Appliance.Requests.ShouldBeEmpty();
     }
 
@@ -113,9 +118,10 @@ public sealed class HomeAssistantCameraTests
         // Act
         var camera = HomeAssistantApplianceFixture.Camera.Replace("4444", "8443", StringComparison.Ordinal).Replace("/video/mjpeg", "/live", StringComparison.Ordinal)
             .Replace("/video/snapshot", "/still.jpg", StringComparison.Ordinal).Replace("verifyCertificate: false", "verifyCertificate: true", StringComparison.Ordinal);
+        var applyRun = await f.Run("camera", "apply", f.Declaration(camera: camera));
 
         // Assert
-        (await f.Run("camera", "apply", f.Declaration(camera: camera))).ExitCode.ShouldBe(0);
+        applyRun.ExitCode.ShouldBe(0);
         var values = f.Appliance.Submitted.ShouldHaveSingleItem();
         values["mjpeg_url"]!.GetValue<string>().ShouldBe("https://camera.fixture.test:8443/live");
         values["still_image_url"]!.GetValue<string>().ShouldBe("https://camera.fixture.test:8443/still.jpg");
@@ -169,10 +175,12 @@ public sealed class HomeAssistantCameraTests
 
         // Act
         var declaration = f.Declaration(camera: string.Empty);
+        var applyRun = await f.Run("camera", "apply", declaration);
 
         // Assert
-        (await f.Run("camera", "apply", declaration)).ExitCode.ShouldBe(2);
+        applyRun.ExitCode.ShouldBe(2);
         f.Appliance.Requests.ShouldBeEmpty();
-        (await f.Run("accounts", "plan", declaration)).ExitCode.ShouldBe(0);
+        var planRun = await f.Run("accounts", "plan", declaration);
+        planRun.ExitCode.ShouldBe(0);
     }
 }

@@ -66,13 +66,15 @@ public sealed class JellyfinAccountTests
         // Assert
         plan.ExitCode.ShouldBe(1);
         plan.Output.ShouldContain("user bob: has server administrator rights", StringComparison.Ordinal);
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         bob.Policy["IsAdministrator"]!.GetValue<bool>().ShouldBeFalse();
 
         f.Server.User("alice").Policy["IsDisabled"] = true;
         var disabled = await f.Run("plan");
         disabled.Output.ShouldContain("user alice: disabled, declared", StringComparison.Ordinal);
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var reapplied = await f.Run("apply");
+        reapplied.ExitCode.ShouldBe(0);
         f.Server.User("alice").Policy["IsDisabled"]!.GetValue<bool>().ShouldBeFalse();
     }
 
@@ -89,12 +91,14 @@ public sealed class JellyfinAccountTests
 
         // Assert
         plan.Output.ShouldContain("user stranger: enabled but not declared, to be disabled", StringComparison.Ordinal);
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         stranger.Policy["IsDisabled"]!.GetValue<bool>().ShouldBeTrue();
         stranger.Policy["LoginAttemptsBeforeLockout"]!.GetValue<int>().ShouldBe(9);
         f.Server.Users.ShouldContain(stranger);
         f.Server.Requests.Select(static request => request.Method).ShouldNotContain("DELETE");
-        (await f.Run("plan")).Output.ReplaceLineEndings("\n").ShouldBe("No changes.\n");
+        var replanned = await f.Run("plan");
+        replanned.Output.ReplaceLineEndings("\n").ShouldBe("No changes.\n");
     }
 
     [Fact]
@@ -107,9 +111,10 @@ public sealed class JellyfinAccountTests
 
         // Act
         var data = JellyfinFixture.Declaration.Replace("disableUnlisted: true", "disableUnlisted: false", StringComparison.Ordinal);
+        var applied = await f.Run("apply", data);
 
         // Assert
-        (await f.Run("apply", data)).ExitCode.ShouldBe(0);
+        applied.ExitCode.ShouldBe(0);
         stranger.Policy["IsDisabled"]!.GetValue<bool>().ShouldBeFalse();
     }
 

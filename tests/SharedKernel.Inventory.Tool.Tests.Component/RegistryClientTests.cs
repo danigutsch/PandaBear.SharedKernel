@@ -39,7 +39,8 @@ public sealed class RegistryClientTests
         f.Write(File, Compose($"a={Pinned("web", "1.2.3", 'a')}", $"b={Pinned("web", "1.2.4", 'b')}", $"c={Pinned("web", "1.2.3", 'a')}"));
 
         // Act, Assert
-        (await f.Run("pins verify", Pins(ComposeSource(File)))).ExitCode.ShouldBe(0);
+        var pins = await f.Run("pins verify", Pins(ComposeSource(File)));
+        pins.ExitCode.ShouldBe(0);
         f.Registry.Requests.Count.ShouldBe(4);
     }
 
@@ -55,7 +56,8 @@ public sealed class RegistryClientTests
         f.Write(File, Compose($"web={Pinned("web", "1.2.3", 'a')}"));
 
         // Act, Assert
-        (await f.Run("pins verify", Pins(ComposeSource(File)))).ExitCode.ShouldBe(0);
+        var pins = await f.Run("pins verify", Pins(ComposeSource(File)));
+        pins.ExitCode.ShouldBe(0);
     }
 
     [Theory]
@@ -148,7 +150,8 @@ public sealed class RegistryClientTests
         f.Write(File, Compose($"web=127.0.0.1:5001/team/web:1.2.3@{Digest('a')}"));
 
         // Act, Assert
-        (await f.Run("pins verify", Pins(ComposeSource(File)))).ExitCode.ShouldBe(0);
+        var pins = await f.Run("pins verify", Pins(ComposeSource(File)));
+        pins.ExitCode.ShouldBe(0);
         f.Registry.Requests.ShouldContain(request => request.StartsWith("HEAD http://127.0.0.1:5001/v2/team/web/manifests/1.2.3", StringComparison.Ordinal));
         f.Registry.Requests.ShouldNotContain(request => request.Contains("://registry.example.test", StringComparison.Ordinal));
     }
@@ -165,12 +168,15 @@ public sealed class RegistryClientTests
         f.Registry.SilentContaining = "auth.example.test";
 
         // Act, Assert
-        (await f.Run("pins verify", Pins(ComposeSource(File)))).Output.ShouldContain("FAIL UNREACHABLE", StringComparison.Ordinal);
+        var unreachable = await f.Run("pins verify", Pins(ComposeSource(File)));
+        unreachable.Output.ShouldContain("FAIL UNREACHABLE", StringComparison.Ordinal);
         f.Registry.SilentContaining = "/manifests/";
-        (await f.Run("pins verify", Pins(ComposeSource(File)))).Output.ShouldContain("FAIL UNREACHABLE", StringComparison.Ordinal);
+        var stillUnreachable = await f.Run("pins verify", Pins(ComposeSource(File)));
+        stillUnreachable.Output.ShouldContain("FAIL UNREACHABLE", StringComparison.Ordinal);
         f.Registry.SilentContaining = null;
         f.Registry.TokenStatus = System.Net.HttpStatusCode.InternalServerError;
-        (await f.Run("pins verify", Pins(ComposeSource(File)))).Output.ShouldContain("FAIL UNUSABLE", StringComparison.Ordinal);
+        var unusable = await f.Run("pins verify", Pins(ComposeSource(File)));
+        unusable.Output.ShouldContain("FAIL UNUSABLE", StringComparison.Ordinal);
         f.Registry.PingStatus = 500;
         var ping = await f.Run("pins verify", Pins(ComposeSource(File)));
         ping.ExitCode.ShouldBe(1);
@@ -193,7 +199,8 @@ public sealed class RegistryClientTests
         f.Write(File, Compose($"web={Pinned("web", "1.2.3", 'a')}"));
 
         // Act, Assert
-        (await f.Run("pins verify", Pins(ComposeSource(File)))).ExitCode.ShouldBe(exit);
+        var pins = await f.Run("pins verify", Pins(ComposeSource(File)));
+        pins.ExitCode.ShouldBe(exit);
     }
 
     [Theory]
@@ -229,7 +236,8 @@ public sealed class RegistryClientTests
         f.Write(File, Compose($"web={Pinned("web", "1.2.3", 'a')}"));
 
         // Act, Assert
-        (await f.Run("pins verify", Pins(ComposeSource(File)))).ExitCode.ShouldBe(0);
+        var pins = await f.Run("pins verify", Pins(ComposeSource(File)));
+        pins.ExitCode.ShouldBe(0);
         f.Registry.Requests[1].ShouldBe("GET http://127.0.0.1:9/token?account=anonymous&scope=repository%3Ateam%2Fweb%3Apull&service=registry.example.test");
     }
 

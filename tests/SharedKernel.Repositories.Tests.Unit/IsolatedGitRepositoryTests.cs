@@ -132,8 +132,10 @@ public sealed class IsolatedGitRepositoryTests
         Func<Task> change = async () => await work.Repository.Switch(work.Files, start, start, ct);
 
         // Assert
-        (await commit.ShouldThrow<InvalidOperationException>()).Message.ShouldContain(path.Split("/config")[0], StringComparison.Ordinal);
-        (await change.ShouldThrow<InvalidOperationException>()).Message.ShouldContain(path.Split("/config")[0], StringComparison.Ordinal);
+        var commitException = await commit.ShouldThrow<InvalidOperationException>();
+        commitException.Message.ShouldContain(path.Split("/config")[0], StringComparison.Ordinal);
+        var changeException = await change.ShouldThrow<InvalidOperationException>();
+        changeException.Message.ShouldContain(path.Split("/config")[0], StringComparison.Ordinal);
     }
 
     [Fact(SkipType = typeof(PlatformProbes), SkipUnless = nameof(PlatformProbes.IsUnix), Skip = PlatformProbes.NotUnixReason)]
@@ -247,7 +249,8 @@ public sealed class IsolatedGitRepositoryTests
         Func<Task> replace = async () => await work.Repository.Push(remote, second, "work", ct);
 
         // Assert
-        (await replace.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("push", StringComparison.OrdinalIgnoreCase);
+        var replaceException = await replace.ShouldThrow<InvalidOperationException>();
+        replaceException.Message.ShouldContain("push", StringComparison.OrdinalIgnoreCase);
         var found = await work.Repository.FindBranch(remote, "work", ct);
         found.ShouldBe(first);
     }
@@ -267,7 +270,8 @@ public sealed class IsolatedGitRepositoryTests
         Func<Task> push = async () => await work.Repository.Push(remote, start, "work", ct);
 
         // Assert
-        var message = (await push.ShouldThrow<InvalidOperationException>()).Message;
+        var pushException = await push.ShouldThrow<InvalidOperationException>();
+        var message = pushException.Message;
         message.ShouldStartWith("Git could not push the branch: ", StringComparison.Ordinal);
         message.ShouldContain("declined", StringComparison.Ordinal);
         message.ShouldNotContain("text of the server", StringComparison.Ordinal);
@@ -285,7 +289,8 @@ public sealed class IsolatedGitRepositoryTests
         Func<Task> fetch = async () => await work.Repository.Fetch(new GitRemote(server.Address, "wrong-token"), "trunk", ct);
 
         // Assert
-        var message = (await fetch.ShouldThrow<InvalidOperationException>()).Message;
+        var fetchException = await fetch.ShouldThrow<InvalidOperationException>();
+        var message = fetchException.Message;
         message.ShouldNotContain("wrong-token", StringComparison.Ordinal);
         message.ShouldNotContain("Basic", StringComparison.Ordinal);
     }

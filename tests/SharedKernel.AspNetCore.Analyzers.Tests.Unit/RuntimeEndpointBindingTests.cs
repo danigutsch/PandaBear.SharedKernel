@@ -53,7 +53,8 @@ public sealed class RuntimeEndpointBindingTests
         await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
         var changed = await workspace.GetDocumentText();
         var remaining = await workspace.GetAnalyzerDiagnostics(analyzer);
-        var errors = (await workspace.GetCompilationDiagnostics())
+        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
+        var errors = compilationDiagnostics
             .Where(static candidate => candidate.Severity == DiagnosticSeverity.Error).ToArray();
 
         // Assert

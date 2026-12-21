@@ -17,5 +17,8 @@ internal static class GuestDatabaseSamples
     /// <summary>Resolves the approved password of <paramref name="database"/>.</summary>
     /// <param name="database">The database.</param>
     public static async Task<ServicePasswords> Passwords(PostgresService database)
-        => (await ServicePasswords.Read([database], (_, _) => Task.FromResult(Result.Ok(SecretBytes.CopyOf(System.Text.Encoding.UTF8.GetBytes(Approved)))), TestContext.Current.CancellationToken)).ShouldBeSuccess();
+    {
+        var passwords = await ServicePasswords.Read([database], (_, _) => Task.FromResult(Result.Ok(SecretBytes.CopyOf(System.Text.Encoding.UTF8.GetBytes(Approved)))), TestContext.Current.CancellationToken);
+        return passwords.ShouldBeSuccess();
+    }
 }

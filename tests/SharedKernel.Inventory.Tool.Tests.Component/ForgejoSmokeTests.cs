@@ -46,7 +46,8 @@ public sealed class ForgejoSmokeTests
         result.Output.ShouldContain("OK sign-in page offers the idp OIDC source", StringComparison.Ordinal);
         result.Output.ShouldContain("OK forge-admin break-glass password authenticates", StringComparison.Ordinal);
         f.Provider.Down = false;
-        (await f.Run()).ExitCode.ShouldBe(0);
+        var smokeRun = await f.Run();
+        smokeRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -64,7 +65,8 @@ public sealed class ForgejoSmokeTests
         result.Output.ShouldContain("FAIL the provider refused the forge-client OIDC client credential (invalid_client)", StringComparison.Ordinal);
         result.Output.ShouldContain("OK https://auth.test/application/o/forge/.well-known/openid-configuration", StringComparison.Ordinal);
         f.Provider.RotateSecret("forge-client", ForgejoSmokeFixture.ClientSecret);
-        (await f.Run()).ExitCode.ShouldBe(0);
+        var smokeRun = await f.Run();
+        smokeRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -81,7 +83,8 @@ public sealed class ForgejoSmokeTests
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("issuer is 'https://elsewhere.test/application/o/forge/', not the declared 'https://auth.test/application/o/forge/'", StringComparison.Ordinal);
         f.Provider.Issuer = null;
-        (await f.Run()).ExitCode.ShouldBe(0);
+        var smokeRun = await f.Run();
+        smokeRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -102,7 +105,8 @@ public sealed class ForgejoSmokeTests
         result.Output.ShouldContain("OK the forge-client OIDC client credential is accepted", StringComparison.Ordinal);
         result.Output.ShouldNotContain("OK no local registration link", StringComparison.Ordinal);
         f.Forge.Down = false;
-        (await f.Run()).ExitCode.ShouldBe(0);
+        var smokeRun = await f.Run();
+        smokeRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -119,7 +123,8 @@ public sealed class ForgejoSmokeTests
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL Forgejo refused HTTP Basic as forge-admin (HTTP 401). Read it two ways, check both: (1) the break-glass password is no longer the live one, or (2) 2FA got enabled", StringComparison.Ordinal);
         f.Forge.ChangePassword("forge-admin", ForgejoSmokeFixture.AdminPassword);
-        (await f.Run()).ExitCode.ShouldBe(0);
+        var smokeRun = await f.Run();
+        smokeRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -268,7 +273,8 @@ public sealed class ForgejoSmokeTests
         using var f = new ForgejoSmokeFixture();
 
         // Act, Assert
-        (await f.Run(timeout: timeout)).ExitCode.ShouldBe(2);
+        var smokeRun = await f.Run(timeout: timeout);
+        smokeRun.ExitCode.ShouldBe(2);
         f.Transports.ShouldBe(0);
     }
 }

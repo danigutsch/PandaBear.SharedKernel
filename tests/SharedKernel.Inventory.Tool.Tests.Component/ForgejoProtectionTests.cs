@@ -29,7 +29,8 @@ public sealed class ForgejoProtectionTests
         using var f = new ForgejoFixture();
 
         // Act, Assert
-        (await f.Run("protection", "verify")).ExitCode.ShouldBe(1);
+        var drifted = await f.Run("protection", "verify");
+        drifted.ExitCode.ShouldBe(1);
         f.Forge.AddRule("acme/widgets", "main");
         var converged = await f.Run("protection", "verify");
         converged.ExitCode.ShouldBe(0, converged.Output);
@@ -54,7 +55,8 @@ public sealed class ForgejoProtectionTests
         rule["apply_to_admins"]!.GetValue<bool>().ShouldBeTrue();
         rule["status_check_contexts"]!.AsArray().Select(static c => c!.GetValue<string>()).ShouldBe([FakeForgejo.Reported]);
         f.Forge.Writes.ShouldHaveSingleItem().Path.ShouldBe("/api/v1/repos/acme/widgets/branch_protections");
-        (await f.Run("protection", "plan")).Output.ShouldContain("No changes.", StringComparison.Ordinal);
+        var planned = await f.Run("protection", "plan");
+        planned.Output.ShouldContain("No changes.", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -70,7 +72,8 @@ public sealed class ForgejoProtectionTests
         // Assert
         plan.Output.ShouldContain("required_approvals expected 1, live 0", StringComparison.Ordinal);
         plan.Output.ShouldNotContain("enable_push", StringComparison.Ordinal);
-        (await f.Run("protection", "apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("protection", "apply");
+        applied.ExitCode.ShouldBe(0);
         var write = f.Forge.Writes.ShouldHaveSingleItem();
         write.Method.ShouldBe("PATCH");
         write.Path.ShouldBe("/api/v1/repos/acme/widgets/branch_protections/main");
@@ -86,10 +89,12 @@ public sealed class ForgejoProtectionTests
 
         // Act
         var declaration = ForgejoFixture.Declaration.Replace("requiredApprovals: 1", "requiredApprovals: 1\n      deleteBranchAfterMerge: true", StringComparison.Ordinal);
+        var planned = await f.Run("protection", "plan", declaration);
 
         // Assert
-        (await f.Run("protection", "plan", declaration)).Output.ShouldContain("repository setting differs: delete_branch_after_merge expected true, live false", StringComparison.Ordinal);
-        (await f.Run("protection", "apply", declaration)).ExitCode.ShouldBe(0);
+        planned.Output.ShouldContain("repository setting differs: delete_branch_after_merge expected true, live false", StringComparison.Ordinal);
+        var applied = await f.Run("protection", "apply", declaration);
+        applied.ExitCode.ShouldBe(0);
         f.Forge.Writes.ShouldHaveSingleItem().Path.ShouldBe("/api/v1/repos/acme/widgets");
         f.Forge.Repository("acme/widgets")["default_delete_branch_after_merge"]!.GetValue<bool>().ShouldBeTrue();
     }
@@ -126,7 +131,8 @@ public sealed class ForgejoProtectionTests
         result.Output.ShouldContain("were never reported", StringComparison.Ordinal);
         result.Output.ShouldContain("seen instead: ['ci / build (pull_request)']", StringComparison.Ordinal);
         f.Forge.Writes.ShouldBeEmpty();
-        (await f.Run("protection", "plan", declaration)).ExitCode.ShouldBe(1);
+        var planned = await f.Run("protection", "plan", declaration);
+        planned.ExitCode.ShouldBe(1);
     }
 
     [Fact]
@@ -154,9 +160,10 @@ public sealed class ForgejoProtectionTests
 
         // Act
         var declaration = ForgejoFixture.Declaration.Replace("      statusChecks:\n        - \"ci / build (pull_request)\"\n", string.Empty, StringComparison.Ordinal);
+        var applied = await f.Run("protection", "apply", declaration);
 
         // Assert
-        (await f.Run("protection", "apply", declaration)).ExitCode.ShouldBe(0);
+        applied.ExitCode.ShouldBe(0);
         f.Forge.Requests.ShouldNotContain(request => request.Path.Contains("/pulls", StringComparison.Ordinal));
         f.Forge.Rules("acme/widgets").ShouldHaveSingleItem()["enable_status_check"]!.GetValue<bool>().ShouldBeFalse();
     }
@@ -190,7 +197,8 @@ public sealed class ForgejoProtectionTests
         first.ExitCode.ShouldBe(2);
         first.Output.ShouldContain("HTTP 500", StringComparison.Ordinal);
         f.Forge.Rules("acme/widgets").ShouldBeEmpty();
-        (await f.Run("protection", "apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("protection", "apply");
+        applied.ExitCode.ShouldBe(0);
         f.Forge.Rules("acme/widgets").ShouldHaveSingleItem();
     }
 
@@ -207,7 +215,8 @@ public sealed class ForgejoProtectionTests
         refused.ExitCode.ShouldBe(2);
         refused.Output.ShouldContain("HTTP 401", StringComparison.Ordinal);
         f.Forge.Writes.ShouldBeEmpty();
-        (await f.Run("protection", "apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("protection", "apply");
+        applied.ExitCode.ShouldBe(0);
     }
 
     [Fact]

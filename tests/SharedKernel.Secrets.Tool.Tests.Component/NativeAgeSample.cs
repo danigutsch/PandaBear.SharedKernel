@@ -16,7 +16,8 @@ internal sealed record NativeAgeSample(SecretsRepository Repository, AgeIdentity
         var runner = new SystemToolRunner();
         var provider = new ProcessAgeTool(runner, RealPrograms.Find("age")!, RealPrograms.Find("age-keygen")!);
         var key = AgeIdentityRef.Create(Path.Join(root, "sample.key")).Value;
-        var recipient = (await provider.GenerateIdentity(key, token)).Value;
+        var generated = await provider.GenerateIdentity(key, token);
+        var recipient = generated.Value;
         var recipients = AgeRecipientSet.Create([recipient]).Value;
         var repository = new SecretsRepository(root, new SecretsPrograms
         {
@@ -25,7 +26,8 @@ internal sealed record NativeAgeSample(SecretsRepository Repository, AgeIdentity
             Age = () => provider,
             Sops = static () => throw new NotSupportedException(),
         });
-        var ciphertext = (await provider.Encrypt(recipients, bytes, token)).Value;
+        var encrypted = await provider.Encrypt(recipients, bytes, token);
+        var ciphertext = encrypted.Value;
         await File.WriteAllTextAsync(Path.Join(root, "sample.age"), ciphertext, token);
         return new NativeAgeSample(repository, key, recipients);
     }

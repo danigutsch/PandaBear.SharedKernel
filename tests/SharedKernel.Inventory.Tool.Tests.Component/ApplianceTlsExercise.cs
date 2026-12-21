@@ -27,7 +27,11 @@ internal static class ApplianceTlsExercise
     /// <param name="port">The server's port.</param>
     public static async Task Refused(ApplianceCertificateTrust trust, int port)
     {
-        Func<Task> request = async () => (await Get(trust, port)).Dispose();
+        Func<Task> request = async () =>
+        {
+            var response = await Get(trust, port);
+            response.Dispose();
+        };
         await request.ShouldThrow<HttpRequestException>();
     }
 }

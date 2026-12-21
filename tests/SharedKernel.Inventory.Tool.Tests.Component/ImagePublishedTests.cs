@@ -95,9 +95,11 @@ public sealed class ImagePublishedTests
         f.Registry.DigestHeader = "none";
 
         // Act, Assert
-        (await f.Run("published verify", Published("record.yml"))).Output.ShouldContain($"UNPROVEN UNUSABLE {Shell}:2026.08.12-a9b3100: the registry answered without a usable digest", StringComparison.Ordinal);
+        var verifyRun = await f.Run("published verify", Published("record.yml"));
+        verifyRun.Output.ShouldContain($"UNPROVEN UNUSABLE {Shell}:2026.08.12-a9b3100: the registry answered without a usable digest", StringComparison.Ordinal);
         f.Registry.Silent = true;
-        (await f.Run("published verify", Published("record.yml"))).Output.ShouldContain("UNPROVEN UNREACHABLE", StringComparison.Ordinal);
+        var secondVerifyRun = await f.Run("published verify", Published("record.yml"));
+        secondVerifyRun.Output.ShouldContain("UNPROVEN UNREACHABLE", StringComparison.Ordinal);
         var missing = await f.Run("published verify", Published("absent.yml"));
         missing.ExitCode.ShouldBe(2);
         missing.Output.ShouldContain("absent.yml: the record cannot be read. The file does not exist.", StringComparison.Ordinal);

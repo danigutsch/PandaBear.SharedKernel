@@ -120,7 +120,8 @@ public sealed class RecoveryVaultwardenRequestTests
         f.Vault.Email = "TESTER@EXAMPLE.TEST";
 
         // Act, Assert
-        (await f.Run("vaultwarden")).ExitCode.ShouldBe(0);
+        var outcome = await f.Run("vaultwarden");
+        outcome.ExitCode.ShouldBe(0);
         f.Vault.Email = "other@example.test";
         var result = await f.Run("vaultwarden");
         result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(static line => line.TrimEnd()).ToArray().ShouldBe([
@@ -173,7 +174,8 @@ public sealed class RecoveryVaultwardenRequestTests
         f.Vault.ItemMissing = true;
 
         // Act, Assert
-        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL the declared vault item is not served (HTTP 404)", StringComparison.Ordinal);
+        var outcome = await f.Run("vaultwarden");
+        outcome.Output.ShouldContain("FAIL the declared vault item is not served (HTTP 404)", StringComparison.Ordinal);
     }
 
     [Fact]

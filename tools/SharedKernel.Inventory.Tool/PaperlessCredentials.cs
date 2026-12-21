@@ -48,7 +48,8 @@ internal static class PaperlessCredentials
         try
         {
             var probe = HostCommandLine.Command("/usr/bin/docker", "exec", "-i", "--user", "paperless", web, "python3", "-c", Compare, variable);
-            return (await guest.Send(probe, secret, token).ConfigureAwait(false)).IsSuccess;
+            var comparison = await guest.Send(probe, secret, token).ConfigureAwait(false);
+            return comparison.IsSuccess;
         }
         finally
         {

@@ -15,13 +15,15 @@ internal sealed class ApplianceSessionProtocol(string protocol, ApplianceJsonSoc
         if (request["op"]?.GetValue<string>() == "authenticate" && protocol == "home-assistant" && !authenticated)
         {
             var token = request["token"]?.GetValue<string>() ?? throw new InvalidDataException("Missing authentication input.");
-            if ((await peer.Receive(ct).ConfigureAwait(false))["type"]?.GetValue<string>() != "auth_required")
+            var greeting = await peer.Receive(ct).ConfigureAwait(false);
+            if (greeting["type"]?.GetValue<string>() != "auth_required")
             {
                 throw new InvalidDataException("Unexpected authentication greeting.");
             }
 
             await peer.Send(new JsonObject { ["type"] = "auth", ["access_token"] = token }, ct).ConfigureAwait(false);
-            authenticated = (await peer.Receive(ct).ConfigureAwait(false))["type"]?.GetValue<string>() == "auth_ok";
+            var reply = await peer.Receive(ct).ConfigureAwait(false);
+            authenticated = reply["type"]?.GetValue<string>() == "auth_ok";
             return authenticated ? Success(null) : Failure("authentication");
         }
 

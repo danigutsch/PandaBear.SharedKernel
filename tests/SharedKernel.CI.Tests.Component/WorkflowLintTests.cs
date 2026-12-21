@@ -32,13 +32,16 @@ public sealed class WorkflowLintTests
         }), new ExecutableMap(static executable => executable == "git" ? PathExecutableResolver.Default.Find(executable)! : executable), TimeProvider.System);
         await fixture.Initialize(ct);
         await fixture.Commit(RemovedWorkflow, "removed", "Initial workflow", ct);
-        var fork = (await fixture.RunGit(["rev-parse", "HEAD"], ct)).Trim();
+        var forkOutput = await fixture.RunGit(["rev-parse", "HEAD"], ct);
+        var fork = forkOutput.Trim();
         await fixture.Commit(BaseWorkflow, "base", "Advance base", ct);
-        var baseRevision = (await fixture.RunGit(["rev-parse", "HEAD"], ct)).Trim();
+        var baseOutput = await fixture.RunGit(["rev-parse", "HEAD"], ct);
+        var baseRevision = baseOutput.Trim();
         await fixture.RunGit(["checkout", "--quiet", "--detach", fork], ct);
         await fixture.RunGit(["rm", "--", RemovedWorkflow], ct);
         await fixture.Commit(NewWorkflow, "head", "Update workflow", ct);
-        var headRevision = (await fixture.RunGit(["rev-parse", "HEAD"], ct)).Trim();
+        var headOutput = await fixture.RunGit(["rev-parse", "HEAD"], ct);
+        var headRevision = headOutput.Trim();
         await fixture.RunGit(["merge", "--quiet", "--no-edit", baseRevision], ct);
         var linter = new WorkflowLint(machine);
 

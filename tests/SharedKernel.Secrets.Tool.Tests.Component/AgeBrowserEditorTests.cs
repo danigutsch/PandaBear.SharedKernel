@@ -16,7 +16,8 @@ public sealed class AgeBrowserEditorTests
         var setup = await NativeAgeSample.Create(root.Path, "before"u8.ToArray());
         string file = Path.Join(root.Path, "sample.age");
         string parked = Path.Join(root.Path, "parked.age");
-        using var viewed = (await setup.Repository.OpenAgeDocument("sample.age", setup.Key, token)).Value;
+        var opened = await setup.Repository.OpenAgeDocument("sample.age", setup.Key, token);
+        using var viewed = opened.Value;
         File.Move(file, parked);
         Directory.CreateDirectory(file);
 
@@ -26,7 +27,8 @@ public sealed class AgeBrowserEditorTests
         // Assert
         refused.IsFailure.ShouldBeTrue();
         Directory.Exists(file).ShouldBeTrue();
-        using (var before = (await setup.Repository.OpenAgeDocument("parked.age", setup.Key, token)).Value)
+        var openedParked = await setup.Repository.OpenAgeDocument("parked.age", setup.Key, token);
+        using (var before = openedParked.Value)
         {
             before.Content.RevealUtf8().ShouldBe("before");
         }
@@ -34,7 +36,8 @@ public sealed class AgeBrowserEditorTests
         File.Move(parked, file);
         var retried = await viewed.Save("edited"u8.ToArray(), setup.Recipients, token);
         retried.IsSuccess.ShouldBeTrue();
-        using var current = (await setup.Repository.OpenAgeDocument("sample.age", setup.Key, token)).Value;
+        var openedAgain = await setup.Repository.OpenAgeDocument("sample.age", setup.Key, token);
+        using var current = openedAgain.Value;
         current.Content.RevealUtf8().ShouldBe("edited");
     }
 
@@ -64,7 +67,8 @@ public sealed class AgeBrowserEditorTests
 
         int refused = await AgeBrowserEditor.Run(setup.Repository, file, setup.Key, (_, reveal) => reveal(), static () => throw new NotSupportedException(), errors, token);
         int unreviewed = await AgeBrowserEditor.Run(setup.Repository, file, setup.Key, (_, _) => "never revealed", static () => throw new NotSupportedException(), errors, token);
-        using var session = (await setup.Repository.OpenAgeDocument(file, setup.Key, token)).Value;
+        var openedSession = await setup.Repository.OpenAgeDocument(file, setup.Key, token);
+        using var session = openedSession.Value;
 
         // Act
         var oversized = await session.Save(new byte[16 * 1024 * 1024 + 1], setup.Recipients, token);

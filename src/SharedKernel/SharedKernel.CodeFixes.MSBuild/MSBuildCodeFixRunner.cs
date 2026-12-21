@@ -218,12 +218,16 @@ public sealed class MSBuildCodeFixRunner
 
     private static async Task<Solution> OpenSolution(MSBuildWorkspace workspace, string targetPath, CancellationToken ct)
     {
-        return Path.GetExtension(targetPath) switch
+        switch (Path.GetExtension(targetPath))
         {
-            ".csproj" => (await workspace.OpenProjectAsync(targetPath, cancellationToken: ct).ConfigureAwait(false)).Solution,
-            ".sln" or ".slnx" => await workspace.OpenSolutionAsync(targetPath, cancellationToken: ct).ConfigureAwait(false),
-            _ => throw new ArgumentException("Expected a .csproj, .sln, or .slnx path.", nameof(targetPath)),
-        };
+            case ".csproj":
+                var project = await workspace.OpenProjectAsync(targetPath, cancellationToken: ct).ConfigureAwait(false);
+                return project.Solution;
+            case ".sln" or ".slnx":
+                return await workspace.OpenSolutionAsync(targetPath, cancellationToken: ct).ConfigureAwait(false);
+            default:
+                throw new ArgumentException("Expected a .csproj, .sln, or .slnx path.", nameof(targetPath));
+        }
     }
 
     private static IEnumerable<Project> GetCSharpProjects(Solution solution) =>

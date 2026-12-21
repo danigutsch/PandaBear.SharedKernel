@@ -32,8 +32,9 @@ public sealed class ForgejoHttpsTests
         // Act
         await runtime.Run(ct, "exec", container, "forgejo", "admin", "user", "create", "--username", "example-owner", "--random-password",
             "--email", "owner@example.invalid", "--must-change-password=false");
-        var token = (await runtime.Run(ct, "exec", container, "forgejo", "admin", "user", "generate-access-token", "--username", "example-owner",
-            "--token-name", "git", "--scopes", "write:user,write:repository", "--raw")).Trim();
+        var generatedToken = await runtime.Run(ct, "exec", container, "forgejo", "admin", "user", "generate-access-token", "--username", "example-owner",
+            "--token-name", "git", "--scopes", "write:user,write:repository", "--raw");
+        var token = generatedToken.Trim();
         api.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("token", token);
         using var created = await api.PostAsJsonAsync(new Uri("/api/v1/user/repos", UriKind.Relative), new { name = "sample", auto_init = true, @private = true }, ct);
         created.EnsureSuccessStatusCode();

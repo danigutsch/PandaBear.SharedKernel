@@ -210,6 +210,7 @@ public sealed class ModelListTests
         var act = async () => await TestProviders.Create(TestProviders.Settings(ModelProviderKind.Kilo), handler).ListModels(TestContext.Current.CancellationToken);
 
         // Assert
-        (await act.ShouldThrow<ModelRequestException>()).Problem.ShouldBe(ModelProblem.InvalidAnswer);
+        var exception = await act.ShouldThrow<ModelRequestException>();
+        exception.Problem.ShouldBe(ModelProblem.InvalidAnswer);
     }
 }

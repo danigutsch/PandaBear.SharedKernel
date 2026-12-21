@@ -26,7 +26,8 @@ public sealed class ApplyMigrationsTests
         migrated.ShouldBeTrue();
         await using var scope = provider.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<LedgerDbContext>();
-        var applied = (await context.Database.GetAppliedMigrationsAsync(TestContext.Current.CancellationToken)).ToArray();
+        var appliedMigrations = await context.Database.GetAppliedMigrationsAsync(TestContext.Current.CancellationToken);
+        var applied = appliedMigrations.ToArray();
         applied.ShouldBe([CreateLedger.MigrationId]);
         var count = await context.Entries.CountAsync(TestContext.Current.CancellationToken);
         count.ShouldBe(0);
@@ -49,7 +50,8 @@ public sealed class ApplyMigrationsTests
         // Assert
         await using var scope = provider.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<LedgerDbContext>();
-        var pending = (await context.Database.GetPendingMigrationsAsync(TestContext.Current.CancellationToken)).ToArray();
+        var pendingMigrations = await context.Database.GetPendingMigrationsAsync(TestContext.Current.CancellationToken);
+        var pending = pendingMigrations.ToArray();
         pending.ShouldBe([]);
     }
 

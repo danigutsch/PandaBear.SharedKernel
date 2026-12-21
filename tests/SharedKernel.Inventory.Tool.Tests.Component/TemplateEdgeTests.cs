@@ -84,9 +84,10 @@ public sealed class TemplateEdgeTests
 
         // Act
         Func<Task> expand = async () => await TemplateRun.Expand(store, People, "names:\n  each:\n    from: {file: \"#rows\"}\n    as: x\n");
+        var exception = await expand.ShouldThrow<CustodyRefusalException>();
 
         // Assert
-        (await expand.ShouldThrow<CustodyRefusalException>()).Message.ShouldBe("A roster file is a relative path inside the site store.");
+        exception.Message.ShouldBe("A roster file is a relative path inside the site store.");
     }
 
     [Fact]
@@ -98,9 +99,10 @@ public sealed class TemplateEdgeTests
 
         // Act
         Func<Task> expand = async () => await TemplateRun.Expand(store, People, "names:\n  each:\n    from: {file: rows.yaml#rows}\n    as: \"{}\"\n");
+        var exception = await expand.ShouldThrow<FormatException>();
 
         // Assert
-        (await expand.ShouldThrow<FormatException>()).Message.ShouldStartWith("A placeholder is a field name", StringComparison.Ordinal);
+        exception.Message.ShouldStartWith("A placeholder is a field name", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -123,7 +125,8 @@ public sealed class TemplateEdgeTests
         }
         else
         {
-            (await expand.ShouldThrow<FormatException>()).Message.ShouldBe("The expanded declaration is too large.");
+            var exception = await expand.ShouldThrow<FormatException>();
+            exception.Message.ShouldBe("The expanded declaration is too large.");
         }
     }
 
@@ -139,9 +142,10 @@ public sealed class TemplateEdgeTests
 
         // Act
         Func<Task> expand = async () => await TemplateRun.Expand(store, People, declaration + "\n");
+        var exception = await expand.ShouldThrow<FormatException>();
 
         // Assert
-        (await expand.ShouldThrow<FormatException>()).Message.ShouldBe("A roster or template value cannot be tagged or an alias.");
+        exception.Message.ShouldBe("A roster or template value cannot be tagged or an alias.");
     }
 
     [Fact]
@@ -154,7 +158,9 @@ public sealed class TemplateEdgeTests
         Func<Task> duplicate = async () => await TemplateRun.Expand(store, People, "names:\n  each:\n    from: {file: rows.yaml#rows}\n    as: {a: 1, a: 2}\n");
 
         // Act, Assert
-        (await into.ShouldThrow<FormatException>()).Message.ShouldBe("Only text, flags and numbers can be written into text.");
-        (await duplicate.ShouldThrow<FormatException>()).Message.ShouldBe("A template mapping needs unique text keys.");
+        var unwritable = await into.ShouldThrow<FormatException>();
+        unwritable.Message.ShouldBe("Only text, flags and numbers can be written into text.");
+        var duplicated = await duplicate.ShouldThrow<FormatException>();
+        duplicated.Message.ShouldBe("A template mapping needs unique text keys.");
     }
 }

@@ -159,7 +159,8 @@ internal sealed partial class ConsumerVerificationScope : IDisposable
 
         await SystemCommands.Instance.Run("git", ["add", "--all"], Root, ct);
         await SystemCommands.Instance.Run("git", ["commit", "--quiet", "--message", "test: consumer"], Root, ct);
-        return (await SystemCommands.Instance.Run("git", ["rev-parse", "HEAD"], Root, ct)).Trim();
+        var headOutput = await SystemCommands.Instance.Run("git", ["rev-parse", "HEAD"], Root, ct);
+        return headOutput.Trim();
     }
 
     /// <summary>

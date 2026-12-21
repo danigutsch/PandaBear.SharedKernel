@@ -31,7 +31,8 @@ public sealed class VaultwardenValueLimitTests
         f.Stored["app.sops.yaml#vault.alpha"] = new string('a', Limit);
 
         // Act, Assert
-        (await f.Run("plan")).ExitCode.ShouldBe(0);
+        var planRun = await f.Run("plan");
+        planRun.ExitCode.ShouldBe(0);
         f.Stored["app.sops.yaml#vault.alpha"] = new string('a', Limit + 1);
         var result = await f.Run("plan");
         result.ExitCode.ShouldBe(2, result.Output);
@@ -45,7 +46,8 @@ public sealed class VaultwardenValueLimitTests
         f.Variables["MASTER_REF"] = new string('p', Limit);
 
         // Act, Assert
-        (await f.Run("plan")).ExitCode.ShouldBe(0);
+        var planRun = await f.Run("plan");
+        planRun.ExitCode.ShouldBe(0);
         f.Variables["MASTER_REF"] = new string('p', Limit + 1);
         var result = await f.Run("plan");
         result.ExitCode.ShouldBe(2, result.Output);

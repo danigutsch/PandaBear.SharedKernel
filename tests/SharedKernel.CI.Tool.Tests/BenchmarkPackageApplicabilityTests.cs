@@ -48,7 +48,8 @@ public static class BenchmarkPackageApplicabilityTests
         await GitCheckout.Init(repository.Root, ct);
         await RealProcess.Run("git", ["config", "core.filemode", "false"], repository.Root, ct);
         await GitCheckout.CommitAll(repository.Root, ct);
-        var baseline = (await RealProcess.Run("git", ["rev-parse", "HEAD"], repository.Root, ct)).Trim();
+        var baselineOutput = await RealProcess.Run("git", ["rev-parse", "HEAD"], repository.Root, ct);
+        var baseline = baselineOutput.Trim();
         var benchmark = Path.Combine(repository.Root, BenchmarkSource);
         switch (change)
         {

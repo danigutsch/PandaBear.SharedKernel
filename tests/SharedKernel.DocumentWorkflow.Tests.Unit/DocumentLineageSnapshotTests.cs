@@ -39,7 +39,8 @@ public sealed class DocumentLineageSnapshotTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var snapshot = (await RetiredLineage(new ReleaseNoteConsumer(), ct)).Snapshot();
+        var lineage = await RetiredLineage(new ReleaseNoteConsumer(), ct);
+        var snapshot = lineage.Snapshot();
         var revisions = snapshot.Revisions;
         var voided = revisions[1];
         var draft = revisions[2];
@@ -76,7 +77,8 @@ public sealed class DocumentLineageSnapshotTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var snapshot = (await RetiredLineage(new ReleaseNoteConsumer(), ct)).Snapshot();
+        var lineage = await RetiredLineage(new ReleaseNoteConsumer(), ct);
+        var snapshot = lineage.Snapshot();
         DocumentLineageSnapshot[] forged =
         [
             snapshot with { Id = Guid.Empty },
@@ -101,7 +103,8 @@ public sealed class DocumentLineageSnapshotTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var snapshot = (await RetiredLineage(new ReleaseNoteConsumer(), ct)).Snapshot();
+        var lineage = await RetiredLineage(new ReleaseNoteConsumer(), ct);
+        var snapshot = lineage.Snapshot();
         var draft = snapshot.Revisions[2];
         var voided = snapshot.Revisions[1];
         DocumentRevisionSnapshot[] forgedDrafts =

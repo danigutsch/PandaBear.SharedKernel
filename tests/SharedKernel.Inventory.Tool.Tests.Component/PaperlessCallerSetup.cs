@@ -21,7 +21,8 @@ internal static class PaperlessCallerSetup
     /// <summary>Runs the readback for the declared reader and returns its outcome and the requests it made.</summary>
     public static async Task<(Result Outcome, List<string> Paths)> Check(string? settings, string? declaredUser = "archive-reader", bool settingsForbidden = false)
     {
-        var site = (await InventoryYamlReader.ReadFile(Path.Join(AppContext.BaseDirectory, "Sites", "paperless.yaml"), TestContext.Current.CancellationToken)).ShouldBeSuccess();
+        var read = await InventoryYamlReader.ReadFile(Path.Join(AppContext.BaseDirectory, "Sites", "paperless.yaml"), TestContext.Current.CancellationToken);
+        var site = read.ShouldBeSuccess();
         var archive = site.Services.OfType<PaperlessService>().ShouldHaveSingleItem();
         archive = archive with { Library = archive.Library with { Readback = archive.Library.Readback with { Username = declaredUser } } };
         var paths = new List<string>();

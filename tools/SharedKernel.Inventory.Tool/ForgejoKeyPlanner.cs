@@ -19,7 +19,8 @@ internal static class ForgejoKeyPlanner
                 continue;
             }
 
-            var live = (await api.List($"users/{Uri.EscapeDataString(person.Login)}/keys", ct).ConfigureAwait(false)).Select(static key => ForgejoApi.Text(key, "key")).ToArray();
+            var listed = await api.List($"users/{Uri.EscapeDataString(person.Login)}/keys", ct).ConfigureAwait(false);
+            var live = listed.Select(static key => ForgejoApi.Text(key, "key")).ToArray();
             var have = live.Select(ForgejoKeyMaterial.Blob).ToHashSet(StringComparer.Ordinal);
             var want = person.Keys.Select(ForgejoKeyMaterial.Blob).ToHashSet(StringComparer.Ordinal);
             add.AddRange(person.Keys.Where(key => !have.Contains(ForgejoKeyMaterial.Blob(key))).Select(key => new ForgejoKeyEntry(person.Login, key)));

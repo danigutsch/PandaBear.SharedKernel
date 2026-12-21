@@ -114,7 +114,11 @@ public abstract class AspireSystemFixture : IAsyncDisposable
     /// <returns>The started application.</returns>
     protected abstract Task<AspireTestApplication> Start(string profile, string folder, CancellationToken ct);
 
-    private static async Task<AspireTestApplication> ApplicationOf(Task<AspireProfileRun> run) => (await run.ConfigureAwait(false)).Application;
+    private static async Task<AspireTestApplication> ApplicationOf(Task<AspireProfileRun> run)
+    {
+        var profileRun = await run.ConfigureAwait(false);
+        return profileRun.Application;
+    }
 
     private async Task<AspireProfileRun> StartProfile(string profile, CancellationToken ct)
     {

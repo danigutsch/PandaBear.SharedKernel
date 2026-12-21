@@ -66,11 +66,13 @@ public sealed class AccountCredentialTests
 
         // Assert
         noAuthentik.ShouldNotBe(AuthentikFixture.Declaration);
-        (await authentik.Run("audit", "verify", noAuthentik)).ExitCode.ShouldBe(2);
+        var auditVerification = await authentik.Run("audit", "verify", noAuthentik);
+        auditVerification.ExitCode.ShouldBe(2);
         using var forgejo = new ForgejoFixture();
         var noForgejo = ForgejoFixture.Declaration.Replace("operator:\n  account: operator-example\n  tokenRef: FORGE_TOKEN_REF\n", string.Empty, StringComparison.Ordinal);
         noForgejo.ShouldNotBe(ForgejoFixture.Declaration);
-        (await forgejo.Run("protection", "plan", noForgejo)).ExitCode.ShouldBe(2);
+        var protectionPlan = await forgejo.Run("protection", "plan", noForgejo);
+        protectionPlan.ExitCode.ShouldBe(2);
         authentik.Server.Requests.ShouldBeEmpty();
         forgejo.Forge.Requests.ShouldBeEmpty();
     }

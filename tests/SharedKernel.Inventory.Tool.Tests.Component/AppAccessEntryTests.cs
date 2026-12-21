@@ -113,11 +113,14 @@ public sealed class AppAccessEntryTests
         named.ExitCode.ShouldBe(1);
         named.Output.ShouldContain("publishedAs", StringComparison.Ordinal);
         Entry(declaration, "web_ui")["reason"] = "the ingress itself, served at no name";
-        (await f.Apps(declaration, AppsObservation())).ExitCode.ShouldBe(0);
+        var exempted = await f.Apps(declaration, AppsObservation());
+        exempted.ExitCode.ShouldBe(0);
         Entry(declaration, "dns_udp").Remove("reason");
-        (await f.Apps(declaration, AppsObservation())).Output.ShouldContain("FAIL policy dns_udp: app=dns: type: direct_protocol needs a reason", StringComparison.Ordinal);
+        var unreasoned = await f.Apps(declaration, AppsObservation());
+        unreasoned.Output.ShouldContain("FAIL policy dns_udp: app=dns: type: direct_protocol needs a reason", StringComparison.Ordinal);
         Entry(declaration, "dns_udp").Remove("type");
-        (await f.Apps(declaration, AppsObservation())).Output.ShouldContain("FAIL policy dns_udp: app=dns: type must be one of", StringComparison.Ordinal);
+        var untyped = await f.Apps(declaration, AppsObservation());
+        untyped.Output.ShouldContain("FAIL policy dns_udp: app=dns: type must be one of", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -129,14 +132,18 @@ public sealed class AppAccessEntryTests
         Set(Entry(declaration, "web_ui"), "path", """["network", true]""");
 
         // Act, Assert
-        (await f.Apps(declaration, AppsObservation())).Output.ShouldContain("path must be a list of names and indexes", StringComparison.Ordinal);
+        var booleanSegment = await f.Apps(declaration, AppsObservation());
+        booleanSegment.Output.ShouldContain("path must be a list of names and indexes", StringComparison.Ordinal);
         Set(Entry(declaration, "web_ui"), "path", "\"network\"");
-        (await f.Apps(declaration, AppsObservation())).Output.ShouldContain("path must be a list of names and indexes", StringComparison.Ordinal);
+        var textPath = await f.Apps(declaration, AppsObservation());
+        textPath.Output.ShouldContain("path must be a list of names and indexes", StringComparison.Ordinal);
         Set(Entry(declaration, "web_ui"), "path", """["network", "web_port", "host_ips"]""");
         Set(Entry(declaration, "web_ui"), "expect", "\"0.0.0.0\"");
-        (await f.Apps(declaration, AppsObservation())).Output.ShouldContain("expect must be a list", StringComparison.Ordinal);
+        var textExpect = await f.Apps(declaration, AppsObservation());
+        textExpect.Output.ShouldContain("expect must be a list", StringComparison.Ordinal);
         Set(Entry(declaration, "web_ui"), "path", """["network", -1]""");
-        (await f.Apps(declaration, AppsObservation())).ExitCode.ShouldBe(1);
+        var negativeIndex = await f.Apps(declaration, AppsObservation());
+        negativeIndex.ExitCode.ShouldBe(1);
     }
 
     [Fact]

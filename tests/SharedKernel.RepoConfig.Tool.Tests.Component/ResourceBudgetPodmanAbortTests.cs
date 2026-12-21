@@ -61,7 +61,16 @@ public sealed class ResourceBudgetPodmanAbortTests
             using var child = ProcessTree.Start(start);
 
             // Act
-            outcome = requestStop ? (await rendezvous.RequestStop(child)).ToString() : "Disposed";
+            if (requestStop)
+            {
+                var stopOutcome = await rendezvous.RequestStop(child);
+                outcome = stopOutcome.ToString();
+            }
+            else
+            {
+                outcome = "Disposed";
+            }
+
             await child.WaitForExitAsync(ct);
         }
 
@@ -91,7 +100,16 @@ public sealed class ResourceBudgetPodmanAbortTests
             result = Path.Combine(scope, "podman-" + Guid.NewGuid().ToString("N") + ".unavailable");
             await File.WriteAllTextAsync(result, string.Empty, ct);
             using var child = ProcessTree.Start(start);
-            outcome = requestStop ? (await rendezvous.RequestStop(child)).ToString() : "Disposed";
+            if (requestStop)
+            {
+                var stopOutcome = await rendezvous.RequestStop(child);
+                outcome = stopOutcome.ToString();
+            }
+            else
+            {
+                outcome = "Disposed";
+            }
+
             await child.WaitForExitAsync(ct);
         }
 

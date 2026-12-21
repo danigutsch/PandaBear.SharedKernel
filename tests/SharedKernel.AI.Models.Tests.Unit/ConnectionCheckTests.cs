@@ -67,7 +67,8 @@ public sealed class ConnectionCheckTests
         var act = async () => await TestProviders.Create(TestProviders.Settings(ModelProviderKind.OpenRouter), handler).CheckConnection(TestContext.Current.CancellationToken);
 
         // Assert
-        (await act.ShouldThrow<ModelRequestException>()).Problem.ShouldBe(ModelProblem.KeyRefused);
+        var exception = await act.ShouldThrow<ModelRequestException>();
+        exception.Problem.ShouldBe(ModelProblem.KeyRefused);
     }
 
     /// <summary>Where only a model can check the key, a free one is asked for one word.</summary>

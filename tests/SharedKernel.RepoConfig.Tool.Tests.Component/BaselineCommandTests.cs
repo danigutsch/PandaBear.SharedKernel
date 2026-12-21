@@ -177,7 +177,8 @@ public sealed class BaselineCommandTests
         error.ShouldBe(string.Empty);
         output.ShouldContain("Updated CODEOWNERS.", StringComparison.Ordinal);
         workspace.ReadFile("CODEOWNERS").ShouldContain("@new-owners", StringComparison.Ordinal);
-        (await Run(workspace, "verify")).ExitCode.ShouldBe(0, "The updated file is current.");
+        var verification = await Run(workspace, "verify");
+        verification.ExitCode.ShouldBe(0, "The updated file is current.");
     }
 
     [Fact]

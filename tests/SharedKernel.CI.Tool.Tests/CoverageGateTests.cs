@@ -182,7 +182,8 @@ public sealed class CoverageGateTests
         // Arrange
         using var scope = new CoverageTestScope(5);
         var processes = scope.Processes;
-        (await RepositoryToolInvocation.Run(scope.Root, ["coverage", "record-symbols"], processes.Run, TestContext.Current.CancellationToken)).ExitCode.ShouldBe(0);
+        var recorded = await RepositoryToolInvocation.Run(scope.Root, ["coverage", "record-symbols"], processes.Run, TestContext.Current.CancellationToken);
+        recorded.ExitCode.ShouldBe(0);
 
         // Act
         var result = await scope.Verify(processes);
@@ -205,11 +206,13 @@ public sealed class CoverageGateTests
     {
         // Arrange
         using var scope = new CoverageTestScope(5);
-        (await RepositoryToolInvocation.Run(scope.Root, ["coverage", "record-symbols"], scope.Processes.Run, TestContext.Current.CancellationToken)).ExitCode.ShouldBe(0);
+        var recorded = await RepositoryToolInvocation.Run(scope.Root, ["coverage", "record-symbols"], scope.Processes.Run, TestContext.Current.CancellationToken);
+        recorded.ExitCode.ShouldBe(0);
         var evidence = Path.Combine(scope.Root, "TestResults/symbol-evidence.json");
+        var evidenceText = await File.ReadAllTextAsync(evidence, TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(
             evidence,
-            (await File.ReadAllTextAsync(evidence, TestContext.Current.CancellationToken)).Replace(CoverageTestScope.Revision, CoverageTestScope.BaseRevision, StringComparison.Ordinal),
+            evidenceText.Replace(CoverageTestScope.Revision, CoverageTestScope.BaseRevision, StringComparison.Ordinal),
             TestContext.Current.CancellationToken);
         var processes = scope.Processes;
 
@@ -227,7 +230,8 @@ public sealed class CoverageGateTests
     {
         // Arrange
         using var scope = new CoverageTestScope(5);
-        (await RepositoryToolInvocation.Run(scope.Root, ["coverage", "record-symbols"], scope.Processes.Run, TestContext.Current.CancellationToken)).ExitCode.ShouldBe(0);
+        var recorded = await RepositoryToolInvocation.Run(scope.Root, ["coverage", "record-symbols"], scope.Processes.Run, TestContext.Current.CancellationToken);
+        recorded.ExitCode.ShouldBe(0);
         scope.WriteFile("src/Placeholder/bin/Release/net10.0/Placeholder.pdb", "changed symbols");
 
         // Act
@@ -348,7 +352,8 @@ public sealed class CoverageGateTests
         result.Output.ShouldContain("Coverage: 2/2 ", StringComparison.Ordinal);
         using var gate = JsonDocument.Parse(scope.ReadFile("TestResults/coverage-gate.json"));
         gate.RootElement.GetProperty("parents").EnumerateArray().Select(static parent => parent.GetString()).ShouldBe([target, feature]);
-        gate.RootElement.GetProperty("revision").GetString().ShouldBe((await TestGit.Run(scope.Root, ["rev-parse", "HEAD"], ct)).Trim());
+        var headRevision = await TestGit.Run(scope.Root, ["rev-parse", "HEAD"], ct);
+        gate.RootElement.GetProperty("revision").GetString().ShouldBe(headRevision.Trim());
     }
 
     [Theory]

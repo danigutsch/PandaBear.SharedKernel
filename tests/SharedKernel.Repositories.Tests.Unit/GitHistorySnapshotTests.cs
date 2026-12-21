@@ -15,10 +15,12 @@ public sealed class GitHistorySnapshotTests
         var ct = TestContext.Current.CancellationToken;
         await repository.Initialize(ct);
         await repository.Commit("ordinary", "clean", "Base", ct);
-        var basis = (await repository.RunGit(["rev-parse", "HEAD"], ct)).Trim();
+        var basisOutput = await repository.RunGit(["rev-parse", "HEAD"], ct);
+        var basis = basisOutput.Trim();
         await repository.RunGit(["checkout", "-b", "temporary"], ct);
         await repository.Commit("historical", "historical fixture", "Recorded fixture", ct);
-        var archived = (await repository.RunGit(["rev-parse", "HEAD"], ct)).Trim();
+        var archivedOutput = await repository.RunGit(["rev-parse", "HEAD"], ct);
+        var archived = archivedOutput.Trim();
         await repository.RunGit(["tag", "-a", "fixture", "-m", "Retained history"], ct);
         await repository.RunGit(["checkout", "--detach", basis], ct);
         await repository.RunGit(["branch", "-D", "temporary"], ct);
@@ -59,10 +61,13 @@ public sealed class GitHistorySnapshotTests
         var ct = TestContext.Current.CancellationToken;
         await repository.Initialize(ct);
         await repository.Commit("tracked", "before", "Base", ct);
-        var basis = (await repository.RunGit(["rev-parse", "HEAD"], ct)).Trim();
+        var basisOutput = await repository.RunGit(["rev-parse", "HEAD"], ct);
+        var basis = basisOutput.Trim();
         await repository.Commit("tracked", "after", "Head", ct);
-        var head = (await repository.RunGit(["rev-parse", "HEAD"], ct)).Trim();
-        var blob = (await repository.RunGit(["rev-parse", "HEAD:tracked"], ct)).Trim();
+        var headOutput = await repository.RunGit(["rev-parse", "HEAD"], ct);
+        var head = headOutput.Trim();
+        var blobOutput = await repository.RunGit(["rev-parse", "HEAD:tracked"], ct);
+        var blob = blobOutput.Trim();
 
         // Act
         using var range = await GitHistorySnapshot.OpenRange(repository.RootPath, Git, basis, head, ct);

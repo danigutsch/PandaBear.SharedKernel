@@ -53,7 +53,8 @@ internal sealed class SignatureProfileTestRepository : IDisposable
         var result = await TestGit.TryRun(_repository.RootPath,
             [.. options, "commit", .. signing, "--allow-empty", "--message", "test: create signature fixture"], Cancellation, environment);
         result.ExitCode.ShouldBe(0, result.StandardError);
-        return (await Git("rev-parse", "HEAD")).Trim();
+        var headOutput = await Git("rev-parse", "HEAD");
+        return headOutput.Trim();
     }
 
     /// <summary>Creates a shallow clone in a separate disposable directory.</summary>

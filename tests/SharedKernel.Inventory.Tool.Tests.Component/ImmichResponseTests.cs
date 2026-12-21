@@ -18,7 +18,8 @@ public sealed class ImmichResponseTests
         using var f = new ImmichFixture();
 
         // Act, Assert
-        (await f.Run("admin", "apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("admin", "apply");
+        applied.ExitCode.ShouldBe(0);
         f.Server.Replace(path, body);
         var result = await f.Run("admin", "verify");
         result.ExitCode.ShouldBe(2);
@@ -43,7 +44,8 @@ public sealed class ImmichResponseTests
         // Assert
         window.ExitCode.ShouldBe(2);
         ImmichImportFiles.Seed(f);
-        (await ImmichImportFiles.Import(f, execute: true)).ExitCode.ShouldBe(2);
+        var import = await ImmichImportFiles.Import(f, execute: true);
+        import.ExitCode.ShouldBe(2);
     }
 
     [Theory]
@@ -98,9 +100,11 @@ public sealed class ImmichResponseTests
         f.Server.VerdictFor = id => new JsonObject { ["id"] = id, ["action"] = "reject", ["reason"] = "duplicate" };
 
         // Act, Assert
-        (await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [report], Path.Join(f.Root, "v.txt"))).ExitCode.ShouldBe(0);
+        var accepted = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [report], Path.Join(f.Root, "v.txt"));
+        accepted.ExitCode.ShouldBe(0);
         f.Server.VerdictFor = id => new JsonObject { ["id"] = id, ["action"] = "reject", ["reason"] = "duplicate", ["isTrashed"] = "no" };
-        (await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [report], Path.Join(f.Root, "w.txt"))).ExitCode.ShouldBe(2);
+        var malformed = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [report], Path.Join(f.Root, "w.txt"));
+        malformed.ExitCode.ShouldBe(2);
         File.Exists(Path.Join(f.Root, "w.txt")).ShouldBeFalse();
     }
 
@@ -111,9 +115,12 @@ public sealed class ImmichResponseTests
         using var f = new ImmichFixture();
 
         // Act, Assert
-        (await f.RunWith(ImmichFixture.Declaration, ["admin", "plan", "--site", f.Root], CancellationToken.None)).Output.ShouldContain("Invalid Immich site declaration.", StringComparison.Ordinal);
-        (await f.RunWith(ImmichFixture.Declaration, ["admin", "plan", "--site", Path.Join(f.Root, new string('a', 5000))], CancellationToken.None)).ExitCode.ShouldBe(2);
-        (await f.RunWith("version: 1\nserver: [", ["admin", "plan", "--site", "{site}"], CancellationToken.None)).ExitCode.ShouldBe(2);
+        var directorySite = await f.RunWith(ImmichFixture.Declaration, ["admin", "plan", "--site", f.Root], CancellationToken.None);
+        directorySite.Output.ShouldContain("Invalid Immich site declaration.", StringComparison.Ordinal);
+        var overlongSite = await f.RunWith(ImmichFixture.Declaration, ["admin", "plan", "--site", Path.Join(f.Root, new string('a', 5000))], CancellationToken.None);
+        overlongSite.ExitCode.ShouldBe(2);
+        var invalidDeclaration = await f.RunWith("version: 1\nserver: [", ["admin", "plan", "--site", "{site}"], CancellationToken.None);
+        invalidDeclaration.ExitCode.ShouldBe(2);
         f.Server.Replace("server/config", "{not json");
         var result = await f.Run("admin", "plan");
         result.ExitCode.ShouldBe(2);
@@ -150,7 +157,8 @@ public sealed class ImmichResponseTests
         refused.ExitCode.ShouldBe(2);
         refused.Output.ShouldContain("(HTTP 500)", StringComparison.Ordinal);
         f.Server.Fail("POST", "auth/login", HttpStatusCode.OK);
-        (await f.Run("admin", "verify")).ExitCode.ShouldBe(2);
+        var tokenless = await f.Run("admin", "verify");
+        tokenless.ExitCode.ShouldBe(2);
         f.Server.Drop("POST", "auth/login");
         var dropped = await f.Run("admin", "verify");
         dropped.ExitCode.ShouldBe(2);

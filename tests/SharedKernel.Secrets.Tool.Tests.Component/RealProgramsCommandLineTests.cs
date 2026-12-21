@@ -78,7 +78,8 @@ public sealed class RealProgramsCommandLineTests
         await File.WriteAllTextAsync(Path.Combine(repository.Path, ".config", "sharedkernel-secrets.json"), TestRecipients.Config(2, x, b), TestContext.Current.CancellationToken);
         var encrypt = await Run(repository.Path, runner, RealPrograms.Find, Encoding.UTF8.GetBytes("password: hunter2\n"), null, "encrypt", "secrets/app.sops.yaml", "--force");
         var file = Path.Combine(repository.Path, "secrets", "app.sops.yaml");
-        await File.WriteAllTextAsync(file, (await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken)).Replace(x, a, StringComparison.Ordinal), TestContext.Current.CancellationToken);
+        var content = await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(file, content.Replace(x, a, StringComparison.Ordinal), TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(Path.Combine(repository.Path, ".config", "sharedkernel-secrets.json"), TestRecipients.Config(2, a, b), TestContext.Current.CancellationToken);
 
         // Act

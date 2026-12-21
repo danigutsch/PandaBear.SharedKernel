@@ -17,6 +17,7 @@ internal static class Podman
     public static async Task<string> Containers(CancellationToken ct)
     {
         var start = new ProcessStartInfo(PathExecutableResolver.Default.Resolve("podman"), ["ps", "--all", "--no-trunc", "--format={{.Command}}"]);
-        return (await new BoundedProcessRunner().Run(start, null, ct)).StandardOutput;
+        var listing = await new BoundedProcessRunner().Run(start, null, ct);
+        return listing.StandardOutput;
     }
 }

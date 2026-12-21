@@ -49,9 +49,10 @@ public sealed class CredentialMapTests
 
         // Act
         await File.WriteAllTextAsync(path, "version: 1\n", TestContext.Current.CancellationToken);
+        var map = await CredentialMap.Read(path, TestContext.Current.CancellationToken);
 
         // Assert
-        (await CredentialMap.Read(path, TestContext.Current.CancellationToken)).Sources.ShouldBeEmpty();
+        map.Sources.ShouldBeEmpty();
     }
 
     [Theory]
@@ -132,7 +133,8 @@ public sealed class CredentialMapTests
         Func<Task> read = async () => await CredentialMap.Read(path, TestContext.Current.CancellationToken);
 
         // Assert
-        (await read.ShouldThrow<FormatException>()).Message.ShouldStartWith(message, StringComparison.Ordinal);
+        var messageException = await read.ShouldThrow<FormatException>();
+        messageException.Message.ShouldStartWith(message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -147,9 +149,10 @@ public sealed class CredentialMapTests
 
         // Act
         await File.WriteAllTextAsync(path, "version: 1\ncredentials:\n  A:\n    secret: a.sops.yaml#k\n    revision: '" + revision + "'\n", TestContext.Current.CancellationToken);
+        var map = await CredentialMap.Read(path, TestContext.Current.CancellationToken);
 
         // Assert
-        (await CredentialMap.Read(path, TestContext.Current.CancellationToken)).Sources["A"].Revision.ShouldBe(revision);
+        map.Sources["A"].Revision.ShouldBe(revision);
     }
 
     [Fact]
@@ -167,7 +170,8 @@ public sealed class CredentialMapTests
 
         // Assert
         map.Sources.ShouldHaveSingleItem();
-        (await oversized.ShouldThrow<FormatException>()).Message.ShouldBe("The credentials document is larger than 64 KiB.");
+        var oversizedException = await oversized.ShouldThrow<FormatException>();
+        oversizedException.Message.ShouldBe("The credentials document is larger than 64 KiB.");
     }
 
     [Fact]
@@ -182,7 +186,8 @@ public sealed class CredentialMapTests
         Func<Task> read = async () => await CredentialMap.Read(path, TestContext.Current.CancellationToken);
 
         // Assert
-        (await read.ShouldThrow<FormatException>()).Message.ShouldBe("The credentials document is not valid UTF-8.");
+        var encodingException = await read.ShouldThrow<FormatException>();
+        encodingException.Message.ShouldBe("The credentials document is not valid UTF-8.");
     }
 
     [Fact]

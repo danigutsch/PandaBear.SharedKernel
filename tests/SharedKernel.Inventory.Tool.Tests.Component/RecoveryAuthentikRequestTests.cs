@@ -214,7 +214,8 @@ public sealed class RecoveryAuthentikRequestTests
         result.Output.ShouldContain("(password stage)", StringComparison.Ordinal);
         using var other = new RecoveryFixture();
         other.Authentik.ExecutorBody = "{}";
-        (await other.Run("authentik")).Output.ShouldContain("FAIL the flow asks for '', a stage this check never answers: it enrolls no device, grants nothing and spends no printed code", StringComparison.Ordinal);
+        var authentikRun = await other.Run("authentik");
+        authentikRun.Output.ShouldContain("FAIL the flow asks for '', a stage this check never answers: it enrolls no device, grants nothing and spends no printed code", StringComparison.Ordinal);
         other.Authentik.Posts.ShouldBe(0);
     }
 
@@ -226,7 +227,8 @@ public sealed class RecoveryAuthentikRequestTests
         f.Authentik.ExecutorBody = "<html>";
 
         // Act, Assert
-        (await f.Run("authentik")).Output.ShouldContain("UNPROVEN the flow executor answered HTTP 200, not a challenge", StringComparison.Ordinal);
+        var authentikRun = await f.Run("authentik");
+        authentikRun.Output.ShouldContain("UNPROVEN the flow executor answered HTTP 200, not a challenge", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -254,7 +256,8 @@ public sealed class RecoveryAuthentikRequestTests
         f.Authentik.IdToken = "badjson";
 
         // Act, Assert
-        (await f.Run("authentik")).Output.ShouldContain("FAIL the ID token of client-one is not bound to this request: its nonce, expiry, audience, authorized party or issuer differ", StringComparison.Ordinal);
+        var authentikRun = await f.Run("authentik");
+        authentikRun.Output.ShouldContain("FAIL the ID token of client-one is not bound to this request: its nonce, expiry, audience, authorized party or issuer differ", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -295,6 +298,7 @@ public sealed class RecoveryAuthentikRequestTests
         f.Authentik.DownAfter = index;
 
         // Act, Assert
-        (await f.Run("authentik")).Output.ShouldContain("UNPROVEN the provider flow of app-one gave no answer within the deadline, or the connection failed\n", StringComparison.Ordinal);
+        var authentikRun = await f.Run("authentik");
+        authentikRun.Output.ShouldContain("UNPROVEN the provider flow of app-one gave no answer within the deadline, or the connection failed\n", StringComparison.Ordinal);
     }
 }

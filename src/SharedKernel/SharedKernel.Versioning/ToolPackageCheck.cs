@@ -292,7 +292,8 @@ internal static class ToolPackageCheck
     {
         try
         {
-            await error.WriteAsync((await processes.Run(fileName, arguments, workingDirectory, ct).ConfigureAwait(false)).AsMemory(), CancellationToken.None).ConfigureAwait(false);
+            var processOutput = await processes.Run(fileName, arguments, workingDirectory, ct).ConfigureAwait(false);
+            await error.WriteAsync(processOutput.AsMemory(), CancellationToken.None).ConfigureAwait(false);
         }
         catch (InvalidOperationException exception)
         {

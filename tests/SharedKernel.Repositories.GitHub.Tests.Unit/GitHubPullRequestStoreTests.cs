@@ -61,7 +61,8 @@ public sealed class GitHubPullRequestStoreTests
         Func<Task> create = async () => await store.CreateDraft(new RepositoryPullRequestDraft("Title", "Body", "agent/1", "main"), TestContext.Current.CancellationToken);
 
         // Assert
-        (await create.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("422", StringComparison.Ordinal);
+        var exception = await create.ShouldThrow<InvalidOperationException>();
+        exception.Message.ShouldContain("422", StringComparison.Ordinal);
         handler.Requests.Count.ShouldBe(1);
     }
 

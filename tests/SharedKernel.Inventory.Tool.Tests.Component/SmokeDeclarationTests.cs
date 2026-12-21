@@ -124,7 +124,8 @@ public sealed class SmokeDeclarationTests
         using var fixture = new ForgejoSmokeFixture();
 
         // Act, Assert
-        (await fixture.Run("\uFEFF" + ForgejoSmokeFixture.Declaration)).ExitCode.ShouldBe(0);
+        var smokeRun = await fixture.Run("\uFEFF" + ForgejoSmokeFixture.Declaration);
+        smokeRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]

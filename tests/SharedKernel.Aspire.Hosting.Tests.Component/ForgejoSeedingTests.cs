@@ -251,7 +251,8 @@ public sealed class ForgejoSeedingTests
         Func<Task> read = async () => await repository.Token.GetValueAsync(timeout.Token);
 
         // Assert
-        (await read.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("local run", StringComparison.Ordinal);
+        var localRunException = await read.ShouldThrow<InvalidOperationException>();
+        localRunException.Message.ShouldContain("local run", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -269,6 +270,7 @@ public sealed class ForgejoSeedingTests
         Func<Task> read = async () => await run.Repository.ConnectionStringExpression.GetValueAsync(TestContext.Current.CancellationToken);
 
         // Assert
-        (await read.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("sample", StringComparison.Ordinal);
+        var sampleException = await read.ShouldThrow<InvalidOperationException>();
+        sampleException.Message.ShouldContain("sample", StringComparison.Ordinal);
     }
 }

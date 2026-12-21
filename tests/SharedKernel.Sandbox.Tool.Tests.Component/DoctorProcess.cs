@@ -30,6 +30,7 @@ internal static class DoctorProcess
         var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
         var error = process.StandardError.ReadToEndAsync(cancellationToken);
         await process.WaitForExitAsync(cancellationToken);
-        return (process.ExitCode, (await output).ToString(CultureInfo.InvariantCulture), await error);
+        var standardOutput = await output;
+        return (process.ExitCode, standardOutput.ToString(CultureInfo.InvariantCulture), await error);
     }
 }

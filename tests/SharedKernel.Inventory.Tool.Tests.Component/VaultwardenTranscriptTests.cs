@@ -27,7 +27,8 @@ public sealed class VaultwardenTranscriptTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         f.Server.Writes.Clear();
         await f.Expect(verb, exit, Converged);
         f.Server.Writes.ShouldBeEmpty();
@@ -69,7 +70,8 @@ public sealed class VaultwardenTranscriptTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         f.Variables["MASTER_REF"] = "wrong-secret-value";
         var declaration = register ? VaultwardenFixture.Declaration : VaultwardenFixture.Declaration.Replace("register: true", "register: false", StringComparison.Ordinal);
         await f.Expect(verb, declaration, exit, line);
@@ -107,10 +109,12 @@ public sealed class VaultwardenTranscriptTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         var other = VaultwardenFixture.Declaration.Replace("collection: Shared", "collection: Other", StringComparison.Ordinal);
         await f.Expect("plan", other, 0, "OK organization 'Home'\nPENDING collection 'Other': create\nPENDING item 'alpha token': create\nPENDING item 'beta login': create\n");
-        (await f.Run("verify", other)).ExitCode.ShouldBe(1);
+        var verified = await f.Run("verify", other);
+        verified.ExitCode.ShouldBe(1);
         await f.Expect("apply", other, 0, "OK organization 'Home'\nCONVERGED collection 'Other' created\nPENDING item 'alpha token': create\nPENDING item 'beta login': create\nCONVERGED every declared item matches after a fresh read\n");
         f.Server.CollectionNames.Count().ShouldBe(2);
     }
@@ -122,7 +126,8 @@ public sealed class VaultwardenTranscriptTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         var changed = VaultwardenFixture.Declaration.Replace("username: svc", "username: svc2", StringComparison.Ordinal);
         var line = "OK organization 'Home'\nOK collection 'Shared'\nOK item 'alpha token'\nPENDING item 'beta login': update username\n";
         await f.Expect("plan", changed, 0, line);
@@ -138,7 +143,8 @@ public sealed class VaultwardenTranscriptTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         f.Server.Remove(static cipher => cipher["type"]!.GetValue<int>() == 2);
         f.Seed("alpha token", 1);
         f.Seed("stray", 2);
@@ -156,9 +162,10 @@ public sealed class VaultwardenTranscriptTests
 
         // Act
         var declaration = VaultwardenFixture.Declaration.Replace("username: svc", "username: svc, notes: declared", StringComparison.Ordinal);
+        var applied = await f.Run("apply", declaration);
 
         // Assert
-        (await f.Run("apply", declaration)).ExitCode.ShouldBe(0);
+        applied.ExitCode.ShouldBe(0);
         using var key = f.OrganizationKey();
         var reads = 0;
         f.Rewrite = (path, body) =>
@@ -193,7 +200,8 @@ public sealed class VaultwardenTranscriptTests
         f.Fault = null;
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         f.Rewrite = (path, body) => path == "api/sync" ? VaultwardenAnswers.Corrupt("no-profile-id", body) : body;
         await f.Expect("plan", 2, "The server did not confirm the declared state: The server's profile holds no account id.\n");
     }

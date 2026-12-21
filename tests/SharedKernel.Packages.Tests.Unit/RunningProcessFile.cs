@@ -12,9 +12,13 @@ internal static class RunningProcessFile
         var deadline = TimeProvider.System.GetUtcNow().AddSeconds(10);
         while (TimeProvider.System.GetUtcNow() < deadline)
         {
-            if (File.Exists(path) && int.TryParse((await File.ReadAllTextAsync(path, cancellationToken)).Trim(), out var id))
+            if (File.Exists(path))
             {
-                return id;
+                var content = await File.ReadAllTextAsync(path, cancellationToken);
+                if (int.TryParse(content.Trim(), out var id))
+                {
+                    return id;
+                }
             }
 
             await Task.Delay(TimeSpan.FromMilliseconds(20), cancellationToken);

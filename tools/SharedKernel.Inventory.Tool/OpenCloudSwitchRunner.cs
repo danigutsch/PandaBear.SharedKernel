@@ -92,7 +92,8 @@ internal sealed class OpenCloudSwitchRunner
 
         try
         {
-            return (await runner.Run(info, null, ct).ConfigureAwait(false)).ExitCode == 0;
+            var completed = await runner.Run(info, null, ct).ConfigureAwait(false);
+            return completed.ExitCode == 0;
         }
         catch (Exception ex) when (ex is InvalidOperationException or TimeoutException or IOException or ArgumentException)
         {

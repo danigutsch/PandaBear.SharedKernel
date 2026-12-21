@@ -30,7 +30,8 @@ public sealed class ForgejoAccessTests
         using var f = new ForgejoFixture();
 
         // Act, Assert
-        (await f.Run("access", "verify")).ExitCode.ShouldBe(1);
+        var verifyRun = await f.Run("access", "verify");
+        verifyRun.ExitCode.ShouldBe(1);
         f.Forge.Owners = ["ALICE", "bob", "dave"];
         var result = await f.Run("access", "verify");
         result.ExitCode.ShouldBe(0, result.Output);
@@ -51,7 +52,8 @@ public sealed class ForgejoAccessTests
         f.Forge.Writes.Select(static w => (w.Method, w.Path)).ShouldBe([("PUT", "/api/v1/teams/7/members/alice"), ("PUT", "/api/v1/teams/7/members/bob")]);
         f.Forge.Owners.ShouldBe(["dave", "alice", "bob"]);
         result.Output.ShouldContain("NOTE carol: pending first login", StringComparison.Ordinal);
-        (await f.Run("access", "plan")).Output.ShouldNotContain("DRIFT", StringComparison.Ordinal);
+        var planRun = await f.Run("access", "plan");
+        planRun.Output.ShouldNotContain("DRIFT", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -61,10 +63,13 @@ public sealed class ForgejoAccessTests
         using var f = new ForgejoFixture();
 
         // Act, Assert
-        (await f.Run("access", "apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("access", "apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Forge.Accounts.Add("carol");
-        (await f.Run("access", "verify")).ExitCode.ShouldBe(1);
-        (await f.Run("access", "apply")).ExitCode.ShouldBe(0);
+        var verifyRun = await f.Run("access", "verify");
+        verifyRun.ExitCode.ShouldBe(1);
+        var secondApplyRun = await f.Run("access", "apply");
+        secondApplyRun.ExitCode.ShouldBe(0);
         f.Forge.Owners.ShouldContain("carol");
     }
 
@@ -76,9 +81,11 @@ public sealed class ForgejoAccessTests
         f.Forge.TeamName = "owners";
 
         // Act, Assert
-        (await f.Run("access", "plan")).ExitCode.ShouldBe(0);
+        var planRun = await f.Run("access", "plan");
+        planRun.ExitCode.ShouldBe(0);
         f.Forge.TeamName = "Maintainers";
-        (await f.Run("access", "apply")).ExitCode.ShouldBe(2);
+        var applyRun = await f.Run("access", "apply");
+        applyRun.ExitCode.ShouldBe(2);
         f.Forge.Writes.ShouldBeEmpty();
     }
 
@@ -96,7 +103,8 @@ public sealed class ForgejoAccessTests
         first.ExitCode.ShouldBe(2);
         first.Output.ShouldContain("HTTP 403", StringComparison.Ordinal);
         f.Forge.Owners.ShouldBe(["dave", "alice"]);
-        (await f.Run("access", "apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("access", "apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Forge.Owners.ShouldBe(["dave", "alice", "bob"]);
     }
 
@@ -108,7 +116,8 @@ public sealed class ForgejoAccessTests
         f.Forge.IgnoreWrites = true;
 
         // Act, Assert
-        (await f.Run("access", "apply")).ExitCode.ShouldBe(1);
+        var applyRun = await f.Run("access", "apply");
+        applyRun.ExitCode.ShouldBe(1);
     }
 
     [Fact]

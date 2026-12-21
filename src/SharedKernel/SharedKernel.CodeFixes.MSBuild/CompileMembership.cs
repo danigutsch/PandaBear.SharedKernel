@@ -35,7 +35,8 @@ internal static class CompileMembership
     /// <exception cref="InvalidOperationException">At least one evaluated context omits the file.</exception>
     public static async Task Verify(string projectPath, string sourcePath, CancellationToken ct)
     {
-        if ((await Evaluate(projectPath, sourcePath, ct).ConfigureAwait(false)).Any(static context => context.Count != 1))
+        var contexts = await Evaluate(projectPath, sourcePath, ct).ConfigureAwait(false);
+        if (contexts.Any(static context => context.Count != 1))
         {
             throw new InvalidOperationException($"The new source file is not compiled in every evaluated build context: {sourcePath}");
         }

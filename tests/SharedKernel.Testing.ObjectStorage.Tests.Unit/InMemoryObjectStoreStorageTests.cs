@@ -159,10 +159,14 @@ public sealed class InMemoryObjectStoreStorageTests
         Action publicUri = () => store.GetPublicUri(objectKey);
 
         // Assert
-        (await put.ShouldThrow<ArgumentException>()).ParamName.ShouldBe("objectKey");
-        (await read.ShouldThrow<ArgumentException>()).ParamName.ShouldBe("objectKey");
-        (await exists.ShouldThrow<ArgumentException>()).ParamName.ShouldBe("objectKey");
-        (await delete.ShouldThrow<ArgumentException>()).ParamName.ShouldBe("objectKey");
+        var putException = await put.ShouldThrow<ArgumentException>();
+        putException.ParamName.ShouldBe("objectKey");
+        var readException = await read.ShouldThrow<ArgumentException>();
+        readException.ParamName.ShouldBe("objectKey");
+        var existsException = await exists.ShouldThrow<ArgumentException>();
+        existsException.ParamName.ShouldBe("objectKey");
+        var deleteException = await delete.ShouldThrow<ArgumentException>();
+        deleteException.ParamName.ShouldBe("objectKey");
         publicUri.ShouldThrow<ArgumentException>().ParamName.ShouldBe("objectKey");
         store.Calls.ShouldBeEmpty();
     }
@@ -194,8 +198,10 @@ public sealed class InMemoryObjectStoreStorageTests
         Func<Task> missing = async () => await store.ListObjects(null!, TestContext.Current.CancellationToken).AsTask();
 
         // Assert
-        (await dotSegments.ShouldThrow<ArgumentException>()).ParamName.ShouldBe("prefix");
-        (await missing.ShouldThrow<ArgumentNullException>()).ParamName.ShouldBe("prefix");
+        var dotSegmentsException = await dotSegments.ShouldThrow<ArgumentException>();
+        dotSegmentsException.ParamName.ShouldBe("prefix");
+        var missingException = await missing.ShouldThrow<ArgumentNullException>();
+        missingException.ParamName.ShouldBe("prefix");
         store.Calls.ShouldBeEmpty();
     }
 

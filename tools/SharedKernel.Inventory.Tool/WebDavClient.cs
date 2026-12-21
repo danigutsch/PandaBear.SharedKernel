@@ -16,7 +16,8 @@ internal sealed class WebDavClient(HttpClient client, TimeSpan timeout, Authenti
         using var request = new HttpRequestMessage(PropFind, collection);
         request.Headers.Add("Depth", "0");
         request.Content = new StringContent("""<propfind xmlns="DAV:"><prop/></propfind>""", Encoding.UTF8, "application/xml");
-        return (await Send(request, null, ct).ConfigureAwait(false)).Status == expected;
+        var response = await Send(request, null, ct).ConfigureAwait(false);
+        return response.Status == expected;
     }
 
     /// <summary>Creates a new resource without replacing an existing object.</summary>
@@ -26,7 +27,8 @@ internal sealed class WebDavClient(HttpClient client, TimeSpan timeout, Authenti
         request.Headers.IfNoneMatch.Add(EntityTagHeaderValue.Any);
         request.Content = new ByteArrayContent(bytes);
         request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/xml");
-        return (await Send(request, null, ct).ConfigureAwait(false)).Status;
+        var response = await Send(request, null, ct).ConfigureAwait(false);
+        return response.Status;
     }
 
     /// <summary>Moves the staged resource over the independently reserved destination.</summary>
@@ -35,7 +37,8 @@ internal sealed class WebDavClient(HttpClient client, TimeSpan timeout, Authenti
         using var request = new HttpRequestMessage(MoveMethod, staged);
         request.Headers.Add("Destination", target.AbsoluteUri);
         request.Headers.Add("Overwrite", "T");
-        return Written((await Send(request, null, ct).ConfigureAwait(false)).Status);
+        var response = await Send(request, null, ct).ConfigureAwait(false);
+        return Written(response.Status);
     }
 
     /// <summary>Checks that a named resource is absent after cleanup.</summary>
@@ -49,7 +52,8 @@ internal sealed class WebDavClient(HttpClient client, TimeSpan timeout, Authenti
         }
 
         using var verify = new HttpRequestMessage(HttpMethod.Get, resource);
-        return (await Send(verify, null, ct).ConfigureAwait(false)).Status == HttpStatusCode.NotFound;
+        var response = await Send(verify, null, ct).ConfigureAwait(false);
+        return response.Status == HttpStatusCode.NotFound;
     }
 
     /// <summary>Reads the resource up to the exact expected length, including after an ambiguous write.</summary>

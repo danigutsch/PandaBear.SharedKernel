@@ -39,7 +39,8 @@ public sealed class SignatureProfileCommandTests
         var change = await repository.Commit(key);
         await repository.Git("switch", "--detach", baseline);
         await repository.Git("merge", "--no-ff", "--no-gpg-sign", "--no-edit", change);
-        var syntheticMerge = (await repository.Git("rev-parse", "HEAD")).Trim();
+        var headOutput = await repository.Git("rev-parse", "HEAD");
+        var syntheticMerge = headOutput.Trim();
         repository.WriteSigners("untrusted working-copy content\n");
 
         // Act

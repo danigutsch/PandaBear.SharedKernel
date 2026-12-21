@@ -28,14 +28,19 @@ public sealed class ReleaseHistory(IProcessRunner processRunner, IExecutableReso
             ArgumentException.ThrowIfNullOrWhiteSpace(options.RunNumber);
         }
 
-        var sourceSha = string.IsNullOrWhiteSpace(options.Sha)
-            ? (await _commands.Run("git", ["rev-parse", "HEAD"], options.RepoRoot, ct).ConfigureAwait(false)).Trim()
-            : options.Sha;
-        var sourceTag = (await _commands.RunOrDefault(
+        var sourceSha = options.Sha;
+        if (string.IsNullOrWhiteSpace(sourceSha))
+        {
+            var head = await _commands.Run("git", ["rev-parse", "HEAD"], options.RepoRoot, ct).ConfigureAwait(false);
+            sourceSha = head.Trim();
+        }
+
+        var describedTag = await _commands.RunOrDefault(
             "git",
             ["describe", "--tags", "--match", "v[0-9]*", "--abbrev=0"],
             options.RepoRoot,
-            ct).ConfigureAwait(false)).Trim();
+            ct).ConfigureAwait(false);
+        var sourceTag = describedTag.Trim();
 
         var commitRange = ReleaseVersionCalculator.GetCommitRange(sourceTag);
         var logOutput = await _commands.Run("git", ["log", "--format=%B%x00", commitRange], options.RepoRoot, ct).ConfigureAwait(false);

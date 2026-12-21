@@ -63,7 +63,8 @@ public sealed class NtfyDeclarationTests
         using var fixture = new NtfyFixture();
 
         // Act, Assert
-        (await fixture.Run(NtfyFixture.Declaration + new string('#', 300_000))).ExitCode.ShouldBe(2);
+        var run = await fixture.Run(NtfyFixture.Declaration + new string('#', 300_000));
+        run.ExitCode.ShouldBe(2);
         fixture.Transports.ShouldBe(0);
     }
 
@@ -79,6 +80,7 @@ public sealed class NtfyDeclarationTests
         fixture.Standby.Grant("Phone_1.a+b@home", NtfyFixture.Topic);
 
         // Act, Assert
-        (await fixture.Run("\uFEFF" + declaration)).ExitCode.ShouldBe(0);
+        var run = await fixture.Run("\uFEFF" + declaration);
+        run.ExitCode.ShouldBe(0);
     }
 }

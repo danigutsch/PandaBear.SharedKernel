@@ -140,7 +140,8 @@ public sealed class MergeAgentDecisionsCommandTests : IDisposable
         string briefPath = Path.Combine(DirectoryPath, "brief.json");
         string agentPath = Path.Combine(DirectoryPath, "agent.json");
         string[] args = ["merge", .. inputs, "--output", output, "--brief", briefPath, "--plaintext"];
-        (await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), args, TestContext.Current.CancellationToken)).ExitCode.ShouldBe(3);
+        var merged = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), args, TestContext.Current.CancellationToken);
+        merged.ExitCode.ShouldBe(3);
         var brief = BriefFile.Read(briefPath);
         var group = brief.Groups.ShouldHaveSingleItem();
         var edited = brief with
@@ -201,7 +202,8 @@ public sealed class MergeAgentDecisionsCommandTests : IDisposable
         string briefPath = Path.Combine(DirectoryPath, "brief.json");
         string agentPath = Path.Combine(DirectoryPath, "agent.json");
         string[] args = ["merge", .. inputs, "--output", output, "--decisions", decisionsPath, "--brief", briefPath, "--plaintext"];
-        (await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), args, TestContext.Current.CancellationToken)).ExitCode.ShouldBe(3);
+        var merged = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), args, TestContext.Current.CancellationToken);
+        merged.ExitCode.ShouldBe(3);
         string groupKey = BriefFile.Read(briefPath).Groups.ShouldHaveSingleItem().Key;
         DecisionsFile.Write(agentPath, new MergeDecisions([new GroupDecision(groupKey, [FieldChoice.Member(FieldPaths.LoginPassword, CliInputs.BitwardenKey)])], MatchOverrides.None));
 
@@ -232,7 +234,8 @@ public sealed class MergeAgentDecisionsCommandTests : IDisposable
         string agentPath = Path.Combine(DirectoryPath, "agent.json");
         string report = Path.Combine(DirectoryPath, "report.md");
         string[] args = ["merge", input, "--output", output, "--brief", briefPath, "--plaintext"];
-        (await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), args, TestContext.Current.CancellationToken)).ExitCode.ShouldBe(3);
+        var merged = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), args, TestContext.Current.CancellationToken);
+        merged.ExitCode.ShouldBe(3);
         var member = BriefFile.Read(briefPath).Groups.ShouldHaveSingleItem().Members.ShouldHaveSingleItem();
         string codesId = member.Findings.ShouldHaveSingleItem(finding => finding.Kind == SecretKind.RecoveryCodes).Id;
         string passwordId = member.Findings.ShouldHaveSingleItem(finding => finding.Kind == SecretKind.Password).Id;

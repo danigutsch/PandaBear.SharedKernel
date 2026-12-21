@@ -35,7 +35,8 @@ public static class InstalledExecutable
         var stream = new FileStream(path, new FileStreamOptions { Options = FileOptions.Asynchronous | FileOptions.SequentialScan });
         await using (stream.ConfigureAwait(false))
         {
-            return (await SHA256.HashDataAsync(stream, ct).ConfigureAwait(false)).AsSpan().SequenceEqual(expected);
+            var actual = await SHA256.HashDataAsync(stream, ct).ConfigureAwait(false);
+            return actual.AsSpan().SequenceEqual(expected);
         }
     }
 

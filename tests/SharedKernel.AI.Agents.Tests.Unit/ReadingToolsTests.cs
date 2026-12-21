@@ -281,8 +281,10 @@ public sealed class ReadingToolsTests
 
         // Assert
         list.ShouldBe("a.txt");
-        (await read.ShouldThrow<ArgumentException>()).Message.ShouldContain("'path'", StringComparison.Ordinal);
-        (await edit.ShouldThrow<ArgumentException>()).Message.ShouldContain("'newText'", StringComparison.Ordinal);
+        var readException = await read.ShouldThrow<ArgumentException>();
+        readException.Message.ShouldContain("'path'", StringComparison.Ordinal);
+        var editException = await edit.ShouldThrow<ArgumentException>();
+        editException.Message.ShouldContain("'newText'", StringComparison.Ordinal);
         files.Text("a.txt").ShouldBe("x");
     }
 

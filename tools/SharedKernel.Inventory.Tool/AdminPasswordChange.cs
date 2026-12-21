@@ -54,7 +54,10 @@ internal sealed class AdminPasswordChange(TechnitiumConnection connection, strin
     }
 
     private async Task<string?> Login(string password, CancellationToken ct)
-        => (await connection.Login(user, password, false, ct).ConfigureAwait(false))?.Token;
+    {
+        var session = await connection.Login(user, password, false, ct).ConfigureAwait(false);
+        return session?.Token;
+    }
 
     private async Task<bool> Accepted(string password, CancellationToken ct)
     {

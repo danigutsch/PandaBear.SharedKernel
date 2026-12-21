@@ -142,7 +142,8 @@ internal sealed class WorkspaceReader(AgentWorkspace workspace)
     {
         try
         {
-            return (await TextFile.Read(file, ct).ConfigureAwait(false)).Text;
+            var content = await TextFile.Read(file, ct).ConfigureAwait(false);
+            return content.Text;
         }
         catch (AgentToolException)
         {

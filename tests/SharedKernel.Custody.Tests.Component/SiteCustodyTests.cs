@@ -33,7 +33,8 @@ public sealed class SiteCustodyTests
         using var variable = new ScopedEnvironmentVariable("FIXTURE_TOKEN", "fixture-operator");
 
         // Act
-        using var scope = (await store.Prepare(Map)).Enter();
+        var custody = await store.Prepare(Map);
+        using var scope = custody.Enter();
 
         // Assert
         SiteCustody.Read("FIXTURE_TOKEN").ShouldBe("fixture-operator");
@@ -47,7 +48,8 @@ public sealed class SiteCustodyTests
         // Arrange
         using var store = new CustodyStore();
         store.Write("secrets/app.sops.yaml", App);
-        using var scope = (await store.Prepare(Map)).Enter();
+        var custody = await store.Prepare(Map);
+        using var scope = custody.Enter();
 
         var first = SiteCustody.Read("FIXTURE_TOKEN");
 
@@ -68,7 +70,8 @@ public sealed class SiteCustodyTests
         using var variable = new ScopedEnvironmentVariable("FIXTURE_UNMAPPED", "fixture-plain");
 
         // Act
-        using var scope = (await store.Prepare(Map)).Enter();
+        var custody = await store.Prepare(Map);
+        using var scope = custody.Enter();
 
         // Assert
         SiteCustody.Read("FIXTURE_UNMAPPED").ShouldBe("fixture-plain");
@@ -97,7 +100,8 @@ public sealed class SiteCustodyTests
         using var variable = new ScopedEnvironmentVariable("FIXTURE_ALIAS_SOURCE", "fixture-aliased");
 
         // Act
-        using var scope = (await store.Prepare(Map)).Enter();
+        var custody = await store.Prepare(Map);
+        using var scope = custody.Enter();
 
         // Assert
         SiteCustody.Read("FIXTURE_ALIAS").ShouldBe("fixture-aliased");
@@ -110,7 +114,8 @@ public sealed class SiteCustodyTests
         using var store = new CustodyStore();
         store.Write("secrets/app.sops.yaml", App);
         store.Git.Commit("HEAD", "secrets/app.sops.yaml", "service:\n  token: fixture-earlier\n");
-        using var scope = (await store.Prepare(Map)).Enter();
+        var custody = await store.Prepare(Map);
+        using var scope = custody.Enter();
 
         // Act
         var previous = SiteCustody.Read("FIXTURE_PREVIOUS");
@@ -129,7 +134,8 @@ public sealed class SiteCustodyTests
         using var store = new CustodyStore();
 
         // Act
-        using var scope = (await store.Prepare(Map + "\n  FIXTURE_REQUIRED:\n    secret: secrets/later.sops.yaml#service.token\n")).Enter();
+        var custody = await store.Prepare(Map + "\n  FIXTURE_REQUIRED:\n    secret: secrets/later.sops.yaml#service.token\n");
+        using var scope = custody.Enter();
 
         // Assert
         SiteCustody.Read("FIXTURE_LATER").ShouldBeNull();
@@ -149,7 +155,8 @@ public sealed class SiteCustodyTests
         store.Write("secrets/later.sops.yaml", "service:\n  other: fixture-other\n");
 
         // Act
-        using var scope = (await store.Prepare(Map)).Enter();
+        var custody = await store.Prepare(Map);
+        using var scope = custody.Enter();
 
         // Assert
         SiteCustody.Read("FIXTURE_LATER").ShouldBeNull();
@@ -161,7 +168,8 @@ public sealed class SiteCustodyTests
         // Arrange
         using var store = new CustodyStore();
         store.Write("secrets/later.sops.yaml", FakeSopsTool.Unreadable + "\n");
-        using var scope = (await store.Prepare(Map)).Enter();
+        var custody = await store.Prepare(Map);
+        using var scope = custody.Enter();
 
         // Act
         Action read = () => SiteCustody.Read("FIXTURE_LATER");
@@ -179,7 +187,8 @@ public sealed class SiteCustodyTests
         store.Write("secrets/later.sops.yaml", "service:\n  token: ''\n");
 
         // Act
-        using var scope = (await store.Prepare(Map)).Enter();
+        var custody = await store.Prepare(Map);
+        using var scope = custody.Enter();
 
         // Assert
         SiteCustody.Read("FIXTURE_LATER").ShouldBeNull();
@@ -191,7 +200,8 @@ public sealed class SiteCustodyTests
         // Arrange
         using var store = new CustodyStore();
         store.Write("secrets/later.sops.yaml", "service:\n  token: \"a\\0b\"\n");
-        using var scope = (await store.Prepare(Map)).Enter();
+        var custody = await store.Prepare(Map);
+        using var scope = custody.Enter();
 
         // Act
         Action read = () => SiteCustody.Read("FIXTURE_LATER");
@@ -206,7 +216,8 @@ public sealed class SiteCustodyTests
         // Arrange
         using var store = new CustodyStore();
         store.Write("secrets/app.sops.yaml", App);
-        using var withoutIdentity = (await store.Prepare(Map, withIdentity: false)).Enter();
+        var custody = await store.Prepare(Map, withIdentity: false);
+        using var withoutIdentity = custody.Enter();
 
         Action read = () => SiteCustody.Read("FIXTURE_TOKEN");
 
@@ -224,7 +235,8 @@ public sealed class SiteCustodyTests
         // Arrange
         using var store = new CustodyStore();
         store.Git.UnknownRevisions.Add("HEAD");
-        using var scope = (await store.Prepare(Map)).Enter();
+        var custody = await store.Prepare(Map);
+        using var scope = custody.Enter();
 
         // Act
         Action read = () => SiteCustody.Read("FIXTURE_PREVIOUS");
@@ -275,7 +287,8 @@ public sealed class SiteCustodyTests
         using var empty = new ScopedEnvironmentVariable("FIXTURE_TOKEN", "");
 
         // Act
-        using var scope = (await site.Prepare("version: 1\ncredentials:\n  FIXTURE_TOKEN:\n    secret: secrets/app.sops.yaml#service.token\n")).Enter();
+        var custody = await site.Prepare("version: 1\ncredentials:\n  FIXTURE_TOKEN:\n    secret: secrets/app.sops.yaml#service.token\n");
+        using var scope = custody.Enter();
 
         // Assert
         SiteCustody.Read("FIXTURE_TOKEN").ShouldBe("fixture-current");
@@ -288,7 +301,8 @@ public sealed class SiteCustodyTests
         using var site = new CustodyStore();
         Func<string> withoutCustody = static () => SiteCustody.ReadPlain("rows.yaml");
         var first = withoutCustody.ShouldThrow<CustodyRefusalException>();
-        using var scope = (await site.Prepare()).Enter();
+        var custody = await site.Prepare();
+        using var scope = custody.Enter();
 
         // Act
         Func<string> absolute = static () => SiteCustody.ReadPlain("/etc/hostname");
@@ -304,7 +318,8 @@ public sealed class SiteCustodyTests
         // Arrange
         using var site = new CustodyStore();
         site.Write("secrets/app.sops.yaml", "p_a-b: dashed\np_x: plain\n");
-        using var scope = (await site.Prepare("version: 1\ncredentials:\n  P_*:\n    secret: secrets/app.sops.yaml#p_{name}\n    optional: true\n")).Enter();
+        var custody = await site.Prepare("version: 1\ncredentials:\n  P_*:\n    secret: secrets/app.sops.yaml#p_{name}\n    optional: true\n");
+        using var scope = custody.Enter();
         Func<string?> dotted = static () => SiteCustody.Read("P_a.b");
         Func<string?> spaced = static () => SiteCustody.Read("P_a b");
 
@@ -324,7 +339,8 @@ public sealed class SiteCustodyTests
         using var empty = new ScopedEnvironmentVariable("FIXTURE_UNMAPPED_EMPTY", "");
 
         // Act
-        using var scope = (await site.Prepare("version: 1\ncredentials:\n  FIXTURE_OTHER:\n    env: FIXTURE_OTHER_ENV\n")).Enter();
+        var custody = await site.Prepare("version: 1\ncredentials:\n  FIXTURE_OTHER:\n    env: FIXTURE_OTHER_ENV\n");
+        using var scope = custody.Enter();
 
         // Assert
         SiteCustody.Read("FIXTURE_UNMAPPED_EMPTY").ShouldBe("");
@@ -338,7 +354,8 @@ public sealed class SiteCustodyTests
         // Arrange
         using var site = new CustodyStore();
         site.Write("big.yaml", new string('x', size));
-        using var scope = (await site.Prepare()).Enter();
+        var custody = await site.Prepare();
+        using var scope = custody.Enter();
 
         // Act
         Func<string> read = static () => SiteCustody.ReadPlain("big.yaml");
@@ -362,7 +379,8 @@ public sealed class SiteCustodyTests
         site.Write("secrets/app.sops.yaml", "p_x: plain\n");
 
         // Act
-        using var scope = (await site.Prepare("version: 1\ncredentials:\n  P_*:\n    secret: secrets/app.sops.yaml#p_{name}\n")).Enter();
+        var custody = await site.Prepare("version: 1\ncredentials:\n  P_*:\n    secret: secrets/app.sops.yaml#p_{name}\n");
+        using var scope = custody.Enter();
 
         // Assert
         SiteCustody.Read("P_x").ShouldBe("plain");

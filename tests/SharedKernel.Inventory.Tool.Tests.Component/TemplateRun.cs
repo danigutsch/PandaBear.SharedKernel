@@ -10,7 +10,8 @@ internal static class TemplateRun
     public static async Task<string> Json(CustodyStore store, string text)
     {
         RosterSite.Seed(store);
-        using var scope = (await store.Prepare()).Enter();
+        var prepared = await store.Prepare();
+        using var scope = prepared.Enter();
         var builder = new System.Text.StringBuilder();
         TemplateData.Write(builder, TemplateData.From(SiteYaml.Read(text)));
         return builder.ToString();
@@ -20,7 +21,8 @@ internal static class TemplateRun
     public static async Task<string> Expand(CustodyStore store, string people, string declaration, string credentials = "version: 1\n")
     {
         store.Write("people.sops.yaml", people + "\n");
-        using var scope = (await store.Prepare(credentials)).Enter();
+        var prepared = await store.Prepare(credentials);
+        using var scope = prepared.Enter();
         var builder = new System.Text.StringBuilder();
         TemplateData.Write(builder, TemplateData.From(SiteYaml.Read(declaration)));
         return builder.ToString();

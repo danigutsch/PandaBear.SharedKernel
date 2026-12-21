@@ -7,7 +7,10 @@ internal static class AuthentikDirectory
     /// <exception cref="HttpRequestException">Authentik did not answer or refused a request.</exception>
     /// <exception cref="InvalidDataException">A listing is not in the documented shape.</exception>
     public static async Task<IReadOnlyList<AuthentikAccount>> Users(AuthentikApi api, CancellationToken ct)
-        => [.. (await api.List("core/users/", ct).ConfigureAwait(false)).Select(AuthentikAccount.From)];
+    {
+        var users = await api.List("core/users/", ct).ConfigureAwait(false);
+        return [.. users.Select(AuthentikAccount.From)];
+    }
 
     /// <summary>Reads every group, as its name and the identifier that the membership calls need.</summary>
     /// <exception cref="HttpRequestException">Authentik did not answer or refused a request.</exception>
