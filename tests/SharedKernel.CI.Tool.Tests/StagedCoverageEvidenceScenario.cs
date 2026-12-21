@@ -33,7 +33,7 @@ internal sealed class StagedCoverageEvidenceScenario : IDisposable
     public bool Unstaged { get; set; }
 
     /// <summary>Runs integrated capture and has the test process generate Cobertura from those line numbers.</summary>
-    public async Task<RepositoryToolResult> Capture(string directory, params int[] lines)
+    public async Task<CommandRun> Capture(string directory, params int[] lines)
     {
         _report = CoverageTestScope.Report("src/Core.cs", lines.Select(static line => (line, true, (string?)null)));
         _scope.Repository.WriteSelectionIn(directory, CoverageTestScope.Revision, ("library", [CoreTests]));
@@ -41,11 +41,11 @@ internal sealed class StagedCoverageEvidenceScenario : IDisposable
     }
 
     /// <summary>Measures using the evidence produced by each supplied capture directory.</summary>
-    public async Task<RepositoryToolResult> Measure(params string[] directories) =>
+    public async Task<CommandRun> Measure(params string[] directories) =>
         await Invoke(["coverage", "measure-staged", .. directories.SelectMany(static directory => new[] { "--evidence", EvidencePath(directory) })]);
 
     /// <summary>Invokes the CI tool with the scenario's working tree and recorded processes.</summary>
-    public async Task<RepositoryToolResult> Invoke(params string[] arguments) =>
+    public async Task<CommandRun> Invoke(params string[] arguments) =>
         await RepositoryToolInvocation.Run(_scope.Root, arguments, Processes.Run, TestContext.Current.CancellationToken);
 
     /// <summary>Replaces the contents of an evidence file to exercise validation failures.</summary>

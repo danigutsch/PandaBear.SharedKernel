@@ -15,7 +15,7 @@ public sealed class GitHubReleaseStoreTests
         using var handler = new TestHttpMessageHandler();
         handler.EnqueueJson(HttpStatusCode.OK, Releases.Page(1, 100));
         handler.EnqueueJson(HttpStatusCode.OK, Releases.Page(101, 2));
-        using var store = new GitHubReleaseStore(handler, "owner/name", UserAgent, "secret");
+        using var store = TestReleaseStores.Authenticated(handler);
 
         // Act
         var releases = await store.List(TestContext.Current.CancellationToken);
@@ -23,11 +23,9 @@ public sealed class GitHubReleaseStoreTests
         // Assert
         releases.Count.ShouldBe(102);
         releases[0].ShouldBe(new RepositoryRelease(1, "v1.0.0-alpha.1", false, true, new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero)));
-        handler.Requests.Select(static request => request.Message.RequestUri!.ToString()).ShouldBe(
-        [
+        handler.ShouldHaveRequested(
             "https://api.github.com/repos/owner/name/releases?per_page=100&page=1",
-            "https://api.github.com/repos/owner/name/releases?per_page=100&page=2",
-        ]);
+            "https://api.github.com/repos/owner/name/releases?per_page=100&page=2");
         handler.Requests[0].Message.Headers.Authorization.ShouldBe(new AuthenticationHeaderValue("Bearer", "secret"));
         handler.Requests[0].Message.Headers.UserAgent.ToString().ShouldBe("sharedkernel-test/1.0");
     }
@@ -39,7 +37,7 @@ public sealed class GitHubReleaseStoreTests
         using var handler = new TestHttpMessageHandler();
         handler.Enqueue(new HttpResponseMessage(HttpStatusCode.Forbidden));
 
-        using var store = new GitHubReleaseStore(handler, "owner/name", UserAgent, null);
+        using var store = TestReleaseStores.Anonymous(handler);
 
         // Act
         Func<Task> action = async () => await store.List(TestContext.Current.CancellationToken);
@@ -60,7 +58,7 @@ public sealed class GitHubReleaseStoreTests
         using var handler = new TestHttpMessageHandler();
         handler.EnqueueJson(HttpStatusCode.OK, json);
 
-        using var store = new GitHubReleaseStore(handler, "owner/name", UserAgent, null);
+        using var store = TestReleaseStores.Anonymous(handler);
 
         // Act
         Func<Task> action = async () => await store.List(TestContext.Current.CancellationToken);
@@ -79,7 +77,7 @@ public sealed class GitHubReleaseStoreTests
         using var handler = new TestHttpMessageHandler();
         handler.Enqueue(new HttpResponseMessage(HttpStatusCode.NoContent));
         handler.Enqueue(new HttpResponseMessage(HttpStatusCode.NotFound));
-        using var store = new GitHubReleaseStore(handler, "owner/name", UserAgent, "secret");
+        using var store = TestReleaseStores.Authenticated(handler);
         var release = new RepositoryRelease(42, "v1.0.0-alpha.1", false, true, DateTimeOffset.UnixEpoch);
 
         // Act
@@ -103,7 +101,7 @@ public sealed class GitHubReleaseStoreTests
     {
         // Arrange
         using var handler = TestHttpMessageHandler.FromException(new HttpRequestException("connection reset"));
-        using var store = new GitHubReleaseStore(handler, "owner/name", UserAgent, "secret");
+        using var store = TestReleaseStores.Authenticated(handler);
         Func<Task> delete = async () => await store.Delete(new RepositoryRelease(7, "v1", false, true, DateTimeOffset.UnixEpoch), TestContext.Current.CancellationToken);
 
         // Act

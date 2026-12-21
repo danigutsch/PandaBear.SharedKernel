@@ -22,7 +22,7 @@ public sealed class WarningSummaryTests
         var summary = await File.ReadAllTextAsync(Path.Combine(scope.Root, "summary.md"), ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         summary.ShouldStartWith("earlier step\n", StringComparison.Ordinal);
         summary.ShouldContain("| Lint | 0 | 3 | 4 |", StringComparison.Ordinal);
         summary.ShouldContain("| NuGet restore | 1 | 2 | 0 |", StringComparison.Ordinal);
@@ -45,7 +45,7 @@ public sealed class WarningSummaryTests
         var result = await RepositoryToolInvocation.Run(scope.Root, ["warning-summary", "--report", "lint.json"], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         result.Output.ShouldContain("| Lint | 0 | 3 | 4 |", StringComparison.Ordinal);
     }
 
@@ -88,7 +88,7 @@ public sealed class WarningSummaryTests
 
         // Assert
         verify.ExitCode.ShouldBe(2);
-        summary.ExitCode.ShouldBe(0);
+        summary.ShouldSucceed();
         summary.Output.ShouldContain("| NuGet restore | 1 | 1 | 0 |", StringComparison.Ordinal);
         summary.Output.ShouldContain("- NuGet restore: NU1903 System.Foo 1.0.0", StringComparison.Ordinal);
     }

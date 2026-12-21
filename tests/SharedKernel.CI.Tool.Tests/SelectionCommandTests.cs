@@ -23,7 +23,7 @@ public static class SelectionCommandTests
             repository.Root, ["select", "--base", BaseRevision, "--github-output", "github-output.txt"], new ProcessLog().Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         result.Output.ShouldBe("No path changed between the base and HEAD.\n");
         var outputs = await File.ReadAllTextAsync(githubOutput, ct);
         outputs.ShouldBe("existing=value\nbuild_required=false\ndocumentation_only=true\nfull_validation=false\nmatrix=[]\nlibrary_required=false\n");
@@ -65,7 +65,7 @@ public static class SelectionCommandTests
             repository.Root, ["select", "--base", BaseRevision, "--github-output", githubOutput], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         var selection = Path.Combine(repository.Root, "TestResults", "selection");
         var library = await File.ReadAllTextAsync(Path.Combine(selection, "library.slnf"), ct);
         var build = await File.ReadAllTextAsync(Path.Combine(selection, "build.slnf"), ct);
@@ -140,7 +140,7 @@ public static class SelectionCommandTests
         var result = await RepositoryToolInvocation.Run(repository.Root, ["select", "--base", BaseRevision], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var selection = Path.Combine(repository.Root, "TestResults", "selection");
         var affected = benchmark
             ? new[] { "benchmarks/Speed/Speed.csproj" }
@@ -173,7 +173,7 @@ public static class SelectionCommandTests
         var result = await RepositoryToolInvocation.Run(repository.Root, ["select"], new ProcessLog().Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var selection = Path.Combine(repository.Root, "TestResults", "selection");
         var plan = await SelectionTestFiles.ReadPlan(selection, ct);
         plan.FullValidation.ShouldBeTrue();
@@ -193,8 +193,7 @@ public static class SelectionCommandTests
         var result = await RepositoryToolInvocation.Run(repository.Root, ["select", "--base", BaseRevision], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("$.qualityBuild.projects", StringComparison.Ordinal);
+        result.ShouldFail(2, "$.qualityBuild.projects");
         result.Error.ShouldContain("is not a project", StringComparison.Ordinal);
     }
 
@@ -237,7 +236,7 @@ public static class SelectionCommandTests
         var result = await RepositoryToolInvocation.Run(repository.Root, ["select", "--github-output", githubOutput], new ProcessLog().Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         result.Output.ShouldBe("Full validation: no --base revision.\n");
         var selection = Path.Combine(repository.Root, "TestResults", "selection");
         var library = await SelectionTestFiles.Projects(selection, "library", ct);
@@ -264,7 +263,7 @@ public static class SelectionCommandTests
         var result = await RepositoryToolInvocation.Run(Path.GetTempPath(), ["select", "--base", BaseRevision, "--root", repository.Root], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         processes.Commands.ShouldBe(
         [
             "git merge-base --is-ancestor " + BaseRevision + " HEAD",
@@ -288,7 +287,7 @@ public static class SelectionCommandTests
         var result = await RepositoryToolInvocation.Run(repository.Root, ["select", "--base", BaseRevision], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         processes.Commands.ShouldContain("git ls-files -z -- *.csproj *.props *.targets");
         result.Output.ShouldBe(
             "Full validation: docs/guide.md: documentation patterns apply only while every tracked build file is inert, and src/Core/Core.csproj uses Exec.\n");
@@ -310,7 +309,7 @@ public static class SelectionCommandTests
         var result = await RepositoryToolInvocation.Run(repository.Root, ["select", "--base", revision], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         result.Output.ShouldBe(reason + "\n");
         processes.Commands.ShouldBe(["git rev-parse HEAD"]);
         File.Exists(Path.Combine(repository.Root, "changes.txt")).ShouldBeFalse();
@@ -332,7 +331,7 @@ public static class SelectionCommandTests
         var result = await RepositoryToolInvocation.Run(repository.Root, ["select", "--base", BaseRevision], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         var plan = await SelectionTestFiles.ReadPlan(Path.Combine(repository.Root, "TestResults", "selection"), ct);
         result.Output.ShouldBe(reason + "\n");
         plan.FullValidation.ShouldBeTrue();
@@ -377,7 +376,7 @@ public static class SelectionCommandTests
         var result = await RepositoryToolInvocation.Run(repository.Root, ["select", "--base", BaseRevision], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         var plan = await SelectionTestFiles.ReadPlan(Path.Combine(repository.Root, "TestResults", "selection"), ct);
         plan.Revision.ShouldBe("unavailable");
         plan.FullValidation.ShouldBeTrue();
@@ -431,7 +430,7 @@ public static class SelectionCommandTests
             Path.GetDirectoryName(repository.Root)!, ["select", "--root", repository.Root, "--selection", "plans/current"], new ProcessLog().Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         string?[] files = [.. Directory.EnumerateFiles(Path.Combine(repository.Root, "plans", "current")).Select(Path.GetFileName).Order(StringComparer.Ordinal)];
         files.ShouldBe(["build.slnf", "library.slnf", "selection.json"]);
         Directory.Exists(Path.Combine(repository.Root, "TestResults")).ShouldBeFalse();
@@ -449,7 +448,7 @@ public static class SelectionCommandTests
         var result = await RepositoryToolInvocation.Run(repository.Root, ["select", "--base", BaseRevision], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         var lines = result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries);
         lines.ShouldNotContain(static line => line.StartsWith("b_required", StringComparison.Ordinal));
         lines[0].ShouldStartWith("src/Core/a", StringComparison.Ordinal);
@@ -500,7 +499,7 @@ public static class SelectionCommandTests
 
         // Assert
         var outputs = await File.ReadAllTextAsync(githubOutput, ct);
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         outputs.ShouldStartWith("build_required=false\ndocumentation_only=true\nfull_validation=false\nmatrix=[]\n", StringComparison.Ordinal);
     }
 
@@ -522,7 +521,7 @@ public static class SelectionCommandTests
         var plan = await SelectionTestFiles.ReadPlan(selection, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         plan.FullValidation.ShouldBeFalse(string.Join('\n', plan.Reasons));
         plan.BuildRequired.ShouldBeTrue("A library change runs the candidate job, which packs and consumes every package.");
         var selected = plan.Slices.SelectMany(static slice => slice.Tests).Select(static test => test.Project).Order(StringComparer.Ordinal).ToArray();
@@ -545,7 +544,7 @@ public static class SelectionCommandTests
         var plan = await SelectionTestFiles.ReadPlan(selection, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         plan.Slices.SelectMany(static slice => slice.Tests).Select(static test => test.Project).ShouldBe(["tests/SharedKernel.Tabular.Tests.Unit/SharedKernel.Tabular.Tests.Unit.csproj"]);
     }
 }

@@ -36,7 +36,7 @@ public sealed class MutationTestRunTests : IDisposable
         var result = await RepositoryToolInvocation.Run(scope.Root, ["run-mutation-tests"], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         processes.Commands.ShouldBe(
         [
             "dotnet tool install dotnet-stryker --version 4.15.0 --tool-path " + ToolPath,
@@ -125,7 +125,7 @@ public sealed class MutationTestRunTests : IDisposable
         var result = await RepositoryToolInvocation.Run(scope.Root, ["run-mutation-tests", "--config", OtherConfig], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         processes.Commands.ShouldBe(
         [
             "dotnet tool install dotnet-stryker --version 4.15.0 --tool-path " + ToolPath,
@@ -147,8 +147,7 @@ public sealed class MutationTestRunTests : IDisposable
         var result = await RepositoryToolInvocation.Run(scope.Root, ["run-mutation-tests", "--config", OtherConfig], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(".config/sharedkernel-ci.json: --config names " + OtherConfig + ", which is not in $.mutation.configFiles.", StringComparison.Ordinal);
+        result.ShouldFail(2, ".config/sharedkernel-ci.json: --config names " + OtherConfig + ", which is not in $.mutation.configFiles.");
         processes.Calls.ShouldBeEmpty();
     }
 
@@ -163,8 +162,7 @@ public sealed class MutationTestRunTests : IDisposable
         var result = await RepositoryToolInvocation.Run(scope.Root, ["run-mutation-tests", "--config", " "], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("--config requires a path.", StringComparison.Ordinal);
+        result.ShouldFail(1, "--config requires a path.");
         processes.Calls.ShouldBeEmpty();
     }
 
@@ -190,7 +188,7 @@ public sealed class MutationTestRunTests : IDisposable
         var result = await RepositoryToolInvocation.Run(scope.Root, ["run-mutation-tests", "--shard", "first"], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         processes.Commands.ShouldBe(
         [
             "dotnet tool install dotnet-stryker --version 4.15.0 --tool-path " + ToolPath,
@@ -210,8 +208,7 @@ public sealed class MutationTestRunTests : IDisposable
         var result = await RepositoryToolInvocation.Run(scope.Root, ["run-mutation-tests", "--shard", "first"], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("--shard names first, which is not in $.mutation.shards.", StringComparison.Ordinal);
+        result.ShouldFail(2, "--shard names first, which is not in $.mutation.shards.");
         processes.Calls.ShouldBeEmpty();
     }
 
@@ -227,8 +224,7 @@ public sealed class MutationTestRunTests : IDisposable
             scope.Root, ["run-mutation-tests", "--shard", "first", "--config", DomainConfig], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("--config and --shard cannot be used together.", StringComparison.Ordinal);
+        result.ShouldFail(2, "--config and --shard cannot be used together.");
         processes.Calls.ShouldBeEmpty();
     }
 
@@ -244,8 +240,7 @@ public sealed class MutationTestRunTests : IDisposable
         var result = await RepositoryToolInvocation.Run(scope.Root, ["run-mutation-tests"], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(".config/sharedkernel-ci.json: $.mutation.configFiles[1] names " + OtherConfig + ", which does not exist.", StringComparison.Ordinal);
+        result.ShouldFail(2, ".config/sharedkernel-ci.json: $.mutation.configFiles[1] names " + OtherConfig + ", which does not exist.");
         processes.Calls.ShouldBeEmpty();
     }
 
@@ -259,8 +254,7 @@ public sealed class MutationTestRunTests : IDisposable
         var result = await RepositoryToolInvocation.Run(scope.Root, ["run-mutation-tests"], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(".config/sharedkernel-ci.json: $.mutation is required by run-mutation-tests.", StringComparison.Ordinal);
+        result.ShouldFail(2, ".config/sharedkernel-ci.json: $.mutation is required by run-mutation-tests.");
         processes.Calls.ShouldBeEmpty();
     }
 

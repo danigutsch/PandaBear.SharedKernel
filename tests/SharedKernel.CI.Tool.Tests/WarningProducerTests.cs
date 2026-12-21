@@ -13,7 +13,7 @@ public sealed class WarningProducerTests
         var (result, report) = await WarningToolRuns.Produce(["--tool", "Markdown lint", "--outcome", "failure"], ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         report.ShouldBe("""{"tool":"Markdown lint","blocking":1,"advisory":0,"accepted":0,"blockingFindings":["Markdown lint failed"]}""");
     }
 
@@ -27,7 +27,7 @@ public sealed class WarningProducerTests
         var (result, report) = await WarningToolRuns.Produce(["--tool", "Build", "--outcome", "success", "--advisory", "3"], ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         report.ShouldBe("""{"tool":"Build","blocking":0,"advisory":3,"accepted":0,"blockingFindings":[]}""");
     }
 
@@ -78,8 +78,7 @@ public sealed class WarningProducerTests
         var (result, report) = await WarningToolRuns.Produce(["--tool", "Build", "--outcome", "success", "--advisory", "-1"], ct);
 
         // Assert
-        result.ExitCode.ShouldBe(1, result.Error);
-        result.Error.ShouldContain("Option '--advisory' cannot be negative.", StringComparison.Ordinal);
+        result.ShouldFail(1, "Option '--advisory' cannot be negative.");
         report.ShouldBeNull();
     }
 

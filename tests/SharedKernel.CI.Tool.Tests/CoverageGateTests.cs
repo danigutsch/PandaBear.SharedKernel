@@ -38,9 +38,8 @@ public sealed class CoverageGateTests
         var result = await scope.RecordAndVerify();
 
         // Assert
-        result.ExitCode.ShouldBe(2);
+        result.ShouldFail(2, "Changed-code coverage 5/7 is below the required 80%.");
         result.Output.ShouldContain("5/7", StringComparison.Ordinal);
-        result.Error.ShouldContain("Changed-code coverage 5/7 is below the required 80%.", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -80,7 +79,7 @@ public sealed class CoverageGateTests
         // Assert
         result.ExitCode.ShouldBe(2);
         result.Error.ShouldNotBeEmpty();
-        using var gate = JsonDocument.Parse(scope.ReadFile("TestResults/coverage-gate.json"));
+        using var gate = scope.ReadReceipt();
         gate.RootElement.GetProperty("passed").GetBoolean().ShouldBeFalse();
         gate.RootElement.GetProperty("error").GetString().ShouldNotBeNull().ShouldNotBeEmpty();
     }
@@ -141,9 +140,9 @@ public sealed class CoverageGateTests
         var result = await scope.RecordAndVerify("results");
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("Coverage: 4/5 ", StringComparison.Ordinal);
-        using var gate = JsonDocument.Parse(scope.ReadFile("TestResults/coverage-gate.json"));
+        using var gate = scope.ReadReceipt();
         gate.RootElement.GetProperty("reports").EnumerateArray().Select(static report => report.GetString()).ShouldBe(
         [
             "results/A.Tests/net10.0_linux-x64/coverage.cobertura.xml",
@@ -162,8 +161,8 @@ public sealed class CoverageGateTests
         var result = await scope.RecordAndVerify();
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
-        using var gate = JsonDocument.Parse(scope.ReadFile("TestResults/coverage-gate.json"));
+        result.ShouldSucceed();
+        using var gate = scope.ReadReceipt();
         var root = gate.RootElement;
         root.GetProperty("passed").GetBoolean().ShouldBeTrue();
         root.GetProperty("thresholdPercent").GetInt32().ShouldBe(80);
@@ -182,14 +181,13 @@ public sealed class CoverageGateTests
         // Arrange
         using var scope = new CoverageTestScope(5);
         var processes = scope.Processes;
-        var recorded = await RepositoryToolInvocation.Run(scope.Root, ["coverage", "record-symbols"], processes.Run, TestContext.Current.CancellationToken);
-        recorded.ExitCode.ShouldBe(0);
+        await scope.RecordSymbols(processes);
 
         // Act
         var result = await scope.Verify(processes);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         processes.Commands.ShouldBe(
         [
             "git rev-parse HEAD",
@@ -206,8 +204,7 @@ public sealed class CoverageGateTests
     {
         // Arrange
         using var scope = new CoverageTestScope(5);
-        var recorded = await RepositoryToolInvocation.Run(scope.Root, ["coverage", "record-symbols"], scope.Processes.Run, TestContext.Current.CancellationToken);
-        recorded.ExitCode.ShouldBe(0);
+        await scope.RecordSymbols(scope.Processes);
         var evidence = Path.Combine(scope.Root, "TestResults/symbol-evidence.json");
         var evidenceText = await File.ReadAllTextAsync(evidence, TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(
@@ -220,8 +217,7 @@ public sealed class CoverageGateTests
         var result = await scope.Verify(processes);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("records revision " + CoverageTestScope.BaseRevision + ", but HEAD is " + CoverageTestScope.Revision, StringComparison.Ordinal);
+        result.ShouldFail(2, "records revision " + CoverageTestScope.BaseRevision + ", but HEAD is " + CoverageTestScope.Revision);
         processes.Commands.ShouldNotContain(static command => command.Contains(" diff ", StringComparison.Ordinal));
     }
 
@@ -230,16 +226,14 @@ public sealed class CoverageGateTests
     {
         // Arrange
         using var scope = new CoverageTestScope(5);
-        var recorded = await RepositoryToolInvocation.Run(scope.Root, ["coverage", "record-symbols"], scope.Processes.Run, TestContext.Current.CancellationToken);
-        recorded.ExitCode.ShouldBe(0);
+        await scope.RecordSymbols(scope.Processes);
         scope.WriteFile("src/Placeholder/bin/Release/net10.0/Placeholder.pdb", "changed symbols");
 
         // Act
         var result = await scope.Verify(scope.Processes);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("The symbol file src/Placeholder/bin/Release/net10.0/Placeholder.pdb does not match its evidence.", StringComparison.Ordinal);
+        result.ShouldFail(2, "The symbol file src/Placeholder/bin/Release/net10.0/Placeholder.pdb does not match its evidence.");
     }
 
     [Theory]
@@ -259,8 +253,7 @@ public sealed class CoverageGateTests
         var result = await scope.Verify(scope.Processes);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("which is not a Release .pdb under a symbol directory of the checkout.", StringComparison.Ordinal);
+        result.ShouldFail(2, "which is not a Release .pdb under a symbol directory of the checkout.");
     }
 
     [Fact]
@@ -274,8 +267,7 @@ public sealed class CoverageGateTests
         var result = await RepositoryToolInvocation.Run(scope.Root, ["coverage", "record-symbols"], scope.Processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("No Release portable PDB exists under src", StringComparison.Ordinal);
+        result.ShouldFail(2, "No Release portable PDB exists under src");
     }
 
     [Fact]
@@ -347,10 +339,10 @@ public sealed class CoverageGateTests
             scope.Root, ["coverage", "verify", "--report", "results", "--base", target, "--symbols", "TestResults/symbol-evidence.json"], RealProcess.Run, ct);
 
         // Assert
-        record.ExitCode.ShouldBe(0, record.Error);
-        result.ExitCode.ShouldBe(0, result.Error);
+        record.ShouldSucceed();
+        result.ShouldSucceed();
         result.Output.ShouldContain("Coverage: 2/2 ", StringComparison.Ordinal);
-        using var gate = JsonDocument.Parse(scope.ReadFile("TestResults/coverage-gate.json"));
+        using var gate = scope.ReadReceipt();
         gate.RootElement.GetProperty("parents").EnumerateArray().Select(static parent => parent.GetString()).ShouldBe([target, feature]);
         var headRevision = await TestGit.Run(scope.Root, ["rev-parse", "HEAD"], ct);
         gate.RootElement.GetProperty("revision").GetString().ShouldBe(headRevision.Trim());
@@ -384,12 +376,11 @@ public sealed class CoverageGateTests
             scope.Root, ["coverage", "verify", "--report", "results", "--base", baseRevision, "--symbols", "TestResults/symbol-evidence.json"], RealProcess.Run, ct);
 
         // Assert
-        record.ExitCode.ShouldBe(0, record.Error);
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("uncommitted changes to 1 tracked file", StringComparison.Ordinal);
+        record.ShouldSucceed();
+        result.ShouldFail(2, "uncommitted changes to 1 tracked file");
         result.Error.ShouldContain("must match HEAD", StringComparison.Ordinal);
         result.Error.ShouldNotContain("Could not find file", StringComparison.Ordinal);
-        using var gate = JsonDocument.Parse(scope.ReadFile("TestResults/coverage-gate.json"));
+        using var gate = scope.ReadReceipt();
         gate.RootElement.GetProperty("passed").GetBoolean().ShouldBeFalse();
     }
 
@@ -437,7 +428,7 @@ public sealed class CoverageGateTests
             scope.Root, ["coverage", "verify", "--report", "results", "--base", baseRevision, "--symbols", "TestResults/symbol-evidence.json"], RealProcess.Run, ct);
 
         // Assert
-        record.ExitCode.ShouldBe(0, record.Error);
+        record.ShouldSucceed();
         result.Output.ShouldContain("Coverage: 0/5 ", StringComparison.Ordinal);
         result.ExitCode.ShouldBe(2);
     }

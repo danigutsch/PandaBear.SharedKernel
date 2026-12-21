@@ -34,8 +34,7 @@ public sealed class RestoreWarningVerificationTests
         var summary = await File.ReadAllTextAsync(Path.Combine(scope.Root, "summary.md"), ct);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(finding, StringComparison.Ordinal);
+        result.ShouldFail(2, finding);
         result.Error.ShouldContain("Update the package or record a reviewed exception", StringComparison.Ordinal);
         summary.ShouldContain("| Blocking | 1 |", StringComparison.Ordinal);
         summary.ShouldContain($"- {finding}", StringComparison.Ordinal);
@@ -61,11 +60,10 @@ public sealed class RestoreWarningVerificationTests
         var combined = await RepositoryToolInvocation.Run(scope.Root, ["warning-summary", "--report", "report.json"], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain($"- {finding}\n", StringComparison.Ordinal);
+        result.ShouldFail(2, $"- {finding}\n");
         result.Error.ShouldContain("the vulnerability audit could not run", StringComparison.Ordinal);
         summary.ShouldContain($"- {finding}\n", StringComparison.Ordinal);
-        combined.ExitCode.ShouldBe(0);
+        combined.ShouldSucceed();
         combined.Output.ShouldContain($"- NuGet restore: {finding}", StringComparison.Ordinal);
         result.Error.ShouldNotContain("feed.example", StringComparison.Ordinal, "The rest of the warning text comes from the network or the configuration.");
         summary.ShouldNotContain("feed.example", StringComparison.Ordinal);
@@ -103,7 +101,7 @@ public sealed class RestoreWarningVerificationTests
         var summary = await File.ReadAllTextAsync(Path.Combine(scope.Root, "summary.md"), ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         result.Error.ShouldBe(string.Empty);
         summary.ShouldContain("| Blocking | 0 |", StringComparison.Ordinal);
         summary.ShouldContain("| Advisory | 2 |", StringComparison.Ordinal);
@@ -125,7 +123,7 @@ public sealed class RestoreWarningVerificationTests
         var summary = await File.ReadAllTextAsync(summaryPath, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         summary.ShouldStartWith("earlier step\n", StringComparison.Ordinal);
         summary.ShouldContain("| Advisory | 1 |", StringComparison.Ordinal);
     }
@@ -144,7 +142,7 @@ public sealed class RestoreWarningVerificationTests
         var missing = await RepositoryToolInvocation.Run(scope.Root, ["verify-restore-warnings", "--log", "absent.log"], processes.Run, ct);
 
         // Assert
-        clean.ExitCode.ShouldBe(0);
+        clean.ShouldSucceed();
         missing.ExitCode.ShouldBe(2);
     }
 }

@@ -32,7 +32,7 @@ public sealed class CandidateStagingReleaseTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         server.Addresses.ShouldBe(
             [
                 FakeReleaseServer.ReleaseUrl("candidate.json"),
@@ -52,7 +52,7 @@ public sealed class CandidateStagingReleaseTests
         var manifest = await File.ReadAllBytesAsync(Path.Combine(scope.Output, "candidate.json"), TestContext.Current.CancellationToken);
         manifest.ShouldBe(scope.Pin, "candidate.json is the pin, not the published manifest.");
         result.Output.ShouldContain("1 package added, 1 already present.", StringComparison.Ordinal);
-        scope.ScratchDirectories().ShouldBeEmpty();
+        scope.ShouldHaveRemovedScratch();
     }
 
     [Theory]
@@ -93,10 +93,9 @@ public sealed class CandidateStagingReleaseTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(expectedError, StringComparison.Ordinal);
+        result.ShouldFail(2, expectedError);
         server.Addresses.ShouldBe([FakeReleaseServer.ReleaseUrl("candidate.json")], "No package is downloaded for a mismatched release.");
-        Directory.Exists(scope.Output).ShouldBeFalse();
+        scope.ShouldHaveNoOutput();
     }
 
     [Fact]
@@ -121,8 +120,7 @@ public sealed class CandidateStagingReleaseTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(FakeReleaseServer.ReleaseUrl("candidate.json") + " returned 404 NotFound", StringComparison.Ordinal);
+        result.ShouldFail(2, FakeReleaseServer.ReleaseUrl("candidate.json") + " returned 404 NotFound");
         server.Requests.Count.ShouldBe(1, "A missing release is not retried.");
         File.Exists(Path.Combine(scope.Output, "candidate.json")).ShouldBeFalse();
     }
@@ -151,7 +149,7 @@ public sealed class CandidateStagingReleaseTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         server.Addresses.Count(address => address == FakeReleaseServer.ReleaseUrl("candidate.json")).ShouldBe(3);
         server.Addresses.Count(address => address == asset).ShouldBe(2);
         var waits = timeProvider.Timers.Where(static timer => timer < CandidateDownloadLimits.Default.RequestTimeout).ToArray();
@@ -185,7 +183,7 @@ public sealed class CandidateStagingReleaseTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var waits = timeProvider.Timers.Where(static timer => timer < CandidateDownloadLimits.Default.RequestTimeout).ToArray();
         waits.ShouldBe(
             [
@@ -240,10 +238,9 @@ public sealed class CandidateStagingReleaseTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(expectedError, StringComparison.Ordinal);
+        result.ShouldFail(2, expectedError);
         server.Addresses.ShouldNotContain(static address => address.StartsWith("http:", StringComparison.Ordinal), "A plain HTTP address is never requested.");
-        Directory.Exists(scope.Output).ShouldBeFalse();
+        scope.ShouldHaveNoOutput();
     }
 
     [Theory]
@@ -279,10 +276,9 @@ public sealed class CandidateStagingReleaseTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(FakeReleaseServer.ReleaseUrl(scope.PackageNames[1]) + " " + expectedError, StringComparison.Ordinal);
-        Directory.Exists(scope.Output).ShouldBeFalse();
-        scope.ScratchDirectories().ShouldBeEmpty();
+        result.ShouldFail(2, FakeReleaseServer.ReleaseUrl(scope.PackageNames[1]) + " " + expectedError);
+        scope.ShouldHaveNoOutput();
+        scope.ShouldHaveRemovedScratch();
     }
 
     [Fact]
@@ -302,10 +298,9 @@ public sealed class CandidateStagingReleaseTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(scope.PackageNames[0] + " does not match its pinned SHA-256 hash", StringComparison.Ordinal);
-        Directory.Exists(scope.Output).ShouldBeFalse();
-        scope.ScratchDirectories().ShouldBeEmpty();
+        result.ShouldFail(2, scope.PackageNames[0] + " does not match its pinned SHA-256 hash");
+        scope.ShouldHaveNoOutput();
+        scope.ShouldHaveRemovedScratch();
     }
 
     [Fact]
@@ -332,8 +327,7 @@ public sealed class CandidateStagingReleaseTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(FakeReleaseServer.ReleaseUrl("candidate.json") + " did not finish within 300 seconds", StringComparison.Ordinal);
+        result.ShouldFail(2, FakeReleaseServer.ReleaseUrl("candidate.json") + " did not finish within 300 seconds");
     }
 
     [Theory]
@@ -369,6 +363,6 @@ public sealed class CandidateStagingReleaseTests
         var content = await File.ReadAllBytesAsync(target, TestContext.Current.CancellationToken);
         content.ShouldBe(concurrent, "A package in the output is never overwritten.");
         File.Exists(Path.Combine(scope.Output, "candidate.json")).ShouldBe(identical);
-        scope.ScratchDirectories().ShouldBeEmpty();
+        scope.ShouldHaveRemovedScratch();
     }
 }

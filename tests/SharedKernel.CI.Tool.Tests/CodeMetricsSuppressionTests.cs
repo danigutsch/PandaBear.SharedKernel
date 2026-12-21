@@ -36,13 +36,13 @@ public sealed class CodeMetricsSuppressionTests
             }
             """, ct);
         var restore = await CodeMetricsProcess.Run(scope.Path, "restore", "Sample.csproj");
-        restore.ExitCode.ShouldBe(0, restore.Error);
+        restore.ShouldSucceed();
 
         // Act
         var measured = await CodeMetricsProcess.RunTool(scope.Path, "Sample.csproj", Framework, "report.json");
 
         // Assert
-        measured.ExitCode.ShouldBe(0, measured.Error);
+        measured.ShouldSucceed();
         using var report = JsonDocument.Parse(await File.ReadAllBytesAsync(Path.Combine(scope.Path, "report.json"), ct));
         var worker = report.RootElement.EnumerateArray().ShouldHaveSingleItem(static row => row.GetProperty("type").GetString() == "Worker");
         worker.GetProperty("coupling").GetInt32().ShouldBe(coupling);

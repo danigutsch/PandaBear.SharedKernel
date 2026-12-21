@@ -21,14 +21,14 @@ internal sealed class RunningCiTool(Process process) : IDisposable
 
     /// <summary>Waits at most 60 seconds for the tool to exit and returns what it wrote.</summary>
     /// <param name="ct">Cancels the wait, which kills the tool.</param>
-    public async Task<RepositoryToolResult> Exited(CancellationToken ct)
+    public async Task<CommandRun> Exited(CancellationToken ct)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(ExitTimeout);
         try
         {
             await process.WaitForExitAsync(timeout.Token);
-            return new RepositoryToolResult(process.ExitCode, await output.WaitAsync(timeout.Token), await error.WaitAsync(timeout.Token));
+            return new CommandRun(process.ExitCode, await output.WaitAsync(timeout.Token), await error.WaitAsync(timeout.Token));
         }
         catch (OperationCanceledException)
         {

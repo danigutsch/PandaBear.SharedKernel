@@ -27,7 +27,7 @@ public sealed class CandidateStagingGitTests
         var result = await CiToolProcess.Run(scope.Base, scope.Arguments(), environment, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         File.Exists(Path.Combine(scope.Output, "candidate.json")).ShouldBeTrue();
     }
 
@@ -63,8 +63,7 @@ public sealed class CandidateStagingGitTests
         var result = await CiToolProcess.Run(scope.Base, arguments, new Dictionary<string, string?>(), TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(expectedError, StringComparison.Ordinal);
-        Directory.Exists(scope.Output).ShouldBeFalse();
+        result.ShouldFail(2, expectedError);
+        scope.ShouldHaveNoOutput();
     }
 }

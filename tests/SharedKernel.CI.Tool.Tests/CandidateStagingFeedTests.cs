@@ -22,7 +22,7 @@ public sealed class CandidateStagingFeedTests
             scope.Base, scope.Arguments(), new ProcessLog().Run, CandidateStagingTestServices.Create(git, server), TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         Directory.GetFiles(scope.Output).Select(Path.GetFileName).Order(StringComparer.Ordinal).ToArray()
             .ShouldBe([.. scope.PackageNames.Append("candidate.json").Order(StringComparer.Ordinal)], "Only the pinned packages and the pin are staged.");
         foreach (var (name, content) in scope.Packages)
@@ -36,7 +36,7 @@ public sealed class CandidateStagingFeedTests
         git.Commands.ShouldBe(["rev-parse --is-inside-work-tree --show-prefix", "rev-parse --verify HEAD", "status --porcelain"]);
         git.Calls.ShouldAllSatisfy(call => call.WorkingDirectory.ShouldBe(scope.LibraryRoot));
         server.Requests.ShouldBeEmpty();
-        scope.ScratchDirectories().ShouldBeEmpty();
+        scope.ShouldHaveRemovedScratch();
         result.Output.ShouldBe($"Staged {CandidateStagingScope.Version} in {scope.Output}: 2 packages added, 0 already present.\n");
     }
 
@@ -56,12 +56,12 @@ public sealed class CandidateStagingFeedTests
         var second = await RepositoryToolInvocation.Run(scope.Base, scope.Arguments(), new ProcessLog().Run, services, TestContext.Current.CancellationToken);
 
         // Assert
-        first.ExitCode.ShouldBe(0, first.Error);
-        second.ExitCode.ShouldBe(0, second.Error);
+        first.ShouldSucceed();
+        second.ShouldSucceed();
         second.Output.ShouldContain("0 packages added, 2 already present.", StringComparison.Ordinal);
         scope.PackageNames.Select(name => File.GetLastWriteTimeUtc(Path.Combine(scope.Output, name))).ShouldBe(stagedTimes, "Identical packages stay in place.");
         File.Exists(otherVersion).ShouldBeTrue("Staging never prunes other versions.");
-        scope.ScratchDirectories().ShouldBeEmpty();
+        scope.ShouldHaveRemovedScratch();
     }
 
     [Fact]
@@ -78,12 +78,11 @@ public sealed class CandidateStagingFeedTests
             scope.Base, scope.Arguments(), new ProcessLog().Run, CandidateStagingTestServices.Offline(new CandidateGit()), TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("Refusing to overwrite " + existing, StringComparison.Ordinal);
+        result.ShouldFail(2, "Refusing to overwrite " + existing);
         var content = await File.ReadAllTextAsync(existing, TestContext.Current.CancellationToken);
         content.ShouldBe("different content");
         Directory.GetFiles(scope.Output).ShouldBe([existing], "Nothing is staged when a package conflicts.");
-        scope.ScratchDirectories().ShouldBeEmpty();
+        scope.ShouldHaveRemovedScratch();
     }
 
     [Theory]
@@ -108,10 +107,9 @@ public sealed class CandidateStagingFeedTests
             scope.Base, scope.Arguments(), new ProcessLog().Run, CandidateStagingTestServices.Offline(new CandidateGit()), TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(scope.PackageNames[1], StringComparison.Ordinal);
-        Directory.Exists(scope.Output).ShouldBeFalse("Packages move into the output only after every package is verified.");
-        scope.ScratchDirectories().ShouldBeEmpty();
+        result.ShouldFail(2, scope.PackageNames[1]);
+        scope.ShouldHaveNoOutput("Packages move into the output only after every package is verified.");
+        scope.ShouldHaveRemovedScratch();
     }
 
     [Fact]
@@ -127,8 +125,7 @@ public sealed class CandidateStagingFeedTests
             scope.Base, scope.Arguments(), new ProcessLog().Run, CandidateStagingTestServices.Offline(git), TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("The feed directory does not exist: " + scope.Feed, StringComparison.Ordinal);
+        result.ShouldFail(2, "The feed directory does not exist: " + scope.Feed);
         git.Calls.ShouldBeEmpty();
     }
 
@@ -151,7 +148,7 @@ public sealed class CandidateStagingFeedTests
             scope.Base, scope.Arguments(), new ProcessLog().Run, CandidateStagingTestServices.Offline(new CandidateGit()), TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         Directory.Exists(stale).ShouldBeFalse("Scratch older than a day is left over from an interrupted run.");
         Directory.Exists(live).ShouldBeTrue("A concurrent stager's recent scratch survives.");
         Directory.Exists(unrelated).ShouldBeTrue("Only names that staging creates are removed.");
@@ -169,7 +166,7 @@ public sealed class CandidateStagingFeedTests
             scope.Base, scope.Arguments(), new ProcessLog().Run, CandidateStagingTestServices.Offline(new CandidateGit()), TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         Directory.GetFiles(scope.Output).Select(Path.GetFileName).Order(StringComparer.Ordinal).ToArray()
             .ShouldBe([.. scope.PackageNames.Append("candidate.json").Order(StringComparer.Ordinal)], "A leftover that cannot be deleted does not stop staging.");
         scope.ScratchDirectories().ShouldNotContain(directory => directory != stale, "The run still deletes its own staging directory.");
@@ -190,8 +187,8 @@ public sealed class CandidateStagingFeedTests
         // Assert
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldBe(string.Empty);
-        Directory.Exists(scope.Output).ShouldBeFalse();
-        scope.ScratchDirectories().ShouldBeEmpty();
+        scope.ShouldHaveNoOutput();
+        scope.ShouldHaveRemovedScratch();
     }
 
     [Fact]

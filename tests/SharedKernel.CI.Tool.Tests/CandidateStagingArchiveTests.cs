@@ -27,7 +27,7 @@ public sealed class CandidateStagingArchiveTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         server.Addresses.ShouldBe(
             [
                 FakeReleaseServer.ReleaseUrl("candidate.json"),
@@ -47,7 +47,7 @@ public sealed class CandidateStagingArchiveTests
         File.Exists(Path.Combine(scope.Output, CandidateArchive.FileName)).ShouldBeFalse("The archive itself never enters the feed.");
         result.Output.ShouldContain("2 packages added, 0 already present.", StringComparison.Ordinal);
         result.Error.ShouldBe(string.Empty);
-        scope.ScratchDirectories().ShouldBeEmpty();
+        scope.ShouldHaveRemovedScratch();
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public sealed class CandidateStagingArchiveTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         server.Addresses.ShouldBe([FakeReleaseServer.ReleaseUrl("candidate.json")], "Only the manifest is fetched for a complete feed.");
         result.Output.ShouldContain("0 packages added, 2 already present.", StringComparison.Ordinal);
     }
@@ -102,7 +102,7 @@ public sealed class CandidateStagingArchiveTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var kept = await File.ReadAllBytesAsync(Path.Combine(scope.Output, cached), TestContext.Current.CancellationToken);
         kept.ShouldBe(scope.Packages[cached]);
         File.GetLastWriteTimeUtc(Path.Combine(scope.Output, cached)).ShouldBe(written, "The cached package is not rewritten.");
@@ -130,7 +130,7 @@ public sealed class CandidateStagingArchiveTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         server.Addresses.ShouldBe(
             [
                 FakeReleaseServer.ReleaseUrl("candidate.json"),
@@ -171,7 +171,7 @@ public sealed class CandidateStagingArchiveTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         server.Addresses.Count(address => address == archive).ShouldBe(attempts, "The archive is retried like every other asset, then given up.");
         result.Error.ShouldContain(CandidateArchive.FileName + " was not used, so each missing package is downloaded on its own: GET " + archive, StringComparison.Ordinal);
         result.Error.ShouldContain($"returned {(int)status} {status}", StringComparison.Ordinal);
@@ -183,7 +183,7 @@ public sealed class CandidateStagingArchiveTests
         }
 
         File.Exists(Path.Combine(scope.Output, "candidate.json")).ShouldBeTrue();
-        scope.ScratchDirectories().ShouldBeEmpty();
+        scope.ShouldHaveRemovedScratch();
     }
 
     [Theory]
@@ -240,7 +240,7 @@ public sealed class CandidateStagingArchiveTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         string[] created = [.. scope.Entries().Except(before, StringComparer.Ordinal)];
         created.ShouldBe(
             [
@@ -285,13 +285,12 @@ public sealed class CandidateStagingArchiveTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(tampered + " from " + CandidateArchive.FileName + " does not match its pinned SHA-256 hash", StringComparison.Ordinal);
+        result.ShouldFail(2, tampered + " from " + CandidateArchive.FileName + " does not match its pinned SHA-256 hash");
         server.Addresses.ShouldNotContain(
             FakeReleaseServer.ReleaseUrl(tampered),
             userMessage: "A package that fails verification is refused, as a downloaded one is, instead of being fetched again.");
-        Directory.Exists(scope.Output).ShouldBeFalse();
-        scope.ScratchDirectories().ShouldBeEmpty();
+        scope.ShouldHaveNoOutput();
+        scope.ShouldHaveRemovedScratch();
     }
 
     [Fact]
@@ -317,7 +316,7 @@ public sealed class CandidateStagingArchiveTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var staged = await File.ReadAllBytesAsync(Path.Combine(scope.Output, repeated), TestContext.Current.CancellationToken);
         staged.ShouldBe(scope.Packages[repeated], "A later entry of the same name does not replace the first.");
     }
@@ -350,8 +349,8 @@ public sealed class CandidateStagingArchiveTests
         result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain(
             FakeReleaseServer.ReleaseUrl(CandidateArchive.FileName) + " exceeds the total download limit of 5000 bytes", StringComparison.Ordinal);
-        Directory.Exists(scope.Output).ShouldBeFalse();
-        scope.ScratchDirectories().ShouldBeEmpty();
+        scope.ShouldHaveNoOutput();
+        scope.ShouldHaveRemovedScratch();
     }
 
     [Fact]
@@ -378,9 +377,8 @@ public sealed class CandidateStagingArchiveTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(FakeReleaseServer.ReleaseUrl(absent) + " exceeds the total download limit of", StringComparison.Ordinal);
-        Directory.Exists(scope.Output).ShouldBeFalse();
+        result.ShouldFail(2, FakeReleaseServer.ReleaseUrl(absent) + " exceeds the total download limit of");
+        scope.ShouldHaveNoOutput();
     }
 
     [Fact]
@@ -403,8 +401,8 @@ public sealed class CandidateStagingArchiveTests
         result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain(
             scope.PackageNames[0] + " in " + CandidateArchive.FileName + " exceeds the per-package limit of 6000 bytes", StringComparison.Ordinal);
-        Directory.Exists(scope.Output).ShouldBeFalse();
-        scope.ScratchDirectories().ShouldBeEmpty();
+        scope.ShouldHaveNoOutput();
+        scope.ShouldHaveRemovedScratch();
     }
 
     [Fact]
@@ -426,9 +424,8 @@ public sealed class CandidateStagingArchiveTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(CandidateArchive.FileName + " is not a valid tar archive", StringComparison.Ordinal);
-        Directory.Exists(scope.Output).ShouldBeFalse();
-        scope.ScratchDirectories().ShouldBeEmpty();
+        result.ShouldFail(2, CandidateArchive.FileName + " is not a valid tar archive");
+        scope.ShouldHaveNoOutput();
+        scope.ShouldHaveRemovedScratch();
     }
 }

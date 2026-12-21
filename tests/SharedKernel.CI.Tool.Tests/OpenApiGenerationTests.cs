@@ -28,7 +28,7 @@ public sealed class OpenApiGenerationTests : IDisposable
         var result = await RepositoryToolInvocation.Run(scope.Root, ["openapi", "generate"], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         processes.Calls.Select(static call => string.Join(' ', call.Arguments)).ShouldBe(
         [
             "build --no-restore src/Admin/Admin.csproj -p:GenerateAdmin=true",
@@ -51,7 +51,7 @@ public sealed class OpenApiGenerationTests : IDisposable
         var result = await RepositoryToolInvocation.Run(scope.Root, ["openapi", "refresh", "--target", "catalog"], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         processes.Calls.Select(static call => string.Join(' ', call.Arguments)).ShouldBe(["build --no-restore src/Catalog/Catalog.csproj -p:RefreshCatalog=true"]);
     }
 
@@ -65,8 +65,7 @@ public sealed class OpenApiGenerationTests : IDisposable
         var result = await RepositoryToolInvocation.Run(scope.Root, ["openapi", "generate", "--target", "branding"], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("Unknown OpenAPI target: branding.", StringComparison.Ordinal);
+        result.ShouldFail(2, "Unknown OpenAPI target: branding.");
         processes.Calls.ShouldBeEmpty();
     }
 
@@ -81,8 +80,7 @@ public sealed class OpenApiGenerationTests : IDisposable
         var result = await RepositoryToolInvocation.Run(scope.Root, ["openapi", "generate"], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(".config/sharedkernel-ci.json: $.openApi must define the targets that openapi builds.", StringComparison.Ordinal);
+        result.ShouldFail(2, ".config/sharedkernel-ci.json: $.openApi must define the targets that openapi builds.");
         processes.Calls.ShouldBeEmpty();
     }
 

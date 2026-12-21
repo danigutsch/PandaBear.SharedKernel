@@ -129,8 +129,7 @@ public sealed class CodeMetricsPolicyTests
         var result = await CodeMetricsProcess.RunTool(scope.Path, arguments);
 
         // Assert
-        result.ExitCode.ShouldBe(2, result.Error);
-        result.Error.ShouldContain($"no {missing};", StringComparison.Ordinal);
+        result.ShouldFail(2, $"no {missing};");
         File.Exists(Path.Combine(scope.Path, "output")).ShouldBeFalse();
     }
 

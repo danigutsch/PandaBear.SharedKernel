@@ -54,13 +54,13 @@ public sealed class CodeMetricsGeneratedSourceTests
             """, ct);
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "Pages", "Plain.razor"), "<hr />", ct);
         var restore = await CodeMetricsProcess.Run(scope.Path, "restore", "Sample.csproj");
-        restore.ExitCode.ShouldBe(0, restore.Error);
+        restore.ShouldSucceed();
 
         // Act
         var measured = await CodeMetricsProcess.RunTool(scope.Path, "Sample.csproj", Framework, "report.json");
 
         // Assert
-        measured.ExitCode.ShouldBe(0, measured.Error);
+        measured.ShouldSucceed();
         using var report = JsonDocument.Parse(await File.ReadAllBytesAsync(Path.Combine(scope.Path, "report.json"), ct));
         var type = report.RootElement.EnumerateArray().ShouldHaveSingleItem();
         type.GetProperty("type").GetString().ShouldBe("Sample.Pages.Edit");
@@ -98,13 +98,13 @@ public sealed class CodeMetricsGeneratedSourceTests
             }
             """, ct);
         var restore = await CodeMetricsProcess.Run(scope.Path, "restore", "Sample.csproj");
-        restore.ExitCode.ShouldBe(0, restore.Error);
+        restore.ShouldSucceed();
 
         // Act
         var measured = await CodeMetricsProcess.RunTool(scope.Path, "Sample.csproj", Framework, "report.json");
 
         // Assert
-        measured.ExitCode.ShouldBe(0, measured.Error);
+        measured.ShouldSucceed();
         using var report = JsonDocument.Parse(await File.ReadAllBytesAsync(Path.Combine(scope.Path, "report.json"), ct));
         var type = report.RootElement.EnumerateArray().ShouldHaveSingleItem();
         type.GetProperty("type").GetString().ShouldBe("Codes");
@@ -125,14 +125,13 @@ public sealed class CodeMetricsGeneratedSourceTests
             """, ct);
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "Counter.cs"), "public class Counter { }", ct);
         var restore = await CodeMetricsProcess.Run(scope.Path, "restore", "Sample.csproj");
-        restore.ExitCode.ShouldBe(0, restore.Error);
+        restore.ShouldSucceed();
 
         // Act
         var measured = await CodeMetricsProcess.RunTool(scope.Path, "Sample.csproj", Framework, "report.json");
 
         // Assert
-        measured.ExitCode.ShouldBe(2);
-        measured.Error.ShouldContain("CS0246", StringComparison.Ordinal);
+        measured.ShouldFail(2, "CS0246");
         File.Exists(Path.Combine(scope.Path, "report.json")).ShouldBeFalse();
     }
 
@@ -168,13 +167,13 @@ public sealed class CodeMetricsGeneratedSourceTests
             }
             """, ct);
         var restore = await CodeMetricsProcess.Run(scope.Path, "restore", "Sample.csproj");
-        restore.ExitCode.ShouldBe(0, restore.Error);
+        restore.ShouldSucceed();
 
         // Act
         var measured = await CodeMetricsProcess.RunTool(scope.Path, "Sample.csproj", Framework, "report.json");
 
         // Assert
-        measured.ExitCode.ShouldBe(0, measured.Error);
+        measured.ShouldSucceed();
         using var report = JsonDocument.Parse(await File.ReadAllBytesAsync(Path.Combine(scope.Path, "report.json"), ct));
         var routines = report.RootElement.EnumerateArray().ShouldHaveSingleItem().GetProperty("routines").EnumerateArray()
             .Select(static routine => routine.GetProperty("name").GetString()).Order(StringComparer.Ordinal).ToArray();

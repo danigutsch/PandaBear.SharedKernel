@@ -27,7 +27,7 @@ public sealed class PlaywrightInstallationTests : IDisposable
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         processes.Commands.ShouldBe(
         [
             "dotnet msbuild " + Path.GetFullPath(Path.Combine(scope.Root, Project)) + " -getProperty:OutputPath",
@@ -48,7 +48,7 @@ public sealed class PlaywrightInstallationTests : IDisposable
         var result = await RepositoryToolInvocation.Run(scope.Root, ["install-playwright", "--project", Project], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         processes.Commands.ShouldContain("pwsh " + Path.Combine(scope.Root, "tests", "Core.Tests", "bin", "Release", "net10.0", "playwright.ps1") + " install");
     }
 
@@ -65,7 +65,7 @@ public sealed class PlaywrightInstallationTests : IDisposable
         var result = await RepositoryToolInvocation.Run(scope.Root, ["install-playwright", "--project", Project], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         processes.Commands.ShouldContain("pwsh " + Path.Combine(scope.Root, "tests", "Core.Tests", "bin", "Release", "net10.0", "playwright.ps1") + " install");
     }
 
@@ -82,7 +82,7 @@ public sealed class PlaywrightInstallationTests : IDisposable
             scope.Root, ["install-playwright", "--project", Project, "--configuration", "Release"], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         processes.Commands.ShouldBe(
         [
             "dotnet msbuild " + Path.GetFullPath(Path.Combine(scope.Root, Project)) + " -getProperty:OutputPath -p:Configuration=Release",
@@ -100,8 +100,7 @@ public sealed class PlaywrightInstallationTests : IDisposable
         var result = await RepositoryToolInvocation.Run(scope.Root, ["install-playwright", "--project", Project], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("playwright.ps1 is not in the build output of " + Project + "; build it first.", StringComparison.Ordinal);
+        result.ShouldFail(2, "playwright.ps1 is not in the build output of " + Project + "; build it first.");
         processes.Calls.ShouldAllSatisfy(static call => call.FileName.ShouldBe("dotnet"));
     }
 
@@ -138,7 +137,7 @@ public sealed class PlaywrightInstallationTests : IDisposable
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         processes.Commands[1].ShouldBe(
             "pwsh " + Path.Combine(scope.Root, "tests", "Core.Tests", "bin", "Debug", "net10.0", "playwright.ps1") + " install --with-deps --only-shell chromium");
     }
@@ -155,7 +154,7 @@ public sealed class PlaywrightInstallationTests : IDisposable
             scope.Root, ["install-playwright", "--project", Project], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         Regex.IsMatch(result.Error, @"^playwright: msbuild evaluation took \d+\.\ds; install took \d+\.\ds").ShouldBeTrue();
         result.Error.ShouldContain("installed", StringComparison.Ordinal);
     }

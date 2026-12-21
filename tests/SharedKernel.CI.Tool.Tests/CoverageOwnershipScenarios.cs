@@ -1,4 +1,3 @@
-using System.Text.Json;
 
 namespace SharedKernel.CI.Tool.Tests;
 
@@ -36,14 +35,14 @@ internal static class CoverageOwnershipScenarios
     /// <summary>Returns the names of the properties of the gate evidence, in order.</summary>
     public static string[] EvidenceProperties(CoverageTestScope scope)
     {
-        using var gate = JsonDocument.Parse(scope.ReadFile("TestResults/coverage-gate.json"));
+        using var gate = scope.ReadReceipt();
         return [.. gate.RootElement.EnumerateObject().Select(static property => property.Name)];
     }
 
     /// <summary>Returns <c>path:line,line</c> for each file under <c>incidentalOnly</c> in the gate evidence.</summary>
     public static string[] Incidental(CoverageTestScope scope)
     {
-        using var gate = JsonDocument.Parse(scope.ReadFile("TestResults/coverage-gate.json"));
+        using var gate = scope.ReadReceipt();
         return [.. gate.RootElement.GetProperty("incidentalOnly").EnumerateArray().Select(static file =>
             file.GetProperty("path").GetString() + ":" + string.Join(',', file.GetProperty("lines").EnumerateArray().Select(static line => line.GetInt32())))];
     }

@@ -109,7 +109,7 @@ public static class BenchmarkPackageApplicabilityTests
         var result = await RepositoryToolInvocation.Run(repository.Root, arguments, GitCheckout.RealGit(new ProcessLog()), ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var outputs = await File.ReadAllTextAsync(outputPath, ct);
         outputs.ShouldContain("build_required=true\n", StringComparison.Ordinal);
         if (change == "no-option")
@@ -144,8 +144,7 @@ public static class BenchmarkPackageApplicabilityTests
             ["select", "--candidate-excluded-source", Exclusion, "--github-output", outputPath], new ProcessLog().Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("candidate_required is already used by the candidate test slice.", StringComparison.Ordinal);
+        result.ShouldFail(2, "candidate_required is already used by the candidate test slice.");
         File.Exists(outputPath).ShouldBeFalse();
     }
 

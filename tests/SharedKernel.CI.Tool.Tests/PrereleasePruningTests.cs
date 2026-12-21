@@ -19,7 +19,7 @@ public sealed class PrereleasePruningTests
         var result = await PrereleasePruningRuns.Run(api, ["--keep", "2"]);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("keep    v0.1.0-alpha.5.1", StringComparison.Ordinal);
         result.Output.ShouldContain("keep    v0.1.0-alpha.4.1", StringComparison.Ordinal);
         result.Output.ShouldContain("delete  v0.1.0-alpha.3.1", StringComparison.Ordinal);
@@ -42,7 +42,7 @@ public sealed class PrereleasePruningTests
         var result = await PrereleasePruningRuns.Run(api, ["--keep", "1", "--force"]);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         api.Deleted.ShouldBe([api.IdOf("v0.1.0-alpha.2.1"), api.IdOf("v0.1.0-alpha.1.1")]);
     }
 
@@ -57,7 +57,7 @@ public sealed class PrereleasePruningTests
         var result = await PrereleasePruningRuns.Run(api, ["--keep", "2", "--protect", "0.1.0-alpha.2.1", "--force"]);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("keep    v0.1.0-alpha.2.1", StringComparison.Ordinal);
         api.Deleted.ShouldBe([api.IdOf("v0.1.0-alpha.4.1"), api.IdOf("v0.1.0-alpha.3.1"), api.IdOf("v0.1.0-alpha.1.1")],
             "The two newest stay, and the protected release is a third that does not displace either.");
@@ -77,7 +77,7 @@ public sealed class PrereleasePruningTests
         var result = await PrereleasePruningRuns.Run(api, ["--keep", "1", "--force"]);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         api.Deleted.ShouldBe([api.IdOf("v0.1.0-alpha.2.1"), api.IdOf("v0.1.0-alpha.1.1")]);
         result.Output.ShouldContain("Ignored 1 stable release and 2 drafts.", StringComparison.Ordinal);
     }
@@ -93,7 +93,7 @@ public sealed class PrereleasePruningTests
         var result = await PrereleasePruningRuns.Run(api, ["--keep", "2", "--force"], PrereleasePruningRuns.Token);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var deletes = api.Requests.Where(static request => request.Method == HttpMethod.Delete).Select(static request => request.Uri.AbsoluteUri).ToArray();
         deletes.ShouldBe([
             FakeGitHubReleasesApi.ReleasesUrl + "/" + api.IdOf("v0.1.0-alpha.2.1").ToString(CultureInfo.InvariantCulture),
@@ -124,7 +124,7 @@ public sealed class PrereleasePruningTests
         var result = await PrereleasePruningRuns.Run(api, ["--keep", "100", "--force"]);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         api.Requests.Where(static request => request.Method == HttpMethod.Get).Select(static request => request.Uri.Query).ShouldBe(
             ["?per_page=100&page=1", "?per_page=100&page=2"]);
         api.Deleted.ShouldBe([api.IdOf("v0.1.0-alpha.3.1"), api.IdOf("v0.1.0-alpha.2.1"), api.IdOf("v0.1.0-alpha.1.1")],
@@ -166,8 +166,7 @@ public sealed class PrereleasePruningTests
         var result = await PrereleasePruningRuns.Run(api, ["--keep", "1", "--force"]);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(string.Create(CultureInfo.InvariantCulture, $"returned {(int)status} {status}"), StringComparison.Ordinal);
+        result.ShouldFail(2, string.Create(CultureInfo.InvariantCulture, $"returned {(int)status} {status}"));
         api.Requests.ShouldAllSatisfy(static request => request.Method.ShouldBe(HttpMethod.Get));
     }
 
@@ -199,7 +198,7 @@ public sealed class PrereleasePruningTests
         var result = await PrereleasePruningRuns.Run(api, ["--keep", "1", "--protect", "0.1.0-alpha.99.1"]);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Error.ShouldContain("warning: protected version 0.1.0-alpha.99.1 has no release v0.1.0-alpha.99.1.", StringComparison.Ordinal);
         result.Output.ShouldContain("delete  v0.1.0-alpha.1.1", StringComparison.Ordinal);
     }
@@ -215,8 +214,7 @@ public sealed class PrereleasePruningTests
         var result = await PrereleasePruningRuns.Run(api, ["--keep", "1", "--force"], token: null);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("Set GH_TOKEN or GITHUB_TOKEN", StringComparison.Ordinal);
+        result.ShouldFail(2, "Set GH_TOKEN or GITHUB_TOKEN");
         api.Requests.ShouldBeEmpty();
     }
 
@@ -231,7 +229,7 @@ public sealed class PrereleasePruningTests
         var result = await PrereleasePruningRuns.Run(api, ["--keep", "1"], token: null);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         api.Requests.ShouldHaveSingleItem().Authorization.ShouldBeNull();
     }
 
@@ -246,7 +244,7 @@ public sealed class PrereleasePruningTests
         var result = await PrereleasePruningRuns.Run(api, ["--keep", "3", "--force"]);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("Deleted 0 prereleases; their tags stay.", StringComparison.Ordinal);
         api.Deleted.ShouldBeEmpty();
     }
@@ -273,8 +271,7 @@ public sealed class PrereleasePruningTests
         var result = await PrereleasePruningRuns.Run(api, options.Split(' '));
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain(expectedError, StringComparison.Ordinal);
+        result.ShouldFail(1, expectedError);
         api.Requests.ShouldBeEmpty();
     }
 
@@ -294,8 +291,7 @@ public sealed class PrereleasePruningTests
             ["prune-prereleases", "--repository", repository, "--keep", "1"], PrereleasePruningRuns.Services(api, PrereleasePruningRuns.Token), TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("--repository requires owner/name", StringComparison.Ordinal);
+        result.ShouldFail(1, "--repository requires owner/name");
         api.Requests.ShouldBeEmpty();
     }
 }

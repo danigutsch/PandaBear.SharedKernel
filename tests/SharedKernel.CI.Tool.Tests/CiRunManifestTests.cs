@@ -29,7 +29,7 @@ public sealed class CiRunManifestTests
             ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         var output = await File.ReadAllTextAsync(Path.Combine(scope.Root, "TestResults", "ci-manifest.json"), ct);
         using var manifest = JsonDocument.Parse(output);
         var root = manifest.RootElement;
@@ -77,8 +77,7 @@ public sealed class CiRunManifestTests
         var result = await RepositoryToolInvocation.Run(scope.Root, ManifestArguments.Create(Commit, "true", "", "lint=success", "lint=failure"), new ProcessLog().Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("each job once", StringComparison.Ordinal);
+        result.ShouldFail(2, "each job once");
     }
 
     [Fact]
@@ -94,7 +93,7 @@ public sealed class CiRunManifestTests
             scope.Root, ["resolve-base", "--event", "pull_request", "--github-output", "output.txt"], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         result.Output.Trim().ShouldBe(Commit);
         processes.Commands.ShouldHaveSingleItem().ShouldContain("HEAD^1", StringComparison.Ordinal);
         var written = await File.ReadAllTextAsync(Path.Combine(scope.Root, "output.txt"), ct);
@@ -119,7 +118,7 @@ public sealed class CiRunManifestTests
             scope.Root, ["resolve-base", "--event", eventName, "--push-before", pushBefore, "--merge-group-base", mergeGroupBase], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         result.Output.Trim().ShouldBe(expected);
         processes.Calls.ShouldBeEmpty();
     }

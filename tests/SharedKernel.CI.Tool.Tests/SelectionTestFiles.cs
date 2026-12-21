@@ -47,7 +47,7 @@ internal static class SelectionTestFiles
         var githubOutput = Path.Combine(repository.Root, name + ".txt");
         var result = await RepositoryToolInvocation.Run(
             repository.Root, ["select", "--base", baseRevision, "--selection", selection, "--github-output", githubOutput], processes.Run, ct);
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         return
         [
             result.Output,
