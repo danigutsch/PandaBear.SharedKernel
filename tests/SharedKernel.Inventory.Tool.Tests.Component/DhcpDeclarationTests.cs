@@ -40,10 +40,8 @@ public sealed class DhcpDeclarationTests
 
         var result = await fixture.Run("apply", declaration);
 
-        result.Exit.ShouldBe(2);
-        result.Error.ShouldContain("Invalid Technitium DHCP declaration", StringComparison.Ordinal);
-        fixture.Reads.ShouldBeEmpty();
-        fixture.Server.Requests.ShouldBeEmpty();
+        result.ShouldRefuse("Invalid Technitium DHCP declaration");
+        fixture.ShouldNotHaveBeenContacted();
     }
 
     [Fact]
@@ -89,7 +87,6 @@ public sealed class DhcpDeclarationTests
         result.Report!["cutover"]!.GetValue<bool>().ShouldBeTrue();
         result.Report!.Macs("scope", "reservations").ShouldBe(["00:11:22:33:44:56", "00:11:22:33:44:58"]);
         result.Report!["scope"]!["fields"]!["dnsServers"]!.GetValue<string>().ShouldBe("192.0.2.53,192.0.2.54");
-        fixture.Reads.ShouldBeEmpty();
-        fixture.Server.Requests.ShouldBeEmpty();
+        fixture.ShouldNotHaveBeenContacted();
     }
 }

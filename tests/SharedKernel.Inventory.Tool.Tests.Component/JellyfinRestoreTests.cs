@@ -181,8 +181,7 @@ public sealed class JellyfinRestoreTests
         var run = await backup.Verify(deployed: deployed);
 
         // Assert
-        run.ExitCode.ShouldBe(1);
-        run.Error.ShouldContain("is not a version this drill can compare", StringComparison.Ordinal);
+        run.ShouldFail(1, "is not a version this drill can compare");
     }
 
     [Fact]
@@ -218,8 +217,7 @@ public sealed class JellyfinRestoreTests
         var run = await backup.Verify();
 
         // Assert
-        run.ExitCode.ShouldBe(1);
-        run.Error.ShouldContain(member, StringComparison.Ordinal);
+        run.ShouldFail(1, member);
         run.Error.ShouldContain("absent", StringComparison.Ordinal);
     }
 

@@ -106,6 +106,22 @@ internal sealed class HomeAssistantApplianceFixture : IDisposable
             {extra}
             """;
 
+    /// <summary>Creates a fixture whose configuration directory holds the two declared files.</summary>
+    public static async Task<HomeAssistantApplianceFixture> WithConfigurationFiles()
+    {
+        var fixture = new HomeAssistantApplianceFixture();
+        try
+        {
+            await HomeAssistantConfigSetup.Files(fixture);
+            return fixture;
+        }
+        catch
+        {
+            fixture.Dispose();
+            throw;
+        }
+    }
+
     /// <summary>Runs one command and returns its exit code and complete transcript.</summary>
     public async Task<(int ExitCode, string Output)> Run(string group, string verb, string? declaration = null, bool reset = false, params string[] extra)
     {

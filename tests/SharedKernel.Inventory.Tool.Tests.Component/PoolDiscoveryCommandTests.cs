@@ -82,8 +82,7 @@ public sealed class PoolDiscoveryCommandTests
         var result = await Resolve(site);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldBe(string.Empty);
+        result.ShouldBeRefusedWithoutStandardOutput();
         result.Error.ShouldNotBeEmpty();
     }
 
@@ -134,8 +133,7 @@ public sealed class PoolDiscoveryCommandTests
         var result = await Resolve(site);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("multiple active pools", StringComparison.Ordinal);
+        result.ShouldFail(2, "multiple active pools");
     }
 
     [Fact]
@@ -186,8 +184,7 @@ public sealed class PoolDiscoveryCommandTests
         var result = await Resolve(site);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldBe(string.Empty);
+        result.ShouldBeRefusedWithoutStandardOutput();
         result.Error.ShouldContain(diagnostic, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -214,8 +211,7 @@ public sealed class PoolDiscoveryCommandTests
         var result = await Resolve(site);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldBe(string.Empty);
+        result.ShouldBeRefusedWithoutStandardOutput();
         result.Error.ShouldContain(diagnostic, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -313,8 +309,7 @@ public sealed class PoolDiscoveryCommandTests
         var result = await Resolve(site);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldBe(string.Empty);
+        result.ShouldBeRefusedWithoutStandardOutput();
         result.Error.ShouldContain(diagnostic, StringComparison.OrdinalIgnoreCase);
     }
 }

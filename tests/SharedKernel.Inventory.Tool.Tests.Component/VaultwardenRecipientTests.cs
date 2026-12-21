@@ -18,9 +18,7 @@ public sealed class VaultwardenRecipientTests
         var result = await f.Run(verb, inventory: Path.Join(f.Directory, "absent.yaml"));
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("recipient check", StringComparison.Ordinal);
-        f.StoreReads.ShouldBe(0);
+        result.ShouldRefuseForRecipientCheck(f);
         f.Transports.ShouldBe(0);
         f.Server.Requests.ShouldBeEmpty();
     }
@@ -37,9 +35,7 @@ public sealed class VaultwardenRecipientTests
         var result = await f.Run("apply", inventory: inventory);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("recipient check", StringComparison.Ordinal);
-        f.StoreReads.ShouldBe(0);
+        result.ShouldRefuseForRecipientCheck(f);
         f.Transports.ShouldBe(0);
         f.Server.Requests.ShouldBeEmpty();
     }

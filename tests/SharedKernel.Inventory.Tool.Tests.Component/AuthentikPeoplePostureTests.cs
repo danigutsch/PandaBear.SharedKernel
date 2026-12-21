@@ -7,8 +7,7 @@ public sealed class AuthentikPeoplePostureTests
     public async Task A_weak_administrator_and_spent_codes_are_findings_ranked_worst_first_and_exit_one()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
         f.Server.AddDevice("static", "bob", "paper-codes", codes: []);
         f.Server.AddDevice("static", "alice", "paper-codes", codes: [FakePeopleAuthentik.Code + "\n" + FakePeopleAuthentik.Code + "-2"]);
 
@@ -30,8 +29,7 @@ public sealed class AuthentikPeoplePostureTests
     public async Task A_healthy_site_has_no_findings_and_exits_zero()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
         f.Server.AddDevice("webauthn", "alice");
         f.Server.AddDevice("static", "alice", codes: ["a\nb\nc", "d"]);
 
@@ -47,8 +45,7 @@ public sealed class AuthentikPeoplePostureTests
     public async Task Without_an_admin_group_only_the_paper_codes_are_checked()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
         f.Server.FlatStaticOwner = true;
         f.Server.AddDevice("static", "bob", codes: []);
 
@@ -66,8 +63,7 @@ public sealed class AuthentikPeoplePostureTests
     public async Task A_paper_code_set_whose_owner_is_unknown_is_still_counted()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
         f.Server.FlatStaticOwner = true;
         f.Server.AddDevice("totp", "alice");
         f.Server.AddDevice("static", "root", codes: []);

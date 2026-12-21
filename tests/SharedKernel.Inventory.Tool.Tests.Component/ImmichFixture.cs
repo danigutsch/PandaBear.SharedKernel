@@ -93,6 +93,22 @@ internal sealed class ImmichFixture : IDisposable
     /// <summary>Gets how many times the tool asked for a credential.</summary>
     public int SecretReads { get; private set; }
 
+    /// <summary>Creates a fixture whose instance already has its administrator.</summary>
+    public static ImmichFixture Seeded()
+    {
+        var fixture = new ImmichFixture();
+        ImmichImportFiles.Seed(fixture);
+        return fixture;
+    }
+
+    /// <summary>Creates a seeded fixture whose source folder holds the synthetic camera files.</summary>
+    public static ImmichFixture SeededWithCamera()
+    {
+        var fixture = Seeded();
+        ImmichImportFiles.Camera(fixture);
+        return fixture;
+    }
+
     /// <summary>Runs one command with the default declaration and returns its exit code and complete transcript.</summary>
     public async Task<(int ExitCode, string Output)> Run(string group, string verb, params string[] arguments)
         => await RunWith(Declaration, [group, verb, "--site", "{site}", .. arguments], CancellationToken.None);

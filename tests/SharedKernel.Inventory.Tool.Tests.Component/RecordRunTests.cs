@@ -194,9 +194,7 @@ public sealed class RecordRunTests
         var result = await fixture.Run(["--lane", "truenas-apps", "--exit-code", "0"]);
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Error.ShouldContain("state file cannot be written", StringComparison.Ordinal);
-        fixture.Store.Requests.ShouldBeEmpty();
+        result.ShouldBeRefusedWithoutPushing(fixture, "state file cannot be written");
     }
 
     [Fact]
@@ -210,8 +208,7 @@ public sealed class RecordRunTests
         var result = await fixture.Run(["--lane", "truenas-apps", "--exit-code", "0"]);
 
         // Assert
-        result.Exit.ShouldBe(2);
-        fixture.Store.Requests.ShouldBeEmpty();
+        result.ShouldBeRefusedWithoutPushing(fixture);
     }
 
     [Theory]
@@ -232,10 +229,7 @@ public sealed class RecordRunTests
         var result = await fixture.Run(["--lane", lane, "--exit-code", "0"]);
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Error.ShouldContain("nothing was recorded", StringComparison.Ordinal);
-        fixture.Store.Requests.ShouldBeEmpty();
-        File.Exists(fixture.StatePath).ShouldBeFalse();
+        result.ShouldBeRefusedBeforeRecording(fixture, "nothing was recorded");
     }
 
     [Theory]
@@ -250,9 +244,7 @@ public sealed class RecordRunTests
         var result = await fixture.Run(["--lane", "truenas-apps", "--exit-code", code.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
 
         // Assert
-        result.Exit.ShouldBe(2);
-        fixture.Store.Requests.ShouldBeEmpty();
-        File.Exists(fixture.StatePath).ShouldBeFalse();
+        result.ShouldBeRefusedBeforeRecording(fixture);
     }
 
     [Fact]
@@ -299,8 +291,7 @@ public sealed class RecordRunTests
         var result = await fixture.Run(["--exit-code", "0", "--", "ansible-playbook", "a\"b.yml"]);
 
         // Assert
-        result.Exit.ShouldBe(2);
-        fixture.Store.Requests.ShouldBeEmpty();
+        result.ShouldBeRefusedWithoutPushing(fixture);
     }
 
     [Theory]
@@ -316,9 +307,7 @@ public sealed class RecordRunTests
         var result = await fixture.Run(arguments);
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Error.ShouldContain("either --lane or", StringComparison.Ordinal);
-        fixture.Store.Requests.ShouldBeEmpty();
+        result.ShouldBeRefusedWithoutPushing(fixture, "either --lane or");
     }
 
     [Theory]
@@ -338,10 +327,7 @@ public sealed class RecordRunTests
         var result = await fixture.Run(["--lane", "x", "--exit-code", "0"], RecordRunFixture.Declaration.Replace(original, replacement, StringComparison.Ordinal));
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Error.ShouldContain("Invalid apply-record declaration", StringComparison.Ordinal);
-        fixture.Store.Requests.ShouldBeEmpty();
-        File.Exists(fixture.StatePath).ShouldBeFalse();
+        result.ShouldBeRefusedBeforeRecording(fixture, "Invalid apply-record declaration");
     }
 
     [Fact]
@@ -354,8 +340,6 @@ public sealed class RecordRunTests
         var result = await fixture.Run(["--lane", "x", "--exit-code", "0"], RecordRunFixture.Declaration.Replace("prefix: homelab_apply_lane", "", StringComparison.Ordinal));
 
         // Assert
-        result.Exit.ShouldBe(2);
-        fixture.Store.Requests.ShouldBeEmpty();
-        File.Exists(fixture.StatePath).ShouldBeFalse();
+        result.ShouldBeRefusedBeforeRecording(fixture);
     }
 }

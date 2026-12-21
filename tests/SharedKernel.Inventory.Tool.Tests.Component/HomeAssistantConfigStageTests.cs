@@ -7,8 +7,7 @@ public sealed class HomeAssistantConfigStageTests
     public async Task Staging_merges_the_declared_files_under_the_stock_line_and_splits_the_HTTP_settings_off()
     {
         // Arrange
-        using var f = new HomeAssistantApplianceFixture();
-        await HomeAssistantConfigSetup.Files(f);
+        using var f = await HomeAssistantApplianceFixture.WithConfigurationFiles();
         var (config, http) = (f.Scratch("staged.yaml"), f.Scratch("http.json"));
 
         // Act
@@ -23,8 +22,7 @@ public sealed class HomeAssistantConfigStageTests
         staged.ShouldNotContain("use_x_forwarded_for", StringComparison.Ordinal);
         var settings = await File.ReadAllTextAsync(http, TestContext.Current.CancellationToken);
         settings.ShouldBe("""{"use_x_forwarded_for":true,"trusted_proxies":["192.0.2.34"]}""");
-        f.Appliance.Requests.ShouldBeEmpty();
-        f.SecretReads.ShouldBeEmpty();
+        f.ShouldNotHaveBeenContacted();
 
         var again = await f.Run("config", "stage", HomeAssistantConfigSetup.Declaration(f), false, "--current", config, "--output", f.Scratch("again.yaml"), "--http-settings-output", http);
         again.ExitCode.ShouldBe(0, again.Output);
@@ -55,8 +53,7 @@ public sealed class HomeAssistantConfigStageTests
     public async Task A_key_that_the_appliance_already_declares_stops_staging_and_is_named()
     {
         // Arrange
-        using var f = new HomeAssistantApplianceFixture();
-        await HomeAssistantConfigSetup.Files(f);
+        using var f = await HomeAssistantApplianceFixture.WithConfigurationFiles();
         var current = await HomeAssistantConfigSetup.Appliance(f, HomeAssistantConfigSetup.Stock + "recorder:\n  purge_keep_days: 2\n");
 
         // Act

@@ -16,11 +16,9 @@ public sealed class AdblockApplyTests
         var result = await fixture.Run("apply", declaration);
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Error.ShouldContain("apply refused", StringComparison.Ordinal);
+        result.ShouldRefuse("apply refused");
         result.Error.ShouldContain("Review the verify output", StringComparison.Ordinal);
-        fixture.Reads.ShouldBeEmpty();
-        fixture.Server.Requests.ShouldBeEmpty();
+        fixture.ShouldNotHaveBeenContacted();
     }
 
     [Fact]
@@ -51,8 +49,7 @@ public sealed class AdblockApplyTests
     public async Task A_second_apply_changes_nothing()
     {
         // Arrange
-        using var fixture = new AdblockFixture();
-        fixture.Converge();
+        using var fixture = AdblockFixture.Converged();
 
         // Act
         var result = await fixture.Run("apply");
@@ -67,8 +64,7 @@ public sealed class AdblockApplyTests
     public async Task Apply_never_removes_an_undeclared_zone_entry_but_replaces_undeclared_urls_and_bypass_entries()
     {
         // Arrange
-        using var fixture = new AdblockFixture();
-        fixture.Converge();
+        using var fixture = AdblockFixture.Converged();
         fixture.Server.Allowed.Add("extra.example.test");
         fixture.Server.Blocked.Add("old.example.test");
         fixture.Server.Urls.Add("https://rogue.example.test/list.txt");
@@ -124,8 +120,7 @@ public sealed class AdblockApplyTests
     public async Task An_acknowledged_but_ineffective_update_fails_the_independent_readback()
     {
         // Arrange
-        using var fixture = new AdblockFixture();
-        fixture.Converge();
+        using var fixture = AdblockFixture.Converged();
         fixture.Break("missing_allow_fqdns");
         fixture.Break("blocking_disabled_live");
         fixture.Server.IgnoreSettings = true;
@@ -185,8 +180,7 @@ public sealed class AdblockApplyTests
     public async Task Rolling_back_with_blocking_off_and_no_urls_clears_the_server_without_a_download()
     {
         // Arrange
-        using var fixture = new AdblockFixture();
-        fixture.Converge();
+        using var fixture = AdblockFixture.Converged();
         var declaration = AdblockFixture.Declaration.Replace("enabled: true", "enabled: false", StringComparison.Ordinal)
             .Replace("""
                     - https://lists.example.test/ads.txt?key=private-list-key

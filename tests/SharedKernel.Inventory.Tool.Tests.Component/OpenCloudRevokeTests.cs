@@ -106,8 +106,7 @@ public sealed class OpenCloudRevokeTests
         var result = await fixture.Revoke("alice");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("Minting failed", StringComparison.Ordinal);
+        result.ShouldFail(1, "Minting failed");
         fixture.Server.Held("alice").ShouldBe(1);
         fixture.Switch.Steps.ShouldBe(["apply on", "restart", "apply off", "restart"]);
     }
@@ -125,8 +124,7 @@ public sealed class OpenCloudRevokeTests
         var result = await fixture.Revoke("alice");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("INCOMPLETE", StringComparison.Ordinal);
+        result.ShouldFail(1, "INCOMPLETE");
         result.Error.ShouldContain("00000000-0000-0000-0000-000000000002", StringComparison.Ordinal);
         result.Output.ShouldContain("Revoked 00000000-0000-0000-0000-000000000001 for alice", StringComparison.Ordinal);
         fixture.Server.Held("alice").ShouldBe(2);
@@ -144,8 +142,7 @@ public sealed class OpenCloudRevokeTests
         var result = await fixture.Revoke("alice");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("could not tell its own token", StringComparison.Ordinal);
+        result.ShouldFail(1, "could not tell its own token");
         fixture.Server.Requests.ShouldNotContain(request => request.Method == "DELETE");
     }
 
@@ -161,8 +158,7 @@ public sealed class OpenCloudRevokeTests
         var result = await fixture.Revoke("alice");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("still holds 1 other token(s)", StringComparison.Ordinal);
+        result.ShouldFail(1, "still holds 1 other token(s)");
     }
 
     [Fact]
@@ -176,8 +172,7 @@ public sealed class OpenCloudRevokeTests
         var result = await fixture.Revoke("bob");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("still authenticates", StringComparison.Ordinal);
+        result.ShouldFail(1, "still authenticates");
     }
 
     [Theory]
@@ -194,8 +189,7 @@ public sealed class OpenCloudRevokeTests
         var result = await fixture.Revoke("alice");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(reason, StringComparison.Ordinal);
+        result.ShouldFail(2, reason);
         fixture.Switch.Steps.ShouldBe(["apply on", "restart", "apply off", "restart"]);
     }
 
@@ -211,8 +205,7 @@ public sealed class OpenCloudRevokeTests
         var result = await fixture.Revoke("alice");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("INCOMPLETE", StringComparison.Ordinal);
+        result.ShouldFail(1, "INCOMPLETE");
         fixture.Server.Held("alice").ShouldBe(2);
     }
 
@@ -227,7 +220,6 @@ public sealed class OpenCloudRevokeTests
         var result = await fixture.Revoke("alice");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("oversized", StringComparison.Ordinal);
+        result.ShouldFail(2, "oversized");
     }
 }

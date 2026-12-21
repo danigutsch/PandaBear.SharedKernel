@@ -18,8 +18,7 @@ public sealed class AppAccessInputTests
         var result = await f.Apps(declaration, AppsObservation());
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Invalid access policy declaration: The declaration has no policy entries, so nothing would be proven.", StringComparison.Ordinal);
+        result.ShouldRejectInput("Invalid access policy declaration: The declaration has no policy entries, so nothing would be proven.");
         result.Output.ShouldNotContain("OK", StringComparison.Ordinal);
     }
 
@@ -38,8 +37,7 @@ public sealed class AppAccessInputTests
         var result = await f.RunText("apps", declaration, AppsObservation().ToJsonString());
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain(message, StringComparison.Ordinal);
+        result.ShouldRejectInput(message);
     }
 
     [Theory]
@@ -53,8 +51,7 @@ public sealed class AppAccessInputTests
         var result = await f.RunText("apps", YamlWriter.Write(AppsDeclaration()) + line + "\n", AppsObservation().ToJsonString());
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain(message, StringComparison.Ordinal);
+        result.ShouldRejectInput(message);
     }
 
     [Fact]
@@ -114,8 +111,7 @@ public sealed class AppAccessInputTests
         var result = await f.Apps(declaration, AppsObservation());
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain(message, StringComparison.Ordinal);
+        result.ShouldRejectInput(message);
     }
 
     [Fact]
@@ -149,8 +145,7 @@ public sealed class AppAccessInputTests
         var result = await f.RunText("apps", YamlWriter.Write(AppsDeclaration()) + tail, AppsObservation().ToJsonString());
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Invalid access policy declaration:", StringComparison.Ordinal);
+        result.ShouldRejectInput("Invalid access policy declaration:");
     }
 
     [Fact]
@@ -177,8 +172,7 @@ public sealed class AppAccessInputTests
         var missing = await f.Raw("access-policy", "apps", "verify", "--site", Path.Join(f.Directory, "private-absent.yml"));
 
         // Assert
-        missing.ExitCode.ShouldBe(2);
-        missing.Output.ShouldContain("Invalid access policy declaration: The file cannot be read.", StringComparison.Ordinal);
+        missing.ShouldRejectInput("Invalid access policy declaration: The file cannot be read.");
         var large = await f.RunText("apps", new string('#', 262_145), AppsObservation().ToJsonString());
         large.Output.ShouldContain("The declaration is larger than 256 KiB.", StringComparison.Ordinal);
         var binary = await f.Raw("access-policy", "apps", "verify", "--site", f.Directory);
@@ -258,8 +252,7 @@ public sealed class AppAccessInputTests
         var result = await f.RunText("apps", declaration, "{}");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Invalid app observation: The file cannot be read.", StringComparison.Ordinal);
+        result.ShouldRejectInput("Invalid app observation: The file cannot be read.");
     }
 
 }

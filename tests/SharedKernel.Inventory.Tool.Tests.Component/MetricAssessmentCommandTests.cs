@@ -59,8 +59,7 @@ public sealed class MetricAssessmentCommandTests
         var run = await InventoryCommandHarness.Capture(parsed);
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Output.ShouldBeEmpty();
+        run.ShouldBeRefusedWithoutStandardOutput();
         run.Error.ShouldContain("assessment policy", StringComparison.Ordinal);
     }
 

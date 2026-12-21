@@ -28,8 +28,7 @@ public sealed class AuthentikPeopleDeclarationTests
         var result = await f.Run("plan", declaration);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Invalid Authentik site declaration", StringComparison.Ordinal);
+        result.ShouldRejectSiteDeclaration();
         f.SecretReads.ShouldBe(0);
         f.Server.Requests.ShouldBeEmpty();
     }
@@ -44,8 +43,7 @@ public sealed class AuthentikPeopleDeclarationTests
         var result = await f.Run("plan", "version: 1\nserver: https://auth.test\noperator:\n  account: operator-example\n  tokenRef: AK_TOKEN_REF\npeople:\n  members: []\n");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Invalid Authentik site declaration", StringComparison.Ordinal);
+        result.ShouldRejectSiteDeclaration();
     }
 
     [Fact]
@@ -59,8 +57,7 @@ public sealed class AuthentikPeopleDeclarationTests
         var result = await f.Run("plan", "version: 1\nserver: https://auth.test\noperator:\n  account: operator-example\n  tokenRef: AK_TOKEN_REF\npeople:\n  members:\n" + members);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Invalid Authentik site declaration", StringComparison.Ordinal);
+        result.ShouldRejectSiteDeclaration();
     }
 
     [Fact]
@@ -73,8 +70,7 @@ public sealed class AuthentikPeopleDeclarationTests
         var result = await f.Run("plan", AuthentikPeopleFixture.Declaration.Replace("Alice Example", new string('x', 300), StringComparison.Ordinal));
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Invalid Authentik site declaration", StringComparison.Ordinal);
+        result.ShouldRejectSiteDeclaration();
     }
 
     [Fact]

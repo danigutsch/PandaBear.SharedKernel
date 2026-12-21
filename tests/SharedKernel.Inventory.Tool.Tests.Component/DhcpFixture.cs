@@ -39,6 +39,14 @@ internal sealed class DhcpFixture : IDisposable
     /// <summary>Gets the credential references that the operator read.</summary>
     public List<string> Reads { get; } = [];
 
+    /// <summary>Creates a fixture whose server already holds the declared scope and reservations.</summary>
+    public static DhcpFixture Converged()
+    {
+        var fixture = new DhcpFixture();
+        fixture.Server.Converge();
+        return fixture;
+    }
+
     /// <summary>Runs one command and returns the exit code, parsed report and both streams.</summary>
     public async Task<(int Exit, JsonObject? Report, string Error)> Run(string verb, string declaration = Declaration, string? password = FakeTechnitium.AdminPassword)
     {

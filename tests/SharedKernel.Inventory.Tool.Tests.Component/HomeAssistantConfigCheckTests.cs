@@ -60,8 +60,7 @@ public sealed class HomeAssistantConfigCheckTests
     public async Task Plan_names_each_pending_item_and_changes_nothing_and_verify_fails_on_the_same_drift()
     {
         // Arrange
-        using var f = new HomeAssistantApplianceFixture();
-        await HomeAssistantConfigSetup.Files(f);
+        using var f = await HomeAssistantApplianceFixture.WithConfigurationFiles();
 
         // Act
         var plan = await f.Run("config", "plan", HomeAssistantConfigSetup.Declaration(f));
@@ -71,8 +70,7 @@ public sealed class HomeAssistantConfigCheckTests
         plan.Output.ReplaceLineEndings("\n").ShouldBe("pending: http-settings\npending: ingress\ningress: untrusted (400)\n2 change(s) pending.\n");
         var verification = await f.Run("config", "verify", HomeAssistantConfigSetup.Declaration(f));
         verification.ExitCode.ShouldBe(1);
-        f.Appliance.Core.Staged.ShouldBeEmpty();
-        f.Appliance.Core.RestartCalls.ShouldBe(0);
+        f.Appliance.Core.ShouldHaveStagedNothingAndNotRestarted();
         f.Appliance.Commands.ShouldNotContain("http/config/configure");
         f.Appliance.Commands.ShouldNotContain("http/config/promote");
     }
@@ -102,8 +100,7 @@ public sealed class HomeAssistantConfigCheckTests
     public async Task A_supplied_configuration_file_that_lacks_the_region_is_reported_and_one_that_has_it_is_in_step()
     {
         // Arrange
-        using var f = new HomeAssistantApplianceFixture();
-        await HomeAssistantConfigSetup.Files(f);
+        using var f = await HomeAssistantApplianceFixture.WithConfigurationFiles();
         var declaration = HomeAssistantConfigSetup.Declaration(f);
         var stale = await HomeAssistantConfigSetup.Appliance(f, HomeAssistantConfigSetup.Stock);
 
@@ -124,8 +121,7 @@ public sealed class HomeAssistantConfigCheckTests
     public async Task A_supplied_file_that_cannot_be_merged_is_named_and_stops_the_read()
     {
         // Arrange
-        using var f = new HomeAssistantApplianceFixture();
-        await HomeAssistantConfigSetup.Files(f);
+        using var f = await HomeAssistantApplianceFixture.WithConfigurationFiles();
         var clash = await HomeAssistantConfigSetup.Appliance(f, HomeAssistantConfigSetup.Stock + "recorder:\n  purge_keep_days: 2\n");
 
         // Act
@@ -140,8 +136,7 @@ public sealed class HomeAssistantConfigCheckTests
     public async Task A_gateway_that_cannot_reach_the_appliance_and_a_published_name_that_does_not_answer_prove_nothing_and_stop_every_verb()
     {
         // Arrange
-        using var f = new HomeAssistantApplianceFixture();
-        await HomeAssistantConfigSetup.Files(f);
+        using var f = await HomeAssistantApplianceFixture.WithConfigurationFiles();
 
         // Act
         f.Appliance.Core.GatewayDown = true;
@@ -158,16 +153,14 @@ public sealed class HomeAssistantConfigCheckTests
         var unreachable = HomeAssistantConfigSetup.Declaration(f).Replace(f.Appliance.Endpoint + "/ingress/", "http://127.0.0.1:1/", StringComparison.Ordinal);
         var planned = await f.Run("config", "plan", unreachable);
         planned.Output.ShouldContain("published address did not answer", StringComparison.Ordinal);
-        f.Appliance.Core.Staged.ShouldBeEmpty();
-        f.Appliance.Core.RestartCalls.ShouldBe(0);
+        f.Appliance.Core.ShouldHaveStagedNothingAndNotRestarted();
     }
 
     [Fact]
     public async Task A_refused_or_malformed_store_read_fails_every_read_only_verb()
     {
         // Arrange
-        using var f = new HomeAssistantApplianceFixture();
-        await HomeAssistantConfigSetup.Files(f);
+        using var f = await HomeAssistantApplianceFixture.WithConfigurationFiles();
         f.Appliance.Core.MalformedStore = true;
 
         // Act, Assert
@@ -183,8 +176,7 @@ public sealed class HomeAssistantConfigCheckTests
     public async Task Without_a_published_address_only_the_stored_settings_are_judged()
     {
         // Arrange
-        using var f = new HomeAssistantApplianceFixture();
-        await HomeAssistantConfigSetup.Files(f);
+        using var f = await HomeAssistantApplianceFixture.WithConfigurationFiles();
 
         // Act
         var plan = await f.Run("config", "plan", HomeAssistantConfigSetup.Declaration(f, ingress: false));

@@ -51,8 +51,7 @@ public sealed class SecretsDocTests
         var result = await f.Run("doc verify", Declaration);
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("docs/runbook.md: registry reference is stale", StringComparison.Ordinal);
+        result.ShouldFailVerificationReporting("docs/runbook.md: registry reference is stale");
         f.Read("docs/runbook.md").ShouldBe(before);
     }
 
@@ -107,8 +106,7 @@ public sealed class SecretsDocTests
         var result = await f.Run("doc generate", Declaration);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Registry reference failed: ", StringComparison.Ordinal);
+        result.ShouldBeRefusedReporting("Registry reference failed: ");
         f.Read("docs/runbook.md").ShouldBe(runbook);
     }
 
@@ -144,8 +142,7 @@ public sealed class SecretsDocTests
         var result = await f.Run("doc generate", Declaration);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("The file does not exist.", StringComparison.Ordinal);
+        result.ShouldBeRefusedReporting("The file does not exist.");
     }
 
     [Theory]
@@ -169,8 +166,7 @@ public sealed class SecretsDocTests
         var result = await f.Run("doc generate", "version: 1\n" + body);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Invalid secrets declaration", StringComparison.Ordinal);
+        result.ShouldRefuseSecretsDeclaration();
     }
 
     [Fact]
@@ -183,8 +179,7 @@ public sealed class SecretsDocTests
         var result = await f.Run("doc generate", Declaration);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("stored[0] column Origin is not a single value.", StringComparison.Ordinal);
+        result.ShouldBeRefusedReporting("stored[0] column Origin is not a single value.");
         result.Output.ShouldNotContain("private-text", StringComparison.Ordinal);
     }
 
@@ -198,8 +193,7 @@ public sealed class SecretsDocTests
         var result = await f.Run("doc verify", "version: 1\nfiles:\n  suffixes: [.sops.yml]\n");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("no document section", StringComparison.Ordinal);
+        result.ShouldBeRefusedReporting("no document section");
     }
 
     [Fact]
@@ -285,8 +279,7 @@ public sealed class SecretsDocTests
         var result = await f.Run("doc generate", declaration);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Invalid secrets declaration", StringComparison.Ordinal);
+        result.ShouldRefuseSecretsDeclaration();
     }
 
     [Theory]
@@ -305,8 +298,7 @@ public sealed class SecretsDocTests
         var result = await f.Run("doc generate", declaration);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Invalid secrets declaration", StringComparison.Ordinal);
+        result.ShouldRefuseSecretsDeclaration();
     }
 
     [Theory]
@@ -323,8 +315,7 @@ public sealed class SecretsDocTests
         var result = await f.Run("doc generate", declaration);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Invalid secrets declaration", StringComparison.Ordinal);
+        result.ShouldRefuseSecretsDeclaration();
     }
 
     [UnprivilegedUnixFact]
@@ -339,8 +330,7 @@ public sealed class SecretsDocTests
         var result = await f.Run("doc generate", Declaration);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Registry reference failed: access was denied.", StringComparison.Ordinal);
+        result.ShouldBeRefusedReporting("Registry reference failed: access was denied.");
     }
 
 }

@@ -311,8 +311,7 @@ public sealed class ImmichWindowTests
         var result = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [report], Path.Join(f.Root, "v.txt"));
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Immich did not confirm the declared state", StringComparison.Ordinal);
+        result.ShouldBeUnconfirmedByImmich();
         f.Server.Requests.ShouldBeEmpty();
     }
 

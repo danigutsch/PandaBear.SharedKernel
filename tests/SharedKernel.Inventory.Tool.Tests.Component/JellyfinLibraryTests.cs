@@ -7,8 +7,7 @@ public sealed class JellyfinLibraryTests
     public async Task A_missing_library_is_created_with_its_declared_type_and_folder()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         f.Server.ClearLibraries();
 
         // Act, Assert
@@ -26,8 +25,7 @@ public sealed class JellyfinLibraryTests
     public async Task A_name_that_needs_escaping_is_sent_escaped()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         f.Server.ClearLibraries();
 
         // Act
@@ -45,8 +43,7 @@ public sealed class JellyfinLibraryTests
     public async Task A_library_of_another_type_or_folder_is_reported_and_apply_changes_nothing(string type, string location, string expected)
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         f.Server.ClearLibraries();
         f.Server.AddLibrary("Films", type, location);
 
@@ -67,8 +64,7 @@ public sealed class JellyfinLibraryTests
     public async Task A_library_nobody_declared_is_left_alone()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         f.Server.AddLibrary("Home videos", "homevideos", "/media/Home");
 
         // Act

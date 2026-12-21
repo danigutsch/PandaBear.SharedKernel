@@ -50,10 +50,8 @@ public sealed class AdblockDeclarationTests
 
         var result = await fixture.Run("plan", data);
 
-        result.Exit.ShouldBe(2);
-        result.Error.ShouldContain("Invalid Technitium adblock declaration", StringComparison.Ordinal);
-        fixture.Reads.ShouldBeEmpty();
-        fixture.Server.Requests.ShouldBeEmpty();
+        result.ShouldRefuse("Invalid Technitium adblock declaration");
+        fixture.ShouldNotHaveBeenContacted();
     }
 
     [Theory]
@@ -107,8 +105,7 @@ public sealed class AdblockDeclarationTests
     public async Task A_declaration_with_a_byte_order_mark_is_accepted()
     {
         // Arrange
-        using var fixture = new AdblockFixture();
-        fixture.Converge();
+        using var fixture = AdblockFixture.Converged();
 
         // Act
         var result = await fixture.Run("plan", "﻿" + AdblockFixture.Declaration);

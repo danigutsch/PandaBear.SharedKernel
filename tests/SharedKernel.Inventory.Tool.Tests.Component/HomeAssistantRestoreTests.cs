@@ -42,8 +42,7 @@ public sealed class HomeAssistantRestoreTests
         // Assert
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("No .tar came out of the repository", StringComparison.Ordinal);
-        f.Appliance.Requests.ShouldBeEmpty();
-        f.SecretReads.ShouldBeEmpty();
+        f.ShouldNotHaveBeenContacted();
     }
 
     [Theory]
@@ -66,8 +65,7 @@ public sealed class HomeAssistantRestoreTests
         // Assert
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain(reason, StringComparison.Ordinal);
-        f.Appliance.Requests.ShouldBeEmpty();
-        f.SecretReads.ShouldBeEmpty();
+        f.ShouldNotHaveBeenContacted();
     }
 
     [Fact]

@@ -26,8 +26,7 @@ public sealed class DhcpReadTests
     public async Task Plan_and_verify_of_a_converged_server_are_empty_and_successful()
     {
         // Arrange
-        using var fixture = new DhcpFixture();
-        fixture.Server.Converge();
+        using var fixture = DhcpFixture.Converged();
 
         var plan = await fixture.Run("plan");
 
@@ -62,8 +61,7 @@ public sealed class DhcpReadTests
     public async Task One_missing_reservation_plans_exactly_one_action()
     {
         // Arrange
-        using var fixture = new DhcpFixture();
-        fixture.Server.Converge();
+        using var fixture = DhcpFixture.Converged();
         fixture.Server.Leases.RemoveAt(1);
 
         // Act
@@ -78,8 +76,7 @@ public sealed class DhcpReadTests
     public async Task Verify_names_scope_field_drift_and_reservation_drift()
     {
         // Arrange
-        using var fixture = new DhcpFixture();
-        fixture.Server.Converge();
+        using var fixture = DhcpFixture.Converged();
         fixture.Server.Fields["routerAddress"] = "192.0.2.254";
         fixture.Server.Fields["useThisDnsServer"] = "true";
         fixture.Server.Fields["dnsServers"] = "192.0.2.54,192.0.2.53";
@@ -100,8 +97,7 @@ public sealed class DhcpReadTests
     public async Task An_undeclared_reservation_is_reported_and_does_not_fail_verification()
     {
         // Arrange
-        using var fixture = new DhcpFixture();
-        fixture.Server.Converge();
+        using var fixture = DhcpFixture.Converged();
         fixture.Server.Leases.Add(new("00-11-22-33-44-60", "192.0.2.20", "guest", null));
 
         // Act
@@ -133,8 +129,7 @@ public sealed class DhcpReadTests
     public async Task Before_the_cutover_a_scope_that_already_exists_fails_verification_but_plan_still_reads()
     {
         // Arrange
-        using var fixture = new DhcpFixture();
-        fixture.Server.Converge();
+        using var fixture = DhcpFixture.Converged();
         var declaration = DhcpFixture.Declaration.Replace("cutover: true", "cutover: false", StringComparison.Ordinal);
 
         var verify = await fixture.Run("verify", declaration);
@@ -153,8 +148,7 @@ public sealed class DhcpReadTests
     public async Task A_cutover_declaration_whose_server_cannot_receive_broadcasts_fails_verification()
     {
         // Arrange
-        using var fixture = new DhcpFixture();
-        fixture.Server.Converge();
+        using var fixture = DhcpFixture.Converged();
         var declaration = DhcpFixture.Declaration.Replace("hostNetwork: true", "hostNetwork: false", StringComparison.Ordinal);
 
         // Act
@@ -169,8 +163,7 @@ public sealed class DhcpReadTests
     public async Task Spelling_of_the_hardware_address_and_empty_optional_text_do_not_cause_drift()
     {
         // Arrange
-        using var fixture = new DhcpFixture();
-        fixture.Server.Converge();
+        using var fixture = DhcpFixture.Converged();
         fixture.Server.Leases[0] = new("00-11-22-33-44-56".ToUpperInvariant(), "192.0.2.10", "printer", "office");
         fixture.Server.Leases[1] = new("00-11-22-33-44-58", "192.0.2.11", "", "");
 
@@ -225,8 +218,7 @@ public sealed class DhcpReadTests
     public async Task An_incomplete_native_answer_fails_without_a_verdict(string body, string path)
     {
         // Arrange
-        using var fixture = new DhcpFixture();
-        fixture.Server.Converge();
+        using var fixture = DhcpFixture.Converged();
         fixture.Server.Overrides[path] = (HttpStatusCode.OK, body);
         if (path == "dhcp/scopes/get")
         {
@@ -249,8 +241,7 @@ public sealed class DhcpReadTests
     public async Task A_malformed_reservation_list_fails_without_a_verdict(string leases)
     {
         // Arrange
-        using var fixture = new DhcpFixture();
-        fixture.Server.Converge();
+        using var fixture = DhcpFixture.Converged();
         fixture.Server.LeaseNode = System.Text.Json.Nodes.JsonNode.Parse(leases);
 
         // Act

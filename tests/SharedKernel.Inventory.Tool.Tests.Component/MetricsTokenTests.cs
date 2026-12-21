@@ -46,11 +46,9 @@ public sealed class MetricsTokenTests
         var result = await fixture.Mint();
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain(reason, StringComparison.Ordinal);
+        result.ShouldFail(1, reason);
         result.Error.ShouldContain("revoked", StringComparison.Ordinal);
-        fixture.Server.Tokens.ShouldBeEmpty();
-        fixture.Server.Users.ShouldBe(["admin"]);
+        fixture.Server.ShouldHaveNoMintedAccount();
         File.Exists(fixture.Output).ShouldBeFalse();
     }
 
@@ -89,10 +87,8 @@ public sealed class MetricsTokenTests
         var result = await fixture.Mint();
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("did not complete", StringComparison.Ordinal);
-        fixture.Server.Tokens.ShouldBeEmpty();
-        fixture.Server.Users.ShouldBe(["admin"]);
+        result.ShouldFail(2, "did not complete");
+        fixture.Server.ShouldHaveNoMintedAccount();
         File.Exists(fixture.Output).ShouldBeFalse();
     }
 
@@ -124,8 +120,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Mint();
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("cannot read the metrics endpoint", StringComparison.Ordinal);
+        result.ShouldFail(1, "cannot read the metrics endpoint");
         fixture.Server.Tokens.ShouldBeEmpty();
     }
 
@@ -141,8 +136,7 @@ public sealed class MetricsTokenTests
 
         // Assert
         result.ExitCode.ShouldBe(1);
-        fixture.Server.Tokens.ShouldBeEmpty();
-        fixture.Server.Users.ShouldBe(["admin"]);
+        fixture.Server.ShouldHaveNoMintedAccount();
     }
 
     [Fact]
@@ -156,8 +150,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Mint();
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("Delete it in the administration console", StringComparison.Ordinal);
+        result.ShouldFail(2, "Delete it in the administration console");
         fixture.Server.Writes.ShouldBe(["user/login"]);
         fixture.Server.Users.ShouldContain("Metrics");
         File.Exists(fixture.Output).ShouldBeFalse();
@@ -192,8 +185,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Mint(output: fixture.InDirectory(missingDirectory ? "missing/metrics.token" : ""));
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        fixture.Server.Requests.ShouldBeEmpty();
+        result.ShouldBeRefusedBeforeAnyRequest(fixture.Server);
     }
 
     [Fact]
@@ -208,8 +200,7 @@ public sealed class MetricsTokenTests
         var retried = await fixture.Mint();
 
         // Assert
-        refused.ExitCode.ShouldBe(2);
-        refused.Error.ShouldContain("did not complete", StringComparison.Ordinal);
+        refused.ShouldFail(2, "did not complete");
         retried.ShouldSucceed();
         fixture.Server.Requests.Count(request => request.Path == "admin/users/create").ShouldBe(1);
     }
@@ -226,8 +217,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Mint(password: password);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        fixture.Server.Requests.ShouldBeEmpty();
+        result.ShouldBeRefusedBeforeAnyRequest(fixture.Server);
     }
 
     [Fact]
@@ -260,8 +250,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Mint();
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("Cleanup incomplete", StringComparison.Ordinal);
+        result.ShouldFail(1, "Cleanup incomplete");
         result.Error.ShouldContain("'metrics'", StringComparison.Ordinal);
     }
 
@@ -294,8 +283,7 @@ public sealed class MetricsTokenTests
 
         // Assert
         // WHY: the same override answers the token's privileged probe, so the run proceeds past the existence check and then fails there.
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("Settings or Administration", StringComparison.Ordinal);
+        result.ShouldFail(1, "Settings or Administration");
     }
 
     [Theory]
@@ -312,8 +300,7 @@ public sealed class MetricsTokenTests
 
         // Assert
         result.ExitCode.ShouldBe(exit);
-        fixture.Server.Tokens.ShouldBeEmpty();
-        fixture.Server.Users.ShouldBe(["admin"]);
+        fixture.Server.ShouldHaveNoMintedAccount();
     }
 
     [Fact]
@@ -384,8 +371,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Verify(fixture.Server.Issue("metrics"));
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain(reason, StringComparison.Ordinal);
+        result.ShouldFail(1, reason);
     }
 
     [Fact]
@@ -399,8 +385,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Verify(fixture.Server.Issue("metrics"));
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("were not measured", StringComparison.Ordinal);
+        result.ShouldFail(2, "were not measured");
     }
 
     [Fact]
@@ -429,8 +414,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Verify("token", reference: reference);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("MISSING", StringComparison.Ordinal);
+        result.ShouldFail(2, "MISSING");
         fixture.Server.Requests.ShouldBeEmpty();
     }
 
@@ -444,8 +428,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.VerifyDefault();
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("MISSING", StringComparison.Ordinal);
+        result.ShouldFail(2, "MISSING");
         fixture.Reads.ShouldBe(["TECHNITIUM_METRICS_TOKEN"]);
     }
 
@@ -471,8 +454,7 @@ public sealed class MetricsTokenTests
         var verified = await fixture.Verify("token", data);
 
         // Assert
-        minted.ExitCode.ShouldBe(2);
-        minted.Error.ShouldContain("Invalid Technitium metrics token declaration", StringComparison.Ordinal);
+        minted.ShouldFail(2, "Invalid Technitium metrics token declaration");
         verified.ExitCode.ShouldBe(2);
         fixture.Reads.ShouldBeEmpty();
         fixture.Server.Requests.ShouldBeEmpty();

@@ -17,8 +17,7 @@ public sealed class HomeAssistantMalformedAnswerTests
     {
         // Arrange
         ArgumentNullException.ThrowIfNull(body);
-        using var f = new HomeAssistantApplianceFixture();
-        await HomeAssistantConfigSetup.Files(f);
+        using var f = await HomeAssistantApplianceFixture.WithConfigurationFiles();
         f.Appliance.Core.CheckBody = body.Replace("PAD", new string('x', padding), StringComparison.Ordinal);
 
         // Act
@@ -71,8 +70,7 @@ public sealed class HomeAssistantMalformedAnswerTests
     public async Task A_store_that_answers_a_list_fails_the_read_and_stages_nothing()
     {
         // Arrange
-        using var f = new HomeAssistantApplianceFixture();
-        await HomeAssistantConfigSetup.Files(f);
+        using var f = await HomeAssistantApplianceFixture.WithConfigurationFiles();
         f.Appliance.Core.Replace(store: new JsonArray(Private));
 
         // Act
@@ -81,8 +79,7 @@ public sealed class HomeAssistantMalformedAnswerTests
         // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldNotContain(Private, StringComparison.Ordinal);
-        f.Appliance.Core.Staged.ShouldBeEmpty();
-        f.Appliance.Core.RestartCalls.ShouldBe(0);
+        f.Appliance.Core.ShouldHaveStagedNothingAndNotRestarted();
     }
 
     [Theory]
@@ -92,8 +89,7 @@ public sealed class HomeAssistantMalformedAnswerTests
     {
         // Arrange
         ArgumentNullException.ThrowIfNull(reply);
-        using var f = new HomeAssistantApplianceFixture();
-        await HomeAssistantConfigSetup.Files(f);
+        using var f = await HomeAssistantApplianceFixture.WithConfigurationFiles();
         f.Appliance.Core.Replace(configure: JsonNode.Parse(reply));
 
         // Act
@@ -175,8 +171,7 @@ public sealed class HomeAssistantMalformedAnswerTests
         var result = await f.Run("backup-target", "plan", f.Declaration(null, null, target), false, "--live", f.Scratch("none.json"));
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Invalid Home Assistant site declaration.", StringComparison.Ordinal);
+        result.ShouldRejectTheDeclaration();
     }
 
     [Fact]
@@ -189,8 +184,7 @@ public sealed class HomeAssistantMalformedAnswerTests
         var result = await f.Run("config", "check", f.Declaration(null, null, "configuration:\n  directory: " + new string('d', 256)));
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Invalid Home Assistant site declaration.", StringComparison.Ordinal);
+        result.ShouldRejectTheDeclaration();
         f.Appliance.Requests.ShouldBeEmpty();
     }
 

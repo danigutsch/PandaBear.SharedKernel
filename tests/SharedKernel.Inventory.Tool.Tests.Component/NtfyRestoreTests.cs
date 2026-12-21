@@ -99,8 +99,7 @@ public sealed class NtfyRestoreTests
         var run = await db.Verify();
 
         // Assert
-        run.ExitCode.ShouldBe(1);
-        run.Error.ShouldContain("FAIL phone: tombstoned (user.deleted is set)", StringComparison.Ordinal);
+        run.ShouldFail(1, "FAIL phone: tombstoned (user.deleted is set)");
         run.Error.ShouldContain("FAIL tablet: password hash did not survive (0 chars)", StringComparison.Ordinal);
     }
 
@@ -137,8 +136,7 @@ public sealed class NtfyRestoreTests
 
         await File.WriteAllBytesAsync(db.Database, "SQLite format 3\0 a truncated pack from a broken repository"u8.ToArray(), TestContext.Current.CancellationToken);
         var garbage = await db.Verify();
-        garbage.ExitCode.ShouldBe(1);
-        garbage.Error.ShouldContain("sqlite cannot read it", StringComparison.Ordinal);
+        garbage.ShouldFail(1, "sqlite cannot read it");
 
         File.Delete(db.Database);
         db.Create(true, "phone", "tablet");
@@ -241,8 +239,7 @@ public sealed class NtfyRestoreTests
         var run = await db.Verify();
 
         // Assert
-        run.ExitCode.ShouldBe(1);
-        run.Error.ShouldContain("write-ahead log sits beside the file", StringComparison.Ordinal);
+        run.ShouldFail(1, "write-ahead log sits beside the file");
         db.Listing().ShouldBe(before);
     }
 
@@ -275,8 +272,7 @@ public sealed class NtfyRestoreTests
         var run = await db.Verify();
 
         // Assert
-        run.ExitCode.ShouldBe(1);
-        run.Error.ShouldContain("is a symbolic link", StringComparison.Ordinal);
+        run.ShouldFail(1, "is a symbolic link");
     }
 
     [Fact]
@@ -290,8 +286,7 @@ public sealed class NtfyRestoreTests
         var run = await db.Verify(topic: "unknown-topic");
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("the drill would assert nothing", StringComparison.Ordinal);
+        run.ShouldFail(2, "the drill would assert nothing");
     }
 
     [Fact]

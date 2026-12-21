@@ -72,8 +72,7 @@ public sealed class OpenCloudMintTests
         var result = await fixture.Mint("alice");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("never replaced", StringComparison.Ordinal);
+        result.ShouldFail(2, "never replaced");
         var content = await File.ReadAllTextAsync(existing, TestContext.Current.CancellationToken);
         content.ShouldBe("kept");
         fixture.Switch.Steps.ShouldBeEmpty();
@@ -90,9 +89,7 @@ public sealed class OpenCloudMintTests
         var result = await fixture.Mint("alice", Path.Join("missing", "minted.token"));
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        fixture.Switch.Steps.ShouldBeEmpty();
-        fixture.Server.Requests.ShouldBeEmpty();
+        result.ShouldBeRefusedBeforeSwitching(fixture);
     }
 
     [Theory]
@@ -108,9 +105,7 @@ public sealed class OpenCloudMintTests
         var result = await fixture.Mint(user);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        fixture.Switch.Steps.ShouldBeEmpty();
-        fixture.Server.Requests.ShouldBeEmpty();
+        result.ShouldBeRefusedBeforeSwitching(fixture);
         File.Exists(fixture.InDirectory("minted.token")).ShouldBeFalse();
     }
 
@@ -125,8 +120,7 @@ public sealed class OpenCloudMintTests
         var result = await fixture.Mint("alice");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("not set", StringComparison.Ordinal);
+        result.ShouldFail(2, "not set");
         fixture.Switch.Steps.ShouldBeEmpty();
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -142,8 +136,7 @@ public sealed class OpenCloudMintTests
         var result = await fixture.Mint("alice");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("administrator credential was refused", StringComparison.Ordinal);
+        result.ShouldFail(1, "administrator credential was refused");
         fixture.Switch.Steps.ShouldBeEmpty();
         fixture.Server.Tokens.ShouldBeEmpty();
         File.Exists(fixture.InDirectory("minted.token")).ShouldBeFalse();
@@ -159,8 +152,7 @@ public sealed class OpenCloudMintTests
         var result = await fixture.Mint("alice", declaration: OpenCloudFixture.Declaration.Replace("[switchctl, restart]", "[absent, restart]", StringComparison.Ordinal));
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("cannot be found", StringComparison.Ordinal);
+        result.ShouldFail(2, "cannot be found");
         fixture.Server.Requests.ShouldBeEmpty();
     }
 
@@ -210,8 +202,7 @@ public sealed class OpenCloudMintTests
             "--output", fixture.InDirectory("minted.token"), "--timeout", seconds.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        fixture.Server.Requests.ShouldBeEmpty();
+        result.ShouldBeRefusedBeforeAnyRequest(fixture.Server);
     }
 
     [Fact]
@@ -226,8 +217,7 @@ public sealed class OpenCloudMintTests
         var result = await fixture.Mint("alice", "raced.token");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("token revoke --user alice", StringComparison.Ordinal);
+        result.ShouldFail(1, "token revoke --user alice");
         var content = await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken);
         content.ShouldBe("appeared during the mint");
         fixture.Server.Impersonation.ShouldBeFalse();

@@ -35,8 +35,7 @@ public sealed class PlacementDeclarationTests
         {
             var run = await Run(Document(Row("svc", "{}"), mode: modeLine), verb);
 
-            run.ExitCode.ShouldBe(2);
-            run.Output.ShouldBeEmpty();
+            run.ShouldBeRefusedWithoutStandardOutput();
             run.Error.ShouldContain($"mode must be one of ['constrained', 'unconstrained'], not {shown} (--mode overrides it for one run)", StringComparison.Ordinal);
         }
     }
@@ -74,8 +73,7 @@ public sealed class PlacementDeclarationTests
         var run = await Run(document, "check", "--mode", "constrained");
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Output.ShouldBeEmpty();
+        run.ShouldBeRefusedWithoutStandardOutput();
         run.Error.ShouldStartWith("Invalid placement declaration", StringComparison.Ordinal);
     }
 

@@ -7,8 +7,7 @@ public sealed class AuthentikMfaResetWordingTests
     public async Task An_acknowledged_reset_says_it_is_applying_and_does_not_claim_a_dry_run()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
         f.Server.AddDevice("totp", "alice", "phone");
 
         // Act
@@ -26,8 +25,7 @@ public sealed class AuthentikMfaResetWordingTests
     public async Task A_dry_run_over_a_device_that_is_not_a_paper_code_device_does_not_warn_about_paper_codes()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
         f.Server.AddDevice("totp", "alice", "phone");
 
         // Act
@@ -43,8 +41,7 @@ public sealed class AuthentikMfaResetWordingTests
     public async Task A_dry_run_over_only_a_paper_code_device_warns_that_spent_codes_must_not_be_issued_again()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
         f.Server.AddDevice("static", "alice", "paper-codes", codes: [FakePeopleAuthentik.Code]);
 
         // Act

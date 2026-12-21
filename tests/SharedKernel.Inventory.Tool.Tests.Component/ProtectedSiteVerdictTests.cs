@@ -19,8 +19,7 @@ public sealed class ProtectedSiteVerdictTests
         result.ExitCode.ShouldBe(2);
         result.Error.ShouldBe("Select a declared service of this type.\n");
         result.Output.ShouldBe(string.Empty);
-        run.Reads.ShouldBe(0);
-        run.Requests.ShouldBe(0);
+        run.ShouldNotHaveReadOrSent();
     }
 
     [Fact]
@@ -36,8 +35,7 @@ public sealed class ProtectedSiteVerdictTests
         result.ExitCode.ShouldBe(2);
         result.Error.ShouldBe("The site file cannot be read as UTF-8.\n");
         result.Output.ShouldBe(string.Empty);
-        run.Reads.ShouldBe(0);
-        run.Requests.ShouldBe(0);
+        run.ShouldNotHaveReadOrSent();
     }
 
     [Fact]
@@ -53,8 +51,7 @@ public sealed class ProtectedSiteVerdictTests
         result.ExitCode.ShouldBe(2);
         result.Error.ShouldBe("secrets[0].path: The referenced encrypted file is missing.\n");
         result.Output.ShouldBe(string.Empty);
-        run.Reads.ShouldBe(0);
-        run.Requests.ShouldBe(0);
+        run.ShouldNotHaveReadOrSent();
     }
 
     [Fact]
@@ -84,8 +81,7 @@ public sealed class ProtectedSiteVerdictTests
         var result = await run.Invoke();
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldBe(string.Empty);
+        result.ShouldBeRefusedWithoutStandardOutput();
         result.Error.ShouldNotBeEmpty();
     }
 

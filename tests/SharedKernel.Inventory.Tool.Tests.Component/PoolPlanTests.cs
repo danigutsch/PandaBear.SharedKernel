@@ -125,8 +125,7 @@ public sealed class PoolPlanTests
         var result = await Run(site);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldBe(string.Empty);
+        result.ShouldBeRefusedWithoutStandardOutput();
         result.Error.ShouldStartWith("Invalid pool plan input: ", StringComparison.Ordinal);
         result.Error.ShouldContain(message, StringComparison.Ordinal);
     }
@@ -165,8 +164,7 @@ public sealed class PoolPlanTests
         var result = await RunText(text);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldBe(string.Empty);
+        result.ShouldBeRefusedWithoutStandardOutput();
         result.Error.ShouldStartWith("Invalid pool plan input: ", StringComparison.Ordinal);
     }
 

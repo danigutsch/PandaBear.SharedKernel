@@ -33,8 +33,7 @@ public sealed class OpenCloudVerifyTests
         var result = await fixture.Verify("alice", token);
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("does not authenticate", StringComparison.Ordinal);
+        result.ShouldFail(1, "does not authenticate");
     }
 
     [Fact]
@@ -62,8 +61,7 @@ public sealed class OpenCloudVerifyTests
         var result = await fixture.Verify("alice", token, revoked: true);
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("may still authenticate", StringComparison.Ordinal);
+        result.ShouldFail(1, "may still authenticate");
     }
 
     [Fact]
@@ -92,8 +90,7 @@ public sealed class OpenCloudVerifyTests
         var result = await fixture.Verify("alice", token);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("MISSING", StringComparison.Ordinal);
+        result.ShouldFail(2, "MISSING");
         fixture.Server.Requests.ShouldBeEmpty();
     }
 
@@ -110,8 +107,7 @@ public sealed class OpenCloudVerifyTests
         var result = await fixture.Verify(user, "token", reference: reference);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        fixture.Server.Requests.ShouldBeEmpty();
+        result.ShouldBeRefusedBeforeAnyRequest(fixture.Server);
     }
 
     [Fact]
@@ -125,8 +121,7 @@ public sealed class OpenCloudVerifyTests
         var result = await fixture.Run("token", "verify", "--site", await fixture.Write("bad.yml", "version: 2\n"), "--user", "alice", "--token-env", "OC_PROOF_TOKEN");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("Invalid OpenCloud token declaration", StringComparison.Ordinal);
+        result.ShouldFail(2, "Invalid OpenCloud token declaration");
         fixture.Server.Requests.ShouldBeEmpty();
     }
 }

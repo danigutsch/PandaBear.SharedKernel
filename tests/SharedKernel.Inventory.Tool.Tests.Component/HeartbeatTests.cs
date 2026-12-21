@@ -66,9 +66,8 @@ public sealed class HeartbeatTests
         var result = await fixture.Run("vaultwarden", "failure", "wrong-token-0123456789abcdefghijklmnopqrstuv");
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Report!["Ok"]!.GetValue<bool>().ShouldBeFalse();
-        result.Report["Error"]!.GetValue<string>().ShouldBe("delivery_unproven");
+        result.ShouldReportNotOk();
+        result.Report!["Error"]!.GetValue<string>().ShouldBe("delivery_unproven");
         fixture.Server.Results.ShouldBeEmpty();
     }
 
@@ -85,8 +84,7 @@ public sealed class HeartbeatTests
         var result = await fixture.Run();
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Report!["Error"]!.GetValue<string>().ShouldBe("delivery_unproven");
+        result.ShouldBeUnprovenDelivery();
         fixture.Server.Requests.ShouldHaveSingleItem();
     }
 
@@ -114,8 +112,7 @@ public sealed class HeartbeatTests
         var result = await fixture.Run();
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Report!["Ok"]!.GetValue<bool>().ShouldBeFalse();
+        result.ShouldReportNotOk();
         result.Error.ShouldBeEmpty();
     }
 
@@ -129,8 +126,7 @@ public sealed class HeartbeatTests
         var result = await fixture.Run();
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Report!["Error"]!.GetValue<string>().ShouldBe("delivery_unproven");
+        result.ShouldBeUnprovenDelivery();
     }
 
     [Theory]
@@ -145,8 +141,7 @@ public sealed class HeartbeatTests
         var result = await fixture.Run(service);
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Report!["Ok"]!.GetValue<bool>().ShouldBeFalse();
+        result.ShouldReportNotOk();
         fixture.Server.Requests.ShouldBeEmpty();
     }
 
@@ -166,8 +161,7 @@ public sealed class HeartbeatTests
         var result = await fixture.Run(token: token);
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Report!["Error"]!.GetValue<string>().ShouldBe("delivery_unproven");
+        result.ShouldBeUnprovenDelivery();
         fixture.Server.Requests.ShouldBeEmpty();
     }
 
@@ -203,8 +197,7 @@ public sealed class HeartbeatTests
         var result = await fixture.Run(token: token);
 
         // Assert
-        result.Exit.ShouldBe(2);
-        fixture.Server.Requests.ShouldBeEmpty();
+        result.ShouldRefuseWithoutSending(fixture);
     }
 
     [Fact]
@@ -217,8 +210,7 @@ public sealed class HeartbeatTests
         var result = await fixture.Run(token: new string('a', 257));
 
         // Assert
-        result.Exit.ShouldBe(2);
-        fixture.Server.Requests.ShouldBeEmpty();
+        result.ShouldRefuseWithoutSending(fixture);
     }
 
     [Fact]

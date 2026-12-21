@@ -76,10 +76,7 @@ public sealed class SmokeDeclarationTests
         // Assert
         data.ShouldNotBe(ForgejoSmokeFixture.Declaration);
         var result = await fixture.Run(data);
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Invalid Forgejo smoke declaration", StringComparison.Ordinal);
-        fixture.SecretReads.ShouldBe(0);
-        fixture.Transports.ShouldBe(0);
+        result.ShouldRefuseForgejoSmokeDeclarationUnused(fixture);
         fixture.Forge.Requests.ShouldBeEmpty();
     }
 

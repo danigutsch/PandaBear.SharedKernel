@@ -39,9 +39,7 @@ public sealed class TechnitiumPrivilegeRefusalTests
         var result = await fixture.Run(verb);
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Error.TrimEnd().ShouldBe(Refusal);
-        fixture.Server.Requests.Select(static request => request.Path).ShouldBe(["user/login", "user/logout"]);
+        result.ShouldBeRefusedAfterSigningOut(fixture.Server, Refusal);
     }
 
     [Fact]
@@ -55,9 +53,7 @@ public sealed class TechnitiumPrivilegeRefusalTests
         var result = await fixture.Run("apply", ack: true);
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Error.TrimEnd().ShouldBe(Refusal);
-        fixture.Server.Requests.Select(static request => request.Path).ShouldBe(["user/login", "user/logout"]);
+        result.ShouldBeRefusedAfterSigningOut(fixture.Server, Refusal);
     }
 
     [Theory]
@@ -89,9 +85,7 @@ public sealed class TechnitiumPrivilegeRefusalTests
         var result = await fixture.Run("plan");
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Error.TrimEnd().ShouldBe("Refused before any change: the DNS server did not report the permissions of account 'admin', so it cannot be shown to hold no Administration permission.");
-        fixture.Server.Requests.Select(static request => request.Path).ShouldBe(["user/login", "user/logout"]);
+        result.ShouldBeRefusedAfterSigningOut(fixture.Server, "Refused before any change: the DNS server did not report the permissions of account 'admin', so it cannot be shown to hold no Administration permission.");
     }
 
     [Theory]

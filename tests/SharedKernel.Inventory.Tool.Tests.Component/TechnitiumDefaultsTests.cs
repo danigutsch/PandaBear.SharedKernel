@@ -16,8 +16,7 @@ public sealed class TechnitiumDefaultsTests
         var result = await fixture.Run("adblock", verb);
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Error.ShouldContain("did not confirm", StringComparison.Ordinal);
+        result.ShouldBeUnconfirmedByTheDnsServer();
     }
 
     [Fact]
@@ -30,8 +29,7 @@ public sealed class TechnitiumDefaultsTests
         var result = await fixture.Run("adblock", "verify");
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Error.ShouldContain("did not confirm", StringComparison.Ordinal);
+        result.ShouldBeUnconfirmedByTheDnsServer();
     }
 
     [Fact]

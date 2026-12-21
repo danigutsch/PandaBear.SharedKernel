@@ -74,8 +74,7 @@ public sealed class ImageParityTests
         var result = await f.CheckStack(ImagesDeclarations.Service($"    volumes:\n      - \"{mount}\"\n"), "DATA_ROOT=.\nABS=/etc\n");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain($"FAIL app/web: {expected}", StringComparison.Ordinal);
+        result.ShouldFailTheWebService(expected);
     }
 
     [Theory]
@@ -107,8 +106,7 @@ public sealed class ImageParityTests
         var result = await f.CheckStack(ImagesDeclarations.Service("    volumes:\n      - type: bind\n        source: ./x\n        target: /x\n      - \"${ESC}/web:/data\"\n"), "DATA_ROOT=/srv/portable\nESC=/srv/portable/../other\n");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL app/web: non-string volume entry", StringComparison.Ordinal);
+        result.ShouldFailTheWebService("non-string volume entry");
         result.Output.ShouldContain("absolute host path '${ESC}/web' is not portable", StringComparison.Ordinal);
     }
 
@@ -128,8 +126,7 @@ public sealed class ImageParityTests
         var result = await f.CheckStack(ImagesDeclarations.Service(body, image));
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain($"FAIL app/web: {expected}", StringComparison.Ordinal);
+        result.ShouldFailTheWebService(expected);
     }
 
     [Theory]
@@ -163,8 +160,7 @@ public sealed class ImageParityTests
         var result = await f.CheckStack(compose, extra: layout);
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL app/web: postgres major 18 does not match the counterpart's 17", StringComparison.Ordinal);
+        result.ShouldFailTheWebService("postgres major 18 does not match the counterpart's 17");
         var stack = await f.CheckStack(compose.Replace("18.4", "17.4", StringComparison.Ordinal), extra: layout);
         stack.ExitCode.ShouldBe(0);
         var unreadable = await f.CheckStack(compose, extra: layout.Replace("catalog.yml", "absent.yml", StringComparison.Ordinal));
@@ -189,8 +185,7 @@ public sealed class ImageParityTests
         var mismatch = await f.Run("parity verify", ImagesDeclarations.Parity(layout));
 
         // Assert
-        mismatch.ExitCode.ShouldBe(1);
-        mismatch.Output.ShouldContain("FAIL app/web: postgres major 17 does not match the counterpart's 16", StringComparison.Ordinal);
+        mismatch.ShouldFailTheWebService("postgres major 17 does not match the counterpart's 16");
         mismatch.Output.ShouldContain("FAIL app-app/web: postgres major 17 does not match the counterpart's 16", StringComparison.Ordinal);
         f.Write("compose/app/compose.yaml", compose.Replace("17.4", "16.4", StringComparison.Ordinal));
         f.Write("compose/app-app/compose.yaml", compose.Replace("17.4", "16.4", StringComparison.Ordinal));

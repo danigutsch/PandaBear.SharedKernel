@@ -32,10 +32,8 @@ public sealed class PostgresTlsStoreTests
     public async Task The_store_and_the_directory_can_both_receive_the_pair()
     {
         // Arrange
-        using var store = new CustodyStore();
+        using var store = InventoryCustodyStores.WithEmptyPostgresSecrets();
         using var f = new PostgresTlsFixture();
-        store.Write("secrets/pg.sops.yaml", "postgres: {}\n");
-        store.Write("credentials.yml", "version: 1\n");
 
         // Act
         var result = await f.MintInto(store, "--output", f.PathOf("out"), "--store-certificate", Certificate, "--store-key", Key);
@@ -57,10 +55,8 @@ public sealed class PostgresTlsStoreTests
     public async Task An_unusable_destination_stops_the_command_before_anything_is_minted_or_written(string flaw, string message)
     {
         // Arrange
-        using var store = new CustodyStore();
+        using var store = InventoryCustodyStores.WithEmptyPostgresSecrets();
         using var f = new PostgresTlsFixture();
-        store.Write("secrets/pg.sops.yaml", "postgres: {}\n");
-        store.Write("credentials.yml", "version: 1\n");
         string[] destination = flaw switch
         {
             "nothing" => [],
@@ -84,11 +80,9 @@ public sealed class PostgresTlsStoreTests
     public async Task A_file_that_changes_while_the_pair_is_set_keeps_the_other_writers_version_and_the_directory_stays_empty()
     {
         // Arrange
-        using var store = new CustodyStore();
+        using var store = InventoryCustodyStores.WithEmptyPostgresSecrets();
         using var f = new PostgresTlsFixture();
         var path = Path.Join(store.Root, "secrets/pg.sops.yaml");
-        store.Write("secrets/pg.sops.yaml", "postgres: {}\n");
-        store.Write("credentials.yml", "version: 1\n");
         store.Sops.WhileSetting = () => File.WriteAllText(path, "changed: elsewhere\n");
 
         var result = await f.MintInto(store, "--output", f.PathOf("out"), "--store-certificate", Certificate, "--store-key", Key);
@@ -107,10 +101,8 @@ public sealed class PostgresTlsStoreTests
     public async Task A_stored_pair_is_verified_without_writing_it_to_disk_and_a_half_entered_pair_fails()
     {
         // Arrange
-        using var store = new CustodyStore();
+        using var store = InventoryCustodyStores.WithEmptyPostgresSecrets();
         using var f = new PostgresTlsFixture();
-        store.Write("secrets/pg.sops.yaml", "postgres: {}\n");
-        store.Write("credentials.yml", "version: 1\n");
 
         // Act, Assert
         var minted = await f.MintInto(store, "--store-certificate", Certificate, "--store-key", Key);

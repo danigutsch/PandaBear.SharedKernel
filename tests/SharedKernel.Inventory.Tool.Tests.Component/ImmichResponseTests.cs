@@ -22,8 +22,7 @@ public sealed class ImmichResponseTests
         applied.ExitCode.ShouldBe(0);
         f.Server.Replace(path, body);
         var result = await f.Run("admin", "verify");
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Immich did not confirm the declared state", StringComparison.Ordinal);
+        result.ShouldBeUnconfirmedByImmich();
         f.Server.Logouts.ShouldBe(f.Server.Logins);
     }
 
@@ -55,17 +54,14 @@ public sealed class ImmichResponseTests
     public async Task An_upload_answer_without_a_known_status_fails_the_import(string answer)
     {
         // Arrange
-        using var f = new ImmichFixture();
-        ImmichImportFiles.Seed(f);
-        ImmichImportFiles.Camera(f);
+        using var f = ImmichFixture.SeededWithCamera();
         f.Server.UploadAnswer = answer;
 
         // Act
         var result = await ImmichImportFiles.Import(f, execute: true);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Immich did not confirm the declared state", StringComparison.Ordinal);
+        result.ShouldBeUnconfirmedByImmich();
         f.Server.Logouts.ShouldBe(f.Server.Logins);
     }
 
@@ -123,8 +119,7 @@ public sealed class ImmichResponseTests
         invalidDeclaration.ExitCode.ShouldBe(2);
         f.Server.Replace("server/config", "{not json");
         var result = await f.Run("admin", "plan");
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Immich did not confirm the declared state", StringComparison.Ordinal);
+        result.ShouldBeUnconfirmedByImmich();
     }
 
     [Fact]
@@ -138,8 +133,7 @@ public sealed class ImmichResponseTests
         var result = await f.Run("admin", "plan");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Immich did not confirm the declared state", StringComparison.Ordinal);
+        result.ShouldBeUnconfirmedByImmich();
     }
 
     [Fact]
@@ -181,8 +175,7 @@ public sealed class ImmichResponseTests
         var result = await f.Run("admin", "verify");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Immich did not confirm the declared state", StringComparison.Ordinal);
+        result.ShouldBeUnconfirmedByImmich();
         result.Output.ShouldNotContain("   at ", StringComparison.Ordinal);
     }
 
@@ -251,7 +244,6 @@ public sealed class ImmichResponseTests
         var run = await InventoryCommandHarness.Capture(root.Parse(["immich", "admin", "plan", "--site", Path.Join(f.Root, "default.yml")]));
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("Immich did not confirm the declared state", StringComparison.Ordinal);
+        run.ShouldFail(2, "Immich did not confirm the declared state");
     }
 }

@@ -21,8 +21,7 @@ public sealed class HomeAssistantConfigDeclarationTests
         var result = await f.Run("config", "check", f.Declaration(null, null, section));
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Invalid Home Assistant site declaration.", StringComparison.Ordinal);
+        result.ShouldRejectTheDeclaration();
         f.SecretReads.ShouldBeEmpty();
         f.Appliance.Requests.ShouldBeEmpty();
     }
@@ -37,8 +36,7 @@ public sealed class HomeAssistantConfigDeclarationTests
         foreach (var group in new[] { "config", "backup-target", "restore" })
         {
             var result = await f.Run(group, group == "config" ? "check" : group == "restore" ? "confirm" : "plan", f.Declaration(), false, group == "restore" ? ["abc12345"] : group == "backup-target" ? ["--live", "x"] : []);
-            result.ExitCode.ShouldBe(2);
-            result.Output.ShouldContain("Invalid Home Assistant site declaration.", StringComparison.Ordinal);
+            result.ShouldRejectTheDeclaration();
         }
 
         var planRun = await f.Run("accounts", "plan");
@@ -50,8 +48,7 @@ public sealed class HomeAssistantConfigDeclarationTests
     public async Task Markers_and_the_directory_are_read_from_the_declaration_relative_to_its_folder()
     {
         // Arrange
-        using var f = new HomeAssistantApplianceFixture();
-        await HomeAssistantConfigSetup.Files(f);
+        using var f = await HomeAssistantApplianceFixture.WithConfigurationFiles();
         var section = "configuration:\n  directory: ./ha-config/../ha-config\n  beginMarker: \"# >>> begin here\"\n  endMarker: \"# <<< end here\"";
         var output = f.Scratch("staged.yaml");
 

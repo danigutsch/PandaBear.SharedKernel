@@ -154,12 +154,7 @@ public sealed class TechnitiumHiddenZoneTests
         var result = await fixture.Run(verb, ack: verb == "apply");
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Error.ShouldBe("Refused before any change: DNS account 'admin' may not view zone 'vault.example.test' or the zone that encloses it, so the zone cannot be compared or created. "
-            + "Grant the account View on that zone, or on the enclosing zone when the declared zone does not exist yet.\n");
-        result.Error.ShouldNotContain(FakeTechnitium.AdminPassword, StringComparison.Ordinal);
-        fixture.Server.Writes.Where(path => path != "user/login").ShouldBeEmpty();
-        fixture.Server.Requests.Select(request => request.Path).ShouldContain("zones/records/get");
+        result.ShouldRefuseTheHiddenChildZone(fixture.Server);
     }
 
     [Theory]
@@ -176,12 +171,7 @@ public sealed class TechnitiumHiddenZoneTests
         var result = await fixture.Run(verb, ack: verb == "apply");
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Error.ShouldBe("Refused before any change: DNS account 'admin' may not view zone 'vault.example.test' or the zone that encloses it, so the zone cannot be compared or created. "
-            + "Grant the account View on that zone, or on the enclosing zone when the declared zone does not exist yet.\n");
-        result.Error.ShouldNotContain(FakeTechnitium.AdminPassword, StringComparison.Ordinal);
-        fixture.Server.Writes.Where(path => path != "user/login").ShouldBeEmpty();
-        fixture.Server.Requests.Select(request => request.Path).ShouldContain("zones/records/get");
+        result.ShouldRefuseTheHiddenChildZone(fixture.Server);
     }
 
     [Fact]

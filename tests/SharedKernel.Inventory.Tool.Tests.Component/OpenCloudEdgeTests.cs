@@ -92,8 +92,7 @@ public sealed class OpenCloudEdgeTests
         var result = await fixture.Revoke("alice");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("could not tell its own token", StringComparison.Ordinal);
+        result.ShouldFail(1, "could not tell its own token");
         fixture.Server.Requests.ShouldNotContain(request => request.Method == "DELETE");
     }
 
@@ -108,8 +107,7 @@ public sealed class OpenCloudEdgeTests
         var result = await fixture.Revoke("alice");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("did not give an answer", StringComparison.Ordinal);
+        result.ShouldFail(2, "did not give an answer");
         result.Error.ShouldContain("INCOMPLETE", StringComparison.Ordinal);
     }
 
@@ -126,9 +124,7 @@ public sealed class OpenCloudEdgeTests
         var result = await fixture.Run("token", "revoke", "--site", await fixture.Write("token.yml", OpenCloudFixture.Declaration), "--user", user, "--timeout", timeout);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        fixture.Switch.Steps.ShouldBeEmpty();
-        fixture.Server.Requests.ShouldBeEmpty();
+        result.ShouldBeRefusedBeforeSwitching(fixture);
     }
 
     [Fact]
@@ -144,8 +140,7 @@ public sealed class OpenCloudEdgeTests
 
         // Assert
         broken.ExitCode.ShouldBe(2);
-        unset.ExitCode.ShouldBe(2);
-        fixture.Server.Requests.ShouldBeEmpty();
+        unset.ShouldBeRefusedBeforeAnyRequest(fixture.Server);
     }
 
     [Fact]
@@ -159,8 +154,7 @@ public sealed class OpenCloudEdgeTests
         var result = await fixture.Verify(fixture.Declaration());
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("was named ''", StringComparison.Ordinal);
+        result.ShouldFail(1, "was named ''");
     }
 
     [UnixFact]
@@ -176,8 +170,7 @@ public sealed class OpenCloudEdgeTests
         var result = await fixture.Verify(fixture.Declaration(token: path));
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("missing or unsafe", StringComparison.Ordinal);
+        result.ShouldFail(2, "missing or unsafe");
     }
 
     [Theory]
@@ -193,8 +186,7 @@ public sealed class OpenCloudEdgeTests
         var result = await fixture.Verify(fixture.Declaration(files: $"  - path: \"{path}\"\n    sha256: {new string('0', 64)}"));
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("Invalid OpenCloud restore declaration", StringComparison.Ordinal);
+        result.ShouldFail(2, "Invalid OpenCloud restore declaration");
     }
 
     [Fact]
@@ -212,8 +204,7 @@ public sealed class OpenCloudEdgeTests
 
         // Assert
         tooMany.ExitCode.ShouldBe(2);
-        tooLong.ExitCode.ShouldBe(2);
-        fixture.Server.Requests.ShouldBeEmpty();
+        tooLong.ShouldBeRefusedBeforeAnyRequest(fixture.Server);
     }
 
     [Fact]

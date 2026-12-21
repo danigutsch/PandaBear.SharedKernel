@@ -186,8 +186,7 @@ public sealed class ForgejoRunnerVerifyTests
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(OrganizationOnly));
 
         // Assert
-        result.ExitCode.ShouldBe(2, result.Output);
-        result.Output.ShouldContain("did not confirm", StringComparison.Ordinal);
+        result.ShouldNotHaveConfirmed();
     }
 
     [Fact]

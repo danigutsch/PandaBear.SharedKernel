@@ -14,8 +14,7 @@ public sealed class AuthentikPeopleOffboardTests
     public async Task The_report_names_the_steps_and_what_is_left_and_changes_nothing()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
 
         // Act
         var result = await f.Run("offboard", Gone, ["--person", "bob"]);
@@ -35,8 +34,7 @@ public sealed class AuthentikPeopleOffboardTests
     public async Task Ack_disables_the_account_first_then_removes_every_group_and_never_deletes_anything()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
         f.Server.AddDevice("totp", "bob");
         var alice = f.Server.User("alice").ToJsonString();
         var bobPk = f.Server.UserKey("bob");
@@ -61,8 +59,7 @@ public sealed class AuthentikPeopleOffboardTests
     public async Task Ack_refuses_while_the_person_is_still_declared_and_changes_nothing()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
 
         // Act
         var result = await f.Run("offboard", extra: ["--person", "bob", "--ack"]);
@@ -78,8 +75,7 @@ public sealed class AuthentikPeopleOffboardTests
     public async Task Ack_refuses_the_account_of_the_token_in_use_and_changes_nothing()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
 
         // Act
         var result = await f.Run("offboard", Gone, ["--person", "root", "--ack"]);
@@ -127,8 +123,7 @@ public sealed class AuthentikPeopleOffboardTests
     public async Task A_change_that_did_not_take_effect_is_caught_by_the_read_back()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
         f.Server.IgnoreWrites = true;
 
         // Act
@@ -174,8 +169,7 @@ public sealed class AuthentikPeopleOffboardTests
     public async Task A_failed_read_back_goes_to_standard_error_and_the_steps_stay_on_standard_output()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
         f.Server.IgnoreWrites = true;
 
         // Act

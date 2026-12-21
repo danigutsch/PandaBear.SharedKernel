@@ -47,8 +47,7 @@ public sealed class OpenCloudRestoreTests
         var result = await fixture.Verify(fixture.Declaration());
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("answered 404", StringComparison.Ordinal);
+        result.ShouldFail(1, "answered 404");
     }
 
     [Fact]
@@ -62,8 +61,7 @@ public sealed class OpenCloudRestoreTests
         var result = await fixture.Verify(fixture.Declaration());
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("Documents/sentinel.txt", StringComparison.Ordinal);
+        result.ShouldFail(1, "Documents/sentinel.txt");
         result.Error.ShouldContain("declared content", StringComparison.Ordinal);
     }
 
@@ -94,8 +92,7 @@ public sealed class OpenCloudRestoreTests
         var result = await fixture.Verify(fixture.Declaration());
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("larger than", StringComparison.Ordinal);
+        result.ShouldFail(1, "larger than");
     }
 
     [Fact]
@@ -125,8 +122,7 @@ public sealed class OpenCloudRestoreTests
         var result = await fixture.Verify(fixture.Declaration());
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("listed 0 drive(s)", StringComparison.Ordinal);
+        result.ShouldFail(1, "listed 0 drive(s)");
         result.Error.ShouldContain("storage half", StringComparison.Ordinal);
     }
 
@@ -140,8 +136,7 @@ public sealed class OpenCloudRestoreTests
         var result = await fixture.Verify(fixture.Declaration(drives: "minimumDrives: 3"));
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("fewer than the 3 declared", StringComparison.Ordinal);
+        result.ShouldFail(1, "fewer than the 3 declared");
     }
 
     [Fact]
@@ -170,8 +165,7 @@ public sealed class OpenCloudRestoreTests
         var result = await fixture.Verify(fixture.Declaration());
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("holds the administrator role", StringComparison.Ordinal);
+        result.ShouldFail(2, "holds the administrator role");
     }
 
     [Fact]
@@ -185,8 +179,7 @@ public sealed class OpenCloudRestoreTests
         var result = await fixture.Verify(fixture.Declaration(token: path));
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("answered 401", StringComparison.Ordinal);
+        result.ShouldFail(1, "answered 401");
         result.Error.ShouldContain("do not describe the same install", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldHaveSingleItem();
     }
@@ -202,8 +195,7 @@ public sealed class OpenCloudRestoreTests
         var result = await fixture.Verify(fixture.Declaration());
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("Refused: OpenCloud account 'admin' holds the administrator role", StringComparison.Ordinal);
+        result.ShouldFail(2, "Refused: OpenCloud account 'admin' holds the administrator role");
         result.Error.ShouldContain("Nothing was read.", StringComparison.Ordinal);
         fixture.Server.Requests.Select(request => request.Target).ShouldBe(["/graph/v1.0/me?%24expand=appRoleAssignments"]);
     }
@@ -219,8 +211,7 @@ public sealed class OpenCloudRestoreTests
         var result = await fixture.Verify(fixture.Declaration());
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("did not report the role of admin", StringComparison.Ordinal);
+        result.ShouldFail(1, "did not report the role of admin");
         fixture.Server.Requests.Select(request => request.Target).ShouldBe(["/graph/v1.0/me?%24expand=appRoleAssignments"]);
     }
 
@@ -235,8 +226,7 @@ public sealed class OpenCloudRestoreTests
         var result = await fixture.Verify(fixture.Declaration());
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("was named 'mallory'", StringComparison.Ordinal);
+        result.ShouldFail(1, "was named 'mallory'");
     }
 
     [Fact]
@@ -250,8 +240,7 @@ public sealed class OpenCloudRestoreTests
         var result = await fixture.Verify(fixture.Declaration());
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("answered 403", StringComparison.Ordinal);
+        result.ShouldFail(1, "answered 403");
     }
 
     [Theory]
@@ -268,8 +257,7 @@ public sealed class OpenCloudRestoreTests
         var result = await fixture.Verify(fixture.Declaration());
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("drives", StringComparison.Ordinal);
+        result.ShouldFail(1, "drives");
     }
 
     [Fact]
@@ -283,8 +271,7 @@ public sealed class OpenCloudRestoreTests
         var result = await fixture.Verify(fixture.Declaration());
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("answered 302", StringComparison.Ordinal);
+        result.ShouldFail(1, "answered 302");
     }
 
     [Fact]
@@ -298,8 +285,7 @@ public sealed class OpenCloudRestoreTests
         var result = await fixture.Verify(fixture.Declaration());
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("nothing was proven", StringComparison.Ordinal);
+        result.ShouldFail(2, "nothing was proven");
         result.Error.ShouldNotContain("private transport failure", StringComparison.Ordinal);
     }
 
@@ -313,7 +299,6 @@ public sealed class OpenCloudRestoreTests
         var result = await fixture.Verify(fixture.Declaration(), "--timeout", "0");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        fixture.Server.Requests.ShouldBeEmpty();
+        result.ShouldBeRefusedBeforeAnyRequest(fixture.Server);
     }
 }

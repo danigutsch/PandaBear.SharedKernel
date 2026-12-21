@@ -16,8 +16,7 @@ public sealed class OpenCloudVerifyInputTests
         var result = await fixture.Run("token", "verify", "--site", site, "--user", "alice", "--token-env", "OC_PROOF_TOKEN");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldBeEmpty();
+        result.ShouldBeRefusedWithoutStandardOutput();
         result.Error.ShouldContain("Invalid OpenCloud token declaration", StringComparison.Ordinal);
         fixture.Reads.ShouldBeEmpty();
         fixture.Server.Requests.ShouldBeEmpty();
@@ -40,8 +39,7 @@ public sealed class OpenCloudVerifyInputTests
         var result = await fixture.Run("token", "verify", "--site", site, "--user", user, "--token-env", reference, "--timeout", timeout);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldBeEmpty();
+        result.ShouldBeRefusedWithoutStandardOutput();
         result.Error.ShouldBe(Refusal);
         fixture.Reads.ShouldBeEmpty();
         fixture.Server.Requests.ShouldBeEmpty();

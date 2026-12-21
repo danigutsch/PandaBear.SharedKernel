@@ -6,8 +6,6 @@ public sealed class ForgejoCallerTests
     private const string NotAdmin = "Refused: Forgejo account 'operator-example' is not a site administrator, but this command uses the /admin routes or needs a listing of every repository. Nothing was changed.";
     private const string Admin = "Refused: Forgejo account 'delegate-example' is a site administrator, but this command needs only repository or organization owner rights. Use a non-administrator account. Nothing was changed.";
 
-    private static readonly string[] UserOnly = ["GET /api/v1/user"];
-
     [Theory]
     [InlineData("protection", "plan")]
     [InlineData("protection", "apply")]
@@ -25,9 +23,7 @@ public sealed class ForgejoCallerTests
         var result = await f.Run(group, verb);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.Trim().ShouldBe(NotAdmin);
-        f.Forge.Requests.Select(static r => r.Method + " " + r.Path).ShouldBe(UserOnly);
+        result.ShouldRefuseBeforeAnyOtherRequest(f, NotAdmin);
     }
 
     [Theory]
@@ -43,9 +39,7 @@ public sealed class ForgejoCallerTests
         var result = await f.Run(group, verb);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.Trim().ShouldBe("Refused: the Forgejo token belongs to account 'someone-else', but the declaration names 'operator-example'. Nothing was changed.");
-        f.Forge.Requests.Select(static r => r.Method + " " + r.Path).ShouldBe(UserOnly);
+        result.ShouldRefuseBeforeAnyOtherRequest(f, "Refused: the Forgejo token belongs to account 'someone-else', but the declaration names 'operator-example'. Nothing was changed.");
     }
 
     [Fact]
@@ -73,9 +67,7 @@ public sealed class ForgejoCallerTests
         var result = await f.Run("protection", "audit");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.Trim().ShouldBe(Admin);
-        f.Forge.Requests.Select(static r => r.Method + " " + r.Path).ShouldBe(UserOnly);
+        result.ShouldRefuseBeforeAnyOtherRequest(f, Admin);
     }
 
     [Fact]
@@ -90,9 +82,7 @@ public sealed class ForgejoCallerTests
         var result = await ForgejoRunnerSteps.Mint(f, "acme", "ci", Path.Join(dir.Path, "token"));
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.Trim().ShouldBe(Admin);
-        f.Forge.Requests.Select(static r => r.Method + " " + r.Path).ShouldBe(UserOnly);
+        result.ShouldRefuseBeforeAnyOtherRequest(f, Admin);
         File.Exists(Path.Join(dir.Path, "token")).ShouldBeFalse();
     }
 
@@ -132,9 +122,7 @@ public sealed class ForgejoCallerTests
         };
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.Trim().ShouldBe(NotAdmin);
-        f.Forge.Requests.Select(static r => r.Method + " " + r.Path).ShouldBe(UserOnly);
+        result.ShouldRefuseBeforeAnyOtherRequest(f, NotAdmin);
     }
 
     [Theory]
@@ -152,7 +140,7 @@ public sealed class ForgejoCallerTests
         // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("The declaration has no registration with that owner and name.", StringComparison.Ordinal);
-        f.Forge.Requests.Select(static r => r.Method + " " + r.Path).ShouldBe(UserOnly);
+        f.Forge.ShouldHaveBeenAskedOnlyForTheAccount();
         f.Forge.Requests[0].Authorization.ShouldBe("token " + FakeForgejo.Token);
     }
 
@@ -203,7 +191,6 @@ public sealed class ForgejoCallerTests
         var result = await f.Run("protection", "plan");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("did not confirm", StringComparison.Ordinal);
+        result.ShouldNotHaveConfirmed();
     }
 }
