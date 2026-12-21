@@ -67,7 +67,7 @@ internal static partial class PodmanArguments
         Require(command.Variables.Keys.All(static name => VariableName().IsMatch(name) && name != HomeVariable), $"A variable needs a plain name, and {HomeVariable} cannot be set.", nameof(command));
         Require(IsPlainDirectory(command.Workspace) && IsPlainDirectory(command.Home) && (command.Assets is null || IsPlainDirectory(command.Assets)), "The workspace, home and assets directories must be absolute paths below the root, without '..', ':', '\\' or control characters.", nameof(command));
         var limits = command.Limits;
-        Require(limits is { Memory: > 0, Processes: > 0, Output: > 0 and <= MostOutput } && limits.Time > TimeSpan.Zero && limits.Time <= MostTime, "Every limit must be positive, the time at most a day, and the output at most 16 MiB.", nameof(command));
+        Require(limits is { Memory: > 0, Processes: > 0, Output: > 0 and <= MostOutput, Disk: > 0, FreeDisk: >= 0 } && limits.Time > TimeSpan.Zero && limits.Time <= MostTime, "Every limit must be positive, the free disk space at least zero, the time at most a day, and the output at most 16 MiB.", nameof(command));
     }
 
     private static bool IsPlainDirectory(string path) =>

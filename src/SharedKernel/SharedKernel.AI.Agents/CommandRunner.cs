@@ -37,9 +37,12 @@ internal sealed class CommandRunner(ICommandSandbox sandbox, SandboxCommand shel
         }
 
         var result = await Start(sandbox, command, ct).ConfigureAwait(false);
-        var end = result.ExitCode is { } code
-            ? string.Create(CultureInfo.InvariantCulture, $"Exit code {code}.")
-            : string.Create(CultureInfo.InvariantCulture, $"Stopped, because it took longer than {command.Limits.Time.TotalSeconds} seconds.");
+        var end = result switch
+        {
+            { ExitCode: { } code } => string.Create(CultureInfo.InvariantCulture, $"Exit code {code}."),
+            { DiskLimitReached: true } => string.Create(CultureInfo.InvariantCulture, $"Stopped, because its files took more than {command.Limits.Disk} bytes or the disk ran out of space. Remove what is not needed."),
+            _ => string.Create(CultureInfo.InvariantCulture, $"Stopped, because it took longer than {command.Limits.Time.TotalSeconds} seconds."),
+        };
         return end + Describe("Output", result.Output) + Describe("Errors", result.Error);
     }
 

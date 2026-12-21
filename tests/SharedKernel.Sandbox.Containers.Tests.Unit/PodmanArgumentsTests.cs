@@ -142,7 +142,7 @@ public sealed class PodmanArgumentsTests
     public void Limits_that_bound_nothing_are_refused()
     {
         // Arrange
-        SandboxLimits[] unlimited = [new() { Time = TimeSpan.Zero }, new() { Memory = 0 }, new() { Processes = 0 }, new() { Processes = -1 }, new() { Output = 0 }, new() { Time = TimeSpan.MaxValue }, new() { Output = int.MaxValue }];
+        SandboxLimits[] unlimited = [new() { Time = TimeSpan.Zero }, new() { Memory = 0 }, new() { Processes = 0 }, new() { Processes = -1 }, new() { Output = 0 }, new() { Time = TimeSpan.MaxValue }, new() { Output = int.MaxValue }, new() { Disk = 0 }, new() { FreeDisk = -1 }];
 
         // Act
         var runs = unlimited.Select(static limits => (Action)(() => PodmanArguments.Run(TestCommands.Valid with { Limits = limits }, "box", "/tmp/hosts")));

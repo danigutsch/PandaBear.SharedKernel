@@ -40,7 +40,23 @@ Set `Assets` to show a command a directory that it can read and run programs fro
 
 Every command runs without capabilities and cannot gain privileges. It sees only the variables it was given and a hosts file with
 `localhost`, never the variables or host names of the machine. The `containers.conf` settings of the machine do not apply.
-`SandboxLimits` bounds its time, memory, processes and kept output.
+`SandboxLimits` bounds its time, memory, processes and kept output, and the disk space it uses.
+
+## Disk space
+
+Podman can cap the disk space of a container only for root on XFS with project quotas, and never for a mounted directory, so
+the sandbox watches instead, as the kubelet of Kubernetes does with
+[local ephemeral storage](https://kubernetes.io/docs/concepts/storage/ephemeral-storage/):
+
+- A command does not start while the disk of its workspace, its home directory or the containers of Podman has less than
+  `FreeDisk` free, 4 GiB by default.
+- While it runs, the sandbox looks every second. It stops the command when the files of the workspace and the home directory hold
+  more than `Disk` bytes, 16 GiB by default, or when one of those disks drops below `FreeDisk`. Links do not count.
+- Changes to an isolated home directory are kept with the container, so only the free space of that disk bounds them.
+- A command can write between two looks. Keep `FreeDisk` above what the disk can take in a second.
+- A file that the command deleted but still holds open, and a directory that it made unreadable, do not count towards `Disk`; they
+  still take free space.
+- `/tmp` is in memory and counts towards `Memory`.
 
 When the calling process is killed, nothing removes the container. The command then goes on until 30 seconds after its time limit
 and can still change the workspace, so do not reuse the workspace before. The stopped container stays and has the label
@@ -52,17 +68,17 @@ and can still change the workspace, so do not reuse the workspace before. The st
   them. Keep the `.git` directory outside of it, or a command could plant hooks and settings for Git on the host. Keep the sockets
   of programs of the host outside too, because a command can connect to them. Give other users no access to it, because a command
   can leave files there that run as you.
-- **Disk space**: an isolated command writes changes to its home directory to the disk of the host until it ends.
 - **Names in paths**: a command can read the paths of its mounted directories on the host, which often hold a user name.
 - **Secrets in variables**: other processes of the same user can read them on the host.
 - **The kernel**: containers share it with the host.
 
 ## Results
 
-A command that fails or reaches its time limit is a `SandboxResult`. An `InvalidOperationException` means that the sandbox does not
-work, for example because Podman is missing, has root privileges, or cannot start the container. The command then never runs outside
-of a container. An exit code counts only when Podman confirms that the container ended with it. A program that does not exist is a
-failed command.
+A command that fails or reaches its time or disk limit is a `SandboxResult`; `TimedOut` and `DiskLimitReached` tell which limit
+stopped it. An `InvalidOperationException` means that the sandbox does not work, for example because Podman is missing, has root
+privileges, or cannot start the container, or that a disk has less than `FreeDisk` free before the command starts. The command
+then never runs outside of a container. An exit code counts only when Podman confirms that the container ended with it. A program
+that does not exist is a failed command.
 
 Only rootless Podman on Linux is supported.
 

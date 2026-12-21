@@ -179,6 +179,24 @@ public sealed class PodmanSandboxTests
     }
 
     [Fact(SkipType = typeof(Podman), SkipUnless = nameof(Podman.IsAvailable), Skip = Podman.MissingReason)]
+    public async Task A_command_is_stopped_and_removed_when_its_files_reach_the_disk_limit()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var box = new Box();
+        var limits = new SandboxLimits { Time = TimeSpan.FromMinutes(2), Disk = 10_000_000 };
+
+        // Act
+        var result = await box.Run(box.Script($"head -c 50000000 /dev/zero > large; echo written; sleep 120 # {box.Workspace}") with { Limits = limits }, ct);
+
+        // Assert
+        (result.DiskLimitReached, result.TimedOut, result.Succeeded).ShouldBe((true, false, false));
+        result.Output.Text.ShouldBe("written\n");
+        var containers = await Podman.Containers(ct);
+        containers.ShouldNotContain(box.Workspace, StringComparison.Ordinal);
+    }
+
+    [Fact(SkipType = typeof(Podman), SkipUnless = nameof(Podman.IsAvailable), Skip = Podman.MissingReason)]
     public async Task A_canceled_command_is_stopped_and_removed()
     {
         // Arrange

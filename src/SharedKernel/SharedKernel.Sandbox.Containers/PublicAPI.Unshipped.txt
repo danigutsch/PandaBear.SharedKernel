@@ -87,3 +87,9 @@ SharedKernel.Sandbox.Containers.SandboxCommand.Assets.get -> string?
 SharedKernel.Sandbox.Containers.SandboxCommand.Assets.init -> void
 const SharedKernel.Sandbox.Containers.SandboxCommand.AssetsPath = "/assets" -> string!
 const SharedKernel.Sandbox.Containers.SandboxCommand.WorkspacePath = "/workspace" -> string!
+SharedKernel.Sandbox.Containers.SandboxLimits.Disk.get -> long
+SharedKernel.Sandbox.Containers.SandboxLimits.Disk.init -> void
+SharedKernel.Sandbox.Containers.SandboxLimits.FreeDisk.get -> long
+SharedKernel.Sandbox.Containers.SandboxLimits.FreeDisk.init -> void
+SharedKernel.Sandbox.Containers.SandboxResult.DiskLimitReached.get -> bool
+SharedKernel.Sandbox.Containers.SandboxResult.DiskLimitReached.init -> void

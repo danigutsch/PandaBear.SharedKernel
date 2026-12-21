@@ -21,6 +21,35 @@ public sealed class BrokenPodmanTests
     }
 
     [Fact(SkipType = typeof(PlatformProbes), SkipUnless = nameof(PlatformProbes.IsLinux), Skip = PlatformProbes.NotLinuxReason)]
+    public async Task Nothing_runs_when_podman_does_not_say_where_it_keeps_containers()
+    {
+        // Arrange
+        using var podman = new ScriptedPodman(info: "echo true");
+
+        // Act
+        Func<Task> run = async () => await new PodmanSandbox(podman).Run(podman.Command, TestContext.Current.CancellationToken);
+
+        // Assert
+        (await run.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("keeps containers", StringComparison.Ordinal);
+        podman.Calls.ShouldBe(["info"]);
+    }
+
+    [Fact(SkipType = typeof(PlatformProbes), SkipUnless = nameof(PlatformProbes.IsLinux), Skip = PlatformProbes.NotLinuxReason)]
+    public async Task Nothing_runs_when_a_disk_has_too_little_space_free()
+    {
+        // Arrange
+        using var podman = new ScriptedPodman();
+        var command = podman.Command with { Limits = new SandboxLimits { FreeDisk = long.MaxValue } };
+
+        // Act
+        Func<Task> run = async () => await new PodmanSandbox(podman).Run(command, TestContext.Current.CancellationToken);
+
+        // Assert
+        (await run.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("bytes free", StringComparison.Ordinal);
+        podman.Calls.ShouldBe(["info"]);
+    }
+
+    [Fact(SkipType = typeof(PlatformProbes), SkipUnless = nameof(PlatformProbes.IsLinux), Skip = PlatformProbes.NotLinuxReason)]
     public async Task Nothing_runs_when_podman_does_not_answer()
     {
         // Arrange
