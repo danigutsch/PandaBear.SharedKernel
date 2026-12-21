@@ -7,8 +7,17 @@ namespace SharedKernel.Sandbox.Containers;
 /// <param name="Home">The absolute path of the directory that the command sees as its home. <see cref="Access"/> decides whether changes are kept.</param>
 public sealed record SandboxCommand(string Image, IReadOnlyList<string> Arguments, string Workspace, string Home)
 {
+    /// <summary>Where the command sees its workspace.</summary>
+    public const string WorkspacePath = "/workspace";
+
+    /// <summary>Where the command sees <see cref="Assets"/>.</summary>
+    public const string AssetsPath = "/assets";
+
     /// <summary>Gets what the command may reach. The default is <see cref="SandboxAccess.Isolated"/>.</summary>
     public SandboxAccess Access { get; init; } = SandboxAccess.Isolated;
+
+    /// <summary>Gets the absolute path of a directory that the command sees read-only at <see cref="AssetsPath"/>, or <see langword="null"/>.</summary>
+    public string? Assets { get; init; }
 
     /// <summary>Gets the environment variables to set. They are visible to every process of the same user on the host, so never put a secret in one.</summary>
     public IReadOnlyDictionary<string, string> Variables { get; init; } = new Dictionary<string, string>();

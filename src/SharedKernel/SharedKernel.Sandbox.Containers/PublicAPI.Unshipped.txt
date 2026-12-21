@@ -83,3 +83,7 @@ static SharedKernel.Sandbox.Containers.SandboxResult.operator !=(SharedKernel.Sa
 static SharedKernel.Sandbox.Containers.SandboxResult.operator ==(SharedKernel.Sandbox.Containers.SandboxResult? left, SharedKernel.Sandbox.Containers.SandboxResult? right) -> bool
 static SharedKernel.Sandbox.Containers.SandboxText.operator !=(SharedKernel.Sandbox.Containers.SandboxText? left, SharedKernel.Sandbox.Containers.SandboxText? right) -> bool
 static SharedKernel.Sandbox.Containers.SandboxText.operator ==(SharedKernel.Sandbox.Containers.SandboxText? left, SharedKernel.Sandbox.Containers.SandboxText? right) -> bool
+SharedKernel.Sandbox.Containers.SandboxCommand.Assets.get -> string?
+SharedKernel.Sandbox.Containers.SandboxCommand.Assets.init -> void
+const SharedKernel.Sandbox.Containers.SandboxCommand.AssetsPath = "/assets" -> string!
+const SharedKernel.Sandbox.Containers.SandboxCommand.WorkspacePath = "/workspace" -> string!

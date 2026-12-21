@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
@@ -261,5 +262,23 @@ public sealed class PodmanSandboxTests
 
         // Assert
         (await run.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("image not known", StringComparison.Ordinal);
+    }
+
+    [Fact(SkipType = typeof(Podman), SkipUnless = nameof(Podman.IsAvailable), Skip = Podman.MissingReason)]
+    [UnsupportedOSPlatform("windows")]
+    public async Task A_command_can_run_its_assets_but_not_change_them()
+    {
+        // Arrange
+        using var box = new Box();
+        var assets = Directory.CreateDirectory(Path.Join(box.Home, "..", "assets")).FullName;
+        var script = Path.Join(assets, "hello.sh");
+        await File.WriteAllTextAsync(script, "#!/bin/sh\necho \"hello $1\"; echo changed > \"$0\" || echo refused", TestContext.Current.CancellationToken);
+        File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+
+        // Act
+        var result = await box.Run(box.Command("/assets/hello.sh", "agent") with { Assets = Path.GetFullPath(assets) }, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.Output.Text.ShouldBe("hello agent\nrefused\n");
     }
 }
