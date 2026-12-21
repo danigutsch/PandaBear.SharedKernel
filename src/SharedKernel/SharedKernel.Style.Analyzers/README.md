@@ -802,7 +802,7 @@ that applies to the whole member belongs in the `<remarks>` of its XML documenta
 comment lines is reported once, at its first line, and the diagnostic points at the comment.
 
 Not reported: a comment with a justifying prefix and its reason; documentation comments (`///`); comments outside bodies, such as a file header or one between members;
-the test markers `Arrange`, `Act` and `Assert`; a comment that explains an empty `catch` block, which `SKSTYLE023`
+the test markers `Arrange`, `Act` and `Assert`, also combined as `Act, Assert` or followed by a colon and a reason; a comment that explains an empty `catch` block, which `SKSTYLE023`
 requires; language hints such as `// lang=regex`; the comment that ends a `#pragma warning disable` line, which `SKSTYLE025`
 requires; an empty `//` line; and generated code.
 

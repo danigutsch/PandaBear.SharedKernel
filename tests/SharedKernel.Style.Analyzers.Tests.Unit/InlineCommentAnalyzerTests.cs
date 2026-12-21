@@ -25,6 +25,23 @@ public sealed class InlineCommentAnalyzerTests
         diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
     }
 
+    [Theory]
+    [InlineData("// Act, Assert", 0)]
+    [InlineData("// Act: the second read hits the cache", 0)]
+    [InlineData("// Act & Assert", 1)]
+    [InlineData("// Act, then count", 1)]
+    public async Task The_phase_markers_that_the_testing_rules_accept_are_allowed(string comment, int reported)
+    {
+        // Arrange
+        var source = InlineCommentScenario.Source($"int Count(int[] items)\n    {{\n        {comment}\n        return items.Length;\n    }}");
+
+        // Act
+        var diagnostics = await InlineCommentScenario.Analyze(source);
+
+        // Assert
+        diagnostics.Length.ShouldBe(reported);
+    }
+
     [Fact]
     public async Task A_comment_in_an_accessor_or_an_initializer_is_reported()
     {
