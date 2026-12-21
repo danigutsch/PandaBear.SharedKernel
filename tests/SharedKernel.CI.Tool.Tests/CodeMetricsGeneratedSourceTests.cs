@@ -135,4 +135,49 @@ public sealed class CodeMetricsGeneratedSourceTests
         measured.Error.ShouldContain("CS0246", StringComparison.Ordinal);
         File.Exists(Path.Combine(scope.Path, "report.json")).ShouldBeFalse();
     }
+
+    [Theory]
+    [InlineData("true", false)]
+    [InlineData("TRUE", false)]
+    [InlineData("false", true)]
+    [InlineData("maybe", true)]
+    public async Task The_editor_configuration_decides_whether_a_project_file_is_measured(string marked, bool isMeasured)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var scope = new TemporaryDirectory();
+        await File.WriteAllTextAsync(Path.Combine(scope.Path, "Sample.csproj"),
+            $"<Project Sdk='Microsoft.NET.Sdk'><PropertyGroup><TargetFramework>{Framework}</TargetFramework></PropertyGroup></Project>", ct);
+        await File.WriteAllTextAsync(Path.Combine(scope.Path, ".editorconfig"), $"""
+            root = true
+
+            [Migrations/*.cs]
+            generated_code = {marked}
+            """, ct);
+        Directory.CreateDirectory(Path.Combine(scope.Path, "Migrations"));
+        await File.WriteAllTextAsync(Path.Combine(scope.Path, "Migrations", "Initial.cs"), """
+            public static partial class Schema
+            {
+                public static int Up() => 1;
+            }
+            """, ct);
+        await File.WriteAllTextAsync(Path.Combine(scope.Path, "Schema.cs"), """
+            public static partial class Schema
+            {
+                public static int Version() => Up();
+            }
+            """, ct);
+        var restore = await CodeMetricsProcess.Run(scope.Path, "restore", "Sample.csproj");
+        restore.ExitCode.ShouldBe(0, restore.Error);
+
+        // Act
+        var measured = await CodeMetricsProcess.RunTool(scope.Path, "Sample.csproj", Framework, "report.json");
+
+        // Assert
+        measured.ExitCode.ShouldBe(0, measured.Error);
+        using var report = JsonDocument.Parse(await File.ReadAllBytesAsync(Path.Combine(scope.Path, "report.json"), ct));
+        var routines = report.RootElement.EnumerateArray().ShouldHaveSingleItem().GetProperty("routines").EnumerateArray()
+            .Select(static routine => routine.GetProperty("name").GetString()).Order(StringComparer.Ordinal).ToArray();
+        routines.ShouldBe(isMeasured ? ["Schema.Up()", "Schema.Version()"] : ["Schema.Version()"]);
+    }
 }
