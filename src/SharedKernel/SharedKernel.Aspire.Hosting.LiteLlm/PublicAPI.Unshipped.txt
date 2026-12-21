@@ -1,0 +1,8 @@
+#nullable enable
+Aspire.Hosting.ApplicationModel.LiteLlmResource
+Aspire.Hosting.ApplicationModel.LiteLlmResource.HttpEndpoint.get -> Aspire.Hosting.ApplicationModel.EndpointReference!
+Aspire.Hosting.ApplicationModel.LiteLlmResource.KeyExpression.get -> Aspire.Hosting.ApplicationModel.ReferenceExpression!
+Aspire.Hosting.ApplicationModel.LiteLlmResource.LiteLlmResource(string! name, Aspire.Hosting.ApplicationModel.ParameterResource! key) -> void
+Aspire.Hosting.LiteLlmResourceExtensions
+static Aspire.Hosting.LiteLlmResourceExtensions.AddLiteLlm(this Aspire.Hosting.IDistributedApplicationBuilder! builder, string! name, Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ParameterResource!>? key = null) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.LiteLlmResource!>!
+static Aspire.Hosting.LiteLlmResourceExtensions.WithModel(this Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.LiteLlmResource!>! builder, string! name, Aspire.Hosting.ApplicationModel.ReferenceExpression! address, string? serverName = null, Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ParameterResource!>? key = null) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.LiteLlmResource!>!

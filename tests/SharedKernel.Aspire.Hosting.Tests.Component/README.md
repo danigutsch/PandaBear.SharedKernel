@@ -1,6 +1,6 @@
 # SharedKernel.Aspire.Hosting.Tests.Component
 
-Tests for `SharedKernel.Aspire.Hosting` and its `.ClamAv`, `.EntityFrameworkCore`, `.SeaweedFs`, `.Sqlite`, `.Grafana` and `.Umami` integrations.
+Tests for `SharedKernel.Aspire.Hosting` and its `.ClamAv`, `.EntityFrameworkCore`, `.SeaweedFs`, `.Sqlite`, `.Grafana`, `.LiteLlm` and `.Umami` integrations.
 
 ## Scope
 
