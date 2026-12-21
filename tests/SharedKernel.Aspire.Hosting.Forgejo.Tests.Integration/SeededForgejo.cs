@@ -24,13 +24,15 @@ internal sealed class SeededForgejo(SelfSignedServer server, string source, stri
         var database = builder.AddPostgres("postgres", password: builder.AddParameter("pg-password", "Database-only-1", secret: true)).WithImageTag("18.6-trixie")
             .WithImageSHA256("e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42")
             .WithVolume(Volumes[0], "/var/lib/postgresql").AddDatabase("git-db");
-        builder.AddForgejo("git", database)
+        var git = builder.AddForgejo("git", database);
+        git
             .WithDataVolumes(Volumes[1], Volumes[2])
             .WithHttpsCertificate(server.Certificate)
             .WithAdministrator("example-owner", builder.AddParameter("owner-password", administratorPassword, secret: true))
             .AddRepository("sample", source)
             .WithIssue(new ForgejoSeedIssue("Ready", "Add a guide.") { Labels = ["agent: ready"] })
-            .WithIssue(new ForgejoSeedIssue("Outside", "Please.") { Author = "example-stranger" });
+            .WithIssue(new ForgejoSeedIssue("Outside", "Please.") { Author = "example-stranger" })
+            .WithWebhook(git.GetEndpoint("http"), "/example-hook", builder.AddParameter("hook-secret", "Webhook-only-1", secret: true), "issues_only");
         return await AspireTestApplication.Start(builder, ["sample"], TimeSpan.FromMinutes(3), ct);
     }
 
@@ -41,6 +43,15 @@ internal sealed class SeededForgejo(SelfSignedServer server, string source, stri
         api.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("token", (string)connection["Token"]);
         using var issues = JsonDocument.Parse(await api.GetStringAsync(new Uri($"/api/v1/repos/{connection["Repository"]}/issues?sort=newest", UriKind.Relative), ct));
         return [.. issues.RootElement.EnumerateArray().Select(static issue => issue.Clone())];
+    }
+
+    /// <summary>Reads the addresses of the webhooks with the token of a connection string.</summary>
+    internal static async Task<string[]> Webhooks(SelfSignedServer server, DbConnectionStringBuilder connection, CancellationToken ct)
+    {
+        using var api = server.CreateClient(new Uri((string)connection["Endpoint"]));
+        api.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("token", (string)connection["Token"]);
+        using var hooks = JsonDocument.Parse(await api.GetStringAsync(new Uri($"/api/v1/repos/{connection["Repository"]}/hooks", UriKind.Relative), ct));
+        return [.. hooks.RootElement.EnumerateArray().Select(static hook => hook.GetProperty("config").GetProperty("url").GetString()!)];
     }
 
     /// <summary>Describes an issue by its title, author and labels.</summary>
