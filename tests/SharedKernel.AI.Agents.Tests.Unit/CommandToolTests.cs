@@ -3,6 +3,20 @@ namespace SharedKernel.AI.Agents.Tests.Unit;
 /// <summary>Checks the tool that runs commands.</summary>
 public sealed class CommandToolTests
 {
+    [Fact]
+    public async Task The_model_reads_that_a_command_was_stopped_at_the_disk_limit()
+    {
+        // Arrange
+        var sandbox = new FakeSandbox(_ => FakeSandbox.Result(null, "", "", false) with { DiskLimitReached = true });
+        var tool = AgentTools.ForCommands(sandbox, FakeSandbox.Shell);
+
+        // Act
+        var answer = await tool.InvokeAsync(new() { ["command"] = "make" }, TestContext.Current.CancellationToken);
+
+        // Assert
+        answer.ShouldBe("Stopped, because its files took more than 17179869184 bytes or the disk ran out of space. Remove what is not needed.");
+    }
+
     [Theory]
     [InlineData(0, "built\n", "", false, "Exit code 0.\nOutput:\nbuilt")]
     [InlineData(2, "", "broken\n", false, "Exit code 2.\nErrors:\nbroken")]

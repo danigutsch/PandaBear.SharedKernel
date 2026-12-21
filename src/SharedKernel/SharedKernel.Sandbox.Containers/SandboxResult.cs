@@ -1,7 +1,7 @@
 namespace SharedKernel.Sandbox.Containers;
 
 /// <summary>How a command in a container ended.</summary>
-/// <param name="ExitCode">The exit code, or <see langword="null"/> when the command was stopped at its time limit. 137 usually means that it reached the memory limit.</param>
+/// <param name="ExitCode">The exit code, or <see langword="null"/> when the command was stopped at its time or disk limit. 137 usually means that it reached the memory limit.</param>
 /// <param name="Output">The end of the standard output.</param>
 /// <param name="Error">The end of the standard error.</param>
 public sealed record SandboxResult(int? ExitCode, SandboxText Output, SandboxText Error)
@@ -10,5 +10,8 @@ public sealed record SandboxResult(int? ExitCode, SandboxText Output, SandboxTex
     public bool Succeeded => ExitCode == 0;
 
     /// <summary>Gets a value indicating whether the command was stopped at its time limit.</summary>
-    public bool TimedOut => ExitCode is null;
+    public bool TimedOut => ExitCode is null && !DiskLimitReached;
+
+    /// <summary>Gets a value indicating whether the command was stopped because its files reached <see cref="SandboxLimits.Disk"/> or a disk reached <see cref="SandboxLimits.FreeDisk"/>.</summary>
+    public bool DiskLimitReached { get; init; }
 }

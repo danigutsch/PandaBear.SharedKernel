@@ -14,4 +14,10 @@ public sealed record SandboxLimits
 
     /// <summary>Gets the most bytes kept of the standard output, and of the standard error. The end is kept. The default is 65,536.</summary>
     public int Output { get; init; } = 64 * 1024;
+
+    /// <summary>Gets the most bytes that the files of the workspace and the home directory may hold together. Links do not count. The default is 16 GiB.</summary>
+    public long Disk { get; init; } = 16L * 1024 * 1024 * 1024;
+
+    /// <summary>Gets the fewest bytes that must stay free on the disks of the workspace, the home directory and the containers. The default is 4 GiB.</summary>
+    public long FreeDisk { get; init; } = 4L * 1024 * 1024 * 1024;
 }

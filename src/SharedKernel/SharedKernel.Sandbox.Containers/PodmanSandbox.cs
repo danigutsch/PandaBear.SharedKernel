@@ -10,7 +10,7 @@ public sealed class PodmanSandbox(IExecutableResolver executables) : ICommandSan
 {
     private static readonly TimeSpan QueryTime = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan DownloadTime = TimeSpan.FromMinutes(30);
-    private volatile bool _isChecked;
+    private volatile string? _storage;
 
     /// <summary>Creates a sandbox that uses the <c>podman</c> program on <c>PATH</c>.</summary>
     public PodmanSandbox()
@@ -39,12 +39,13 @@ public sealed class PodmanSandbox(IExecutableResolver executables) : ICommandSan
         var name = $"sandbox-{Guid.NewGuid():N}";
         var hosts = Path.Join(Path.GetTempPath(), name);
         var start = Start(PodmanArguments.Run(command, name, hosts));
-        await CheckEngine(cancellationToken).ConfigureAwait(false);
+        var disk = DiskWatch.For(command, await CheckEngine(cancellationToken).ConfigureAwait(false));
+        disk.CheckStart();
         try
         {
             // Podman would write the names and addresses of this machine into the container.
             await File.WriteAllTextAsync(hosts, $"127.0.0.1 localhost {PodmanArguments.HostName}\n::1 localhost\n", cancellationToken).ConfigureAwait(false);
-            return await Run(start, name, command.Limits, cancellationToken).ConfigureAwait(false);
+            return await Run(start, name, command.Limits, disk, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -60,16 +61,22 @@ public sealed class PodmanSandbox(IExecutableResolver executables) : ICommandSan
         }
     }
 
-    private async Task<SandboxResult> Run(ProcessStartInfo start, string name, SandboxLimits limits, CancellationToken cancellationToken)
+    private async Task<SandboxResult> Run(ProcessStartInfo start, string name, SandboxLimits limits, DiskWatch disk, CancellationToken cancellationToken)
     {
         using var output = new KeptOutput(limits.Output);
         using var error = new KeptOutput(limits.Output);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var watch = Task.Run(async () => await disk.Watch(DiskWatch.Interval, stop).ConfigureAwait(false), CancellationToken.None);
         try
         {
-            var exitCode = await new BoundedProcessRunner(limits.Time).RunToStreams(start, output, long.MaxValue, error, long.MaxValue, cancellationToken).ConfigureAwait(false);
+            var exitCode = await new BoundedProcessRunner(limits.Time).RunToStreams(start, output, long.MaxValue, error, long.MaxValue, stop.Token).ConfigureAwait(false);
             var result = new SandboxResult(exitCode, output.ToText(), error.ToText());
             await CheckEnd(name, result, cancellationToken).ConfigureAwait(false);
             return result;
+        }
+        catch (OperationCanceledException) when (disk.IsReached)
+        {
+            return new SandboxResult(null, output.ToText(), error.ToText()) { DiskLimitReached = true };
         }
         catch (TimeoutException)
         {
@@ -77,8 +84,16 @@ public sealed class PodmanSandbox(IExecutableResolver executables) : ICommandSan
         }
         finally
         {
-            // When the program was stopped, the container goes on until it is removed.
-            await Remove(name).ConfigureAwait(false);
+            // When the program was stopped, the container goes on until it is removed. A failed watch is reported after the removal.
+            try
+            {
+                await stop.CancelAsync().ConfigureAwait(false);
+                await watch.ConfigureAwait(false);
+            }
+            finally
+            {
+                await Remove(name).ConfigureAwait(false);
+            }
         }
     }
 
@@ -95,21 +110,29 @@ public sealed class PodmanSandbox(IExecutableResolver executables) : ICommandSan
         }
     }
 
-    private async Task CheckEngine(CancellationToken cancellationToken)
+    // Returns the directory where Podman keeps containers, which holds the changes to an isolated home directory.
+    private async Task<string> CheckEngine(CancellationToken cancellationToken)
     {
-        if (_isChecked)
+        if (_storage is { } storage)
         {
-            return;
+            return storage;
         }
 
-        var info = await Execute(QueryTime, ["--remote=false", "info", "--format={{.Host.Security.Rootless}}"], cancellationToken).ConfigureAwait(false);
+        var info = await Execute(QueryTime, ["--remote=false", "info", "--format={{.Host.Security.Rootless}}\n{{.Store.GraphRoot}}"], cancellationToken).ConfigureAwait(false);
         Require(info, "Podman does not work");
-        if (info.StandardOutput.Trim() != "true")
+        var lines = info.StandardOutput.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        if (lines is not ["true", ..])
         {
             throw new InvalidOperationException("The sandbox needs rootless Podman, and this one has root privileges.");
         }
 
-        _isChecked = true;
+        if (lines is not [_, var root] || !Path.IsPathFullyQualified(root))
+        {
+            throw new InvalidOperationException("Podman does not say where it keeps containers.");
+        }
+
+        _storage = root;
+        return root;
     }
 
     private async Task Remove(string name) =>

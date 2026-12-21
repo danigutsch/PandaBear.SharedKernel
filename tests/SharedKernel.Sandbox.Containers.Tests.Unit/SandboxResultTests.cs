@@ -16,4 +16,14 @@ public sealed class SandboxResultTests
         // Assert
         (result.Succeeded, result.TimedOut).ShouldBe((succeeded, timedOut));
     }
+
+    [Fact]
+    public void A_command_stopped_at_its_disk_limit_did_not_time_out()
+    {
+        // Act
+        var result = new SandboxResult(null, new SandboxText("", false), new SandboxText("", false)) { DiskLimitReached = true };
+
+        // Assert
+        (result.Succeeded, result.TimedOut).ShouldBe((false, false));
+    }
 }

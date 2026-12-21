@@ -16,7 +16,7 @@ internal sealed class ScriptedPodman : IExecutableResolver, IDisposable
     /// <param name="remove">What removing a container does.</param>
     /// <param name="image">What asking for an image does.</param>
     /// <param name="pull">What downloading an image does.</param>
-    public ScriptedPodman(string info = "echo true", string run = "exit 0", string inspect = "echo exited 0", string remove = "exit 0", string image = "exit 0", string pull = "exit 0")
+    public ScriptedPodman(string info = "echo true; echo /tmp", string run = "exit 0", string inspect = "echo exited 0", string remove = "exit 0", string image = "exit 0", string pull = "exit 0")
     {
         _calls = Path.Join(_directory.Path, "calls");
         Program = Path.Join(_directory.Path, "podman");
