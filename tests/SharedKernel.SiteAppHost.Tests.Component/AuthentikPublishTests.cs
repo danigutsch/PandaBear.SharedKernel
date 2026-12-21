@@ -51,21 +51,16 @@ public sealed class AuthentikPublishTests
     public async Task Standby_requires_a_preseeded_replica_before_the_database_entrypoint_can_run()
     {
         // Arrange
-        using var output = new TemporaryDirectory();
-        var original = Path.Join(AppContext.BaseDirectory, "Sites", "authentik.yaml");
-        var site = Path.Join(output.Path, "standby.yaml");
-        var contents = await File.ReadAllTextAsync(original, TestContext.Current.CancellationToken);
-        await File.WriteAllTextAsync(site, contents + "  standby: {systemIdentifier: '5917538123951982639'}\n", TestContext.Current.CancellationToken);
-        var directory = Directory.CreateDirectory(Path.Join(output.Path, "authentik"));
-        File.Copy(Path.Join(AppContext.BaseDirectory, "Sites", "authentik", "lab-identity.yaml"), Path.Join(directory.FullName, "lab-identity.yaml"));
-        var result = Path.Join(output.Path, "published");
+        using var scenario = new SitePublishScenario();
+        var contents = await File.ReadAllTextAsync(SitePublishScenario.Sample("authentik.yaml"), TestContext.Current.CancellationToken);
+        var site = await scenario.WriteSite("standby.yaml", contents + "  standby: {systemIdentifier: '5917538123951982639'}\n", TestContext.Current.CancellationToken);
+        scenario.CopyIdentityBlueprint();
 
         // Act
-        var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", result, "--site", site, "--site-host", "lab-cedar"]);
+        var run = await scenario.Publish(site, "lab-cedar");
 
         // Assert
-        exit.ShouldBe(0);
-        var compose = await File.ReadAllTextAsync(Path.Join(result, "docker-compose.yaml"), TestContext.Current.CancellationToken);
+        var compose = await run.ShouldHavePublished(TestContext.Current.CancellationToken);
         compose.ShouldContain("standby.signal", StringComparison.Ordinal);
         compose.ShouldContain("pg_controldata", StringComparison.Ordinal);
         compose.ShouldContain("5917538123951982639", StringComparison.Ordinal);
@@ -81,21 +76,16 @@ public sealed class AuthentikPublishTests
     public async Task Preserves_a_literal_dollar_in_the_declared_operator_email()
     {
         // Arrange
-        using var output = new TemporaryDirectory();
-        var original = Path.Join(AppContext.BaseDirectory, "Sites", "authentik.yaml");
-        var site = Path.Join(output.Path, "literal-email.yaml");
-        var description = await File.ReadAllTextAsync(original, TestContext.Current.CancellationToken);
-        await File.WriteAllTextAsync(site, description.Replace("owner@example.test", "ops$ACCOUNT@example.test", StringComparison.Ordinal), TestContext.Current.CancellationToken);
-        var directory = Directory.CreateDirectory(Path.Join(output.Path, "authentik"));
-        File.Copy(Path.Join(AppContext.BaseDirectory, "Sites", "authentik", "lab-identity.yaml"), Path.Join(directory.FullName, "lab-identity.yaml"));
-        var result = Path.Join(output.Path, "published");
+        using var scenario = new SitePublishScenario();
+        var description = await File.ReadAllTextAsync(SitePublishScenario.Sample("authentik.yaml"), TestContext.Current.CancellationToken);
+        var site = await scenario.WriteSite("literal-email.yaml", description.Replace("owner@example.test", "ops$ACCOUNT@example.test", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+        scenario.CopyIdentityBlueprint();
 
         // Act
-        var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", result, "--site", site, "--site-host", "lab-cedar"]);
+        var run = await scenario.Publish(site, "lab-cedar");
 
         // Assert
-        exit.ShouldBe(0);
-        var compose = await File.ReadAllTextAsync(Path.Join(result, "docker-compose.yaml"), TestContext.Current.CancellationToken);
+        var compose = await run.ShouldHavePublished(TestContext.Current.CancellationToken);
         compose.ShouldContain("ops$$ACCOUNT@example.test", StringComparison.Ordinal);
         var loaded = await InventoryYamlReader.ReadFile(site, TestContext.Current.CancellationToken);
         var inventory = loaded.ShouldBeSuccess();
@@ -109,15 +99,14 @@ public sealed class AuthentikPublishTests
     public async Task Publishes_the_reviewed_site_blueprint_for_both_identity_writers()
     {
         // Arrange
-        using var output = new TemporaryDirectory();
-        var site = Path.Join(AppContext.BaseDirectory, "Sites", "authentik.yaml");
+        using var scenario = new SitePublishScenario();
+        var site = SitePublishScenario.Sample("authentik.yaml");
 
         // Act
-        var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", output.Path, "--site", site, "--site-host", "lab-cedar"]);
+        var run = await scenario.Publish(site, "lab-cedar");
 
         // Assert
-        exit.ShouldBe(0);
-        var compose = await File.ReadAllTextAsync(Path.Join(output.Path, "docker-compose.yaml"), TestContext.Current.CancellationToken);
+        var compose = await run.ShouldHavePublished(TestContext.Current.CancellationToken);
         compose.ShouldContain("identity-worker:", StringComparison.Ordinal);
         compose.ShouldContain("ghcr.io/goauthentik/server@sha256:", StringComparison.Ordinal);
         compose.ShouldContain("192.0.2.69:9215:9000", StringComparison.Ordinal);
@@ -130,7 +119,7 @@ public sealed class AuthentikPublishTests
         InventoryComposeInspector.Images(standby, "lab-cedar", compose).IsFailure.ShouldBeTrue();
         identity.Credentials.Select(item => item.Parameter).ToArray().ShouldBe(
             new[] { identity.Identity.SigningKey.Parameter }.Concat(identity.Identity.Bindings.Select(item => item.Password.Parameter)).ToArray());
-        var blueprint = Directory.EnumerateFiles(output.Path, "lab-identity.yaml", SearchOption.AllDirectories).ShouldHaveSingleItem();
+        var blueprint = Directory.EnumerateFiles(run.OutputPath, "lab-identity.yaml", SearchOption.AllDirectories).ShouldHaveSingleItem();
         var original = Path.Join(Path.GetDirectoryName(site)!, "authentik", "lab-identity.yaml");
         var publishedBytes = await File.ReadAllBytesAsync(blueprint, TestContext.Current.CancellationToken);
         publishedBytes.ShouldBe(await File.ReadAllBytesAsync(original, TestContext.Current.CancellationToken));

@@ -7,8 +7,7 @@ public sealed class TargetStorageTests
     public async Task Refuses_ambiguous_transaction_helpers_before_starting_any_container()
     {
         // Arrange
-        using var root = new TemporaryDirectory();
-        var runtime = new ScriptedDocker(root.Path, "CONTAINER ID\n" + new string('a', 64) + "\n" + new string('b', 64));
+        using var runtime = new ScriptedDocker("CONTAINER ID\n" + new string('a', 64) + "\n" + new string('b', 64));
         var site = runtime.Instance();
 
         // Act
@@ -25,12 +24,11 @@ public sealed class TargetStorageTests
     public async Task Rejects_existing_or_unobserved_repository_contents_before_extracting_anything(string contents)
     {
         // Arrange
-        using var root = new TemporaryDirectory();
-        var runtime = new ScriptedDocker(root.Path, "", contents);
+        using var runtime = new ScriptedDocker("", contents);
         var storage = new TargetStorage(runtime.Instance(), "helper", "/site/.stage");
 
         // Act
-        Func<Task> prepare = async () => await storage.Prepare(root.Path, "run", TestContext.Current.CancellationToken);
+        Func<Task> prepare = async () => await storage.Prepare(runtime.Root, "run", TestContext.Current.CancellationToken);
 
         // Assert
         await prepare.ShouldThrow<RecoveryException>();
@@ -42,8 +40,7 @@ public sealed class TargetStorageTests
     public async Task Rejects_a_mount_that_became_occupied_immediately_before_the_swap()
     {
         // Arrange
-        using var root = new TemporaryDirectory();
-        var runtime = new ScriptedDocker(root.Path, "occupied");
+        using var runtime = new ScriptedDocker("occupied");
         var storage = new TargetStorage(runtime.Instance(), "helper", "/site/.stage");
 
         // Act
@@ -60,14 +57,13 @@ public sealed class TargetStorageTests
     public async Task Recovers_only_owned_directory_renames_in_reverse_order(bool owns)
     {
         // Arrange
-        using var root = new TemporaryDirectory();
         var ct = TestContext.Current.CancellationToken;
         var operation = Guid.NewGuid().ToString("N");
         var helper = new string('d', 64);
         string[] results = owns
             ? ["CONTAINER ID\n" + helper, "", operation, "", "", "true", "", ""]
             : ["CONTAINER ID\n" + helper, "", "absent", ""];
-        var runtime = new ScriptedDocker(root.Path, results);
+        using var runtime = new ScriptedDocker(results);
         var storage = await TargetStorage.Open(runtime.Instance(), operation, ct);
 
         await storage.Rollback(ct);

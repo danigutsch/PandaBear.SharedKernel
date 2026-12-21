@@ -9,8 +9,7 @@ public sealed class RecoveryJournalTests
     public async Task A_new_target_has_no_interrupted_installation(string table)
     {
         // Arrange
-        using var root = new TemporaryDirectory();
-        var scenario = new ScriptedDocker(root.Path, table, "absent");
+        using var scenario = new ScriptedDocker(table, "absent");
         var target = scenario.Instance();
 
         // Act
@@ -27,8 +26,7 @@ public sealed class RecoveryJournalTests
     public async Task An_interrupted_installation_rejects_an_invalid_or_unrelated_archive(string row)
     {
         // Arrange
-        using var root = new TemporaryDirectory();
-        var scenario = new ScriptedDocker(root.Path, "t", row);
+        using var scenario = new ScriptedDocker("t", row);
         var target = scenario.Instance();
 
         // Act
@@ -43,10 +41,9 @@ public sealed class RecoveryJournalTests
     public async Task Reopens_the_original_operation_and_keeps_database_names_and_lease_identity_stable()
     {
         // Arrange
-        using var root = new TemporaryDirectory();
         const string operation = "67f9834b1f024be2a7de9741a3b54a95";
         var digest = new string('d', 64);
-        var scenario = new ScriptedDocker(root.Path, "t", operation + ":" + digest, "t", "", "");
+        using var scenario = new ScriptedDocker("t", operation + ":" + digest, "t", "", "");
         var target = scenario.Instance();
         var ct = TestContext.Current.CancellationToken;
 
@@ -73,8 +70,7 @@ public sealed class RecoveryJournalTests
     public async Task Refuses_a_running_writer_open_database_or_different_archive(string running, string connections, string archive)
     {
         // Arrange
-        using var root = new TemporaryDirectory();
-        var scenario = new ScriptedDocker(root.Path, running, connections, archive);
+        using var scenario = new ScriptedDocker(running, connections, archive);
         var target = scenario.Instance();
 
         // Act
@@ -88,8 +84,7 @@ public sealed class RecoveryJournalTests
     public async Task Verifies_a_stopped_writer_disabled_connections_and_matching_ciphertext()
     {
         // Arrange
-        using var root = new TemporaryDirectory();
-        var scenario = new ScriptedDocker(root.Path, "false", "f", "digest");
+        using var scenario = new ScriptedDocker("false", "f", "digest");
 
         // Act
         var target = scenario.Instance();
@@ -104,10 +99,9 @@ public sealed class RecoveryJournalTests
     public async Task A_sealed_capture_checks_the_ciphertext_before_fencing_the_source()
     {
         // Arrange
-        using var root = new TemporaryDirectory();
-        var scenario = new ScriptedDocker(root.Path);
+        using var scenario = new ScriptedDocker();
         var instance = scenario.Instance();
-        var output = Path.Join(root.Path, "archive.age");
+        var output = Path.Join(scenario.Root, "archive.age");
         var journal = new CaptureJournal(instance, output, true, Guid.NewGuid().ToString("N"), new string('b', 64));
         await File.WriteAllTextAsync(journal.Pending, "replaced ciphertext", TestContext.Current.CancellationToken);
 

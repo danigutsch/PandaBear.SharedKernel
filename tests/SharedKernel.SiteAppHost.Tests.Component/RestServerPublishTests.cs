@@ -4,7 +4,6 @@ using Aspire.Hosting.Docker;
 using Aspire.Hosting.Docker.Resources.ComposeNodes;
 using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Yaml;
-using SharedKernel.Testing;
 
 namespace SharedKernel.SiteAppHost.Tests.Component;
 
@@ -47,15 +46,14 @@ public sealed class RestServerPublishTests
     public async Task Publishes_private_append_only_repositories_using_separate_verifier_parameters()
     {
         // Arrange
-        using var output = new TemporaryDirectory();
-        var site = Path.Join(AppContext.BaseDirectory, "Sites", "rest-server.yaml");
+        using var scenario = new SitePublishScenario();
+        var site = SitePublishScenario.Sample("rest-server.yaml");
 
         // Act
-        var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", output.Path, "--site", site, "--site-host", "lab-hazel"]);
+        var run = await scenario.Publish(site, "lab-hazel");
 
         // Assert
-        exit.ShouldBe(0);
-        var compose = await File.ReadAllTextAsync(Path.Join(output.Path, "docker-compose.yaml"), TestContext.Current.CancellationToken);
+        var compose = await run.ShouldHavePublished(TestContext.Current.CancellationToken);
         compose.ShouldContain("docker.io/restic/rest-server@sha256:", StringComparison.Ordinal);
         compose.ShouldContain("192.0.2.67:8342:8000", StringComparison.Ordinal);
         compose.ShouldContain("/srv/hazel/archives", StringComparison.Ordinal);

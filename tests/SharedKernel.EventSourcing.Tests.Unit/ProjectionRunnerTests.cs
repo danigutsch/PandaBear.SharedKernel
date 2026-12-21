@@ -9,13 +9,11 @@ public sealed class ProjectionRunnerTests
     public async Task Project_applies_events_in_position_order_and_saves_the_checkpoint()
     {
         // Arrange
-        using var capture = new ProjectionTelemetryCapture();
-        var store = new ListEventStore();
-        store.Add(11, new NameChanged("a"));
-        store.Add(12, new NameChanged("b"));
-        var checkpoints = new MemoryCheckpointStore();
-        var projection = new RecordingProjection("tours");
-        var runner = EventSourcingTestFactory.CreateRunner(store, checkpoints, [projection], capture);
+        using var scenario = ProjectionScenario.Empty();
+        scenario.Store.Add(11, new NameChanged("a"));
+        scenario.Store.Add(12, new NameChanged("b"));
+        var projection = scenario.AddProjection("tours");
+        var runner = scenario.Runner();
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -24,22 +22,20 @@ public sealed class ProjectionRunnerTests
         // Assert
         projected.ShouldBe(2);
         projection.Applied.ShouldBe([11, 12], "the store returned the events in descending order");
-        checkpoints.PositionOf("tours").ShouldBe(12);
+        scenario.Checkpoints.PositionOf("tours").ShouldBe(12);
     }
 
     [Fact]
     public async Task Project_resumes_after_the_saved_checkpoint_with_the_configured_batch_size()
     {
         // Arrange
-        using var capture = new ProjectionTelemetryCapture();
-        var store = new ListEventStore();
-        store.Add(1, new NameChanged("a"));
-        store.Add(2, new NameChanged("b"));
-        store.Add(3, new NameChanged("c"));
-        var checkpoints = new MemoryCheckpointStore();
-        checkpoints.Set("tours", 1);
-        var projection = new RecordingProjection("tours");
-        var runner = EventSourcingTestFactory.CreateRunner(store, checkpoints, [projection], capture, batchSize: 1);
+        using var scenario = ProjectionScenario.Empty();
+        scenario.Store.Add(1, new NameChanged("a"));
+        scenario.Store.Add(2, new NameChanged("b"));
+        scenario.Store.Add(3, new NameChanged("c"));
+        scenario.Checkpoints.Set("tours", 1);
+        var projection = scenario.AddProjection("tours");
+        var runner = scenario.Runner(batchSize: 1);
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -47,23 +43,21 @@ public sealed class ProjectionRunnerTests
 
         // Assert
         projected.ShouldBe(1);
-        store.Reads.ShouldBe([(1L, 1)]);
+        scenario.Store.Reads.ShouldBe([(1L, 1)]);
         projection.Applied.ShouldBe([2]);
-        checkpoints.PositionOf("tours").ShouldBe(2);
+        scenario.Checkpoints.PositionOf("tours").ShouldBe(2);
     }
 
     [Fact]
     public async Task Project_keeps_a_separate_checkpoint_for_each_projection()
     {
         // Arrange
-        using var capture = new ProjectionTelemetryCapture();
-        var store = new ListEventStore();
-        store.Add(5, new NameChanged("a"));
-        var checkpoints = new MemoryCheckpointStore();
-        checkpoints.Set("done", 5);
-        var done = new RecordingProjection("done");
-        var behind = new RecordingProjection("behind");
-        var runner = EventSourcingTestFactory.CreateRunner(store, checkpoints, [done, behind], capture);
+        using var scenario = ProjectionScenario.Empty();
+        scenario.Store.Add(5, new NameChanged("a"));
+        scenario.Checkpoints.Set("done", 5);
+        var done = scenario.AddProjection("done");
+        var behind = scenario.AddProjection("behind");
+        var runner = scenario.Runner();
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -73,15 +67,16 @@ public sealed class ProjectionRunnerTests
         projected.ShouldBe(1);
         done.Applied.ShouldBeEmpty();
         behind.Applied.ShouldBe([5]);
-        checkpoints.PositionOf("behind").ShouldBe(5);
+        scenario.Checkpoints.PositionOf("behind").ShouldBe(5);
     }
 
     [Fact]
     public async Task Project_reports_a_skipped_batch_when_nothing_is_new()
     {
         // Arrange
-        using var capture = new ProjectionTelemetryCapture();
-        var runner = EventSourcingTestFactory.CreateRunner(new ListEventStore(), new MemoryCheckpointStore(), [new RecordingProjection("tours")], capture);
+        using var scenario = ProjectionScenario.Empty();
+        scenario.AddProjection("tours");
+        var runner = scenario.Runner();
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -89,37 +84,34 @@ public sealed class ProjectionRunnerTests
 
         // Assert
         projected.ShouldBe(0);
-        var activity = capture.Activities.ShouldHaveSingleItem();
-        activity.GetTagItem(ProjectionTelemetry.TagOutcome).ShouldBe("skipped");
+        var activity = scenario.Capture.ShouldHaveSingleActivityWithOutcome("skipped");
         activity.Status.ShouldBe(ActivityStatusCode.Ok);
-        var batch = capture.Measurements.ShouldHaveSingleItem();
+        var batch = scenario.Capture.ShouldHaveSingleMeasurementWithOutcome("skipped");
         batch.Instrument.ShouldBe(ProjectionTelemetry.MetricProjectionBatch);
         batch.Tags[ProjectionTelemetry.TagProjectionName].ShouldBe("tours");
-        batch.Tags[ProjectionTelemetry.TagOutcome].ShouldBe("skipped");
     }
 
     [Fact]
     public async Task Project_names_its_telemetry_with_the_shared_kernel_names()
     {
         // Arrange
-        using var capture = new ProjectionTelemetryCapture();
-        var store = new ListEventStore();
-        store.Add(7, new NameChanged("a"));
-        var runner = EventSourcingTestFactory.CreateRunner(store, new MemoryCheckpointStore(), [new RecordingProjection("tours")], capture);
+        using var scenario = ProjectionScenario.Empty();
+        scenario.Store.Add(7, new NameChanged("a"));
+        scenario.AddProjection("tours");
+        var runner = scenario.Runner();
         var ct = TestContext.Current.CancellationToken;
 
         // Act
         _ = await runner.Project(ct);
 
         // Assert
-        var activity = capture.Activities.ShouldHaveSingleItem();
+        var activity = scenario.Capture.ShouldHaveSingleActivityWithOutcome("success");
         activity.OperationName.ShouldBe(ProjectionTelemetry.ActivityProjectionProcess);
         activity.GetTagItem(ProjectionTelemetry.TagBoundedContext).ShouldBe("ctx");
         activity.GetTagItem(ProjectionTelemetry.TagProjectionName).ShouldBe("tours");
         activity.GetTagItem(ProjectionTelemetry.TagEventCount).ShouldBe(1);
         activity.GetTagItem(ProjectionTelemetry.TagCheckpointPosition).ShouldBe(7L);
-        activity.GetTagItem(ProjectionTelemetry.TagOutcome).ShouldBe("success");
-        capture.Measurements.Select(m => (m.Instrument, m.Value)).ShouldBe(
+        scenario.Capture.Measurements.Select(m => (m.Instrument, m.Value)).ShouldBe(
             [(ProjectionTelemetry.MetricProjectionEvent, 1L), (ProjectionTelemetry.MetricProjectionBatch, 1L)]);
         ProjectionTelemetry.ActivityProjectionProcess.ShouldBe("sharedkernel.event_sourcing.projection.process");
         ProjectionTelemetry.MetricProjectionEvent.ShouldBe("sharedkernel.event_sourcing.projection.events");
@@ -130,13 +122,11 @@ public sealed class ProjectionRunnerTests
     public async Task Project_records_a_failing_projection_and_keeps_the_previous_checkpoint()
     {
         // Arrange
-        using var capture = new ProjectionTelemetryCapture();
-        var store = new ListEventStore();
-        store.Add(1, new NameChanged("a"));
-        store.Add(2, new NameChanged("b"));
-        var checkpoints = new MemoryCheckpointStore();
-        var projection = new RecordingProjection("tours") { FailAt = 2 };
-        var runner = EventSourcingTestFactory.CreateRunner(store, checkpoints, [projection], capture);
+        using var scenario = ProjectionScenario.Empty();
+        scenario.Store.Add(1, new NameChanged("a"));
+        scenario.Store.Add(2, new NameChanged("b"));
+        scenario.AddProjection("tours").FailAt = 2;
+        var runner = scenario.Runner();
         var ct = TestContext.Current.CancellationToken;
         Func<Task> project = async () => await runner.Project(ct);
 
@@ -144,40 +134,39 @@ public sealed class ProjectionRunnerTests
         await project.ShouldThrow<InvalidOperationException>();
 
         // Assert
-        checkpoints.PositionOf("tours").ShouldBeNull("the batch failed, so the next run replays it");
-        var activity = capture.Activities.ShouldHaveSingleItem();
-        activity.GetTagItem(ProjectionTelemetry.TagOutcome).ShouldBe("error");
+        scenario.Checkpoints.PositionOf("tours").ShouldBeNull("the batch failed, so the next run replays it");
+        var activity = scenario.Capture.ShouldHaveSingleActivityWithOutcome("error");
         activity.GetTagItem("error.type").ShouldBe(nameof(InvalidOperationException));
         activity.Status.ShouldBe(ActivityStatusCode.Error);
-        var batch = capture.Measurements.ShouldHaveSingleItem();
-        batch.Tags[ProjectionTelemetry.TagOutcome].ShouldBe("error");
+        scenario.Capture.ShouldHaveSingleMeasurementWithOutcome("error");
     }
 
     [Fact]
     public async Task Project_rethrows_cancellation_without_recording_a_failure()
     {
         // Arrange
-        using var capture = new ProjectionTelemetryCapture();
+        using var scenario = ProjectionScenario.Empty();
         using var source = new CancellationTokenSource();
         await source.CancelAsync();
-        var store = new ListEventStore();
-        var runner = EventSourcingTestFactory.CreateRunner(store, new MemoryCheckpointStore(), [new RecordingProjection("tours")], capture);
+        scenario.AddProjection("tours");
+        var runner = scenario.Runner();
         Func<Task> project = async () => await runner.Project(source.Token);
 
         // Act
         await project.ShouldThrowAssignableTo<OperationCanceledException>();
 
         // Assert
-        capture.Measurements.ShouldBeEmpty("a canceled batch is not a failure");
+        scenario.Capture.Measurements.ShouldBeEmpty("a canceled batch is not a failure");
     }
 
     [Fact]
     public async Task Project_records_an_operation_cancelled_exception_that_is_not_the_callers_cancellation()
     {
         // Arrange
-        using var capture = new ProjectionTelemetryCapture();
-        var store = new ListEventStore { FailWith = new OperationCanceledException("a dependency timed out") };
-        var runner = EventSourcingTestFactory.CreateRunner(store, new MemoryCheckpointStore(), [new RecordingProjection("tours")], capture);
+        using var scenario = ProjectionScenario.Empty();
+        scenario.Store.FailWith = new OperationCanceledException("a dependency timed out");
+        scenario.AddProjection("tours");
+        var runner = scenario.Runner();
         var ct = TestContext.Current.CancellationToken;
         Func<Task> project = async () => await runner.Project(ct);
 
@@ -185,7 +174,7 @@ public sealed class ProjectionRunnerTests
         await project.ShouldThrowAssignableTo<OperationCanceledException>();
 
         // Assert
-        capture.Measurements.ShouldHaveSingleItem().Tags[ProjectionTelemetry.TagOutcome].ShouldBe("error");
+        scenario.Capture.ShouldHaveSingleMeasurementWithOutcome("error");
     }
 
     [Fact]

@@ -34,7 +34,7 @@ internal static class HttpResultTestSupport
     /// <param name="http">The response.</param>
     /// <param name="expectedStatusCode">The expected status code.</param>
     /// <param name="expectedDetail">The expected fixed detail.</param>
-    public static void AssertGenericProblem(IResult http, int expectedStatusCode, string expectedDetail)
+    public static void ShouldBeGenericProblem(this IResult http, int expectedStatusCode, string expectedDetail)
     {
         var problem = http.ShouldBeOfType<ProblemHttpResult>();
         problem.StatusCode.ShouldBe(expectedStatusCode);

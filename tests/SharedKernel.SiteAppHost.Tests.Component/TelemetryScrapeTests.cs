@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
 using SharedKernel.InfrastructureInventory.Yaml;
-using SharedKernel.Testing;
 
 namespace SharedKernel.SiteAppHost.Tests.Component;
 
@@ -25,7 +24,7 @@ public sealed class TelemetryScrapeTests
     public async Task Publishes_only_verified_site_files_and_native_credential_references(bool changeTarget)
     {
         // Arrange
-        using var root = new TemporaryDirectory();
+        using var scenario = new SitePublishScenario();
         var token = TestContext.Current.CancellationToken;
         var site = await File.ReadAllTextAsync(Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml"), token);
         var configHash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Config)));
@@ -38,24 +37,22 @@ public sealed class TelemetryScrapeTests
                   credentials: [{variable: EXPORTER_TOKEN, parameter: probe-token, secret: telemetry.sops.yaml#journal}]
                 httpNetwork: transport
             """;
-        var file = Path.Join(root.Path, "site.yaml");
-        var output = Path.Join(root.Path, "generated");
-        await File.WriteAllTextAsync(file, site.Replace("    httpNetwork: transport", declaration, StringComparison.Ordinal), token);
-        await File.WriteAllTextAsync(Path.Join(root.Path, "scrape.yml"), Config, token);
-        await File.WriteAllTextAsync(Path.Join(root.Path, "sources.yml"), changeTarget ? "[]\n" : Targets, token);
+        var file = await scenario.WriteSite("site.yaml", site.Replace("    httpNetwork: transport", declaration, StringComparison.Ordinal), token);
+        await scenario.WriteSite("scrape.yml", Config, token);
+        await scenario.WriteSite("sources.yml", changeTarget ? "[]\n" : Targets, token);
 
         // Act
-        var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", output, "--site", file, "--site-host", "lab-opal"]);
+        var run = await scenario.Publish(file, "lab-opal");
 
         // Assert
-        exit.ShouldBe(changeTarget ? 1 : 0);
+        run.ExitCode.ShouldBe(changeTarget ? 1 : 0);
         if (!changeTarget)
         {
-            var yaml = await File.ReadAllTextAsync(Path.Join(output, "docker-compose.yaml"), token);
+            var yaml = await File.ReadAllTextAsync(run.ComposePath, token);
             yaml.ShouldContain("/etc/prometheus/scrape.yml", StringComparison.Ordinal);
             yaml.ShouldContain("/etc/victoriametrics/targets", StringComparison.Ordinal);
             yaml.Split("read_only: true", StringSplitOptions.None).Length.ShouldBe(3);
-            var published = Directory.GetDirectories(Path.Join(output, "site-config")).ShouldHaveSingleItem();
+            var published = Directory.GetDirectories(Path.Join(run.OutputPath, "site-config")).ShouldHaveSingleItem();
             var config = await File.ReadAllTextAsync(Path.Join(published, "scrape.yml"), token);
             config.ShouldContain("%{SITE_SCRAPE_PROBE_TOKEN}", StringComparison.Ordinal);
             config.ShouldContain("%{SITE_USERNAME_EXPORTER_USER}", StringComparison.Ordinal);

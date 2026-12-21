@@ -103,8 +103,8 @@ public sealed class TypedResultHttpExtensionsTests
         var mapped = result.ToTypedHttpResult(TypedResults.Ok);
 
         // Assert
-        HttpResultTestSupport.AssertGenericProblem(problem, expectedStatusCode, expectedDetail);
-        HttpResultTestSupport.AssertGenericProblem(mapped.Result, expectedStatusCode, expectedDetail);
+        problem.ShouldBeGenericProblem(expectedStatusCode, expectedDetail);
+        mapped.Result.ShouldBeGenericProblem(expectedStatusCode, expectedDetail);
     }
 
     [Fact]

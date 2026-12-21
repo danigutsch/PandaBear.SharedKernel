@@ -1,5 +1,3 @@
-using SharedKernel.Testing;
-
 namespace SharedKernel.SiteAppHost.Tests.Component;
 
 /// <summary>Exercises the packaged entry point and the real offline Aspire publisher.</summary>
@@ -26,15 +24,14 @@ public sealed class AppHostTests
     public async Task Publishes_the_selected_site_through_the_entry_point()
     {
         // Arrange
-        using var output = new TemporaryDirectory();
-        var site = Path.Join(AppContext.BaseDirectory, "Sites", "alpha.yaml");
+        using var scenario = new SitePublishScenario();
+        var site = SitePublishScenario.Sample("alpha.yaml");
 
         // Act
-        var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", output.Path, "--site", site, "--site-host", "lab-beryl"]);
+        var run = await scenario.Publish(site, "lab-beryl");
 
         // Assert
-        exit.ShouldBe(0);
-        var compose = await File.ReadAllTextAsync(Path.Join(output.Path, "docker-compose.yaml"), TestContext.Current.CancellationToken);
+        var compose = await run.ShouldHavePublished(TestContext.Current.CancellationToken);
         compose.ShouldContain("alpha-forge:", StringComparison.Ordinal);
         compose.ShouldContain("https://git.alpha.example/", StringComparison.Ordinal);
         compose.ShouldContain("${ALPHA_DB_PASSWORD}", StringComparison.Ordinal);

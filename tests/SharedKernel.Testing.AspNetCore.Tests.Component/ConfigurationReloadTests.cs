@@ -1,6 +1,3 @@
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-
 namespace SharedKernel.Testing.AspNetCore.Tests.Component;
 
 /// <summary>
@@ -16,12 +13,10 @@ public sealed class ConfigurationReloadTests
         using var factory = WebApplicationTestHost.Create<Program>();
 
         // Act
-        var configuration = (IConfigurationRoot)factory.Services.GetRequiredService<IConfiguration>();
-        var files = configuration.Providers.OfType<FileConfigurationProvider>().ToArray();
+        var services = factory.Services;
 
         // Assert
-        files.ShouldNotBeEmpty("the application reads appsettings files, so the check is not vacuous");
-        files.ShouldAllSatisfy(provider => provider.Source.ReloadOnChange.ShouldBeFalse(), "a watched file costs an inotify instance");
+        services.ShouldNotWatchConfigurationFiles();
     }
 
     [Fact]
@@ -31,11 +26,9 @@ public sealed class ConfigurationReloadTests
         await using var host = KestrelTestHost.Start<Program>();
 
         // Act
-        var configuration = (IConfigurationRoot)host.Services.GetRequiredService<IConfiguration>();
-        var files = configuration.Providers.OfType<FileConfigurationProvider>().ToArray();
+        var services = host.Services;
 
         // Assert
-        files.ShouldNotBeEmpty("the application reads appsettings files, so the check is not vacuous");
-        files.ShouldAllSatisfy(provider => provider.Source.ReloadOnChange.ShouldBeFalse(), "a watched file costs an inotify instance");
+        services.ShouldNotWatchConfigurationFiles();
     }
 }

@@ -24,18 +24,16 @@ public sealed class RecoveryCommandTests
         var ct = TestContext.Current.CancellationToken;
         const string privateValue = "private-site-field-sentinel";
         await File.WriteAllTextAsync(input, "schemaVersion: " + privateValue, ct);
-        var parsed = RecoveryCommand.Create().Parse(["backup", "--site", input, "--host", "host-a", "--service", "forge", "--project", "test",
-            "--compose", Path.Join(root.Path, "compose.yaml"), "--archive", Path.Join(root.Path, "capture.age")]);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        string[] backup = ["backup", "--site", input, "--host", "host-a", "--service", "forge", "--project", "test",
+            "--compose", Path.Join(root.Path, "compose.yaml"), "--archive", Path.Join(root.Path, "capture.age")];
 
         // Act
-        var exit = await parsed.InvokeAsync(new System.CommandLine.InvocationConfiguration { Output = output, Error = error }, ct);
+        var run = await RecoveryCli.Run(backup, ct);
 
         // Assert
-        exit.ShouldBe(2);
-        error.ToString().ShouldNotContain(privateValue, StringComparison.Ordinal);
-        output.ToString().ShouldBeEmpty();
+        run.ExitCode.ShouldBe(2);
+        run.Error.ShouldNotContain(privateValue, StringComparison.Ordinal);
+        run.Output.ShouldBeEmpty();
     }
 
     [Theory]
@@ -45,18 +43,15 @@ public sealed class RecoveryCommandTests
     {
         // Arrange
         ArgumentNullException.ThrowIfNull(commandLine);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var parsed = RecoveryCommand.Create().Parse(["[diagram]", .. commandLine.Split(' ')]);
 
         // Act
-        var exit = await parsed.InvokeAsync(new System.CommandLine.InvocationConfiguration { Output = output, Error = error }, TestContext.Current.CancellationToken);
+        var run = await RecoveryCli.Run(["[diagram]", .. commandLine.Split(' ')], TestContext.Current.CancellationToken);
 
         // Assert
-        exit.ShouldBe(expected, "Consumer caller tests read the parse result from the exit code.");
-        output.ToString().ShouldContain("[ backup", StringComparison.Ordinal);
-        output.ToString().ShouldNotContain("Service recovery operation completed.", StringComparison.Ordinal);
-        error.ToString().ShouldBeEmpty();
+        run.ExitCode.ShouldBe(expected, "Consumer caller tests read the parse result from the exit code.");
+        run.Output.ShouldContain("[ backup", StringComparison.Ordinal);
+        run.Output.ShouldNotContain("Service recovery operation completed.", StringComparison.Ordinal);
+        run.Error.ShouldBeEmpty();
     }
 
     [Theory]
@@ -95,26 +90,23 @@ public sealed class RecoveryCommandTests
         var ct = TestContext.Current.CancellationToken;
         var credentials = Path.Join(root.Path, "credentials.yaml");
         await File.WriteAllTextAsync(credentials, "version: 2\n", ct);
-        var parsed = RecoveryCommand.Create().Parse(["backup", "--site", Path.Join(root.Path, "missing.yaml"), "--host", "host-a", "--service", "forge",
-            "--project", "test", "--compose", Path.Join(root.Path, "compose.yaml"), "--archive", Path.Join(root.Path, "capture.age"), "--credentials", credentials]);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        string[] backup = ["backup", "--site", Path.Join(root.Path, "missing.yaml"), "--host", "host-a", "--service", "forge",
+            "--project", "test", "--compose", Path.Join(root.Path, "compose.yaml"), "--archive", Path.Join(root.Path, "capture.age"), "--credentials", credentials];
 
         // Act
-        var exit = await parsed.InvokeAsync(new System.CommandLine.InvocationConfiguration { Output = output, Error = error }, ct);
+        var run = await RecoveryCli.Run(backup, ct);
 
         // Assert
-        exit.ShouldBe(2);
-        error.ToString().ShouldBe("The credentials document cannot be read or is invalid." + Environment.NewLine);
-        output.ToString().ShouldBeEmpty();
+        run.ExitCode.ShouldBe(2);
+        run.Error.ShouldBe("The credentials document cannot be read or is invalid." + Environment.NewLine);
+        run.Output.ShouldBeEmpty();
     }
 
     [Fact]
     public void Refuses_a_project_that_differs_from_the_host_management_declaration()
     {
         // Arrange
-        using var root = new TemporaryDirectory();
-        var scenario = new ScriptedDocker(root.Path);
+        using var scenario = new ScriptedDocker();
 
         // Act
         Action select = () => scenario.Instance("different-project");

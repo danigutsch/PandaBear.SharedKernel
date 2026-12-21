@@ -15,10 +15,9 @@ public sealed class KestrelTestHostTests
         await using var host = KestrelTestHost.Start<Program>(
             "Staging",
             new Dictionary<string, string?> { ["Setting"] = "configured" });
-        using var client = new HttpClient { BaseAddress = host.BaseAddress };
 
         // Act
-        var text = await client.GetStringAsync(new Uri("/ping", UriKind.Relative), TestContext.Current.CancellationToken);
+        var text = await host.Get("/ping", TestContext.Current.CancellationToken);
 
         // Assert
         text.ShouldBe("Staging|configured|hello from the app");
@@ -32,10 +31,9 @@ public sealed class KestrelTestHostTests
         // Arrange
         await using var host = KestrelTestHost.Start<Program>(
             configureTestServices: services => services.AddSingleton(new Greeter("overridden")));
-        using var client = new HttpClient { BaseAddress = host.BaseAddress };
 
         // Act
-        var text = await client.GetStringAsync(new Uri("/ping", UriKind.Relative), TestContext.Current.CancellationToken);
+        var text = await host.Get("/ping", TestContext.Current.CancellationToken);
 
         // Assert
         text.ShouldEndWith("|overridden", StringComparison.Ordinal);
@@ -65,10 +63,9 @@ public sealed class KestrelTestHostTests
         await using var factory = root.WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services => services.AddSingleton(new Greeter("via factory"))));
         await using var host = KestrelTestHost.StartFromFactory(factory);
-        using var client = new HttpClient { BaseAddress = host.BaseAddress };
 
         // Act
-        var text = await client.GetStringAsync(new Uri("/ping", UriKind.Relative), TestContext.Current.CancellationToken);
+        var text = await host.Get("/ping", TestContext.Current.CancellationToken);
 
         // Assert
         text.ShouldBe("Staging|configured|via factory");

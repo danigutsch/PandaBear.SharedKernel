@@ -1,5 +1,4 @@
 using SharedKernel.InfrastructureInventory.Yaml;
-using SharedKernel.Testing;
 
 namespace SharedKernel.SiteAppHost.Tests.Component;
 
@@ -10,19 +9,16 @@ public sealed class TelemetryPublishTests
     public async Task Publishes_declared_shared_networks_for_the_selected_services()
     {
         // Arrange
-        using var root = new TemporaryDirectory();
+        using var scenario = new SitePublishScenario();
         var token = TestContext.Current.CancellationToken;
-        var source = await File.ReadAllTextAsync(Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml"), token);
-        var site = Path.Join(root.Path, "site.yaml");
-        var output = Path.Join(root.Path, "artifacts");
-        await File.WriteAllTextAsync(site, source.Replace("    type: victorialogs", "    type: victorialogs\n    externalNetworks: [edge-demo]", StringComparison.Ordinal), token);
+        var source = await File.ReadAllTextAsync(SitePublishScenario.Sample("telemetry.yaml"), token);
+        var site = await scenario.WriteSite("site.yaml", source.Replace("    type: victorialogs", "    type: victorialogs\n    externalNetworks: [edge-demo]", StringComparison.Ordinal), token);
 
         // Act
-        var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", output, "--site", site, "--site-host", "lab-opal"]);
+        var run = await scenario.Publish(site, "lab-opal");
 
         // Assert
-        exit.ShouldBe(0);
-        var artifact = await File.ReadAllTextAsync(Path.Join(output, "docker-compose.yaml"), token);
+        var artifact = await run.ShouldHavePublished(token);
         artifact.ShouldContain("edge-demo:", StringComparison.Ordinal);
         artifact.ShouldContain("external: true", StringComparison.Ordinal);
         var parsed = await InventoryYamlReader.ReadFile(site, token);
@@ -35,15 +31,14 @@ public sealed class TelemetryPublishTests
     public async Task Publishes_the_declared_telemetry_storage_and_exposure()
     {
         // Arrange
-        using var output = new TemporaryDirectory();
-        var site = Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml");
+        using var scenario = new SitePublishScenario();
+        var site = SitePublishScenario.Sample("telemetry.yaml");
 
         // Act
-        var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", output.Path, "--site", site, "--site-host", "lab-opal"]);
+        var run = await scenario.Publish(site, "lab-opal");
 
         // Assert
-        exit.ShouldBe(0);
-        var compose = await File.ReadAllTextAsync(Path.Join(output.Path, "docker-compose.yaml"), TestContext.Current.CancellationToken);
+        var compose = await run.ShouldHavePublished(TestContext.Current.CancellationToken);
         compose.ShouldContain("timeseries:", StringComparison.Ordinal);
         compose.ShouldContain("journal:", StringComparison.Ordinal);
         compose.ShouldContain("192.0.2.83:8431:8428", StringComparison.Ordinal);

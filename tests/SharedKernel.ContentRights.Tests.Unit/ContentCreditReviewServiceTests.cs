@@ -7,17 +7,16 @@ namespace SharedKernel.ContentRights.Tests.Unit;
 [Trait(Testing.TestTraitNames.CapabilityName, "ContentRights")]
 public sealed class ContentCreditReviewServiceTests
 {
-    private static readonly Guid SubjectId = Guid.Parse("c3a1f7d2-0b7e-4c87-9a3e-5d2f6b8e1a40");
-    private const string Actor = "admin-1";
+    private static readonly Guid SubjectId = ContentCreditReviewScenario.SubjectId;
+    private const string Actor = ContentCreditReviewScenario.Actor;
 
     [Fact]
     public async Task Record_saves_the_credit_with_an_audit_record()
     {
         // Arrange
-        var store = new MemoryContentCreditStore();
-        store.AddSubject(SubjectId);
         var clock = new FixedTimeProvider(new DateTimeOffset(2026, 12, 15, 9, 0, 0, TimeSpan.Zero));
-        var service = new ContentCreditReviewService(store, store, clock);
+        var scenario = ContentCreditReviewScenario.WithSubject(clock);
+        var service = scenario.Service;
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -36,8 +35,8 @@ public sealed class ContentCreditReviewServiceTests
     public async Task Record_of_an_unknown_subject_is_not_found_and_saves_nothing()
     {
         // Arrange
-        var store = new MemoryContentCreditStore();
-        var service = new ContentCreditReviewService(store, store, TimeProvider.System);
+        var scenario = ContentCreditReviewScenario.WithoutSubject();
+        var service = scenario.Service;
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -47,16 +46,15 @@ public sealed class ContentCreditReviewServiceTests
         // Assert
         unknown.Status.ShouldBe(ResultStatus.NotFound);
         empty.Status.ShouldBe(ResultStatus.NotFound);
-        store.AuditCount.ShouldBe(0);
+        scenario.Store.AuditCount.ShouldBe(0);
     }
 
     [Fact]
     public async Task Record_rejects_an_invalid_actor_and_invalid_fields_without_saving()
     {
         // Arrange
-        var store = new MemoryContentCreditStore();
-        store.AddSubject(SubjectId);
-        var service = new ContentCreditReviewService(store, store, TimeProvider.System);
+        var scenario = ContentCreditReviewScenario.WithSubject();
+        var service = scenario.Service;
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -66,19 +64,16 @@ public sealed class ContentCreditReviewServiceTests
         // Assert
         badActor.Status.ShouldBe(ResultStatus.Invalid);
         badFields.Status.ShouldBe(ResultStatus.Invalid);
-        store.AuditCount.ShouldBe(0);
+        scenario.Store.AuditCount.ShouldBe(0);
     }
 
     [Fact]
     public async Task Record_of_a_recorded_credit_needs_the_version_that_was_read()
     {
         // Arrange
-        var store = new MemoryContentCreditStore();
-        store.AddSubject(SubjectId);
-        var service = new ContentCreditReviewService(store, store, TimeProvider.System);
         var ct = TestContext.Current.CancellationToken;
-        var step1 = await service.Record(SubjectId, ContentCreditTestFields.Valid(), null, Actor, ct);
-        step1.ShouldBeSuccess();
+        var scenario = await ContentCreditReviewScenario.WithSubject().WithRecordedCredit(ct);
+        var service = scenario.Service;
         var revised = ContentCreditTestFields.Valid() with { CreatorName = "Bruno Lima" };
 
         // Act
@@ -96,9 +91,8 @@ public sealed class ContentCreditReviewServiceTests
     public async Task Record_with_a_version_for_a_credit_that_does_not_exist_is_a_conflict()
     {
         // Arrange
-        var store = new MemoryContentCreditStore();
-        store.AddSubject(SubjectId);
-        var service = new ContentCreditReviewService(store, store, TimeProvider.System);
+        var scenario = ContentCreditReviewScenario.WithSubject();
+        var service = scenario.Service;
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -112,19 +106,16 @@ public sealed class ContentCreditReviewServiceTests
     public async Task Approve_publish_and_withdraw_each_leave_an_audit_record_and_keep_it_after_withdrawal()
     {
         // Arrange
-        var store = new MemoryContentCreditStore();
-        store.AddSubject(SubjectId);
-        var service = new ContentCreditReviewService(store, store, TimeProvider.System);
         var ct = TestContext.Current.CancellationToken;
-        var step2 = await service.Record(SubjectId, ContentCreditTestFields.Valid(), null, Actor, ct);
-        step2.ShouldBeSuccess();
+        var scenario = await ContentCreditReviewScenario.WithSubject().WithRecordedCredit(ct);
+        var service = scenario.Service;
 
         // Act
         var step3 = await service.Approve(SubjectId, _ => true, Actor, ct);
         step3.ShouldBeSuccess();
         var step4 = await service.Publish(SubjectId, _ => true, Actor, ct);
         step4.ShouldBeSuccess();
-        var published = await store.ListPublished([SubjectId], ct);
+        var published = await scenario.Store.ListPublished([SubjectId], ct);
         var withdrawn = await service.Withdraw(SubjectId, _ => true, Actor, ct);
 
         // Assert
@@ -139,9 +130,8 @@ public sealed class ContentCreditReviewServiceTests
     public async Task A_transition_of_an_unrecorded_credit_is_not_found_and_a_stale_version_is_a_conflict()
     {
         // Arrange
-        var store = new MemoryContentCreditStore();
-        store.AddSubject(SubjectId);
-        var service = new ContentCreditReviewService(store, store, TimeProvider.System);
+        var scenario = ContentCreditReviewScenario.WithSubject();
+        var service = scenario.Service;
         var ct = TestContext.Current.CancellationToken;
 
         // Act
@@ -163,12 +153,9 @@ public sealed class ContentCreditReviewServiceTests
     public async Task Get_returns_the_credit_with_its_audit_history()
     {
         // Arrange
-        var store = new MemoryContentCreditStore();
-        store.AddSubject(SubjectId);
-        var service = new ContentCreditReviewService(store, store, TimeProvider.System);
         var ct = TestContext.Current.CancellationToken;
-        var step6 = await service.Record(SubjectId, ContentCreditTestFields.Valid(), null, Actor, ct);
-        step6.ShouldBeSuccess();
+        var scenario = await ContentCreditReviewScenario.WithSubject().WithRecordedCredit(ct);
+        var service = scenario.Service;
 
         // Act
         var review = await service.Get(SubjectId, ct);
