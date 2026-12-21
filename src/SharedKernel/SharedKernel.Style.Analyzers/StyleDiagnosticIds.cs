@@ -126,4 +126,7 @@ public static class StyleDiagnosticIds
 
     /// <summary>Diagnostic emitted for a justification that several suppressions of a project repeat as a string literal.</summary>
     public const string RepeatedJustification = "SKSTYLE034";
+
+    /// <summary>Diagnostic emitted for a member or element read directly from a parenthesized <c>await</c>.</summary>
+    public const string AwaitMemberAccess = "SKSTYLE035";
 }

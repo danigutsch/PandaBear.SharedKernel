@@ -557,6 +557,7 @@ const SharedKernel.CodeAnalysis.RuleIds.SKSTYLE031 = "SKSTYLE031" -> string!
 const SharedKernel.CodeAnalysis.RuleIds.SKSTYLE032 = "SKSTYLE032" -> string!
 const SharedKernel.CodeAnalysis.RuleIds.SKSTYLE033 = "SKSTYLE033" -> string!
 const SharedKernel.CodeAnalysis.RuleIds.SKSTYLE034 = "SKSTYLE034" -> string!
+const SharedKernel.CodeAnalysis.RuleIds.SKSTYLE035 = "SKSTYLE035" -> string!
 const SharedKernel.CodeAnalysis.RuleIds.SKTEST001 = "SKTEST001" -> string!
 const SharedKernel.CodeAnalysis.RuleIds.SKTEST002 = "SKTEST002" -> string!
 const SharedKernel.CodeAnalysis.RuleIds.SKTEST003 = "SKTEST003" -> string!

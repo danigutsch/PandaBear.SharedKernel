@@ -40,6 +40,7 @@ check as well.
   comment over as the justification. It writes the rule and category as constants when the project has them.
 - `SKSTYLE027` can declare a `dynamic` local with the static type of its initializer when every call it is passed to keeps
   its overload and the result keeps its meaning.
+- `SKSTYLE035` can declare a variable for the awaited result before the statement, where that keeps the order of evaluation.
 - `SKSTYLE032` can declare the member `public`, or drop `internal` from an accessor, unless the member is virtual,
   abstract or would start implementing an interface member.
 - `SKSTYLE028` can pass the one non-nullable `TimeProvider` in scope to a `Task.Delay` call, converting a millisecond

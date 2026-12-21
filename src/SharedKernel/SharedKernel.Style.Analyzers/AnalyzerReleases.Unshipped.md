@@ -36,3 +36,4 @@ SKSTYLE031 | Style | Disabled | Comments inside bodies restate code; name the co
 SKSTYLE032 | Style | Disabled | Members of types hidden from other assemblies should be public rather than internal
 SKSTYLE033 | Style | Warning | Suppressions and exemptions should name rules and categories through constants
 SKSTYLE034 | Style | Warning | A justification that several suppressions repeat should be one constant
+SKSTYLE035 | Style | Disabled | Member access on a parenthesized await should use a named variable

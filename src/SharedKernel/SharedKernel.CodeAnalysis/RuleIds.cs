@@ -1596,6 +1596,9 @@ public static class RuleIds
     /// <summary>A justification that several suppressions repeat should be one constant.</summary>
     public const string SKSTYLE034 = "SKSTYLE034";
 
+    /// <summary>Member access on a parenthesized await should use a named variable.</summary>
+    public const string SKSTYLE035 = "SKSTYLE035";
+
     /// <summary>xUnit test methods should not use pragma warning suppressions.</summary>
     public const string SKTEST001 = "SKTEST001";
 

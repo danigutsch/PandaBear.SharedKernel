@@ -54,6 +54,7 @@ for the files it matches.
 | `SKSTYLE032` | Disabled; opt-in warning | Declare the members of a type other assemblies cannot see `public`, not `internal`. |
 | `SKSTYLE033` | Warning | Name the rule and category of a suppression or exemption through constants, such as `RuleIds.CA1031`. |
 | `SKSTYLE034` | Warning | Declare a justification that several suppressions of a project repeat once, as a constant. |
+| `SKSTYLE035` | Disabled; opt-in warning | Name an awaited result before using its members, instead of `(await Call()).Member`. |
 
 ## Configuration
 
@@ -83,6 +84,7 @@ dotnet_diagnostic.SKSTYLE031.severity = warning
 dotnet_diagnostic.SKSTYLE032.severity = warning
 dotnet_diagnostic.SKSTYLE033.severity = warning
 dotnet_diagnostic.SKSTYLE034.severity = warning
+dotnet_diagnostic.SKSTYLE035.severity = warning
 sharedkernel_style_allow_async_suffix_overrides = true
 sharedkernel_style_allow_async_suffix_interface_implementations = true
 sharedkernel_style_require_async_expression_lambdas = false
@@ -836,4 +838,28 @@ type or a resolver, rather than by putting attributes on the type.
 ```ini
 [*.cs]
 dotnet_diagnostic.SKSTYLE032.severity = warning
+```
+
+## SKSTYLE035
+
+A member or element is read directly from a parenthesized `await`. The reader has to work outwards from the parentheses
+to see what was awaited and what the member belongs to. Name the result first:
+
+```csharp
+foreach (var line in (await Read(path, ct).ConfigureAwait(false)).Split('\n'))   // SKSTYLE035
+
+var signers = await Read(path, ct).ConfigureAwait(false);                        // compliant
+foreach (var line in signers.Split('\n'))
+```
+
+Casts and `!` inside the parentheses do not hide the await from the rule.
+
+The code fix declares the variable before the statement, named after the method that is awaited. It is offered only where
+awaiting there keeps the order of evaluation: not inside a lambda or expression body, a `while` or `for` condition, the
+branch of a conditional or the right side of `&&`, `||` or `??`, and not after another call in the same statement. It has
+no Fix All, because a good name needs a person.
+
+```ini
+[*.cs]
+dotnet_diagnostic.SKSTYLE035.severity = warning
 ```

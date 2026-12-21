@@ -37,4 +37,5 @@ const SharedKernel.Style.Analyzers.StyleDiagnosticIds.InternalsVisibleToNonTestA
 const SharedKernel.Style.Analyzers.StyleDiagnosticIds.InlineComment = "SKSTYLE031" -> string!
 const SharedKernel.Style.Analyzers.StyleDiagnosticIds.InternalMemberOfInternalType = "SKSTYLE032" -> string!
 const SharedKernel.Style.Analyzers.StyleDiagnosticIds.RepeatedJustification = "SKSTYLE034" -> string!
+const SharedKernel.Style.Analyzers.StyleDiagnosticIds.AwaitMemberAccess = "SKSTYLE035" -> string!
 const SharedKernel.Style.Analyzers.StyleDiagnosticIds.SuppressionLiteral = "SKSTYLE033" -> string!
