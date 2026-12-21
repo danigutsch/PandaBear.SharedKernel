@@ -27,7 +27,7 @@ internal sealed class PostgresTlsOperator(TimeProvider? time = null, Func<Postgr
     /// <param name="storeKey">The key of the same encrypted file that receives the private key, or <see langword="null"/>.</param>
     /// <param name="rotate">Whether existing material may be replaced.</param>
     /// <param name="ct">Cancels the run.</param>
-    internal async Task<int> Mint(InvocationConfiguration io, string site, string? output, string? storeCertificate, string? storeKey, bool rotate, CancellationToken ct)
+    public async Task<int> Mint(InvocationConfiguration io, string site, string? output, string? storeCertificate, string? storeKey, bool rotate, CancellationToken ct)
     {
         var declaration = await Declaration(io, site, ct).ConfigureAwait(false);
         if (declaration is null)
@@ -135,7 +135,7 @@ internal sealed class PostgresTlsOperator(TimeProvider? time = null, Func<Postgr
     /// <param name="fromCertificate">The key of an encrypted file that holds the certificate, or <see langword="null"/>.</param>
     /// <param name="fromKey">The key of the same encrypted file that holds the private key, or <see langword="null"/>.</param>
     /// <param name="ct">Cancels the run.</param>
-    internal async Task<int> Verify(InvocationConfiguration io, string site, string? material, string? fromCertificate, string? fromKey, CancellationToken ct)
+    public async Task<int> Verify(InvocationConfiguration io, string site, string? material, string? fromCertificate, string? fromKey, CancellationToken ct)
     {
         var declaration = await Declaration(io, site, ct).ConfigureAwait(false);
         if (declaration is null)

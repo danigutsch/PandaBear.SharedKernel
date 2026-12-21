@@ -74,7 +74,7 @@ public sealed class ServiceDeploymentTests
         });
         using var report = new InvariantStringWriter();
         var result = await new ServiceDeployment(site.Hosts[0], [.. site.Services], guest, inputs).Run(verb,
-            (databases, ct) => ServicePasswords.Read(databases, (_, _) => Task.FromResult(scenario == "refused-secret"
+            async (databases, ct) => await ServicePasswords.Read(databases, (_, _) => Task.FromResult(scenario == "refused-secret"
                 ? Result.Error<SecretBytes>("fixture$credential") : Result.Ok(SecretBytes.CopyOf("fixture$credential"u8))), ct), report, TestContext.Current.CancellationToken);
 
         result.IsSuccess.ShouldBe(success);

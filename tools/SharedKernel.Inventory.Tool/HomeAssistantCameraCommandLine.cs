@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class HomeAssistantCameraCommandLine
 {
     /// <summary>Builds the <c>camera</c> group with its read-only and applying verbs.</summary>
-    internal static Command Create(HomeAssistantAppliance appliance)
+    public static Command Create(HomeAssistantAppliance appliance)
     {
         var group = new Command("camera", "Reconcile the declared MJPEG camera configuration entry.");
         DeclaredStateCommand.Add(group, "Private versioned site declaration with the owner, camera address and credential references.",
@@ -15,8 +15,8 @@ internal static class HomeAssistantCameraCommandLine
             new("plan", "Read the configuration entries and report whether the camera is missing."),
             new("apply", "Create the missing camera entry and confirm it with a fresh read."),
             new("verify", "Read the configuration entries and report whether the camera is missing."),
-        ], (args, verb, site, ct) => appliance.Run(args.InvocationConfiguration, site, static declared => declared.Camera is not null,
-            "Home Assistant did not confirm the declared camera.", (context, token) => new HomeAssistantCameraReconciliation(context).Execute(verb, token), ct));
+        ], async (args, verb, site, ct) => await appliance.Run(args.InvocationConfiguration, site, static declared => declared.Camera is not null,
+            "Home Assistant did not confirm the declared camera.", async (context, token) => await new HomeAssistantCameraReconciliation(context).Execute(verb, token).ConfigureAwait(false), ct).ConfigureAwait(false));
 
         return group;
     }

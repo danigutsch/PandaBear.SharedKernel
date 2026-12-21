@@ -26,7 +26,7 @@ public sealed class CodeFixRunEngineTests : IDisposable
             .AddDocument(helperId, "SampleTestsHelpers.cs", SourceText.From("internal class Helper;"));
 
         // Act
-        Func<Task> apply = () => CodeFixFileChanges.Apply(before, after, async (_, path, _, token) =>
+        Func<Task> apply = async () => await CodeFixFileChanges.Apply(before, after, async (_, path, _, token) =>
         {
             path.ShouldExistAsFile();
             await cancellation.CancelAsync();
@@ -261,7 +261,7 @@ public sealed class CodeFixRunEngineTests : IDisposable
 
         // Act
         // Assert
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>((Func<Task>)(() => CodeFixRunEngine.Run(options, error, TestContext.Current.CancellationToken)));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>((Func<Task>)(async () => await CodeFixRunEngine.Run(options, error, TestContext.Current.CancellationToken)));
 
         exception.Message.ShouldContain("Expected a .csproj, .sln, or .slnx path.", StringComparison.Ordinal);
     }

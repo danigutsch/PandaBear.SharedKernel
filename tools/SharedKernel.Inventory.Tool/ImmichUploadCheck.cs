@@ -10,7 +10,7 @@ internal static class ImmichUploadCheck
     /// <summary>Returns a verdict for every key of <paramref name="checksums"/>; a key the server does not answer for is absent, so a gap can never read as proof.</summary>
     /// <exception cref="HttpRequestException">The server refused the request.</exception>
     /// <exception cref="InvalidDataException">An answer is not in the documented shape.</exception>
-    internal static async Task<IReadOnlyDictionary<string, ImmichUploadVerdict>> Ask(ImmichApi api, IReadOnlyDictionary<string, string> checksums, CancellationToken ct)
+    public static async Task<IReadOnlyDictionary<string, ImmichUploadVerdict>> Ask(ImmichApi api, IReadOnlyDictionary<string, string> checksums, CancellationToken ct)
     {
         var verdicts = checksums.Keys.ToDictionary(static key => key, static _ => ImmichUploadVerdict.Absent, StringComparer.Ordinal);
         foreach (var chunk in checksums.OrderBy(static pair => pair.Key, StringComparer.Ordinal).Chunk(Batch))

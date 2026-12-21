@@ -46,7 +46,7 @@ internal static class DevPack
     /// <summary>Formats the report line of a kept step, with a warning when its sources changed after it was packed.</summary>
     /// <param name="step">The kept step.</param>
     /// <returns>The line.</returns>
-    internal static string FormatKept(DevPackStep step) =>
+    public static string FormatKept(DevPackStep step) =>
         step.Stale
             ? "Kept   " + step.PackageId + " (stale: sources changed after it was packed; name it to repack)"
             : "Kept   " + step.PackageId;
@@ -55,7 +55,7 @@ internal static class DevPack
     /// <param name="options">The pack options.</param>
     /// <param name="feed">The absolute feed directory.</param>
     /// <returns>The invocations in dependency order.</returns>
-    internal static IReadOnlyList<DevPackInvocation> CreateInvocations(DevPackOptions options, string feed)
+    public static IReadOnlyList<DevPackInvocation> CreateInvocations(DevPackOptions options, string feed)
     {
         var repoRoot = Path.GetFullPath(options.RepoRoot);
         var steps = DevPackPlanner.Plan(repoRoot, options.Projects, feed, options.Version);

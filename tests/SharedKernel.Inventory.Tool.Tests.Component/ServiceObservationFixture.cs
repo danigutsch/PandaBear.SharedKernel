@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class ServiceObservationFixture
 {
     /// <summary>Reads the current scenario anew for each native call.</summary>
-    internal static ScriptedProcessRunner Runner(Func<string> observe, Func<string>? pending = null)
+    public static ScriptedProcessRunner Runner(Func<string> observe, Func<string>? pending = null)
     {
         const string store = "aaaaaaaaaaaa";
         const string forge = "bbbbbbbbbbbb";

@@ -7,7 +7,7 @@ namespace SharedKernel.InfrastructureInventory;
 internal static class ForgejoValidation
 {
     /// <summary>Checks the archive recipients, independent credential and repository path.</summary>
-    internal static void ValidateBackup(ForgejoBackupPolicy? policy, Inventory inventory, string field, ValidationErrors errors)
+    public static void ValidateBackup(ForgejoBackupPolicy? policy, Inventory inventory, string field, ValidationErrors errors)
     {
         if (policy is null)
         {
@@ -38,7 +38,7 @@ internal static class ForgejoValidation
     }
 
     /// <summary>Checks the database, HTTP and SSH bindings.</summary>
-    internal static void Validate(
+    public static void Validate(
         ForgejoService service, InventoryHost? host, IReadOnlyList<InventoryService> services, HashSet<string> databaseConsumers,
         HashSet<(string Host, int Port)> listeners, string field, ValidationErrors errors)
     {

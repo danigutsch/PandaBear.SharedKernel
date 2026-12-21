@@ -8,21 +8,21 @@ internal sealed class EndpointsFixture : IDisposable
     private readonly TemporaryDirectory directory = new();
 
     /// <summary>Gets the directory that the declaration and its files are written to.</summary>
-    internal string Directory => directory.Path;
+    public string Directory => directory.Path;
 
     /// <summary>Gets the moment that the clock of every run reports, with whole seconds.</summary>
-    internal DateTimeOffset Now { get; } = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds());
+    public DateTimeOffset Now { get; } = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().ToUnixTimeSeconds());
 
     /// <summary>Gets or sets the transport that link checks use, or <see langword="null"/> for the real one.</summary>
-    internal Func<HttpMessageHandler>? Transport { get; set; }
+    public Func<HttpMessageHandler>? Transport { get; set; }
 
     /// <summary>Gets how many times the tool opened a transport.</summary>
-    internal int Transports { get; private set; }
+    public int Transports { get; private set; }
 
     /// <summary>Writes a file next to the declaration.</summary>
     /// <param name="name">The relative path, with <c>/</c> separators.</param>
     /// <param name="content">The text.</param>
-    internal void Write(string name, string content)
+    public void Write(string name, string content)
     {
         var path = Path.Join(directory.Path, name);
         System.IO.Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -34,7 +34,7 @@ internal sealed class EndpointsFixture : IDisposable
     /// <param name="declaration">The declaration to write.</param>
     /// <param name="timeout">The deadline argument.</param>
     /// <param name="missing">Points the command at a declaration that does not exist.</param>
-    internal async Task<(int ExitCode, string Output)> Run(string kind, string declaration, string timeout = "5", bool missing = false)
+    public async Task<(int ExitCode, string Output)> Run(string kind, string declaration, string timeout = "5", bool missing = false)
     {
         var path = Path.Join(directory.Path, "private-endpoints.yml");
         if (!missing)

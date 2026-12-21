@@ -102,7 +102,7 @@ public sealed class RepoConfigScopedWriteTests
         var syncer = new GitHubRoadmapSyncer(project, clientConnection);
 
         // Act
-        Func<Task> sync = () => syncer.Apply(TestContext.Current.CancellationToken);
+        Func<Task> sync = async () => await syncer.Apply(TestContext.Current.CancellationToken);
         await sync.ShouldThrow<InvalidOperationException>();
 
         // Assert
@@ -165,7 +165,7 @@ public sealed class RepoConfigScopedWriteTests
         var syncer = new GitHubRoadmapSyncer(project, clientConnection);
 
         // Act
-        Func<Task> sync = () => syncer.Apply(TestContext.Current.CancellationToken);
+        Func<Task> sync = async () => await syncer.Apply(TestContext.Current.CancellationToken);
         var exception = await sync.ShouldThrow<InvalidOperationException>();
 
         // Assert

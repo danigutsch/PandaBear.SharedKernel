@@ -9,7 +9,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class PaperlessExportAudit
 {
     /// <summary>Verifies a quiescent operator-controlled export before passing it to the native importer.</summary>
-    internal static async Task<Result> Check(string root, PaperlessReceipt receipt, string manifestDigest, string metadataDigest, int expectedCount, CancellationToken token)
+    public static async Task<Result> Check(string root, PaperlessReceipt receipt, string manifestDigest, string metadataDigest, int expectedCount, CancellationToken token)
     {
         if (expectedCount < 1)
         {

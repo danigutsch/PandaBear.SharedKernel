@@ -9,7 +9,7 @@ internal static class PlacementFactsReader
     /// <param name="service">The service name.</param>
     /// <param name="row">The declared value.</param>
     /// <param name="hosts">The hosts that a pending move may name.</param>
-    internal static PlacementFactsRow Read(string service, YamlValue row, PlacementHosts hosts)
+    public static PlacementFactsRow Read(string service, YamlValue row, PlacementHosts hosts)
     {
         if (PlacementText.IsNull(row))
         {

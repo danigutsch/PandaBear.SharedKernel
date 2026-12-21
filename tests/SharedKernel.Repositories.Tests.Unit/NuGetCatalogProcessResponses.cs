@@ -10,7 +10,7 @@ internal sealed class NuGetCatalogProcessResponses(params ProcessOutput[] respon
     private readonly List<ProcessStartInfo> runs = [];
 
     /// <summary>The commands started before the resolver returned.</summary>
-    internal IReadOnlyList<ProcessStartInfo> Runs => runs;
+    public IReadOnlyList<ProcessStartInfo> Runs => runs;
 
     /// <inheritdoc />
     public Task<ProcessOutput> Run(ProcessStartInfo startInfo, TextWriter? forward, CancellationToken cancellationToken)

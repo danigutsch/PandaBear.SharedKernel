@@ -12,7 +12,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class OpenCloudRestoreChecker(OpenCloudGraph graph)
 {
     /// <summary>Checks the login, the account's name, the drive count and every declared sentinel file.</summary>
-    internal async Task<OpenCloudRestoreVerdict> Check(OpenCloudRestoreSite site, CancellationToken ct)
+    public async Task<OpenCloudRestoreVerdict> Check(OpenCloudRestoreSite site, CancellationToken ct)
     {
         var me = await graph.Get("graph/v1.0/me?%24expand=appRoleAssignments", ct).ConfigureAwait(false);
         if (me.Status != HttpStatusCode.OK)

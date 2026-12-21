@@ -7,17 +7,17 @@ namespace SharedKernel.ServiceRecovery;
 internal static class RecoveryBundle
 {
     /// <summary>Names the PostgreSQL custom-format database dump.</summary>
-    internal const string Database = "database.dump";
+    public const string Database = "database.dump";
     /// <summary>Names the archive of the Forgejo repository store.</summary>
-    internal const string Data = "data.tar";
+    public const string Data = "data.tar";
     /// <summary>Names the archive of the Forgejo configuration and signing material.</summary>
-    internal const string Config = "config.tar";
+    public const string Config = "config.tar";
     /// <summary>Names the archive metadata and independent readback evidence.</summary>
-    internal const string Manifest = "manifest.json";
+    public const string Manifest = "manifest.json";
     private static readonly string[] Members = [Database, Data, Config, Manifest];
 
     /// <summary>Checks the native tar payloads and writes all fixed bundle members.</summary>
-    internal static async Task Pack(string staging, string archive, CancellationToken ct)
+    public static async Task Pack(string staging, string archive, CancellationToken ct)
     {
         await CheckFiles(Path.Combine(staging, Data), ct).ConfigureAwait(false);
         await CheckFiles(Path.Combine(staging, Config), ct).ConfigureAwait(false);
@@ -31,7 +31,7 @@ internal static class RecoveryBundle
 
     /// <summary>Extracts only the expected regular files and validates both nested file archives.</summary>
     /// <exception cref="RecoveryException">The selected source, target or native operation did not satisfy the recovery preconditions.</exception>
-    internal static async Task<JsonObject> Unpack(string archive, string staging, CancellationToken ct)
+    public static async Task<JsonObject> Unpack(string archive, string staging, CancellationToken ct)
     {
         using var stream = File.OpenRead(archive);
         using var reader = new TarReader(stream);

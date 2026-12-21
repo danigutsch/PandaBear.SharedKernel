@@ -6,7 +6,7 @@ namespace SharedKernel.Custody.Tests.Component;
 internal static class CustodyProbe
 {
     /// <summary>Runs <c>probe</c>, which prints whether <c>FIXTURE_TOKEN</c> has a value and how long it is, never the value.</summary>
-    internal static async Task<(int Code, string Output, string Error)> Run(CustodyStore store, params string[] options)
+    public static async Task<(int Code, string Output, string Error)> Run(CustodyStore store, params string[] options)
     {
         var probe = new Command("probe");
         probe.SetAction(async (parsed, token) =>
@@ -24,7 +24,7 @@ internal static class CustodyProbe
     }
 
     /// <summary>Runs a <c>probe</c> whose own action is synchronous and prints nothing.</summary>
-    internal static async Task<int> RunSynchronous(CustodyStore store)
+    public static async Task<int> RunSynchronous(CustodyStore store)
     {
         var probe = new Command("probe");
         probe.SetAction(static _ => 7);

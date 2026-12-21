@@ -4,6 +4,6 @@ namespace SharedKernel.Repositories.Tests.Unit;
 internal static class WorkItemIssue
 {
     /// <summary>An open issue with the ready label.</summary>
-    internal static RepositoryIssue Create(string body) =>
+    public static RepositoryIssue Create(string body) =>
         new(4, "Render a table as CSV", body, "developer", [WorkItemLabels.Ready], true, new Uri("https://forge.example/owner/name"));
 }

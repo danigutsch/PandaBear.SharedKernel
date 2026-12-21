@@ -13,7 +13,7 @@ internal sealed class PoolDisks
 
     /// <summary>Indexes the complete observation before any pool is resolved.</summary>
     /// <exception cref="InvalidDataException">The appliance returned more than one disk with the same device name.</exception>
-    internal PoolDisks(JsonElement[] disks, PoolDiskOwnership ownership)
+    public PoolDisks(JsonElement[] disks, PoolDiskOwnership ownership)
     {
         _disks = disks;
         _ownership = ownership;
@@ -26,7 +26,7 @@ internal sealed class PoolDisks
 
     /// <summary>Maps a native vdev child to its observed physical disk.</summary>
     /// <exception cref="InvalidDataException">The referenced device was absent from discovery.</exception>
-    internal JsonObject FromChild(JsonElement child, string pool)
+    public JsonObject FromChild(JsonElement child, string pool)
     {
         var name = PoolFields.Text(child, "disk") ?? PoolFields.Text(child, "device") ?? PoolFields.Required(child, "name");
         return _devices.TryGetValue(PoolDiskOwnership.Device(name), out var disk) ? Describe(disk, pool)
@@ -35,7 +35,7 @@ internal sealed class PoolDisks
 
     /// <summary>Resolves the declared identifier or its expected device facts.</summary>
     /// <exception cref="InvalidDataException">No known identifier or unique set of device facts exists.</exception>
-    internal JsonObject FromFacts(JsonElement reference, string pool)
+    public JsonObject FromFacts(JsonElement reference, string pool)
     {
         var identifier = PoolFields.Text(reference, "identifier");
         if (identifier is not null)

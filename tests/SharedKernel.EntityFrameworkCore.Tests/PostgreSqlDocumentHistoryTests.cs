@@ -24,7 +24,7 @@ public sealed class PostgreSqlDocumentHistoryTests(PostgreSqlFixture fixture)
         var second = lineage.Regenerate(first.Id, first.Origin, source.Create("ready"), DraftRetention, Context(2)).ShouldBeSuccess();
         lineage.BeginReview(second.Id, Context(3)).ShouldBeSuccess();
         lineage.EditField(second.Id, "summary", "Edited", Context(3)).ShouldBeSuccess();
-        var saved = await database.Run(store => store.Save(lineage, sealedVersion, ct));
+        var saved = await database.Run(async store => await store.Save(lineage, sealedVersion, ct));
         var version = saved.ShouldBeSuccess().Version;
         var snapshot = lineage.Snapshot();
         var finalized = snapshot.Revisions[0];
@@ -59,10 +59,10 @@ public sealed class PostgreSqlDocumentHistoryTests(PostgreSqlFixture fixture)
         var results = new List<Result<PersistedDocumentLineage>>();
         foreach (var candidate in candidates)
         {
-            results.Add(await database.Run(store => store.Save(candidate, version, ct)));
+            results.Add(await database.Run(async store => await store.Save(candidate, version, ct)));
         }
 
-        var loaded = await database.Read(reader => reader.Load(lineage.Id, ct));
+        var loaded = await database.Read(async reader => await reader.Load(lineage.Id, ct));
 
         // Assert
         results.ShouldAllSatisfy(result => result.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid));
@@ -87,7 +87,7 @@ public sealed class PostgreSqlDocumentHistoryTests(PostgreSqlFixture fixture)
         var second = lineage.Regenerate(first.Id, first.Origin, source.Create("ready"), DraftRetention, Context(2)).ShouldBeSuccess();
         _ = Seal(lineage, second, "release two"u8.ToArray(), 3);
         lineage.Void(second.Id, "administrative", Context(4)).ShouldBeSuccess();
-        var saved = await database.Run(store => store.Save(lineage, sealedVersion, ct));
+        var saved = await database.Run(async store => await store.Save(lineage, sealedVersion, ct));
         var version = saved.ShouldBeSuccess().Version;
         var snapshot = lineage.Snapshot();
         var superseded = snapshot.Revisions[0];
@@ -105,10 +105,10 @@ public sealed class PostgreSqlDocumentHistoryTests(PostgreSqlFixture fixture)
         var results = new List<Result<PersistedDocumentLineage>>();
         foreach (var candidate in candidates)
         {
-            results.Add(await database.Run(store => store.Save(candidate, version, ct)));
+            results.Add(await database.Run(async store => await store.Save(candidate, version, ct)));
         }
 
-        var loaded = await database.Read(reader => reader.Load(lineage.Id, ct));
+        var loaded = await database.Read(async reader => await reader.Load(lineage.Id, ct));
 
         // Assert
         results.ShouldAllSatisfy(result => result.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid));
@@ -124,16 +124,16 @@ public sealed class PostgreSqlDocumentHistoryTests(PostgreSqlFixture fixture)
         var ct = TestContext.Current.CancellationToken;
         await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
         var lineage = await Generate(new ReleaseDocumentSource(), ct);
-        var created = await database.Run(store => store.Create(lineage, ct));
+        var created = await database.Run(async store => await store.Create(lineage, ct));
         lineage.RequireRegeneration(lineage.Revisions[0].Id, Context(1));
-        var saved = await database.Run(store => store.Save(lineage, created.ShouldBeSuccess().Version, ct));
+        var saved = await database.Run(async store => await store.Save(lineage, created.ShouldBeSuccess().Version, ct));
         var version = saved.ShouldBeSuccess().Version;
         var rewound = DocumentLineage.Restore(lineage.Snapshot() with { HighestFinalizedRevision = 0, RegenerationRequiredRevisionId = null })
             .ShouldBeSuccess();
 
         // Act
-        var rejected = await database.Run(store => store.Save(rewound, version, ct));
-        var loaded = await database.Read(reader => reader.Load(lineage.Id, ct));
+        var rejected = await database.Run(async store => await store.Save(rewound, version, ct));
+        var loaded = await database.Read(async reader => await reader.Load(lineage.Id, ct));
 
         // Assert
         rejected.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid);
@@ -153,15 +153,15 @@ public sealed class PostgreSqlDocumentHistoryTests(PostgreSqlFixture fixture)
         var sealedVersion = await PersistSealed(database, lineage, ct);
         var first = lineage.Revisions[0];
         lineage.Regenerate(first.Id, first.Origin, source.Create("ready"), DraftRetention, Context(2)).ShouldBeSuccess();
-        var saved = await database.Run(store => store.Save(lineage, sealedVersion, ct));
+        var saved = await database.Run(async store => await store.Save(lineage, sealedVersion, ct));
         saved.ShouldBeSuccess();
         var purged = await database.Purge(RecordedAt + DraftRetention + TimeSpan.FromMinutes(5), 10, ct);
         purged.ShouldBeSuccess().Purged.ShouldBe(1);
-        var current = await database.Read(reader => reader.Load(lineage.Id, ct));
+        var current = await database.Read(async reader => await reader.Load(lineage.Id, ct));
 
         // Act
-        var rejected = await database.Run(store => store.Save(lineage, current.ShouldBeSuccess().Version, ct));
-        var loaded = await database.Read(reader => reader.Load(lineage.Id, ct));
+        var rejected = await database.Run(async store => await store.Save(lineage, current.ShouldBeSuccess().Version, ct));
+        var loaded = await database.Read(async reader => await reader.Load(lineage.Id, ct));
 
         // Assert
         rejected.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid);

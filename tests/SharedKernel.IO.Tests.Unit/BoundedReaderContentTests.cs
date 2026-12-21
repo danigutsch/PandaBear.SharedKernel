@@ -55,8 +55,8 @@ public sealed class BoundedReaderContentTests
         var token = TestContext.Current.CancellationToken;
 
         // Act
-        var missing = await Record.ExceptionAsync(() => BoundedReader.ReadContent(null!, 1, token));
-        var negative = await Record.ExceptionAsync(() => BoundedReader.ReadContent(content, -1, token));
+        var missing = await Record.ExceptionAsync(async () => await BoundedReader.ReadContent(null!, 1, token));
+        var negative = await Record.ExceptionAsync(async () => await BoundedReader.ReadContent(content, -1, token));
 
         // Assert
         missing.ShouldBeOfType<ArgumentNullException>().ParamName.ShouldBe("content");

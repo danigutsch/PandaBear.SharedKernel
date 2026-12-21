@@ -4,7 +4,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class GuestServiceFiles
 {
     /// <summary>Defines the root ownership, safe directory traversal and Compose project checks shared by guest transactions.</summary>
-    internal const string Files = GuestStandbyFiles.Inspect + "\n" + GuestPaperlessFiles.Inspect + "\n" + """
+    public const string Files = GuestStandbyFiles.Inspect + "\n" + GuestPaperlessFiles.Inspect + "\n" + """
         set -efu
         umask 077
         trusted_tree() (
@@ -133,7 +133,7 @@ internal static class GuestServiceFiles
         """;
 
     /// <summary>Checks existing ownership and returns the last artifact digest and encrypted credential provenance.</summary>
-    internal const string Observe = Files + "\n" + """
+    public const string Observe = Files + "\n" + """
         state=$1; host=$2; project=$3; shift 3
         check_state
         check_project
@@ -142,7 +142,7 @@ internal static class GuestServiceFiles
         """;
 
     /// <summary>Opens the root-owned state directory and holds its kernel lock for the entire transaction.</summary>
-    internal const string Lock = Files + "\n" + """
+    public const string Lock = Files + "\n" + """
         state=$1; host=$2; project=$3; transaction=$4; shift 4
         check_state
         check_project
@@ -152,7 +152,7 @@ internal static class GuestServiceFiles
         """;
 
     /// <summary>Revalidates the observed claims under lock, persists ownership and consumes a framed artifact and dotenv stream.</summary>
-    internal const string Apply = Files + "\n" + GuestRecoveryInterlock.Leases + "\n" + GuestAssetFiles.Operations + "\n" + GuestPaperlessFiles.Prepare + "\n" + """
+    public const string Apply = Files + "\n" + GuestRecoveryInterlock.Leases + "\n" + GuestAssetFiles.Operations + "\n" + GuestPaperlessFiles.Prepare + "\n" + """
         state=$1; host=$2; project=$3; observed=$4; observed_credentials=$5; digest=$6; credentials=$7; length=$8; forced=$9; shift 9; roster=$1; helper=$2; observed_pending=$3; attempt=$4; shift 4
         check_state
         if [ "$active" != "$observed" ] || [ "$previous" != "$observed_credentials" ] || [ "$pending" != "$observed_pending" ]; then exit 75; fi
@@ -223,7 +223,7 @@ internal static class GuestServiceFiles
         """;
 
     /// <summary>Commits the independently verified attempt under the project and database reservations.</summary>
-    internal const string Accept = Files + "\n" + GuestRecoveryInterlock.Leases + "\n" + """
+    public const string Accept = Files + "\n" + GuestRecoveryInterlock.Leases + "\n" + """
         state=$1; host=$2; project=$3; attempt=$4; digest=$5; credentials=$6; roster=$7; helper=$8; shift 8
         check_state
         [ "$owner" = "$host/$project" ] && [ "$pending" = "$attempt" ] || exit 75

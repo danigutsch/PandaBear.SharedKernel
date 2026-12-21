@@ -19,7 +19,7 @@ internal sealed class VaultwardenApi
     /// <param name="http">The client, with no redirect handling of its own.</param>
     /// <param name="origin">The server origin.</param>
     /// <param name="deviceId">The device identity under which the server lists this client's sessions.</param>
-    internal VaultwardenApi(HttpClient http, Uri origin, string deviceId)
+    public VaultwardenApi(HttpClient http, Uri origin, string deviceId)
     {
         this.http = http;
         this.deviceId = deviceId;
@@ -31,7 +31,7 @@ internal sealed class VaultwardenApi
     /// <param name="ct">Cancels the request.</param>
     /// <exception cref="HttpRequestException">The server did not answer successfully.</exception>
     /// <exception cref="InvalidDataException">The answer has no usable settings.</exception>
-    internal async Task<BitwardenKdf> Prelogin(string email, CancellationToken ct)
+    public async Task<BitwardenKdf> Prelogin(string email, CancellationToken ct)
     {
         var answer = await Send(HttpMethod.Post, "identity/accounts/prelogin", new JsonObject { ["email"] = email }, ct).ConfigureAwait(false) as JsonObject ?? throw Malformed();
         var iterations = Number(answer, "kdfIterations");
@@ -47,7 +47,7 @@ internal sealed class VaultwardenApi
     /// <param name="payload">The registration body, without the verification token.</param>
     /// <param name="ct">Cancels the requests.</param>
     /// <exception cref="HttpRequestException">The server answered with something other than acceptance or a refusal.</exception>
-    internal async Task<HttpStatusCode> Register(JsonObject payload, CancellationToken ct)
+    public async Task<HttpStatusCode> Register(JsonObject payload, CancellationToken ct)
     {
         var request = new JsonObject { ["email"] = payload["email"]!.GetValue<string>(), ["name"] = payload["name"]!.GetValue<string>(), ["receiveMarketingEmails"] = false };
         using var verification = await Dispatch(HttpMethod.Post, "identity/accounts/register/send-verification-email", request, ct).ConfigureAwait(false);
@@ -74,7 +74,7 @@ internal sealed class VaultwardenApi
     /// <param name="ct">Cancels the request.</param>
     /// <exception cref="HttpRequestException">The server answered with anything but success or a refusal of the credential.</exception>
     /// <exception cref="InvalidDataException">The server accepted the sign-in but returned no usable keys.</exception>
-    internal async Task<JsonObject?> SignIn(string email, string passwordHash, CancellationToken ct)
+    public async Task<JsonObject?> SignIn(string email, string passwordHash, CancellationToken ct)
     {
         var form = new Dictionary<string, string>
         {
@@ -106,7 +106,7 @@ internal sealed class VaultwardenApi
     /// <param name="ct">Cancels the request.</param>
     /// <exception cref="HttpRequestException">The server did not answer or refused the request.</exception>
     /// <exception cref="InvalidDataException">The answer is larger than the limit or is not JSON.</exception>
-    internal async Task<JsonNode?> Send(HttpMethod method, string path, JsonNode? body, CancellationToken ct)
+    public async Task<JsonNode?> Send(HttpMethod method, string path, JsonNode? body, CancellationToken ct)
     {
         using var response = await Dispatch(method, path, body, ct).ConfigureAwait(false);
         return response.IsSuccessStatusCode ? await Read(response, ct).ConfigureAwait(false) : throw Failure(response.StatusCode);

@@ -129,7 +129,7 @@ public sealed class PathCultureRequestCultureProviderTests
             options.ApplyCurrentCultureToResponseHeaders = true;
             options.RequestCultureProviders = [new PathCultureRequestCultureProvider(LanguageTags)];
         });
-        app.Run(static context => context.Response.WriteAsync("ok"));
+        app.Run(static async context => await context.Response.WriteAsync("ok"));
         await app.StartAsync(TestContext.Current.CancellationToken);
 
         // Act

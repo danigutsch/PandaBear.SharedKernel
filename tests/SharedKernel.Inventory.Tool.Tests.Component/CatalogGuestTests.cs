@@ -46,7 +46,7 @@ public sealed class CatalogGuestTests
         });
         using var report = new InvariantStringWriter();
 
-        await new ServiceDeployment(host, [service], guest, inputs).Run("apply", (_, token) => ServicePasswords.Read([], (_, _) =>
+        await new ServiceDeployment(host, [service], guest, inputs).Run("apply", async (_, token) => await ServicePasswords.Read([], (_, _) =>
             throw new InvalidOperationException("No secrets were declared."), token), report, TestContext.Current.CancellationToken);
 
         frame.ShouldBe("reviewed-yamlscrape_configs: [][{targets: []}]");
@@ -82,8 +82,8 @@ public sealed class CatalogGuestTests
             return Task.FromResult(credentialAccepted ? Result.Ok() : Result.Error("rejected"));
         });
         using var report = new InvariantStringWriter();
-        var result = await new ServiceDeployment(host, [Logs], guest, inputs).Run(verb, (services, ct) =>
-            ServicePasswords.Read(services, (_, _) => Task.FromResult(Result.Ok(SecretBytes.CopyOf("test-password"u8))), ct), report, TestContext.Current.CancellationToken);
+        var result = await new ServiceDeployment(host, [Logs], guest, inputs).Run(verb, async (services, ct) =>
+            await ServicePasswords.Read(services, (_, _) => Task.FromResult(Result.Ok(SecretBytes.CopyOf("test-password"u8))), ct), report, TestContext.Current.CancellationToken);
 
         result.IsSuccess.ShouldBe(success);
         report.ToString().ShouldBeEmpty();

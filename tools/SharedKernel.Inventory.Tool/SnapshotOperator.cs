@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class SnapshotOperator
 {
     /// <summary>Reads <paramref name="input"/>, or standard input for <c>-</c>. <c>plan</c> prints the plan as JSON and exits 0; <c>verify</c> prints a line for each task and exits 1 when any task needs a change.</summary>
-    internal static async Task<int> Run(InvocationConfiguration io, string input, bool verify, CancellationToken ct, Func<Stream>? openStandardInput = null)
+    public static async Task<int> Run(InvocationConfiguration io, string input, bool verify, CancellationToken ct, Func<Stream>? openStandardInput = null)
     {
         JsonObject plan;
         try

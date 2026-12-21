@@ -9,15 +9,15 @@ internal static class RecoveryTotp
     private const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
     /// <summary>Gets the length of a time step in seconds.</summary>
-    internal const int StepSeconds = 30;
+    public const int StepSeconds = 30;
 
     /// <summary>Returns whether a value is a base32 secret of 16 to 128 characters, as an authenticator application shows it.</summary>
-    internal static bool IsSecret(string value) => value.Length is >= 16 and <= 128 && value.ToUpperInvariant().All(static c => Alphabet.Contains(c, StringComparison.Ordinal));
+    public static bool IsSecret(string value) => value.Length is >= 16 and <= 128 && value.ToUpperInvariant().All(static c => Alphabet.Contains(c, StringComparison.Ordinal));
 
     /// <summary>Computes the code of the time step that contains a moment.</summary>
     /// <param name="secret">The base32 secret; <see cref="IsSecret"/> must hold.</param>
     /// <param name="at">The moment.</param>
-    internal static string Code(string secret, DateTimeOffset at)
+    public static string Code(string secret, DateTimeOffset at)
     {
         var key = Decode(secret.ToUpperInvariant());
         var counter = new byte[8];
@@ -29,7 +29,7 @@ internal static class RecoveryTotp
     }
 
     /// <summary>Returns how long to wait until the next time step has begun, so that a code is never one that an earlier run already spent.</summary>
-    internal static TimeSpan UntilFreshStep(DateTimeOffset now)
+    public static TimeSpan UntilFreshStep(DateTimeOffset now)
         => TimeSpan.FromSeconds(StepSeconds - (now.ToUnixTimeMilliseconds() % (StepSeconds * 1000L)) / 1000d + 0.1);
 
     private static byte[] Decode(string secret)

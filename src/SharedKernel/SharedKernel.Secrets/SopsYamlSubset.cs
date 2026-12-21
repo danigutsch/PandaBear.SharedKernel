@@ -15,7 +15,7 @@ internal static class SopsYamlSubset
     /// anchor, alias, tag, flow collection, or sequence, and any top-level key that reads as <c>sops</c> without being spelled <c>sops:</c> exactly
     /// all fail, so a fake block cannot hide the real one.
     /// </summary>
-    internal static (string Json, List<string> DataLines)? Read(string yaml)
+    public static (string Json, List<string> DataLines)? Read(string yaml)
     {
         if (yaml.Contains('\uFEFF', StringComparison.Ordinal))
         {
@@ -84,7 +84,7 @@ internal static class SopsYamlSubset
     /// <c>,</c>, or a line that starts with <c>%</c>. go-yaml decodes tagged scalars (<c>!!binary c29wcw==</c> is the key <c>sops</c>), so no tag is
     /// accepted: a fully encrypted file has none, and refusing them is cheaper than reading each one. An exclamation mark inside a word is not a tag.
     /// </summary>
-    internal static bool HasTag(string yaml)
+    public static bool HasTag(string yaml)
     {
         foreach (var line in yaml.ReplaceLineEndings("\n").Split('\n'))
         {
@@ -162,7 +162,7 @@ internal static class SopsYamlSubset
         line.StartsWith(marker, StringComparison.Ordinal) && (line.Length == 3 || line[3] is ' ' or '\t');
 
     /// <summary>Finds the colon that ends a mapping key: outside quotes, followed by a space or the end of the line.</summary>
-    internal static int FindMappingColon(string text)
+    public static int FindMappingColon(string text)
     {
         if (text[0] is '"' or '\'')
         {

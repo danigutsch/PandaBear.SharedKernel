@@ -13,7 +13,7 @@ internal static class EndpointListenerReader
 
     /// <summary>Reads and validates the section.</summary>
     /// <exception cref="FormatException">The section is incomplete, ambiguous or holds an invalid value.</exception>
-    internal static EndpointListenerSection Read(YamlValue node)
+    public static EndpointListenerSection Read(YamlValue node)
     {
         var fields = Fields(node, ["address"], ["open", "closed", "census"]);
         var open = fields.TryGetValue("open", out var o) ? Ports(o) : [];

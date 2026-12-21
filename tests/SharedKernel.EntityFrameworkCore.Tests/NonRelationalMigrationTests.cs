@@ -34,7 +34,7 @@ public sealed class NonRelationalMigrationTests
             .BuildServiceProvider();
 
         // Act
-        var thrown = await Record.ExceptionAsync(() => provider.EnsureMigrationsApplied<UniqueRuleDbContext>(TestContext.Current.CancellationToken));
+        var thrown = await Record.ExceptionAsync(async () => await provider.EnsureMigrationsApplied<UniqueRuleDbContext>(TestContext.Current.CancellationToken));
 
         // Assert
         thrown.ShouldBeNull();

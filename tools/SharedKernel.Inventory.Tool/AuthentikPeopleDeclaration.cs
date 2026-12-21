@@ -18,7 +18,7 @@ internal sealed partial record AuthentikPeopleDeclaration(IReadOnlyList<Authenti
 
     /// <summary>Reads the <c>people</c> section.</summary>
     /// <exception cref="FormatException">The section is incomplete, ambiguous, unknown, or lists a person twice or with an invalid value.</exception>
-    internal static AuthentikPeopleDeclaration Read(YamlValue node)
+    public static AuthentikPeopleDeclaration Read(YamlValue node)
     {
         var fields = Fields(node, ["members"], ["adminGroup", "defaultPath", "handoff", "offboarding"]);
         var members = Items(fields["members"]).Select(ReadPerson).ToArray();

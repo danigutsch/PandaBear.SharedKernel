@@ -112,8 +112,8 @@ public sealed class ProcessSopsToolSetValueTests
         var token = TestContext.Current.CancellationToken;
         var calls = new Func<Task>[]
         {
-            () => tool.SetValue(document, SopsFormat.Yaml, null!, reference, "x"u8.ToArray(), token),
-            () => tool.SetValue(document, SopsFormat.Yaml, Identity, null!, "x"u8.ToArray(), token),
+            async () => await tool.SetValue(document, SopsFormat.Yaml, null!, reference, "x"u8.ToArray(), token),
+            async () => await tool.SetValue(document, SopsFormat.Yaml, Identity, null!, "x"u8.ToArray(), token),
         };
 
         // Act and Assert

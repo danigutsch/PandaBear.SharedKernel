@@ -12,7 +12,7 @@ internal sealed class ForgejoRuntime : IAsyncDisposable
     private readonly List<string> _volumes = [];
 
     /// <summary>Creates unique volumes and records successful allocations for cleanup.</summary>
-    internal async Task CreateVolumes(CancellationToken ct, params string[] names)
+    public async Task CreateVolumes(CancellationToken ct, params string[] names)
     {
         foreach (var volume in names)
         {
@@ -32,7 +32,7 @@ internal sealed class ForgejoRuntime : IAsyncDisposable
     }
 
     /// <summary>Runs a runtime command and keeps diagnostics and credentials out of the test output.</summary>
-    internal async Task<string> Run(CancellationToken ct, params string[] arguments)
+    public async Task<string> Run(CancellationToken ct, params string[] arguments)
     {
         var start = new ProcessStartInfo(Executable) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
         foreach (var argument in arguments)

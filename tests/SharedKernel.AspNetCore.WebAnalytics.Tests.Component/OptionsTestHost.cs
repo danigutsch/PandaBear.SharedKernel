@@ -11,7 +11,7 @@ internal static class OptionsTestHost
     /// <param name="configureUmami">Further Umami target settings.</param>
     /// <param name="addTargets">Adds further targets.</param>
     /// <returns>The site.</returns>
-    internal static WebApplication Build(
+    public static WebApplication Build(
         string? connectionString,
         Action<PageViewOptions>? configure = null,
         Action<UmamiPageViewTargetOptions>? configureUmami = null,

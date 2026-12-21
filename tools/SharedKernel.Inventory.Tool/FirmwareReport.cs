@@ -10,13 +10,13 @@ internal static class FirmwareReport
     /// <param name="roster">The roster.</param>
     /// <param name="today">The date that age is counted to.</param>
     /// <returns>The rows ordered by state, then device, then what, each ordinally.</returns>
-    internal static IReadOnlyList<FirmwareRow> Rows(FirmwareRoster roster, DateOnly today)
+    public static IReadOnlyList<FirmwareRow> Rows(FirmwareRoster roster, DateOnly today)
         => [.. roster.Devices.Select(device => new FirmwareRow(device, FirmwareClassifier.State(device, roster.StaleAfterDays, today)))
             .OrderBy(static row => row.State).ThenBy(static row => row.Device.Device, StringComparer.Ordinal).ThenBy(static row => row.Device.What, StringComparer.Ordinal)];
 
     /// <summary>Renders the rows and the summary line.</summary>
     /// <param name="rows">The rows.</param>
-    internal static string Text(IReadOnlyList<FirmwareRow> rows)
+    public static string Text(IReadOnlyList<FirmwareRow> rows)
     {
         var text = new StringBuilder();
         foreach (var row in rows)

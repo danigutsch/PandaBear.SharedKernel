@@ -45,6 +45,6 @@ internal static class BrandingEventFactory
     /// <param name="targetEpoch">The epoch to adopt.</param>
     /// <param name="targetRevision">The revision to adopt.</param>
     /// <returns>The request.</returns>
-    internal static BrandingReseedRequest Request(Guid? expectedEpoch, long? expectedRevision, Guid targetEpoch, long targetRevision) =>
+    public static BrandingReseedRequest Request(Guid? expectedEpoch, long? expectedRevision, Guid targetEpoch, long targetRevision) =>
         new(expectedEpoch, expectedRevision, Guid.CreateVersion7(), targetEpoch, targetRevision, "reason", "INC", "operator");
 }

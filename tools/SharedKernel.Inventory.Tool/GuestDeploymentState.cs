@@ -10,7 +10,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record GuestDeploymentState(string Digest, string Credentials, string Pending, string Verified)
 {
     /// <summary>Decodes the guest state observed before touching its project.</summary>
-    internal static GuestDeploymentState? Parse(string text) => text.Split('\n') switch
+    public static GuestDeploymentState? Parse(string text) => text.Split('\n') switch
     {
         [var digest, var credentials, var pending, var verified] => new(digest, credentials, pending, verified),
         [var digest, var credentials] => new(digest, credentials, "-", "-"),
@@ -18,7 +18,7 @@ internal sealed record GuestDeploymentState(string Digest, string Credentials, s
     };
 
     /// <summary>Reports differences in accepted inputs, including interrupted commissioning on an otherwise healthy host.</summary>
-    internal IEnumerable<string> Differences(ServiceInputs inputs, InventoryService[] services)
+    public IEnumerable<string> Differences(ServiceInputs inputs, InventoryService[] services)
     {
         var active = DeployedService.Active(services).ToArray();
         if (Pending != "-" || (Digest == inputs.Digest && Verified != inputs.Digest + ":" + inputs.Credentials

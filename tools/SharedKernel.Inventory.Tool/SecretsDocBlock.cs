@@ -9,7 +9,7 @@ internal static class SecretsDocBlock
     /// <param name="end">The marker line that closes it.</param>
     /// <param name="block">The new lines, which start with <paramref name="begin"/> and end with <paramref name="end"/>.</param>
     /// <exception cref="FormatException">A marker is missing, is on more than one line, or the closing one is not after the opening one.</exception>
-    internal static string Replace(string document, string begin, string end, IReadOnlyList<string> block)
+    public static string Replace(string document, string begin, string end, IReadOnlyList<string> block)
     {
         var lines = document.Split('\n');
         var opening = Only(lines, begin);

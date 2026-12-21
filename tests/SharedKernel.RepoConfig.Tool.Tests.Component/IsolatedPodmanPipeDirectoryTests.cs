@@ -109,7 +109,7 @@ public sealed class IsolatedPodmanPipeDirectoryTests
         });
 
         // Act
-        Func<Task> run = () => IsolatedPodman.Run(
+        Func<Task> run = async () => await IsolatedPodman.Run(
             context.Host, context.ImageStore, "pasta", child, runner, TextWriter.Null, TextWriter.Null, cancellation.Token);
 
         // Assert

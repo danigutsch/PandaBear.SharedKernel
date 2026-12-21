@@ -14,7 +14,7 @@ internal static class VaultwardenStore
     /// <param name="inventoryPath">The site inventory, or <see langword="null"/>.</param>
     /// <param name="root">The directory that holds the encrypted files.</param>
     /// <param name="ct">Cancels the check.</param>
-    internal static async Task<Result> VerifyRecipients(string? inventoryPath, string root, CancellationToken ct)
+    public static async Task<Result> VerifyRecipients(string? inventoryPath, string root, CancellationToken ct)
     {
         if (inventoryPath is null)
         {
@@ -36,7 +36,7 @@ internal static class VaultwardenStore
     /// <param name="reference">The value to read.</param>
     /// <param name="identityFile">The age identity file.</param>
     /// <param name="ct">Cancels the read.</param>
-    internal static async Task<Result<SecretBytes>> Read(string root, SecretRef reference, string? identityFile, CancellationToken ct)
+    public static async Task<Result<SecretBytes>> Read(string root, SecretRef reference, string? identityFile, CancellationToken ct)
     {
         if (identityFile is null)
         {

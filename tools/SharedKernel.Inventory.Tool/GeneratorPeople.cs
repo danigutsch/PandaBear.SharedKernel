@@ -8,7 +8,7 @@ internal static class GeneratorPeople
     /// <param name="group">The group that a person must belong to.</param>
     /// <param name="username">The requested user name.</param>
     /// <exception cref="FormatException">There is no roster, or the user is not a member of the group; the message lists the members.</exception>
-    internal static AuthentikPerson Named(AuthentikPeopleDeclaration? people, string group, string username)
+    public static AuthentikPerson Named(AuthentikPeopleDeclaration? people, string group, string username)
     {
         var members = (people ?? throw new FormatException("The declaration has no people section.")).Members.Where(person => person.Groups.Contains(group, StringComparer.Ordinal)).ToArray();
         return members.FirstOrDefault(person => person.Username == username)

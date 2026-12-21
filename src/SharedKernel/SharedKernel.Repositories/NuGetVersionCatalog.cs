@@ -16,7 +16,7 @@ internal static class NuGetVersionCatalog
     ];
 
     /// <summary>Returns complete and incomplete source enumeration evidence without exposing source settings.</summary>
-    internal static async Task<NuGetVersionSet[]> Read(string root, string sdk, NuGetVersionRequestPackage[] packages, CancellationToken ct, IProcessRunner? runner = null)
+    public static async Task<NuGetVersionSet[]> Read(string root, string sdk, NuGetVersionRequestPackage[] packages, CancellationToken ct, IProcessRunner? runner = null)
     {
         if (!int.TryParse(sdk.Split('.', 2)[0], NumberStyles.None, CultureInfo.InvariantCulture, out var major) || major is not (10 or 11))
         {

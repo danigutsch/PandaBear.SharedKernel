@@ -10,7 +10,7 @@ internal static class NameBasedUuid
     /// <summary>Creates the identifier of <paramref name="name"/>.</summary>
     /// <param name="name">The identifier text, such as a reverse-DNS payload identifier.</param>
     /// <returns>The identifier in upper case with hyphens.</returns>
-    internal static string Create(string name)
+    public static string Create(string name)
     {
         var input = new byte[16 + Encoding.UTF8.GetByteCount(name)];
         DnsNamespace.CopyTo(input, 0);

@@ -9,11 +9,11 @@ namespace SharedKernel.ServiceRecovery.Tool;
 internal static class RecoveryCommand
 {
     /// <summary>The credential name of the read-only Forgejo API token, taken from the environment or the credentials document.</summary>
-    internal const string TokenName = "SERVICE_RECOVERY_TOKEN";
+    public const string TokenName = "SERVICE_RECOVERY_TOKEN";
 
     /// <summary>Constructs the operator command tree.</summary>
     /// <param name="custodyTools">The programs that read the site store, or <see langword="null"/> for the ones on the path.</param>
-    internal static RootCommand Create(SiteStoreTools? custodyTools = null)
+    public static RootCommand Create(SiteStoreTools? custodyTools = null)
     {
         var root = new RootCommand("Back up, fence, restore and verify a Forgejo service declared by the site.");
         foreach (var name in new[] { "backup", "fence", "restore", "verify" })

@@ -14,7 +14,7 @@ internal static class OverlappingSaves
     /// <param name="parser">The parser of the provider.</param>
     /// <param name="ct">Cancels the saves.</param>
     /// <returns>The conflict that the second save reports.</returns>
-    internal static async Task<ConcurrencyConflictException> ExpectConflict(
+    public static async Task<ConcurrencyConflictException> ExpectConflict(
         NpgsqlDataSource dataSource,
         DbContext winner,
         DbContext loser,

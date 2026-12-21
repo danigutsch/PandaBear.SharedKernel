@@ -11,7 +11,7 @@ internal static class PlacementYamlKeys
     /// <summary>Returns why an unquoted key is not a service name.</summary>
     /// <param name="key">The key.</param>
     /// <returns>The refusal, or <see langword="null"/> when the key is quoted or is plainly text.</returns>
-    internal static string? Ambiguous(YamlValue key)
+    public static string? Ambiguous(YamlValue key)
     {
         if (!key.IsPlain)
         {

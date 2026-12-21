@@ -21,7 +21,7 @@ internal static class ActivityResultTestTypes
     /// <summary>Creates a result with the given status.</summary>
     /// <param name="status">The status; any status not listed becomes unavailable.</param>
     /// <returns>The result.</returns>
-    internal static Result Create(ResultStatus status) => status switch
+    public static Result Create(ResultStatus status) => status switch
     {
         ResultStatus.Ok => Result.Ok(),
         ResultStatus.Accepted => Result.Accepted(),

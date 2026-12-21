@@ -15,11 +15,11 @@ internal sealed record ImmichSettingsDeclaration(JsonObject Want, string? Client
     private static readonly string[] Sections = ["oauth", "storageTemplate", "passwordLogin", "backup", "machineLearning", "ffmpeg", "job"];
 
     /// <summary>Gets the declaration of no settings.</summary>
-    internal static ImmichSettingsDeclaration Empty { get; } = new(new JsonObject(), null);
+    public static ImmichSettingsDeclaration Empty { get; } = new(new JsonObject(), null);
 
     /// <summary>Reads the <c>settings</c> section.</summary>
     /// <exception cref="FormatException">A section is unknown, a value is null, nested too deep or a credential, or the local password sign-in is declared off.</exception>
-    internal static ImmichSettingsDeclaration Read(YamlValue node)
+    public static ImmichSettingsDeclaration Read(YamlValue node)
     {
         var fields = Fields(node, [], Sections);
         var want = new JsonObject();

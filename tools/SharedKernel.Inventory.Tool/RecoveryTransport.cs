@@ -8,7 +8,7 @@ internal static class RecoveryTransport
     /// <summary>Creates the handler.</summary>
     /// <param name="origin">The declared origin; its name stays the TLS name and the <c>Host</c> header.</param>
     /// <param name="address">The address to connect to, or <see langword="null"/> to resolve the name.</param>
-    internal static HttpMessageHandler Open(Uri origin, IPAddress? address)
+    public static HttpMessageHandler Open(Uri origin, IPAddress? address)
     {
         if (address is null)
         {

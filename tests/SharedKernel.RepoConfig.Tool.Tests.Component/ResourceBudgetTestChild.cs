@@ -9,10 +9,10 @@ internal sealed class ResourceBudgetTestChild : IDisposable
     private CancellationTokenRegistration _registration;
 
     /// <summary>Gets whether the simulated child observed its stop.</summary>
-    internal bool Stopped => _completion.Task.IsCompletedSuccessfully;
+    public bool Stopped => _completion.Task.IsCompletedSuccessfully;
 
     /// <summary>Waits until the guard stops the simulated child.</summary>
-    internal Task<ChildResult> Run(CancellationToken cancellationToken)
+    public Task<ChildResult> Run(CancellationToken cancellationToken)
     {
         _registration = cancellationToken.Register(() => _completion.TrySetResult(new ChildResult(null, new Cleanup(true, 1, 0))));
         return _completion.Task;

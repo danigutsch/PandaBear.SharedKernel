@@ -30,7 +30,7 @@ internal sealed partial class EfIntegrationEventOutboxRelay<TContext>(
 
     /// <summary>Claims up to <paramref name="batchSize" /> due messages, attempts to publish each, and returns how many it attempted, failures included.</summary>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="batchSize"/> is zero or negative.</exception>
-    internal async ValueTask<int> PublishPending(int batchSize, CancellationToken ct)
+    public async ValueTask<int> PublishPending(int batchSize, CancellationToken ct)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchSize);
 

@@ -105,8 +105,8 @@ public sealed class ProcessSopsToolEditTests
         // Act
         var calls = new Func<Task>[]
         {
-            () => tool.Edit(Original, SopsFormat.Yaml, null!, session, token),
-            () => tool.Edit(Original, SopsFormat.Yaml, Identity, null!, token),
+            async () => await tool.Edit(Original, SopsFormat.Yaml, null!, session, token),
+            async () => await tool.Edit(Original, SopsFormat.Yaml, Identity, null!, token),
         };
 
         // Assert

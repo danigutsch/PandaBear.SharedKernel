@@ -9,22 +9,22 @@ internal sealed class FakeGitRunner : IToolRunner
     private readonly Dictionary<string, byte[]> blobs = new(StringComparer.Ordinal);
 
     /// <summary>Gets the arguments of every request, after the <c>-C</c> directory.</summary>
-    internal List<string[]> Requests { get; } = [];
+    public List<string[]> Requests { get; } = [];
 
     /// <summary>Gets the environment of each request, in order.</summary>
-    internal List<IReadOnlyDictionary<string, string>> Environments { get; } = [];
+    public List<IReadOnlyDictionary<string, string>> Environments { get; } = [];
 
     /// <summary>Gets the leading arguments (the repository option and its directory) of each request, in order.</summary>
-    internal List<string[]> Prefixes { get; } = [];
+    public List<string[]> Prefixes { get; } = [];
 
     /// <summary>Gets the working directory of each request, in order.</summary>
-    internal List<string?> Directories { get; } = [];
+    public List<string?> Directories { get; } = [];
 
     /// <summary>Gets or sets the revisions that git does not know.</summary>
-    internal HashSet<string> UnknownRevisions { get; } = new(StringComparer.Ordinal);
+    public HashSet<string> UnknownRevisions { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Makes a file exist at a revision.</summary>
-    internal void Commit(string revision, string path, string content) => blobs[revision + ":" + path] = Encoding.UTF8.GetBytes(content);
+    public void Commit(string revision, string path, string content) => blobs[revision + ":" + path] = Encoding.UTF8.GetBytes(content);
 
     /// <inheritdoc />
     public Task<ToolResult> Run(ToolRequest request, CancellationToken cancellationToken)

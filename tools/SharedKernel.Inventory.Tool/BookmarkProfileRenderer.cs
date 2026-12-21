@@ -12,7 +12,7 @@ internal static class BookmarkProfileRenderer
     /// <param name="person">The person; the account is built for nobody else.</param>
     /// <param name="domain">The public domain.</param>
     /// <returns>The JSON text with line feeds and a final line feed.</returns>
-    internal static string Render(BookmarkProfileDeclaration declaration, AuthentikPerson person, string domain)
+    public static string Render(BookmarkProfileDeclaration declaration, AuthentikPerson person, string domain)
     {
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true, NewLine = "\n", Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))

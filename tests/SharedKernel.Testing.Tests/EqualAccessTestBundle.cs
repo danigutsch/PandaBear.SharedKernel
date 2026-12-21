@@ -10,7 +10,7 @@ internal sealed class EqualAccessTestBundle : IDisposable
 
     /// <summary>Writes the supplied engine double to its isolated directory.</summary>
     /// <param name="script">Synthetic browser engine content.</param>
-    internal EqualAccessTestBundle(string script)
+    public EqualAccessTestBundle(string script)
     {
         Path = System.IO.Path.Combine(directory, "ace.js");
         File.WriteAllText(Path, script);
@@ -18,10 +18,10 @@ internal sealed class EqualAccessTestBundle : IDisposable
     }
 
     /// <summary>Gets the local engine double.</summary>
-    internal string Path { get; }
+    public string Path { get; }
 
     /// <summary>Gets the digest of the local engine double.</summary>
-    internal string Sha256 { get; }
+    public string Sha256 { get; }
 
     /// <inheritdoc />
     public void Dispose() => Directory.Delete(directory, recursive: true);

@@ -9,7 +9,7 @@ namespace SharedKernel.Secrets.Tool;
 internal static class BrowserEdit
 {
     /// <summary>Returns the browser status after reviewing one selected document.</summary>
-    internal static async Task<string> Open(SecretsRepository repository, string file, string? identity, SecretsEnvironment environment, CancellationToken cancellationToken)
+    public static async Task<string> Open(SecretsRepository repository, string file, string? identity, SecretsEnvironment environment, CancellationToken cancellationToken)
     {
         if (identity is null)
         {
@@ -42,7 +42,7 @@ internal static class BrowserEdit
     }
 
     /// <summary>Reviews the existing ordered policy and conditionally replaces it after confirmation.</summary>
-    internal static async Task<string> Rules(SecretsRepository repository, CancellationToken cancellationToken)
+    public static async Task<string> Rules(SecretsRepository repository, CancellationToken cancellationToken)
     {
         using var report = new StringWriter(CultureInfo.InvariantCulture);
         int result = await CreationRuleBrowserEditor.Run(repository,
@@ -78,7 +78,7 @@ internal static class BrowserEdit
     }
 
     /// <summary>Builds the SOPS edit request with the operator’s private temporary root and terminal environment.</summary>
-    internal static EditSettings Settings(SecretsEnvironment environment, string file, string identity, string editor)
+    public static EditSettings Settings(SecretsEnvironment environment, string file, string identity, string editor)
     {
         var runtime = environment.GetEnvironmentVariable("XDG_RUNTIME_DIR");
         return new EditSettings
@@ -95,7 +95,7 @@ internal static class BrowserEdit
     }
 
     /// <summary>Opens the masked editor on the current terminal and returns only a confirmed change.</summary>
-    internal static string? ReviewText(string title, Func<string> reveal) =>
+    public static string? ReviewText(string title, Func<string> reveal) =>
         ReviewText(title, reveal, CancellationToken.None);
 
     private static string? ReviewText(string title, Func<string> reveal, CancellationToken cancellationToken)

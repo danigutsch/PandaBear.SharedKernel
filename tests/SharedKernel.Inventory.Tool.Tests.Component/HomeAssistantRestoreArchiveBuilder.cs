@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class HomeAssistantRestoreArchiveBuilder
 {
     /// <summary>Writes an archive with the metadata of the slug and, unless omitted, the payload member.</summary>
-    internal static async Task<string> Write(string directory, string name, string slug = "abc12345", bool metadata = true, bool payload = true, string? raw = null, bool directoryMetadata = false)
+    public static async Task<string> Write(string directory, string name, string slug = "abc12345", bool metadata = true, bool payload = true, string? raw = null, bool directoryMetadata = false)
     {
         Directory.CreateDirectory(directory);
         var path = Path.Join(directory, name);

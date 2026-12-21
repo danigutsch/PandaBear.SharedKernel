@@ -7,13 +7,13 @@ namespace SharedKernel.DevContainers.Tests.Unit;
 internal sealed class IsolatedPodmanCgroupFixture : IProcessRunner
 {
     /// <summary>The selected user slice unit.</summary>
-    internal const string Slice = "budget.slice";
+    public const string Slice = "budget.slice";
 
     /// <summary>The physical cgroup reported for the selected slice.</summary>
-    internal const string Parent = "/fixture/budget.slice";
+    public const string Parent = "/fixture/budget.slice";
 
     /// <summary>The expected launcher membership under the slice.</summary>
-    internal const string Launcher = Parent + "/launcher.scope";
+    public const string Launcher = Parent + "/launcher.scope";
     private const string Payload = Parent + "/libpod.scope/container";
     private const string Proc = "/fixture/proc";
     private const string Container = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -21,79 +21,79 @@ internal sealed class IsolatedPodmanCgroupFixture : IProcessRunner
     private Task<ProcessOutput>? _runningChild;
 
     /// <summary>The resolved executable supplied to the synthetic systemd manager.</summary>
-    internal string? SystemctlExecutable { get; set; } = Path.Combine(Path.GetTempPath(), "systemctl-fixture");
+    public string? SystemctlExecutable { get; set; } = Path.Combine(Path.GetTempPath(), "systemctl-fixture");
 
     /// <summary>Overrides the user manager response for slice resolution failure tests.</summary>
-    internal PodmanCommandResult? ManagerResult { get; set; }
+    public PodmanCommandResult? ManagerResult { get; set; }
 
     /// <summary>An optional failure when reading the launcher's membership.</summary>
-    internal Exception? LauncherReadFailure { get; set; }
+    public Exception? LauncherReadFailure { get; set; }
 
     /// <summary>The launcher membership reported by the fixture.</summary>
-    internal string LauncherCgroup { get; set; } = Launcher;
+    public string LauncherCgroup { get; set; } = Launcher;
 
     /// <summary>The payload membership reported by the fixture.</summary>
-    internal string PayloadCgroup { get; set; } = Payload;
+    public string PayloadCgroup { get; set; } = Payload;
 
     /// <summary>The slice's original memory limit.</summary>
-    internal string? MaximumMemory { get; set; } = "16384";
+    public string? MaximumMemory { get; set; } = "16384";
 
     /// <summary>The slice's swap limit.</summary>
-    internal string? MaximumSwap { get; set; } = "0";
+    public string? MaximumSwap { get; set; } = "0";
 
     /// <summary>An optional memory limit reported after the child launches.</summary>
-    internal string? MemoryAfterLaunch { get; set; }
+    public string? MemoryAfterLaunch { get; set; }
 
     /// <summary>An optional slice memory limit reported as soon as the child starts, before the first inspection.</summary>
-    internal string? MemoryAtChildStart { get; set; }
+    public string? MemoryAtChildStart { get; set; }
 
     /// <summary>The effective leaf controls reported independently for both process scopes.</summary>
-    internal (string Memory, string Swap) MemberLimits { get; set; } = ("max", "max");
+    public (string Memory, string Swap) MemberLimits { get; set; } = ("max", "max");
 
     /// <summary>Whether the child returns during the second inspection.</summary>
-    internal bool CompleteChildOnConfirmation { get; set; }
+    public bool CompleteChildOnConfirmation { get; set; }
 
     /// <summary>Whether the second inspection sees a new start time with the same process IDs.</summary>
-    internal bool RestartOnConfirmation { get; set; }
+    public bool RestartOnConfirmation { get; set; }
 
     /// <summary>An optional unexpected inventory failure after the owned child starts.</summary>
-    internal FormatException? InventoryFailure { get; set; }
+    public FormatException? InventoryFailure { get; set; }
 
     /// <summary>Supplies exceptional private responses, with the current container inspection count.</summary>
-    internal Func<string[], int, PodmanCommandResult?>? QueryOverride { get; set; }
+    public Func<string[], int, PodmanCommandResult?>? QueryOverride { get; set; }
 
     /// <summary>Completes the child synchronously with the supplied status.</summary>
-    internal int? ImmediateExitCode { get; set; }
+    public int? ImmediateExitCode { get; set; }
 
     /// <summary>The number of container inspections made through the private engine.</summary>
-    internal int InspectionCount { get; private set; }
+    public int InspectionCount { get; private set; }
 
     /// <summary>The number of private configuration checks before observations.</summary>
-    internal int VerifiedFiles { get; private set; }
+    public int VerifiedFiles { get; private set; }
 
     /// <summary>The number of user systemd manager queries.</summary>
-    internal int ManagerQueries { get; private set; }
+    public int ManagerQueries { get; private set; }
 
     /// <summary>The token passed to the owned child.</summary>
-    internal CancellationToken ChildToken { get; private set; }
+    public CancellationToken ChildToken { get; private set; }
 
     /// <summary>Whether the task returned to the wrapper has finished.</summary>
-    internal bool ChildCompleted => _runningChild?.IsCompleted == true;
+    public bool ChildCompleted => _runningChild?.IsCompleted == true;
 
     /// <summary>The fixture command observed by the process runner.</summary>
-    internal ProcessStartInfo Command { get; } = new(Path.Combine(Path.GetTempPath(), "isolated-child-fixture"));
+    public ProcessStartInfo Command { get; } = new(Path.Combine(Path.GetTempPath(), "isolated-child-fixture"));
 
     /// <summary>Resolves the slice through the synthetic systemd and cgroup readers.</summary>
-    internal async Task<IsolatedPodmanCgroupBudget> Resolve(CancellationToken ct, string slice = Slice) =>
+    public async Task<IsolatedPodmanCgroupBudget> Resolve(CancellationToken ct, string slice = Slice) =>
         await IsolatedPodmanCgroupBudget.Resolve(new PodmanDnsHost(null, null, Proc, true, Systemd), slice, SystemctlExecutable, Read, ct);
 
     /// <summary>Records each configuration check requested by the wrapper.</summary>
-    internal void VerifyFiles() => VerifiedFiles++;
+    public void VerifyFiles() => VerifiedFiles++;
 
     /// <summary>Answers one private engine inspection.</summary>
     /// <exception cref="InvalidOperationException">The fixture received an unexpected query.</exception>
     /// <exception cref="FormatException">The fixture injected an unexpected inventory failure.</exception>
-    internal Task<PodmanCommandResult> Query(string[] arguments, CancellationToken ct)
+    public Task<PodmanCommandResult> Query(string[] arguments, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         if (arguments[0] == "container")
@@ -126,7 +126,7 @@ internal sealed class IsolatedPodmanCgroupFixture : IProcessRunner
     }
 
     /// <summary>Releases the fixture's child even when the wrapper did not cancel it.</summary>
-    internal Task ReleaseChild()
+    public Task ReleaseChild()
     {
         _child.TrySetResult(new ProcessOutput(0, "fixture released"));
         return _runningChild is { } running ? running : Task.CompletedTask;

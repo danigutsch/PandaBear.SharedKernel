@@ -6,17 +6,17 @@ namespace SharedKernel.Inventory.Tool;
 internal static class RadicaleProps
 {
     /// <summary>The name of the file that makes a directory a collection.</summary>
-    internal const string FileName = ".Radicale.props";
+    public const string FileName = ".Radicale.props";
 
     /// <summary>The largest properties file that is read, in bytes.</summary>
-    internal const int Limit = 64 * 1024;
+    public const int Limit = 64 * 1024;
 
     /// <summary>Checks one properties file.</summary>
     /// <param name="path">The file.</param>
     /// <param name="rel">The relative path of the collection.</param>
     /// <param name="failures">Receives every reason that the file is not usable.</param>
     /// <param name="ct">Cancels the read.</param>
-    internal static async Task Check(string path, string rel, List<string> failures, CancellationToken ct)
+    public static async Task Check(string path, string rel, List<string> failures, CancellationToken ct)
     {
         var name = $"{rel}/{FileName}";
         var text = await RadicaleText.Read(path, name, Limit, failures, ct).ConfigureAwait(false);

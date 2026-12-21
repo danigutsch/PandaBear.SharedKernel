@@ -9,7 +9,7 @@ namespace SharedKernel.InfrastructureInventory;
 internal static class ServiceValidation
 {
     /// <summary>Validates service declarations before any platform provider reads them.</summary>
-    internal static void Validate(Inventory inventory, Dictionary<string, int> hosts, ValidationErrors errors)
+    public static void Validate(Inventory inventory, Dictionary<string, int> hosts, ValidationErrors errors)
     {
         var services = inventory.Services;
         SyncthingValidation.ValidateIdentities(services, errors);
@@ -103,7 +103,7 @@ internal static class ServiceValidation
     }
 
     /// <summary>Requires a dedicated colocated database for each application.</summary>
-    internal static void ValidateDatabaseConsumer(InventoryService service, string database, IReadOnlyList<InventoryService> services, HashSet<string> consumers,
+    public static void ValidateDatabaseConsumer(InventoryService service, string database, IReadOnlyList<InventoryService> services, HashSet<string> consumers,
         string field, ValidationErrors errors)
     {
         if (!services.OfType<PostgresService>().Any(db => db.Id == database && db.Host == service.Host)
@@ -114,13 +114,13 @@ internal static class ServiceValidation
     }
 
     /// <summary>Checks an absolute HTTP endpoint used in native published configuration.</summary>
-    internal static bool PublicHttpUrl(Uri uri) => uri.IsAbsoluteUri
+    public static bool PublicHttpUrl(Uri uri) => uri.IsAbsoluteUri
         && uri.IsWellFormedOriginalString() && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
         && uri.Host.Length > 0 && uri.Port > 0 && uri.UserInfo.Length == 0
         && !uri.OriginalString.Any(ch => ch is '$' or '?' or '#' || char.IsWhiteSpace(ch) || char.IsControl(ch));
 
     /// <summary>Reserves the TCP socket and checks its unique network address.</summary>
-    internal static void ValidateListener(
+    public static void ValidateListener(
         string network, int port, InventoryHost? host, HashSet<(string Host, int Port)> listeners,
         string networkField, string portField, ValidationErrors errors)
     {
@@ -151,7 +151,7 @@ internal static class ServiceValidation
     }
 
     /// <summary>Reserves the parameter and verifies the site's declared encrypted file for a credential.</summary>
-    internal static void ValidatePassword(ServicePassword binding, IReadOnlyList<InventorySecret> secrets, HashSet<string> ids, string field, ValidationErrors errors)
+    public static void ValidatePassword(ServicePassword binding, IReadOnlyList<InventorySecret> secrets, HashSet<string> ids, string field, ValidationErrors errors)
     {
         ValidateSecret(binding.Secret, secrets, field + ".passwordSecret", errors);
         if (!Name(binding.Parameter) || !ids.Add(binding.Parameter))
@@ -161,7 +161,7 @@ internal static class ServiceValidation
     }
 
     /// <summary>Checks that the inventory declares the encrypted file selected by a credential.</summary>
-    internal static void ValidateSecret(string value, IReadOnlyList<InventorySecret> secrets, string field, ValidationErrors errors)
+    public static void ValidateSecret(string value, IReadOnlyList<InventorySecret> secrets, string field, ValidationErrors errors)
     {
         var reference = SecretRef.Create(value);
         if (!reference.IsSuccess || !secrets.Any(secret => secret.Path == reference.Value.File.Value))
@@ -187,14 +187,14 @@ internal static class ServiceValidation
     }
 
     /// <summary>Checks a literal absolute Linux directory.</summary>
-    internal static bool AbsoluteDirectory(string root) => root.StartsWith('/', StringComparison.Ordinal) && root.Split('/').Skip(1).All(part =>
+    public static bool AbsoluteDirectory(string root) => root.StartsWith('/', StringComparison.Ordinal) && root.Split('/').Skip(1).All(part =>
         part is not ("" or "." or "..") && part.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_' or '.'));
 
     /// <summary>Checks whether two normalized storage directories intersect.</summary>
-    internal static bool Overlaps(string left, string right) => left == right || left.StartsWith(right + "/", StringComparison.Ordinal) || right.StartsWith(left + "/", StringComparison.Ordinal);
+    public static bool Overlaps(string left, string right) => left == right || left.StartsWith(right + "/", StringComparison.Ordinal) || right.StartsWith(left + "/", StringComparison.Ordinal);
 
     /// <summary>Checks a deterministic Aspire resource name.</summary>
-    internal static bool Name(string value) => value.Length is > 0 and <= 48
+    public static bool Name(string value) => value.Length is > 0 and <= 48
         && value[0] is >= 'a' and <= 'z' && value[^1] != '-' && !value.Contains("--", StringComparison.Ordinal)
         && value.All(ch => ch is >= 'a' and <= 'z' or >= '0' and <= '9' or '-');
 }

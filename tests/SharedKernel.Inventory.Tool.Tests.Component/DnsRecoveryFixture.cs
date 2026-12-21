@@ -7,10 +7,10 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class DnsRecoveryFixture : IDisposable
 {
     /// <summary>The comment that marks an override as the recovery's own.</summary>
-    internal const string Owner = "recovery-test-v1";
+    public const string Owner = "recovery-test-v1";
 
     /// <summary>A synthetic declaration with two services.</summary>
-    internal const string Declaration = """
+    public const string Declaration = """
         version: 1
         endpoint: https://dns2.example.test:5443
         admin:
@@ -29,10 +29,10 @@ internal sealed class DnsRecoveryFixture : IDisposable
     private readonly TemporaryDirectory directory = new();
 
     /// <summary>Gets the fake server.</summary>
-    internal FakeTechnitiumRecovery Server { get; } = new();
+    public FakeTechnitiumRecovery Server { get; } = new();
 
     /// <summary>Gets the credential references that the operator read.</summary>
-    internal List<string> Reads { get; } = [];
+    public List<string> Reads { get; } = [];
 
     /// <summary>Runs one command and returns the exit code, parsed report and both streams.</summary>
     /// <param name="verb">The verb.</param>
@@ -42,7 +42,7 @@ internal sealed class DnsRecoveryFixture : IDisposable
     /// <param name="declaration">The declaration text.</param>
     /// <param name="password">The credential the environment holds.</param>
     /// <param name="omitTarget">Whether <c>--target</c> is left out altogether.</param>
-    internal async Task<(int Exit, JsonObject? Report, string Error)> Run(string verb, string service = "vault", string? target = null, bool ack = false,
+    public async Task<(int Exit, JsonObject? Report, string Error)> Run(string verb, string service = "vault", string? target = null, bool ack = false,
         string declaration = Declaration, string? password = FakeTechnitium.AdminPassword, bool omitTarget = false)
     {
         var path = Path.Join(directory.Path, "private-recovery.yml");

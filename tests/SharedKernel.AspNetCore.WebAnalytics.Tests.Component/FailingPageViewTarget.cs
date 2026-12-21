@@ -5,7 +5,7 @@ namespace SharedKernel.AspNetCore.WebAnalytics.Tests.Component;
 internal sealed class FailingPageViewTarget(string name) : IPageViewTarget
 {
     /// <summary>The message of the failure.</summary>
-    internal const string FailureMessage = "target-secret";
+    public const string FailureMessage = "target-secret";
 
     private int _calls;
 

@@ -7,7 +7,7 @@ namespace SharedKernel.InfrastructureInventory.Yaml;
 internal static class MonitoringSchema
 {
     /// <summary>Parses one strict monitoring pair declaration.</summary>
-    internal static MonitoringPair Read(JsonNode? node)
+    public static MonitoringPair Read(JsonNode? node)
     {
         var map = Fields(node, "monitoring pair", "id", "statusIngress", "authorizationEndpoint", "directStatus", "notifications",
             "standbyStatus", "standbyNotifications", "topic", "requiredErrorHeaders", "forbiddenErrorHeaders");

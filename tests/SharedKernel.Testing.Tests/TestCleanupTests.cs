@@ -31,7 +31,7 @@ public sealed class TestCleanupTests
         await using var after = new TrackingAsyncDisposable("after", order);
 
         // Act
-        Func<Task> cleanup = () => TestCleanup.DisposeAll(null, failing, after);
+        Func<Task> cleanup = async () => await TestCleanup.DisposeAll(null, failing, after);
         var thrown = await cleanup.ShouldThrow<IOException>();
 
         // Assert
@@ -47,7 +47,7 @@ public sealed class TestCleanupTests
         var operationFailure = new InvalidOperationException("setup failed");
 
         // Act
-        Func<Task> cleanup = () => TestCleanup.DisposeAll(operationFailure, new TrackingAsyncDisposable("resource", order));
+        Func<Task> cleanup = async () => await TestCleanup.DisposeAll(operationFailure, new TrackingAsyncDisposable("resource", order));
         var thrown = await cleanup.ShouldThrow<InvalidOperationException>();
 
         // Assert
@@ -65,7 +65,7 @@ public sealed class TestCleanupTests
         var secondFailure = new TimeoutException("database drop timed out");
 
         // Act
-        Func<Task> cleanup = () => TestCleanup.DisposeAll(
+        Func<Task> cleanup = async () => await TestCleanup.DisposeAll(
             operationFailure,
             new TrackingAsyncDisposable("data-source", order, firstFailure),
             new TrackingAsyncDisposable("database", order, secondFailure));
@@ -86,7 +86,7 @@ public sealed class TestCleanupTests
         var delete = new TrackingCleanupAction("delete", order);
 
         // Act
-        Func<Task> cleanup = () => TestCleanup.Run(null, stop.Invoke, delete.Invoke);
+        Func<Task> cleanup = async () => await TestCleanup.Run(null, stop.Invoke, delete.Invoke);
         var thrown = await cleanup.ShouldThrow<IOException>();
 
         // Assert
@@ -102,7 +102,7 @@ public sealed class TestCleanupTests
         var ran = false;
 
         // Act
-        Func<Task> cleanup = () => TestCleanup.Run(
+        Func<Task> cleanup = async () => await TestCleanup.Run(
             null,
             () => throw failure,
             () =>
@@ -124,7 +124,7 @@ public sealed class TestCleanupTests
         var order = new List<string>();
 
         // Act
-        var thrown = await Record.ExceptionAsync(() => TestCleanup.DisposeAll(null, new TrackingAsyncDisposable("only", order)));
+        var thrown = await Record.ExceptionAsync(async () => await TestCleanup.DisposeAll(null, new TrackingAsyncDisposable("only", order)));
 
         // Assert
         thrown.ShouldBeNull();

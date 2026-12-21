@@ -67,7 +67,7 @@ internal static class ReviewCommand
                 result.AddError("--plaintext and --force apply to the merged vault; give --output <file> or leave them out.");
             }
         });
-        command.SetAction((parseResult, ct) => Run(
+        command.SetAction(async (parseResult, ct) => await Run(
             new Arguments(
                 parseResult.GetRequiredValue(inputs),
                 parseResult.GetValue(decisions),
@@ -77,7 +77,7 @@ internal static class ReviewCommand
             parseResult.InvocationConfiguration,
             environment,
             terminal,
-            ct));
+            ct).ConfigureAwait(false));
         return command;
     }
 

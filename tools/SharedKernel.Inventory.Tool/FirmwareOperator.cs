@@ -19,7 +19,7 @@ internal sealed class FirmwareOperator(TimeProvider? time = null)
     /// <param name="today">The date that age is counted to as <c>yyyy-MM-dd</c>, or <see langword="null"/> for the date of the clock.</param>
     /// <param name="failOnBehind">Whether a device that is known to be behind makes the exit code 1.</param>
     /// <param name="ct">Cancels the run.</param>
-    internal async Task<int> Status(InvocationConfiguration io, string site, string? today, bool failOnBehind, CancellationToken ct)
+    public async Task<int> Status(InvocationConfiguration io, string site, string? today, bool failOnBehind, CancellationToken ct)
     {
         DateOnly date;
         if (today is null)

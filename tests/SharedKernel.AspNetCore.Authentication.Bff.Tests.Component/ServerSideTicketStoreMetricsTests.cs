@@ -20,7 +20,7 @@ public sealed class ServerSideTicketStoreMetricsTests
         var protector = new TicketStoreTestProtector(_ => throw failure, static bytes => bytes);
         var store = context.CreateStore(dataProtection: protector);
         CancellationToken ct = TestContext.Current.CancellationToken;
-        Func<Task> renew = () => store.RenewAsync(TicketKey, context.CreateTicket(Subject), ct);
+        Func<Task> renew = async () => await store.RenewAsync(TicketKey, context.CreateTicket(Subject), ct);
 
         // Act
         var error = await renew.ShouldThrow<CryptographicException>();
@@ -62,7 +62,7 @@ public sealed class ServerSideTicketStoreMetricsTests
         var failure = new InvalidOperationException(FailureMessage);
         var protector = new TicketStoreTestProtector(static bytes => bytes, _ => throw failure);
         var store = context.CreateStore(dataProtection: protector);
-        Func<Task> retrieve = () => store.RetrieveAsync(TicketKey, TestContext.Current.CancellationToken);
+        Func<Task> retrieve = async () => await store.RetrieveAsync(TicketKey, TestContext.Current.CancellationToken);
 
         // Act
         var error = await retrieve.ShouldThrow<InvalidOperationException>();
@@ -90,9 +90,9 @@ public sealed class ServerSideTicketStoreMetricsTests
         CancellationToken ct = TestContext.Current.CancellationToken;
         Func<Task> call = operation switch
         {
-            "cache_get" => () => store.RetrieveAsync(TicketKey, ct),
-            "cache_set" => () => store.RenewAsync(TicketKey, context.CreateTicket(Subject), ct),
-            _ => () => store.RemoveAsync(TicketKey, ct),
+            "cache_get" => async () => await store.RetrieveAsync(TicketKey, ct),
+            "cache_set" => async () => await store.RenewAsync(TicketKey, context.CreateTicket(Subject), ct),
+            _ => async () => await store.RemoveAsync(TicketKey, ct),
         };
 
         // Act
@@ -132,7 +132,7 @@ public sealed class ServerSideTicketStoreMetricsTests
         CancellationToken ct = TestContext.Current.CancellationToken;
         string key = await store.StoreAsync(context.CreateTicket(Subject, TimeSpan.FromMinutes(1)), ct);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        Func<Task> cancelledRead = () => store.RetrieveAsync(TicketKey, cancellation.Token);
+        Func<Task> cancelledRead = async () => await store.RetrieveAsync(TicketKey, cancellation.Token);
 
         // Act
         var present = await store.RetrieveAsync(key, ct);

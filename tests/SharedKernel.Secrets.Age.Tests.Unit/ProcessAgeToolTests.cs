@@ -244,9 +244,9 @@ public sealed class ProcessAgeToolTests
         var tool = new ProcessAgeTool(FakeToolRunner.Succeeding(), Age, Keygen);
 
         // Act
-        Func<Task> noDestination = () => tool.GenerateIdentity(null!, TestContext.Current.CancellationToken);
-        Func<Task> noRecipients = () => tool.Encrypt(null!, default, TestContext.Current.CancellationToken);
-        Func<Task> noIdentity = () => tool.Decrypt(null!, default, TestContext.Current.CancellationToken);
+        Func<Task> noDestination = async () => await tool.GenerateIdentity(null!, TestContext.Current.CancellationToken);
+        Func<Task> noRecipients = async () => await tool.Encrypt(null!, default, TestContext.Current.CancellationToken);
+        Func<Task> noIdentity = async () => await tool.Decrypt(null!, default, TestContext.Current.CancellationToken);
 
         // Assert
         await noDestination.ShouldThrow<ArgumentNullException>();

@@ -15,13 +15,13 @@ internal sealed class RealSite : IDisposable
     private string recipient = string.Empty;
 
     /// <summary>Gets the store's directory, which is also the repository.</summary>
-    internal string Root => directory.Path;
+    public string Root => directory.Path;
 
     /// <summary>Gets the identity file that the test generated.</summary>
-    internal string Identity => Path.Join(directory.Path, "identity.txt");
+    public string Identity => Path.Join(directory.Path, "identity.txt");
 
     /// <summary>Generates the key and starts the repository.</summary>
-    internal async Task Start()
+    public async Task Start()
     {
         var token = TestContext.Current.CancellationToken;
         using var keygen = await runner.Run(new ToolRequest(age, ["-o", Identity]), token);
@@ -30,7 +30,7 @@ internal sealed class RealSite : IDisposable
     }
 
     /// <summary>Encrypts a YAML document to the generated key and writes it under the store.</summary>
-    internal async Task Encrypt(string relative, string yaml, string? toRecipient = null)
+    public async Task Encrypt(string relative, string yaml, string? toRecipient = null)
     {
         var token = TestContext.Current.CancellationToken;
         var tool = new ProcessSopsTool(runner, PathExecutableResolver.Default.Find("sops")!);
@@ -42,34 +42,34 @@ internal sealed class RealSite : IDisposable
     }
 
     /// <summary>Writes a site declaration whose only recipient group holds the generated key (or <paramref name="other"/> when given), and declares the files.</summary>
-    internal void Declare(string relative, string[] files, string? other = null)
+    public void Declare(string relative, string[] files, string? other = null)
     {
         var secrets = string.Concat(files.Select(static file => $"  - path: {file}\n    recipientGroup: operators\n"));
         File.WriteAllText(Path.Join(directory.Path, relative), $"schemaVersion: 1\nnetworks:\n  - id: management\nroles:\n  - id: forge\n    requiredHardwareFacts: [architecture]\nhosts:\n  - id: node\n    roles: [forge]\n    addresses:\n      - network: management\n        value: 192.0.2.41\n    hardwareFacts:\n      architecture: x86_64\nrecipientGroups:\n  - id: operators\n    shared: false\n    admins:\n      - {other ?? recipient}\n    owners: []\nsecrets:\n{secrets}");
     }
 
     /// <summary>Generates another key and returns its recipient, as a second operator would have.</summary>
-    internal async Task<string> OtherRecipient()
+    public async Task<string> OtherRecipient()
     {
         using var keygen = await runner.Run(new ToolRequest(age, ["-o", Path.Join(directory.Path, "other-identity.txt")]), TestContext.Current.CancellationToken);
         return keygen.StandardError.Split(' ').Last().Trim();
     }
 
     /// <summary>Gets the recipient that the generated key has.</summary>
-    internal string Recipient => recipient;
+    public string Recipient => recipient;
 
     /// <summary>Commits every file.</summary>
-    internal async Task Commit()
+    public async Task Commit()
     {
         await Git("add", "--all");
         await Git("-c", "user.name=fixture", "-c", "user.email=fixture@example.test", "-c", "commit.gpgsign=false", "commit", "--quiet", "--message", "fixture");
     }
 
     /// <summary>Reads a file as the store holds it.</summary>
-    internal string Read(string relative) => File.ReadAllText(Path.Join(directory.Path, relative));
+    public string Read(string relative) => File.ReadAllText(Path.Join(directory.Path, relative));
 
     /// <summary>Opens a custody over the real programs.</summary>
-    internal SiteCustody Custody(string credentials)
+    public SiteCustody Custody(string credentials)
     {
         File.WriteAllText(Path.Join(directory.Path, "credentials.yml"), credentials);
         var map = CredentialMap.Read(Path.Join(directory.Path, "credentials.yml"), TestContext.Current.CancellationToken).GetAwaiter().GetResult();
@@ -77,7 +77,7 @@ internal sealed class RealSite : IDisposable
     }
 
     /// <summary>Opens the store over the real programs.</summary>
-    internal SiteStore Store() => new(directory.Path, AgeIdentityRef.Create(Identity).Value, SiteStoreTools.System);
+    public SiteStore Store() => new(directory.Path, AgeIdentityRef.Create(Identity).Value, SiteStoreTools.System);
 
     /// <summary>Removes the key, the files and the repository.</summary>
     public void Dispose() => directory.Dispose();

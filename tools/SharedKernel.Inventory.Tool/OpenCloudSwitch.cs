@@ -11,7 +11,7 @@ internal sealed record OpenCloudSwitch(IReadOnlyList<IReadOnlyList<string>> Enab
 {
     /// <summary>Reads both step lists.</summary>
     /// <exception cref="FormatException">A list is missing, empty, too long or holds a step that is not a command with arguments.</exception>
-    internal static OpenCloudSwitch Read(YamlValue node)
+    public static OpenCloudSwitch Read(YamlValue node)
     {
         var fields = Fields(node, "enable", "disable");
         return new(Steps(fields["enable"]), Steps(fields["disable"]));

@@ -6,7 +6,7 @@ namespace SharedKernel.ServiceDefaults.Tests.Component;
 internal sealed class AddressRecordingHandler : HttpMessageHandler
 {
     /// <summary>Gets the address of the last request, or <see langword="null"/> when none arrived.</summary>
-    internal Uri? SentTo { get; private set; }
+    public Uri? SentTo { get; private set; }
 
     /// <inheritdoc />
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

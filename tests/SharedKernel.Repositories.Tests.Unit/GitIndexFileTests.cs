@@ -15,7 +15,7 @@ public sealed class GitIndexFileTests
         var blob = (await repository.RunGit(["rev-parse", source], ct)).Trim();
         await repository.RunGit(["update-index", "--add", "--cacheinfo", $"{mode},{blob},link"], ct);
 
-        Func<Task> read = () => GitIndexFile.List(repository.RootPath, ["link"], ct);
+        Func<Task> read = async () => await GitIndexFile.List(repository.RootPath, ["link"], ct);
 
         await read.ShouldThrow<InvalidOperationException>();
     }
@@ -43,7 +43,7 @@ public sealed class GitIndexFileTests
         file.Path.ShouldBe("policy.txt");
         var bytes = await file.Read(binary.Length, ct);
         bytes.ToArray().ShouldBe(binary);
-        Func<Task> tooLarge = () => file.Read(binary.Length - 1, ct);
+        Func<Task> tooLarge = async () => await file.Read(binary.Length - 1, ct);
         await tooLarge.ShouldThrow<InvalidDataException>();
     }
 
@@ -61,7 +61,7 @@ public sealed class GitIndexFileTests
         var merge = await repository.TryRunGit(["merge", "side"], ct);
         merge.ExitCode.ShouldNotBe(0);
 
-        Func<Task> read = () => GitIndexFile.List(repository.RootPath, ["policy.txt"], ct);
+        Func<Task> read = async () => await GitIndexFile.List(repository.RootPath, ["policy.txt"], ct);
 
         await read.ShouldThrow<InvalidDataException>();
         using var error = new InvariantStringWriter();
@@ -99,7 +99,7 @@ public sealed class GitIndexFileTests
         var files = await GitIndexFile.List(repository.RootPath, ["nonblob"], ct);
         var file = files.ShouldHaveSingleItem();
 
-        Func<Task> read = () => file.Read(4096, ct);
+        Func<Task> read = async () => await file.Read(4096, ct);
 
         await read.ShouldThrow<InvalidDataException>();
     }

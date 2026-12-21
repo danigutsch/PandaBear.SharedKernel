@@ -14,7 +14,7 @@ internal sealed class AuthentikBlueprintOperator(Func<HttpMessageHandler>? openT
     private readonly AuthentikSession session = new(openTransport, readSecret);
 
     /// <summary>Registers <c>plan</c>, <c>apply</c> and <c>verify</c> under <paramref name="parent"/>.</summary>
-    internal static void AddCommands(Command parent, AuthentikBlueprintOperator? operation = null)
+    public static void AddCommands(Command parent, AuthentikBlueprintOperator? operation = null)
     {
         var worker = operation ?? new();
         DeclaredStateCommand.Add(parent, "Private versioned Authentik declaration with a blueprints section and an API token reference.",
@@ -22,8 +22,8 @@ internal sealed class AuthentikBlueprintOperator(Func<HttpMessageHandler>? openT
             new("plan", "Read the blueprint instances and report which declared ones exist and how their last import ended. Exits 1 only when a declared instance is missing."),
             new("apply", "Re-apply every declared instance, read each back, and exit 1 unless every one ended successful. Never touches an undeclared instance."),
             new("verify", "Read the blueprint instances and exit 1 unless every declared instance exists and ended successful."),
-        ], (args, verb, site, ct) => worker.session.Run(args.InvocationConfiguration, site, ("blueprints", static declared => declared.Blueprints is not null, AuthentikRole.Operator),
-            (api, declared, token) => Execute(args.InvocationConfiguration, api, declared.Blueprints!, verb, token), ct));
+        ], async (args, verb, site, ct) => await worker.session.Run(args.InvocationConfiguration, site, ("blueprints", static declared => declared.Blueprints is not null, AuthentikRole.Operator),
+            async (api, declared, token) => await Execute(args.InvocationConfiguration, api, declared.Blueprints!, verb, token).ConfigureAwait(false), ct).ConfigureAwait(false));
     }
 
     private static async Task<int> Execute(InvocationConfiguration io, AuthentikApi api, AuthentikBlueprintDeclaration declaration, string verb, CancellationToken ct)

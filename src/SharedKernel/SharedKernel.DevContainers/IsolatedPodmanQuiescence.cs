@@ -14,35 +14,26 @@ namespace SharedKernel.DevContainers;
 /// <remarks>
 /// The checks sample procfs and the file system, so they cannot see a process that starts and ends between two samples.
 /// </remarks>
-internal sealed class IsolatedPodmanQuiescence
+/// <remarks>Creates the check for one private engine.</remarks>
+/// <param name="procRoot">The process filesystem root.</param>
+/// <param name="environmentEntries">Exact <c>NAME=value</c> entries that only owned processes inherit.</param>
+/// <param name="paths">The private engine roots; they are removed before <see cref="VerifyRemoved"/> runs.</param>
+/// <param name="time">The clock the waits use, or <see langword="null"/> for <see cref="TimeProvider.System"/>.</param>
+internal sealed class IsolatedPodmanQuiescence(string procRoot, IEnumerable<string> environmentEntries, IEnumerable<string> paths, TimeProvider? time = null)
 {
     /// <summary>How long a completed run waits for its owned processes to exit after the engine resources are removed.</summary>
-    internal static readonly TimeSpan DefaultOwnedProcessWait = TimeSpan.FromSeconds(30);
+    public static readonly TimeSpan DefaultOwnedProcessWait = TimeSpan.FromSeconds(30);
 
     private const int MaximumRecordBytes = 4 * 1024 * 1024;
     private const int MaximumReportedProcesses = 8;
     private static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(100);
     private static readonly TimeSpan Settle = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan DnsGrace = TimeSpan.FromSeconds(2);
-    private readonly string _procRoot;
-    private readonly string[] _environmentEntries;
-    private readonly string[] _paths;
-    private readonly int _self;
-    private readonly TimeProvider _time;
-
-    /// <summary>Creates the check for one private engine.</summary>
-    /// <param name="procRoot">The process filesystem root.</param>
-    /// <param name="environmentEntries">Exact <c>NAME=value</c> entries that only owned processes inherit.</param>
-    /// <param name="paths">The private engine roots; they are removed before <see cref="VerifyRemoved"/> runs.</param>
-    /// <param name="time">The clock the waits use, or <see langword="null"/> for <see cref="TimeProvider.System"/>.</param>
-    internal IsolatedPodmanQuiescence(string procRoot, IEnumerable<string> environmentEntries, IEnumerable<string> paths, TimeProvider? time = null)
-    {
-        _procRoot = procRoot;
-        _time = time ?? TimeProvider.System;
-        _environmentEntries = [.. environmentEntries];
-        _paths = [.. paths.Select(Path.TrimEndingDirectorySeparator)];
-        _self = Environment.ProcessId;
-    }
+    private readonly string _procRoot = procRoot;
+    private readonly string[] _environmentEntries = [.. environmentEntries];
+    private readonly string[] _paths = [.. paths.Select(Path.TrimEndingDirectorySeparator)];
+    private readonly int _self = Environment.ProcessId;
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
 
     /// <summary>Waits until no owned process runs.</summary>
     /// <param name="wait">How long to wait.</param>
@@ -50,7 +41,7 @@ internal sealed class IsolatedPodmanQuiescence
     /// <exception cref="InvalidOperationException">
     /// An owned process still runs when the wait ends, and the message names each one, or the process filesystem could not be listed.
     /// </exception>
-    internal async Task WaitForOwnedExit(TimeSpan wait, CancellationToken ct)
+    public async Task WaitForOwnedExit(TimeSpan wait, CancellationToken ct)
     {
         var deadline = _time.GetUtcNow() + wait;
         while (true)
@@ -75,7 +66,7 @@ internal sealed class IsolatedPodmanQuiescence
     /// <exception cref="InvalidOperationException">
     /// A private path was recreated, an owned process runs, or the process filesystem could not be listed.
     /// </exception>
-    internal async Task VerifyRemoved(CancellationToken ct)
+    public async Task VerifyRemoved(CancellationToken ct)
     {
         var deadline = _time.GetUtcNow() + Settle;
         while (true)
@@ -111,7 +102,7 @@ internal sealed class IsolatedPodmanQuiescence
     /// <param name="signal">Sends a signal (<c>HUP</c> or <c>TERM</c>) to a process and reports whether it was sent.</param>
     /// <param name="ct">Cancels the wait, such as at the cleanup deadline.</param>
     /// <returns>A diagnostic line that says what ended the daemon or that it still runs, or <see langword="null"/> when none outlived teardown.</returns>
-    internal async Task<string?> EndDnsServers(string runRoot, Func<string, int, CancellationToken, Task<bool>> signal, CancellationToken ct)
+    public async Task<string?> EndDnsServers(string runRoot, Func<string, int, CancellationToken, Task<bool>> signal, CancellationToken ct)
     {
         var daemons = await WaitForDnsExit(runRoot, ct).ConfigureAwait(false);
         if (daemons.Count == 0)
@@ -141,7 +132,7 @@ internal sealed class IsolatedPodmanQuiescence
     /// <summary>Lists the live processes that belong to the private engine, except the wrapper itself.</summary>
     /// <returns>Each owned process identifier and command name, in ascending identifier order.</returns>
     /// <exception cref="InvalidOperationException">The process filesystem could not be listed.</exception>
-    internal IReadOnlyList<(int Pid, string Name)> FindOwned()
+    public IReadOnlyList<(int Pid, string Name)> FindOwned()
     {
         List<(int Pid, string Name)> owned = [];
         IEnumerable<string> entries;

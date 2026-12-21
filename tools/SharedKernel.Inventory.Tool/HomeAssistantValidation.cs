@@ -26,7 +26,7 @@ internal static class HomeAssistantValidation
     /// <summary>Runs both native checks, reports their redacted verdicts, and removes the private configuration snapshot.</summary>
     /// <returns>The highest exit code of the two verdicts; with <paramref name="rejection"/>, success when both validators reject their input.</returns>
     /// <exception cref="IOException">The snapshot cannot be created or mounted by the local engine.</exception>
-    internal static async Task<int> Run(InvocationConfiguration io, HomeAssistantPodman engine, string image, byte[] configuration,
+    public static async Task<int> Run(InvocationConfiguration io, HomeAssistantPodman engine, string image, byte[] configuration,
         byte[] settings, bool rejection, CancellationToken ct)
     {
         var snapshot = Directory.CreateTempSubdirectory("ha-configuration-");

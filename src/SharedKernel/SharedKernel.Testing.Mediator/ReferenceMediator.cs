@@ -123,13 +123,13 @@ public sealed class ReferenceMediator : IMediator
 
         private async ValueTask<TResponse> InvokeCore<TResponse>(IRequest<TResponse> request, CancellationToken ct)
         {
-            BoxedHandlerContinuation next = () => registrations[0].Invoke(request, ct);
+            BoxedHandlerContinuation next = async () => await registrations[0].Invoke(request, ct).ConfigureAwait(false);
 
             for (var index = orderedPipelines.Count - 1; index >= 0; index--)
             {
                 var current = orderedPipelines[index];
                 var currentNext = next;
-                next = () => current.Invoke(request, currentNext, ct);
+                next = async () => await current.Invoke(request, currentNext, ct).ConfigureAwait(false);
             }
 
             return CastBoxedResult<TResponse>(await next().ConfigureAwait(false));

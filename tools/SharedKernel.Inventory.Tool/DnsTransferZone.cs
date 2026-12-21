@@ -14,7 +14,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record DnsTransferZone(string Name, bool Blocked, bool ConfigurePrimary, bool CreateSecondary, bool ConfigureSecondary, bool Resync, bool NotifyWarning)
 {
     /// <summary>Checks exact upstream, native protocol, TSIG selection, transfer ACL, NOTIFY and native transfer health.</summary>
-    internal static async Task<DnsTransferZone> Read(string name, DnsTransferPair pair, TechnitiumApi primary, TechnitiumApi secondary,
+    public static async Task<DnsTransferZone> Read(string name, DnsTransferPair pair, TechnitiumApi primary, TechnitiumApi secondary,
         IReadOnlyDictionary<string, JsonNode> primaryZones, IReadOnlyDictionary<string, JsonNode> secondaryZones, CancellationToken ct)
     {
         secondaryZones.TryGetValue(name, out var copy);
@@ -44,7 +44,7 @@ internal sealed record DnsTransferZone(string Name, bool Blocked, bool Configure
 
     /// <summary>Reads the entire zone-type index, rejecting duplicate or unusable native identities.</summary>
     /// <exception cref="InvalidDataException">The native administration response is incomplete or invalid.</exception>
-    internal static async Task<Dictionary<string, JsonNode>> Zones(TechnitiumApi api, CancellationToken ct)
+    public static async Task<Dictionary<string, JsonNode>> Zones(TechnitiumApi api, CancellationToken ct)
     {
         var json = await api.Post("zones/list", [], ct).ConfigureAwait(false);
         return (json["response"]?["zones"]?.AsArray() ?? throw new InvalidDataException("Missing DNS zone index."))
@@ -52,7 +52,7 @@ internal sealed record DnsTransferZone(string Name, bool Blocked, bool Configure
     }
 
     /// <summary>Reconciles owned settings while keeping other zones outside the operation.</summary>
-    internal async Task Apply(DnsTransferPair pair, TechnitiumApi primary, TechnitiumApi secondary, CancellationToken ct)
+    public async Task Apply(DnsTransferPair pair, TechnitiumApi primary, TechnitiumApi secondary, CancellationToken ct)
     {
         if (ConfigurePrimary)
         {

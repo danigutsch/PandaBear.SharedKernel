@@ -13,7 +13,7 @@ internal static class NuGetTrialProps
 
     /// <summary>Parses each package and the exact candidate version requested by the caller.</summary>
     /// <exception cref="ArgumentException">The specification is invalid or repeats a package.</exception>
-    internal static Dictionary<string, string> ParseUpdates(IReadOnlyList<string> specifications)
+    public static Dictionary<string, string> ParseUpdates(IReadOnlyList<string> specifications)
     {
         var updates = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var specification in specifications)
@@ -32,16 +32,16 @@ internal static class NuGetTrialProps
     }
 
     /// <summary>Checks the shape of a NuGet package identifier.</summary>
-    internal static bool IsPackageId(string package) => package.Length is > 0 and <= 100
+    public static bool IsPackageId(string package) => package.Length is > 0 and <= 100
         && package[0] != '-'
         && package.All(static c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-');
 
     /// <summary>Validates the shape of an exact version returned by the SDK. NuGet supplies the version semantics.</summary>
-    internal static bool IsLiteralVersion(string version) => version.Length is > 0 and <= 128
+    public static bool IsLiteralVersion(string version) => version.Length is > 0 and <= 128
         && char.IsAsciiDigit(version[0]) && version.All(static character => char.IsAsciiLetterOrDigit(character) || character is '.' or '+' or '-');
 
     /// <summary>Finds single literal owner declarations and records which already use exact range syntax.</summary>
-    internal static async Task<HashSet<string>?> ExactDeclarations(string file, string[] owners, CancellationToken ct)
+    public static async Task<HashSet<string>?> ExactDeclarations(string file, string[] owners, CancellationToken ct)
     {
         var document = Parse(await ReadBytes(file, ct).ConfigureAwait(false));
         var declarations = document.Descendants().Where(static node => node.Name.LocalName == "PackageVersion")
@@ -69,7 +69,7 @@ internal static class NuGetTrialProps
     }
 
     /// <summary>Checks whether a central declaration for the package is still present in the selected file.</summary>
-    internal static async Task<bool> HasDeclaration(string file, string package, CancellationToken ct)
+    public static async Task<bool> HasDeclaration(string file, string package, CancellationToken ct)
     {
         var bytes = await ReadBytes(file, ct).ConfigureAwait(false);
         return Parse(bytes).Descendants().Any(node => node.Name.LocalName == "PackageVersion"
@@ -78,7 +78,7 @@ internal static class NuGetTrialProps
 
     /// <summary>Replaces the specified version attributes and removes the selected pin if present.</summary>
     /// <exception cref="InvalidOperationException">The selected props file or declaration cannot be edited unambiguously.</exception>
-    internal static async Task Apply(string file, string? removePin, IReadOnlyDictionary<string, string> updates, CancellationToken ct)
+    public static async Task Apply(string file, string? removePin, IReadOnlyDictionary<string, string> updates, CancellationToken ct)
     {
         var bytes = await ReadBytes(file, ct).ConfigureAwait(false);
         var raw = RepositoryFile.WithoutUtf8ByteOrderMark(bytes);
@@ -107,13 +107,13 @@ internal static class NuGetTrialProps
 
     /// <summary>Reads the selected props file within the declaration size limit.</summary>
     /// <exception cref="InvalidOperationException">The file is missing or too large.</exception>
-    internal static async Task<byte[]> ReadBytes(string file, CancellationToken ct) =>
+    public static async Task<byte[]> ReadBytes(string file, CancellationToken ct) =>
         await BoundedReader.ReadFile(file, MaximumBytes, ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException("The selected central props file is missing or too large.");
 
     /// <summary>Transfers the SDK's version choices onto the original central props formatting.</summary>
     /// <exception cref="InvalidOperationException">The SDK made changes other than replacing central versions.</exception>
-    internal static async Task PreserveFormatting(string file, byte[] original, CancellationToken ct)
+    public static async Task PreserveFormatting(string file, byte[] original, CancellationToken ct)
     {
         var changed = await ReadBytes(file, ct).ConfigureAwait(false);
         if (original.AsSpan().SequenceEqual(changed))

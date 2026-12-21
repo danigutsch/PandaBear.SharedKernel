@@ -13,20 +13,20 @@ internal sealed class PostgresTlsIdentity : IDisposable
     }
 
     /// <summary>Gets the PKCS#8 PEM of the private key. It is never printed or logged.</summary>
-    internal byte[] Key { get; }
+    public byte[] Key { get; }
 
     /// <summary>Gets the PEM of the certificate, which is public.</summary>
-    internal byte[] Certificate { get; }
+    public byte[] Certificate { get; }
 
     /// <summary>Wraps PEM bytes that were made elsewhere; the identity zeroes the key when it is disposed.</summary>
     /// <param name="key">The PKCS#8 PEM of the private key.</param>
     /// <param name="certificate">The PEM of the certificate.</param>
-    internal static PostgresTlsIdentity Of(byte[] key, byte[] certificate) => new(key, certificate);
+    public static PostgresTlsIdentity Of(byte[] key, byte[] certificate) => new(key, certificate);
 
     /// <summary>Mints one P-256 key and one self-signed certificate over it, the pair that a primary serves and a standby pins.</summary>
     /// <param name="declaration">The common name, the names and the validity.</param>
     /// <param name="now">The moment that the certificate becomes valid, truncated to whole seconds.</param>
-    internal static PostgresTlsIdentity Mint(PostgresTlsDeclaration declaration, DateTimeOffset now)
+    public static PostgresTlsIdentity Mint(PostgresTlsDeclaration declaration, DateTimeOffset now)
     {
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var name = new X500DistinguishedName($"CN={declaration.Subject}");

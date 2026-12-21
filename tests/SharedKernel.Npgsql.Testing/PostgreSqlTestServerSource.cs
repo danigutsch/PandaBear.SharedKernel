@@ -26,7 +26,7 @@ internal sealed class PostgreSqlTestServerSource : IAsyncDisposable
     /// Reads an environment variable; the process environment when it is <see langword="null"/>. Tests supply their own
     /// so that they never change a process-wide variable.
     /// </param>
-    internal PostgreSqlTestServerSource(Func<IDistributedApplicationTestingBuilder> createBuilder, Func<string, string?>? readEnvironment = null)
+    public PostgreSqlTestServerSource(Func<IDistributedApplicationTestingBuilder> createBuilder, Func<string, string?>? readEnvironment = null)
         : this(StartOn(createBuilder), readEnvironment)
     {
     }
@@ -40,7 +40,7 @@ internal sealed class PostgreSqlTestServerSource : IAsyncDisposable
     /// Connects once to a borrowed server and throws when it does not accept the connection; <see cref="PostgreSqlTestServer.Reach"/>
     /// when it is <see langword="null"/>. Tests supply their own so that a borrowed server needs no network.
     /// </param>
-    internal PostgreSqlTestServerSource(
+    public PostgreSqlTestServerSource(
         Func<CancellationToken, Task<StartedPostgreSqlTestServer>> start,
         Func<string, string?>? readEnvironment = null,
         Func<string, CancellationToken, Task>? reach = null)
@@ -60,7 +60,7 @@ internal sealed class PostgreSqlTestServerSource : IAsyncDisposable
     /// </returns>
     /// <exception cref="InvalidOperationException">Thrown when the borrowed-server variable is set but malformed.</exception>
     /// <exception cref="NpgsqlException">Thrown when the borrowed server does not accept a connection.</exception>
-    internal async Task<string> GetConnectionString(CancellationToken ct)
+    public async Task<string> GetConnectionString(CancellationToken ct)
     {
         if (await _borrowed.Get(ct).ConfigureAwait(false) is { } borrowed)
         {
@@ -104,6 +104,6 @@ internal sealed class PostgreSqlTestServerSource : IAsyncDisposable
     private static Func<CancellationToken, Task<StartedPostgreSqlTestServer>> StartOn(Func<IDistributedApplicationTestingBuilder> createBuilder)
     {
         ArgumentNullException.ThrowIfNull(createBuilder);
-        return ct => PostgreSqlTestServer.Start(createBuilder(), ct);
+        return async ct => await PostgreSqlTestServer.Start(createBuilder(), ct);
     }
 }

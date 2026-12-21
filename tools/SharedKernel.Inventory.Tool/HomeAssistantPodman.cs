@@ -9,13 +9,13 @@ internal sealed class HomeAssistantPodman(string executable, Func<ProcessStartIn
     private static readonly BoundedProcessRunner Runner = new(TimeSpan.FromMinutes(2));
 
     /// <summary>Creates a validator backed by the local Podman executable.</summary>
-    internal HomeAssistantPodman(string executable)
-        : this(executable, (start, input, ct) => Runner.Capture(start, input, 128 * 1024, 128 * 1024, ct))
+    public HomeAssistantPodman(string executable)
+        : this(executable, async (start, input, ct) => await Runner.Capture(start, input, 128 * 1024, 128 * 1024, ct).ConfigureAwait(false))
     {
     }
 
     /// <summary>Runs one network-isolated container and removes only containers with this invocation's fresh ownership label.</summary>
-    internal async Task<SmokeVerdict> Check(string[] arguments, ReadOnlyMemory<byte> input, Func<CapturedProcessOutput, SmokeVerdict> classify, CancellationToken ct)
+    public async Task<SmokeVerdict> Check(string[] arguments, ReadOnlyMemory<byte> input, Func<CapturedProcessOutput, SmokeVerdict> classify, CancellationToken ct)
     {
         var ownership = $"io.pandabear.ha-validation={Guid.NewGuid():N}";
         SmokeVerdict verdict;

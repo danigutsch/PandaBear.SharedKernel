@@ -63,7 +63,7 @@ public sealed class GatedHttpMessageHandlerTests
 
         // Act
         await cancellation.CancelAsync();
-        Func<Task> act = () => send;
+        Func<Task> act = async () => await send;
 
         // Assert
         await act.ShouldThrowAssignableTo<OperationCanceledException>();
@@ -102,7 +102,7 @@ public sealed class GatedHttpMessageHandlerTests
 
         // Act
         handler.Dispose();
-        Func<Task> act = () => send;
+        Func<Task> act = async () => await send;
 
         // Assert
         await act.ShouldThrow<ObjectDisposedException>();
@@ -217,7 +217,7 @@ public sealed class GatedHttpMessageHandlerTests
 
         // Act
         await cancellation.CancelAsync();
-        Func<Task> act = () => send;
+        Func<Task> act = async () => await send;
         await act.ShouldThrowAssignableTo<OperationCanceledException>();
         await handler.Cancelled.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 

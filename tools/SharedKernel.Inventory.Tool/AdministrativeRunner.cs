@@ -11,7 +11,7 @@ internal sealed class AdministrativeRunner(IProcessRunner guest) : IProcessRunne
         await guest.Run(Elevate(startInfo), forward, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Builds a sudo invocation without interpreting arguments as shell code.</summary>
-    internal static ProcessStartInfo Elevate(ProcessStartInfo command)
+    public static ProcessStartInfo Elevate(ProcessStartInfo command)
     {
         var elevated = new ProcessStartInfo("/usr/bin/sudo") { WorkingDirectory = command.WorkingDirectory };
         elevated.ArgumentList.Add("-n");

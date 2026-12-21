@@ -10,13 +10,13 @@ internal static partial class ListenerCensusParser
     /// <summary>Reads census text in the named format.</summary>
     /// <param name="text">The census output.</param>
     /// <param name="format"><c>ss</c> or <c>netstat</c>.</param>
-    internal static IReadOnlySet<ListenerSocket> Parse(string text, string format) => format == "ss" ? Ss(text) : Netstat(text);
+    public static IReadOnlySet<ListenerSocket> Parse(string text, string format) => format == "ss" ? Ss(text) : Netstat(text);
 
     /// <summary>
     /// Reads <c>ss -H -ltn</c> output. Anything else in the stream is skipped, and a truncated row is dropped rather than guessed at: half a socket is not a
     /// finding, and inventing one would put a port nobody serves into the file that is supposed to describe the host.
     /// </summary>
-    internal static HashSet<ListenerSocket> Ss(string text)
+    public static HashSet<ListenerSocket> Ss(string text)
     {
         var found = new HashSet<ListenerSocket>();
         foreach (var line in text.Split('\n'))
@@ -43,7 +43,7 @@ internal static partial class ListenerCensusParser
     /// Reads <c>netstat -an -p tcp</c> output. The port follows the address after a dot, a v6 address can carry a <c>%zone</c> suffix, and every socket is
     /// printed, so only the LISTEN rows count: an ESTABLISHED row names a foreign port that nothing listens on.
     /// </summary>
-    internal static HashSet<ListenerSocket> Netstat(string text)
+    public static HashSet<ListenerSocket> Netstat(string text)
     {
         var found = new HashSet<ListenerSocket>();
         foreach (var line in text.Split('\n'))

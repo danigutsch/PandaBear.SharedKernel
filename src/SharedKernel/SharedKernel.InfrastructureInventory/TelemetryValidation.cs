@@ -8,7 +8,7 @@ namespace SharedKernel.InfrastructureInventory;
 internal static class TelemetryValidation
 {
     /// <summary>Only telemetry stores may opt into additional existing bridges during deployment.</summary>
-    internal static void ValidateNetworks(InventoryService service, InventoryHost? host, string field, ValidationErrors errors)
+    public static void ValidateNetworks(InventoryService service, InventoryHost? host, string field, ValidationErrors errors)
     {
         if (service.ExternalNetworks.Count == 0)
         {
@@ -28,7 +28,7 @@ internal static class TelemetryValidation
         && name.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '.' or '_' or '-');
 
     /// <summary>Checks the optional native query set before the site can be used.</summary>
-    internal static void ValidateObservations(VictoriaMetricsService service, string field, ValidationErrors errors)
+    public static void ValidateObservations(VictoriaMetricsService service, string field, ValidationErrors errors)
     {
         MetricArchiveValidation.Validate(service, field + ".archiveChecks", errors);
         MetricDashboardValidation.Validate(service, field + ".dashboards", errors);
@@ -50,7 +50,7 @@ internal static class TelemetryValidation
     }
 
     /// <summary>Checks the storage cap, HTTP username and systemd journal field names.</summary>
-    internal static void ValidateLogs(VictoriaLogsService service, string field, ValidationErrors errors)
+    public static void ValidateLogs(VictoriaLogsService service, string field, ValidationErrors errors)
     {
         if (service.MaxDiskBytes <= 0)
         {

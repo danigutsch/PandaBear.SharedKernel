@@ -10,5 +10,5 @@ internal sealed record AuthentikPeoplePlan(IReadOnlyList<AuthentikPerson> Create
     IReadOnlyList<string> NeedsPassword, IReadOnlyList<AuthentikAccount> Undeclared)
 {
     /// <summary>Gets a value indicating whether the live state already matches the declaration.</summary>
-    internal bool Converged => Create.Count == 0 && Update.Count == 0 && Groups.Count == 0;
+    public bool Converged => Create.Count == 0 && Update.Count == 0 && Groups.Count == 0;
 }

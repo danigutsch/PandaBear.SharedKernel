@@ -31,7 +31,7 @@ public sealed class PageViewOptionsTests
         await using var app = OptionsTestHost.Build(connectionString);
 
         // Act
-        var start = () => app.StartAsync(TestContext.Current.CancellationToken);
+        var start = async () => await app.StartAsync(TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await start.ShouldThrow<OptionsValidationException>();
@@ -86,7 +86,7 @@ public sealed class PageViewOptionsTests
         await using var app = OptionsTestHost.Build(UmamiConnections.Default, options => options.QueueCapacity = capacity);
 
         // Act
-        var start = () => app.StartAsync(TestContext.Current.CancellationToken);
+        var start = async () => await app.StartAsync(TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await start.ShouldThrow<OptionsValidationException>();
@@ -103,7 +103,7 @@ public sealed class PageViewOptionsTests
         await using var app = OptionsTestHost.Build(UmamiConnections.Default, options => options.ShutdownTimeout = TimeSpan.FromSeconds(seconds));
 
         // Act
-        var start = () => app.StartAsync(TestContext.Current.CancellationToken);
+        var start = async () => await app.StartAsync(TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await start.ShouldThrow<OptionsValidationException>();
@@ -121,7 +121,7 @@ public sealed class PageViewOptionsTests
         await using var app = OptionsTestHost.Build(UmamiConnections.Default, configureUmami: options => options.ClientIpHeader = header);
 
         // Act
-        var start = () => app.StartAsync(TestContext.Current.CancellationToken);
+        var start = async () => await app.StartAsync(TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await start.ShouldThrow<OptionsValidationException>();
@@ -138,7 +138,7 @@ public sealed class PageViewOptionsTests
         await using var app = OptionsTestHost.Build(UmamiConnections.Default, options => options.Hostname = hostname);
 
         // Act
-        var start = () => app.StartAsync(TestContext.Current.CancellationToken);
+        var start = async () => await app.StartAsync(TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await start.ShouldThrow<OptionsValidationException>();
@@ -152,7 +152,7 @@ public sealed class PageViewOptionsTests
         await using var app = OptionsTestHost.Build(UmamiConnections.Default, addTargets: pageViews => pageViews.AddTarget(_ => new RecordingPageViewTarget("umami")));
 
         // Act
-        var start = () => app.StartAsync(TestContext.Current.CancellationToken);
+        var start = async () => await app.StartAsync(TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await start.ShouldThrow<InvalidOperationException>();

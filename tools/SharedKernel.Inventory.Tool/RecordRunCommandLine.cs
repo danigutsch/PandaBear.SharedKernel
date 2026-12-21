@@ -11,7 +11,7 @@ internal static class RecordRunCommandLine
     /// <param name="openTransport">Creates the HTTP transport, or <see langword="null"/> for the default.</param>
     /// <param name="clock">The clock, or <see langword="null"/> for the system clock.</param>
     /// <param name="operation">The operator, or <see langword="null"/> to build one from the other parameters.</param>
-    internal static void Add(Command parent, Func<HttpMessageHandler>? openTransport, TimeProvider? clock, RecordRunOperator? operation = null)
+    public static void Add(Command parent, Func<HttpMessageHandler>? openTransport, TimeProvider? clock, RecordRunOperator? operation = null)
     {
         var controller = operation ?? new(openTransport, clock);
         var site = new SiteOption("Private versioned apply-record declaration.");
@@ -20,8 +20,8 @@ internal static class RecordRunCommandLine
         var noPush = new Option<bool>("--no-push") { Description = "Write the state file only." };
         var command = new Argument<string[]>("command") { Arity = ArgumentArity.ZeroOrMore, Description = "The ansible command that was run, after --. A check run is not recorded." };
         var record = new Command("record-run", "Record when an apply lane last ran and last worked, and what it exited with. Never changes the exit code of the lane it describes.") { site, exit, lane, noPush, command };
-        record.SetAction((args, ct) => controller.Run(args.InvocationConfiguration, args.GetRequiredValue(site), args.GetValue(lane), args.GetValue(command) ?? [],
-            args.GetRequiredValue(exit), !args.GetValue(noPush), ct));
+        record.SetAction(async (args, ct) => await controller.Run(args.InvocationConfiguration, args.GetRequiredValue(site), args.GetValue(lane), args.GetValue(command) ?? [],
+            args.GetRequiredValue(exit), !args.GetValue(noPush), ct).ConfigureAwait(false));
         parent.Subcommands.Add(record);
     }
 }

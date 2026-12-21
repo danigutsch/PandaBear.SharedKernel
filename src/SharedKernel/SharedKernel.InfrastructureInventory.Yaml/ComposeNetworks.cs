@@ -6,7 +6,7 @@ namespace SharedKernel.InfrastructureInventory.Yaml;
 internal static class ComposeNetworks
 {
     /// <summary>Checks each logical network declaration and its native ownership.</summary>
-    internal static bool MatchProject(JsonObject networks, InventoryService[] declared)
+    public static bool MatchProject(JsonObject networks, InventoryService[] declared)
     {
         if (networks["aspire"] is not JsonObject { Count: 1 } bridge || (string?)bridge["driver"] != "bridge")
         {
@@ -19,7 +19,7 @@ internal static class ComposeNetworks
     }
 
     /// <summary>Checks every service attachment and rejects undeclared or duplicated networks.</summary>
-    internal static bool MatchService(JsonNode? value, InventoryService service)
+    public static bool MatchService(JsonNode? value, InventoryService service)
     {
         if (value is not JsonArray attached || attached.Count != service.ExternalNetworks.Count + 1)
         {

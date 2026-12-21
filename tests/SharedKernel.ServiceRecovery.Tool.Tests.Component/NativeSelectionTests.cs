@@ -20,7 +20,7 @@ public sealed class NativeSelectionTests
         var instance = scenario.Instance();
         var required = new Dictionary<string, string>(StringComparer.Ordinal) { ["/target"] = "/approved" };
 
-        Func<Task> open = () => instance.Docker.Container("forge", required, TestContext.Current.CancellationToken);
+        Func<Task> open = async () => await instance.Docker.Container("forge", required, TestContext.Current.CancellationToken);
 
         await open.ShouldThrow<RecoveryException>();
         scenario.Requests.Any(request => request.Arguments.Contains("stop")).ShouldBeFalse();

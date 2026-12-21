@@ -19,7 +19,7 @@ public sealed class PostgreSqlTestDatabasePoolCancellationTests(PostgreSqlTestSe
             await cancellation.CancelAsync();
             return bootstrap.ConnectionString;
         });
-        Func<Task> cancelledCreate = () => pool.Create(cancellation.Token);
+        Func<Task> cancelledCreate = async () => await pool.Create(cancellation.Token);
 
         // Act
         _ = await cancelledCreate.ShouldThrowAssignableTo<OperationCanceledException>();

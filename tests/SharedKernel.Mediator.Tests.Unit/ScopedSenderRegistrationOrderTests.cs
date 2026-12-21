@@ -11,7 +11,7 @@ public sealed class ScopedSenderRegistrationOrderTests
         // Arrange
         await using var provider = ScopedSenderOrderProviders.Build(static services => services
             .AddScopedSender()
-            .AddScopedSender(static (_, operation) => ScopedSenderOrderProviders.Mark(operation, "alice")));
+            .AddScopedSender(static async (_, operation) => await ScopedSenderOrderProviders.Mark(operation, "alice")));
         await using var scope = provider.CreateAsyncScope();
 
         // Act
@@ -26,7 +26,7 @@ public sealed class ScopedSenderRegistrationOrderTests
     {
         // Arrange
         await using var provider = ScopedSenderOrderProviders.Build(static services => services
-            .AddScopedSender(static (_, operation) => ScopedSenderOrderProviders.Mark(operation, "alice"))
+            .AddScopedSender(static async (_, operation) => await ScopedSenderOrderProviders.Mark(operation, "alice"))
             .AddScopedSender());
         await using var scope = provider.CreateAsyncScope();
 
@@ -42,8 +42,8 @@ public sealed class ScopedSenderRegistrationOrderTests
     {
         // Arrange
         await using var provider = ScopedSenderOrderProviders.Build(static services => services
-            .AddScopedSender(static (_, operation) => ScopedSenderOrderProviders.Mark(operation, "first"))
-            .AddScopedSender(static (_, operation) => ScopedSenderOrderProviders.Mark(operation, "second")));
+            .AddScopedSender(static async (_, operation) => await ScopedSenderOrderProviders.Mark(operation, "first"))
+            .AddScopedSender(static async (_, operation) => await ScopedSenderOrderProviders.Mark(operation, "second")));
         await using var scope = provider.CreateAsyncScope();
 
         // Act

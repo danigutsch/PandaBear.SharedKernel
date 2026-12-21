@@ -24,17 +24,17 @@ internal static partial class RepositoryCommandLine
                 workflowsOption,
                 reportOption,
             };
-            command.SetAction((parseResult, ct) => Execute(
+            command.SetAction(async (parseResult, ct) => await Execute(
                 parseResult,
-                (output, _) => (parseResult.GetValue(workflowsOption) is { } workflows ? new WorkflowLint(machine, workflows) : new WorkflowLint(machine)).Run(
+                async (output, _) => await (parseResult.GetValue(workflowsOption) is { } workflows ? new WorkflowLint(machine, workflows) : new WorkflowLint(machine)).Run(
                     rootOption.GetExistingDirectory(parseResult),
                     parseResult.GetValue(baseOption),
                     parseResult.GetValue(headOption),
                     parseResult.GetRequiredValue(actionlintOption),
                     parseResult.GetValue(reportOption),
                     output,
-                    ct),
-                ct));
+                    ct).ConfigureAwait(false),
+                ct).ConfigureAwait(false));
             return command;
         }
     }

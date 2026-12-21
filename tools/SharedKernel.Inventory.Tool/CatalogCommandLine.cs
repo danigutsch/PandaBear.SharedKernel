@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class CatalogCommandLine
 {
     /// <summary>Creates <c>catalog portal</c>, <c>catalog clients</c> and <c>catalog interface</c>.</summary>
-    internal static Command Create()
+    public static Command Create()
     {
         var root = new Command("catalog", "Render a page generated from a site's catalogs, or check that the committed copy is current.");
         root.Subcommands.Add(Leaf("portal", "Render the dashboard services page from the portal catalog.", GeneratorJobs.Portal));
@@ -21,7 +21,7 @@ internal static class CatalogCommandLine
         var site = new SiteOption("Private versioned declaration with the section of this page.");
         var check = new Option<bool>("--check") { Description = "Exit 1 when the committed page differs from a fresh render. Writes nothing." };
         var command = new Command(name, description) { site, check };
-        command.SetAction((parsed, ct) => GeneratorOperator.Run(parsed.InvocationConfiguration, parsed.GetRequiredValue(site), parsed.GetValue(check), declared => build(declared, ct), ct));
+        command.SetAction(async (parsed, ct) => await GeneratorOperator.Run(parsed.InvocationConfiguration, parsed.GetRequiredValue(site), parsed.GetValue(check), async declared => await build(declared, ct).ConfigureAwait(false), ct).ConfigureAwait(false));
         return command;
     }
 }

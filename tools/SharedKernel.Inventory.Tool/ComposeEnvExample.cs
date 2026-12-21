@@ -4,7 +4,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class ComposeEnvExample
 {
     /// <summary>Returns the <c>NAME=value</c> pairs, skipping blank lines, comments and lines without <c>=</c>.</summary>
-    internal static Dictionary<string, string> Read(string text)
+    public static Dictionary<string, string> Read(string text)
     {
         var values = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var raw in text.Split('\n'))

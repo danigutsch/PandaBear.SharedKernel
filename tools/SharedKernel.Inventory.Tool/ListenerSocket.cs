@@ -6,5 +6,5 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record ListenerSocket(string Address, int Port)
 {
     /// <summary>Gets the socket as <c>address:port</c>, with an IPv6 address in brackets.</summary>
-    internal string Label => Address.Contains(':', StringComparison.Ordinal) ? $"[{Address}]:{EndpointDeclaration.Number(Port)}" : $"{Address}:{EndpointDeclaration.Number(Port)}";
+    public string Label => Address.Contains(':', StringComparison.Ordinal) ? $"[{Address}]:{EndpointDeclaration.Number(Port)}" : $"{Address}:{EndpointDeclaration.Number(Port)}";
 }

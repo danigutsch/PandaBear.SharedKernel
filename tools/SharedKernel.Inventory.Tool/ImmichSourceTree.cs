@@ -16,7 +16,7 @@ internal static class ImmichSourceTree
     /// <summary>Lists the files whose extension the server accepts, below every directory but the ignored ones, always recursively.</summary>
     /// <exception cref="IOException">A directory cannot be listed.</exception>
     /// <exception cref="UnauthorizedAccessException">A directory may not be listed.</exception>
-    internal static ImmichSourceScan Scan(string root, ImmichPhotosDeclaration photos, ISet<string> extensions)
+    public static ImmichSourceScan Scan(string root, ImmichPhotosDeclaration photos, ISet<string> extensions)
     {
         var origin = Path.GetFullPath(root);
         var files = new List<ImmichSourceFile>();

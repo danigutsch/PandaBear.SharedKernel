@@ -9,7 +9,7 @@ internal static class ConditionalRequests
     /// <param name="method">The HTTP method.</param>
     /// <param name="ifNoneMatch">The If-None-Match header value, or <see langword="null" /> to send none.</param>
     /// <returns>The context.</returns>
-    internal static DefaultHttpContext Create(string method, string? ifNoneMatch)
+    public static DefaultHttpContext Create(string method, string? ifNoneMatch)
     {
         var context = new DefaultHttpContext();
         context.Request.Method = method;

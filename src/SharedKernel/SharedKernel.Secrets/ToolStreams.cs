@@ -20,7 +20,7 @@ internal sealed class ToolStreams : IAsyncDisposable
     }
 
     /// <summary>Starts the three transfers. Output over its limit cancels <paramref name="overflow"/>.</summary>
-    internal static ToolStreams Start(
+    public static ToolStreams Start(
         Stream input,
         ReadOnlyMemory<byte> bytes,
         Stream output,
@@ -33,7 +33,7 @@ internal sealed class ToolStreams : IAsyncDisposable
 
     /// <summary>Waits for all three transfers, at most <paramref name="drainTimeout"/>.</summary>
     /// <exception cref="TimeoutException">A stream stayed open.</exception>
-    internal async Task Completed(TimeSpan drainTimeout, CancellationToken cancellationToken) =>
+    public async Task Completed(TimeSpan drainTimeout, CancellationToken cancellationToken) =>
         await Task.WhenAll(_input, _output, _error).WaitAsync(drainTimeout, cancellationToken).ConfigureAwait(false);
 
     /// <inheritdoc />

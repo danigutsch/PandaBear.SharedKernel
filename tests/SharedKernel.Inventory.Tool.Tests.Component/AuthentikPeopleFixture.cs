@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class AuthentikPeopleFixture : IDisposable
 {
     /// <summary>Synthetic declaration of two people, one of them an administrator.</summary>
-    internal const string Declaration = """
+    public const string Declaration = """
         version: 1
         server: https://auth.test
         operator:
@@ -35,30 +35,30 @@ internal sealed class AuthentikPeopleFixture : IDisposable
     private readonly TemporaryDirectory directory = new();
 
     /// <summary>Gets the instance that answers the tool.</summary>
-    internal FakePeopleAuthentik Server { get; } = new();
+    public FakePeopleAuthentik Server { get; } = new();
 
     /// <summary>Gets how many times the tool asked for the credential.</summary>
-    internal int SecretReads { get; private set; }
+    public int SecretReads { get; private set; }
 
     /// <summary>Gets a path inside the private temporary directory.</summary>
-    internal string PathOf(string name) => Path.Join(directory.Path, name);
+    public string PathOf(string name) => Path.Join(directory.Path, name);
 
     /// <summary>Adds the two declared people exactly as declared, with a password each.</summary>
-    internal void SeedConverged()
+    public void SeedConverged()
     {
         Server.AddUser("alice", "Alice Example", "alice@example.test", ["family", "admins"]);
         Server.AddUser("bob", "Bob Example", "bob@example.test", ["family"]);
     }
 
     /// <summary>Runs one people command and returns its exit code and complete transcript, which is checked for secrets.</summary>
-    internal async Task<(int ExitCode, string Output)> Run(string verb, string declaration = Declaration, string[]? extra = null, string? token = FakePeopleAuthentik.Token, string? delegateToken = FakePeopleAuthentik.DelegateToken)
+    public async Task<(int ExitCode, string Output)> Run(string verb, string declaration = Declaration, string[]? extra = null, string? token = FakePeopleAuthentik.Token, string? delegateToken = FakePeopleAuthentik.DelegateToken)
     {
         var (exitCode, output, error) = await RunStreams(verb, declaration, extra, token, delegateToken);
         return (exitCode, output + error);
     }
 
     /// <summary>Runs one people verb and returns its exit code, standard output and standard error apart; the transcript is checked for secrets.</summary>
-    internal async Task<(int ExitCode, string Output, string Error)> RunStreams(string verb, string declaration = Declaration, string[]? extra = null, string? token = FakePeopleAuthentik.Token, string? delegateToken = FakePeopleAuthentik.DelegateToken)
+    public async Task<(int ExitCode, string Output, string Error)> RunStreams(string verb, string declaration = Declaration, string[]? extra = null, string? token = FakePeopleAuthentik.Token, string? delegateToken = FakePeopleAuthentik.DelegateToken)
     {
         var path = PathOf("private-authentik.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);

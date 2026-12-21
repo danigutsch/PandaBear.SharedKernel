@@ -14,7 +14,7 @@ namespace SharedKernel.UploadSanitizing.Fonts;
 internal static class Woff2Reader
 {
     /// <summary>The size of the fixed header.</summary>
-    internal const int HeaderSize = 48;
+    public const int HeaderSize = 48;
 
     private const uint Signature = 0x774F4632; // "wOF2"
     private const uint TrueTypeFlavor = 0x00010000;
@@ -35,7 +35,7 @@ internal static class Woff2Reader
     /// <summary>Gets a value indicating whether the bytes hold a whole header that starts with the <c>wOF2</c> signature.</summary>
     /// <param name="data">The file.</param>
     /// <returns>Whether the file starts like a WOFF2 font.</returns>
-    internal static bool HasSignature(ReadOnlySpan<byte> data) =>
+    public static bool HasSignature(ReadOnlySpan<byte> data) =>
         data.Length >= HeaderSize && BinaryPrimitives.ReadUInt32BigEndian(data) == Signature;
 
     /// <summary>
@@ -45,7 +45,7 @@ internal static class Woff2Reader
     /// </summary>
     /// <param name="data">The file; <see cref="HasSignature"/> is true for it.</param>
     /// <returns>Whether the structure is sound.</returns>
-    internal static bool IsSound(ReadOnlySpan<byte> data)
+    public static bool IsSound(ReadOnlySpan<byte> data)
     {
         var flavor = BinaryPrimitives.ReadUInt32BigEndian(data[4..]);
         var length = BinaryPrimitives.ReadUInt32BigEndian(data[8..]);

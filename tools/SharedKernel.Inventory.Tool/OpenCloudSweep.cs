@@ -14,7 +14,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class OpenCloudSweep(OpenCloudAppTokenApi api, Func<AuthenticationHeaderValue, HttpStatusCode, CancellationToken, Task<bool>> dav)
 {
     /// <summary>Deletes the account's tokens and returns the identifiers removed, and the failure when the sweep is not complete and proven.</summary>
-    internal async Task<OpenCloudSweepResult> Run(OpenCloudMinted own, string user, CancellationToken ct)
+    public async Task<OpenCloudSweepResult> Run(OpenCloudMinted own, string user, CancellationToken ct)
     {
         var header = OpenCloudCredentials.Basic(user, own.Token);
         var listed = await api.List(header, ct).ConfigureAwait(false);

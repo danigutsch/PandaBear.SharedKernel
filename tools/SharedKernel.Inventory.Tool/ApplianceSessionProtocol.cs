@@ -10,7 +10,7 @@ internal sealed class ApplianceSessionProtocol(string protocol, ApplianceJsonSoc
 
     /// <summary>Executes one controller operation within its complete deadline.</summary>
     /// <exception cref="InvalidDataException">The controller or appliance omitted required protocol fields.</exception>
-    internal async Task<JsonObject> Execute(JsonObject request, CancellationToken ct)
+    public async Task<JsonObject> Execute(JsonObject request, CancellationToken ct)
     {
         if (request["op"]?.GetValue<string>() == "authenticate" && protocol == "home-assistant" && !authenticated)
         {
@@ -38,7 +38,7 @@ internal sealed class ApplianceSessionProtocol(string protocol, ApplianceJsonSoc
     }
 
     /// <summary>Encodes one generic failure without including credential-bearing third-party message text.</summary>
-    internal static JsonObject Failure(string reason) => new() { ["ok"] = false, ["error"] = reason };
+    public static JsonObject Failure(string reason) => new() { ["ok"] = false, ["error"] = reason };
 
     private static JsonObject Refusal(JsonNode? error)
     {

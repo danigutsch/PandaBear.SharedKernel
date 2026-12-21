@@ -11,7 +11,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class EndpointsOperator(Func<HttpMessageHandler>? openTransport = null, TimeProvider? time = null)
 {
     /// <summary>Runs <paramref name="kind"/>: <c>certificates</c>, <c>listeners</c> or <c>links</c>.</summary>
-    internal async Task<int> Run(InvocationConfiguration io, string kind, string path, double seconds, CancellationToken ct)
+    public async Task<int> Run(InvocationConfiguration io, string kind, string path, double seconds, CancellationToken ct)
     {
         EndpointsSite site;
         try

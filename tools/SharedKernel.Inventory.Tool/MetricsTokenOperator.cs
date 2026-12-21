@@ -14,18 +14,18 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTransport = null, Func<string, string?>? readSecret = null, Func<string>? newPassword = null)
 {
     /// <summary>Adds the <c>verify</c> and <c>mint</c> commands.</summary>
-    internal static void AddCommands(Command parent, MetricsTokenOperator? operation = null)
+    public static void AddCommands(Command parent, MetricsTokenOperator? operation = null)
     {
         var controller = operation ?? new();
         var verifySite = new SiteOption("Private versioned metrics token declaration.");
         var reference = new Option<string>("--token-env") { DefaultValueFactory = _ => "TECHNITIUM_METRICS_TOKEN", Description = "Environment variable holding the token to verify." };
         var verify = new Command("verify", "Require that the token reads metrics and is refused Settings and Administration.") { verifySite, reference };
-        verify.SetAction((args, ct) => controller.Verify(args.InvocationConfiguration, args.GetRequiredValue(verifySite), args.GetValue(reference), ct));
+        verify.SetAction(async (args, ct) => await controller.Verify(args.InvocationConfiguration, args.GetRequiredValue(verifySite), args.GetValue(reference), ct).ConfigureAwait(false));
         var mintSite = new SiteOption("Private versioned metrics token declaration.");
         var output = MintDestination.OutputOption("token");
         var store = MintDestination.StoreOption("token");
         var mint = new Command("mint", "Create the dedicated user and token, prove it is view-only and write it to the output file or the store.") { mintSite, output, store };
-        mint.SetAction((args, ct) => controller.Mint(args.InvocationConfiguration, args.GetRequiredValue(mintSite), MintDestination.Read(args, output, store), ct));
+        mint.SetAction(async (args, ct) => await controller.Mint(args.InvocationConfiguration, args.GetRequiredValue(mintSite), MintDestination.Read(args, output, store), ct).ConfigureAwait(false));
         parent.Subcommands.Add(verify);
         parent.Subcommands.Add(mint);
     }

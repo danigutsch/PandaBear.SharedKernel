@@ -17,7 +17,7 @@ public sealed class HomeAssistantPodmanTests
             ct.ThrowIfCancellationRequested();
             return Task.FromResult(new CapturedProcessOutput(0, default, ""));
         });
-        Func<Task> run = () => engine.Check([], default, HomeAssistantValidators.Http, stopped.Token);
+        Func<Task> run = async () => await engine.Check([], default, HomeAssistantValidators.Http, stopped.Token);
         await run.ShouldThrow<OperationCanceledException>();
         calls.ShouldBe(["run", "rm"]);
     }

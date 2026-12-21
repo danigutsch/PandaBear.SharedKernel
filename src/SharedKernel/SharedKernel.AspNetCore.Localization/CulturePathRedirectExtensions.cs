@@ -48,7 +48,7 @@ public static class CulturePathRedirectExtensions
         ArgumentException.ThrowIfNullOrWhiteSpace(cookieName);
 
         PathString[] excluded = [.. excludedPrefixes ?? []];
-        return app.Use((context, next) => RedirectOrContinue(context, next, supportedCultures, cookieName, excluded));
+        return app.Use(async (context, next) => await RedirectOrContinue(context, next, supportedCultures, cookieName, excluded).ConfigureAwait(false));
     }
 
     /// <summary>

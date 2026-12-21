@@ -96,7 +96,7 @@ public sealed class DnsTransferStateTests
                 break;
         }
 
-        var error = await Record.ExceptionAsync(() => DnsTransferKeys.Ensure(new(http), Pair.KeyName, "bmV3", Cancellation));
+        var error = await Record.ExceptionAsync(async () => await DnsTransferKeys.Ensure(new(http), Pair.KeyName, "bmV3", Cancellation));
         error.ShouldNotBeNull();
         handler.Requests.Select(x => x.PathAndQuery).ShouldBe(["/api/settings/get"]);
     }

@@ -16,10 +16,10 @@ internal sealed class UndeletableWorkspaceFixture : AspireSystemFixture
 
     /// <summary>Fails the pending start.</summary>
     /// <param name="failure">The failure.</param>
-    internal void FailStart(Exception failure) => _start.SetException(failure);
+    public void FailStart(Exception failure) => _start.SetException(failure);
 
     /// <summary>Makes the locked folder deletable again and removes the workspace.</summary>
-    internal void Unlock()
+    public void Unlock()
     {
         if (_lockedFolder is null)
         {

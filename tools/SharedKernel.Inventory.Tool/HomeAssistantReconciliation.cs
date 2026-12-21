@@ -7,7 +7,7 @@ internal sealed class HomeAssistantReconciliation(HomeAssistantApi api, HomeAssi
 {
     /// <summary>Reads the appliance, reports pending work and, for <c>apply</c>, completes and independently confirms it.</summary>
     /// <exception cref="ReadbackMismatchException">The fresh owner readback still shows pending onboarding or location drift.</exception>
-    internal async Task<int> Execute(TextWriter output, string password, string verb, CancellationToken ct)
+    public async Task<int> Execute(TextWriter output, string password, string verb, CancellationToken ct)
     {
         var pending = await api.Pending(ct).ConfigureAwait(false);
         var newOwner = pending?.Contains("user") == true;

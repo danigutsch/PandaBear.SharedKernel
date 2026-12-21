@@ -24,7 +24,7 @@ public sealed class ConfirmDialogTests : BunitContext
         var cut = Render<ConfirmDialog>(parameters => parameters.AddUnmatched("class", "mine"));
 
         // Act
-        _ = cut.InvokeAsync(() => cut.Instance.Ask(ConfirmDialogTestRequests.Delete(destructive: true)));
+        _ = cut.InvokeAsync(async () => await cut.Instance.Ask(ConfirmDialogTestRequests.Delete(destructive: true)));
 
         // Assert
         var dialog = cut.Find("[role=dialog]");
@@ -42,7 +42,7 @@ public sealed class ConfirmDialogTests : BunitContext
     {
         // Arrange
         var cut = Render<ConfirmDialog>();
-        var answer = cut.InvokeAsync(() => cut.Instance.Ask(ConfirmDialogTestRequests.Delete()));
+        var answer = cut.InvokeAsync(async () => await cut.Instance.Ask(ConfirmDialogTestRequests.Delete()));
 
         // Act
         await cut.Find(".confirm-dialog__confirm").ClickAsync();
@@ -61,7 +61,7 @@ public sealed class ConfirmDialogTests : BunitContext
     {
         // Arrange
         var cut = Render<ConfirmDialog>();
-        var answer = cut.InvokeAsync(() => cut.Instance.Ask(ConfirmDialogTestRequests.Delete()));
+        var answer = cut.InvokeAsync(async () => await cut.Instance.Ask(ConfirmDialogTestRequests.Delete()));
 
         // Act
         if (how == "escape")
@@ -84,7 +84,7 @@ public sealed class ConfirmDialogTests : BunitContext
     {
         // Arrange
         var cut = Render<ConfirmDialog>();
-        var answer = cut.InvokeAsync(() => cut.Instance.Ask(ConfirmDialogTestRequests.Delete()));
+        var answer = cut.InvokeAsync(async () => await cut.Instance.Ask(ConfirmDialogTestRequests.Delete()));
 
         // Act
         await cut.Find("[role=dialog]").KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "a" });
@@ -102,7 +102,7 @@ public sealed class ConfirmDialogTests : BunitContext
     {
         // Arrange
         var cut = Render<ConfirmDialog>();
-        _ = cut.InvokeAsync(() => cut.Instance.Ask(ConfirmDialogTestRequests.Delete()));
+        _ = cut.InvokeAsync(async () => await cut.Instance.Ask(ConfirmDialogTestRequests.Delete()));
         JSInterop.VerifyFocusAsyncInvoke(1);
         var guards = cut.FindAll("span[tabindex='0']");
 
@@ -124,7 +124,7 @@ public sealed class ConfirmDialogTests : BunitContext
         // Arrange
         var opener = new ElementReference("opener-1", new WebElementReferenceContext(JSInterop.JSRuntime));
         var cut = Render<ConfirmDialog>();
-        var answer = cut.InvokeAsync(() => cut.Instance.Ask(ConfirmDialogTestRequests.Delete(returnTo: opener)));
+        var answer = cut.InvokeAsync(async () => await cut.Instance.Ask(ConfirmDialogTestRequests.Delete(returnTo: opener)));
         JSInterop.VerifyFocusAsyncInvoke(1);
 
         // Act
@@ -141,10 +141,10 @@ public sealed class ConfirmDialogTests : BunitContext
     {
         // Arrange
         var cut = Render<ConfirmDialog>();
-        var first = cut.InvokeAsync(() => cut.Instance.Ask(ConfirmDialogTestRequests.Delete()));
+        var first = cut.InvokeAsync(async () => await cut.Instance.Ask(ConfirmDialogTestRequests.Delete()));
 
         // Act
-        var second = cut.InvokeAsync(() => cut.Instance.Ask(ConfirmDialogTestRequests.Delete()));
+        var second = cut.InvokeAsync(async () => await cut.Instance.Ask(ConfirmDialogTestRequests.Delete()));
 
         // Assert
         var answered4 = await first;
@@ -162,7 +162,7 @@ public sealed class ConfirmDialogTests : BunitContext
         var cut = Render<ConfirmDialog>(parameters => parameters.Add(component => component.Texts, new ConfirmDialogTexts { Close = "Fechar" }));
 
         // Act
-        _ = cut.InvokeAsync(() => cut.Instance.Ask(ConfirmDialogTestRequests.Delete() with { Message = HostileText.Markup }));
+        _ = cut.InvokeAsync(async () => await cut.Instance.Ask(ConfirmDialogTestRequests.Delete() with { Message = HostileText.Markup }));
 
         // Assert
         cut.Find(".confirm-dialog__close").GetAttribute("aria-label").ShouldBe("Fechar");

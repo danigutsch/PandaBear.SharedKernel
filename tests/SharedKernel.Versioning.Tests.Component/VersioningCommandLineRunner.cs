@@ -53,7 +53,7 @@ internal static class VersioningCommandLineRunner
         await Invoke(VersioningCommandLine.Create(input, timeProvider), args, ct);
 
     /// <summary>Invokes a command tree built with the test's process runner.</summary>
-    internal static async Task<CommandLineInvocation> Invoke(RootCommand command, string[] args, CancellationToken ct)
+    public static async Task<CommandLineInvocation> Invoke(RootCommand command, string[] args, CancellationToken ct)
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();

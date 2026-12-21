@@ -11,7 +11,7 @@ internal sealed class ClosedPath : IDisposable
 
     /// <summary>Removes every permission from an existing file or directory.</summary>
     /// <param name="path">The file or directory.</param>
-    internal ClosedPath(string path)
+    public ClosedPath(string path)
     {
         this.path = path;
         original = File.GetUnixFileMode(path);
@@ -19,7 +19,7 @@ internal sealed class ClosedPath : IDisposable
     }
 
     /// <summary>Gets a value indicating whether this process can list the directory anyway, as a process with extra privileges can.</summary>
-    internal bool CanList
+    public bool CanList
     {
         get
         {
@@ -36,7 +36,7 @@ internal sealed class ClosedPath : IDisposable
     }
 
     /// <summary>Gets a value indicating whether this process can read the file anyway.</summary>
-    internal bool CanRead
+    public bool CanRead
     {
         get
         {

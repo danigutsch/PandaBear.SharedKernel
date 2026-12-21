@@ -21,7 +21,7 @@ internal static class CulturePathRedirectTestApp
         builder.WebHost.UseTestServer();
         var app = builder.Build();
         app.UseCulturePathRedirect(supported, cookieName, excludedPrefixes);
-        app.Run(static context => context.Response.WriteAsync("ok"));
+        app.Run(static async context => await context.Response.WriteAsync("ok"));
         await app.StartAsync(TestContext.Current.CancellationToken);
         return app;
     }

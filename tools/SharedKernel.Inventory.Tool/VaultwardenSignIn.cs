@@ -14,7 +14,7 @@ internal static class VaultwardenSignIn
     /// <param name="kdf">The validated key derivation settings.</param>
     /// <param name="ct">Cancels the request.</param>
     /// <exception cref="InvalidDataException">The server accepted the sign-in but its keys do not open with the derived key.</exception>
-    internal static async Task<VaultwardenSession?> Open(VaultwardenApi api, string email, byte[] password, BitwardenKdf kdf, CancellationToken ct)
+    public static async Task<VaultwardenSession?> Open(VaultwardenApi api, string email, byte[] password, BitwardenKdf kdf, CancellationToken ct)
     {
         var master = BitwardenKeys.MasterKey(password, email, kdf);
         try

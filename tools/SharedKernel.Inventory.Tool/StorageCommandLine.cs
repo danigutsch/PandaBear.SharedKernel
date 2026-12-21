@@ -9,11 +9,11 @@ namespace SharedKernel.Inventory.Tool;
 internal static class StorageCommandLine
 {
     /// <summary>Creates the storage command and its read-only pool resolver.</summary>
-    internal static Command Create()
+    public static Command Create()
     {
         var input = new Option<string>("--input") { Required = true, Description = "Versioned discovery JSON file, or '-' for standard input." };
         var resolve = new Command("resolve-pools", "Resolve native TrueNAS pool GUIDs and disk facts for review.") { input };
-        resolve.SetAction((parsed, token) => Run(parsed.InvocationConfiguration, parsed.GetRequiredValue(input), token));
+        resolve.SetAction(async (parsed, token) => await Run(parsed.InvocationConfiguration, parsed.GetRequiredValue(input), token).ConfigureAwait(false));
         return new Command("storage", "Reconcile a site's declared storage with appliance observations.") { resolve, BundleReadbackCommand.Create(), SnapshotCommandLine.Create(), PoolPlanCommandLine.Create() };
     }
 

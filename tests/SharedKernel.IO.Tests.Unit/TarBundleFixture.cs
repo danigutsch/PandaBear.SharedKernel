@@ -7,7 +7,7 @@ namespace SharedKernel.IO.Tests.Unit;
 internal static class TarBundleFixture
 {
     /// <summary>Compresses exactly the supplied raw tar bytes.</summary>
-    internal static byte[] Gzip(byte[] bytes)
+    public static byte[] Gzip(byte[] bytes)
     {
         using var buffer = new MemoryStream();
         using (var gzip = new GZipStream(buffer, CompressionLevel.Fastest, leaveOpen: true))
@@ -19,14 +19,14 @@ internal static class TarBundleFixture
     }
 
     /// <summary>Runs a complete comparison on a borrowed non-seekable source.</summary>
-    internal static async Task<IReadOnlyDictionary<string, TarMemberVerdict>?> Compare(byte[] bytes, Dictionary<string, string?>? files = null, long maxBytes = 1_048_576, int maxEntries = 100)
+    public static async Task<IReadOnlyDictionary<string, TarMemberVerdict>?> Compare(byte[] bytes, Dictionary<string, string?>? files = null, long maxBytes = 1_048_576, int maxEntries = 100)
     {
         using var input = new NonSeekableStream(bytes);
         return await TarBundle.Compare(input, files ?? [], maxBytes, maxEntries, TestContext.Current.CancellationToken);
     }
 
     /// <summary>Creates GNU sparse 1.0 maps with a single stored byte at offset 65535 in each regular file.</summary>
-    internal static byte[] SparsePair(string major = "1", string minor = "0")
+    public static byte[] SparsePair(string major = "1", string minor = "0")
     {
         using var buffer = new MemoryStream();
         using (var writer = new TarWriter(buffer, TarEntryFormat.Pax, leaveOpen: true))
@@ -52,7 +52,7 @@ internal static class TarBundleFixture
     }
 
     /// <summary>Writes a tar with global POSIX metadata preceding a physical regular member.</summary>
-    internal static byte[] GlobalEntry(string field, string value)
+    public static byte[] GlobalEntry(string field, string value)
     {
         using var buffer = new MemoryStream();
         using (var writer = new TarWriter(buffer, TarEntryFormat.Pax, leaveOpen: true))
@@ -65,7 +65,7 @@ internal static class TarBundleFixture
     }
 
     /// <summary>Produces a physically malformed tar or gzip member from a valid PAX fixture.</summary>
-    internal static byte[] Damaged(string fault)
+    public static byte[] Damaged(string fault)
     {
         using var source = TarFixture.Create(new TarEntrySpec("record", "text"));
         var tar = source.ToArray();

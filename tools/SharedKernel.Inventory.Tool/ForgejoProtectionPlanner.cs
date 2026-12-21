@@ -12,7 +12,7 @@ internal static class ForgejoProtectionPlanner
     /// <summary>Compares every repository the instance lists with the declaration and records what differs or is unsafe to write.</summary>
     /// <exception cref="HttpRequestException">Forgejo did not answer or refused a read; a partial listing would read as converged, so nothing is judged.</exception>
     /// <exception cref="InvalidDataException">A response was not in the documented shape.</exception>
-    internal static async Task<ForgejoProtectionPlan> Build(ForgejoApi api, IReadOnlyList<ForgejoRule> rules, IReadOnlyList<ForgejoUnprotectedRepository> unprotected, CancellationToken ct)
+    public static async Task<ForgejoProtectionPlan> Build(ForgejoApi api, IReadOnlyList<ForgejoRule> rules, IReadOnlyList<ForgejoUnprotectedRepository> unprotected, CancellationToken ct)
     {
         var plan = new ForgejoProtectionPlan();
         var listed = await Discover(api, ct).ConfigureAwait(false);

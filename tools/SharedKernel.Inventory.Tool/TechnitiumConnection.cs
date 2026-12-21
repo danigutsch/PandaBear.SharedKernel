@@ -19,7 +19,7 @@ internal sealed class TechnitiumConnection(HttpClient http, TimeSpan? deadline =
     /// <param name="ct">Cancels the request.</param>
     /// <returns>The session token with the whole answer, or <see langword="null"/> when the server answers that the credential is not accepted.</returns>
     /// <exception cref="InvalidDataException">The server answered something other than an acceptance with a session or a refusal.</exception>
-    internal async Task<(string Token, JsonObject Answer)?> Login(string user, string password, bool permissions, CancellationToken ct)
+    public async Task<(string Token, JsonObject Answer)?> Login(string user, string password, bool permissions, CancellationToken ct)
     {
         var answer = await Exchange("user/login", new() { ["user"] = user, ["pass"] = password, ["includeInfo"] = permissions ? "true" : "false" }, null, ct).ConfigureAwait(false);
         return Status(answer) switch
@@ -36,7 +36,7 @@ internal sealed class TechnitiumConnection(HttpClient http, TimeSpan? deadline =
     /// <param name="replacement">The new password.</param>
     /// <param name="ct">Cancels the request.</param>
     /// <exception cref="InvalidDataException">The server refused the change.</exception>
-    internal async Task ChangePassword(string token, string current, string replacement, CancellationToken ct)
+    public async Task ChangePassword(string token, string current, string replacement, CancellationToken ct)
     {
         if (Status(await Exchange("user/changePassword", new() { ["pass"] = current, ["newPass"] = replacement }, token, ct).ConfigureAwait(false)) != "ok")
         {
@@ -46,7 +46,7 @@ internal sealed class TechnitiumConnection(HttpClient http, TimeSpan? deadline =
 
     /// <summary>Closes one session.</summary>
     /// <exception cref="InvalidDataException">The server did not confirm that the session is closed.</exception>
-    internal async Task Logout(string token, CancellationToken ct)
+    public async Task Logout(string token, CancellationToken ct)
     {
         if (Status(await Exchange("user/logout", [], token, ct).ConfigureAwait(false)) != "ok")
         {
@@ -61,7 +61,7 @@ internal sealed class TechnitiumConnection(HttpClient http, TimeSpan? deadline =
     /// <param name="ct">Cancels the request.</param>
     /// <param name="maxBytes">The most bytes of the answer that are read.</param>
     /// <exception cref="JsonException">The answer is not JSON.</exception>
-    internal async Task<JsonObject?> Exchange(string path, Dictionary<string, string> fields, string? token, CancellationToken ct, int maxBytes = 1_048_576)
+    public async Task<JsonObject?> Exchange(string path, Dictionary<string, string> fields, string? token, CancellationToken ct, int maxBytes = 1_048_576)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "api/" + path) { Content = new FormUrlEncodedContent(fields) };
         request.Headers.Authorization = token is null ? null : new AuthenticationHeaderValue("Bearer", token);

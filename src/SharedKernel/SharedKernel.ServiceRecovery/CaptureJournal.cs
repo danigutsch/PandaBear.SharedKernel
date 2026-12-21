@@ -14,11 +14,11 @@ internal sealed record CaptureJournal(RecoveryInstance Source, string Output, bo
     private const string Table = "service_recovery.captures";
 
     /// <summary>Gets the transaction's private destination beside the requested public ciphertext path.</summary>
-    internal string Pending => Path.Join(Path.GetDirectoryName(Output), ".service-backup-" + Operation + ".age");
+    public string Pending => Path.Join(Path.GetDirectoryName(Output), ".service-backup-" + Operation + ".age");
 
     /// <summary>Retrieves a pending capture for this exact operator-selected output and command.</summary>
     /// <exception cref="RecoveryException">The selected controller output or requested operation differs from the original capture.</exception>
-    internal static async Task<CaptureJournal?> Find(RecoveryInstance source, string output, bool fence, CancellationToken ct)
+    public static async Task<CaptureJournal?> Find(RecoveryInstance source, string output, bool fence, CancellationToken ct)
     {
         if (!await source.Docker.Boolean(source.Postgres, "postgres", $"SELECT to_regclass('{Table}') IS NOT NULL", ct).ConfigureAwait(false))
         {
@@ -43,7 +43,7 @@ internal sealed record CaptureJournal(RecoveryInstance Source, string Output, bo
     }
 
     /// <summary>Records the original writer's running state before requesting its shutdown.</summary>
-    internal static async Task<CaptureJournal> Begin(RecoveryInstance source, string output, bool fence, CancellationToken ct)
+    public static async Task<CaptureJournal> Begin(RecoveryInstance source, string output, bool fence, CancellationToken ct)
     {
         var journal = new CaptureJournal(source, output, fence, Guid.NewGuid().ToString("N"), "");
         await source.Docker.Sql(source.Postgres, "postgres", "CREATE SCHEMA IF NOT EXISTS service_recovery; "
@@ -53,7 +53,7 @@ internal sealed record CaptureJournal(RecoveryInstance Source, string Output, bo
     }
 
     /// <summary>Records the digest before publishing the archive or disabling database connections.</summary>
-    internal async Task<CaptureJournal> Seal(CancellationToken ct)
+    public async Task<CaptureJournal> Seal(CancellationToken ct)
     {
         var digest = await RecoveryFence.Digest(Pending, ct).ConfigureAwait(false);
         await Source.Docker.Sql(Source.Postgres, "postgres", $"UPDATE {Table} SET digest='{digest}' WHERE database_name='{Source.Database}' AND operation='{Operation}'", ct).ConfigureAwait(false);
@@ -62,7 +62,7 @@ internal sealed record CaptureJournal(RecoveryInstance Source, string Output, bo
 
     /// <summary>Restores an interrupted unsealed source to its original running state.</summary>
     /// <exception cref="RecoveryException">The source database state changed outside the recorded transaction.</exception>
-    internal async Task ResumeUnsealed(CancellationToken ct)
+    public async Task ResumeUnsealed(CancellationToken ct)
     {
         if (await Source.Protection(ct).ConfigureAwait(false) != "t")
         {
@@ -82,7 +82,7 @@ internal sealed record CaptureJournal(RecoveryInstance Source, string Output, bo
 
     /// <summary>Finishes a sealed, possibly interrupted capture using the verified ciphertext on the original controller.</summary>
     /// <exception cref="RecoveryException">The sealed ciphertext is unavailable, the source writer resumed or the selected output differs.</exception>
-    internal async Task Publish(CancellationToken ct)
+    public async Task Publish(CancellationToken ct)
     {
         var published = File.Exists(Output);
         var selected = published ? Output : Pending;

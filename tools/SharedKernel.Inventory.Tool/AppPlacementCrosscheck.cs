@@ -10,7 +10,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class AppPlacementCrosscheck
 {
     /// <summary>Returns one verdict for each declared placement.</summary>
-    internal static IEnumerable<SmokeVerdict> Run(PlacementRules rules, AppAccessObservation observation)
+    public static IEnumerable<SmokeVerdict> Run(PlacementRules rules, AppAccessObservation observation)
     {
         foreach (var (name, placement) in rules.Assignments)
         {

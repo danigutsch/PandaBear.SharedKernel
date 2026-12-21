@@ -15,7 +15,7 @@ internal sealed class ServicePasswords : IDisposable
     private readonly Dictionary<string, SecretBytes> values = new(StringComparer.Ordinal);
 
     /// <summary>Resolves each declared service parameter from the verified encrypted snapshot.</summary>
-    internal static async Task<Result<ServicePasswords>> Read(IEnumerable<InventoryService> services, string root, string identityPath, CancellationToken token)
+    public static async Task<Result<ServicePasswords>> Read(IEnumerable<InventoryService> services, string root, string identityPath, CancellationToken token)
     {
         if (!services.Any(service => service.Credentials.Count != 0))
         {
@@ -30,11 +30,11 @@ internal sealed class ServicePasswords : IDisposable
         }
 
         var sops = new ProcessSopsTool(new SystemToolRunner(), executable);
-        return await Read(services, (reference, ct) => sops.DecryptValue(root, reference, identity.Value, ct), token).ConfigureAwait(false);
+        return await Read(services, async (reference, ct) => await sops.DecryptValue(root, reference, identity.Value, ct).ConfigureAwait(false), token).ConfigureAwait(false);
     }
 
     /// <summary>Validates decrypted scalar bytes before they can enter the native dotenv channel.</summary>
-    internal static async Task<Result<ServicePasswords>> Read(IEnumerable<InventoryService> services, Func<SecretRef, CancellationToken, Task<Result<SecretBytes>>> decrypt, CancellationToken token)
+    public static async Task<Result<ServicePasswords>> Read(IEnumerable<InventoryService> services, Func<SecretRef, CancellationToken, Task<Result<SecretBytes>>> decrypt, CancellationToken token)
     {
         ServicePasswords? passwords = new();
         try
@@ -65,14 +65,14 @@ internal sealed class ServicePasswords : IDisposable
     }
 
     /// <summary>Returns the owned operator credential for readback from the declared identity origin.</summary>
-    internal SecretBytes OperatorToken(AuthentikService service) =>
+    public SecretBytes OperatorToken(AuthentikService service) =>
         values[service.Identity.Bindings.Single(binding => binding.Variable == "AK_ADMIN_TOKEN").Password.ComposeVariable];
 
     /// <summary>Copies one password into caller-owned memory for a single authentication probe.</summary>
-    internal byte[] Copy(ServicePassword credential) => values[credential.ComposeVariable].AsSpan().ToArray();
+    public byte[] Copy(ServicePassword credential) => values[credential.ComposeVariable].AsSpan().ToArray();
 
     /// <summary>Builds a curl configuration carrying one HTTP basic credential over the private input pipe.</summary>
-    internal byte[] ForLogs(VictoriaLogsService service)
+    public byte[] ForLogs(VictoriaLogsService service)
     {
         var password = values[service.Password.ComposeVariable].AsSpan();
         var userLength = Encoding.UTF8.GetByteCount(service.Username);
@@ -97,7 +97,7 @@ internal sealed class ServicePasswords : IDisposable
     }
 
     /// <summary>Frames the exact Compose bytes followed by a double-quoted native dotenv stream.</summary>
-    internal byte[] Frame(ReadOnlySpan<byte> compose, IReadOnlyList<byte[]>? assets = null)
+    public byte[] Frame(ReadOnlySpan<byte> compose, IReadOnlyList<byte[]>? assets = null)
     {
         var size = checked(compose.Length + (assets?.Sum(static bytes => bytes.Length) ?? 0)) + values.Sum(static pair => Encoding.ASCII.GetByteCount(pair.Key) + 4 + pair.Value.Length * 2);
         var result = GC.AllocateUninitializedArray<byte>(size, pinned: true);
@@ -131,7 +131,7 @@ internal sealed class ServicePasswords : IDisposable
     }
 
     /// <summary>Escapes arbitrary password punctuation and the supported control characters for native Compose.</summary>
-    internal static int Escape(ReadOnlySpan<byte> value, Span<byte> destination)
+    public static int Escape(ReadOnlySpan<byte> value, Span<byte> destination)
     {
         var offset = 0;
         foreach (var b in value)

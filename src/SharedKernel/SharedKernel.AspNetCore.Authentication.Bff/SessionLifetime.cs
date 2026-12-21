@@ -15,7 +15,7 @@ internal static class SessionLifetime
     /// <summary>Marks the ticket as the start of a session at <paramref name="now"/>.</summary>
     /// <param name="ticket">The ticket of the session's first store.</param>
     /// <param name="now">The current time.</param>
-    internal static void Start(AuthenticationTicket ticket, DateTimeOffset now) =>
+    public static void Start(AuthenticationTicket ticket, DateTimeOffset now) =>
         ticket.Properties.Items[StartedItem] = now.ToString("O", CultureInfo.InvariantCulture);
 
     /// <summary>
@@ -25,7 +25,7 @@ internal static class SessionLifetime
     /// <param name="ticket">The ticket.</param>
     /// <param name="absoluteLifetime">The longest a session may last.</param>
     /// <param name="now">The current time.</param>
-    internal static DateTimeOffset Expiry(AuthenticationTicket ticket, TimeSpan absoluteLifetime, DateTimeOffset now)
+    public static DateTimeOffset Expiry(AuthenticationTicket ticket, TimeSpan absoluteLifetime, DateTimeOffset now)
     {
         var started = ticket.Properties.Items.TryGetValue(StartedItem, out var value)
             && DateTimeOffset.TryParseExact(value, "O", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var parsed)

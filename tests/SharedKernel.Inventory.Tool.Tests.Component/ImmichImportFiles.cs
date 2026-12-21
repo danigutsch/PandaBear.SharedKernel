@@ -4,7 +4,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class ImmichImportFiles
 {
     /// <summary>Writes a nested folder of media, a non-media file and an ignored directory, and returns the media files' contents by relative path.</summary>
-    internal static Dictionary<string, string> Camera(ImmichFixture f)
+    public static Dictionary<string, string> Camera(ImmichFixture f)
     {
         var media = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -23,10 +23,10 @@ internal static class ImmichImportFiles
     }
 
     /// <summary>Gives the instance its administrator, as the admin commands would have.</summary>
-    internal static void Seed(ImmichFixture f) => f.Server.SeedAdministrator(ImmichFixture.AdminEmail, FakeImmich.Password, "Site Admin");
+    public static void Seed(ImmichFixture f) => f.Server.SeedAdministrator(ImmichFixture.AdminEmail, FakeImmich.Password, "Site Admin");
 
     /// <summary>Runs <c>photos import</c> with the default declaration unless another is given; the fixture's stop source interrupts it.</summary>
-    internal static async Task<(int ExitCode, string Output)> Import(ImmichFixture f, bool execute, string? declaration = null)
+    public static async Task<(int ExitCode, string Output)> Import(ImmichFixture f, bool execute, string? declaration = null)
     {
         List<string> arguments = ["photos", "import", "--site", "{site}", "--source", f.Source];
         if (execute)

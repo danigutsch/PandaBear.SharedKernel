@@ -9,7 +9,7 @@ internal sealed class ClosedDirectory : IDisposable
     private readonly string _path;
 
     /// <summary>Closes the directory.</summary>
-    internal ClosedDirectory(string path)
+    public ClosedDirectory(string path)
     {
         _path = path;
         File.SetUnixFileMode(path, UnixFileMode.None);

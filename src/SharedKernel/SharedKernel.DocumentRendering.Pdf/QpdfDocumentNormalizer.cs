@@ -148,6 +148,6 @@ public sealed class QpdfDocumentNormalizer
     private static Func<ProcessStartInfo, int, CancellationToken, Task<CapturedProcessOutput>> CreateCapture(TimeSpan timeout)
     {
         var runner = new BoundedProcessRunner(timeout);
-        return (command, outputLimit, ct) => runner.Capture(command, ReadOnlyMemory<byte>.Empty, outputLimit, MaxDiagnosticBytes, ct);
+        return async (command, outputLimit, ct) => await runner.Capture(command, ReadOnlyMemory<byte>.Empty, outputLimit, MaxDiagnosticBytes, ct).ConfigureAwait(false);
     }
 }

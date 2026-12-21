@@ -22,7 +22,7 @@ public sealed class PackageInventoryTests
         var declaration = Declared((PackageManagerKind.Cargo, ["bat"]));
 
         // Act
-        Func<Task> plan = () => inventory.Plan(declaration, new CancellationToken(canceled: true));
+        Func<Task> plan = async () => await inventory.Plan(declaration, new CancellationToken(canceled: true));
 
         // Assert
         await plan.ShouldThrowAssignableTo<OperationCanceledException>();

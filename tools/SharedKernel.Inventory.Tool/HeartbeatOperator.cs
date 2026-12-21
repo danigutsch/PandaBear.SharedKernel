@@ -24,7 +24,7 @@ internal sealed class HeartbeatOperator(Func<HttpMessageHandler>? openTransport 
     /// <param name="service">The service that reports.</param>
     /// <param name="result"><c>success</c> or <c>failure</c> for a result, or <see langword="null"/> for the controller heartbeat.</param>
     /// <param name="ct">Cancels the run.</param>
-    internal async Task<int> Run(InvocationConfiguration io, string path, string service, string? result, CancellationToken ct)
+    public async Task<int> Run(InvocationConfiguration io, string path, string service, string? result, CancellationToken ct)
     {
         HeartbeatDeclaration site;
         try

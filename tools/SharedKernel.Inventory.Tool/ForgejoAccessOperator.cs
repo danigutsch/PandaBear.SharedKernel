@@ -16,7 +16,7 @@ internal sealed class ForgejoAccessOperator(Func<HttpMessageHandler>? openTransp
     private readonly ForgejoSession session = new(openTransport, readSecret);
 
     /// <summary>Registers <c>plan</c>, <c>apply</c> and <c>verify</c> under <paramref name="parent"/>.</summary>
-    internal static void AddCommands(Command parent, ForgejoAccessOperator? operation = null)
+    public static void AddCommands(Command parent, ForgejoAccessOperator? operation = null)
     {
         var worker = operation ?? new();
         DeclaredStateCommand.Add(parent, "Private versioned Forgejo declaration with an access section and an API token reference.",
@@ -24,8 +24,8 @@ internal sealed class ForgejoAccessOperator(Func<HttpMessageHandler>? openTransp
             new("plan", "Read team membership and report who apply would add."),
             new("apply", "Add the declared people who have an account, then read back and require a match. Never removes anyone."),
             new("verify", "Read team membership and exit 1 when a declared person with an account is missing."),
-        ], (args, verb, site, ct) => worker.session.Run(args.InvocationConfiguration, site, ("access", static declared => declared.Owners is not null, static _ => ForgejoRole.SiteAdmin),
-            (api, declared, token) => Execute(args.InvocationConfiguration.Output, api, declared.Owners!, verb, token), ct));
+        ], async (args, verb, site, ct) => await worker.session.Run(args.InvocationConfiguration, site, ("access", static declared => declared.Owners is not null, static _ => ForgejoRole.SiteAdmin),
+            async (api, declared, token) => await Execute(args.InvocationConfiguration.Output, api, declared.Owners!, verb, token).ConfigureAwait(false), ct).ConfigureAwait(false));
     }
 
     private static async Task<ForgejoAccessPlan> Build(ForgejoApi api, ForgejoOwnersDeclaration declaration, CancellationToken ct)

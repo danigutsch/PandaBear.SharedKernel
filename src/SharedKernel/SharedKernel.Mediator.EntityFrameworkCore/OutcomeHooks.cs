@@ -15,7 +15,7 @@ internal sealed partial class OutcomeHooks<TRequest, TResponse>(IServiceScopeFac
     /// <param name="request">The command.</param>
     /// <param name="response">The response the caller receives.</param>
     /// <param name="committed">Whether the command committed, which selects the after-commit or the after-rollback hooks.</param>
-    internal async ValueTask Run(TRequest request, TResponse response, bool committed)
+    public async ValueTask Run(TRequest request, TResponse response, bool committed)
     {
         var hookKind = committed ? nameof(IAfterCommit<,>) : nameof(IAfterRollback<,>);
         await Guard(
@@ -28,7 +28,7 @@ internal sealed partial class OutcomeHooks<TRequest, TResponse>(IServiceScopeFac
                 {
                     foreach (var hook in scope.ServiceProvider.GetServices<IAfterCommit<TRequest, TResponse>>())
                     {
-                        await RunHook(hookKind, hook, () => hook.Handle(request, response, CancellationToken.None)).ConfigureAwait(false);
+                        await RunHook(hookKind, hook, async () => await hook.Handle(request, response, CancellationToken.None).ConfigureAwait(false)).ConfigureAwait(false);
                     }
 
                     return;
@@ -36,7 +36,7 @@ internal sealed partial class OutcomeHooks<TRequest, TResponse>(IServiceScopeFac
 
                 foreach (var hook in scope.ServiceProvider.GetServices<IAfterRollback<TRequest, TResponse>>())
                 {
-                    await RunHook(hookKind, hook, () => hook.Handle(request, response, CancellationToken.None)).ConfigureAwait(false);
+                    await RunHook(hookKind, hook, async () => await hook.Handle(request, response, CancellationToken.None).ConfigureAwait(false)).ConfigureAwait(false);
                 }
             },
             errorType => LogHooksUnavailable(logger, typeof(TRequest).Name, hookKind, errorType)).ConfigureAwait(false);

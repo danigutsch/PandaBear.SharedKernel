@@ -10,7 +10,7 @@ internal sealed record PlacementDecision(string? Refusal, PlacementAdvice? Chose
     /// <param name="row">The facts of one service.</param>
     /// <param name="hosts">The host names.</param>
     /// <param name="mode">The mode of the run.</param>
-    internal static PlacementDecision Of(PlacementFactsRow row, PlacementHosts hosts, PlacementMode mode)
+    public static PlacementDecision Of(PlacementFactsRow row, PlacementHosts hosts, PlacementMode mode)
     {
         if (row.Facts is null)
         {

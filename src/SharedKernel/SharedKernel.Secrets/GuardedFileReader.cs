@@ -16,7 +16,7 @@ internal static class GuardedFileReader
     {
         try
         {
-            var bytes = await Task.Run(() => BoundedReader.ReadFile(path, maxBytes, cancellationToken), cancellationToken).WaitAsync(timeout, cancellationToken).ConfigureAwait(false);
+            var bytes = await Task.Run(async () => await BoundedReader.ReadFile(path, maxBytes, cancellationToken).ConfigureAwait(false), cancellationToken).WaitAsync(timeout, cancellationToken).ConfigureAwait(false);
             return bytes is null ? ([], $"the file is larger than {maxBytes / (1024 * 1024)} MiB") : (bytes, null);
         }
         catch (TimeoutException)

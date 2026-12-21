@@ -8,13 +8,13 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class FakeForgejo
 {
     /// <summary>The only token the instance accepts.</summary>
-    internal const string Token = "fixture-token-value";
+    public const string Token = "fixture-token-value";
     /// <summary>The token of the non-administrator account <c>delegate-example</c>, which the instance also accepts.</summary>
-    internal const string DelegateToken = "delegate-token-value";
+    public const string DelegateToken = "delegate-token-value";
     /// <summary>The context that the repository has reported.</summary>
-    internal const string Reported = "ci / build (pull_request)";
+    public const string Reported = "ci / build (pull_request)";
     /// <summary>Gets or sets the identifier that the organization's team reports.</summary>
-    internal long TeamId { get; set; } = 7;
+    public long TeamId { get; set; } = 7;
 
     private readonly Dictionary<string, JsonObject> repositories = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<JsonObject>> rules = new(StringComparer.Ordinal);
@@ -25,7 +25,7 @@ internal sealed class FakeForgejo
     private readonly List<(string Fragment, string Json)> replacements = [];
 
     /// <summary>Initializes an instance with one organization, two repositories, three accounts and one undeclared owner.</summary>
-    internal FakeForgejo()
+    public FakeForgejo()
     {
         Organizations = ["acme"];
         Accounts = ["alice", "bob", "dave"];
@@ -35,46 +35,46 @@ internal sealed class FakeForgejo
     }
 
     /// <summary>Gets or sets the organizations that the instance lists.</summary>
-    internal List<string> Organizations { get; set; }
+    public List<string> Organizations { get; set; }
 
     /// <summary>Gets the Actions runner endpoints of the instance.</summary>
-    internal FakeForgejoRunners Runners { get; } = new();
+    public FakeForgejoRunners Runners { get; } = new();
 
     /// <summary>Gets or sets the logins that exist on the instance.</summary>
-    internal List<string> Accounts { get; set; }
+    public List<string> Accounts { get; set; }
 
     /// <summary>Gets or sets the logins in the Owners team.</summary>
-    internal List<string> Owners { get; set; }
+    public List<string> Owners { get; set; }
 
     /// <summary>Gets or sets the name of the team the API lists.</summary>
-    internal string TeamName { get; set; } = "Owners";
+    public string TeamName { get; set; } = "Owners";
 
     /// <summary>Gets or sets a value indicating whether writes are acknowledged but have no effect.</summary>
-    internal bool IgnoreWrites { get; set; }
+    public bool IgnoreWrites { get; set; }
 
     /// <summary>Gets or sets a body that replaces the answer of every request, such as a malformed document.</summary>
-    internal string? Override { get; set; }
+    public string? Override { get; set; }
 
     /// <summary>Gets or sets a status that replaces the answer of every request.</summary>
-    internal HttpStatusCode? OverrideStatus { get; set; }
+    public HttpStatusCode? OverrideStatus { get; set; }
 
     /// <summary>Gets or sets the login that <c>GET user</c> reports instead of the one the token belongs to.</summary>
-    internal string? ReportedLogin { get; set; }
+    public string? ReportedLogin { get; set; }
 
     /// <summary>Gets or sets the administrator flag that <c>GET user</c> reports instead of the one the token belongs to.</summary>
-    internal bool? ReportedAdmin { get; set; }
+    public bool? ReportedAdmin { get; set; }
 
     /// <summary>Gets or sets a body that replaces the answer of <c>GET user</c>.</summary>
-    internal string? UserBody { get; set; }
+    public string? UserBody { get; set; }
 
     /// <summary>Gets the requests that reached the instance, with the token header each carried.</summary>
-    internal List<(string Method, string Path, string? Body, string? Authorization)> Requests { get; } = [];
+    public List<(string Method, string Path, string? Body, string? Authorization)> Requests { get; } = [];
 
     /// <summary>Gets the requests that changed state.</summary>
-    internal IEnumerable<(string Method, string Path, string? Body, string? Authorization)> Writes => Requests.Where(static r => r.Method != "GET");
+    public IEnumerable<(string Method, string Path, string? Body, string? Authorization)> Writes => Requests.Where(static r => r.Method != "GET");
 
     /// <summary>Adds a repository, with the contexts that its latest pull request reported, or no pull request when <paramref name="reported"/> is null.</summary>
-    internal void AddRepository(string fullName, string[]? reported, string branch = "main")
+    public void AddRepository(string fullName, string[]? reported, string branch = "main")
     {
         repositories[fullName] = new JsonObject { ["full_name"] = fullName, ["default_branch"] = branch, ["default_delete_branch_after_merge"] = false };
         rules[fullName] = [];
@@ -83,19 +83,19 @@ internal sealed class FakeForgejo
     }
 
     /// <summary>Gets which repositories have a pull request.</summary>
-    internal Dictionary<string, bool> Pulled { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, bool> Pulled { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Removes every repository, so the listing is empty.</summary>
-    internal void ClearRepositories() => repositories.Clear();
+    public void ClearRepositories() => repositories.Clear();
 
     /// <summary>Returns the repository object, which tests can edit to change the live setting.</summary>
-    internal JsonObject Repository(string fullName) => repositories[fullName];
+    public JsonObject Repository(string fullName) => repositories[fullName];
 
     /// <summary>Gets the live rules of a repository.</summary>
-    internal List<JsonObject> Rules(string fullName) => rules[fullName];
+    public List<JsonObject> Rules(string fullName) => rules[fullName];
 
     /// <summary>Adds a live rule as the instance reports it, optionally with the time it was created.</summary>
-    internal void AddRule(string fullName, string branch, int approvals = 1, string[]? contexts = null, string? createdAt = null)
+    public void AddRule(string fullName, string branch, int approvals = 1, string[]? contexts = null, string? createdAt = null)
     {
         var rule = RuleObject(branch, new JsonObject { ["required_approvals"] = approvals, ["status_check_contexts"] = new JsonArray([.. (contexts ?? [Reported]).Select(static c => (JsonNode)c)]) });
         if (createdAt is not null)
@@ -107,7 +107,7 @@ internal sealed class FakeForgejo
     }
 
     /// <summary>Adds a closed pull request, merged at <paramref name="mergedAt"/> or closed unmerged when that is null, whose head commit carries the statuses.</summary>
-    internal void AddMerge(string fullName, int number, string? mergedAt, string sha, params JsonObject[] statuses)
+    public void AddMerge(string fullName, int number, string? mergedAt, string sha, params JsonObject[] statuses)
     {
         if (!merges.TryGetValue(fullName, out var list))
         {
@@ -118,10 +118,10 @@ internal sealed class FakeForgejo
     }
 
     /// <summary>Builds one commit status as the instance reports it.</summary>
-    internal static JsonObject Status(string context, string state, string createdAt) => new() { ["context"] = context, ["status"] = state, ["created_at"] = createdAt };
+    public static JsonObject Status(string context, string state, string createdAt) => new() { ["context"] = context, ["status"] = state, ["created_at"] = createdAt };
 
     /// <summary>Gives an account an SSH key that the instance reports as stored.</summary>
-    internal void AddKey(string login, string key)
+    public void AddKey(string login, string key)
     {
         if (!keys.TryGetValue(login, out var list))
         {
@@ -132,19 +132,19 @@ internal sealed class FakeForgejo
     }
 
     /// <summary>Returns the keys that an account holds.</summary>
-    internal IEnumerable<string> KeysOf(string login) => keys.TryGetValue(login, out var list) ? list.Select(static k => k["key"]!.GetValue<string>()) : [];
+    public IEnumerable<string> KeysOf(string login) => keys.TryGetValue(login, out var list) ? list.Select(static k => k["key"]!.GetValue<string>()) : [];
 
     /// <summary>Returns the titles that an account's keys were stored under.</summary>
-    internal IEnumerable<string> KeyTitles(string login) => keys.TryGetValue(login, out var list) ? list.Select(static k => k["title"]!.GetValue<string>()) : [];
+    public IEnumerable<string> KeyTitles(string login) => keys.TryGetValue(login, out var list) ? list.Select(static k => k["title"]!.GetValue<string>()) : [];
 
     /// <summary>Makes the next request whose method and path match fail with the status.</summary>
-    internal void Fail(string method, string fragment, HttpStatusCode status) => failures.Add((method, fragment, status));
+    public void Fail(string method, string fragment, HttpStatusCode status) => failures.Add((method, fragment, status));
 
     /// <summary>Makes every read whose path contains <paramref name="fragment"/> answer with <paramref name="json"/>.</summary>
-    internal void Replace(string fragment, string json) => replacements.Insert(0, (fragment, json));
+    public void Replace(string fragment, string json) => replacements.Insert(0, (fragment, json));
 
     /// <summary>Answers one request.</summary>
-    internal HttpResponseMessage Handle(HttpRequestMessage request)
+    public HttpResponseMessage Handle(HttpRequestMessage request)
     {
         var path = request.RequestUri!.AbsolutePath["/api/v1/".Length..];
         var body = request.Content?.ReadAsStringAsync(TestContext.Current.CancellationToken).GetAwaiter().GetResult();

@@ -8,26 +8,26 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class ServiceLayout(InventoryHost host)
 {
     /// <summary>Gets the managed state root of the host, which holds the published configuration files.</summary>
-    internal string StateRoot => host.Management!.StateRoot;
+    public string StateRoot => host.Management!.StateRoot;
 
     /// <summary>Gets the expected source and access of each mount by its path in the container.</summary>
-    internal Dictionary<string, (string Source, bool Writable)> Mounts { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, (string Source, bool Writable)> Mounts { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets the expected host address and port of each published container port.</summary>
-    internal Dictionary<string, (string Address, string Port)> Ports { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, (string Address, string Port)> Ports { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Expects a writable bind of a declared directory.</summary>
-    internal void Write(string target, string source) => Mounts.Add(target, (source, true));
+    public void Write(string target, string source) => Mounts.Add(target, (source, true));
 
     /// <summary>Expects a read-only bind.</summary>
-    internal void Read(string target, string source) => Mounts.Add(target, (source, false));
+    public void Read(string target, string source) => Mounts.Add(target, (source, false));
 
     /// <summary>Expects a container port to be published on the host's address in one network.</summary>
-    internal void Publish(string containerPort, string network, int port)
+    public void Publish(string containerPort, string network, int port)
         => Ports.Add(containerPort, (host.AddressOn(network), port.ToString(CultureInfo.InvariantCulture)));
 
     /// <summary>Expects the HTTP port to be published when the declaration exposes it, and to stay private otherwise.</summary>
-    internal void Publish(string containerPort, ServiceHttpEndpoint? http)
+    public void Publish(string containerPort, ServiceHttpEndpoint? http)
     {
         if (http is not null)
         {

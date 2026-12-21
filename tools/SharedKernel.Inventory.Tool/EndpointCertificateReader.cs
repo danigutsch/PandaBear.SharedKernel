@@ -9,7 +9,7 @@ internal static class EndpointCertificateReader
 {
     /// <summary>Reads and validates the section.</summary>
     /// <exception cref="FormatException">The section is incomplete, ambiguous or holds an invalid value.</exception>
-    internal static EndpointCertificateSection Read(YamlValue node)
+    public static EndpointCertificateSection Read(YamlValue node)
     {
         var fields = Fields(node, ["endpoints", "minDays"], ["warnDays", "trust"]);
         var minimum = Count(fields["minDays"], 3650);

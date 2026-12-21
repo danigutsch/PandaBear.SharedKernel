@@ -8,7 +8,7 @@ internal static class PaperlessSchema
 {
     /// <summary>Reads the validated version-one Paperless fields.</summary>
     /// <exception cref="FormatException">A required field is missing or malformed.</exception>
-    internal static PaperlessService Read(JsonObject node)
+    public static PaperlessService Read(JsonObject node)
     {
         var oidc = node.Remove("oidcProviders", out var providers) ? Password(providers, "oidcProviders") : null;
         Fields(node, "Paperless service", "id", "type", "host", "storageRoot", "libraryRoot", "libraryMarkerSha256", "httpNetwork", "httpPort", "externalUrl", "owner",

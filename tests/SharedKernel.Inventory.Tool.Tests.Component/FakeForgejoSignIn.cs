@@ -10,40 +10,40 @@ internal sealed class FakeForgejoSignIn
     private readonly Dictionary<string, string> users = new(StringComparer.Ordinal);
 
     /// <summary>Gets the requests that reached the server, with the method and the path.</summary>
-    internal List<(string Method, string Path)> Requests { get; } = [];
+    public List<(string Method, string Path)> Requests { get; } = [];
 
     /// <summary>Gets or sets a value indicating whether the server does not answer.</summary>
-    internal bool Down { get; set; }
+    public bool Down { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the health endpoint answers an ingress error page with status 200.</summary>
-    internal bool HealthIsHtml { get; set; }
+    public bool HealthIsHtml { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the sign-in page links the identity provider source.</summary>
-    internal bool OffersSource { get; set; } = true;
+    public bool OffersSource { get; set; } = true;
 
     /// <summary>Gets or sets a value indicating whether the sign-in page links local registration.</summary>
-    internal bool OffersRegistration { get; set; }
+    public bool OffersRegistration { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the sign-in page redirects to a login page instead of serving.</summary>
-    internal bool LoginRedirects { get; set; }
+    public bool LoginRedirects { get; set; }
 
     /// <summary>Gets or sets a value indicating whether anonymous visitors may read the metrics.</summary>
-    internal bool MetricsOpen { get; set; }
+    public bool MetricsOpen { get; set; }
 
     /// <summary>Gets or sets a value indicating whether two-factor authentication is on, so Basic authentication is refused.</summary>
-    internal bool TwoFactor { get; set; }
+    public bool TwoFactor { get; set; }
 
     /// <summary>Gets or sets the login that the user endpoint reports, whoever authenticated.</summary>
-    internal string? ReportedLogin { get; set; }
+    public string? ReportedLogin { get; set; }
 
     /// <summary>Adds an account.</summary>
-    internal void AddUser(string name, string password) => users[name] = password;
+    public void AddUser(string name, string password) => users[name] = password;
 
     /// <summary>Changes the password of an account.</summary>
-    internal void ChangePassword(string name, string password) => users[name] = password;
+    public void ChangePassword(string name, string password) => users[name] = password;
 
     /// <summary>Answers one request.</summary>
-    internal HttpResponseMessage Handle(HttpRequestMessage request)
+    public HttpResponseMessage Handle(HttpRequestMessage request)
     {
         Requests.Add((request.Method.Method, request.RequestUri!.AbsolutePath));
         if (Down)

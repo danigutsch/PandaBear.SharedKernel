@@ -87,9 +87,9 @@ internal static class K6CommandLine
                 result.AddError("--image requires --container.");
             }
         });
-        run.SetAction((parseResult, ct) => Execute(
+        run.SetAction(async (parseResult, ct) => await Execute(
             parseResult,
-            error => runner.Run(
+            async error => await runner.Run(
                 new LoadTestSettings
                 {
                     Root = rootOption.GetExistingDirectory(parseResult),
@@ -104,8 +104,8 @@ internal static class K6CommandLine
                     Environment = environment,
                 },
                 error,
-                ct),
-            ct));
+                ct).ConfigureAwait(false),
+            ct).ConfigureAwait(false));
 
         var root = new RootCommand(
             "Runs the k6 scenarios that .config/sharedkernel-k6.json configures, locally or in a digest-pinned container, with a minimal k6 environment and loopback targets.");

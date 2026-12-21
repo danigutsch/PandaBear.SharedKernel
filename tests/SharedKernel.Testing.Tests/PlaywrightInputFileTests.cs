@@ -64,7 +64,7 @@ public sealed class PlaywrightInputFileTests(ChromiumPageFixture chromium) : ICl
 
         // Act
         await input.WaitForBlazorInputFile();
-        var chooser = await page.RunAndWaitForFileChooserAsync(() => input.ClickAsync());
+        var chooser = await page.RunAndWaitForFileChooserAsync(async () => await input.ClickAsync());
         await chooser.SetFilesAsync(file);
 
         // Assert
@@ -112,8 +112,8 @@ public sealed class PlaywrightInputFileTests(ChromiumPageFixture chromium) : ICl
         // Arrange
         var page = await chromium.Show(LateInputFile);
         var file = new FilePayload { Name = "site.json", MimeType = "application/json", Buffer = [] };
-        Func<Task> withoutInput = () => ((ILocator)null!).SetBlazorInputFile(file);
-        Func<Task> withoutFile = () => page.Locator("#upload").SetBlazorInputFile(null!);
+        Func<Task> withoutInput = async () => await ((ILocator)null!).SetBlazorInputFile(file);
+        Func<Task> withoutFile = async () => await page.Locator("#upload").SetBlazorInputFile(null!);
 
         // Act
         var missingInput = await withoutInput.ShouldThrow<ArgumentNullException>();

@@ -10,7 +10,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class OpenCloudVerifyOperator(OpenCloudHost host)
 {
     /// <summary>Adds the <c>verify</c> command.</summary>
-    internal static void AddCommand(Command parent, OpenCloudHost host)
+    public static void AddCommand(Command parent, OpenCloudHost host)
     {
         var controller = new OpenCloudVerifyOperator(host);
         var site = new SiteOption("Private versioned OpenCloud token declaration.");
@@ -19,8 +19,8 @@ internal sealed class OpenCloudVerifyOperator(OpenCloudHost host)
         var revoked = new Option<bool>("--revoked") { Description = "Require that the token is refused, as after a revoke." };
         var timeout = new NumberOption<double>("--timeout", "Deadline per request in seconds.") { DefaultValueFactory = _ => 30 };
         var verify = new Command("verify", "Send a WebDAV request with the token and require that it authenticates, or with --revoked that it is refused.") { site, user, reference, revoked, timeout };
-        verify.SetAction((args, ct) => controller.Run(args.InvocationConfiguration, args.GetRequiredValue(site), args.GetRequiredValue(user), args.GetRequiredValue(reference),
-            args.GetValue(revoked), args.GetValue(timeout), ct));
+        verify.SetAction(async (args, ct) => await controller.Run(args.InvocationConfiguration, args.GetRequiredValue(site), args.GetRequiredValue(user), args.GetRequiredValue(reference),
+            args.GetValue(revoked), args.GetValue(timeout), ct).ConfigureAwait(false));
         parent.Subcommands.Add(verify);
     }
 

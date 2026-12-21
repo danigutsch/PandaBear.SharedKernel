@@ -8,12 +8,12 @@ internal sealed class SyntheticSyncIdentity
     private SyntheticSyncIdentity(string id, string certificate, string key) => (DeviceId, Certificate, Key) = (id, certificate, key);
 
     /// <summary>Gets the independently generated native certificate ID.</summary>
-    internal string DeviceId { get; }
+    public string DeviceId { get; }
     private string Certificate { get; }
     private string Key { get; }
 
     /// <summary>Generates an independent identity inside the reviewed native image.</summary>
-    internal static async Task<SyntheticSyncIdentity> Generate(SyncthingRuntime runtime, CancellationToken ct)
+    public static async Task<SyntheticSyncIdentity> Generate(SyncthingRuntime runtime, CancellationToken ct)
     {
         const string generate = """
             syncthing generate --home=/tmp/test-identity > /dev/null 2>&1
@@ -34,6 +34,6 @@ internal sealed class SyntheticSyncIdentity
     }
 
     /// <summary>Supplies the published service's base64 PEM parameters solely to its native process.</summary>
-    internal IReadOnlyDictionary<string, string> Parameters(string service) =>
+    public IReadOnlyDictionary<string, string> Parameters(string service) =>
         new Dictionary<string, string> { [service + "_CERT"] = Certificate, [service + "_KEY"] = Key };
 }

@@ -14,7 +14,7 @@ namespace SharedKernel.Custody.Tests.Component;
 internal static class FakeSopsDocument
 {
     /// <summary>Converts a parsed document.</summary>
-    internal static JsonNode? From(YamlValue node) => node.Kind switch
+    public static JsonNode? From(YamlValue node) => node.Kind switch
     {
         YamlValueKind.Sequence => new JsonArray([.. node.Items.Select(From)]),
         YamlValueKind.Mapping => Mapping(node),
@@ -22,10 +22,10 @@ internal static class FakeSopsDocument
     };
 
     /// <summary>Returns the text of a node that is a string, or <see langword="null"/>.</summary>
-    internal static string? Text(JsonNode? node) => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+    public static string? Text(JsonNode? node) => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
 
     /// <summary>Writes a node as flow-style YAML on one line.</summary>
-    internal static void Write(StringBuilder builder, JsonNode? node)
+    public static void Write(StringBuilder builder, JsonNode? node)
     {
         switch (node)
         {

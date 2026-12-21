@@ -8,7 +8,7 @@ namespace SharedKernel.VictoriaMetrics;
 internal static class MetricVector
 {
     /// <summary>Returns no evidence for an absent, ambiguous, or non-finite signal.</summary>
-    internal static Result<IReadOnlyDictionary<string, MetricSample?>> Join(IEnumerable<string> names, JsonElement values, JsonElement timestamps)
+    public static Result<IReadOnlyDictionary<string, MetricSample?>> Join(IEnumerable<string> names, JsonElement values, JsonElement timestamps)
     {
         try
         {
@@ -48,7 +48,7 @@ internal static class MetricVector
     }
 
     /// <summary>Reads a finite native measurement from its timestamp and value pair.</summary>
-    internal static double? Number(JsonElement row)
+    public static double? Number(JsonElement row)
     {
         var pair = row.GetProperty("value");
         if (pair.GetArrayLength() != 2)

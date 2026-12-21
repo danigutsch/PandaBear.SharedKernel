@@ -11,7 +11,7 @@ internal sealed class ServiceVocabulary
 
     /// <summary>Reads the <c>serviceTypes</c> mapping, whose values are <c>none</c>, <c>reason</c> or <c>published-or-reason</c>.</summary>
     /// <exception cref="FormatException">The mapping is empty or names an unknown rule.</exception>
-    internal static ServiceVocabulary Read(JsonNode? node)
+    public static ServiceVocabulary Read(JsonNode? node)
     {
         var declared = PolicyNodes.Object(node, "serviceTypes");
         var rules = new SortedDictionary<string, ServiceRule>(StringComparer.Ordinal);
@@ -32,7 +32,7 @@ internal sealed class ServiceVocabulary
     /// <summary>Returns why the entry does not state what its type requires, or <see langword="null"/> when it does.</summary>
     /// <remarks>An entry has to say what it is. A surface reached at an address rather than through the ingress says why, and a surface that is
     /// served at a name says which, so that a deliberate direct listener and one nobody has got to yet are not the same few lines.</remarks>
-    internal string? Violation(JsonObject entry)
+    public string? Violation(JsonObject entry)
     {
         var type = PolicyNodes.Text(PolicyNodes.Get(entry, "type"));
         if (type is null || !rules.TryGetValue(type, out var rule))

@@ -52,7 +52,7 @@ public sealed class DotnetTestTests
         var token = new CancellationToken(canceled: true);
 
         // Act
-        Func<Task> run = () => DotnetTest.Run([], [], token);
+        Func<Task> run = async () => await DotnetTest.Run([], [], token);
         var failure = await run.ShouldThrowAssignableTo<OperationCanceledException>();
 
         // Assert
@@ -110,7 +110,7 @@ public sealed class DotnetTestTests
         var suite = await started.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
         var suiteId = suite.Id;
         await cancellation.CancelAsync();
-        Func<Task> wait = () => run;
+        Func<Task> wait = async () => await run;
         var failure = await wait.ShouldThrowAssignableTo<OperationCanceledException>();
 
         // Assert
@@ -126,7 +126,7 @@ public sealed class DotnetTestTests
         var suites = 0;
 
         // Act
-        Func<Task> run = () => DotnetTest.RunWithServices(
+        Func<Task> run = async () => await DotnetTest.RunWithServices(
             [],
             static _ => Task.FromException<StartedTestServices>(new InvalidOperationException("no container runtime")),
             TextWriter.Null,

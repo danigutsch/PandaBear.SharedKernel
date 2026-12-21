@@ -14,7 +14,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record MonitoringCheck(string Name, Uri Address, HttpStatusCode Expected, MonitoringExpectation Expectation)
 {
     /// <summary>Builds the ordered operations for the primary and standby applications.</summary>
-    internal static MonitoringCheck[] For(MonitoringPair pair) =>
+    public static MonitoringCheck[] For(MonitoringPair pair) =>
     [
         new("primary-browser", pair.StatusIngress, HttpStatusCode.Found, MonitoringExpectation.AuthorizationRedirect),
         new("primary-notifications", new Uri(pair.Notifications, "v1/health"), HttpStatusCode.OK, MonitoringExpectation.HealthyNotification),
@@ -28,7 +28,7 @@ internal sealed record MonitoringCheck(string Name, Uri Address, HttpStatusCode 
     ];
 
     /// <summary>Sends the operation and judges the answer; the message names the operation and its address and is redacted.</summary>
-    internal async Task<SmokeVerdict> Verify(HttpClient client, MonitoringPair pair, TimeSpan timeout, CancellationToken token)
+    public async Task<SmokeVerdict> Verify(HttpClient client, MonitoringPair pair, TimeSpan timeout, CancellationToken token)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(timeout);

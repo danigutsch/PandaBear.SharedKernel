@@ -12,7 +12,7 @@ internal sealed class AdminPasswordChange(TechnitiumConnection connection, strin
     /// <summary>Runs the sequence and returns the exit code with a message that names no password.</summary>
     /// <param name="change">Whether the password may be changed; otherwise only the desired value is tried.</param>
     /// <param name="ct">Cancellation.</param>
-    internal async Task<(int Code, string Message)> Run(bool change, CancellationToken ct)
+    public async Task<(int Code, string Message)> Run(bool change, CancellationToken ct)
     {
         if (await Accepted(desired, ct).ConfigureAwait(false))
         {

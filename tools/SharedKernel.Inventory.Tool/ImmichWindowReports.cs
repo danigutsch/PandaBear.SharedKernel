@@ -11,7 +11,7 @@ internal static class ImmichWindowReports
     /// <summary>Reads the reports in name order, which is run-time order, so that a later record of a file supersedes an earlier failure of it.</summary>
     /// <exception cref="InvalidDataException">A report is oversized, is not a list of objects or holds a record without a file.</exception>
     /// <exception cref="IOException">A report cannot be read.</exception>
-    internal static async Task<Dictionary<string, JsonObject>> Latest(IEnumerable<string> reports, ImmichWindowFormat format, CancellationToken ct)
+    public static async Task<Dictionary<string, JsonObject>> Latest(IEnumerable<string> reports, ImmichWindowFormat format, CancellationToken ct)
     {
         var rows = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
         foreach (var report in reports.OrderBy(static path => Path.GetFileName(path), StringComparer.Ordinal))
@@ -28,7 +28,7 @@ internal static class ImmichWindowReports
     }
 
     /// <summary>Returns whether the member is present and neither null, false, zero nor empty, which is how an exporter marks an error or a flag.</summary>
-    internal static bool Marked(JsonObject row, string member)
+    public static bool Marked(JsonObject row, string member)
         => row[member] switch
         {
             null => false,
@@ -41,6 +41,6 @@ internal static class ImmichWindowReports
         };
 
     /// <summary>Returns the text of the first marked member, or <see langword="null"/> when none is marked.</summary>
-    internal static string? Failure(JsonObject row, IEnumerable<string> members)
+    public static string? Failure(JsonObject row, IEnumerable<string> members)
         => members.FirstOrDefault(member => Marked(row, member)) is { } found ? (row[found] is JsonValue value && value.TryGetValue<string>(out var text) ? text : found) : null;
 }

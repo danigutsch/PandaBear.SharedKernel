@@ -97,7 +97,7 @@ public sealed class PostgreSqlFixtureTests(PostgreSqlFixture fixture)
     public async Task Cleanup_rejects_a_database_name_not_issued_by_the_fixture()
     {
         // Arrange
-        Func<Task> dropDatabase = () => PostgreSqlTestDatabaseLease.DropDatabase(
+        Func<Task> dropDatabase = async () => await PostgreSqlTestDatabaseLease.DropDatabase(
             "Host=localhost;Database=postgres;Username=test;Password=test",
             "postgres");
 

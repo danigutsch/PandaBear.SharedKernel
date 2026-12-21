@@ -15,11 +15,11 @@ internal static class HostPackages
     ]).Value;
 
     /// <summary>Reads the target dpkg database without invoking a privileged runner.</summary>
-    internal static async Task<Result<IReadOnlyList<PackageChange>>> Plan(IProcessRunner observer, CancellationToken cancellationToken) =>
+    public static async Task<Result<IReadOnlyList<PackageChange>>> Plan(IProcessRunner observer, CancellationToken cancellationToken) =>
         await new AptBootstrap(observer, observer).Plan(Runtime, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Applies missing packages from native repositories or a controller-reviewed lock and a target archive directory.</summary>
-    internal static async Task<Result> Apply(IProcessRunner observer, IProcessRunner privileged, string? aptLockFile, string? guestArchiveDirectory, CancellationToken cancellationToken)
+    public static async Task<Result> Apply(IProcessRunner observer, IProcessRunner privileged, string? aptLockFile, string? guestArchiveDirectory, CancellationToken cancellationToken)
     {
         if (aptLockFile is null && guestArchiveDirectory is null)
         {

@@ -37,7 +37,7 @@ public sealed class PostgreSqlTestDatabasePoolLazyServerTests(PostgreSqlTestServ
         await pool.DisposeAsync();
 
         // Act
-        Func<Task> create = () => pool.Create(ct);
+        Func<Task> create = async () => await pool.Create(ct);
         _ = await create.ShouldThrow<ObjectDisposedException>();
 
         // Assert
@@ -89,7 +89,7 @@ public sealed class PostgreSqlTestDatabasePoolLazyServerTests(PostgreSqlTestServ
                 ? Task.FromException<string>(new InvalidOperationException("The server is not ready."))
                 : Task.FromResult(bootstrap.ConnectionString);
         });
-        Func<Task> failedCreate = () => pool.Create(ct);
+        Func<Task> failedCreate = async () => await pool.Create(ct);
 
         // Act
         _ = await failedCreate.ShouldThrow<InvalidOperationException>();
@@ -128,7 +128,7 @@ public sealed class PostgreSqlTestDatabasePoolLazyServerTests(PostgreSqlTestServ
             return bootstrap.ConnectionString;
         });
         var pendingCreate = pool.Create(impatientCaller.Token);
-        Func<Task> cancelledCreate = () => pendingCreate;
+        Func<Task> cancelledCreate = async () => await pendingCreate;
 
         // Act
         await impatientCaller.CancelAsync();
@@ -150,7 +150,7 @@ public sealed class PostgreSqlTestDatabasePoolLazyServerTests(PostgreSqlTestServ
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var pool = new PostgreSqlTestDatabasePool(_ => Task.FromResult(" "));
-        Func<Task> create = () => pool.Create(ct);
+        Func<Task> create = async () => await pool.Create(ct);
 
         // Act
         _ = await create.ShouldThrow<InvalidOperationException>();

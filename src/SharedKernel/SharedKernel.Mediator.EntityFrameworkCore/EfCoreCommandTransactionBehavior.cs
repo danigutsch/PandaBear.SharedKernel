@@ -22,7 +22,7 @@ public sealed class EfCoreCommandTransactionBehavior<TRequest, TResponse>(DbCont
         ArgumentNullException.ThrowIfNull(next);
 
         return request is ICommand or ICommand<TResponse>
-            ? await EfCoreCommandTransactionScope.Execute(dbContext, () => next(), ct).ConfigureAwait(false)
+            ? await EfCoreCommandTransactionScope.Execute(dbContext, async () => await next().ConfigureAwait(false), ct).ConfigureAwait(false)
             : await next().ConfigureAwait(false);
     }
 }

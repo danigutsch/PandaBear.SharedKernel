@@ -12,10 +12,10 @@ namespace SharedKernel.Custody.Tests.Component;
 internal sealed class FakeSopsTool(string expectedIdentity) : ISopsTool
 {
     /// <summary>Marks a file whose content is not a document the fake can read.</summary>
-    internal const string Unreadable = "#unreadable";
+    public const string Unreadable = "#unreadable";
 
     /// <summary>Gets every reference that was decrypted or tried, in order.</summary>
-    internal List<string> Asked { get; } = [];
+    public List<string> Asked { get; } = [];
 
     /// <inheritdoc />
     public async Task<Result<SecretBytes>> DecryptValue(string root, SecretRef reference, AgeIdentityRef presented, CancellationToken cancellationToken)
@@ -53,25 +53,25 @@ internal sealed class FakeSopsTool(string expectedIdentity) : ISopsTool
     }
 
     /// <summary>Gets the references that were set, in order; never the values.</summary>
-    internal List<string> Set { get; } = [];
+    public List<string> Set { get; } = [];
 
     /// <summary>Gets or sets what happens while a value is being set, such as another writer changing the file.</summary>
-    internal Action? WhileSetting { get; set; }
+    public Action? WhileSetting { get; set; }
 
     /// <summary>Gets or sets whether the fake stores something other than what it was given.</summary>
-    internal bool Corrupts { get; set; }
+    public bool Corrupts { get; set; }
 
     /// <summary>Gets or sets whether a trial decryption fails.</summary>
-    internal bool TrialFails { get; set; }
+    public bool TrialFails { get; set; }
 
     /// <summary>Gets or sets whether setting a value fails.</summary>
-    internal bool SetFails { get; set; }
+    public bool SetFails { get; set; }
 
     /// <summary>Gets the value arrays that were passed to <see cref="SetValue"/>, so that a test can see them zeroed.</summary>
-    internal List<byte[]> SetArrays { get; } = [];
+    public List<byte[]> SetArrays { get; } = [];
 
     /// <summary>Gets or sets a whole document that <see cref="SetValue"/> returns instead of its own.</summary>
-    internal string? SetResult { get; set; }
+    public string? SetResult { get; set; }
 
     /// <inheritdoc />
     public Task<Result<string>> SetValue(ReadOnlyMemory<byte> document, SopsFormat format, AgeIdentityRef presented, SecretRef reference, ReadOnlyMemory<byte> value, CancellationToken cancellationToken)

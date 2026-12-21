@@ -21,7 +21,7 @@ internal static class CookiePrincipal
     /// <param name="context">The request.</param>
     /// <param name="scheme">The cookie scheme.</param>
     /// <param name="principal">The cookie's principal.</param>
-    internal static void Record(HttpContext context, string scheme, ClaimsPrincipal? principal)
+    public static void Record(HttpContext context, string scheme, ClaimsPrincipal? principal)
     {
         context.Items[ItemKeyPrefix + scheme] = principal;
     }
@@ -30,7 +30,7 @@ internal static class CookiePrincipal
     /// <param name="context">The request.</param>
     /// <param name="scheme">The cookie scheme.</param>
     /// <returns>The cookie's principal, or <see langword="null" /> when the request has no valid cookie or the scheme is not registered.</returns>
-    internal static async Task<ClaimsPrincipal?> Find(HttpContext context, string scheme)
+    public static async Task<ClaimsPrincipal?> Find(HttpContext context, string scheme)
     {
         if (context.Items.TryGetValue(ItemKeyPrefix + scheme, out var recorded))
         {

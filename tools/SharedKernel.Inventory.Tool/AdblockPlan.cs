@@ -39,44 +39,44 @@ internal sealed class AdblockPlan
     }
 
     /// <summary>Gets the observed server state.</summary>
-    internal AdblockState Live { get; }
+    public AdblockState Live { get; }
 
     /// <summary>Gets the block-list URL comparison.</summary>
-    internal AdblockComparison Urls { get; }
+    public AdblockComparison Urls { get; }
 
     /// <summary>Gets the bypass entry comparison.</summary>
-    internal AdblockComparison Bypass { get; }
+    public AdblockComparison Bypass { get; }
 
     /// <summary>Gets the allowed-zone comparison.</summary>
-    internal AdblockComparison Allow { get; }
+    public AdblockComparison Allow { get; }
 
     /// <summary>Gets the blocked-zone comparison.</summary>
-    internal AdblockComparison Block { get; }
+    public AdblockComparison Block { get; }
 
     /// <summary>Gets the differences that fail verification.</summary>
-    internal List<AdblockDrift> Drift { get; } = [];
+    public List<AdblockDrift> Drift { get; } = [];
 
     /// <summary>Gets the native setting names that <c>apply</c> would send.</summary>
-    internal IReadOnlyList<string> Fields { get; }
+    public IReadOnlyList<string> Fields { get; }
 
     /// <summary>Gets whether the settings need to be sent.</summary>
-    internal bool SettingsChange => Fields.Count > 0;
+    public bool SettingsChange => Fields.Count > 0;
 
     /// <summary>Gets whether a block-list download is forced: blocking is declared with lists and either the settings change or no list is loaded yet.</summary>
     /// <remarks>An interrupted earlier run can leave the settings applied and nothing loaded; the retry must still start the download.</remarks>
-    internal bool Download => site.Enabled && site.Urls.Count > 0 && (SettingsChange || Live.Zones == 0);
+    public bool Download => site.Enabled && site.Urls.Count > 0 && (SettingsChange || Live.Zones == 0);
 
     /// <summary>Gets whether the live state has no drift that fails verification.</summary>
-    internal bool Compliant => Drift.Count == 0;
+    public bool Compliant => Drift.Count == 0;
 
     /// <summary>Gets the number of changes <c>apply</c> would make.</summary>
-    internal int Changes => (SettingsChange ? 1 : 0) + Allow.Missing.Count + Block.Missing.Count + (Download ? 1 : 0);
+    public int Changes => (SettingsChange ? 1 : 0) + Allow.Missing.Count + Block.Missing.Count + (Download ? 1 : 0);
 
     /// <summary>Compares the declaration with the state of one server.</summary>
-    internal static AdblockPlan Create(AdblockDeclaration site, AdblockState live) => new(site, live);
+    public static AdblockPlan Create(AdblockDeclaration site, AdblockState live) => new(site, live);
 
     /// <summary>Renders the changes <c>apply</c> would make in execution order.</summary>
-    internal JsonArray Actions()
+    public JsonArray Actions()
     {
         var actions = new List<JsonNode?>();
         if (SettingsChange)
@@ -113,10 +113,10 @@ internal sealed class AdblockPlan
     }
 
     /// <summary>Renders names as a JSON array of strings.</summary>
-    internal static JsonArray Names(IEnumerable<string> values) => new(values.Select(value => (JsonNode?)JsonValue.Create(value)).ToArray());
+    public static JsonArray Names(IEnumerable<string> values) => new(values.Select(value => (JsonNode?)JsonValue.Create(value)).ToArray());
 
     /// <summary>Hides credentials and tokens a URL may carry: the query is replaced by a marker and user information is never printed.</summary>
-    internal static string Display(string url)
+    public static string Display(string url)
         => Uri.TryCreate(url, UriKind.Absolute, out var uri) ? uri.GetLeftPart(UriPartial.Path) + (uri.Query.Length > 0 ? "?<query omitted>" : "") : "<unparseable url>";
 
     private void AddDrift(string kind, IEnumerable<string> values, bool present)

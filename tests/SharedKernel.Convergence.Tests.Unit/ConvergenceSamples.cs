@@ -6,7 +6,7 @@ namespace SharedKernel.Convergence.Tests.Unit;
 internal static class ConvergenceSamples
 {
     /// <summary>Plans an unprivileged change that runs <paramref name="apply"/> and succeeds.</summary>
-    internal static PlannedChange Change(string description, Action apply) =>
+    public static PlannedChange Change(string description, Action apply) =>
         new(description, ChangePrivilege.Unprivileged, _ =>
         {
             apply();
@@ -14,7 +14,7 @@ internal static class ConvergenceSamples
         });
 
     /// <summary>Records that a step was observed, then returns its observation.</summary>
-    internal static Task<StepObservation> Observed(List<string> order, string name, StepObservation observation)
+    public static Task<StepObservation> Observed(List<string> order, string name, StepObservation observation)
     {
         order.Add(name);
         return Task.FromResult(observation);
@@ -24,7 +24,7 @@ internal static class ConvergenceSamples
     /// Builds a step that plans one unprivileged change per description until every change has been applied, then reports satisfied.
     /// Each applied change appends its description to <paramref name="log"/>.
     /// </summary>
-    internal static IConvergenceStep StepWithChanges(string name, List<string> log, params string[] descriptions)
+    public static IConvergenceStep StepWithChanges(string name, List<string> log, params string[] descriptions)
     {
         var done = new HashSet<string>(StringComparer.Ordinal);
         return ConvergenceStep.From(name, _ =>
@@ -48,10 +48,10 @@ internal static class ConvergenceSamples
     }
 
     /// <summary>Builds a step that always plans the given changes, whatever has been applied.</summary>
-    internal static IConvergenceStep StepAlwaysPlanning(string name, params PlannedChange[] changes) =>
+    public static IConvergenceStep StepAlwaysPlanning(string name, params PlannedChange[] changes) =>
         ConvergenceStep.From(name, _ => Task.FromResult(StepObservation.Changes(changes)));
 
     /// <summary>Plans a change with the given privilege whose action returns what <paramref name="apply"/> returns.</summary>
-    internal static PlannedChange Planned(string description, ChangePrivilege privilege, Func<Result> apply) =>
+    public static PlannedChange Planned(string description, ChangePrivilege privilege, Func<Result> apply) =>
         new(description, privilege, _ => Task.FromResult(apply()));
 }

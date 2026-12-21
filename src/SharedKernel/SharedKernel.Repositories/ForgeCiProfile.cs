@@ -14,7 +14,7 @@ internal static class ForgeCiProfile
 
     /// <summary>Gets the configuration directory for the selected forge.</summary>
     /// <exception cref="InvalidOperationException">The selected forge is unsupported.</exception>
-    internal static string GetDirectory(ForgeKind forge) => forge switch
+    public static string GetDirectory(ForgeKind forge) => forge switch
     {
         ForgeKind.GitHub => ".github",
         ForgeKind.Forgejo => ".forgejo",
@@ -23,7 +23,7 @@ internal static class ForgeCiProfile
 
     /// <summary>Validates the caller's JSON policy and renders the selected workflow.</summary>
     /// <exception cref="InvalidOperationException">The policy cannot be read or contains an invalid value.</exception>
-    internal static string Render(ForgeKind forge, string policy)
+    public static string Render(ForgeKind forge, string policy)
     {
         using var document = Parse(policy);
         var root = document.RootElement;

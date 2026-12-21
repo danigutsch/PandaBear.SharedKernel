@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class AuthentikPeopleCommandLine
 {
     /// <summary>Creates <c>people plan|apply|verify|links|mfa-reset|offboard|posture</c>.</summary>
-    internal static Command Create(Func<HttpMessageHandler>? openTransport = null, Func<string, string?>? readSecret = null)
+    public static Command Create(Func<HttpMessageHandler>? openTransport = null, Func<string, string?>? readSecret = null)
     {
         var session = new AuthentikSession(openTransport, readSecret);
         var people = new Command("people", "Manage the Authentik accounts of the declared people: reconcile, hand over, reset a second factor, offboard and report posture.");
@@ -19,5 +19,5 @@ internal static class AuthentikPeopleCommandLine
     }
 
     /// <summary>The help text of the <c>--site</c> option of every people command.</summary>
-    internal const string SiteDescription = "Private versioned Authentik declaration with a people section and an API token reference.";
+    public const string SiteDescription = "Private versioned Authentik declaration with a people section and an API token reference.";
 }

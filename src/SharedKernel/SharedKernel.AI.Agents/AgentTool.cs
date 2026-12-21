@@ -12,7 +12,7 @@ internal sealed class AgentTool(AIFunction tool) : DelegatingAIFunction(tool)
     /// <param name="name">The name.</param>
     /// <param name="description">What the model reads about it.</param>
     /// <returns>The tool.</returns>
-    internal static AIFunction Create(Delegate tool, string name, string description) =>
+    public static AIFunction Create(Delegate tool, string name, string description) =>
         new AgentTool(AIFunctionFactory.Create(tool, new AIFunctionFactoryOptions { Name = name, Description = description, MarshalResult = static (result, _, _) => ValueTask.FromResult(result) }));
 
     /// <inheritdoc />

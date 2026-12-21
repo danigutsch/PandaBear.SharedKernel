@@ -13,7 +13,7 @@ internal static class SshHostPin
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
 
     /// <summary>Stages a dedicated known_hosts file in a temporary directory owned by the caller.</summary>
-    internal static async Task<Result<DirectoryInfo>> Stage(SshTarget target, CancellationToken cancellationToken)
+    public static async Task<Result<DirectoryInfo>> Stage(SshTarget target, CancellationToken cancellationToken)
     {
         if (!ValidEndpoint(target))
         {

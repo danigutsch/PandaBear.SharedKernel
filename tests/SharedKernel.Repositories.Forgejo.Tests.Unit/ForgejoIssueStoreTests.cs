@@ -39,7 +39,7 @@ public sealed class ForgejoIssueStoreTests
         var store = new ForgejoIssueStore(connection);
 
         // Act
-        Func<Task> add = () => store.AddLabel(2, "agent: working", TestContext.Current.CancellationToken);
+        Func<Task> add = async () => await store.AddLabel(2, "agent: working", TestContext.Current.CancellationToken);
 
         // Assert
         (await add.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("agent: working", StringComparison.Ordinal);
@@ -100,7 +100,7 @@ public sealed class ForgejoIssueStoreTests
         var store = new ForgejoIssueStore(connection);
 
         // Act
-        Func<Task> comment = () => store.Comment(2, "Hello", TestContext.Current.CancellationToken);
+        Func<Task> comment = async () => await store.Comment(2, "Hello", TestContext.Current.CancellationToken);
 
         // Assert
         (await comment.ShouldThrow<InvalidOperationException>()).Message.ShouldBe("Forgejo issues failed with HTTP 403.");
@@ -120,7 +120,7 @@ public sealed class ForgejoIssueStoreTests
         var store = new ForgejoIssueStore(connection);
 
         // Act
-        Func<Task> read = () => store.ListOpen("agent: ready", TestContext.Current.CancellationToken);
+        Func<Task> read = async () => await store.ListOpen("agent: ready", TestContext.Current.CancellationToken);
 
         // Assert
         await read.ShouldThrow<InvalidOperationException>();

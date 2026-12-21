@@ -36,7 +36,7 @@ public sealed class S3ObjectStoreTests
         var store = S3ObjectStoreTestFactory.CreateStore(client, autoProvisionBucket: false);
 
         // Act
-        Func<Task> act = () => store.OpenRead("media/image.jpg", TestContext.Current.CancellationToken).AsTask();
+        Func<Task> act = async () => await store.OpenRead("media/image.jpg", TestContext.Current.CancellationToken).AsTask();
 
         // Assert
         await act.ShouldThrow<FileNotFoundException>();
@@ -108,7 +108,7 @@ public sealed class S3ObjectStoreTests
         await cancellation.CancelAsync();
 
         // Act
-        Func<Task> act = () => store.Exists("media/image.jpg", cancellation.Token).AsTask();
+        Func<Task> act = async () => await store.Exists("media/image.jpg", cancellation.Token).AsTask();
         await act.ShouldThrowAssignableTo<OperationCanceledException>();
         bucketCreated.SetResult(new PutBucketResponse());
         var exists = await store.Exists("media/image.jpg", TestContext.Current.CancellationToken);
@@ -131,7 +131,7 @@ public sealed class S3ObjectStoreTests
         var store = S3ObjectStoreTestFactory.CreateStore(client);
 
         // Act
-        Func<Task> act = () => store.Exists("media/image.jpg", TestContext.Current.CancellationToken).AsTask();
+        Func<Task> act = async () => await store.Exists("media/image.jpg", TestContext.Current.CancellationToken).AsTask();
         await act.ShouldThrow<AmazonS3Exception>();
         client.PutBucketTask = null;
         var exists = await store.Exists("media/image.jpg", TestContext.Current.CancellationToken);
@@ -200,8 +200,8 @@ public sealed class S3ObjectStoreTests
         // Arrange
         using var client = new FakeAmazonS3Client();
         var store = S3ObjectStoreTestFactory.CreateStore(client);
-        Func<Task> listKeys = () => store.ListKeys(null!, TestContext.Current.CancellationToken).AsTask();
-        Func<Task> listObjects = () => store.ListObjects(null!, TestContext.Current.CancellationToken).AsTask();
+        Func<Task> listKeys = async () => await store.ListKeys(null!, TestContext.Current.CancellationToken).AsTask();
+        Func<Task> listObjects = async () => await store.ListObjects(null!, TestContext.Current.CancellationToken).AsTask();
 
         // Act
         var keysError = await listKeys.ShouldThrow<ArgumentNullException>();

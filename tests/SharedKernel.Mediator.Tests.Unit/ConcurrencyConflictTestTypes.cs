@@ -9,7 +9,7 @@ namespace SharedKernel.Mediator.Tests.Unit;
 internal static class ConcurrencyConflictTestTypes
 {
     /// <summary>The text planted in thrown exceptions to prove it never reaches a result.</summary>
-    internal const string Secret = "row-42 secret-token";
+    public const string Secret = "row-42 secret-token";
 
     /// <summary>A request that produces a <see cref="Result"/>.</summary>
     internal sealed record RenameTour : IRequest<Result>;
@@ -26,6 +26,6 @@ internal static class ConcurrencyConflictTestTypes
     }
 
     /// <summary>Creates a conflict exception whose message and inner exception contain <see cref="Secret"/>.</summary>
-    internal static ConcurrencyConflictException CreateConflict() =>
+    public static ConcurrencyConflictException CreateConflict() =>
         new($"conflict on {Secret}", new InvalidOperationException(Secret));
 }

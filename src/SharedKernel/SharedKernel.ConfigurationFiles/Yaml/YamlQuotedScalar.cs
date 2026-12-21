@@ -7,7 +7,7 @@ internal static class YamlQuotedScalar
 {
     /// <summary>Reads one single- or double-quoted scalar and its decoded text.</summary>
     /// <exception cref="FormatException">The quoted value or an escape sequence is invalid.</exception>
-    internal static YamlValue Read(string source, ref int offset)
+    public static YamlValue Read(string source, ref int offset)
     {
         var start = offset;
         var quote = source[offset++];

@@ -13,7 +13,7 @@ internal static class RecoveryIdToken
     /// <param name="issuer">The issuer of the discovery document.</param>
     /// <param name="clientId">The client identifier.</param>
     /// <param name="now">The current time.</param>
-    internal static JsonObject? BoundClaims(string token, string nonce, string issuer, string clientId, DateTimeOffset now)
+    public static JsonObject? BoundClaims(string token, string nonce, string issuer, string clientId, DateTimeOffset now)
     {
         var claims = Claims(token);
         return claims is not null && claims["nonce"]?.GetValue<string>() == nonce && claims["exp"]?.GetValue<long>() is { } exp && exp > now.ToUnixTimeSeconds() && Audience(claims, clientId)

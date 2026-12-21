@@ -13,7 +13,7 @@ internal static class VersionedResultTestSupport
 
     /// <summary>Creates a context that can execute results and capture their body.</summary>
     /// <returns>The context.</returns>
-    internal static DefaultHttpContext NewContext() => new()
+    public static DefaultHttpContext NewContext() => new()
     {
         RequestServices = new ServiceCollection().AddLogging().BuildServiceProvider(),
         Response =

@@ -21,7 +21,7 @@ internal sealed record ForgejoSite(Uri Server, AccountCredential Operator, Accou
 
     /// <summary>Reads and validates the whole declaration before any credential is read or any request is made.</summary>
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous, unsafe or contains an unknown or unsupported value.</exception>
-    internal static async Task<ForgejoSite> Read(string path, CancellationToken ct)
+    public static async Task<ForgejoSite> Read(string path, CancellationToken ct)
     {
         var root = await DeclarationFile.Read(path, ["server", "operator"], ["delegate", "protection", "access", "runners"], ct).ConfigureAwait(false);
 
@@ -115,7 +115,7 @@ internal sealed record ForgejoSite(Uri Server, AccountCredential Operator, Accou
 
     /// <summary>Reads an <c>owner/name</c> repository name.</summary>
     /// <exception cref="FormatException">The value is not a repository name.</exception>
-    internal static string RepositoryName(YamlValue value)
+    public static string RepositoryName(YamlValue value)
         => ForgejoRepositoryName.TryParse(Text(value), out _, out _) && Text(value).Length <= MaxLength ? Text(value) : throw Invalid("A repository must be owner/name.");
 
     private static string Branch(YamlValue value)
@@ -124,12 +124,12 @@ internal sealed record ForgejoSite(Uri Server, AccountCredential Operator, Accou
 
     /// <summary>Reads a login, organization or team name.</summary>
     /// <exception cref="FormatException">The value is not a valid name.</exception>
-    internal static string Login(YamlValue value)
+    public static string Login(YamlValue value)
         => Text(value) is { Length: <= 40 } name && name.All(static c => char.IsAsciiLetterOrDigit(c) || c is '-' or '.' or '_') ? name : throw Invalid("A login, organization or team name is invalid.");
 
     /// <summary>Reads a trimmed text of at most 256 characters.</summary>
     /// <exception cref="FormatException">The value is empty, padded or too long; the message is <paramref name="message"/>.</exception>
-    internal static string Bounded(YamlValue value, string message) => Text(value) is { Length: <= 256 } text && text == text.Trim() ? text : throw Invalid(message);
+    public static string Bounded(YamlValue value, string message) => Text(value) is { Length: <= 256 } text && text == text.Trim() ? text : throw Invalid(message);
 
     private static Uri Origin(string value)
         => Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Host.Length > 0 && uri.UserInfo.Length == 0 && uri.Query.Length == 0 && uri.Fragment.Length == 0

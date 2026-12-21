@@ -15,7 +15,7 @@ internal sealed class ProtectedSiteRun : IDisposable
     private readonly bool refuse;
 
     /// <summary>Copies the sample site and its encrypted policy file as requested.</summary>
-    internal ProtectedSiteRun(string service, bool copySite = true, bool copyPolicy = true, Result<SecretBytes>? credential = null, bool refuse = false)
+    public ProtectedSiteRun(string service, bool copySite = true, bool copyPolicy = true, Result<SecretBytes>? credential = null, bool refuse = false)
     {
         this.service = service;
         this.credential = credential ?? Result.Ok(SecretBytes.CopyOf("operator-proof"u8));
@@ -33,15 +33,15 @@ internal sealed class ProtectedSiteRun : IDisposable
     }
 
     /// <summary>Gets how many times the credential was read.</summary>
-    internal int Reads { get; private set; }
+    public int Reads { get; private set; }
 
     /// <summary>Gets how many requests reached the transport.</summary>
-    internal int Requests { get; private set; }
+    public int Requests { get; private set; }
 
     private string Site => Path.Join(root.Path, "site.yaml");
 
     /// <summary>Runs the command, omitting one option or asking for help.</summary>
-    internal async Task<(int Exit, string Output, string Error)> Invoke(string? omit = null, bool help = false)
+    public async Task<(int Exit, string Output, string Error)> Invoke(string? omit = null, bool help = false)
     {
         var command = IdentityCommandLine.Create((_, _, _, _) =>
         {

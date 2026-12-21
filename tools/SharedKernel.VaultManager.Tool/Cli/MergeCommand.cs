@@ -20,7 +20,7 @@ namespace SharedKernel.VaultManager.Tool.Cli;
 internal static class MergeCommand
 {
     /// <summary>Fields or findings need a decision, so the merged vault was not written. No other command has this code.</summary>
-    internal const int DecisionsNeeded = 3;
+    public const int DecisionsNeeded = 3;
 
     private const string PreferPrefix = "prefer:";
     private const string OutputFile = "output file";

@@ -6,7 +6,7 @@ namespace SharedKernel.InfrastructureInventory.Yaml;
 internal static class AuthentikDataServices
 {
     /// <summary>Requires a pinned PostgreSQL 18 database and the exact native guard for an existing standby.</summary>
-    internal static JsonObject Database(PostgresService database, string? systemIdentifier)
+    public static JsonObject Database(PostgresService database, string? systemIdentifier)
     {
         var node = new JsonObject
         {

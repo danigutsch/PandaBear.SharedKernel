@@ -183,7 +183,7 @@ public sealed class CallProxyTests
         var proxy = CallProxy.Create<ICallProbe>(inner, hooks => hooks.Run.Before(_ => throw new InvalidOperationException("blocked")));
 
         // Act
-        Func<Task> act = () => proxy.Run();
+        Func<Task> act = async () => await proxy.Run();
 
         // Assert
         var failure = await act.ShouldThrow<InvalidOperationException>();
@@ -199,7 +199,7 @@ public sealed class CallProxyTests
         var proxy = CallProxy.Create<ICallProbe>(inner, hooks => hooks.Twice.After(_ => Task.FromException(new InvalidOperationException("late"))));
 
         // Act
-        Func<Task> act = () => proxy.Twice(1);
+        Func<Task> act = async () => await proxy.Twice(1);
 
         // Assert
         var failure = await act.ShouldThrow<InvalidOperationException>();
@@ -215,7 +215,7 @@ public sealed class CallProxyTests
         var proxy = CallProxy.Create<ICallProbe>(new CallProbe(), hooks => hooks.Fail.After(_ => afterHooks++));
 
         // Act
-        Func<Task> act = () => proxy.Fail();
+        Func<Task> act = async () => await proxy.Fail();
 
         // Assert
         var failure = await act.ShouldThrow<InvalidOperationException>();
@@ -245,12 +245,12 @@ public sealed class CallProxyTests
         // Arrange
         using var cancellation = new CancellationTokenSource();
         var inner = new CallProbe();
-        var proxy = CallProxy.Create<ICallProbe>(inner, hooks => hooks.Count.Before(call => Task.Delay(Timeout.Infinite, call.CancellationToken)));
+        var proxy = CallProxy.Create<ICallProbe>(inner, hooks => hooks.Count.Before(async call => await Task.Delay(Timeout.Infinite, call.CancellationToken)));
 
         // Act
         var pending = proxy.Count(3, cancellation.Token);
         await cancellation.CancelAsync();
-        Func<Task> act = () => pending;
+        Func<Task> act = async () => await pending;
 
         // Assert
         await act.ShouldThrowAssignableTo<OperationCanceledException>();

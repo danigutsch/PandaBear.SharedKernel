@@ -4,7 +4,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class RadicaleItemCheck
 {
     /// <summary>The largest item that is read, in bytes.</summary>
-    internal const int Limit = 8 * 1024 * 1024;
+    public const int Limit = 8 * 1024 * 1024;
 
     /// <summary>Checks one file.</summary>
     /// <param name="path">The file.</param>
@@ -12,7 +12,7 @@ internal static class RadicaleItemCheck
     /// <param name="failures">Receives every reason that the file is not a whole object.</param>
     /// <param name="ct">Cancels the read.</param>
     /// <returns>The UID, or <see langword="null"/> when the file is not a whole object with one.</returns>
-    internal static async Task<string?> Check(string path, string rel, List<string> failures, CancellationToken ct)
+    public static async Task<string?> Check(string path, string rel, List<string> failures, CancellationToken ct)
     {
         var text = await RadicaleText.Read(path, rel, Limit, failures, ct).ConfigureAwait(false);
         if (text is null)

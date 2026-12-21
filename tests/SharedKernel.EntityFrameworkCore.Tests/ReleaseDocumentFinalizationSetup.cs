@@ -73,18 +73,18 @@ internal static class ReleaseDocumentFinalizationSetup
         ReleaseDocumentSource source, PostgreSqlDocumentWorkflowScenario scenario, CancellationToken ct)
     {
         var lineage = await Generate(source, ct);
-        var created = await scenario.Run(store => store.Create(lineage, ct));
+        var created = await scenario.Run(async store => await store.Create(lineage, ct));
         Approve(lineage, lineage.Revisions[0]);
-        var persisted = await scenario.Run(store => store.Save(lineage, created.ShouldBeSuccess().Version, ct));
+        var persisted = await scenario.Run(async store => await store.Save(lineage, created.ShouldBeSuccess().Version, ct));
         return persisted.ShouldBeSuccess();
     }
 
     /// <summary>Creates a lineage and saves its first revision sealed with a fixed artifact.</summary>
     public static async ValueTask<long> PersistSealed(PostgreSqlDocumentWorkflowScenario database, DocumentLineage lineage, CancellationToken ct)
     {
-        var created = await database.Run(store => store.Create(lineage, ct));
+        var created = await database.Run(async store => await store.Create(lineage, ct));
         _ = Seal(lineage, lineage.Revisions[0], "release ready"u8.ToArray());
-        var saved = await database.Run(store => store.Save(lineage, created.ShouldBeSuccess().Version, ct));
+        var saved = await database.Run(async store => await store.Save(lineage, created.ShouldBeSuccess().Version, ct));
         return saved.ShouldBeSuccess().Version;
     }
 }

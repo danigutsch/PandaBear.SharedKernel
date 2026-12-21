@@ -63,7 +63,7 @@ public sealed class GatedCountingReadStreamTests
 
         // Act
         await cancellation.CancelAsync();
-        Func<Task> held = () => read.WaitAsync(FailureGuard, TestContext.Current.CancellationToken);
+        Func<Task> held = async () => await read.WaitAsync(FailureGuard, TestContext.Current.CancellationToken);
 
         // Assert
         await held.ShouldThrowAssignableTo<OperationCanceledException>();

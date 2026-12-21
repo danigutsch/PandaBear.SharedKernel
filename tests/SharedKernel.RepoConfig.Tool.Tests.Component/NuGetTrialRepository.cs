@@ -6,15 +6,15 @@ namespace SharedKernel.RepoConfig.Tool.Tests.Component;
 internal sealed class NuGetTrialRepository : IDisposable
 {
     /// <summary>The imported central versions.</summary>
-    internal const string VersionsPath = "eng/Versions.props";
+    public const string VersionsPath = "eng/Versions.props";
     /// <summary>The only tracked package lock.</summary>
-    internal const string LockedPath = "src/locked/packages.lock.json";
+    public const string LockedPath = "src/locked/packages.lock.json";
     /// <summary>The file-based fixture outside the solution.</summary>
-    internal const string FileAppPath = "operations/check.cs";
+    public const string FileAppPath = "operations/check.cs";
     private const string FeedPath = ".local/packages";
 
     /// <summary>Lets the fixture's NuGet.Config select the package cache for each checkout.</summary>
-    internal static IReadOnlyDictionary<string, string?> PackageCacheEnvironment { get; } = new Dictionary<string, string?>
+    public static IReadOnlyDictionary<string, string?> PackageCacheEnvironment { get; } = new Dictionary<string, string?>
     {
         ["NUGET_PACKAGES"] = null,
     };
@@ -22,10 +22,10 @@ internal sealed class NuGetTrialRepository : IDisposable
     private readonly TemporaryGitRepository repository = new();
 
     /// <summary>The source checkout root.</summary>
-    internal string Root => repository.RootPath;
+    public string Root => repository.RootPath;
 
     /// <summary>Creates and restores the fixture solution before committing the source snapshot.</summary>
-    internal async Task Initialize(bool directCore = false, NuGetTrialAuditFeed? audit = null, string? minimum = null,
+    public async Task Initialize(bool directCore = false, NuGetTrialAuditFeed? audit = null, string? minimum = null,
         bool fileCore = false, bool nestedFileVersions = false, bool trackedFileLock = false, bool fileAppAdvisory = false,
         bool fileAppSourceUnavailable = false, bool baselineFileAppAdvisory = false)
     {
@@ -254,7 +254,7 @@ internal sealed class NuGetTrialRepository : IDisposable
     }
 
     /// <summary>Refreshes the restore evidence using the comparison command's locked evaluation.</summary>
-    internal async Task RestoreLocked()
+    public async Task RestoreLocked()
     {
         var restore = await TestProcess.Run("dotnet", Root,
             ["restore", "Example.slnx", "--locked-mode", "--force", "--disable-build-servers"],
@@ -263,24 +263,24 @@ internal sealed class NuGetTrialRepository : IDisposable
     }
 
     /// <summary>The provider package that owns the dependency path.</summary>
-    internal const string Driver = "PandaBear.NuGetTrialFixture.Driver";
+    public const string Driver = "PandaBear.NuGetTrialFixture.Driver";
     /// <summary>The direct package that must move with the provider.</summary>
-    internal const string Partner = "PandaBear.NuGetTrialFixture.Partner";
+    public const string Partner = "PandaBear.NuGetTrialFixture.Partner";
     /// <summary>The package that starts as a transitive pin.</summary>
-    internal const string Core = "PandaBear.NuGetTrialFixture.Core";
+    public const string Core = "PandaBear.NuGetTrialFixture.Core";
 
     /// <summary>Invokes the trial against the local feed and imported versions.</summary>
-    internal async Task<TemporaryGitRepository.CommandResult> RunTrial(string plan, params string[] arguments) =>
+    public async Task<TemporaryGitRepository.CommandResult> RunTrial(string plan, params string[] arguments) =>
         await Run(plan, ["--props", VersionsPath, "--remove-pin", Core, .. arguments]);
 
     /// <summary>Invokes the SDK advisory proposal against the synthetic sources.</summary>
-    internal async Task<TemporaryGitRepository.CommandResult> RunAudit(string plan, params string[] arguments) => await Run(plan, ["--vulnerable", .. arguments]);
+    public async Task<TemporaryGitRepository.CommandResult> RunAudit(string plan, params string[] arguments) => await Run(plan, ["--vulnerable", .. arguments]);
 
     private async Task<TemporaryGitRepository.CommandResult> Run(string plan, string[] arguments) =>
         await RunDependency("trial-upgrade", ["--plan", plan, "--copy-local-source", FeedPath, .. arguments]);
 
     /// <summary>Runs a dependency subcommand against the restored Git fixture.</summary>
-    internal async Task<TemporaryGitRepository.CommandResult> RunDependency(string command, params string[] arguments)
+    public async Task<TemporaryGitRepository.CommandResult> RunDependency(string command, params string[] arguments)
     {
         var tool = typeof(RepoConfigCommandLine).Assembly.Location;
         var result = await TestProcess.Run("dotnet", Root, [tool, "dependency", command, "--root", Root, .. arguments],
@@ -289,7 +289,7 @@ internal sealed class NuGetTrialRepository : IDisposable
     }
 
     /// <summary>Checks or applies the reviewed patch in the source fixture.</summary>
-    internal async Task<TestProcessResult> Git(params string[] arguments) =>
+    public async Task<TestProcessResult> Git(params string[] arguments) =>
         await repository.RunGit(arguments, TestContext.Current.CancellationToken);
 
     /// <inheritdoc />

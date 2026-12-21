@@ -7,7 +7,7 @@ internal static class PlacementContradictions
     /// <param name="service">The service.</param>
     /// <param name="facts">The facts, whose vocabulary has been checked.</param>
     /// <returns>The refusal, or <see langword="null"/> when no two facts name different hosts.</returns>
-    internal static string? Find(string service, PlacementFacts facts)
+    public static string? Find(string service, PlacementFacts facts)
     {
         // An add-on puts a service on the appliance only when the facts also say it belongs there; a primary that merely has an add-on is not
         // decided by the appliance gate and may carry any other fact.

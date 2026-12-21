@@ -9,14 +9,14 @@ internal sealed record RestoreJournal(RecoveryInstance Target, string Operation,
     private const string Table = "service_recovery.installations";
 
     /// <summary>Gets the transaction's fresh PostgreSQL staging database.</summary>
-    internal string Staged => "restore_" + Operation;
+    public string Staged => "restore_" + Operation;
 
     /// <summary>Gets the transaction's retained pre-restore database.</summary>
-    internal string Original => "original_" + Operation;
+    public string Original => "original_" + Operation;
 
     /// <summary>Finds any interrupted operation and binds it to the same final archive.</summary>
     /// <exception cref="RecoveryException">The operator selected a different archive or the operation identity is invalid.</exception>
-    internal static async Task<RestoreJournal?> Find(RecoveryInstance target, string digest, CancellationToken ct)
+    public static async Task<RestoreJournal?> Find(RecoveryInstance target, string digest, CancellationToken ct)
     {
         if (!await target.Docker.Boolean(target.Postgres, "postgres", $"SELECT to_regclass('{Table}') IS NOT NULL", ct).ConfigureAwait(false))
         {
@@ -39,7 +39,7 @@ internal sealed record RestoreJournal(RecoveryInstance Target, string Operation,
     }
 
     /// <summary>Records a new transaction before changing any target storage or application database.</summary>
-    internal static async Task<RestoreJournal> Begin(RecoveryInstance target, string digest, CancellationToken ct)
+    public static async Task<RestoreJournal> Begin(RecoveryInstance target, string digest, CancellationToken ct)
     {
         var transaction = new RestoreJournal(target, Guid.NewGuid().ToString("N"), digest);
         await target.Docker.Sql(target.Postgres, "postgres", "CREATE SCHEMA IF NOT EXISTS service_recovery; "
@@ -49,14 +49,14 @@ internal sealed record RestoreJournal(RecoveryInstance Target, string Operation,
     }
 
     /// <summary>Checks which phase of the database swap is durably visible.</summary>
-    internal async Task<bool> IsSwapped(CancellationToken ct) =>
+    public async Task<bool> IsSwapped(CancellationToken ct) =>
         await Target.Docker.Boolean(Target.Postgres, "postgres", $"SELECT EXISTS (SELECT FROM pg_database WHERE datname='{Original}')", ct).ConfigureAwait(false);
 
     /// <summary>Commits two database renames in a single transaction.</summary>
-    internal async Task<string> Swap(string outgoing, string incoming, CancellationToken ct) => await Target.Docker.Sql(Target.Postgres, "postgres",
+    public async Task<string> Swap(string outgoing, string incoming, CancellationToken ct) => await Target.Docker.Sql(Target.Postgres, "postgres",
         $"BEGIN; ALTER DATABASE {Target.Database} RENAME TO {outgoing}; ALTER DATABASE {incoming} RENAME TO {Target.Database}; COMMIT", ct).ConfigureAwait(false);
 
     /// <summary>Clears the durable journal after the original or verified restored deployment is intact.</summary>
-    internal async Task<string> Finish(CancellationToken ct) => await Target.Docker.Sql(Target.Postgres, "postgres",
+    public async Task<string> Finish(CancellationToken ct) => await Target.Docker.Sql(Target.Postgres, "postgres",
         $"DELETE FROM {Table} WHERE database_name='{Target.Database}' AND operation='{Operation}' AND digest='{Digest}'", ct).ConfigureAwait(false);
 }

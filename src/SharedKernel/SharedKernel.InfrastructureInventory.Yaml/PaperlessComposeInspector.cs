@@ -9,7 +9,7 @@ internal static class PaperlessComposeInspector
     private const string BrokerImage = "docker.io/library/redis@sha256:1f88291b4c57bdf249f02eb085a8669889b2d2954e91d4de5118a5da6b78dd53";
 
     /// <summary>Checks all three pinned native roles of each declared document archive.</summary>
-    internal static bool Add(IEnumerable<PaperlessService> archives, InventoryHost host, JsonObject native, Dictionary<string, string> images)
+    public static bool Add(IEnumerable<PaperlessService> archives, InventoryHost host, JsonObject native, Dictionary<string, string> images)
     {
         foreach (var service in archives)
         {

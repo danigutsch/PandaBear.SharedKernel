@@ -8,7 +8,7 @@ namespace SharedKernel.AspNetCore.Tests.Component;
 internal static class NonceCachingTestHost
 {
     /// <summary>The default public lifetime.</summary>
-    internal static readonly TimeSpan MaxAge = TimeSpan.FromSeconds(60);
+    public static readonly TimeSpan MaxAge = TimeSpan.FromSeconds(60);
 
     /// <summary>
     /// Starts a host whose <c>/page</c> sets no cache header and whose <c>/own-public</c> sets
@@ -17,7 +17,7 @@ internal static class NonceCachingTestHost
     /// <param name="policy">The Content Security Policy.</param>
     /// <param name="securityHeadersFirst">Whether the security headers are registered before the default public caching.</param>
     /// <returns>The started host.</returns>
-    internal static async Task<PipelineTestHost> Start(string policy, bool securityHeadersFirst) => await PipelineTestHost.Start(
+    public static async Task<PipelineTestHost> Start(string policy, bool securityHeadersFirst) => await PipelineTestHost.Start(
         services => services.AddCspNonce(),
         app =>
         {

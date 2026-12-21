@@ -13,11 +13,11 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record DhcpDeclaration(TechnitiumAdmin Admin, bool Cutover, bool HostNetwork, bool PublishedUdp67, DhcpScope Scope)
 {
     /// <summary>Gets whether a client broadcast can reach the server at all.</summary>
-    internal bool Reachable => HostNetwork || PublishedUdp67;
+    public bool Reachable => HostNetwork || PublishedUdp67;
 
     /// <summary>Reads and validates the whole declaration before any credential is resolved.</summary>
     /// <exception cref="FormatException">A field is missing, unknown, duplicated or malformed, or a reservation is unsafe.</exception>
-    internal static async Task<DhcpDeclaration> Read(string path, CancellationToken ct)
+    public static async Task<DhcpDeclaration> Read(string path, CancellationToken ct)
     {
         var root = await DeclarationFile.Read(path, ["endpoint", "admin", "cutover", "listener", "scope"], [], ct).ConfigureAwait(false);
         var listener = Fields(root["listener"], "hostNetwork", "publishedUdp67");

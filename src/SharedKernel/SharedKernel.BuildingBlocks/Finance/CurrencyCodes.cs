@@ -15,7 +15,7 @@ namespace SharedKernel.BuildingBlocks;
 internal static class CurrencyCodes
 {
     /// <summary>Holds the minor unit by upper-case alphabetic code; its keys are the allow-list of <see cref="Currency.Create(string?)"/>.</summary>
-    internal static readonly FrozenDictionary<string, int> MinorUnitsByCode = new Dictionary<string, int>(StringComparer.Ordinal)
+    public static readonly FrozenDictionary<string, int> MinorUnitsByCode = new Dictionary<string, int>(StringComparer.Ordinal)
     {
         // Minor unit 2 (default): 138 codes.
         ["AED"] = 2,

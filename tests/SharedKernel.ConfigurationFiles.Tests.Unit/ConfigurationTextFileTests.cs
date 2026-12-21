@@ -27,7 +27,7 @@ public sealed class ConfigurationTextFileTests
         await File.WriteAllTextAsync(path, new string('a', 2049), TestContext.Current.CancellationToken);
 
         // Act
-        Func<Task> read = () => ConfigurationTextFile.Read(path, "The declaration", 2048, TestContext.Current.CancellationToken);
+        Func<Task> read = async () => await ConfigurationTextFile.Read(path, "The declaration", 2048, TestContext.Current.CancellationToken);
 
         // Assert
         (await read.ShouldThrow<FormatException>()).Message.ShouldBe("The declaration is larger than 2 KiB.");
@@ -42,7 +42,7 @@ public sealed class ConfigurationTextFileTests
         await File.WriteAllBytesAsync(path, [0x76, 0xFF, 0x0A], TestContext.Current.CancellationToken);
 
         // Act
-        Func<Task> read = () => ConfigurationTextFile.Read(path, "The credentials document", 1024, TestContext.Current.CancellationToken);
+        Func<Task> read = async () => await ConfigurationTextFile.Read(path, "The credentials document", 1024, TestContext.Current.CancellationToken);
 
         // Assert
         (await read.ShouldThrow<FormatException>()).Message.ShouldBe("The credentials document is not valid UTF-8.");
@@ -58,7 +58,7 @@ public sealed class ConfigurationTextFileTests
         var path = Path.Combine(root.Path, "site.yaml");
 
         // Act
-        Func<Task> read = () => ConfigurationTextFile.Read(path, "The declaration", maxBytes, TestContext.Current.CancellationToken);
+        Func<Task> read = async () => await ConfigurationTextFile.Read(path, "The declaration", maxBytes, TestContext.Current.CancellationToken);
 
         // Assert
         await read.ShouldThrow<ArgumentOutOfRangeException>();

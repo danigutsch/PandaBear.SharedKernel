@@ -11,7 +11,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class TelemetryReadback
 {
     /// <summary>Checks the native health body and either a PromQL sample or the anonymous LogSQL challenge.</summary>
-    internal static async Task<bool> Check(IProcessRunner observer, InventoryHost host, InventoryService service, string container, CancellationToken token)
+    public static async Task<bool> Check(IProcessRunner observer, InventoryHost host, InventoryService service, string container, CancellationToken token)
     {
         var metrics = service is VictoriaMetricsService;
         var endpoint = metrics ? ((VictoriaMetricsService)service).Http : ((VictoriaLogsService)service).Http;
@@ -45,7 +45,7 @@ internal static class TelemetryReadback
     }
 
     /// <summary>Confirms the supplied explicit-apply credential can read the protected service without retaining any records.</summary>
-    internal static async Task<bool> Authenticate(ServiceGuest guest, InventoryHost host, VictoriaLogsService service, string container, ServicePasswords passwords, CancellationToken token)
+    public static async Task<bool> Authenticate(ServiceGuest guest, InventoryHost host, VictoriaLogsService service, string container, ServicePasswords passwords, CancellationToken token)
     {
         var pid = service.Http is null ? await ProcessId(guest.Observer, container, token).ConfigureAwait(false) : null;
         if (service.Http is null && pid is null)

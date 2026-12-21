@@ -14,16 +14,16 @@ internal sealed class FakeJellyfin
     private int tokens;
 
     /// <summary>Gets the requests that reached the server.</summary>
-    internal List<FakeJellyfinRequest> Requests { get; } = [];
+    public List<FakeJellyfinRequest> Requests { get; } = [];
 
     /// <summary>Gets the accounts.</summary>
-    internal List<FakeJellyfinUser> Users { get; } = [];
+    public List<FakeJellyfinUser> Users { get; } = [];
 
     /// <summary>Gets a value indicating whether the wizard has been completed.</summary>
-    internal bool Completed { get; private set; }
+    public bool Completed { get; private set; }
 
     /// <summary>Gets the network document.</summary>
-    internal JsonObject Network { get; } = new()
+    public JsonObject Network { get; } = new()
     {
         ["KnownProxies"] = new JsonArray(),
         ["LocalNetworkSubnets"] = new JsonArray(),
@@ -35,43 +35,43 @@ internal sealed class FakeJellyfin
     };
 
     /// <summary>Gets the encoding document.</summary>
-    internal JsonObject EncodingDocument { get; } = new() { ["EnableThrottling"] = false, ["EnableSegmentDeletion"] = false, ["HardwareDecodingCodecs"] = new JsonArray("h264"), ["H264Crf"] = 23 };
+    public JsonObject EncodingDocument { get; } = new() { ["EnableThrottling"] = false, ["EnableSegmentDeletion"] = false, ["HardwareDecodingCodecs"] = new JsonArray("h264"), ["H264Crf"] = 23 };
 
     /// <summary>Gets the libraries as the API lists them.</summary>
-    internal IReadOnlyList<JsonObject> Libraries => libraries;
+    public IReadOnlyList<JsonObject> Libraries => libraries;
 
     /// <summary>Gets the wizard configuration the server received.</summary>
-    internal JsonObject? WizardConfiguration { get; set; }
+    public JsonObject? WizardConfiguration { get; set; }
 
     /// <summary>Gets or sets a status that replaces the answer to every request whose path contains <see cref="FailPath"/>.</summary>
-    internal HttpStatusCode? Fail { get; set; }
+    public HttpStatusCode? Fail { get; set; }
 
     /// <summary>Gets or sets the path fragment that <see cref="Fail"/> applies to.</summary>
-    internal string FailPath { get; set; } = string.Empty;
+    public string FailPath { get; set; } = string.Empty;
 
     /// <summary>Gets or sets a body that replaces every answer to a GET of a document.</summary>
-    internal string? Garbage { get; set; }
+    public string? Garbage { get; set; }
 
     /// <summary>Gets or sets the path that <see cref="Garbage"/> applies to, or an empty string for every document.</summary>
-    internal string GarbagePath { get; set; } = string.Empty;
+    public string GarbagePath { get; set; } = string.Empty;
 
     /// <summary>Gets or sets an exception that every request throws instead of being answered.</summary>
-    internal Exception? Crash { get; set; }
+    public Exception? Crash { get; set; }
 
     /// <summary>Gets or sets a value indicating whether writes to configuration, policies and libraries are acknowledged but ignored.</summary>
-    internal bool IgnoreWrites { get; set; }
+    public bool IgnoreWrites { get; set; }
 
     /// <summary>Gets or sets a value indicating whether a successful sign-in omits the token.</summary>
-    internal bool OmitToken { get; set; }
+    public bool OmitToken { get; set; }
 
     /// <summary>Gets or sets a name that the sign-in reports instead of the signed-in user's own.</summary>
-    internal string? ReportedName { get; set; }
+    public string? ReportedName { get; set; }
 
     /// <summary>Gets the writes, which are every request that is neither a read nor a sign-in.</summary>
-    internal IEnumerable<FakeJellyfinRequest> Writes => Requests.Where(static request => !request.IsRead);
+    public IEnumerable<FakeJellyfinRequest> Writes => Requests.Where(static request => !request.IsRead);
 
     /// <summary>Creates the administrator through the shortcut a finished wizard leaves behind.</summary>
-    internal FakeJellyfinUser Finish(string name, string password)
+    public FakeJellyfinUser Finish(string name, string password)
     {
         var user = new FakeJellyfinUser { Name = name, Password = password };
         user.Policy["IsAdministrator"] = true;
@@ -82,7 +82,7 @@ internal sealed class FakeJellyfin
     }
 
     /// <summary>Adds an ordinary account.</summary>
-    internal FakeJellyfinUser Add(string name, string password, bool disabled = false, int lockout = 5)
+    public FakeJellyfinUser Add(string name, string password, bool disabled = false, int lockout = 5)
     {
         var user = new FakeJellyfinUser { Name = name, Password = password };
         user.Policy["IsDisabled"] = disabled;
@@ -93,24 +93,24 @@ internal sealed class FakeJellyfin
     }
 
     /// <summary>Starts the wizard as another person would: the user step is done, nothing else.</summary>
-    internal void StartWizardAs(string name, string password)
+    public void StartWizardAs(string name, string password)
     {
         first = Users.AddAndReturn(new FakeJellyfinUser { Name = name, Password = password });
         first.Policy["IsAdministrator"] = true;
     }
 
     /// <summary>Adds a library as the API lists it.</summary>
-    internal void AddLibrary(string name, string type, params string[] locations)
+    public void AddLibrary(string name, string type, params string[] locations)
         => libraries.Add(new JsonObject { ["Name"] = name, ["CollectionType"] = type, ["Locations"] = new JsonArray([.. locations.Select(static item => (JsonNode?)JsonValue.Create(item))]) });
 
     /// <summary>Returns the one account with this name.</summary>
-    internal FakeJellyfinUser User(string name) => Users.Where(user => user.Name == name).ToArray().ShouldHaveSingleItem();
+    public FakeJellyfinUser User(string name) => Users.Where(user => user.Name == name).ToArray().ShouldHaveSingleItem();
 
     /// <summary>Removes every library.</summary>
-    internal void ClearLibraries() => libraries.Clear();
+    public void ClearLibraries() => libraries.Clear();
 
     /// <summary>Answers one request.</summary>
-    internal async Task<HttpResponseMessage> Handle(HttpRequestMessage request, CancellationToken ct)
+    public async Task<HttpResponseMessage> Handle(HttpRequestMessage request, CancellationToken ct)
     {
         var body = request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(ct);
         var authorization = request.Headers.TryGetValues("Authorization", out var values) ? values.Single() : null;

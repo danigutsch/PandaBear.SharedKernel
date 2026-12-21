@@ -9,7 +9,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class HomeAssistantBackupTargetCommandLine
 {
     /// <summary>Builds the <c>backup-target</c> group with its three read-only verbs.</summary>
-    internal static Command Create(HomeAssistantAppliance appliance)
+    public static Command Create(HomeAssistantAppliance appliance)
     {
         var group = new Command("backup-target", "Compare the declared backup mount with the supervisor's mount listing that you supply. Reads files only.");
         var live = new Option<string>("--live") { Required = true, Description = "The JSON that the supervisor's GET /mounts answered, saved by whoever can reach the supervisor." };
@@ -18,8 +18,8 @@ internal static class HomeAssistantBackupTargetCommandLine
             new("plan", "Report what would make the mount true, without failing."),
             new("verify", "Fail when the mount is missing, different or not the default backup location."),
             new("confirm", "Fail unless the mount is in step and its state is active, as it must be after an apply."),
-        ], (args, verb, site, ct) => appliance.Run(args.InvocationConfiguration, site, static declared => declared.BackupTarget is not null,
-            "The backup target could not be compared.", (context, token) => Execute(context, verb, args.GetRequiredValue(live), token), ct),
+        ], async (args, verb, site, ct) => await appliance.Run(args.InvocationConfiguration, site, static declared => declared.BackupTarget is not null,
+            "The backup target could not be compared.", async (context, token) => await Execute(context, verb, args.GetRequiredValue(live), token).ConfigureAwait(false), ct).ConfigureAwait(false),
             (_, command) => command.Options.Add(live));
 
         return group;

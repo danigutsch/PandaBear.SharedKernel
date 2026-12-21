@@ -14,7 +14,7 @@ internal sealed record OpenCloudTokenSite(Uri Server, string AdminUser, string A
 {
     /// <summary>Reads and validates the whole declaration before any credential is read or any request or command is made.</summary>
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous, unsafe or contains an unknown value.</exception>
-    internal static async Task<OpenCloudTokenSite> Read(string path, CancellationToken ct)
+    public static async Task<OpenCloudTokenSite> Read(string path, CancellationToken ct)
     {
         var root = await DeclarationFile.Read(path, ["server", "admin", "roster", "impersonation", "expiry"], [], ct).ConfigureAwait(false);
         var admin = Fields(root["admin"], "username", "tokenRef");

@@ -12,15 +12,15 @@ namespace SharedKernel.ServiceRecovery.Testing;
 internal sealed class SiteRecoveryTrial : IAsyncDisposable
 {
     /// <summary>Identifies the private test-process handover for a fully prepared pair of deployments.</summary>
-    internal const string ConnectionVariable = "SHAREDKERNEL_TESTING_SITE_RECOVERY_CONNECTION";
+    public const string ConnectionVariable = "SHAREDKERNEL_TESTING_SITE_RECOVERY_CONNECTION";
     private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("site-recovery-test-");
     private readonly List<RecoveryTestSite> _sites = [];
 
     /// <summary>Gets the logical container names this fixture starts before handing the deployments to a test.</summary>
-    internal IEnumerable<string> Containers => _sites.SelectMany(site => site.Id == "source" ? new[] { site.Database, site.Forge } : [site.Database]);
+    public IEnumerable<string> Containers => _sites.SelectMany(site => site.Id == "source" ? new[] { site.Database, site.Forge } : [site.Database]);
 
     /// <summary>Provisions isolated source and restore sites and seeds a private Git file with an independent read token.</summary>
-    internal async Task<string> Prepare(CancellationToken ct)
+    public async Task<string> Prepare(CancellationToken ct)
     {
         var key = AgeIdentityRef.Create(Path.Join(_root.FullName, "archive.agekey")).Value;
         var age = ProcessAgeTool.Find(new SystemToolRunner(), PathExecutableResolver.Default);

@@ -9,7 +9,7 @@ internal sealed class DnsRecordOperator(Func<HttpMessageHandler>? openTransport 
     IExecutableResolver? executables = null, IProcessRunner? processes = null)
 {
     /// <summary>Reads the declaration before opening either native transport.</summary>
-    internal async Task<int> Run(InvocationConfiguration io, DnsRecordInvocation operation, CancellationToken ct)
+    public async Task<int> Run(InvocationConfiguration io, DnsRecordInvocation operation, CancellationToken ct)
     {
         var inventory = await TechnitiumRecordFile.ReadFile(operation.Path, ct).ConfigureAwait(false);
         if (inventory.TryGetError(out var invalid))
@@ -67,7 +67,7 @@ internal sealed class DnsRecordOperator(Func<HttpMessageHandler>? openTransport 
     }
 
     /// <summary>Validates an administration origin before sending its credential.</summary>
-    internal static Uri? Origin(string? value)
+    public static Uri? Origin(string? value)
         => Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" && uri.AbsolutePath == "/"
             && uri.UserInfo.Length == 0 && uri.Query.Length == 0 && uri.Fragment.Length == 0 ? uri : null;
 

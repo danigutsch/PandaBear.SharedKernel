@@ -5,14 +5,14 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class ImmichWindowCandidate(string id)
 {
     /// <summary>Gets the identifier.</summary>
-    internal string Id { get; } = id;
+    public string Id { get; } = id;
 
     /// <summary>Gets the reasons it is not proven; empty while nothing speaks against it.</summary>
-    internal List<string> Gaps { get; } = [];
+    public List<string> Gaps { get; } = [];
 
     /// <summary>Gets the media files, not sidecars, that the reports hold for it.</summary>
-    internal List<string> Media { get; } = [];
+    public List<string> Media { get; } = [];
 
     /// <summary>Gets or sets whether any report mentions it.</summary>
-    internal bool Reported { get; set; }
+    public bool Reported { get; set; }
 }

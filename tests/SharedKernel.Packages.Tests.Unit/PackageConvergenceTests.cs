@@ -241,7 +241,7 @@ public sealed class PackageConvergenceTests
         var fixture = new PackageConvergenceFixture();
         var desired = Declared((PackageManagerKind.Cargo, ["alpha"]));
 
-        Func<Task> apply = () => fixture.Engine.Run(desired, apply: true, cancellationToken: Cancel);
+        Func<Task> apply = async () => await fixture.Engine.Run(desired, apply: true, cancellationToken: Cancel);
 
         // Act
         var exception = await apply.ShouldThrow<ArgumentNullException>();
@@ -265,7 +265,7 @@ public sealed class PackageConvergenceTests
         });
 
         // Act
-        Func<Task> apply = () => fixture.Engine.Run(desired, apply: true, ports: ports, cancellationToken: cancellation.Token);
+        Func<Task> apply = async () => await fixture.Engine.Run(desired, apply: true, ports: ports, cancellationToken: cancellation.Token);
 
         // Assert
         await apply.ShouldThrowAssignableTo<OperationCanceledException>();

@@ -14,7 +14,7 @@ internal static class CandidateDependencyComparison
     /// <summary>Writes separate dependency evidence and returns whether the declared graphs match.</summary>
     /// <exception cref="ArgumentException">A path or candidate is invalid.</exception>
     /// <exception cref="IOException">The report path exists or the report cannot be written.</exception>
-    internal static async Task<bool> Run(string baselineManifest, string candidateManifest, string outputPath, CancellationToken ct)
+    public static async Task<bool> Run(string baselineManifest, string candidateManifest, string outputPath, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(baselineManifest);
         ArgumentException.ThrowIfNullOrWhiteSpace(candidateManifest);
@@ -53,7 +53,7 @@ internal static class CandidateDependencyComparison
 
         var bytes = Encoding.UTF8.GetBytes(report.ToJsonString(ReportOptions) + "\n");
         Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-        if (!await AtomicFile.CreateIfAbsent(destination, (stream, token) => stream.WriteAsync(bytes.AsMemory(), token), ct).ConfigureAwait(false))
+        if (!await AtomicFile.CreateIfAbsent(destination, async (stream, token) => await stream.WriteAsync(bytes.AsMemory(), token).ConfigureAwait(false), ct).ConfigureAwait(false))
         {
             throw new IOException($"The dependency comparison report path already exists: {destination}.");
         }

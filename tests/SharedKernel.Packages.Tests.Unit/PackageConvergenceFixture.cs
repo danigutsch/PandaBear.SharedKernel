@@ -14,7 +14,7 @@ internal sealed class PackageConvergenceFixture : IProcessRunner
     private (string Package, bool AfterMutation)? _fault;
 
     /// <summary>Creates the fixture and its convergence engine.</summary>
-    internal PackageConvergenceFixture()
+    public PackageConvergenceFixture()
     {
         _standard = new FakePackageChangeExecutor((manager, change, ct) => Apply(manager, change, "apply", ct));
         _elevated = new FakePackageChangeExecutor((manager, change, ct) => Apply(manager, change, "elevated", ct));
@@ -23,31 +23,31 @@ internal sealed class PackageConvergenceFixture : IProcessRunner
     }
 
     /// <summary>Gets the convergence engine wired entirely to fake ports.</summary>
-    internal PackageConvergence Engine { get; }
+    public PackageConvergence Engine { get; }
 
     /// <summary>Gets observations, classifications, approvals, and attempts in their observed order.</summary>
-    internal IReadOnlyList<string> Events => _events;
+    public IReadOnlyList<string> Events => _events;
 
     /// <summary>Gets the changes that reached an executor.</summary>
-    internal IReadOnlyList<PackageChange> Attempts => _attempts;
+    public IReadOnlyList<PackageChange> Attempts => _attempts;
 
     /// <summary>Gets or sets the manager whose observed state cannot be read.</summary>
-    internal PackageManagerKind? Unreadable { get; set; }
+    public PackageManagerKind? Unreadable { get; set; }
 
     /// <summary>Gets or sets whether executors report success without changing state.</summary>
-    internal bool AcknowledgeWithoutMutation { get; set; }
+    public bool AcknowledgeWithoutMutation { get; set; }
 
     /// <summary>Sets the current installed package version.</summary>
-    internal void Install(PackageManagerKind manager, string name, string version) => _installed[(manager, name)] = version;
+    public void Install(PackageManagerKind manager, string name, string version) => _installed[(manager, name)] = version;
 
     /// <summary>Returns the installed version of a package, if present.</summary>
-    internal string? InstalledVersion(PackageManagerKind manager, string name) => _installed.GetValueOrDefault((manager, name));
+    public string? InstalledVersion(PackageManagerKind manager, string name) => _installed.GetValueOrDefault((manager, name));
 
     /// <summary>Fails one attempt for a package before mutation or throws after it changed the observed state.</summary>
-    internal void FailOnce(string package, bool afterMutation = false) => _fault = (package, afterMutation);
+    public void FailOnce(string package, bool afterMutation = false) => _fault = (package, afterMutation);
 
     /// <summary>Creates the fixture's classified execution ports.</summary>
-    internal PackageApplyPorts Ports(
+    public PackageApplyPorts Ports(
         Func<PackageManagerKind, PackageChange, bool>? approve = null,
         Func<PackageManagerKind, PackageChange, PackageChangePrivilege>? policy = null,
         bool withElevation = true) =>

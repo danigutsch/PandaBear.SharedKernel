@@ -45,7 +45,7 @@ public static class ReproductionManifestCodec
 
         Directory.CreateDirectory(resultsDirectory);
         var destination = RepositoryPath.Parse($"{payload.AttemptId:N}.json").ResolveUnder(resultsDirectory);
-        if (!await AtomicFile.CreateIfAbsent(destination, (stream, _) => stream.WriteAsync(json, ct), ct).ConfigureAwait(false))
+        if (!await AtomicFile.CreateIfAbsent(destination, async (stream, _) => await stream.WriteAsync(json, ct).ConfigureAwait(false), ct).ConfigureAwait(false))
         {
             throw new IOException("A reproduction manifest with this attempt ID already exists.");
         }

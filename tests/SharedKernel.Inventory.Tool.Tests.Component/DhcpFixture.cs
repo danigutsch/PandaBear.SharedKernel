@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class DhcpFixture : IDisposable
 {
     /// <summary>A synthetic declaration past the cutover gate, with two reservations.</summary>
-    internal const string Declaration = """
+    public const string Declaration = """
         version: 1
         endpoint: http://dns-admin.example.test:5380
         admin:
@@ -34,13 +34,13 @@ internal sealed class DhcpFixture : IDisposable
     private readonly TemporaryDirectory directory = new();
 
     /// <summary>Gets the fake server.</summary>
-    internal FakeTechnitiumDhcp Server { get; } = new();
+    public FakeTechnitiumDhcp Server { get; } = new();
 
     /// <summary>Gets the credential references that the operator read.</summary>
-    internal List<string> Reads { get; } = [];
+    public List<string> Reads { get; } = [];
 
     /// <summary>Runs one command and returns the exit code, parsed report and both streams.</summary>
-    internal async Task<(int Exit, JsonObject? Report, string Error)> Run(string verb, string declaration = Declaration, string? password = FakeTechnitium.AdminPassword)
+    public async Task<(int Exit, JsonObject? Report, string Error)> Run(string verb, string declaration = Declaration, string? password = FakeTechnitium.AdminPassword)
     {
         var path = Path.Join(directory.Path, "private-dhcp.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);

@@ -14,7 +14,7 @@ internal static class HeartbeatPush
     /// <param name="deadline">How long the request may take.</param>
     /// <param name="ct">Cancels the request.</param>
     /// <returns>Whether the server answered with a 2xx status; anything else, including a redirect, a timeout and a transport failure, is <see langword="false"/>.</returns>
-    internal static async Task<bool> Send(Func<HttpMessageHandler>? openTransport, HeartbeatDeclaration site, HeartbeatReport report, string token, TimeSpan deadline, CancellationToken ct)
+    public static async Task<bool> Send(Func<HttpMessageHandler>? openTransport, HeartbeatDeclaration site, HeartbeatReport report, string token, TimeSpan deadline, CancellationToken ct)
     {
         try
         {

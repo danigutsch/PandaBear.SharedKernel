@@ -6,5 +6,5 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record PinResult(string? Error, string? Actual)
 {
     /// <summary>Creates a result that is not proven.</summary>
-    internal static PinResult Fail(string error) => new(error, null);
+    public static PinResult Fail(string error) => new(error, null);
 }

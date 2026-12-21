@@ -8,7 +8,7 @@ internal static class AuthentikAuditClassifier
     /// <summary>Walks every page of every kind and classifies each object. The raw objects never leave this method.</summary>
     /// <exception cref="HttpRequestException">Authentik did not answer or refused a request.</exception>
     /// <exception cref="InvalidDataException">A listing is not in the documented shape.</exception>
-    internal static async Task<IReadOnlyList<AuthentikObjectRow>> Classify(AuthentikApi api, AuthentikAuditDeclaration audit, CancellationToken ct)
+    public static async Task<IReadOnlyList<AuthentikObjectRow>> Classify(AuthentikApi api, AuthentikAuditDeclaration audit, CancellationToken ct)
     {
         var rows = new List<AuthentikObjectRow>();
         foreach (var kind in AuthentikKind.All)

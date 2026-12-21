@@ -12,7 +12,7 @@ internal static class VaultwardenRegistration
     /// <param name="name">The display name.</param>
     /// <param name="password">The master password as UTF-8 bytes.</param>
     /// <param name="kdf">The validated settings that the new account will announce.</param>
-    internal static JsonObject Payload(string email, string name, byte[] password, BitwardenKdf kdf)
+    public static JsonObject Payload(string email, string name, byte[] password, BitwardenKdf kdf)
     {
         var master = BitwardenKeys.MasterKey(password, email, kdf);
         byte[]? privateKey = null;
@@ -50,7 +50,7 @@ internal static class VaultwardenRegistration
     /// <param name="payload">The registration body.</param>
     /// <param name="ct">Cancels the request.</param>
     /// <exception cref="HttpRequestException">The server answered with neither acceptance nor refusal.</exception>
-    internal static async Task<bool> Register(VaultwardenApi api, JsonObject payload, CancellationToken ct)
+    public static async Task<bool> Register(VaultwardenApi api, JsonObject payload, CancellationToken ct)
     {
         var status = await api.Register(payload, ct).ConfigureAwait(false);
         if (status is HttpStatusCode.OK or HttpStatusCode.NoContent)

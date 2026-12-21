@@ -60,7 +60,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
         using var scopeLease = scope;
 
         // Act
-        var result = await behavior.Handle(NoLocks, () => H.AddAndSave(context, "committed", Result.Ok()), TestContext.Current.CancellationToken);
+        var result = await behavior.Handle(NoLocks, async () => await H.AddAndSave(context, "committed", Result.Ok()), TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -80,7 +80,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
         // Act
         var result = await behavior.Handle(
             NoLocks,
-            () => H.AddAndSave(context, "rejected", Result.NotFound("missing")),
+            async () => await H.AddAndSave(context, "rejected", Result.NotFound("missing")),
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -100,7 +100,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
         using var scopeLease = scope;
 
         // Act
-        var result = await behavior.Handle(NoLocks, () => H.AddAndSave(context, "default", default), TestContext.Current.CancellationToken);
+        var result = await behavior.Handle(NoLocks, async () => await H.AddAndSave(context, "default", default), TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeFalse();
@@ -146,7 +146,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
         {
             var outer = await context.Database.BeginTransactionAsync(ct);
             await using var outerLease = outer.ConfigureAwait(false);
-            var joined = await behavior.Handle(NoLocks, () => H.AddAndSave(context, "joined", Result.Ok()), ct);
+            var joined = await behavior.Handle(NoLocks, async () => await H.AddAndSave(context, "joined", Result.Ok()), ct);
             await outer.RollbackAsync(ct);
             return joined;
         }, TestContext.Current.CancellationToken);
@@ -327,7 +327,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
         using var scopeLease = scope;
 
         // Act
-        var result = await behavior.Handle(NoLocks, () => H.AddAndSave(context, "hook-commit", Result.Ok()), TestContext.Current.CancellationToken);
+        var result = await behavior.Handle(NoLocks, async () => await H.AddAndSave(context, "hook-commit", Result.Ok()), TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -391,7 +391,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
         // Act
         var result = await behavior.Handle(
             NoLocks,
-            () => H.AddAndSave(context, "hook-rollback", Result.NotFound("missing")),
+            async () => await H.AddAndSave(context, "hook-rollback", Result.NotFound("missing")),
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -468,7 +468,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
         // Act
         var outcome = await behavior.Handle(
             NoLocks,
-            () => H.AddAndSave(context, "broken-hook", response),
+            async () => await H.AddAndSave(context, "broken-hook", response),
             TestContext.Current.CancellationToken);
 
         // Assert

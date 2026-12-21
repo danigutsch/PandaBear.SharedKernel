@@ -9,7 +9,7 @@ internal static class AuthentikPasswordLinks
     /// <exception cref="HttpRequestException">Authentik did not answer or refused a request.</exception>
     /// <exception cref="InvalidDataException">Authentik answered outside its documented shape.</exception>
     /// <exception cref="IOException">The links file cannot be written.</exception>
-    internal static async Task<bool> Deliver(InvocationConfiguration io, AuthentikApi api, IReadOnlyList<string> usernames, IReadOnlyDictionary<string, long> created, AuthentikPeopleDeclaration declaration, string? file, CancellationToken ct)
+    public static async Task<bool> Deliver(InvocationConfiguration io, AuthentikApi api, IReadOnlyList<string> usernames, IReadOnlyDictionary<string, long> created, AuthentikPeopleDeclaration declaration, string? file, CancellationToken ct)
     {
         if (usernames.Count == 0)
         {
@@ -40,7 +40,7 @@ internal static class AuthentikPasswordLinks
     }
 
     /// <summary>Writes minted links for delivery out of band. Returns <see langword="false"/> when the file cannot be written.</summary>
-    internal static async Task<bool> Write(InvocationConfiguration io, string file, IReadOnlyDictionary<string, string> links, AuthentikPeopleDeclaration declaration, CancellationToken ct)
+    public static async Task<bool> Write(InvocationConfiguration io, string file, IReadOnlyDictionary<string, string> links, AuthentikPeopleDeclaration declaration, CancellationToken ct)
     {
         try
         {

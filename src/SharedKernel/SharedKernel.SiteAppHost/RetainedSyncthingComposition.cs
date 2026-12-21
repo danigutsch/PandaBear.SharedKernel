@@ -9,7 +9,7 @@ namespace SharedKernel.SiteAppHost;
 internal static class RetainedSyncthingComposition
 {
     /// <summary>Verifies private configuration snapshots before constructing the published models.</summary>
-    internal static async Task<bool> Verify(IEnumerable<InventoryService> placed, string siteRoot, bool running)
+    public static async Task<bool> Verify(IEnumerable<InventoryService> placed, string siteRoot, bool running)
     {
         foreach (var service in placed.OfType<RetainedSyncthingService>())
         {
@@ -31,7 +31,7 @@ internal static class RetainedSyncthingComposition
     }
 
     /// <summary>Registers a dormant Compose resource on the selected site interfaces.</summary>
-    internal static void Add(IDistributedApplicationBuilder builder, RetainedSyncthingService service, IReadOnlyList<InventoryAddress> addresses)
+    public static void Add(IDistributedApplicationBuilder builder, RetainedSyncthingService service, IReadOnlyList<InventoryAddress> addresses)
     {
         builder.AddContainer(service.Id, "syncthing/syncthing", "2.1.7").WithImageRegistry("docker.io").WithImageSHA256(SyncthingComposeProfile.ImageDigest)
             .WithEntrypoint("/bin/sh").WithArgs(RetainedSyncthingProfile.Arguments(service, compose: true))

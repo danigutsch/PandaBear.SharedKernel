@@ -7,5 +7,5 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed record GeneratorRun(int Exit, string Output, string Error)
 {
     /// <summary>Gets everything the command wrote.</summary>
-    internal string Transcript => Output + Error;
+    public string Transcript => Output + Error;
 }

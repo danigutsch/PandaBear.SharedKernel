@@ -15,7 +15,7 @@ internal static class DomainGeneratorIncrementalBehaviorTestSupport
     /// <param name="updatedSource">The updated source of the edited tree.</param>
     /// <param name="stableSource">The optional source of a separate unchanged tree.</param>
     /// <returns>Tracked results for both runs.</returns>
-    internal static (GeneratorDriverRunResult Before, GeneratorDriverRunResult After) RunAcrossEdit(
+    public static (GeneratorDriverRunResult Before, GeneratorDriverRunResult After) RunAcrossEdit(
         IIncrementalGenerator generator,
         string originalSource,
         string updatedSource,
@@ -31,7 +31,7 @@ internal static class DomainGeneratorIncrementalBehaviorTestSupport
     /// <param name="updatedSources">The successive replacements for the edited tree.</param>
     /// <param name="stableSource">The optional source of a separate unchanged tree.</param>
     /// <returns>The initial and successive tracked results in order.</returns>
-    internal static IReadOnlyList<GeneratorDriverRunResult> RunAcrossEdits(
+    public static IReadOnlyList<GeneratorDriverRunResult> RunAcrossEdits(
         IIncrementalGenerator generator,
         string originalSource,
         IReadOnlyList<string> updatedSources,
@@ -67,7 +67,7 @@ internal static class DomainGeneratorIncrementalBehaviorTestSupport
     /// <param name="after">The run after the model edit.</param>
     /// <param name="changedHint">The generated file for the edited model.</param>
     /// <param name="stableHint">The generated file for the unchanged model.</param>
-    internal static void AssertIndependentOutputs(
+    public static void AssertIndependentOutputs(
         GeneratorDriverRunResult before,
         GeneratorDriverRunResult after,
         string changedHint,
@@ -91,7 +91,7 @@ internal static class DomainGeneratorIncrementalBehaviorTestSupport
     /// <summary>Returns the recorded reasons for source-output results, where Roslyn observes emission.</summary>
     /// <param name="result">The tracked results from one run of a single generator.</param>
     /// <returns>The source output run reasons.</returns>
-    internal static IncrementalStepRunReason[] SourceOutputReasons(GeneratorDriverRunResult result) =>
+    public static IncrementalStepRunReason[] SourceOutputReasons(GeneratorDriverRunResult result) =>
         [.. result.Results.ShouldHaveSingleItem().TrackedOutputSteps.Values
             .SelectMany(static steps => steps)
             .SelectMany(static step => step.Outputs)

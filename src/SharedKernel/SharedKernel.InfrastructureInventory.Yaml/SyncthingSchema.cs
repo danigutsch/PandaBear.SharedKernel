@@ -8,7 +8,7 @@ internal static class SyncthingSchema
 {
     /// <summary>Reads one complete native peer declaration.</summary>
     /// <exception cref="FormatException">The site fields have an unsupported shape.</exception>
-    internal static SyncthingService Read(JsonObject node)
+    public static SyncthingService Read(JsonObject node)
     {
         Fields(node, "Syncthing service", "id", "type", "host", "storageRoot", "deviceId", "certificateParameter", "certificateSecret",
             "keyParameter", "keySecret", "syncNetwork", "syncPort", "peers", "folders");
@@ -27,7 +27,7 @@ internal static class SyncthingSchema
 
     /// <summary>Reads the existing writer's pins and the paths it already owns.</summary>
     /// <exception cref="FormatException">The site fields have an unsupported shape.</exception>
-    internal static RetainedSyncthingService Retained(JsonObject node)
+    public static RetainedSyncthingService Retained(JsonObject node)
     {
         Fields(node, "retained Syncthing service", "id", "type", "host", "storageRoot", "contentRoot", "contentTarget", "deviceId",
             "reviewedConfig", "gui", "guiUser", "syncNetwork", "syncPort", "folders");

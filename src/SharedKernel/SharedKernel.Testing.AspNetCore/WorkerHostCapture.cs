@@ -19,7 +19,7 @@ internal sealed class WorkerHostCapture : IObserver<DiagnosticListener>, IObserv
 
     /// <summary>Invokes the entry point and transfers ownership of the captured host on success.</summary>
     /// <exception cref="InvalidOperationException">The entry point returned without building a host.</exception>
-    internal IHost Invoke(MethodInfo entryPoint, object?[]? arguments)
+    public IHost Invoke(MethodInfo entryPoint, object?[]? arguments)
     {
         var previous = Current.Value;
         Current.Value = this;

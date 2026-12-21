@@ -10,7 +10,7 @@ internal sealed record SecretsHygieneSite(string Directory, SecretsFilesSection?
     /// <param name="path">The declaration file.</param>
     /// <param name="ct">Cancels the read.</param>
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous or holds an unknown or invalid value.</exception>
-    internal static async Task<SecretsHygieneSite> Read(string path, CancellationToken ct)
+    public static async Task<SecretsHygieneSite> Read(string path, CancellationToken ct)
     {
         var root = await DeclarationFile.Read(path, [], ["files", "document"], ct).ConfigureAwait(false);
         return root.Count == 1

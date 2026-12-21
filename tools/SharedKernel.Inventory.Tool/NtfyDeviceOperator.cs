@@ -11,7 +11,7 @@ internal sealed class NtfyDeviceOperator(Func<HttpMessageHandler>? openTransport
     /// <param name="path">The declaration path.</param>
     /// <param name="seconds">The deadline of each request in seconds.</param>
     /// <param name="ct">Cancels the command.</param>
-    internal async Task<int> Verify(InvocationConfiguration io, string path, double seconds, CancellationToken ct)
+    public async Task<int> Verify(InvocationConfiguration io, string path, double seconds, CancellationToken ct)
     {
         var site = await ReadSite(io, path, ct).ConfigureAwait(false);
         if (site is null)

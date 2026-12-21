@@ -7,5 +7,5 @@ internal static class ContentCapture
 {
     /// <summary>Sets the variable. The libraries read it only once, before the first test.</summary>
     [ModuleInitializer]
-    internal static void Request() => Environment.SetEnvironmentVariable("OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT", "true");
+    public static void Request() => Environment.SetEnvironmentVariable("OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT", "true");
 }

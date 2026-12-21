@@ -48,7 +48,7 @@ public sealed class ProcessTreeTests
         using Process process = new();
 
         // Act
-        var exception = await Record.ExceptionAsync(() => ProcessTree.Terminate(process, TimeSpan.FromSeconds(2)));
+        var exception = await Record.ExceptionAsync(async () => await ProcessTree.Terminate(process, TimeSpan.FromSeconds(2)));
 
         // Assert
         exception.ShouldBeNull();
@@ -73,7 +73,7 @@ public sealed class ProcessTreeTests
     {
         // Act
         Action start = () => ProcessTree.Start(null!);
-        Func<Task> terminateMissing = () => ProcessTree.Terminate(null!, TimeSpan.Zero);
+        Func<Task> terminateMissing = async () => await ProcessTree.Terminate(null!, TimeSpan.Zero);
 
         // Assert
         start.ShouldThrow<ArgumentNullException>();

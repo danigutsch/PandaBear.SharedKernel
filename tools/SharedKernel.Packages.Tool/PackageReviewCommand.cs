@@ -8,7 +8,7 @@ namespace SharedKernel.Packages.Tool;
 internal static class PackageReviewCommand
 {
     /// <summary>Builds the package review command.</summary>
-    internal static Command Create(string workingDirectory, PackageInventory inventory, Func<UpdateSources> createSources, PackageReviewTerminal terminal)
+    public static Command Create(string workingDirectory, PackageInventory inventory, Func<UpdateSources> createSources, PackageReviewTerminal terminal)
     {
         var rootOption = new RootOption(workingDirectory);
         var networkOption = new Option<bool>("--allow-network")
@@ -22,9 +22,9 @@ internal static class PackageReviewCommand
             networkOption,
             ageOption,
         };
-        command.SetAction((parseResult, cancellationToken) => PackagesCommandLine.Execute(
+        command.SetAction(async (parseResult, cancellationToken) => await PackagesCommandLine.Execute(
             parseResult,
-            (output, error) => Run(
+            async (output, error) => await Run(
                 rootOption.GetExistingDirectory(parseResult),
                 parseResult.GetValue(networkOption),
                 parseResult.GetValue(ageOption),
@@ -33,8 +33,8 @@ internal static class PackageReviewCommand
                 terminal,
                 output,
                 error,
-                cancellationToken),
-            cancellationToken));
+                cancellationToken).ConfigureAwait(false),
+            cancellationToken).ConfigureAwait(false));
         return command;
     }
 

@@ -8,7 +8,7 @@ internal static class MarkdownCell
     /// <summary>Escapes the characters that carry markup inside a cell.</summary>
     /// <param name="text">One line of declared text.</param>
     /// <returns>The text with <c>\ | ` [ ]</c> escaped and <c>&lt; &gt;</c> written as entities.</returns>
-    internal static string Escape(string text)
+    public static string Escape(string text)
     {
         var builder = new StringBuilder(text.Length);
         foreach (var ch in text)

@@ -18,7 +18,7 @@ internal static class RadicaleRestoreOperator
     /// <param name="expect">The collections that must be present, as relative paths with forward slashes.</param>
     /// <param name="linkNames">The file names of the links that the site declares, such as the link of the shared collection into every home.</param>
     /// <param name="ct">Cancels the run.</param>
-    internal static async Task<int> Verify(InvocationConfiguration io, string root, string canaryUid, IReadOnlyList<string> expect, IReadOnlyList<string> linkNames, CancellationToken ct)
+    public static async Task<int> Verify(InvocationConfiguration io, string root, string canaryUid, IReadOnlyList<string> expect, IReadOnlyList<string> linkNames, CancellationToken ct)
     {
         if (!Accepted(canaryUid, expect) || !linkNames.All(static name => Plain(name) && name.IndexOfAny(['/', '\\']) < 0 && name is not ("." or "..")))
         {

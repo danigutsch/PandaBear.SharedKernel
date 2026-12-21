@@ -640,7 +640,7 @@ public sealed class ResultAsyncCompositionTests
     public async Task Rejects_a_null_Task_result_source_for_map()
     {
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(() => ResultTaskExtensions.Map(NullArgumentData.Task<Result<string>>(), static value => value.Length)));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(async () => await ResultTaskExtensions.Map(NullArgumentData.Task<Result<string>>(), static value => value.Length)));
 
         // Assert
         exception.ParamName.ShouldBe("source");
@@ -650,7 +650,7 @@ public sealed class ResultAsyncCompositionTests
     public async Task Rejects_a_null_Task_result_source_for_bind()
     {
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(() => ResultTaskExtensions.Bind(NullArgumentData.Task<Result<string>>(), static value => Result.Ok(value.Length))));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(async () => await ResultTaskExtensions.Bind(NullArgumentData.Task<Result<string>>(), static value => Result.Ok(value.Length))));
 
         // Assert
         exception.ParamName.ShouldBe("source");
@@ -660,7 +660,7 @@ public sealed class ResultAsyncCompositionTests
     public async Task Rejects_a_null_Task_result_source_for_ensure()
     {
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(() => ResultTaskExtensions.Ensure(NullArgumentData.Task<Result<string>>(), static value => value.Length == 5, new ResultError("Length mismatch"))));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(async () => await ResultTaskExtensions.Ensure(NullArgumentData.Task<Result<string>>(), static value => value.Length == 5, new ResultError("Length mismatch"))));
 
         // Assert
         exception.ParamName.ShouldBe("source");
@@ -670,7 +670,7 @@ public sealed class ResultAsyncCompositionTests
     public async Task Rejects_a_null_Task_result_source_for_match()
     {
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(() => ResultTaskExtensions.Match(NullArgumentData.Task<Result<string>>(), static value => value.Length, static error => error.Detail.Length)));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(async () => await ResultTaskExtensions.Match(NullArgumentData.Task<Result<string>>(), static value => value.Length, static error => error.Detail.Length)));
 
         // Assert
         exception.ParamName.ShouldBe("source");
@@ -683,7 +683,7 @@ public sealed class ResultAsyncCompositionTests
         var result = Result.Ok("porto");
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(() => result.Map(NullArgumentData.TaskFunc<string, int>())));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(async () => await result.Map(NullArgumentData.TaskFunc<string, int>())));
 
         // Assert
         exception.ParamName.ShouldBe("map");
@@ -709,7 +709,7 @@ public sealed class ResultAsyncCompositionTests
         var result = Result.Ok("porto");
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(() => result.Bind(NullArgumentData.TaskFunc<string, Result<int>>())));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(async () => await result.Bind(NullArgumentData.TaskFunc<string, Result<int>>())));
 
         // Assert
         exception.ParamName.ShouldBe("bind");
@@ -735,7 +735,7 @@ public sealed class ResultAsyncCompositionTests
         var result = Result.Ok("porto");
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(() => result.Match(NullArgumentData.TaskFunc<string, int>(), static error => Task.FromResult(error.Detail.Length))));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(async () => await result.Match(NullArgumentData.TaskFunc<string, int>(), static error => Task.FromResult(error.Detail.Length))));
 
         // Assert
         exception.ParamName.ShouldBe("whenSuccess");
@@ -761,7 +761,7 @@ public sealed class ResultAsyncCompositionTests
         var result = Result.Ok();
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(() => result.Match(NullArgumentData.TaskFactory<int>(), static error => Task.FromResult(error.Detail.Length))));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(async () => await result.Match(NullArgumentData.TaskFactory<int>(), static error => Task.FromResult(error.Detail.Length))));
 
         // Assert
         exception.ParamName.ShouldBe("whenSuccess");
@@ -787,7 +787,7 @@ public sealed class ResultAsyncCompositionTests
         var result = default(Result);
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<Task>)(() => result.Match(static () => Task.FromResult("success"), static error => Task.FromResult(error.Detail))));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<Task>)(async () => await result.Match(static () => Task.FromResult("success"), static error => Task.FromResult(error.Detail))));
 
         // Assert
         exception.Message.ShouldBe("Result status is not initialized.");

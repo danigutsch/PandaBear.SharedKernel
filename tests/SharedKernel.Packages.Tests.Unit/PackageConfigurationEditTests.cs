@@ -47,7 +47,7 @@ public sealed class PackageConfigurationEditTests
         }
 
         // Act
-        Func<Task> save = () => edit.Save(proposed, ct);
+        Func<Task> save = async () => await edit.Save(proposed, ct);
         var error = await save.ShouldThrow<InvalidOperationException>();
         var contents = File.Exists(path) ? await File.ReadAllTextAsync(path, ct) : null;
 
@@ -99,7 +99,7 @@ public sealed class PackageConfigurationEditTests
         }
 
         // Act
-        Func<Task> open = () => PackageConfigurationEdit.Open(repository.Path, ct);
+        Func<Task> open = async () => await PackageConfigurationEdit.Open(repository.Path, ct);
         var error = await open.ShouldThrow<InvalidOperationException>();
 
         // Assert
@@ -121,7 +121,7 @@ public sealed class PackageConfigurationEditTests
         File.CreateSymbolicLink(path, otherPath);
 
         // Act
-        Func<Task> save = () => edit.Save(replacement, ct);
+        Func<Task> save = async () => await edit.Save(replacement, ct);
         var error = await save.ShouldThrow<InvalidOperationException>();
         var contents = await File.ReadAllTextAsync(otherPath, ct);
         var link = new FileInfo(path).LinkTarget;
@@ -145,7 +145,7 @@ public sealed class PackageConfigurationEditTests
         await cancelled.CancelAsync();
 
         // Act
-        Func<Task> save = () => edit.Save(replacement, cancelled.Token);
+        Func<Task> save = async () => await edit.Save(replacement, cancelled.Token);
         await save.ShouldThrow<OperationCanceledException>();
         var contents = await File.ReadAllTextAsync(path, ct);
 

@@ -16,7 +16,7 @@ public sealed class AspireReadinessTests
         var ct = TestContext.Current.CancellationToken;
         var builder = AspireTestApplication.CreateBuilder();
         _ = TalkingProcess.Add(builder, "never-healthy", "ready-line-from-the-resource", healthy: false);
-        Func<Task> start = () => AspireTestApplication.Start(builder, ["never-healthy"], TimeSpan.FromSeconds(20), ct);
+        Func<Task> start = async () => await AspireTestApplication.Start(builder, ["never-healthy"], TimeSpan.FromSeconds(20), ct);
 
         // Act
         var timeout = await start.ShouldThrow<TimeoutException>();
@@ -34,7 +34,7 @@ public sealed class AspireReadinessTests
         var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var builder = AspireTestApplication.CreateBuilder();
         TalkingProcess.ModelStartupFailure(builder, stopped);
-        Func<Task> start = () => AspireTestApplication.Start(builder, ["modeled-failure"], TimeSpan.FromMinutes(1), ct);
+        Func<Task> start = async () => await AspireTestApplication.Start(builder, ["modeled-failure"], TimeSpan.FromMinutes(1), ct);
 
         // Act
         var failure = await start.ShouldThrow<DistributedApplicationException>();
@@ -68,7 +68,7 @@ public sealed class AspireReadinessTests
         // Act
         var waiting = application.WaitForHealthy(["pending-resource"], TimeSpan.FromMinutes(1), caller.Token);
         await caller.CancelAsync();
-        Func<Task> wait = () => waiting;
+        Func<Task> wait = async () => await waiting;
         var cancellation = await wait.ShouldThrowAssignableTo<OperationCanceledException>();
 
         // Assert
@@ -137,7 +137,7 @@ public sealed class AspireReadinessTests
         var builder = AspireTestApplication.CreateBuilder();
         _ = TalkingProcess.Add(builder, "never-started", "never-written", healthy: true).WithExplicitStart();
         await using var application = await AspireTestApplication.Start(builder, [], TimeSpan.FromMinutes(1), ct);
-        Func<Task> wait = () => application.WaitForState("never-started", KnownResourceStates.Running, TimeSpan.FromSeconds(5), ct);
+        Func<Task> wait = async () => await application.WaitForState("never-started", KnownResourceStates.Running, TimeSpan.FromSeconds(5), ct);
 
         // Act
         var timeout = await wait.ShouldThrow<TimeoutException>();
@@ -154,7 +154,7 @@ public sealed class AspireReadinessTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var application = await AspireTestApplication.Start(AspireTestApplication.CreateBuilder(), [], TimeSpan.FromMinutes(1), ct);
-        Func<Task> wait = () => application.WaitForState("missing", KnownResourceStates.Running, TimeSpan.FromMinutes(1), ct);
+        Func<Task> wait = async () => await application.WaitForState("missing", KnownResourceStates.Running, TimeSpan.FromMinutes(1), ct);
 
         // Act
         var refused = await wait.ShouldThrow<InvalidOperationException>();
@@ -169,7 +169,7 @@ public sealed class AspireReadinessTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var application = await AspireTestApplication.Start(AspireTestApplication.CreateBuilder(), [], TimeSpan.FromMinutes(1), ct);
-        Func<Task> start = () => application.StartResource("missing", TimeSpan.FromSeconds(5), ct);
+        Func<Task> start = async () => await application.StartResource("missing", TimeSpan.FromSeconds(5), ct);
 
         // Act
         var refused = await start.ShouldThrow<InvalidOperationException>();

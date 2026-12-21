@@ -7,7 +7,7 @@ namespace SharedKernel.Aspire.Hosting.Tests.Component;
 internal static class LiteLlmConfiguration
 {
     /// <summary>Returns the text of the configuration file and the arguments that name it.</summary>
-    internal static async Task<(string Text, string[] Arguments)> Read(LiteLlmResource resource)
+    public static async Task<(string Text, string[] Arguments)> Read(LiteLlmResource resource)
     {
         var files = resource.Annotations.OfType<ContainerFileSystemCallbackAnnotation>().ShouldHaveSingleItem();
         await using var services = new ServiceCollection().BuildServiceProvider();

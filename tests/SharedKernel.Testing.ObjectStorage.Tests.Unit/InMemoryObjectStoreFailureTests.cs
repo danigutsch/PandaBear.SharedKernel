@@ -16,7 +16,7 @@ public sealed class InMemoryObjectStoreFailureTests
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        Func<Task> first = () => store.Delete("media/a.jpg", ct).AsTask();
+        Func<Task> first = async () => await store.Delete("media/a.jpg", ct).AsTask();
         var thrown = await first.ShouldThrow<IOException>();
         await store.Delete("media/a.jpg", ct);
 
@@ -39,7 +39,7 @@ public sealed class InMemoryObjectStoreFailureTests
 
         // Act
         await store.Delete("media/a.jpg", ct);
-        Func<Task> scoped = () => store.Delete("media/b.jpg", ct).AsTask();
+        Func<Task> scoped = async () => await store.Delete("media/b.jpg", ct).AsTask();
 
         // Assert
         await scoped.ShouldThrow<IOException>();
@@ -54,7 +54,7 @@ public sealed class InMemoryObjectStoreFailureTests
         store.Seed("media/a.jpg", [1], "image/jpeg");
         store.FailAlways(ObjectStoreOperation.OpenRead, new UnauthorizedAccessException("denied"));
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> read = () => store.OpenRead("media/a.jpg", ct).AsTask();
+        Func<Task> read = async () => await store.OpenRead("media/a.jpg", ct).AsTask();
 
         // Act
         await read.ShouldThrow<UnauthorizedAccessException>();
@@ -77,7 +77,7 @@ public sealed class InMemoryObjectStoreFailureTests
         using var content = new MemoryStream([1, 2]);
 
         // Act
-        Func<Task> act = () => store.Put(new ObjectWriteRequest("media/a.jpg", content, "image/jpeg", 2), TestContext.Current.CancellationToken).AsTask();
+        Func<Task> act = async () => await store.Put(new ObjectWriteRequest("media/a.jpg", content, "image/jpeg", 2), TestContext.Current.CancellationToken).AsTask();
 
         // Assert
         await act.ShouldThrow<IOException>();
@@ -110,7 +110,7 @@ public sealed class InMemoryObjectStoreFailureTests
         store.FailNext(ObjectStoreOperation.Exists, new IOException("first"));
         store.FailNext(ObjectStoreOperation.Exists, new TimeoutException("second"));
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> exists = () => store.Exists("media/a.jpg", ct).AsTask();
+        Func<Task> exists = async () => await store.Exists("media/a.jpg", ct).AsTask();
 
         // Act
         var first = await exists.ShouldThrow<IOException>();

@@ -14,7 +14,7 @@ internal sealed class RecoveryDocker(RecoveryDeployment deployment, IToolRunner 
         .ToDictionary(name => name, name => Environment.GetEnvironmentVariable(name)!, StringComparer.Ordinal);
 
     /// <summary>Builds an isolated streaming process for the native lock.</summary>
-    internal ProcessStartInfo StartInfo(string[] args)
+    public ProcessStartInfo StartInfo(string[] args)
     {
         var start = new ProcessStartInfo(executable) { RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true, UseShellExecute = false };
         start.Environment.Clear();
@@ -35,11 +35,11 @@ internal sealed class RecoveryDocker(RecoveryDeployment deployment, IToolRunner 
 
     /// <summary>Runs a native operation and returns its bounded output.</summary>
     /// <exception cref="RecoveryException">The selected source, target or native operation did not satisfy the recovery preconditions.</exception>
-    internal async Task<string> Run(CancellationToken ct, params string[] args) => await RunInput(default, args, ct).ConfigureAwait(false);
+    public async Task<string> Run(CancellationToken ct, params string[] args) => await RunInput(default, args, ct).ConfigureAwait(false);
 
     /// <summary>Sends private input over a pipe and reports failures without native diagnostics.</summary>
     /// <exception cref="RecoveryException">The native command failed.</exception>
-    internal async Task<string> RunInput(ReadOnlyMemory<byte> input, string[] args, CancellationToken ct)
+    public async Task<string> RunInput(ReadOnlyMemory<byte> input, string[] args, CancellationToken ct)
     {
         using var result = await runner.Run(new ToolRequest(executable, Arguments(args), _environment, input), ct).ConfigureAwait(false);
         if (result.ExitCode != 0)
@@ -52,7 +52,7 @@ internal sealed class RecoveryDocker(RecoveryDeployment deployment, IToolRunner 
 
     /// <summary>Checks the existing Compose identity and configured bind mounts.</summary>
     /// <exception cref="RecoveryException">The selected source, target or native operation did not satisfy the recovery preconditions.</exception>
-    internal async Task<string> Container(string service, IReadOnlyDictionary<string, string> mounts, CancellationToken ct)
+    public async Task<string> Container(string service, IReadOnlyDictionary<string, string> mounts, CancellationToken ct)
     {
         var id = await Run(ct, "compose", "--project-name", deployment.Project, "--file", deployment.ComposeFile, "ps", "--all", "--quiet", service).ConfigureAwait(false);
         if (id is not { Length: >= 12 and <= 64 } || !id.All(char.IsAsciiHexDigitLower))
@@ -74,7 +74,7 @@ internal sealed class RecoveryDocker(RecoveryDeployment deployment, IToolRunner 
 
     /// <summary>Resolves the reviewed digest on the daemon and confirms the existing container uses that image.</summary>
     /// <exception cref="RecoveryException">The selected service does not use exactly one reviewed image from the expected repository.</exception>
-    internal async Task<string> CheckImage(string id, string service, string repository, CancellationToken ct)
+    public async Task<string> CheckImage(string id, string service, string repository, CancellationToken ct)
     {
         var images = await Run(ct, "compose", "--project-name", deployment.Project, "--file", deployment.ComposeFile, "config", "--images", service).ConfigureAwait(false);
         var prefix = repository + "@sha256:";
@@ -97,19 +97,19 @@ internal sealed class RecoveryDocker(RecoveryDeployment deployment, IToolRunner 
     }
 
     /// <summary>Runs a native operation and returns its bounded output.</summary>
-    internal async Task<string> Inspect(string id, string format, CancellationToken ct) => await Run(ct, "inspect", "--type", "container", "--format", format, id).ConfigureAwait(false);
+    public async Task<string> Inspect(string id, string format, CancellationToken ct) => await Run(ct, "inspect", "--type", "container", "--format", format, id).ConfigureAwait(false);
 
     /// <summary>Runs a native operation and returns its bounded output.</summary>
-    internal async Task<string> Sql(string id, string database, string statement, CancellationToken ct) => await Run(ct, "exec", id, "sh", "-c",
+    public async Task<string> Sql(string id, string database, string statement, CancellationToken ct) => await Run(ct, "exec", id, "sh", "-c",
         "export PGPASSWORD=\"$POSTGRES_PASSWORD\"; exec psql -X -qAt -v ON_ERROR_STOP=1 -w -U postgres --dbname=\"$1\" --command=\"$2\"", "recovery", database, statement).ConfigureAwait(false);
 
     /// <summary>Requires an explicit native PostgreSQL boolean observation.</summary>
-    internal async Task<bool> Boolean(string id, string database, string statement, CancellationToken ct) =>
+    public async Task<bool> Boolean(string id, string database, string statement, CancellationToken ct) =>
         ParseBoolean(await Sql(id, database, statement, ct).ConfigureAwait(false), "t", "f");
 
     /// <summary>Refuses absent or unrecognized observations at recovery decision points.</summary>
     /// <exception cref="RecoveryException">The observed response did not contain either expected complete value.</exception>
-    internal static bool ParseBoolean(string response, string yes, string no)
+    public static bool ParseBoolean(string response, string yes, string no)
     {
         if (response != yes && response != no)
         {
@@ -121,7 +121,7 @@ internal sealed class RecoveryDocker(RecoveryDeployment deployment, IToolRunner 
 
     /// <summary>Requires a complete native table header even when no transaction helper exists.</summary>
     /// <exception cref="RecoveryException">The daemon did not return valid helper identities.</exception>
-    internal async Task<string[]> Helpers(string label, CancellationToken ct)
+    public async Task<string[]> Helpers(string label, CancellationToken ct)
     {
         var table = await Run(ct, "ps", "--all", "--no-trunc", "--filter", "label=" + label, "--format", "table {{.ID}}").ConfigureAwait(false);
         var rows = table.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -136,7 +136,7 @@ internal sealed class RecoveryDocker(RecoveryDeployment deployment, IToolRunner 
     /// <summary>Authenticates to the selected container and computes the returned Git blob and content digest.</summary>
     /// <exception cref="ArgumentException">The supplied API credential or selection is invalid.</exception>
     /// <exception cref="RecoveryException">The selected source, target or native operation did not satisfy the recovery preconditions.</exception>
-    internal async Task<string> ReadBlob(string id, ForgejoBackupPolicy policy, string token, CancellationToken ct)
+    public async Task<string> ReadBlob(string id, ForgejoBackupPolicy policy, string token, CancellationToken ct)
     {
         if (token.Length is not (40 or 64) || !token.All(char.IsAsciiHexDigit))
         {

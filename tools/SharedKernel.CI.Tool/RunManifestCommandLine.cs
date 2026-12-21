@@ -45,9 +45,9 @@ internal static class RunManifestCommandLine
             buildRequiredOption,
             jobOption,
         };
-        command.SetAction((parseResult, ct) => RepositoryCommandLine.Execute(
+        command.SetAction(async (parseResult, ct) => await RepositoryCommandLine.Execute(
             parseResult,
-            (_, _) => CiRunManifest.Write(
+            async (_, _) => await CiRunManifest.Write(
                 Path.GetFullPath(parseResult.GetRequiredValue(outputOption), workingDirectory),
                 new CiRunIdentity(
                     parseResult.GetRequiredValue(workflowOption),
@@ -62,8 +62,8 @@ internal static class RunManifestCommandLine
                     var separator = job.IndexOf('=', StringComparison.Ordinal);
                     return new KeyValuePair<string, string>(job[..separator], job[(separator + 1)..]);
                 })],
-                ct),
-            ct));
+                ct).ConfigureAwait(false),
+            ct).ConfigureAwait(false));
         return command;
     }
 }

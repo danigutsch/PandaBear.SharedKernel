@@ -12,6 +12,6 @@ internal sealed record JellyfinSite(Uri Origin, string DeviceId, JellyfinAdminis
     IReadOnlyList<JellyfinSettings> Settings, JellyfinRoster? Roster, IReadOnlyList<JellyfinLibrary> Libraries)
 {
     /// <summary>Gets the names of the environment variables that the site needs, the administrator's first.</summary>
-    internal IEnumerable<string> References
+    public IEnumerable<string> References
         => new[] { Administrator.PasswordRef }.Concat(Roster?.Accounts.Select(static account => account.PasswordRef) ?? []);
 }

@@ -48,7 +48,7 @@ public sealed class NuGetRestoreVerificationTests
         var cancellationToken = TestContext.Current.CancellationToken;
 
         // Act
-        Func<Task> read = () => NuGetRestoreVerificationReader.Read(
+        Func<Task> read = async () => await NuGetRestoreVerificationReader.Read(
             workspace.RootPath, "manifest.json", revision, dirty, cancellationToken);
 
         // Assert

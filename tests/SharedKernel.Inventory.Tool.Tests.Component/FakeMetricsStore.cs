@@ -9,22 +9,22 @@ internal sealed class FakeMetricsStore : IDisposable
     private readonly DelegateHttpMessageHandler handler;
 
     /// <summary>Creates the fake.</summary>
-    internal FakeMetricsStore() => handler = new(Handle);
+    public FakeMetricsStore() => handler = new(Handle);
 
     /// <summary>Gets the transport to hand to the operator.</summary>
-    internal HttpMessageHandler Transport => handler;
+    public HttpMessageHandler Transport => handler;
 
     /// <summary>Gets the URL and body of every request.</summary>
-    internal List<(string Url, string ContentType, string Body)> Requests { get; } = [];
+    public List<(string Url, string ContentType, string Body)> Requests { get; } = [];
 
     /// <summary>Gets or sets the status of the answer.</summary>
-    internal HttpStatusCode Answer { get; set; } = HttpStatusCode.NoContent;
+    public HttpStatusCode Answer { get; set; } = HttpStatusCode.NoContent;
 
     /// <summary>Gets or sets whether a request fails with a transport error.</summary>
-    internal bool Fault { get; set; }
+    public bool Fault { get; set; }
 
     /// <summary>Gets or sets whether a request never completes.</summary>
-    internal bool Hang { get; set; }
+    public bool Hang { get; set; }
 
     /// <inheritdoc />
     public void Dispose() => handler.Dispose();

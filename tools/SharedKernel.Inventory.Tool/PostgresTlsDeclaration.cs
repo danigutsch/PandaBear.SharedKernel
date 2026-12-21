@@ -10,13 +10,13 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record PostgresTlsDeclaration(string Subject, IReadOnlyList<string> Names, int Days)
 {
     /// <summary>The longest validity that a declaration may ask for: ten years.</summary>
-    internal const int MaximumDays = 3650;
+    public const int MaximumDays = 3650;
 
     /// <summary>Reads and validates the whole declaration before any file is read or written.</summary>
     /// <param name="path">The declaration file.</param>
     /// <param name="ct">Cancels the read.</param>
     /// <exception cref="FormatException">A field is missing, unknown or malformed.</exception>
-    internal static async Task<PostgresTlsDeclaration> Read(string path, CancellationToken ct)
+    public static async Task<PostgresTlsDeclaration> Read(string path, CancellationToken ct)
     {
         var root = await DeclarationFile.Read(path, ["subject", "names", "days"], [], ct).ConfigureAwait(false);
         var names = Items(root["names"]).Select(static node => Name(Text(node))).ToList();

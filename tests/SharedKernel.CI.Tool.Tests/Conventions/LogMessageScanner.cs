@@ -12,7 +12,7 @@ internal static partial class LogMessageScanner
     /// <summary>Finds the log message definitions under <paramref name="sourceRoot"/>, except build output.</summary>
     /// <param name="sourceRoot">The root of the library sources, <c>src/SharedKernel</c>.</param>
     /// <returns>Each definition; the event id or name is <see langword="null"/> when it is missing or cannot be resolved.</returns>
-    internal static List<LogMessageDefinition> Definitions(string sourceRoot)
+    public static List<LogMessageDefinition> Definitions(string sourceRoot)
     {
         List<(string Package, string Type, string File, string Text)> files = [];
         var constants = new Dictionary<string, (string Type, string Value)>(StringComparer.Ordinal);
@@ -49,7 +49,7 @@ internal static partial class LogMessageScanner
     /// <summary>Reads the rows of a Markdown table whose first cell is a backticked package name and second cell an id or an id range.</summary>
     /// <param name="markdown">The Markdown text of <c>docs/telemetry.md</c>.</param>
     /// <returns>The event id blocks by package, and the events by package, id and name.</returns>
-    internal static (Dictionary<string, (int Start, int End)> Blocks, HashSet<(string Package, int EventId, string EventName)> Events) DocumentedLogs(string markdown)
+    public static (Dictionary<string, (int Start, int End)> Blocks, HashSet<(string Package, int EventId, string EventName)> Events) DocumentedLogs(string markdown)
     {
         var blocks = new Dictionary<string, (int Start, int End)>(StringComparer.Ordinal);
         foreach (Match match in BlockRowRegex().Matches(markdown))

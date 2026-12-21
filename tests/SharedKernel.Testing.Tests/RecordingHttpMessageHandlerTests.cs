@@ -129,7 +129,7 @@ public sealed class RecordingHttpMessageHandlerTests
 
         // Act
         await cancellation.CancelAsync();
-        Func<Task> act = () => wait;
+        Func<Task> act = async () => await wait;
 
         // Assert
         await act.ShouldThrowAssignableTo<OperationCanceledException>();
@@ -140,7 +140,7 @@ public sealed class RecordingHttpMessageHandlerTests
     {
         // Arrange
         using var handler = new RecordingHttpMessageHandler();
-        Func<Task> act = () => handler.WaitForRequests(0, TestContext.Current.CancellationToken);
+        Func<Task> act = async () => await handler.WaitForRequests(0, TestContext.Current.CancellationToken);
 
         // Act, Assert
         await act.ShouldThrow<ArgumentOutOfRangeException>();
@@ -168,7 +168,7 @@ public sealed class RecordingHttpMessageHandlerTests
         // Arrange
         using var handler = new RecordingHttpMessageHandler(static _ => null!);
         using var client = new HttpClient(handler);
-        Func<Task> act = () => client.GetAsync(BaseAddress, TestContext.Current.CancellationToken);
+        Func<Task> act = async () => await client.GetAsync(BaseAddress, TestContext.Current.CancellationToken);
 
         // Act, Assert
         await act.ShouldThrow<InvalidOperationException>();

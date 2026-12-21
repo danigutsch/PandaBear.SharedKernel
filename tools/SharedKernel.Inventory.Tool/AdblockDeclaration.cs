@@ -22,7 +22,7 @@ internal sealed record AdblockDeclaration(TechnitiumAdmin Admin, bool Enforce, b
 
     /// <summary>Reads and validates the whole declaration before any credential is resolved.</summary>
     /// <exception cref="FormatException">A field is missing, unknown, duplicated, overlapping or malformed.</exception>
-    internal static async Task<AdblockDeclaration> Read(string path, CancellationToken ct)
+    public static async Task<AdblockDeclaration> Read(string path, CancellationToken ct)
     {
         var root = await DeclarationFile.Read(path, ["endpoint", "admin", "mode", "blocking", "prerequisites"], [], ct).ConfigureAwait(false);
         var blocking = Fields(root["blocking"], "enabled", "type", "blocklistUrls", "bypass", "allow", "block", "probe");

@@ -19,7 +19,7 @@ internal sealed class SecretsFileStatus(string sops, string inputType, IProcessR
     /// <param name="relative">The path to print.</param>
     /// <param name="absolute">The path to give the program.</param>
     /// <param name="ct">Cancels the run.</param>
-    internal async Task<SmokeVerdict> Judge(string relative, string absolute, CancellationToken ct)
+    public async Task<SmokeVerdict> Judge(string relative, string absolute, CancellationToken ct)
     {
         var start = new ProcessStartInfo(sops) { UseShellExecute = false };
         start.ArgumentList.Add("filestatus");

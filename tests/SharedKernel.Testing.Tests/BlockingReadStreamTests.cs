@@ -66,7 +66,7 @@ public sealed class BlockingReadStreamTests
         await stream.Blocked.WaitAsync(FailureGuard, ct);
         var cancelledBeforeCancel = stream.BlockedReadCancelled;
         await cancellation.CancelAsync();
-        Func<Task> read = () => blockedRead.WaitAsync(FailureGuard, ct);
+        Func<Task> read = async () => await blockedRead.WaitAsync(FailureGuard, ct);
 
         // Assert
         await read.ShouldThrowAssignableTo<OperationCanceledException>();
@@ -88,7 +88,7 @@ public sealed class BlockingReadStreamTests
         await stream.ReadStarted.WaitAsync(FailureGuard, ct);
         await stream.Blocked.WaitAsync(FailureGuard, ct);
         await cancellation.CancelAsync();
-        Func<Task> read = () => blockedRead.WaitAsync(FailureGuard, ct);
+        Func<Task> read = async () => await blockedRead.WaitAsync(FailureGuard, ct);
 
         // Assert
         await read.ShouldThrowAssignableTo<OperationCanceledException>();
@@ -123,7 +123,7 @@ public sealed class BlockingReadStreamTests
 
         // Act
         await stream.DisposeAsync();
-        Func<Task> read = () => blockedRead.WaitAsync(FailureGuard, ct);
+        Func<Task> read = async () => await blockedRead.WaitAsync(FailureGuard, ct);
 
         // Assert
         await read.ShouldThrow<ObjectDisposedException>();
@@ -180,7 +180,7 @@ public sealed class BlockingReadStreamTests
 
         // Act
         stream.Close();
-        Func<Task> read = () => blockedRead.WaitAsync(FailureGuard, ct);
+        Func<Task> read = async () => await blockedRead.WaitAsync(FailureGuard, ct);
 
         // Assert
         await read.ShouldThrow<ObjectDisposedException>();

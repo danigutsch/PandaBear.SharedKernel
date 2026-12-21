@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class VaultwardenSyncCommandLine
 {
     /// <summary>Creates the <c>sync</c> command with its <c>plan</c>, <c>apply</c> and <c>verify</c> verbs, to be added under the <c>vaultwarden</c> command.</summary>
-    internal static Command Create(VaultwardenOperator? operation = null)
+    public static Command Create(VaultwardenOperator? operation = null)
     {
         var worker = operation ?? new();
         var sync = new Command("sync", "Converge the declared items of one organization collection from the site's encrypted store. Nothing undeclared is deleted or changed. The sync account needs the smallest organization role that may edit any collection: a manager with access to all collections (shown as a custom role with the edit-any-collection right). An administrator, an ordinary user and an owner are refused before any change; an owner is accepted only when the declaration creates the organization.");
@@ -19,7 +19,7 @@ internal static class VaultwardenSyncCommandLine
             new("plan", "Report pending work. Sends only reads and the sign-in that proves the credential."),
             new("apply", "Run the cryptographic self-test, register the account and create the organization only if declared, converge the collection, then read back and require a match."),
             new("verify", "Compare the server with the declaration, sending only reads and the sign-in; exits 1 on drift."),
-        ], (parsed, verb, site, ct) => worker.Run(parsed.InvocationConfiguration, verb, new VaultwardenRequest(site, parsed.GetValue(root), parsed.GetValue(identity), parsed.GetValue(inventory)), ct),
+        ], async (parsed, verb, site, ct) => await worker.Run(parsed.InvocationConfiguration, verb, new VaultwardenRequest(site, parsed.GetValue(root), parsed.GetValue(identity), parsed.GetValue(inventory)), ct).ConfigureAwait(false),
             (_, command) =>
             {
                 command.Options.Add(root);

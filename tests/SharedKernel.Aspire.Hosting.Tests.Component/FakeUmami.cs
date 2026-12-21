@@ -11,25 +11,25 @@ namespace SharedKernel.Aspire.Hosting.Tests.Component;
 internal sealed class FakeUmami : HttpMessageHandler
 {
     /// <summary>The token a successful sign-in returns, which must never reach a log.</summary>
-    internal const string Token = "token-secret";
+    public const string Token = "token-secret";
 
     private readonly Lock _gate = new();
     private readonly List<RecordedRequest> _requests = [];
 
     /// <summary>Gets or sets the password of the <c>admin</c> user; <c>umami</c>, Umami's default, unless changed.</summary>
-    internal string AdminPassword { get; set; } = "umami";
+    public string AdminPassword { get; set; } = "umami";
 
     /// <summary>Gets or sets a value indicating whether the admin user has two-factor sign-in.</summary>
-    internal bool RequiresTwoFactor { get; set; }
+    public bool RequiresTwoFactor { get; set; }
 
     /// <summary>Gets or sets the status that creating a website answers with instead of success, or <see langword="null"/>.</summary>
-    internal HttpStatusCode? CreateFailure { get; set; }
+    public HttpStatusCode? CreateFailure { get; set; }
 
     /// <summary>Gets the ids of the websites that exist.</summary>
-    internal HashSet<Guid> Websites { get; } = [];
+    public HashSet<Guid> Websites { get; } = [];
 
     /// <summary>Gets the requests received so far.</summary>
-    internal IReadOnlyList<RecordedRequest> Requests
+    public IReadOnlyList<RecordedRequest> Requests
     {
         get
         {

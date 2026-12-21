@@ -10,7 +10,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class HostCommandLine
 {
     /// <summary>Creates the commands for the controller's SSH entry point.</summary>
-    internal static Command Create(IExecutableResolver? executables = null, IProcessRunner? controller = null)
+    public static Command Create(IExecutableResolver? executables = null, IProcessRunner? controller = null)
     {
         var site = new SiteOption("Versioned site YAML file.");
         var host = new Option<string>("--host") { Required = true, Description = "Host with an independently pinned management endpoint." };
@@ -22,8 +22,8 @@ internal static class HostCommandLine
         var root = new Command("host", "Provision an Ubuntu service host over pinned SSH.") { plan, apply, verify };
         foreach (var command in root.Subcommands)
         {
-            command.SetAction((parsed, token) => Execute(parsed, ManagedHost.Open(parsed.GetRequiredValue(site), parsed.GetRequiredValue(host), token, executables, controller),
-                command == apply ? parsed.GetValue(aptLock) : null, command == apply ? parsed.GetValue(aptDirectory) : null, token));
+            command.SetAction(async (parsed, token) => await Execute(parsed, ManagedHost.Open(parsed.GetRequiredValue(site), parsed.GetRequiredValue(host), token, executables, controller),
+                command == apply ? parsed.GetValue(aptLock) : null, command == apply ? parsed.GetValue(aptDirectory) : null, token).ConfigureAwait(false));
         }
 
         return root;
@@ -93,7 +93,7 @@ internal static class HostCommandLine
     }
 
     /// <summary>Builds a native Linux command using single arguments.</summary>
-    internal static ProcessStartInfo Command(string name, params ReadOnlySpan<string> arguments)
+    public static ProcessStartInfo Command(string name, params ReadOnlySpan<string> arguments)
     {
         var command = new ProcessStartInfo(name);
         foreach (var argument in arguments)

@@ -16,7 +16,7 @@ public sealed class ClientAddressTrustValidationTests
     public async Task A_remote_address_policy_without_a_trusted_proxy_is_refused_at_startup_outside_development()
     {
         // Arrange
-        Func<Task> start = () => ClientAddressTrustHost.Start(
+        Func<Task> start = async () => await ClientAddressTrustHost.Start(
             Environments.Production, ClientAddressTrustHost.NoSettings, ClientAddressTrustHost.RemoteIpPolicy);
 
         // Act
@@ -51,7 +51,7 @@ public sealed class ClientAddressTrustValidationTests
     public async Task Direct_client_connections_set_to_false_do_not_acknowledge_anything()
     {
         // Arrange
-        Func<Task> start = () => ClientAddressTrustHost.Start(
+        Func<Task> start = async () => await ClientAddressTrustHost.Start(
             Environments.Production, ClientAddressTrustHost.Setting("DirectClientConnections", "false"), ClientAddressTrustHost.RemoteIpPolicy);
 
         // Act, Assert
@@ -62,7 +62,7 @@ public sealed class ClientAddressTrustValidationTests
     public async Task A_direct_client_connections_value_that_is_not_a_boolean_is_refused()
     {
         // Arrange
-        Func<Task> start = () => ClientAddressTrustHost.Start(
+        Func<Task> start = async () => await ClientAddressTrustHost.Start(
             Environments.Production, ClientAddressTrustHost.Setting("DirectClientConnections", "yes"), ClientAddressTrustHost.RemoteIpPolicy);
 
         // Act
@@ -88,7 +88,7 @@ public sealed class ClientAddressTrustValidationTests
     public async Task The_shared_remote_address_policy_is_refused_like_the_process_local_one()
     {
         // Arrange
-        Func<Task> start = () => ClientAddressTrustHost.Start(
+        Func<Task> start = async () => await ClientAddressTrustHost.Start(
             Environments.Production,
             ClientAddressTrustHost.NoSettings,
             static options => options.AddSharedRemoteIpFixedWindowPolicy("shared-visitors", 10, TimeSpan.FromMinutes(1)));
@@ -104,7 +104,7 @@ public sealed class ClientAddressTrustValidationTests
     public async Task An_application_owned_policy_declared_as_remote_address_policy_is_refused()
     {
         // Arrange
-        Func<Task> start = () => ClientAddressTrustHost.Start(
+        Func<Task> start = async () => await ClientAddressTrustHost.Start(
             Environments.Production,
             ClientAddressTrustHost.NoSettings,
             static options => options.DeclareRemoteAddressPolicy("own-policy"));
@@ -120,7 +120,7 @@ public sealed class ClientAddressTrustValidationTests
     public async Task A_feature_listed_as_consumer_is_refused()
     {
         // Arrange
-        Func<Task> start = () => ClientAddressTrustHost.Start(
+        Func<Task> start = async () => await ClientAddressTrustHost.Start(
             Environments.Production,
             ClientAddressTrustHost.NoSettings,
             limiter: null,
@@ -139,7 +139,7 @@ public sealed class ClientAddressTrustValidationTests
     public async Task A_host_that_registers_only_the_rate_limiting_services_is_checked_too(bool sharedRateLimiting)
     {
         // Arrange
-        Func<Task> start = () => ClientAddressTrustHost.Start(
+        Func<Task> start = async () => await ClientAddressTrustHost.Start(
             Environments.Production,
             ClientAddressTrustHost.NoSettings,
             ClientAddressTrustHost.RemoteIpPolicy,

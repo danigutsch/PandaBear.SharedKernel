@@ -9,15 +9,15 @@ namespace SharedKernel.Inventory.Tool;
 internal static partial class HomeAssistantCommandLine
 {
     /// <summary>Builds the Home Assistant validator command.</summary>
-    internal static Command Create(HomeAssistantPodman? podman = null, HomeAssistantAppliance? appliance = null)
+    public static Command Create(HomeAssistantPodman? podman = null, HomeAssistantAppliance? appliance = null)
     {
         var image = new Option<string>("--image") { Required = true, Description = "Locally available Home Assistant image pinned by registry digest." };
         var file = new Option<string>("--configuration") { Required = true, Description = "Staged appliance configuration.yaml file." };
         var http = new Option<string>("--http-settings") { Required = true, Description = "JSON object supplied to the Home Assistant HTTP storage schema." };
         var rejection = new Option<bool>("--expect-rejection") { Description = "Require native schema rejections for both deliberately invalid site fixtures." };
         var validate = new Command("validate", "Run both native validators in separate local containers without networking.") { image, file, http, rejection };
-        validate.SetAction((p, ct) => Run(p.InvocationConfiguration, p.GetRequiredValue(image), p.GetRequiredValue(file), p.GetRequiredValue(http),
-            p.GetValue(rejection), podman, ct));
+        validate.SetAction(async (p, ct) => await Run(p.InvocationConfiguration, p.GetRequiredValue(image), p.GetRequiredValue(file), p.GetRequiredValue(http),
+            p.GetValue(rejection), podman, ct).ConfigureAwait(false));
         var root = new Command("home-assistant", "Validate configuration and reconcile the declared Home Assistant owner, location, accounts, camera, configuration delivery, backup target and restore drill.") { validate };
         HomeAssistantOnboarding.AddCommands(root);
         var native = appliance ?? new HomeAssistantAppliance();

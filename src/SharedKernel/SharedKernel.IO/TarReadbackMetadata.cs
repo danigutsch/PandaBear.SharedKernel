@@ -8,7 +8,7 @@ internal static class TarReadbackMetadata
 {
     /// <summary>Returns false for descriptive global metadata and true for a member whose metadata can be interpreted.</summary>
     /// <exception cref="InvalidDataException">The archive uses global overrides or an unsupported sparse representation.</exception>
-    internal static bool IsMember(TarEntry entry)
+    public static bool IsMember(TarEntry entry)
     {
         if (entry is PaxGlobalExtendedAttributesTarEntry global)
         {

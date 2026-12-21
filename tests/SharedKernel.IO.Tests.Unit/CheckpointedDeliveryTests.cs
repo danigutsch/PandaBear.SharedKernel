@@ -21,7 +21,7 @@ public sealed class CheckpointedDeliveryTests(TemporaryDirectory directory) : IC
         preview.ShouldBe(5);
         Directory.GetFiles(state.Path).ShouldBe([checkpoint]);
 
-        Func<Task> attempt = () => CheckpointedDelivery.Run(state.Path, 5, true, sourceReader.Read, (_, _) => throw new IOException("receiver unavailable"), ct);
+        Func<Task> attempt = async () => await CheckpointedDelivery.Run(state.Path, 5, true, sourceReader.Read, (_, _) => throw new IOException("receiver unavailable"), ct);
         await attempt.ShouldThrow<IOException>();
         if (!OperatingSystem.IsWindows())
         {
@@ -35,7 +35,7 @@ public sealed class CheckpointedDeliveryTests(TemporaryDirectory directory) : IC
         replay.ShouldBe(5);
         var receipt = Path.Join(state.Path, "independent-receiver");
         await CheckpointedDelivery.Run(state.Path, 5, true, (_, _) => throw new IOException("rotated"),
-            (bytes, token) => File.WriteAllBytesAsync(receipt, bytes.ToArray(), token), ct);
+            async (bytes, token) => await File.WriteAllBytesAsync(receipt, bytes.ToArray(), token), ct);
 
         var captured = await File.ReadAllBytesAsync(receipt, ct);
         var cursor = await File.ReadAllTextAsync(checkpoint, ct);
@@ -60,7 +60,7 @@ public sealed class CheckpointedDeliveryTests(TemporaryDirectory directory) : IC
         byte[] expected = [0xff, 0x0a, 0x00];
         var reader = new SyntheticBatchSource(new("next", expected));
         var receipts = Path.Join(state.Path, "receipts");
-        Func<Task> attempt = () => CheckpointedDelivery.Run(state.Path, 3, true, reader.Read, async (bytes, token) =>
+        Func<Task> attempt = async () => await CheckpointedDelivery.Run(state.Path, 3, true, reader.Read, async (bytes, token) =>
         {
             await File.WriteAllBytesAsync(receipts, bytes.ToArray(), token);
             await interrupted.CancelAsync();
@@ -70,7 +70,7 @@ public sealed class CheckpointedDeliveryTests(TemporaryDirectory directory) : IC
         var firstReceipt = await File.ReadAllBytesAsync(receipts, ct);
         firstReceipt.ShouldBe(expected);
         await CheckpointedDelivery.Run(state.Path, 3, true, (_, _) => throw new IOException("source retired"),
-            (bytes, token) => File.WriteAllBytesAsync(receipts + ".retry", bytes.ToArray(), token), ct);
+            async (bytes, token) => await File.WriteAllBytesAsync(receipts + ".retry", bytes.ToArray(), token), ct);
         var retry = await File.ReadAllBytesAsync(receipts + ".retry", ct);
         retry.ShouldBe(firstReceipt);
         reader.Cursors.Count.ShouldBe(1);
@@ -83,7 +83,7 @@ public sealed class CheckpointedDeliveryTests(TemporaryDirectory directory) : IC
         var ct = TestContext.Current.CancellationToken;
         var checkpoint = Path.Join(state.Path, "cursor");
         var retained = Path.Join(state.Path, "pending.batch");
-        Func<Task> attempt = () => CheckpointedDelivery.Run(state.Path, 1, true,
+        Func<Task> attempt = async () => await CheckpointedDelivery.Run(state.Path, 1, true,
             (_, _) => Task.FromResult<DeliveryBatch?>(new("next", new byte[] { 1 })), (_, _) => throw new IOException(), ct);
         await attempt.ShouldThrow<IOException>();
         // Simulate process termination after the atomic cursor rename and before retiring its retained batch.
@@ -108,7 +108,7 @@ public sealed class CheckpointedDeliveryTests(TemporaryDirectory directory) : IC
         using var state = new TemporaryDirectory();
         var ct = TestContext.Current.CancellationToken;
         var path = Path.Join(state.Path, "pending.batch");
-        Func<Task> attempt = () => CheckpointedDelivery.Run(state.Path, 8, true,
+        Func<Task> attempt = async () => await CheckpointedDelivery.Run(state.Path, 8, true,
             (_, _) => Task.FromResult<DeliveryBatch?>(new("end", new byte[] { 1, 2, 3 })), (_, _) => throw new IOException(), ct);
         await attempt.ShouldThrow<IOException>();
         var stored = await File.ReadAllBytesAsync(path, ct);
@@ -127,7 +127,7 @@ public sealed class CheckpointedDeliveryTests(TemporaryDirectory directory) : IC
                 break;
         }
 
-        Func<Task> invalid = () => CheckpointedDelivery.Run(state.Path, fault == "limit" ? 1 : 8, true,
+        Func<Task> invalid = async () => await CheckpointedDelivery.Run(state.Path, fault == "limit" ? 1 : 8, true,
             (_, _) => throw new InvalidOperationException(), (_, _) => throw new InvalidOperationException(), ct);
         await invalid.ShouldThrow<InvalidDataException>();
 
@@ -157,7 +157,7 @@ public sealed class CheckpointedDeliveryTests(TemporaryDirectory directory) : IC
         byte[] framed = [.. SHA256.HashData(body), .. body];
         var path = Path.Join(state.Path, "pending.batch");
         await File.WriteAllBytesAsync(path, framed, ct);
-        Func<Task> attempt = () => CheckpointedDelivery.Run(state.Path, 8, true,
+        Func<Task> attempt = async () => await CheckpointedDelivery.Run(state.Path, 8, true,
             (_, _) => throw new InvalidOperationException(), (_, _) => throw new InvalidOperationException(), ct);
         await attempt.ShouldThrow<InvalidDataException>();
         var retained = await File.ReadAllBytesAsync(path, ct);
@@ -188,7 +188,7 @@ public sealed class CheckpointedDeliveryTests(TemporaryDirectory directory) : IC
         var sending = CheckpointedDelivery.Run(state.Path, 1, true, (_, _) => Task.FromResult<DeliveryBatch?>(new("one", new byte[] { 5 })),
             async (_, token) => { entered.SetResult(); await release.Task.WaitAsync(token); }, ct);
         await entered.Task.WaitAsync(ct);
-        var conflict = await Record.ExceptionAsync(() => CheckpointedDelivery.Run(state.Path, 1, true,
+        var conflict = await Record.ExceptionAsync(async () => await CheckpointedDelivery.Run(state.Path, 1, true,
             (_, _) => throw new InvalidOperationException(), (_, _) => throw new InvalidOperationException(), ct));
         release.SetResult();
         await sending;
@@ -208,7 +208,7 @@ public sealed class CheckpointedDeliveryTests(TemporaryDirectory directory) : IC
         var ct = TestContext.Current.CancellationToken;
         var checkpoint = Path.Join(state.Path, "cursor");
         await File.WriteAllTextAsync(checkpoint, "same\n", ct);
-        Func<Task> invalid = () => CheckpointedDelivery.Run(state.Path, 1, true,
+        Func<Task> invalid = async () => await CheckpointedDelivery.Run(state.Path, 1, true,
             (_, _) => Task.FromResult<DeliveryBatch?>(new(cursor, new byte[size])), (_, _) => throw new InvalidOperationException(), ct);
         await invalid.ShouldThrow<InvalidDataException>();
         var after = await File.ReadAllTextAsync(checkpoint, ct);

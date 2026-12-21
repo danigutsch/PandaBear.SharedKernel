@@ -13,7 +13,7 @@ internal static class FirmwareDeviceReader
     /// <summary>Reads and validates one device.</summary>
     /// <param name="node">The declared mapping.</param>
     /// <exception cref="FormatException">The device is incomplete, has an unknown key or a value outside its vocabulary.</exception>
-    internal static FirmwareDevice Read(YamlValue node)
+    public static FirmwareDevice Read(YamlValue node)
     {
         var fields = Fields(node, ["device", "what", "updatePath", "reader"], ["noReaderBecause", "neverReadBecause", "running", "latestKnown", "notes"]);
         var device = Label(fields["device"]);

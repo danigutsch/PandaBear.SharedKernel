@@ -9,7 +9,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class ServiceCommandLine
 {
     /// <summary>Creates the service deployment command group.</summary>
-    internal static Command Create(IExecutableResolver? executables = null, IProcessRunner? controller = null)
+    public static Command Create(IExecutableResolver? executables = null, IProcessRunner? controller = null)
     {
         var site = new SiteOption("Versioned site YAML.");
         var host = new Option<string>("--host") { Required = true, Description = "Selected managed host." };

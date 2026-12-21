@@ -121,7 +121,7 @@ public sealed class InMemoryIdempotencyStoreTests
         await store.TryStart(Operation, Now, TimeSpan.FromMinutes(5), ct);
 
         // Act
-        Func<Task> first = () => store.Complete(Operation, Now, null, ct).AsTask();
+        Func<Task> first = async () => await store.Complete(Operation, Now, null, ct).AsTask();
         var thrown = await first.ShouldThrow<InvalidOperationException>();
         await store.Complete(Operation, Now, null, ct);
 
@@ -136,7 +136,7 @@ public sealed class InMemoryIdempotencyStoreTests
     {
         // Arrange
         store.FailAlways(IdempotencyStoreOperation.Get, new IOException("read failed"));
-        Func<Task> read = () => store.Get(Operation, ct).AsTask();
+        Func<Task> read = async () => await store.Get(Operation, ct).AsTask();
         await read.ShouldThrow<IOException>();
         await read.ShouldThrow<IOException>();
 
@@ -154,7 +154,7 @@ public sealed class InMemoryIdempotencyStoreTests
         // Arrange
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
-        Func<Task> start = () => store.TryStart(Operation, Now, TimeSpan.FromMinutes(5), cancelled.Token).AsTask();
+        Func<Task> start = async () => await store.TryStart(Operation, Now, TimeSpan.FromMinutes(5), cancelled.Token).AsTask();
 
         // Act
         await start.ShouldThrow<OperationCanceledException>();
@@ -169,11 +169,11 @@ public sealed class InMemoryIdempotencyStoreTests
     {
         // Arrange
         store.CancelNext(IdempotencyStoreOperation.TryStart);
-        Func<Task> start = () => store.TryStart(Operation, Now, TimeSpan.FromMinutes(5), ct).AsTask();
+        Func<Task> start = async () => await store.TryStart(Operation, Now, TimeSpan.FromMinutes(5), ct).AsTask();
         await start.ShouldThrow<OperationCanceledException>();
         var started = await store.TryStart(Operation, Now, TimeSpan.FromMinutes(5), ct);
         store.CancelAlways(IdempotencyStoreOperation.Get);
-        Func<Task> read = () => store.Get(Operation, ct).AsTask();
+        Func<Task> read = async () => await store.Get(Operation, ct).AsTask();
 
         // Act
         await read.ShouldThrow<OperationCanceledException>();

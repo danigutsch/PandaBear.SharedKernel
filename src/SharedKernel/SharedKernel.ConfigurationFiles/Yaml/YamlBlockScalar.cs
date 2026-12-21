@@ -7,7 +7,7 @@ internal static class YamlBlockScalar
 {
     /// <summary>Reads a block scalar, leaving the cursor at the next content line.</summary>
     /// <exception cref="FormatException">The YAML syntax is invalid.</exception>
-    internal static YamlValue Read(string source, YamlLines lines, ref int next, int parentIndent)
+    public static YamlValue Read(string source, YamlLines lines, ref int next, int parentIndent)
     {
         var start = next;
         var folded = source[next++] == '>';

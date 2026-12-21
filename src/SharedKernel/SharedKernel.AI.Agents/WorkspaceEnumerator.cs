@@ -14,7 +14,7 @@ internal sealed class WorkspaceEnumerator(AgentWorkspace workspace, string direc
     private int _seen;
 
     /// <summary>Gets how many directories could not be read.</summary>
-    internal int Unreadable { get; private set; }
+    public int Unreadable { get; private set; }
 
     /// <inheritdoc />
     /// <exception cref="AgentToolException">There are too many files.</exception>

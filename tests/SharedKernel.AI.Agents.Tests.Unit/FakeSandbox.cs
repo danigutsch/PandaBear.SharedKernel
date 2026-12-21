@@ -6,19 +6,19 @@ namespace SharedKernel.AI.Agents.Tests.Unit;
 internal sealed class FakeSandbox(Func<SandboxCommand, SandboxResult> run) : ICommandSandbox
 {
     /// <summary>Creates a sandbox whose commands succeed.</summary>
-    internal FakeSandbox()
+    public FakeSandbox()
         : this(static _ => Result(0, "done\n"))
     {
     }
 
     /// <summary>Gets a command without arguments.</summary>
-    internal static SandboxCommand Shell { get; } = new("image@sha256:1", ["sh", "-c"], "/srv/work", "/srv/home");
+    public static SandboxCommand Shell { get; } = new("image@sha256:1", ["sh", "-c"], "/srv/work", "/srv/home");
 
     /// <summary>Gets the commands that ran.</summary>
-    internal List<SandboxCommand> Commands { get; } = [];
+    public List<SandboxCommand> Commands { get; } = [];
 
     /// <summary>Creates a result.</summary>
-    internal static SandboxResult Result(int? exitCode, string output, string error = "", bool isShortened = false) =>
+    public static SandboxResult Result(int? exitCode, string output, string error = "", bool isShortened = false) =>
         new(exitCode, new SandboxText(output, isShortened), new SandboxText(error, false));
 
     /// <inheritdoc />

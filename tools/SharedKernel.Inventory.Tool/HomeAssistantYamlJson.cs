@@ -12,7 +12,7 @@ internal static partial class HomeAssistantYamlJson
 
     /// <summary>Converts the value and every nested value.</summary>
     /// <exception cref="FormatException">The value carries a tag, an anchor or an alias, or a mapping key is not text.</exception>
-    internal static JsonNode? Convert(YamlValue value)
+    public static JsonNode? Convert(YamlValue value)
     {
         if (value.Tag is not null || value.Anchor is not null || value.Kind == YamlValueKind.Alias)
         {

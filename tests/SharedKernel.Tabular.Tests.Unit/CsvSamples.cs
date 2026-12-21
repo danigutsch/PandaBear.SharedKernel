@@ -12,7 +12,7 @@ internal static class CsvSamples
     /// <summary>Creates a document of one to four columns and zero to five rows of random values, including empty ones.</summary>
     /// <param name="random">The seeded random source.</param>
     /// <returns>The headers and rows.</returns>
-    internal static (string[] Headers, string[][] Rows) RandomDocument(Random random)
+    public static (string[] Headers, string[][] Rows) RandomDocument(Random random)
     {
         var columns = random.Next(1, 5);
         var headers = Enumerable.Range(0, columns).Select(_ => Value(random)).ToArray();
@@ -25,7 +25,7 @@ internal static class CsvSamples
     /// <summary>The value the reader returns for a value written with the formula guard on.</summary>
     /// <param name="value">The written value.</param>
     /// <returns>The value with an apostrophe in front when the guard applies.</returns>
-    internal static string Guarded(string value)
+    public static string Guarded(string value)
     {
         var start = value.AsSpan().TrimStart();
         var isFormula = !start.IsEmpty && start[0] is '=' or '+' or '-' or '@' or '＝' or '＋' or '－' or '＠';
@@ -37,7 +37,7 @@ internal static class CsvSamples
     /// <param name="headers">The expected headers.</param>
     /// <param name="rows">The expected rows.</param>
     /// <param name="csv">The CSV text, reported on failure.</param>
-    internal static void ShouldMatch(CsvDocument document, IReadOnlyList<string> headers, IReadOnlyList<IReadOnlyList<string>> rows, string csv)
+    public static void ShouldMatch(CsvDocument document, IReadOnlyList<string> headers, IReadOnlyList<IReadOnlyList<string>> rows, string csv)
     {
         document.Headers.ShouldBe(headers, csv);
         document.Rows.Count.ShouldBe(rows.Count, csv);

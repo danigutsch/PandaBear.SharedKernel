@@ -8,7 +8,7 @@ namespace SharedKernel.InfrastructureInventory;
 internal static class MetricArchiveValidation
 {
     /// <summary>Checks archive names, cadences, native queries and membership bindings.</summary>
-    internal static void Validate(VictoriaMetricsService service, string field, ValidationErrors errors)
+    public static void Validate(VictoriaMetricsService service, string field, ValidationErrors errors)
     {
         if (service.ArchiveChecks.Count > 128)
         {

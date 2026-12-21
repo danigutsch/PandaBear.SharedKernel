@@ -13,7 +13,7 @@ internal static class VaultwardenCollections
     /// <param name="name">The collection name.</param>
     /// <param name="ct">Cancels the request.</param>
     /// <exception cref="InvalidDataException">The answer is malformed, or several collections share the name, which only a person can resolve.</exception>
-    internal static async Task<string?> Find(VaultwardenApi api, VaultwardenOrganization organization, string name, CancellationToken ct)
+    public static async Task<string?> Find(VaultwardenApi api, VaultwardenOrganization organization, string name, CancellationToken ct)
     {
         var answer = await api.Send(HttpMethod.Get, $"api/organizations/{organization.Id}/collections", null, ct).ConfigureAwait(false) as JsonObject;
         var matches = new List<string>();
@@ -34,7 +34,7 @@ internal static class VaultwardenCollections
     /// <param name="name">The collection name.</param>
     /// <param name="ct">Cancels the request.</param>
     /// <exception cref="InvalidDataException">The answer holds no id.</exception>
-    internal static async Task<string> Create(VaultwardenApi api, VaultwardenOrganization organization, string name, CancellationToken ct)
+    public static async Task<string> Create(VaultwardenApi api, VaultwardenOrganization organization, string name, CancellationToken ct)
     {
         var body = new JsonObject
         {

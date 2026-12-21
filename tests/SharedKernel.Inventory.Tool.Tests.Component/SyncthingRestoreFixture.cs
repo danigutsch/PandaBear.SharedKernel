@@ -16,7 +16,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class SyncthingRestoreFixture
 {
     /// <summary>Writes a native EC identity and returns the formatted ID expected by its paired peers.</summary>
-    internal static string Write(string directory)
+    public static string Write(string directory)
     {
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var request = new CertificateRequest("CN=syncthing", key, HashAlgorithmName.SHA256);
@@ -27,7 +27,7 @@ internal static class SyncthingRestoreFixture
     }
 
     /// <summary>Writes an ephemeral RSA TLS pair for installations carrying an older identity.</summary>
-    internal static string WriteRsa(string directory)
+    public static string WriteRsa(string directory)
     {
         using var key = RSA.Create(2048);
         var request = new CertificateRequest("CN=syncthing", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
@@ -38,7 +38,7 @@ internal static class SyncthingRestoreFixture
     }
 
     /// <summary>Writes an RFC 8410 subject key in an independently signed synthetic certificate.</summary>
-    internal static string WriteEd25519(string directory)
+    public static string WriteEd25519(string directory)
     {
         var key = new Ed25519PrivateKeyParameters(RandomNumberGenerator.GetBytes(32));
         var publicInfo = SubjectPublicKeyInfoFactory.CreateSubjectPublicKeyInfo(key.GeneratePublicKey()).GetEncoded();
@@ -54,7 +54,7 @@ internal static class SyncthingRestoreFixture
     }
 
     /// <summary>Reencodes a generated short PKCS#8 envelope using an indefinite BER length.</summary>
-    internal static void WriteIndefiniteKey(string directory)
+    public static void WriteIndefiniteKey(string directory)
     {
         var path = Path.Join(directory, "key.pem");
         var pem = File.ReadAllText(path);
@@ -67,7 +67,7 @@ internal static class SyncthingRestoreFixture
     }
 
     /// <summary>Adds optional attributes with a truncated OID or truncated nested attribute value.</summary>
-    internal static void WriteBrokenAttributes(string directory, bool nestedValue)
+    public static void WriteBrokenAttributes(string directory, bool nestedValue)
     {
         var path = Path.Join(directory, "key.pem");
         var pem = File.ReadAllText(path);
@@ -84,7 +84,7 @@ internal static class SyncthingRestoreFixture
     }
 
     /// <summary>Writes an RFC 5958 envelope around the generated seed with independent optional public and attribute fields.</summary>
-    internal static void WriteOptionalKey(string directory, int version, bool attributes, bool publicKey, bool replaceSeed)
+    public static void WriteOptionalKey(string directory, int version, bool attributes, bool publicKey, bool replaceSeed)
     {
         var path = Path.Join(directory, "key.pem");
         var pem = File.ReadAllText(path);
@@ -145,7 +145,7 @@ internal static class SyncthingRestoreFixture
     }
 
     /// <summary>Writes a syntactically valid PKCS#8 envelope containing a truncated Ed25519 seed.</summary>
-    internal static void WriteShortSeed(string path)
+    public static void WriteShortSeed(string path)
     {
         var algorithm = new AlgorithmIdentifier(new DerObjectIdentifier("1.3.101.112"));
         var info = new PrivateKeyInfo(algorithm, new DerOctetString(new byte[15]));
@@ -170,18 +170,18 @@ internal static class SyncthingRestoreFixture
     }
 
     /// <summary>Writes native registration and three folder witnesses.</summary>
-    internal static void WriteConfig(string path, string device) =>
+    public static void WriteConfig(string path, string device) =>
         new XElement("configuration", new XElement("device", new XAttribute("id", device)),
             new XElement("folder", new XAttribute("id", "photos")), new XElement("folder", new XAttribute("label", "Archive")),
             new XElement("folder", new XAttribute("path", "/sync/mail"))).Save(Path.Join(path, "config.xml"));
 
     /// <summary>Invokes the operator command tree.</summary>
-    internal static async Task<(int ExitCode, string Output, string Error)> Invoke(string directory, string device, params string[] folders) =>
+    public static async Task<(int ExitCode, string Output, string Error)> Invoke(string directory, string device, params string[] folders) =>
         await InventoryCommandHarness.Invoke(["syncthing", "verify-restore", "--config-dir", directory, "--expect-device-id", device,
             .. folders.SelectMany(folder => new[] { "--expect-folder", folder })]);
 
     /// <summary>Requires a refusal with a redacted diagnostic.</summary>
-    internal static async Task Refused(string directory, string device, params string[] folders)
+    public static async Task Refused(string directory, string device, params string[] folders)
     {
         var result = await Invoke(directory, device, folders);
         result.ExitCode.ShouldBe(1);

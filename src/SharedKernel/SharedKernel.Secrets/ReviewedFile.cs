@@ -10,7 +10,7 @@ internal sealed class ReviewedFile(string root, RepositoryPath path) : IDisposab
 
     /// <summary>Reads a regular file through the retained parent.</summary>
     /// <exception cref="InvalidOperationException">The document exceeds its bound or the path spelling differs.</exception>
-    internal async Task<byte[]> Read(int limit, CancellationToken cancellationToken)
+    public async Task<byte[]> Read(int limit, CancellationToken cancellationToken)
     {
         directory.RequireSpelling(name);
         using var file = directory.OpenFile(name);
@@ -20,7 +20,7 @@ internal sealed class ReviewedFile(string root, RepositoryPath path) : IDisposab
 
     /// <summary>Revalidates the repository location, then publishes relative to the parent the editor reviewed.</summary>
     /// <exception cref="InvalidOperationException">The reviewed directory changed before publication.</exception>
-    internal async Task Replace(byte[] original, string updated, CancellationToken cancellationToken)
+    public async Task Replace(byte[] original, string updated, CancellationToken cancellationToken)
     {
         using var current = MoveDirectory.Open(root, path.ToString());
         if (!directory.IsSameDirectory(current))

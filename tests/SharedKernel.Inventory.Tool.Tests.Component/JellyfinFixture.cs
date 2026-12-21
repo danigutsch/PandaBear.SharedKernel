@@ -9,16 +9,16 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class JellyfinFixture : IDisposable
 {
     /// <summary>The administrator's password.</summary>
-    internal const string AdminPassword = "admin-secret-value";
+    public const string AdminPassword = "admin-secret-value";
     /// <summary>The previous generation of the administrator's password.</summary>
-    internal const string PreviousPassword = "previous-secret-value";
+    public const string PreviousPassword = "previous-secret-value";
     /// <summary>The first account's password.</summary>
-    internal const string AlicePassword = "alice-secret-value";
+    public const string AlicePassword = "alice-secret-value";
     /// <summary>The second account's password.</summary>
-    internal const string BobPassword = "bob-secret-value";
+    public const string BobPassword = "bob-secret-value";
 
     /// <summary>A complete synthetic declaration.</summary>
-    internal const string Declaration = """
+    public const string Declaration = """
         version: 1
         endpoint: https://media.example.test
         deviceId: fixture-device
@@ -60,7 +60,7 @@ internal sealed class JellyfinFixture : IDisposable
     private readonly TemporaryDirectory directory = new();
 
     /// <summary>Initializes the secrets and an empty, unconfigured server.</summary>
-    internal JellyfinFixture()
+    public JellyfinFixture()
     {
         Secrets["ADMIN_REF"] = AdminPassword;
         Secrets["PREVIOUS_REF"] = PreviousPassword;
@@ -69,22 +69,22 @@ internal sealed class JellyfinFixture : IDisposable
     }
 
     /// <summary>Gets the server.</summary>
-    internal FakeJellyfin Server { get; } = new();
+    public FakeJellyfin Server { get; } = new();
 
     /// <summary>Gets the environment that supplies the passwords.</summary>
-    internal Dictionary<string, string> Secrets { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> Secrets { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets how many times the tool asked for a credential.</summary>
-    internal int SecretReads { get; private set; }
+    public int SecretReads { get; private set; }
 
     /// <summary>Gets how many times the tool opened a transport.</summary>
-    internal int Transports { get; private set; }
+    public int Transports { get; private set; }
 
     /// <summary>Gets or sets a status that every response gets instead of the fake's answer, or <see langword="null"/>.</summary>
-    internal HttpStatusCode? Redirect { get; set; }
+    public HttpStatusCode? Redirect { get; set; }
 
     /// <summary>Makes the server look exactly as <see cref="Declaration"/> declares it, set up by the declared administrator.</summary>
-    internal void Converge()
+    public void Converge()
     {
         var admin = Server.Finish("keeper", AdminPassword);
         Server.Network["KnownProxies"] = new JsonArray("192.0.2.10");
@@ -103,7 +103,7 @@ internal sealed class JellyfinFixture : IDisposable
     }
 
     /// <summary>Runs one verb and returns its exit code and complete transcript.</summary>
-    internal async Task<(int ExitCode, string Output)> Run(string verb, string declaration = Declaration)
+    public async Task<(int ExitCode, string Output)> Run(string verb, string declaration = Declaration)
     {
         var writesBefore = Server.Writes.Count();
         var path = Path.Join(directory.Path, "private-jellyfin.yml");
@@ -135,9 +135,9 @@ internal sealed class JellyfinFixture : IDisposable
         HttpMessageHandler Open()
         {
             Transports++;
-            return new DelegateHttpMessageHandler((request, ct) => Redirect is { } status
-                ? Task.FromResult(new HttpResponseMessage(status) { Headers = { Location = new Uri("https://elsewhere.example.test/") } })
-                : Server.Handle(request, ct));
+            return new DelegateHttpMessageHandler(async (request, ct) => Redirect is { } status
+                ? new HttpResponseMessage(status) { Headers = { Location = new Uri("https://elsewhere.example.test/") } }
+                : await Server.Handle(request, ct));
         }
     }
 

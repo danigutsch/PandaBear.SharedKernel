@@ -11,7 +11,7 @@ internal sealed record RawChange(string OldMode, string OldObject, GitChangeKind
     /// <param name="text">The output.</param>
     /// <returns>The files.</returns>
     /// <exception cref="InvalidOperationException">A name is not valid UTF-8.</exception>
-    internal static IEnumerable<RawChange> Parse(string text)
+    public static IEnumerable<RawChange> Parse(string text)
     {
         var parts = text.Split('\0', StringSplitOptions.RemoveEmptyEntries);
         for (var index = 0; index + 1 < parts.Length; index += 2)

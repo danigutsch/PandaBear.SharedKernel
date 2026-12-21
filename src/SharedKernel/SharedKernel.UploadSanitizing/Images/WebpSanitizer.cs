@@ -27,7 +27,7 @@ internal static class WebpSanitizer
     /// Whether the file is animated: an <c>ANIM</c> or <c>ANMF</c> chunk, or the animation flag of the extended header.
     /// </param>
     /// <returns>The length of the result, or <c>-1</c> when the structure is malformed.</returns>
-    internal static int Clean(Span<byte> data, out int width, out int height, out int largestSide, out bool animated)
+    public static int Clean(Span<byte> data, out int width, out int height, out int largestSide, out bool animated)
     {
         width = 0;
         height = 0;
@@ -163,12 +163,12 @@ internal static class WebpSanitizer
     /// <summary>The chunk ids the sanitizer reads, as big-endian integers of their four ASCII characters.</summary>
     private static class FourCc
     {
-        internal const uint Vp8X = 0x56503858; // "VP8X"
-        internal const uint Vp8 = 0x56503820; // "VP8 "
-        internal const uint Vp8L = 0x5650384C; // "VP8L"
-        internal const uint Anmf = 0x414E4D46; // "ANMF"
-        internal const uint Anim = 0x414E494D; // "ANIM"
-        internal const uint Exif = 0x45584946; // "EXIF"
-        internal const uint Xmp = 0x584D5020; // "XMP "
+        public const uint Vp8X = 0x56503858; // "VP8X"
+        public const uint Vp8 = 0x56503820; // "VP8 "
+        public const uint Vp8L = 0x5650384C; // "VP8L"
+        public const uint Anmf = 0x414E4D46; // "ANMF"
+        public const uint Anim = 0x414E494D; // "ANIM"
+        public const uint Exif = 0x45584946; // "EXIF"
+        public const uint Xmp = 0x584D5020; // "XMP "
     }
 }

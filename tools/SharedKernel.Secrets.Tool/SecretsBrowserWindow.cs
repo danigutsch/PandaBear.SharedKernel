@@ -47,13 +47,13 @@ internal sealed class SecretsBrowserWindow : Window
     }
 
     /// <summary>Gets the displayed path of the selected file, or the empty-state text.</summary>
-    internal string SelectedFile => heading.Text;
+    public string SelectedFile => heading.Text;
 
     /// <summary>Gets the public metadata currently displayed.</summary>
-    internal ITableSource? Details => details.Table;
+    public ITableSource? Details => details.Table;
 
     /// <summary>Gets the action and selected repository path requested by the operator.</summary>
-    internal (BrowserAction Action, string? File) Request { get; private set; }
+    public (BrowserAction Action, string? File) Request { get; private set; }
 
     private string? SelectedPath => fileList.SelectedItem is int index && (uint)index < (uint)files.Count ? files[index] : null;
 

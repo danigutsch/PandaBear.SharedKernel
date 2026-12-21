@@ -8,100 +8,100 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class FakeRecoveryVault
 {
     /// <summary>The id of the test account.</summary>
-    internal const string UserId = "11111111-1111-4111-8111-111111111111";
+    public const string UserId = "11111111-1111-4111-8111-111111111111";
 
     /// <summary>The id of the item.</summary>
-    internal const string CipherId = "22222222-2222-4222-8222-222222222222";
+    public const string CipherId = "22222222-2222-4222-8222-222222222222";
 
     /// <summary>The id of the attachment.</summary>
-    internal const string AttachmentId = "33333333-3333-4333-8333-333333333333";
+    public const string AttachmentId = "33333333-3333-4333-8333-333333333333";
 
     /// <summary>The account's API key secret.</summary>
-    internal const string ApiKey = "api-key-value";
+    public const string ApiKey = "api-key-value";
 
     /// <summary>The bytes that the attachment serves.</summary>
-    internal const string AttachmentBytes = "attachment-bytes";
+    public const string AttachmentBytes = "attachment-bytes";
 
     /// <summary>A well-formed type 2 encrypted string of zero bytes.</summary>
-    internal static readonly string Encrypted = "2." + Convert.ToBase64String(new byte[16]) + "|" + Convert.ToBase64String(new byte[32]) + "|" + Convert.ToBase64String(new byte[32]);
+    public static readonly string Encrypted = "2." + Convert.ToBase64String(new byte[16]) + "|" + Convert.ToBase64String(new byte[32]) + "|" + Convert.ToBase64String(new byte[32]);
 
     /// <summary>Gets the requests that reached the server.</summary>
-    internal List<(string Method, string Path)> Requests { get; } = [];
+    public List<(string Method, string Path)> Requests { get; } = [];
 
     /// <summary>Gets every request in full.</summary>
-    internal List<CapturedRequest> Captured { get; } = [];
+    public List<CapturedRequest> Captured { get; } = [];
 
     /// <summary>Gets or sets a value indicating whether the server does not answer.</summary>
-    internal bool Down { get; set; }
+    public bool Down { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the item was deleted.</summary>
-    internal bool ItemMissing { get; set; }
+    public bool ItemMissing { get; set; }
 
     /// <summary>Gets or sets the item's notes.</summary>
-    internal string? Notes { get; set; } = Encrypted;
+    public string? Notes { get; set; } = Encrypted;
 
     /// <summary>Gets or sets the item's key.</summary>
-    internal string? Key { get; set; }
+    public string? Key { get; set; }
 
     /// <summary>Gets or sets the item's deletion date.</summary>
-    internal string? DeletedDate { get; set; }
+    public string? DeletedDate { get; set; }
 
     /// <summary>Gets or sets the item's organization.</summary>
-    internal string? OrganizationId { get; set; }
+    public string? OrganizationId { get; set; }
 
     /// <summary>Gets or sets the email that the profile reports.</summary>
-    internal string Email { get; set; } = "tester@example.test";
+    public string Email { get; set; } = "tester@example.test";
 
     /// <summary>Gets or sets the bytes that the attachment serves.</summary>
-    internal string Attachment { get; set; } = AttachmentBytes;
+    public string Attachment { get; set; } = AttachmentBytes;
 
     /// <summary>Gets or sets the attachment's id on the item.</summary>
-    internal string ListedAttachment { get; set; } = AttachmentId;
+    public string ListedAttachment { get; set; } = AttachmentId;
 
     /// <summary>Gets or sets a value indicating whether the profile answers an error.</summary>
-    internal bool ProfileFails { get; set; }
+    public bool ProfileFails { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the attachment is not served.</summary>
-    internal bool AttachmentMissing { get; set; }
+    public bool AttachmentMissing { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the token endpoint answers a malformed document.</summary>
-    internal bool TokenMalformed { get; set; }
+    public bool TokenMalformed { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the profile's email is a number, which no vault serves.</summary>
-    internal bool ProfileEmailIsNumber { get; set; }
+    public bool ProfileEmailIsNumber { get; set; }
 
     /// <summary>Gets or sets the origin of the attachment's download address.</summary>
-    internal string AttachmentOrigin { get; set; } = "https://vault.test";
+    public string AttachmentOrigin { get; set; } = "https://vault.test";
 
     /// <summary>Gets or sets the path of the attachment's download address, or <see langword="null"/> for its own.</summary>
-    internal string? AttachmentPath { get; set; }
+    public string? AttachmentPath { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the attachment is larger than the read limit.</summary>
-    internal bool AttachmentIsHuge { get; set; }
+    public bool AttachmentIsHuge { get; set; }
 
     /// <summary>Gets or sets the number of requests after which the server stops answering, or 0 for never.</summary>
-    internal int DownAfter { get; set; }
+    public int DownAfter { get; set; }
 
     /// <summary>Gets or sets the body of the sign-in answer, or <see langword="null"/> for the issued token.</summary>
-    internal string? TokenBody { get; set; }
+    public string? TokenBody { get; set; }
 
     /// <summary>Gets or sets the item's id as the server serves it.</summary>
-    internal string ServedId { get; set; } = CipherId;
+    public string ServedId { get; set; } = CipherId;
 
     /// <summary>Gets or sets the item's name.</summary>
-    internal string? Name { get; set; } = Encrypted;
+    public string? Name { get; set; } = Encrypted;
 
     /// <summary>Gets or sets a value indicating whether the attachment is listed without an address.</summary>
-    internal bool AttachmentWithoutUrl { get; set; }
+    public bool AttachmentWithoutUrl { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the item lists no attachments at all.</summary>
-    internal bool NoAttachments { get; set; }
+    public bool NoAttachments { get; set; }
 
     /// <summary>Gets the number of failed sign-ins.</summary>
-    internal int Failures { get; private set; }
+    public int Failures { get; private set; }
 
     /// <summary>Answers one request.</summary>
-    internal async Task<HttpResponseMessage> Handle(HttpRequestMessage request)
+    public async Task<HttpResponseMessage> Handle(HttpRequestMessage request)
     {
         var body = request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync().ConfigureAwait(false);
         return Respond(request, body);

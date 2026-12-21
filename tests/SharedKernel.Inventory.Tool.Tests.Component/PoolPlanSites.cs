@@ -15,11 +15,11 @@ internal static class PoolPlanSites
     private const string Mirror = """{"type":"mirror","disks":[{"id":"bay-a","serial":"serial-a"},{"id":"bay-b","serial":"serial-b"}]}""";
 
     /// <summary>Returns a site where the pool is missing and every disk is blank.</summary>
-    internal static JsonObject Create()
+    public static JsonObject Create()
         => JsonNode.Parse("""{"version":1,"pool":{"name":"archive","topology":{"data":[""" + Mirror + """]}},"disks":""" + Disks + ""","pools":[],"importable":[]}""")!.AsObject();
 
     /// <summary>Returns a site where the pool is imported under the declared GUID with its members in another order.</summary>
-    internal static JsonObject Imported()
+    public static JsonObject Imported()
     {
         var site = Create();
         Apply(site, """pool/guid="18446744073709551614" """, """pools=[{"name":"archive","guid":18446744073709551614,"vdevs":{"data":[{"type":"mirror","disks":["/dev/sdb","sda"]}]}}]""", """disks/0/pool="archive" """, """disks/1/pool="archive" """);
@@ -27,7 +27,7 @@ internal static class PoolPlanSites
     }
 
     /// <summary>Returns a site where the pool is exported under the declared GUID.</summary>
-    internal static JsonObject Exported()
+    public static JsonObject Exported()
     {
         var site = Create();
         Apply(site, """pool/guid=9187""", """importable=[{"name":"archive","guid":"9187","disks":["sdb","sda"]}]""");
@@ -35,7 +35,7 @@ internal static class PoolPlanSites
     }
 
     /// <summary>Selects a baseline by name.</summary>
-    internal static JsonObject Baseline(string kind) => kind switch
+    public static JsonObject Baseline(string kind) => kind switch
     {
         "imported" => Imported(),
         "exported" => Exported(),
@@ -43,7 +43,7 @@ internal static class PoolPlanSites
     };
 
     /// <summary>Applies edits of the form <c>path=json</c>; an empty value removes the member.</summary>
-    internal static void Apply(JsonObject site, params string[] edits)
+    public static void Apply(JsonObject site, params string[] edits)
     {
         ArgumentNullException.ThrowIfNull(edits);
         foreach (var edit in edits)

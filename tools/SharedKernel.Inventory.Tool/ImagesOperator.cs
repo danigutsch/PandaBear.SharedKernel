@@ -11,7 +11,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class ImagesOperator(Func<HttpMessageHandler>? openTransport = null)
 {
     /// <summary>Runs the command.</summary>
-    internal async Task<int> Run(InvocationConfiguration io, ImagesInvocation command, CancellationToken ct)
+    public async Task<int> Run(InvocationConfiguration io, ImagesInvocation command, CancellationToken ct)
     {
         ImagesSite site;
         try

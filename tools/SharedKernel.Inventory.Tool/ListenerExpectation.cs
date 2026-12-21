@@ -8,11 +8,11 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record ListenerExpectation(string Key, string Reason)
 {
     /// <summary>Returns whether <paramref name="text"/> is a port or a <c>low-high</c> range with <c>low</c> not above <c>high</c>.</summary>
-    internal static bool IsKey(string text)
+    public static bool IsKey(string text)
         => Range(text) is { } range ? range.Low <= range.High : Port(text) is not null;
 
     /// <summary>Returns whether the expectation names <paramref name="port"/>. Ranges exist for the NFS stack, whose ports differ after every reboot.</summary>
-    internal bool Covers(int port)
+    public bool Covers(int port)
         => Range(Key) is { } range ? range.Low <= port && port <= range.High : Port(Key) == port;
 
     private static (int Low, int High)? Range(string text)

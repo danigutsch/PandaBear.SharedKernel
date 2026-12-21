@@ -13,7 +13,7 @@ internal sealed class VaultwardenReconciliation(VaultwardenApi api, VaultwardenS
     /// <param name="verb"><c>plan</c>, <c>apply</c> or <c>verify</c>.</param>
     /// <param name="ct">Cancels the requests.</param>
     /// <exception cref="InvalidDataException">The server's answer cannot be used.</exception>
-    internal async Task<int> Execute(TextWriter output, string verb, CancellationToken ct)
+    public async Task<int> Execute(TextWriter output, string verb, CancellationToken ct)
     {
         var apply = verb == "apply";
         if (apply && !selfTest())

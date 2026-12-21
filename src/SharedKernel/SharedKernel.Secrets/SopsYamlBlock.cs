@@ -25,7 +25,7 @@ internal sealed class SopsYamlBlock
     }
 
     /// <summary>Returns the JSON for the block lines in <paramref name="text"/>, each ended by a line feed, or <see langword="null"/> when there are none or they are outside the subset.</summary>
-    internal static string? ToJson(string text)
+    public static string? ToJson(string text)
     {
         if (text.Contains('\t', StringComparison.Ordinal))
         {

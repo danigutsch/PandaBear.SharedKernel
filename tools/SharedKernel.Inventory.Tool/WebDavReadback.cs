@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class WebDavReadback
 {
     /// <summary>Runs a complete transaction and cleans both owned resources, including after cancellation.</summary>
-    internal static async Task<string?> Verify(WebDavClient client, Uri collection, CancellationToken ct)
+    public static async Task<string?> Verify(WebDavClient client, Uri collection, CancellationToken ct)
     {
         var target = new WebDavResource(client, collection);
         var staged = new WebDavResource(client, collection);

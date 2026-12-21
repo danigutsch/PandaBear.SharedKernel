@@ -15,11 +15,11 @@ internal sealed record ImmichPhotosDeclaration(string? ApiKeyRef, string DeviceI
     private const int MaxFileMebibytes = 1_048_576;
 
     /// <summary>Gets the email of the account that owns the API key, which the key must report and which must not be an administrator, or <see langword="null"/> when no key is declared.</summary>
-    internal string? Email { get; init; }
+    public string? Email { get; init; }
 
     /// <summary>Reads the <c>photos</c> section.</summary>
     /// <exception cref="FormatException">The section contains an unknown or unsupported value.</exception>
-    internal static ImmichPhotosDeclaration Read(YamlValue node)
+    public static ImmichPhotosDeclaration Read(YamlValue node)
     {
         var fields = Fields(node, [], ["apiKeyRef", "email", "deviceId", "ignoreDirectories", "maxFileMiB", "minUploadMiBPerSecond", "window"]);
         var device = fields.TryGetValue("deviceId", out var id) ? Text(id) : "sharedkernel-inventory";

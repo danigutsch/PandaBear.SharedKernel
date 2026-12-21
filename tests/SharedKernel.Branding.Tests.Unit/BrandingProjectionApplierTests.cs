@@ -80,7 +80,7 @@ public sealed class BrandingProjectionApplierTests
         var foreign = BrandingEventFactory.Event(1, epoch: Guid.CreateVersion7());
 
         // Act
-        Func<Task> act = () => sut.Apply(foreign, TestContext.Current.CancellationToken);
+        Func<Task> act = async () => await sut.Apply(foreign, TestContext.Current.CancellationToken);
         var thrown = await act.ShouldThrow<BrandingProjectionRecoveringException>();
 
         // Assert
@@ -98,7 +98,7 @@ public sealed class BrandingProjectionApplierTests
         await store.Save(TestContext.Current.CancellationToken);
 
         // Act
-        Func<Task> act = () => sut.Apply(BrandingEventFactory.Event(2), TestContext.Current.CancellationToken);
+        Func<Task> act = async () => await sut.Apply(BrandingEventFactory.Event(2), TestContext.Current.CancellationToken);
         var thrown = await act.ShouldThrow<BrandingProjectionRecoveringException>();
 
         // Assert

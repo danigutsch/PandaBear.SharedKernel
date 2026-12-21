@@ -106,12 +106,12 @@ internal static partial class LocalCheck
         }
 
         var lanes = new List<LaneResult>();
-        lanes.Add(await Lane("whitespace", () => Whitespace(selected)).ConfigureAwait(false));
-        var buildLane = await Lane("build", () => Build(buildProjects.Concat(selected).Distinct(StringComparer.Ordinal).ToArray())).ConfigureAwait(false);
+        lanes.Add(await Lane("whitespace", async () => await Whitespace(selected).ConfigureAwait(false)).ConfigureAwait(false));
+        var buildLane = await Lane("build", async () => await Build(buildProjects.Concat(selected).Distinct(StringComparer.Ordinal).ToArray()).ConfigureAwait(false)).ConfigureAwait(false);
         lanes.Add(buildLane);
-        lanes.Add(await Lane("tests", () => buildLane.Status == LaneStatus.Passed
-            ? RunTests(tests)
-            : Task.FromResult((LaneStatus.Skipped, "the build lane did not pass, so there are no test executables to run."))).ConfigureAwait(false));
+        lanes.Add(await Lane("tests", async () => buildLane.Status == LaneStatus.Passed
+            ? await RunTests(tests).ConfigureAwait(false)
+            : (LaneStatus.Skipped, "the build lane did not pass, so there are no test executables to run.")).ConfigureAwait(false));
 
         await PrintReport(output, plan, options, lanes, notRun).ConfigureAwait(false);
         var failed = lanes.Where(static lane => lane.Status == LaneStatus.Failed).Select(static lane => lane.Name).ToArray();
@@ -298,7 +298,7 @@ internal static partial class LocalCheck
     }
 
     /// <summary>Gives a child process the settings that keep MSBuild from starting worker nodes or a build server that need a socket.</summary>
-    internal static void ApplyEnvironment(ProcessStartInfo startInfo)
+    public static void ApplyEnvironment(ProcessStartInfo startInfo)
     {
         startInfo.Environment["MSBUILDDISABLENODEREUSE"] = "1";
         startInfo.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0";

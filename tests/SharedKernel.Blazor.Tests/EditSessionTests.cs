@@ -222,8 +222,8 @@ public sealed class EditSessionTests
         using var session = EditSessionFixtures.Create();
 
         // Act
-        Func<Task> noLoad = () => session.Sync(null, null!, EditSessionFixtures.Fill);
-        Func<Task> noFill = () => session.Sync(null, _ => ValueTask.FromResult(Result.Ok(new EditSessionRecord("x", 1))), null!);
+        Func<Task> noLoad = async () => await session.Sync(null, null!, EditSessionFixtures.Fill);
+        Func<Task> noFill = async () => await session.Sync(null, _ => ValueTask.FromResult(Result.Ok(new EditSessionRecord("x", 1))), null!);
 
         // Assert
         await noLoad.ShouldThrow<ArgumentNullException>();

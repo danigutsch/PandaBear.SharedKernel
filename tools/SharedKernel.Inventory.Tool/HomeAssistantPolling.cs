@@ -6,8 +6,8 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record HomeAssistantPolling(TimeSpan Interval, TimeSpan Timeout)
 {
     /// <summary>Gets the clock that measures the wait and paces the probes; the default is <see cref="TimeProvider.System"/>.</summary>
-    internal TimeProvider Time { get; init; } = TimeProvider.System;
+    public TimeProvider Time { get; init; } = TimeProvider.System;
 
     /// <summary>One second between probes and three minutes in all.</summary>
-    internal static HomeAssistantPolling Default { get; } = new(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(180));
+    public static HomeAssistantPolling Default { get; } = new(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(180));
 }

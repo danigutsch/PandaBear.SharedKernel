@@ -17,7 +17,7 @@ internal static class SnapshotPlanner
     /// <summary>Plans every desired task against the live ones.</summary>
     /// <param name="payload">An object with the lists <c>desired</c> and <c>live</c>.</param>
     /// <exception cref="FormatException">The payload or a task has a shape that cannot be compared.</exception>
-    internal static JsonObject Plan(JsonNode? payload)
+    public static JsonObject Plan(JsonNode? payload)
     {
         var root = PolicyNodes.Object(payload, "The snapshot input");
         PolicyNodes.Exact(root, "The snapshot input", ["desired", "live"], ["version"]);
@@ -33,7 +33,7 @@ internal static class SnapshotPlanner
     }
 
     /// <summary>Returns <c>day</c> and <c>days</c> alike, as the upper-case unit that the middleware stores.</summary>
-    internal static string NormalizeUnit(JsonNode? value)
+    public static string NormalizeUnit(JsonNode? value)
     {
         var text = (PolicyNodes.Truthy(value) ? PolicyNodes.ComparableText(value) : string.Empty).Trim().ToUpperInvariant();
         return text.Length > 0 && text[^1] == 'S' ? text[..^1] : text;

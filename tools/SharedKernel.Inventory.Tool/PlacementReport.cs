@@ -8,7 +8,7 @@ internal static class PlacementReport
 {
     /// <summary>Renders one line per service, in the order of the results, with the reason beneath each failure. The prefix is MOVE, HOLD, ok or FAIL.</summary>
     /// <param name="results">The results.</param>
-    internal static string Text(IReadOnlyList<PlacementResult> results)
+    public static string Text(IReadOnlyList<PlacementResult> results)
     {
         var text = new StringBuilder();
         foreach (var result in results)
@@ -28,7 +28,7 @@ internal static class PlacementReport
 
     /// <summary>Renders the results as an indented JSON array whose members have their names in ordinal order.</summary>
     /// <param name="results">The results.</param>
-    internal static string Json(IReadOnlyList<PlacementResult> results)
+    public static string Json(IReadOnlyList<PlacementResult> results)
     {
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true, NewLine = "\n" }))
@@ -49,7 +49,7 @@ internal static class PlacementReport
     /// <param name="service">The service.</param>
     /// <param name="advice">The answer.</param>
     /// <param name="mode">The mode that produced it.</param>
-    internal static string Answer(string service, PlacementAdvice advice, PlacementMode mode)
+    public static string Answer(string service, PlacementAdvice advice, PlacementMode mode)
     {
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream))

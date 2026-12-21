@@ -65,7 +65,7 @@ public static class ImmutableFileEndpointExtensions
         var types = contentTypes.ToFrozenDictionary(StringComparer.Ordinal);
         var root = Path.GetFullPath(folder);
         var pattern = $"{routePrefix.TrimEnd('/')}/{{{FileNameRouteValue}}}";
-        return endpoints.MapMethods(pattern, [HttpMethods.Get, HttpMethods.Head], context => Serve(context, root, types, isServed));
+        return endpoints.MapMethods(pattern, [HttpMethods.Get, HttpMethods.Head], async context => await Serve(context, root, types, isServed).ConfigureAwait(false));
     }
 
     private static async Task Serve(

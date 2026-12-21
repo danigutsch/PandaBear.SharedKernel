@@ -8,7 +8,7 @@ internal sealed class AdblockApi(TechnitiumApi api, int maximumNodes = 100_000)
 {
     /// <summary>Reads settings, block-list statistics and every entry of both local zones.</summary>
     /// <exception cref="InvalidDataException">A native response is incomplete or has an unexpected shape.</exception>
-    internal async Task<AdblockState> Read(CancellationToken ct)
+    public async Task<AdblockState> Read(CancellationToken ct)
     {
         var settings = await Object("settings/get", [], ct).ConfigureAwait(false);
         var zones = await BlockListZones(ct).ConfigureAwait(false);
@@ -20,7 +20,7 @@ internal sealed class AdblockApi(TechnitiumApi api, int maximumNodes = 100_000)
 
     /// <summary>Sets all four blocking settings, replacing the server's URL and bypass lists with the declared ones.</summary>
     /// <remarks>The literal <c>false</c> clears a native list.</remarks>
-    internal async Task SetBlocking(AdblockDeclaration site, CancellationToken ct)
+    public async Task SetBlocking(AdblockDeclaration site, CancellationToken ct)
         => _ = await api.Post("settings/set", new()
         {
             ["enableBlocking"] = site.Enabled ? "true" : "false",
@@ -30,16 +30,16 @@ internal sealed class AdblockApi(TechnitiumApi api, int maximumNodes = 100_000)
         }, ct).ConfigureAwait(false);
 
     /// <summary>Adds one name to the allowed or blocked zone.</summary>
-    internal async Task AddEntry(string kind, string name, CancellationToken ct)
+    public async Task AddEntry(string kind, string name, CancellationToken ct)
         => _ = await api.Post(kind + "/add", new() { ["domain"] = name }, ct).ConfigureAwait(false);
 
     /// <summary>Starts a block-list download.</summary>
-    internal async Task ForceUpdate(CancellationToken ct)
+    public async Task ForceUpdate(CancellationToken ct)
         => _ = await api.Post("settings/forceUpdateBlockLists", [], ct).ConfigureAwait(false);
 
     /// <summary>Reads the number of domains loaded from the downloaded block lists.</summary>
     /// <exception cref="InvalidDataException">The statistics are incomplete.</exception>
-    internal async Task<int> BlockListZones(CancellationToken ct)
+    public async Task<int> BlockListZones(CancellationToken ct)
     {
         var response = await Object("dashboard/stats/get", [], ct).ConfigureAwait(false);
         return response["stats"] is JsonObject stats ? (int?)stats["blockListZones"] ?? 0 : throw Invalid();
@@ -47,7 +47,7 @@ internal sealed class AdblockApi(TechnitiumApi api, int maximumNodes = 100_000)
 
     /// <summary>Resolves an A record through the server itself.</summary>
     /// <exception cref="InvalidDataException">The answer is incomplete.</exception>
-    internal async Task<AdblockAnswer> Resolve(string name, CancellationToken ct)
+    public async Task<AdblockAnswer> Resolve(string name, CancellationToken ct)
     {
         var response = await Object("dnsClient/resolve", new() { ["server"] = "this-server", ["domain"] = name, ["type"] = "A" }, ct).ConfigureAwait(false);
         var result = response["result"] as JsonObject ?? throw Invalid();

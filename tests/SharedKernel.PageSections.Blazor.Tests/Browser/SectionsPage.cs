@@ -43,11 +43,11 @@ internal sealed class SectionsPage : IAsyncDisposable
         });
         var html = $"<!DOCTYPE html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><title>Sections</title><style>{css}</style></head><body><main>{body}</main></body></html>";
         var page = await browser.NewPageAsync(new BrowserNewPageOptions { ViewportSize = new ViewportSize { Width = width, Height = 900 }, ColorScheme = ColorScheme.Light });
-        await page.RouteAsync("**/*", route => route.Request.Url == "http://site.test/"
+        await page.RouteAsync("**/*", async route => await (route.Request.Url == "http://site.test/"
             ? route.FulfillAsync(new RouteFulfillOptions { ContentType = "text/html; charset=utf-8", Body = html })
             : route.Request.Url.StartsWith("http://site.test/", StringComparison.Ordinal)
                 ? route.FulfillAsync(new RouteFulfillOptions { ContentType = "image/svg+xml", Body = WhiteSvg })
-                : route.AbortAsync());
+                : route.AbortAsync()));
         await page.GotoAsync("http://site.test/");
         return new SectionsPage(page);
     }

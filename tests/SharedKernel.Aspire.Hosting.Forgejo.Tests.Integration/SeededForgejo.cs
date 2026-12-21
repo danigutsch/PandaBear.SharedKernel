@@ -14,10 +14,10 @@ namespace SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration;
 internal sealed class SeededForgejo(SelfSignedServer server, string source, string prefix)
 {
     /// <summary>Gets the names of the volumes.</summary>
-    internal IReadOnlyList<string> Volumes { get; } = [prefix + "-pg", prefix + "-data", prefix + "-config"];
+    public IReadOnlyList<string> Volumes { get; } = [prefix + "-pg", prefix + "-data", prefix + "-config"];
 
     /// <summary>Starts the server and waits until the repository is set up.</summary>
-    internal async Task<AspireTestApplication> Start(string administratorPassword, CancellationToken ct)
+    public async Task<AspireTestApplication> Start(string administratorPassword, CancellationToken ct)
     {
         var builder = AspireTestApplication.CreateBuilder();
         builder.Services.ConfigureHttpClientDefaults(client => client.ConfigurePrimaryHttpMessageHandler(server.CreateHandler));
@@ -37,7 +37,7 @@ internal sealed class SeededForgejo(SelfSignedServer server, string source, stri
     }
 
     /// <summary>Reads the issues with the token of a connection string, newest first.</summary>
-    internal static async Task<JsonElement[]> Issues(SelfSignedServer server, DbConnectionStringBuilder connection, CancellationToken ct)
+    public static async Task<JsonElement[]> Issues(SelfSignedServer server, DbConnectionStringBuilder connection, CancellationToken ct)
     {
         using var api = server.CreateClient(new Uri((string)connection["Endpoint"]));
         api.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("token", (string)connection["Token"]);
@@ -46,7 +46,7 @@ internal sealed class SeededForgejo(SelfSignedServer server, string source, stri
     }
 
     /// <summary>Reads the addresses of the webhooks with the token of a connection string.</summary>
-    internal static async Task<string[]> Webhooks(SelfSignedServer server, DbConnectionStringBuilder connection, CancellationToken ct)
+    public static async Task<string[]> Webhooks(SelfSignedServer server, DbConnectionStringBuilder connection, CancellationToken ct)
     {
         using var api = server.CreateClient(new Uri((string)connection["Endpoint"]));
         api.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("token", (string)connection["Token"]);
@@ -55,7 +55,7 @@ internal sealed class SeededForgejo(SelfSignedServer server, string source, stri
     }
 
     /// <summary>Describes an issue by its title, author and labels.</summary>
-    internal static string Describe(JsonElement issue) =>
+    public static string Describe(JsonElement issue) =>
         $"{issue.GetProperty("title").GetString()} by {issue.GetProperty("user").GetProperty("login").GetString()} "
             + $"[{string.Join(", ", issue.GetProperty("labels").EnumerateArray().Select(static label => label.GetProperty("name").GetString()))}]";
 }

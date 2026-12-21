@@ -11,7 +11,7 @@ internal sealed class ServiceAssets
     private readonly List<(string Directory, string[] Entries)> groups = [];
 
     /// <summary>Constructs the public metadata and the associated ordered streams from verified site inputs.</summary>
-    internal ServiceAssets(IReadOnlyDictionary<string, byte[]> assets)
+    public ServiceAssets(IReadOnlyDictionary<string, byte[]> assets)
     {
         List<byte[]> contents = [];
         foreach (var group in assets.OrderBy(static pair => pair.Key, StringComparer.Ordinal).GroupBy(pair => pair.Key[..pair.Key.IndexOf('/', "site-config/".Length, StringComparison.Ordinal)]))
@@ -32,13 +32,13 @@ internal sealed class ServiceAssets
     }
 
     /// <summary>Gets the exact file bytes to write between the Compose and credential sections.</summary>
-    internal IReadOnlyList<byte[]> Contents { get; }
+    public IReadOnlyList<byte[]> Contents { get; }
 
     /// <summary>Gets the native metadata arguments describing every ordered input file.</summary>
-    internal IEnumerable<string> Arguments => groups.SelectMany(group => new[] { group.Directory, group.Entries.Length.ToString(CultureInfo.InvariantCulture) }.Concat(group.Entries));
+    public IEnumerable<string> Arguments => groups.SelectMany(group => new[] { group.Directory, group.Entries.Length.ToString(CultureInfo.InvariantCulture) }.Concat(group.Entries));
 
     /// <summary>Reads the guest's complete immutable directories and rejects any changed or additional member.</summary>
-    internal async Task<Result<bool>> Ready(IProcessRunner observer, string state, CancellationToken token)
+    public async Task<Result<bool>> Ready(IProcessRunner observer, string state, CancellationToken token)
     {
         var complete = true;
         foreach (var (directory, entries) in groups)

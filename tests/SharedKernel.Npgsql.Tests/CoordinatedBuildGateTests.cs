@@ -91,7 +91,7 @@ public sealed class CoordinatedBuildGateTests : IDisposable
             return Task.CompletedTask;
         }, Bound, ct);
         var startingSecond = second.Start(gate, Bound, () => first.Stopped.IsCompleted, ct);
-        Func<Task> failedStart = () => startingFirst.WaitAsync(Bound, ct);
+        Func<Task> failedStart = async () => await startingFirst.WaitAsync(Bound, ct);
 
         // Act
         var timeout = await failedStart.ShouldThrow<TimeoutException>();
@@ -123,7 +123,7 @@ public sealed class CoordinatedBuildGateTests : IDisposable
             return Task.CompletedTask;
         }, Bound, ct);
         var startingSecond = second.Start(gate, Bound, () => first.Stopped.IsCompleted, ct);
-        Func<Task> cancelledStart = () => startingFirst.WaitAsync(Bound, ct);
+        Func<Task> cancelledStart = async () => await startingFirst.WaitAsync(Bound, ct);
 
         // Act
         await caller.CancelAsync();
@@ -157,7 +157,7 @@ public sealed class CoordinatedBuildGateTests : IDisposable
         }, Bound, ct);
         var startingSecond = second.Start(gate, TimeSpan.FromSeconds(5), () => true, ct);
         var startingThird = third.Start(gate, Bound, () => GatedApplication.JournalHas(_folder.FullName, "end-first"), ct);
-        Func<Task> waitingSecond = () => startingSecond.WaitAsync(Bound, ct);
+        Func<Task> waitingSecond = async () => await startingSecond.WaitAsync(Bound, ct);
 
         // Act
         var timeout = await waitingSecond.ShouldThrow<TimeoutException>();

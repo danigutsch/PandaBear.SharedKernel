@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class ImmichSha1
 {
     /// <summary>Returns the lower-case hexadecimal SHA-1 of the bytes.</summary>
-    internal static string Of(byte[] bytes)
+    public static string Of(byte[] bytes)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA1);
         hash.AppendData(bytes);

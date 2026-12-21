@@ -14,7 +14,7 @@ internal sealed record HomeAssistantConfigurationSite(string Directory, Uri? Ing
 
     /// <summary>Reads the section and resolves its directory against the folder of the declaration.</summary>
     /// <exception cref="FormatException">The directory, address or markers are missing or unusable.</exception>
-    internal static HomeAssistantConfigurationSite Read(YamlValue value, string declarationDirectory)
+    public static HomeAssistantConfigurationSite Read(YamlValue value, string declarationDirectory)
     {
         var fields = Fields(value, ["directory"], ["ingress", "beginMarker", "endMarker"]);
         var directory = Text(fields["directory"]);

@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class AdblockFixture : IDisposable
 {
     /// <summary>A synthetic enforce declaration with every key present.</summary>
-    internal const string Declaration = """
+    public const string Declaration = """
         version: 1
         endpoint: http://dns-admin.example.test:5380
         admin:
@@ -30,16 +30,16 @@ internal sealed class AdblockFixture : IDisposable
     private readonly TemporaryDirectory directory = new();
 
     /// <summary>Gets the fake server.</summary>
-    internal FakeTechnitiumBlocking Server { get; } = new();
+    public FakeTechnitiumBlocking Server { get; } = new();
 
     /// <summary>Gets the pauses the operator asked for between block-list polls.</summary>
-    internal List<TimeSpan> Delays { get; } = [];
+    public List<TimeSpan> Delays { get; } = [];
 
     /// <summary>Gets the credential references that the operator read.</summary>
-    internal List<string> Reads { get; } = [];
+    public List<string> Reads { get; } = [];
 
     /// <summary>Puts the server in the state that <see cref="Declaration"/> declares, with a loaded list.</summary>
-    internal void Converge()
+    public void Converge()
     {
         Server.Enabled = true;
         Server.Type = "AnyAddress";
@@ -52,7 +52,7 @@ internal sealed class AdblockFixture : IDisposable
     }
 
     /// <summary>Introduces one kind of drift into a converged server.</summary>
-    internal void Break(string kind)
+    public void Break(string kind)
     {
         switch (kind)
         {
@@ -86,7 +86,7 @@ internal sealed class AdblockFixture : IDisposable
     }
 
     /// <summary>Runs one command and returns the exit code, parsed report and both streams.</summary>
-    internal async Task<(int Exit, JsonObject? Report, string Error)> Run(string verb, string declaration = Declaration, string? password = FakeTechnitium.AdminPassword)
+    public async Task<(int Exit, JsonObject? Report, string Error)> Run(string verb, string declaration = Declaration, string? password = FakeTechnitium.AdminPassword)
     {
         var path = Path.Join(directory.Path, "private-adblock.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);
@@ -114,7 +114,7 @@ internal sealed class AdblockFixture : IDisposable
     }
 
     /// <summary>Runs a command whose declaration file does not exist.</summary>
-    internal async Task<(int Exit, string Error)> RunMissing(string verb)
+    public async Task<(int Exit, string Error)> RunMissing(string verb)
     {
         var root = new RootCommand { TechnitiumCommandLine.Create(new AdblockOperator(() => Server.Transport, _ => FakeTechnitium.AdminPassword)) };
         using var output = new InvariantStringWriter();

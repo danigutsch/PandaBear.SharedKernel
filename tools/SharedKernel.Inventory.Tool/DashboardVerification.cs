@@ -19,7 +19,7 @@ internal sealed class DashboardVerification(TextWriter output, TextWriter error)
     private bool _failed;
 
     /// <summary>Reads the provisioned files and checks every resolvable expression against the selected database.</summary>
-    internal async Task<int> Run(VictoriaMetricsService service, string root, Func<string, string, Task<Result<JsonElement>>> query, CancellationToken token)
+    public async Task<int> Run(VictoriaMetricsService service, string root, Func<string, string, Task<Result<JsonElement>>> query, CancellationToken token)
     {
         if (service.Dashboards is not { } source || service.Scrape is not { } scrape)
         {

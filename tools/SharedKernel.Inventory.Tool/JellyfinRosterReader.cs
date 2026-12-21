@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class JellyfinRosterReader
 {
     /// <exception cref="FormatException">The roster is incomplete, repeats a name or holds an unsupported value.</exception>
-    internal static JellyfinRoster Read(YamlValue node)
+    public static JellyfinRoster Read(YamlValue node)
     {
         var fields = Fields(node, "lockout", "disableUnlisted", "accounts");
         var lockout = Count(fields["lockout"], 20);

@@ -7,7 +7,7 @@ namespace SharedKernel.InfrastructureInventory.Yaml;
 internal static class RestServerSchema
 {
     /// <summary>Reads one native rest-server placement.</summary>
-    internal static RestServerService Read(JsonObject service)
+    public static RestServerService Read(JsonObject service)
     {
         var exposed = service.ContainsKey("httpNetwork") || service.ContainsKey("httpPort");
         string[] fields = ["id", "type", "host", "storageRoot", "accounts"];

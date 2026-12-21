@@ -5,7 +5,7 @@ internal static class PoolPlanDisks
 {
     /// <summary>Resolves the declared vdevs against the observed disks.</summary>
     /// <exception cref="FormatException">A disk is unobserved, differs from its declared facts, is shared or holds system data.</exception>
-    internal static IReadOnlyList<PoolPlanPlacement> Resolve(PoolPlanInput input)
+    public static IReadOnlyList<PoolPlanPlacement> Resolve(PoolPlanInput input)
     {
         var placements = input.Vdevs.Select(vdev => new PoolPlanPlacement(vdev.Section, vdev.Type, vdev.Members.Select(member => Match(input, member)).ToArray())).ToArray();
         var serials = placements.SelectMany(placement => placement.Disks).Select(disk => disk.Serial);

@@ -7,13 +7,13 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class SmokeReport(InvocationConfiguration io, CancellationToken ct)
 {
     /// <summary>Gets a value indicating whether any verdict was not a pass.</summary>
-    internal bool Failed => ExitCode != ToolExitCodes.Success;
+    public bool Failed => ExitCode != ToolExitCodes.Success;
 
     /// <summary>Gets the highest exit code of the verdicts.</summary>
-    internal int ExitCode { get; private set; }
+    public int ExitCode { get; private set; }
 
     /// <summary>Prints one verdict.</summary>
-    internal async Task Add(SmokeVerdict verdict)
+    public async Task Add(SmokeVerdict verdict)
     {
         ExitCode = Math.Max(ExitCode, verdict.ExitCode);
         var (writer, label) = verdict.ExitCode switch

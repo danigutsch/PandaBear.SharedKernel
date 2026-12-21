@@ -12,19 +12,19 @@ namespace SharedKernel.AspNetCore.Authentication.Bff.Tests.Component;
 internal sealed class RecordingDistributedCache(TimeProvider? time = null) : IDistributedCache
 {
     /// <summary>Stored entries by key.</summary>
-    internal ConcurrentDictionary<string, byte[]> Entries { get; } = new(StringComparer.Ordinal);
+    public ConcurrentDictionary<string, byte[]> Entries { get; } = new(StringComparer.Ordinal);
 
     /// <summary>The options of the last write to each key.</summary>
-    internal ConcurrentDictionary<string, DistributedCacheEntryOptions> Options { get; } = new(StringComparer.Ordinal);
+    public ConcurrentDictionary<string, DistributedCacheEntryOptions> Options { get; } = new(StringComparer.Ordinal);
 
     /// <summary>An asynchronous read failure to return in tests.</summary>
-    internal Exception? GetFailure { get; set; }
+    public Exception? GetFailure { get; set; }
 
     /// <summary>An asynchronous write failure to return in tests.</summary>
-    internal Exception? SetFailure { get; set; }
+    public Exception? SetFailure { get; set; }
 
     /// <summary>A replacement removal operation for synchronous or asynchronous failure tests.</summary>
-    internal Func<Task>? RemoveOverride { get; set; }
+    public Func<Task>? RemoveOverride { get; set; }
 
     /// <inheritdoc />
     public byte[]? Get(string key)

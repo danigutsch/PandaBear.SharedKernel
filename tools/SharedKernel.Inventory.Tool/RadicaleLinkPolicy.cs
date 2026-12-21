@@ -10,7 +10,7 @@ internal sealed record RadicaleLinkPolicy(IReadOnlySet<string> Names, string Roo
 {
     /// <summary>Returns whether a link is declared and its target is relative and inside the root.</summary>
     /// <param name="link">The link found in the tree.</param>
-    internal bool Allows(FileSystemInfo link)
+    public bool Allows(FileSystemInfo link)
     {
         if (!Names.Contains(link.Name) || link.LinkTarget is not { } target || Path.IsPathRooted(target))
         {

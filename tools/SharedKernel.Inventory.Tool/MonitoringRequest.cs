@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class MonitoringRequest
 {
     /// <summary>Sends the fixed application request and transfers ownership of its response to the caller.</summary>
-    internal static async Task<HttpResponseMessage> Send(HttpClient client, MonitoringCheck check, CancellationToken token)
+    public static async Task<HttpResponseMessage> Send(HttpClient client, MonitoringCheck check, CancellationToken token)
     {
         var address = check.Address;
         var health = check.Expectation is MonitoringExpectation.HealthyNotification or MonitoringExpectation.HealthyStandby or MonitoringExpectation.DirectHealth;

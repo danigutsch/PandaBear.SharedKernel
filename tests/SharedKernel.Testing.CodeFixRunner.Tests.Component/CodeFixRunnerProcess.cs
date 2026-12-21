@@ -27,7 +27,7 @@ internal static class CodeFixRunnerProcess
     /// <summary>Runs the tool and waits at most <paramref name="exitTimeout"/> for it to exit.</summary>
     /// <exception cref="TimeoutException">The tool ran longer; its process tree was ended.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled; the process tree was ended.</exception>
-    internal static async Task<CodeFixRunnerInvocationResult> Run(string workingDirectory, IReadOnlyList<string> args, TimeSpan exitTimeout, CancellationToken ct) =>
+    public static async Task<CodeFixRunnerInvocationResult> Run(string workingDirectory, IReadOnlyList<string> args, TimeSpan exitTimeout, CancellationToken ct) =>
         await RunProcess(RunnerStartInfo(workingDirectory, args), exitTimeout, ct);
 
     /// <summary>Counts the helper in the target SDK's evaluated compile items for one configuration.</summary>
@@ -41,7 +41,7 @@ internal static class CodeFixRunnerProcess
     }
 
     /// <summary>Describes the <c>dotnet exec</c> child that runs the built tool.</summary>
-    internal static ProcessStartInfo RunnerStartInfo(string workingDirectory, IReadOnlyList<string> args)
+    public static ProcessStartInfo RunnerStartInfo(string workingDirectory, IReadOnlyList<string> args)
     {
         var startInfo = Dotnet(workingDirectory);
         startInfo.Environment["DOTNET_CLI_CONTEXT_VERBOSE"] = "true";
@@ -56,7 +56,7 @@ internal static class CodeFixRunnerProcess
     }
 
     /// <summary>Describes the SDK evaluation that lists the compile items of one configuration as JSON.</summary>
-    internal static ProcessStartInfo CompileItemsStartInfo(string projectPath, string configuration)
+    public static ProcessStartInfo CompileItemsStartInfo(string projectPath, string configuration)
     {
         var startInfo = Dotnet(Path.GetDirectoryName(projectPath)!);
         // Keep the independent compile-membership assertion on the SDK's JSON output.

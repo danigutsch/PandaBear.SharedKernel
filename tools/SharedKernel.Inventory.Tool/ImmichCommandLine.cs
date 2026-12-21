@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class ImmichCommandLine
 {
     /// <summary>Creates <c>immich admin plan|apply|verify</c>, <c>immich photos verify-window</c> and <c>immich photos import</c>.</summary>
-    internal static Command Create(ImmichAdminOperator? admin = null, ImmichWindowOperator? window = null, ImmichImportOperator? import = null)
+    public static Command Create(ImmichAdminOperator? admin = null, ImmichWindowOperator? window = null, ImmichImportOperator? import = null)
     {
         var accounts = new Command("admin", "Plan, apply and verify the first administrator and the declared server settings.");
         ImmichAdminOperator.AddCommands(accounts, admin);

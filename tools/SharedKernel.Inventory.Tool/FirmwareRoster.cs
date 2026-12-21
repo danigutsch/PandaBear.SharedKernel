@@ -11,7 +11,7 @@ internal sealed record FirmwareRoster(int StaleAfterDays, IReadOnlyList<Firmware
     /// <param name="path">The roster file.</param>
     /// <param name="ct">Cancels the read.</param>
     /// <exception cref="FormatException">A key is missing or unknown, or a device is incomplete or malformed; the message names the device by its position.</exception>
-    internal static async Task<FirmwareRoster> Read(string path, CancellationToken ct)
+    public static async Task<FirmwareRoster> Read(string path, CancellationToken ct)
     {
         var root = await DeclarationFile.Read(path, ["devices", "staleAfterDays"], [], ct).ConfigureAwait(false);
         var devices = new List<FirmwareDevice>();

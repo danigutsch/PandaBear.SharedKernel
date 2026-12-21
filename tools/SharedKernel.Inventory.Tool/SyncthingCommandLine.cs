@@ -8,7 +8,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class SyncthingCommandLine
 {
     /// <summary>Creates the read-only verification command.</summary>
-    internal static Command Create()
+    public static Command Create()
     {
         var directory = new Option<string>("--config-dir") { Required = true, Description = "Restored native configuration directory." };
         var device = new Option<string>("--expect-device-id") { Required = true, Description = "Device ID already known to the paired peers." };

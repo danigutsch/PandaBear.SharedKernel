@@ -12,7 +12,7 @@ internal sealed record TechnitiumAdmin(Uri Origin, string User, string PasswordR
 {
     /// <summary>Reads the endpoint and administrator reference without resolving the credential.</summary>
     /// <exception cref="FormatException">The origin or reference is unusable.</exception>
-    internal static TechnitiumAdmin Read(YamlValue endpoint, YamlValue admin)
+    public static TechnitiumAdmin Read(YamlValue endpoint, YamlValue admin)
     {
         var fields = Fields(admin, "username", "passwordRef");
         var user = Text(fields["username"]);

@@ -7,7 +7,7 @@ internal sealed class ForgejoAccessToken(string repository) : IValueProvider, IM
     private volatile TaskCompletionSource<string> _issued = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>Gets the token that was issued, or <see langword="null"/>.</summary>
-    internal string? Current => _issued.Task.IsCompletedSuccessfully ? _issued.Task.Result : null;
+    public string? Current => _issued.Task.IsCompletedSuccessfully ? _issued.Task.Result : null;
 
     /// <inheritdoc />
     public string ValueExpression => $"{{{repository}.token}}";
@@ -19,10 +19,10 @@ internal sealed class ForgejoAccessToken(string repository) : IValueProvider, IM
 
     /// <summary>Gives the token to current and later readers.</summary>
     /// <param name="token">The token.</param>
-    internal void Issue(string token) => Complete(token);
+    public void Issue(string token) => Complete(token);
 
     /// <summary>Fails current and later readers, unless a token was issued.</summary>
-    internal void Fail()
+    public void Fail()
     {
         if (Current is null)
         {

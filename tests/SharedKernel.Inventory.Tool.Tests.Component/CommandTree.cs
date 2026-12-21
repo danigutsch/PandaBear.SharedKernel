@@ -7,7 +7,7 @@ internal static class CommandTree
 {
     /// <summary>Returns the command and every command below it, with the path of each from the root.</summary>
     /// <param name="root">The root of the tree.</param>
-    internal static IEnumerable<(string Path, Command Command)> Flatten(Command root)
+    public static IEnumerable<(string Path, Command Command)> Flatten(Command root)
     {
         var pending = new Stack<(string Path, Command Command)>();
         pending.Push((root.Name, root));

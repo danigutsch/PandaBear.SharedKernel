@@ -57,7 +57,7 @@ public sealed class ApplyMigrationsTests
     public async Task A_null_service_provider_is_rejected()
     {
         // Act
-        Func<Task> act = () => DatabaseMigrationExtensions.ApplyMigrations<LedgerDbContext>(null!);
+        Func<Task> act = async () => await DatabaseMigrationExtensions.ApplyMigrations<LedgerDbContext>(null!);
 
         // Assert
         await act.ShouldThrow<ArgumentNullException>();

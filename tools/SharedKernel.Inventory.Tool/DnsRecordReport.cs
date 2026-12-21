@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class DnsRecordReport
 {
     /// <summary>Renders the validated local record declaration.</summary>
-    internal static JsonObject Summary(string path, IReadOnlyList<PrimaryDnsZone> zones)
+    public static JsonObject Summary(string path, IReadOnlyList<PrimaryDnsZone> zones)
         => new()
         {
             ["state_file"] = path,
@@ -23,7 +23,7 @@ internal static class DnsRecordReport
         };
 
     /// <summary>Renders a bounded plan without modifying it.</summary>
-    internal static JsonObject Plan(DnsRecordPlan plan)
+    public static JsonObject Plan(DnsRecordPlan plan)
         => new()
         {
             ["ok"] = plan.Converged,
@@ -39,7 +39,7 @@ internal static class DnsRecordReport
         };
 
     /// <summary>Renders the changes made through the administration API.</summary>
-    internal static JsonArray Actions(DnsRecordPlan plan)
+    public static JsonArray Actions(DnsRecordPlan plan)
     {
         var result = Array(plan.MissingZones.Select(z => new JsonObject { ["action"] = "create_zone", ["type"] = "Primary", ["zone"] = z }));
         foreach (var (zone, record) in plan.Missing)

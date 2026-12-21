@@ -7,7 +7,7 @@ internal static class PoolPlanner
 {
     /// <summary>Plans the pool from a validated document.</summary>
     /// <exception cref="FormatException">The observations do not allow a safe action.</exception>
-    internal static JsonObject Plan(PoolPlanInput input)
+    public static JsonObject Plan(PoolPlanInput input)
     {
         var placements = PoolPlanDisks.Resolve(input);
         PoolPlanOwnership.Check(input, placements);

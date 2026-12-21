@@ -273,7 +273,7 @@ public sealed class OptionAsyncCompositionTests
         var source = NullArgumentData.Task<Option<string>>();
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(() => source.Map(static value => value.Length)));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(async () => await source.Map(static value => value.Length)));
 
         // Assert
         exception.ParamName.ShouldBe("source");
@@ -286,7 +286,7 @@ public sealed class OptionAsyncCompositionTests
         var source = NullArgumentData.Task<Option<string>>();
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(() => source.Bind(static value => Option.Some(value.Length))));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(async () => await source.Bind(static value => Option.Some(value.Length))));
 
         // Assert
         exception.ParamName.ShouldBe("source");
@@ -299,7 +299,7 @@ public sealed class OptionAsyncCompositionTests
         var source = NullArgumentData.Task<Option<string>>();
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(() => source.Match(static value => value.Length, static () => 0)));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(async () => await source.Match(static value => value.Length, static () => 0)));
 
         // Assert
         exception.ParamName.ShouldBe("source");
@@ -313,7 +313,7 @@ public sealed class OptionAsyncCompositionTests
         var map = NullArgumentData.TaskFunc<string, int>();
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(() => option.Map(map)));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(async () => await option.Map(map)));
 
         // Assert
         exception.ParamName.ShouldBe("map");
@@ -341,7 +341,7 @@ public sealed class OptionAsyncCompositionTests
         var bind = NullArgumentData.TaskFunc<string, Option<int>>();
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(() => option.Bind(bind)));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(async () => await option.Bind(bind)));
 
         // Assert
         exception.ParamName.ShouldBe("bind");
@@ -369,7 +369,7 @@ public sealed class OptionAsyncCompositionTests
         var whenSome = NullArgumentData.TaskFunc<string, int>();
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(() => option.Match(whenSome, static () => Task.FromResult(0))));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Func<Task>)(async () => await option.Match(whenSome, static () => Task.FromResult(0))));
 
         // Assert
         exception.ParamName.ShouldBe("whenSome");

@@ -6,7 +6,7 @@ namespace SharedKernel.InfrastructureInventory.Yaml;
 internal static class RetainedSyncthingComposeInspector
 {
     /// <summary>Requires the dormant profile, both original mounts, three published listeners and guarded native process.</summary>
-    internal static bool Matches(RetainedSyncthingService service, InventoryHost host, JsonObject native)
+    public static bool Matches(RetainedSyncthingService service, InventoryHost host, JsonObject native)
     {
         static JsonObject Mount(string source, string target) =>
             new() { ["type"] = "bind", ["source"] = source, ["target"] = target, ["read_only"] = "false" };

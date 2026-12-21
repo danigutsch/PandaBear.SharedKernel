@@ -9,7 +9,7 @@ internal static class CandidateApplicability
     private const string BenchmarkSourceExclusion = BenchmarkDirectory + "**/*.cs";
 
     /// <summary>Returns whether the comparison still requires building a package candidate.</summary>
-    internal static async Task<bool> RequiresCandidate(
+    public static async Task<bool> RequiresCandidate(
         string root, string exclusion, SelectionPlan selection, string[]? changes, Func<string[], Task<string>> git, CancellationToken ct)
     {
         if (exclusion != BenchmarkSourceExclusion || !selection.BuildRequired || selection.FullValidation

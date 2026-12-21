@@ -11,7 +11,7 @@ internal static class MonitoringCommandFixture
     private static string Site => Path.Join(AppContext.BaseDirectory, "Sites", "monitoring.yaml");
 
     /// <summary>Returns a synthetic redirect from the primary notification server.</summary>
-    internal static HttpResponseMessage Redirect(string scenario)
+    public static HttpResponseMessage Redirect(string scenario)
     {
         var response = new HttpResponseMessage(HttpStatusCode.TemporaryRedirect);
         response.Headers.Location = scenario switch
@@ -24,7 +24,7 @@ internal static class MonitoringCommandFixture
     }
 
     /// <summary>Builds a native response for a healthy path or the requested single mutation.</summary>
-    internal static HttpResponseMessage Reply(int index, bool reject, string? change)
+    public static HttpResponseMessage Reply(int index, bool reject, string? change)
     {
         var response = new HttpResponseMessage(index switch
         {
@@ -88,7 +88,7 @@ internal static class MonitoringCommandFixture
     }
 
     /// <summary>Invokes the original operator command with its normal site parser and a controlled HTTP transport.</summary>
-    internal static async Task<(int Exit, string Output, string Error)> Invoke(TestHttpMessageHandler native, string pair = "workshop", string timeout = "10")
+    public static async Task<(int Exit, string Output, string Error)> Invoke(TestHttpMessageHandler native, string pair = "workshop", string timeout = "10")
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();

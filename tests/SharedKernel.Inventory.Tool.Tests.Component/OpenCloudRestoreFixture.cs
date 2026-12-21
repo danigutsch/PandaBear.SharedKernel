@@ -7,12 +7,12 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class OpenCloudRestoreFixture : IDisposable
 {
     /// <summary>The content of the declared sentinel file.</summary>
-    internal static readonly byte[] Sentinel = "restored sentinel content"u8.ToArray();
+    public static readonly byte[] Sentinel = "restored sentinel content"u8.ToArray();
 
     private readonly OpenCloudFixture inner = new();
 
     /// <summary>Creates a populated instance: a login that works, drives and the sentinel file.</summary>
-    internal OpenCloudRestoreFixture()
+    public OpenCloudRestoreFixture()
     {
         File.WriteAllText(TokenFile, inner.Server.Issue("admin"));
         if (!OperatingSystem.IsWindows())
@@ -24,16 +24,16 @@ internal sealed class OpenCloudRestoreFixture : IDisposable
     }
 
     /// <summary>Gets the fake restored instance.</summary>
-    internal FakeOpenCloud Server => inner.Server;
+    public FakeOpenCloud Server => inner.Server;
 
     /// <summary>Gets the private app-token file that the default declaration names.</summary>
-    internal string TokenFile => inner.InDirectory("default.token");
+    public string TokenFile => inner.InDirectory("default.token");
 
     /// <summary>Gets the lowercase SHA-256 of the sentinel file.</summary>
-    internal static string Digest(byte[] content) => Convert.ToHexStringLower(SHA256.HashData(content));
+    public static string Digest(byte[] content) => Convert.ToHexStringLower(SHA256.HashData(content));
 
     /// <summary>Builds a declaration, with optional replacements of its default lines.</summary>
-    internal string Declaration(string? token = null, string? files = null, string drives = "", string server = "https://scratch.example.test:9200/")
+    public string Declaration(string? token = null, string? files = null, string drives = "", string server = "https://scratch.example.test:9200/")
         => $"""
             version: 1
             server: {server}
@@ -45,17 +45,17 @@ internal sealed class OpenCloudRestoreFixture : IDisposable
             """;
 
     /// <summary>Runs <c>restore verify</c> with a declaration text.</summary>
-    internal async Task<(int Exit, string Output, string Error)> Verify(string declaration, params string[] more)
+    public async Task<(int Exit, string Output, string Error)> Verify(string declaration, params string[] more)
         => await inner.Run(["restore", "verify", "--site", await inner.Write("restore.yml", declaration), .. more]);
 
     /// <summary>Runs <c>restore verify</c> with a declaration path.</summary>
-    internal async Task<(int Exit, string Output, string Error)> VerifyFile(string path) => await inner.Run("restore", "verify", "--site", path);
+    public async Task<(int Exit, string Output, string Error)> VerifyFile(string path) => await inner.Run("restore", "verify", "--site", path);
 
     /// <summary>Writes a file in the fixture directory.</summary>
-    internal async Task<string> Write(string name, string content) => await inner.Write(name, content);
+    public async Task<string> Write(string name, string content) => await inner.Write(name, content);
 
     /// <summary>Writes a file that only its owner can read and returns its path.</summary>
-    internal async Task<string> WritePrivate(string name, string content)
+    public async Task<string> WritePrivate(string name, string content)
     {
         var path = await inner.Write(name, content);
         if (!OperatingSystem.IsWindows())
@@ -67,10 +67,10 @@ internal sealed class OpenCloudRestoreFixture : IDisposable
     }
 
     /// <summary>Gets the path of a file in the fixture directory.</summary>
-    internal string InDirectory(string name) => inner.InDirectory(name);
+    public string InDirectory(string name) => inner.InDirectory(name);
 
     /// <summary>Gets the UTF-8 bytes of a text.</summary>
-    internal static byte[] Bytes(string text) => Encoding.UTF8.GetBytes(text);
+    public static byte[] Bytes(string text) => Encoding.UTF8.GetBytes(text);
 
     /// <summary>Releases the fixture.</summary>
     public void Dispose() => inner.Dispose();

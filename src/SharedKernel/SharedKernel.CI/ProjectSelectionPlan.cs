@@ -9,13 +9,13 @@ namespace SharedKernel.CI;
 internal static class ProjectSelectionPlan
 {
     /// <summary>The solution filter containing the affected build and selected test projects.</summary>
-    internal const string AffectedBuildFilterName = "affected.build.slnf";
+    public const string AffectedBuildFilterName = "affected.build.slnf";
 
     /// <summary>The solution filter containing affected projects and the repository quality build roots.</summary>
-    internal const string QualityBuildFilterName = "quality.build.slnf";
+    public const string QualityBuildFilterName = "quality.build.slnf";
 
     /// <summary>The NUL-delimited paths of a known partial comparison.</summary>
-    internal const string ChangedPathsFileName = "changed-paths.nul";
+    public const string ChangedPathsFileName = "changed-paths.nul";
 
     /// <summary>How long one Git command may run before selection gives up on the comparison.</summary>
     public static readonly TimeSpan GitTimeout = TimeSpan.FromSeconds(30);

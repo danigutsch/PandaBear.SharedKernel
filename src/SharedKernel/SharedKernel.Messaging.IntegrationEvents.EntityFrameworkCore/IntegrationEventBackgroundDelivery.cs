@@ -15,6 +15,6 @@ internal static class IntegrationEventBackgroundDelivery
     /// <summary>Returns whether background delivery runs for an explicit entry assembly name, so tests need not depend on the real entry assembly.</summary>
     /// <param name="environment">The host environment, or <see langword="null" /> for a container without a host.</param>
     /// <param name="entryAssemblyName">The name of the process entry assembly.</param>
-    internal static bool IsAllowed(IHostEnvironment? environment, string? entryAssemblyName) =>
+    public static bool IsAllowed(IHostEnvironment? environment, string? entryAssemblyName) =>
         environment is null || !OpenApiGenerationProcess.IsRunning(environment, entryAssemblyName);
 }

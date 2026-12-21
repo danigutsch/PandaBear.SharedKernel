@@ -23,9 +23,9 @@ public sealed class PostgreSqlMessagingControlTests(PostgreSqlFixture fixture)
             row => row.MarkPublished(ScheduledAt), workflowId);
 
         // Act
-        var tooLarge = await scenario.Run(context => IntegrationEventPayloadReader.ReadOutbox(context, outbox.EventId, 4, ct));
+        var tooLarge = await scenario.Run(async context => await IntegrationEventPayloadReader.ReadOutbox(context, outbox.EventId, 4, ct));
         var command = scenario.ReadCommands.ShouldHaveSingleItem();
-        var found = await scenario.Run(context => IntegrationEventPayloadReader.ReadOutbox(context, outbox.EventId, 5, ct));
+        var found = await scenario.Run(async context => await IntegrationEventPayloadReader.ReadOutbox(context, outbox.EventId, 5, ct));
 
         // Assert
         tooLarge.Status.ShouldBe(IntegrationEventPayloadReadStatus.TooLarge);
@@ -59,17 +59,17 @@ public sealed class PostgreSqlMessagingControlTests(PostgreSqlFixture fixture)
         await scenario.SeedTransport(MessagingControlTestValues.OtherConsumer, RecordedAt, ct, eventId: "foreign-event");
 
         // Act
-        var poisoned = await scenario.Run(context =>
-            IntegrationEventPayloadReader.ReadTransport(context, Consumer, "poisoned-event", 5, ct));
+        var poisoned = await scenario.Run(async context =>
+            await IntegrationEventPayloadReader.ReadTransport(context, Consumer, "poisoned-event", 5, ct));
         var command = scenario.ReadCommands.ShouldHaveSingleItem();
-        var tooLarge = await scenario.Run(context =>
-            IntegrationEventPayloadReader.ReadTransport(context, Consumer, "poisoned-event", 4, ct));
-        var processed = await scenario.Run(context =>
-            IntegrationEventPayloadReader.ReadTransport(context, Consumer, "processed-event", 100, ct));
-        var foreign = await scenario.Run(context =>
-            IntegrationEventPayloadReader.ReadTransport(context, Consumer, "foreign-event", 100, ct));
-        var absentOutbox = await scenario.Run(context =>
-            IntegrationEventPayloadReader.ReadOutbox(context, "poisoned-event", 100, ct));
+        var tooLarge = await scenario.Run(async context =>
+            await IntegrationEventPayloadReader.ReadTransport(context, Consumer, "poisoned-event", 4, ct));
+        var processed = await scenario.Run(async context =>
+            await IntegrationEventPayloadReader.ReadTransport(context, Consumer, "processed-event", 100, ct));
+        var foreign = await scenario.Run(async context =>
+            await IntegrationEventPayloadReader.ReadTransport(context, Consumer, "foreign-event", 100, ct));
+        var absentOutbox = await scenario.Run(async context =>
+            await IntegrationEventPayloadReader.ReadOutbox(context, "poisoned-event", 100, ct));
 
         // Assert
         poisoned.Status.ShouldBe(IntegrationEventPayloadReadStatus.Found);
@@ -104,14 +104,14 @@ public sealed class PostgreSqlMessagingControlTests(PostgreSqlFixture fixture)
         var claimed = await scenario.SeedOutbox(RecordedAt.AddMinutes(1), ct, row => row.MarkClaimed("relay", ScheduledAt));
 
         // Act
-        var first = await scenario.Run(context => IntegrationEventOutboxControl.ScheduleRepublish(
+        var first = await scenario.Run(async context => await IntegrationEventOutboxControl.ScheduleRepublish(
             context, published.EventId, ScheduledAt, ct));
-        var second = await scenario.Run(context => IntegrationEventOutboxControl.ScheduleRepublish(
+        var second = await scenario.Run(async context => await IntegrationEventOutboxControl.ScheduleRepublish(
             context, published.EventId, ScheduledAt, ct));
         var secondCommands = scenario.ReadCommands.Count;
-        var leased = await scenario.Run(context => IntegrationEventOutboxControl.ScheduleRepublish(
+        var leased = await scenario.Run(async context => await IntegrationEventOutboxControl.ScheduleRepublish(
             context, claimed.EventId, ScheduledAt, ct));
-        var absent = await scenario.Run(context => IntegrationEventOutboxControl.ScheduleRepublish(
+        var absent = await scenario.Run(async context => await IntegrationEventOutboxControl.ScheduleRepublish(
             context, "absent-event", ScheduledAt, ct));
         var retained = await scenario.InspectRetainedOutbox(published.EventId, ct);
         var pending = await scenario.InspectOutbox(new(published.EventId, null, null), 10, null, ct);
@@ -151,19 +151,19 @@ public sealed class PostgreSqlMessagingControlTests(PostgreSqlFixture fixture)
             row => row.MarkConsumeFailed(RecordedAt, ScheduledAt, "private-error"), "retrying-event");
 
         // Act
-        var outboxNotTerminal = await scenario.Run(context =>
-            IntegrationEventOutboxControl.PurgePublished(context, pendingOutbox.EventId, ct));
-        var outboxPurged = await scenario.Run(context =>
-            IntegrationEventOutboxControl.PurgePublished(context, publishedOutbox.EventId, ct));
-        var outboxRepeated = await scenario.Run(context =>
-            IntegrationEventOutboxControl.PurgePublished(context, publishedOutbox.EventId, ct));
-        var transportNotTerminal = await scenario.Run(context =>
-            IntegrationEventTransportPoison.PurgePoisoned(context, Consumer, "retrying-event", ct));
-        var transportPurged = await scenario.Run(context =>
-            IntegrationEventTransportPoison.PurgePoisoned(context, Consumer, "poisoned-event", ct));
-        var transportRepeated = await scenario.Run(context =>
-            IntegrationEventTransportPoison.PurgePoisoned(context, Consumer, "poisoned-event", ct));
-        var remainingTransport = await scenario.Run(context => context.Set<IntegrationEventTransportMessage>()
+        var outboxNotTerminal = await scenario.Run(async context =>
+            await IntegrationEventOutboxControl.PurgePublished(context, pendingOutbox.EventId, ct));
+        var outboxPurged = await scenario.Run(async context =>
+            await IntegrationEventOutboxControl.PurgePublished(context, publishedOutbox.EventId, ct));
+        var outboxRepeated = await scenario.Run(async context =>
+            await IntegrationEventOutboxControl.PurgePublished(context, publishedOutbox.EventId, ct));
+        var transportNotTerminal = await scenario.Run(async context =>
+            await IntegrationEventTransportPoison.PurgePoisoned(context, Consumer, "retrying-event", ct));
+        var transportPurged = await scenario.Run(async context =>
+            await IntegrationEventTransportPoison.PurgePoisoned(context, Consumer, "poisoned-event", ct));
+        var transportRepeated = await scenario.Run(async context =>
+            await IntegrationEventTransportPoison.PurgePoisoned(context, Consumer, "poisoned-event", ct));
+        var remainingTransport = await scenario.Run(async context => await context.Set<IntegrationEventTransportMessage>()
             .Select(row => new { row.ConsumerName, row.EventId }).ToListAsync(ct));
         var pendingRetained = await scenario.InspectRetainedOutbox(pendingOutbox.EventId, ct);
         var purgedRetained = await scenario.InspectRetainedOutbox(publishedOutbox.EventId, ct);
@@ -194,19 +194,19 @@ public sealed class PostgreSqlMessagingControlTests(PostgreSqlFixture fixture)
         var consumer = ContextQualifiedMessagingPostgreSqlScenario.FirstConsumer;
 
         // Act
-        var retained = await scenario.RunFirst(context =>
-            IntegrationEventOutboxControl.ScheduleRepublish(context, eventId, RecordedAt, ct));
+        var retained = await scenario.RunFirst(async context =>
+            await IntegrationEventOutboxControl.ScheduleRepublish(context, eventId, RecordedAt, ct));
         await scenario.PoisonFirstTransport(eventId, RecordedAt, ct);
-        var purged = await scenario.RunFirst(context =>
-            IntegrationEventTransportPoison.PurgePoisoned(context, consumer, eventId, ct));
-        var republished = await scenario.RunFirst(context =>
-            IntegrationEventOutboxControl.ScheduleRepublish(context, eventId, RecordedAt, ct));
+        var purged = await scenario.RunFirst(async context =>
+            await IntegrationEventTransportPoison.PurgePoisoned(context, consumer, eventId, ct));
+        var republished = await scenario.RunFirst(async context =>
+            await IntegrationEventOutboxControl.ScheduleRepublish(context, eventId, RecordedAt, ct));
         var secondPublish = await scenario.PublishFirstOutbox(ct);
         var transportCount = await scenario.CountFirstTransportMessages(ct);
-        var delivery = await scenario.RunFirst(context =>
-            IntegrationEventDeliveryInspection.ReadRetainedOutbox(context, eventId, ct));
-        var redelivered = await scenario.RunFirst(context =>
-            IntegrationEventPayloadReader.ReadTransport(context, consumer, eventId, 100, ct));
+        var delivery = await scenario.RunFirst(async context =>
+            await IntegrationEventDeliveryInspection.ReadRetainedOutbox(context, eventId, ct));
+        var redelivered = await scenario.RunFirst(async context =>
+            await IntegrationEventPayloadReader.ReadTransport(context, consumer, eventId, 100, ct));
 
         // Assert
         firstPublish.ShouldBe(1);

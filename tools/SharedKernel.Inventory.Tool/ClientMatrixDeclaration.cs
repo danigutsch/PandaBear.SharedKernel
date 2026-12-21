@@ -17,7 +17,7 @@ internal sealed record ClientMatrixDeclaration(string Catalog, string Header, st
 {
     /// <summary>Reads the <c>clients</c> section.</summary>
     /// <exception cref="FormatException">The section is incomplete, has an unknown field or holds an invalid value.</exception>
-    internal static ClientMatrixDeclaration Read(YamlValue node)
+    public static ClientMatrixDeclaration Read(YamlValue node)
     {
         var fields = GeneratorMapping.Read(node, "clients", ["catalog", "header", "output", "hosts", "appsFile", "standbyFile", "acceptedMarker", "trackerMarker"], ["portalCatalog", "familyGroup"]);
         var hosts = new Dictionary<string, string>(StringComparer.Ordinal);

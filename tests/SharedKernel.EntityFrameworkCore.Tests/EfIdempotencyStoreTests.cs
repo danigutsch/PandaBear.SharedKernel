@@ -153,7 +153,7 @@ public sealed class EfIdempotencyStoreTests
         var store = new EfIdempotencyStore<ConsumerIdempotencyDbContext>(dbContext);
         var operation = IdempotencyOperationTestFactory.Create();
 
-        Func<Task> complete = () => store
+        Func<Task> complete = async () => await store
             .Complete(operation, TimeProvider.System.GetUtcNow(), resultFingerprint: null, CancellationToken.None)
             .AsTask();
 

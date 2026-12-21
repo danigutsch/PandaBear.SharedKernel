@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class AppConfigCommandLine
 {
     /// <summary>Creates <c>app-config plan</c> and <c>app-config verify</c>.</summary>
-    internal static Command Create()
+    public static Command Create()
     {
         var root = new Command("app-config", "Compare the desired configuration of an app with its live configuration, along declared paths or as whole documents. Both commands read files only and print no configuration value.");
         root.Subcommands.Add(Verb("plan", "Print the comparison as JSON and exit 0, so that a caller can decide what to apply.", false));
@@ -20,7 +20,7 @@ internal static class AppConfigCommandLine
         var current = new Option<string>("--current") { Required = true, Description = "JSON file with the live configuration." };
         var paths = new Option<string>("--paths") { Description = "JSON file with a list of paths to compare, each a list of names and whole numbers. Without it the whole documents are compared." };
         var command = new Command(name, description) { desired, current, paths };
-        command.SetAction((parsed, ct) => AppConfigOperator.Run(parsed.InvocationConfiguration, parsed.GetRequiredValue(desired), parsed.GetRequiredValue(current), parsed.GetValue(paths), verify, ct));
+        command.SetAction(async (parsed, ct) => await AppConfigOperator.Run(parsed.InvocationConfiguration, parsed.GetRequiredValue(desired), parsed.GetRequiredValue(current), parsed.GetValue(paths), verify, ct).ConfigureAwait(false));
         return command;
     }
 }

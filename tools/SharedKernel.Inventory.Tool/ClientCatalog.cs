@@ -16,7 +16,7 @@ internal sealed record ClientCatalog(IReadOnlyList<ClientEntry> Entries)
     /// <param name="ct">Cancels the read.</param>
     /// <exception cref="IOException">The file cannot be read.</exception>
     /// <exception cref="FormatException">An entry has an unknown field, a duplicate service, an unknown platform, route or machine, or an invalid value.</exception>
-    internal static async Task<ClientCatalog> Read(string directory, ClientMatrixDeclaration declaration, CancellationToken ct)
+    public static async Task<ClientCatalog> Read(string directory, ClientMatrixDeclaration declaration, CancellationToken ct)
     {
         var items = await GeneratorInputs.ListField(directory, declaration.Catalog, "client_catalog", ct).ConfigureAwait(false);
         if (items.Count is 0 or > MaxEntries)

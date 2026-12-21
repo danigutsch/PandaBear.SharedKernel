@@ -145,8 +145,8 @@ public sealed class SaveTranslationTests
     public async Task Null_arguments_are_rejected()
     {
         // Arrange
-        Func<Task> noContext = () => DbContextUniqueViolationExtensions.SaveChangesTranslatingUniqueViolations(null!, Parser, TestContext.Current.CancellationToken);
-        Func<Task> noParser = () => new AccountDbContext(new DbContextOptions<AccountDbContext>()).SaveChangesTranslatingUniqueViolations(null!, TestContext.Current.CancellationToken);
+        Func<Task> noContext = async () => await DbContextUniqueViolationExtensions.SaveChangesTranslatingUniqueViolations(null!, Parser, TestContext.Current.CancellationToken);
+        Func<Task> noParser = async () => await new AccountDbContext(new DbContextOptions<AccountDbContext>()).SaveChangesTranslatingUniqueViolations(null!, TestContext.Current.CancellationToken);
 
         // Act & Assert
         await noContext.ShouldThrow<ArgumentNullException>();

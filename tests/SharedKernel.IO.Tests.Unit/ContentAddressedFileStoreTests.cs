@@ -145,7 +145,7 @@ public sealed class ContentAddressedFileStoreTests : IDisposable
         var occupied = Directory.CreateDirectory(Path.Combine(temporaryDirectory.Path, AbcName));
 
         // Act
-        var write = () => store.Store(Abc, ".webp", TestContext.Current.CancellationToken).AsTask();
+        var write = async () => await store.Store(Abc, ".webp", TestContext.Current.CancellationToken).AsTask();
 
         // Assert
         await write.ShouldThrow<IOException>();
@@ -161,7 +161,7 @@ public sealed class ContentAddressedFileStoreTests : IDisposable
         await canceled.CancelAsync();
 
         // Act
-        var write = () => store.Store(Abc, ".webp", canceled.Token).AsTask();
+        var write = async () => await store.Store(Abc, ".webp", canceled.Token).AsTask();
 
         // Assert
         await write.ShouldThrow<OperationCanceledException>();
@@ -175,7 +175,7 @@ public sealed class ContentAddressedFileStoreTests : IDisposable
         var store = new ContentAddressedFileStore(temporaryDirectory.Path);
 
         // Act
-        var write = () => store.Store(Abc, "/webp", TestContext.Current.CancellationToken).AsTask();
+        var write = async () => await store.Store(Abc, "/webp", TestContext.Current.CancellationToken).AsTask();
 
         // Assert
         await write.ShouldThrow<ArgumentException>();

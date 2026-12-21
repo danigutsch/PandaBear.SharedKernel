@@ -10,7 +10,7 @@ namespace SharedKernel.OpenApi;
 internal static class OpenApiGenerationProcess
 {
     /// <summary>The environment name reserved for build-time OpenAPI generation.</summary>
-    internal const string EnvironmentName = "OpenApiGeneration";
+    public const string EnvironmentName = "OpenApiGeneration";
 
     private const string DocumentGeneratorAssemblyName = "GetDocument.Insider";
 
@@ -18,7 +18,7 @@ internal static class OpenApiGenerationProcess
     /// <param name="environment">The host environment.</param>
     /// <returns><see langword="true" /> only for an explicitly marked document generator process.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="environment" /> is <see langword="null" />.</exception>
-    internal static bool IsRunning(IHostEnvironment environment) =>
+    public static bool IsRunning(IHostEnvironment environment) =>
         IsRunning(environment, Assembly.GetEntryAssembly()?.GetName().Name);
 
     /// <summary>Determines generation mode from an explicit entry assembly name, so tests need not depend on the real entry assembly.</summary>
@@ -26,7 +26,7 @@ internal static class OpenApiGenerationProcess
     /// <param name="entryAssemblyName">The name of the process entry assembly, or <see langword="null" /> when unknown.</param>
     /// <returns><see langword="true" /> only for the generation environment inside the document generator assembly.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="environment" /> is <see langword="null" />.</exception>
-    internal static bool IsRunning(IHostEnvironment environment, string? entryAssemblyName)
+    public static bool IsRunning(IHostEnvironment environment, string? entryAssemblyName)
     {
         ArgumentNullException.ThrowIfNull(environment);
 

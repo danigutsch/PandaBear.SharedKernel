@@ -16,7 +16,7 @@ internal static class ImmichImportRun
     /// <exception cref="HttpRequestException">The server refused a request.</exception>
     /// <exception cref="InvalidDataException">An answer is not in the documented shape.</exception>
     /// <exception cref="IOException">A file or directory of the source cannot be read.</exception>
-    internal static async Task<int> Run(InvocationConfiguration io, ImmichPhotosDeclaration photos, ImmichApi api, string source, bool execute, CancellationToken ct)
+    public static async Task<int> Run(InvocationConfiguration io, ImmichPhotosDeclaration photos, ImmichApi api, string source, bool execute, CancellationToken ct)
     {
         var types = await api.Send(HttpMethod.Get, "server/media-types", null, ct).ConfigureAwait(false) as JsonObject ?? throw new InvalidDataException("The Immich response was incomplete or not in the documented shape.");
         var extensions = new HashSet<string>(MediaKinds.SelectMany(kind => (types[kind] as JsonArray ?? throw new InvalidDataException("The Immich response was incomplete or not in the documented shape.")).Select(static item => item is JsonValue value && value.TryGetValue<string>(out var text) ? text : throw new InvalidDataException("The Immich response was incomplete or not in the documented shape."))), StringComparer.OrdinalIgnoreCase);

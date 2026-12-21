@@ -11,7 +11,7 @@ internal static class VaultwardenItems
     /// <param name="collectionId">The collection id, or <see langword="null"/> when the collection does not exist yet.</param>
     /// <param name="ct">Cancels the request.</param>
     /// <exception cref="InvalidDataException">The list is malformed.</exception>
-    internal static async Task<List<VaultwardenCipher>> Read(VaultwardenApi api, VaultwardenOrganization organization, string? collectionId, CancellationToken ct)
+    public static async Task<List<VaultwardenCipher>> Read(VaultwardenApi api, VaultwardenOrganization organization, string? collectionId, CancellationToken ct)
     {
         var live = new List<VaultwardenCipher>();
         if (collectionId is null)
@@ -44,7 +44,7 @@ internal static class VaultwardenItems
     /// <param name="plan">The plan.</param>
     /// <param name="values">The decrypted value of each item, by item name.</param>
     /// <param name="ct">Cancels the requests.</param>
-    internal static async Task Write(VaultwardenApi api, VaultwardenOrganization organization, string userId, string collectionId, VaultwardenPlan plan, IReadOnlyDictionary<string, string> values, CancellationToken ct)
+    public static async Task Write(VaultwardenApi api, VaultwardenOrganization organization, string userId, string collectionId, VaultwardenPlan plan, IReadOnlyDictionary<string, string> values, CancellationToken ct)
     {
         foreach (var change in plan.Changes.Where(static change => change.Action != VaultwardenAction.Unchanged))
         {

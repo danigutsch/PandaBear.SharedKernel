@@ -11,7 +11,7 @@ internal static partial class ImageReferences
     /// <param name="file">The repository-relative path that verdicts name.</param>
     /// <param name="text">The text of the file.</param>
     /// <exception cref="FormatException">The file is YAML that the in-house reader cannot read, or it uses a tag or a merge key.</exception>
-    internal static IReadOnlyList<ImageReference> Read(ImageSource source, string file, string text)
+    public static IReadOnlyList<ImageReference> Read(ImageSource source, string file, string text)
     {
         if (source.Kind == ImageSourceKind.Containerfile)
         {

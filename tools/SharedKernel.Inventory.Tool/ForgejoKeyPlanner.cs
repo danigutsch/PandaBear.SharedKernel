@@ -6,7 +6,7 @@ internal static class ForgejoKeyPlanner
     /// <summary>Reads the keys of every declared person who has an account; keys are compared by type and body, never by comment.</summary>
     /// <exception cref="HttpRequestException">Forgejo did not answer or refused a read.</exception>
     /// <exception cref="InvalidDataException">A response was not in the documented shape.</exception>
-    internal static async Task<ForgejoKeyPlan> Build(ForgejoApi api, IReadOnlyList<ForgejoPersonKeys> declared, IReadOnlySet<string> accounts, CancellationToken ct)
+    public static async Task<ForgejoKeyPlan> Build(ForgejoApi api, IReadOnlyList<ForgejoPersonKeys> declared, IReadOnlySet<string> accounts, CancellationToken ct)
     {
         var add = new List<ForgejoKeyEntry>();
         var pending = new List<string>();

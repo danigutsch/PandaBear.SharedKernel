@@ -10,7 +10,7 @@ internal sealed class JellyfinAdministratorSignIn(JellyfinApi api, JellyfinAdmin
     /// <param name="converge">Whether a rotation in flight may be completed.</param>
     /// <param name="ct">Cancels the requests.</param>
     /// <exception cref="InvalidDataException">The server refuses both generations, or refuses the declared password after the change.</exception>
-    internal async Task<(JellyfinSession Session, bool Rotating)> Open(bool converge, CancellationToken ct)
+    public async Task<(JellyfinSession Session, bool Rotating)> Open(bool converge, CancellationToken ct)
     {
         if (await api.SignIn(administrator.Name, password, ct).ConfigureAwait(false) is { } current)
         {
@@ -35,7 +35,7 @@ internal sealed class JellyfinAdministratorSignIn(JellyfinApi api, JellyfinAdmin
     /// <summary>Signs in with the declared password only, as the independent readback after a change.</summary>
     /// <param name="ct">Cancels the request.</param>
     /// <exception cref="InvalidDataException">The server refuses the declared password.</exception>
-    internal async Task<JellyfinSession> Readback(CancellationToken ct)
+    public async Task<JellyfinSession> Readback(CancellationToken ct)
         => Confirmed(await api.SignIn(administrator.Name, password, ct).ConfigureAwait(false) ?? throw Refused());
 
     /// <exception cref="JellyfinRefusal">The signed-in account is not the declared administrator, or the server does not report it as an administrator.</exception>

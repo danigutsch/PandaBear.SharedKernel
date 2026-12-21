@@ -7,30 +7,30 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class FakeGatus : IDisposable
 {
     /// <summary>The token the fake accepts.</summary>
-    internal const string Token = "gatus-fixture-token-0123456789abcdefghij";
+    public const string Token = "gatus-fixture-token-0123456789abcdefghij";
 
     private readonly DelegateHttpMessageHandler handler;
 
     /// <summary>Creates the fake.</summary>
-    internal FakeGatus() => handler = new(Handle);
+    public FakeGatus() => handler = new(Handle);
 
     /// <summary>Gets the transport to hand to the operator.</summary>
-    internal HttpMessageHandler Transport => handler;
+    public HttpMessageHandler Transport => handler;
 
     /// <summary>Gets every request in arrival order.</summary>
-    internal List<GatusRequest> Requests { get; } = [];
+    public List<GatusRequest> Requests { get; } = [];
 
     /// <summary>Gets the last reported result of each endpoint key.</summary>
-    internal Dictionary<string, bool> Results { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, bool> Results { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets or sets the status that replaces the normal answer, or <see langword="null"/>.</summary>
-    internal HttpStatusCode? Answer { get; set; }
+    public HttpStatusCode? Answer { get; set; }
 
     /// <summary>Gets or sets whether a request fails with a transport error.</summary>
-    internal bool Fault { get; set; }
+    public bool Fault { get; set; }
 
     /// <summary>Gets or sets whether a request never completes.</summary>
-    internal bool Hang { get; set; }
+    public bool Hang { get; set; }
 
     /// <inheritdoc />
     public void Dispose() => handler.Dispose();

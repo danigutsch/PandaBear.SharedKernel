@@ -8,14 +8,14 @@ namespace SharedKernel.Inventory.Tool;
 internal static class AuthentikLinksOperator
 {
     /// <summary>Registers <c>links</c> under <paramref name="parent"/>.</summary>
-    internal static void AddCommand(Command parent, AuthentikSession session)
+    public static void AddCommand(Command parent, AuthentikSession session)
     {
         var site = new SiteOption(AuthentikPeopleCommandLine.SiteDescription);
         var people = new Option<string[]>("--person") { Required = true, AllowMultipleArgumentsPerToken = true, Description = "A declared username to mint a link for; repeat or list several." };
         var file = new Option<string>("--links-file") { Required = true, Description = "Where the links are written, readable only by their owner." };
         var command = new Command("links", "Mint fresh set-password links for the named declared people. Links are single-use and short-lived: mint them at handoff time.") { site, people, file };
-        command.SetAction((args, ct) => session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("people", static declared => declared.People is not null, AuthentikRole.Delegate),
-            (api, declared, token) => Mint(args.InvocationConfiguration, api, declared.People!, args.GetRequiredValue(people), args.GetRequiredValue(file), token), ct));
+        command.SetAction(async (args, ct) => await session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("people", static declared => declared.People is not null, AuthentikRole.Delegate),
+            async (api, declared, token) => await Mint(args.InvocationConfiguration, api, declared.People!, args.GetRequiredValue(people), args.GetRequiredValue(file), token).ConfigureAwait(false), ct).ConfigureAwait(false));
         parent.Subcommands.Add(command);
     }
 

@@ -33,7 +33,7 @@ public sealed class PostgreSqlTestServerSourceTests
         await using var source = new PostgreSqlTestServerSource(start.Start, FakeEnvironment.WithoutServer);
 
         // Act
-        var demands = Enumerable.Range(0, 16).Select(_ => Task.Run(() => source.GetConnectionString(ct), ct)).ToArray();
+        var demands = Enumerable.Range(0, 16).Select(_ => Task.Run(async () => await source.GetConnectionString(ct), ct)).ToArray();
         start.Complete(new StartedPostgreSqlTestServer("Host=owned", () => ValueTask.CompletedTask));
         var connectionStrings = await Task.WhenAll(demands);
 
@@ -59,7 +59,7 @@ public sealed class PostgreSqlTestServerSourceTests
         await impatientCaller.CancelAsync();
 
         // The start completes only after this wait, so a demand that is not abandoned must fail the test, not hang it.
-        Func<Task> awaitAbandoned = () => abandoned.WaitAsync(TimeSpan.FromSeconds(30));
+        Func<Task> awaitAbandoned = async () => await abandoned.WaitAsync(TimeSpan.FromSeconds(30));
         _ = await awaitAbandoned.ShouldThrowAssignableTo<OperationCanceledException>();
         var startTokenCancelled = start.Token.IsCancellationRequested;
         start.Complete(new StartedPostgreSqlTestServer("Host=owned", () => ValueTask.CompletedTask));
@@ -86,7 +86,7 @@ public sealed class PostgreSqlTestServerSourceTests
         await cancelledCaller.CancelAsync();
 
         // A source that ignores the cancelled caller would wait for a start that never completes: fail instead of hang.
-        Func<Task> demand = () => source.GetConnectionString(cancelledCaller.Token).WaitAsync(TimeSpan.FromSeconds(30), ct);
+        Func<Task> demand = async () => await source.GetConnectionString(cancelledCaller.Token).WaitAsync(TimeSpan.FromSeconds(30), ct);
 
         // Act
         _ = await demand.ShouldThrowAssignableTo<OperationCanceledException>();
@@ -108,8 +108,8 @@ public sealed class PostgreSqlTestServerSourceTests
 
         // Act
         start.Fail(failure);
-        Func<Task> awaitFirst = () => firstDemand;
-        Func<Task> awaitLater = () => source.GetConnectionString(ct);
+        Func<Task> awaitFirst = async () => await firstDemand;
+        Func<Task> awaitLater = async () => await source.GetConnectionString(ct);
         var firstFailure = await awaitFirst.ShouldThrow<InvalidOperationException>();
         var laterFailure = await awaitLater.ShouldThrow<InvalidOperationException>();
 
@@ -164,8 +164,8 @@ public sealed class PostgreSqlTestServerSourceTests
                 attempts++;
                 return Task.FromException(failure);
             });
-        Func<Task> firstDemand = () => source.GetConnectionString(ct).WaitAsync(TimeSpan.FromSeconds(30), ct);
-        Func<Task> laterDemand = () => source.GetConnectionString(ct).WaitAsync(TimeSpan.FromSeconds(30), ct);
+        Func<Task> firstDemand = async () => await source.GetConnectionString(ct).WaitAsync(TimeSpan.FromSeconds(30), ct);
+        Func<Task> laterDemand = async () => await source.GetConnectionString(ct).WaitAsync(TimeSpan.FromSeconds(30), ct);
 
         // Act
         var firstFailure = await firstDemand.ShouldThrow<InvalidOperationException>();
@@ -189,8 +189,8 @@ public sealed class PostgreSqlTestServerSourceTests
         var source = new PostgreSqlTestServerSource(start.Start, FakeEnvironment.WithServer("not a connection string"));
 
         // A source that falls back to a server of its own would wait for a start that never completes: fail instead of hang.
-        Func<Task> firstDemand = () => source.GetConnectionString(ct).WaitAsync(TimeSpan.FromSeconds(30), ct);
-        Func<Task> secondDemand = () => source.GetConnectionString(ct).WaitAsync(TimeSpan.FromSeconds(30), ct);
+        Func<Task> firstDemand = async () => await source.GetConnectionString(ct).WaitAsync(TimeSpan.FromSeconds(30), ct);
+        Func<Task> secondDemand = async () => await source.GetConnectionString(ct).WaitAsync(TimeSpan.FromSeconds(30), ct);
 
         // Act
         var firstFailure = await firstDemand.ShouldThrow<InvalidOperationException>();

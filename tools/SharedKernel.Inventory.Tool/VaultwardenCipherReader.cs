@@ -10,7 +10,8 @@ internal static class VaultwardenCipherReader
     /// <summary>Returns the decrypted item, or <see langword="null"/> when the organization key cannot open it, which means that someone else keeps it.</summary>
     /// <param name="raw">The document as the server sent it.</param>
     /// <param name="organizationKey">The organization key.</param>
-    internal static VaultwardenCipher? Read(JsonObject raw, BitwardenKey organizationKey)
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000", Justification = "The finally block releases the item key through VaultwardenWipe.Release unless the cipher took ownership.")]
+    public static VaultwardenCipher? Read(JsonObject raw, BitwardenKey organizationKey)
     {
         BitwardenKey? own = null;
         try

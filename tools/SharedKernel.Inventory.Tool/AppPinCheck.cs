@@ -15,7 +15,7 @@ internal sealed class AppPinCheck(string directory)
     /// <summary>Checks the <c>pinnedBy</c> mapping of a policy entry.</summary>
     /// <remarks>Two mechanisms, because not every image offers both: <c>env</c> names an environment variable, <c>arg</c> a command-line flag. An image whose
     /// listener has no environment variable is answered by its flag, because an environment variable that the container never reads proves nothing.</remarks>
-    internal async Task<PinResult> Check(JsonNode? pinnedBy, string app, CancellationToken ct)
+    public async Task<PinResult> Check(JsonNode? pinnedBy, string app, CancellationToken ct)
     {
         if (pinnedBy is not JsonObject pin)
         {

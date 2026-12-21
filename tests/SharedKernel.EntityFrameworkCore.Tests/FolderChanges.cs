@@ -9,7 +9,7 @@ internal static class FolderChanges
     /// <param name="context">The context, which the caller does not use again.</param>
     /// <param name="ct">Cancels the save.</param>
     /// <returns>The key of the folder.</returns>
-    internal static async Task<Guid> Seed(RecordVersionDbContext context, CancellationToken ct)
+    public static async Task<Guid> Seed(RecordVersionDbContext context, CancellationToken ct)
     {
         var folder = new RecordVersionDbContext.Folder
         {
@@ -26,7 +26,7 @@ internal static class FolderChanges
     /// <summary>Changes a loaded folder in one place.</summary>
     /// <param name="folder">The folder with its parts.</param>
     /// <param name="change">The place.</param>
-    internal static void Apply(this RecordVersionDbContext.Folder folder, FolderChange change)
+    public static void Apply(this RecordVersionDbContext.Folder folder, FolderChange change)
     {
         switch (change)
         {
@@ -74,6 +74,6 @@ internal static class FolderChanges
     /// <param name="id">The key of the folder.</param>
     /// <param name="ct">Cancels the query.</param>
     /// <returns>The version.</returns>
-    internal static async Task<long> ReadVersion(this RecordVersionDbContext context, Guid id, CancellationToken ct) =>
+    public static async Task<long> ReadVersion(this RecordVersionDbContext context, Guid id, CancellationToken ct) =>
         await context.Folders.Where(folder => folder.Id == id).Select(folder => folder.Version).SingleAsync(ct);
 }

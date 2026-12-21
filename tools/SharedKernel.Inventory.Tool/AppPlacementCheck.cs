@@ -10,7 +10,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class AppPlacementCheck
 {
     /// <summary>Returns one verdict for each observed app.</summary>
-    internal static IEnumerable<SmokeVerdict> Run(PlacementRules rules, AppAccessSchema schema, AppAccessObservation observation)
+    public static IEnumerable<SmokeVerdict> Run(PlacementRules rules, AppAccessSchema schema, AppAccessObservation observation)
     {
         var root = (rules.DataRoot ?? string.Empty).TrimEnd('/');
         return observation.Values.Select(app => Verdict(rules, root, schema.Path, app.Key, app.Value));

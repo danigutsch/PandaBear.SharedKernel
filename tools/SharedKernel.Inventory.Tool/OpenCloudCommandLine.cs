@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class OpenCloudCommandLine
 {
     /// <summary>Creates <c>opencloud token mint|revoke|verify</c> and <c>opencloud restore verify</c>.</summary>
-    internal static Command Create(OpenCloudHost? host = null)
+    public static Command Create(OpenCloudHost? host = null)
     {
         host ??= new();
         var token = new Command("token", "Mint, revoke and verify WebDAV app tokens from a private versioned declaration.");

@@ -141,7 +141,7 @@ public sealed class ListDeleteTests
         flow.Ask(id);
 
         // Act
-        Func<Task> act = () => flow.Run(id, () => throw new InvalidOperationException("down"), _page.Reload, _page.Removed.Add);
+        Func<Task> act = async () => await flow.Run(id, () => throw new InvalidOperationException("down"), _page.Reload, _page.Removed.Add);
         var thrown = await act.ShouldThrow<InvalidOperationException>();
 
         // Assert
@@ -157,7 +157,7 @@ public sealed class ListDeleteTests
         var flow = new ListDelete<Guid>(FailureMessage);
 
         // Act
-        Func<Task> act = () => flow.Run(Guid.NewGuid(), () => ValueTask.FromResult(Result.Conflict("changed")), () => throw new InvalidOperationException("down"), _page.Removed.Add);
+        Func<Task> act = async () => await flow.Run(Guid.NewGuid(), () => ValueTask.FromResult(Result.Conflict("changed")), () => throw new InvalidOperationException("down"), _page.Removed.Add);
         await act.ShouldThrow<InvalidOperationException>();
         await flow.Run(Guid.NewGuid(), () => ValueTask.FromResult(Result.Ok()), _page.Reload, _page.Removed.Add);
 
@@ -211,7 +211,7 @@ public sealed class ListDeleteTests
         // Arrange
         var flow = new ListDelete<Guid>(FailureMessage);
         // Act
-        var running = flow.Run(Guid.NewGuid(), () => ListDeleteProbe.Send(Guid.Empty), _page.Reload, _page.Removed.Add);
+        var running = flow.Run(Guid.NewGuid(), async () => await ListDeleteProbe.Send(Guid.Empty), _page.Reload, _page.Removed.Add);
 
         // Assert
         running.IsCompletedSuccessfully.ShouldBeTrue();
@@ -225,9 +225,9 @@ public sealed class ListDeleteTests
 
         // Act
         Action constructing = () => _ = new ListDelete<Guid>(null!);
-        Func<Task> noDelete = () => flow.Run(Guid.NewGuid(), null!, _page.Reload, _page.Removed.Add);
-        Func<Task> noReload = () => flow.Run(Guid.NewGuid(), () => ValueTask.FromResult(Result.Ok()), null!, _page.Removed.Add);
-        Func<Task> noRemove = () => flow.Run(Guid.NewGuid(), () => ValueTask.FromResult(Result.Ok()), _page.Reload, null!);
+        Func<Task> noDelete = async () => await flow.Run(Guid.NewGuid(), null!, _page.Reload, _page.Removed.Add);
+        Func<Task> noReload = async () => await flow.Run(Guid.NewGuid(), () => ValueTask.FromResult(Result.Ok()), null!, _page.Removed.Add);
+        Func<Task> noRemove = async () => await flow.Run(Guid.NewGuid(), () => ValueTask.FromResult(Result.Ok()), _page.Reload, null!);
 
         // Assert
         constructing.ShouldThrow<ArgumentNullException>();

@@ -34,7 +34,7 @@ internal sealed class PostgreSqlIntegrationEventTransportScenario : IAsyncDispos
     private readonly RecordingLogger<PostgreSqlIntegrationEventTransportConsumer<TransportDbContext>> logger = new();
 
     /// <summary>Gets the records the consumer under test has logged.</summary>
-    internal IReadOnlyList<RecordedLog> LogRecords => logger.Records;
+    public IReadOnlyList<RecordedLog> LogRecords => logger.Records;
 
     /// <summary>
     /// Leases an isolated PostgreSQL database and opens a data source on it, releasing the database if creation fails.

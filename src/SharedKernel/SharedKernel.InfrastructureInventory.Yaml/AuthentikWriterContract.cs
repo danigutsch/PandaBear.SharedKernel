@@ -6,7 +6,7 @@ namespace SharedKernel.InfrastructureInventory.Yaml;
 internal static class AuthentikWriterContract
 {
     /// <summary>Builds the native service contract for a server or worker on the selected host.</summary>
-    internal static JsonObject Render(AuthentikService service, PostgresService database, InventoryHost host, string role)
+    public static JsonObject Render(AuthentikService service, PostgresService database, InventoryHost host, string role)
     {
         var blueprint = "./" + AuthentikBlueprintFiles.PublishedDirectory(service) + "/blueprints";
         var writer = new JsonObject

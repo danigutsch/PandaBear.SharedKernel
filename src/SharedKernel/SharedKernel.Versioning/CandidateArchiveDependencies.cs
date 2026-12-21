@@ -30,7 +30,7 @@ internal sealed record CandidateArchiveDependencies(
 
     /// <summary>Reads both dependency surfaces from the snapshot without restoring the package.</summary>
     /// <exception cref="ArgumentException">A dependency group or tool runtime target is invalid.</exception>
-    internal static CandidateArchiveDependencies Read(string path, CancellationToken ct)
+    public static CandidateArchiveDependencies Read(string path, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         using var archive = ZipFile.OpenRead(path);

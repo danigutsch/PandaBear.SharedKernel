@@ -37,7 +37,7 @@ public sealed class OnDemandResourcesTests
         var resources = new OnDemandResources<AsyncDisposableMarker>((_, _) => Task.FromResult(started));
         _ = await resources.Get("started", ct);
         await resources.DisposeAsync();
-        Func<Task> afterDisposal = () => resources.Get("later", ct);
+        Func<Task> afterDisposal = async () => await resources.Get("later", ct);
 
         // Act
         _ = await afterDisposal.ShouldThrow<ObjectDisposedException>();
@@ -97,7 +97,7 @@ public sealed class OnDemandResourcesTests
     {
         // Arrange
         await using var resources = new OnDemandResources<string>((key, _) => Task.FromResult(key));
-        Func<Task> blank = () => resources.Get(" ", TestContext.Current.CancellationToken);
+        Func<Task> blank = async () => await resources.Get(" ", TestContext.Current.CancellationToken);
 
         // Act
         var refused = await blank.ShouldThrow<ArgumentException>();

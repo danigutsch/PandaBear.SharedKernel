@@ -12,7 +12,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class AuthentikSmokeOperator(Func<HttpMessageHandler>? openTransport = null, Func<string, string?>? readSecret = null)
 {
     /// <summary>Registers <c>smoke</c> under <paramref name="parent"/>.</summary>
-    internal static void AddCommand(Command parent, AuthentikSmokeOperator? operation = null)
+    public static void AddCommand(Command parent, AuthentikSmokeOperator? operation = null)
     {
         var worker = operation ?? new();
         var site = new SiteOption("Private versioned declaration of the Authentik origin, its applications and the optional break-glass account.");

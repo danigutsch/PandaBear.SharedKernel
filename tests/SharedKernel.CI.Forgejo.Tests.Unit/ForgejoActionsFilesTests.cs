@@ -25,7 +25,7 @@ public sealed class ForgejoActionsFilesTests
         // Arrange
         using var directory = new TemporaryDirectory();
         var outputs = new ForgejoActionsOutputs(Path.Combine(directory.Path, "output"));
-        Func<Task> write = () => outputs.Write([new("name", "two\nlines")], TestContext.Current.CancellationToken);
+        Func<Task> write = async () => await outputs.Write([new("name", "two\nlines")], TestContext.Current.CancellationToken);
 
         // Act
         var exception = await write.ShouldThrow<ArgumentException>();

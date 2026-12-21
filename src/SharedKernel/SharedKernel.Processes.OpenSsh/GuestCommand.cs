@@ -7,7 +7,7 @@ internal static class GuestCommand
 {
     /// <summary>Encodes one executable, its working directory and its arguments.</summary>
     /// <exception cref="ArgumentException">The input cannot represent a separate-argument Linux process.</exception>
-    internal static string Format(ProcessStartInfo startInfo, bool useSudo)
+    public static string Format(ProcessStartInfo startInfo, bool useSudo)
     {
         if (!Absolute(startInfo.FileName) || startInfo.Arguments.Length != 0 || startInfo.UseShellExecute
             || (startInfo.WorkingDirectory.Length > 0 && !Absolute(startInfo.WorkingDirectory)))

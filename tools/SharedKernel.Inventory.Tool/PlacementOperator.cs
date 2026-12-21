@@ -16,7 +16,7 @@ internal static class PlacementOperator
     /// <param name="mode">The mode that overrides the declared one for this run, or <see langword="null"/>.</param>
     /// <param name="json">Whether to write JSON.</param>
     /// <param name="ct">Cancels the run.</param>
-    internal static async Task<int> Check(InvocationConfiguration io, string site, string? mode, bool json, CancellationToken ct)
+    public static async Task<int> Check(InvocationConfiguration io, string site, string? mode, bool json, CancellationToken ct)
     {
         if (await Load(io, site, mode, ct).ConfigureAwait(false) is not { } loaded)
         {
@@ -37,7 +37,7 @@ internal static class PlacementOperator
     /// <param name="mode">The mode that overrides the declared one for this run, or <see langword="null"/>.</param>
     /// <param name="json">Whether to write JSON.</param>
     /// <param name="ct">Cancels the run.</param>
-    internal static async Task<int> Advise(InvocationConfiguration io, string site, string service, string? mode, bool json, CancellationToken ct)
+    public static async Task<int> Advise(InvocationConfiguration io, string site, string service, string? mode, bool json, CancellationToken ct)
     {
         if (await Load(io, site, mode, ct).ConfigureAwait(false) is not { } loaded)
         {

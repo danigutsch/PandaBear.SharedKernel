@@ -7,10 +7,10 @@ namespace SharedKernel.RepoConfig.Tool;
 internal sealed class ResourceBudgetPodmanAbort : IDisposable
 {
     /// <summary>Names the outer command option that enables cooperative teardown.</summary>
-    internal const string OptionName = "--cooperative-podman-cleanup";
+    public const string OptionName = "--cooperative-podman-cleanup";
 
     /// <summary>Allows the outer CLI to finish cooperative teardown on caller cancellation.</summary>
-    internal static readonly TimeSpan ProcessTerminationTimeout = TimeSpan.FromMinutes(3);
+    public static readonly TimeSpan ProcessTerminationTimeout = TimeSpan.FromMinutes(3);
 
     private const string EnvironmentVariable = "SHAREDKERNEL_REPO_BUDGET_ABORT";
     private const string ControlPrefix = "sharedkernel-budget-abort-";
@@ -50,7 +50,7 @@ internal sealed class ResourceBudgetPodmanAbort : IDisposable
 
     /// <summary>Passes a fresh owner-only rendezvous to the explicitly opted-in child.</summary>
     /// <exception cref="InvalidOperationException">The selected Linux scratch directory is unavailable.</exception>
-    internal static ResourceBudgetPodmanAbort Create(ProcessStartInfo child)
+    public static ResourceBudgetPodmanAbort Create(ProcessStartInfo child)
     {
         if (!OperatingSystem.IsLinux() || child.Environment["TMPDIR"] is not { } scratch
             || !Path.IsPathFullyQualified(scratch) || !Directory.Exists(scratch))
@@ -64,10 +64,10 @@ internal sealed class ResourceBudgetPodmanAbort : IDisposable
     }
 
     /// <summary>Requests owned engine teardown before the existing forceful process-tree fallback.</summary>
-    internal async Task<Outcome> RequestStop(Process child) => await RequestStop(child, TimeProvider.System).ConfigureAwait(false);
+    public async Task<Outcome> RequestStop(Process child) => await RequestStop(child, TimeProvider.System).ConfigureAwait(false);
 
     /// <summary>Requests teardown using the supplied clock for polling and both deadlines.</summary>
-    internal async Task<Outcome> RequestStop(Process child, TimeProvider timeProvider)
+    public async Task<Outcome> RequestStop(Process child, TimeProvider timeProvider)
     {
         try
         {
@@ -105,13 +105,13 @@ internal sealed class ResourceBudgetPodmanAbort : IDisposable
 
     /// <summary>Lets the engine own cancellation and acknowledge its actual teardown outcome after a guard stop.</summary>
     /// <exception cref="InvalidOperationException">The inherited cooperative cleanup path is invalid.</exception>
-    internal static async Task<int> RunParticipant(
+    public static async Task<int> RunParticipant(
         Func<CancellationToken, Action<bool>?, Task<int>> run, CancellationToken ct) =>
         await RunParticipant(run, TimeProvider.System, ct).ConfigureAwait(false);
 
     /// <summary>Lets the engine own cancellation, polling for the guard's stop with the supplied clock.</summary>
     /// <exception cref="InvalidOperationException">The inherited cooperative cleanup path is invalid.</exception>
-    internal static async Task<int> RunParticipant(
+    public static async Task<int> RunParticipant(
         Func<CancellationToken, Action<bool>?, Task<int>> run, TimeProvider timeProvider, CancellationToken ct)
     {
         if (Environment.GetEnvironmentVariable(EnvironmentVariable) is not { } directory)

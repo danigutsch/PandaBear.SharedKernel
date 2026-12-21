@@ -18,7 +18,7 @@ internal static class CsvReader<T, TSymbols>
     /// <param name="requiredHeaderNames">The required headers.</param>
     /// <param name="options">The options.</param>
     /// <returns>The document, or the first structural error.</returns>
-    internal static Result<CsvDocument> Read(ReadOnlySpan<T> content, IReadOnlyList<string>? requiredHeaderNames, CsvParseOptions options)
+    public static Result<CsvDocument> Read(ReadOnlySpan<T> content, IReadOnlyList<string>? requiredHeaderNames, CsvParseOptions options)
     {
         if (content.StartsWith(TSymbols.ByteOrderMark))
         {

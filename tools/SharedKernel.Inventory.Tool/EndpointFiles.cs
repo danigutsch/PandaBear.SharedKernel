@@ -13,7 +13,7 @@ internal static class EndpointFiles
     /// <param name="reference">The repository-relative path.</param>
     /// <param name="ct">Cancels the read.</param>
     /// <exception cref="IOException">The file cannot be read, or is larger than 1 MiB.</exception>
-    internal static async Task<byte[]> Read(string directory, string reference, CancellationToken ct)
+    public static async Task<byte[]> Read(string directory, string reference, CancellationToken ct)
     {
         byte[]? bytes;
         try
@@ -31,7 +31,7 @@ internal static class EndpointFiles
 
     /// <summary>Reads a bounded file as UTF-8 text.</summary>
     /// <exception cref="IOException">The file cannot be read, is larger than 1 MiB or is not UTF-8.</exception>
-    internal static async Task<string> ReadText(string directory, string reference, CancellationToken ct)
+    public static async Task<string> ReadText(string directory, string reference, CancellationToken ct)
     {
         var bytes = await Read(directory, reference, ct).ConfigureAwait(false);
         try

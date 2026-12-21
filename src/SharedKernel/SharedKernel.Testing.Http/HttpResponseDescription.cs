@@ -9,18 +9,18 @@ namespace SharedKernel.Testing.Http;
 internal static class HttpResponseDescription
 {
     /// <summary>The largest number of body characters that a failure message quotes.</summary>
-    internal const int MaxExcerptCharacters = 200;
+    public const int MaxExcerptCharacters = 200;
 
     /// <summary>Formats a status code as its number and name, such as <c>404 (NotFound)</c>.</summary>
     /// <param name="status">The status code.</param>
     /// <returns>The formatted status.</returns>
-    internal static string Status(HttpStatusCode status) => $"{(int)status} ({status})";
+    public static string Status(HttpStatusCode status) => $"{(int)status} ({status})";
 
     /// <summary>Describes the body: a truncated excerpt of a text body, or only the size of a binary body.</summary>
     /// <param name="response">The response, which remains owned by the caller.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns><c>&lt;empty&gt;</c>, a single-line excerpt, or the byte count and media type of a non-text body.</returns>
-    internal static async Task<string> Body(HttpResponseMessage response, CancellationToken cancellationToken)
+    public static async Task<string> Body(HttpResponseMessage response, CancellationToken cancellationToken)
     {
         var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
         if (bytes.Length == 0)
@@ -55,7 +55,7 @@ internal static class HttpResponseDescription
     /// <param name="expectedMediaType">The expected media type.</param>
     /// <param name="actual">The actual content type header, or null.</param>
     /// <returns>A sentence such as <c>Expected content type 'application/json' but was 'text/plain'.</c></returns>
-    internal static string ContentTypeDifference(string expectedMediaType, MediaTypeHeaderValue? actual) =>
+    public static string ContentTypeDifference(string expectedMediaType, MediaTypeHeaderValue? actual) =>
         actual?.MediaType is { } mediaType
             ? $"Expected content type '{expectedMediaType}' but was '{mediaType}'."
             : $"Expected content type '{expectedMediaType}' but the response has none.";

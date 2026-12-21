@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class RecoveryCommandLine
 {
     /// <summary>Creates <c>recovery verify</c>.</summary>
-    internal static Command Create(RecoveryOperator? verify = null)
+    public static Command Create(RecoveryOperator? verify = null)
     {
         var command = new Command("recovery", "Read existing test identities and data through recovered services.");
         RecoveryOperator.AddCommand(command, verify);

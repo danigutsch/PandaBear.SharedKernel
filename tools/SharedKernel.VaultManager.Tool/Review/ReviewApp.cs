@@ -30,7 +30,7 @@ internal static class ReviewApp
     /// <param name="ct">Cancels the review.</param>
     /// <returns><see cref="ToolExitCodes.Success"/>, or <see cref="ToolExitCodes.Failed"/> when the review was canceled.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="app"/>, <paramref name="workspace"/>, or <paramref name="dialogs"/> is <see langword="null"/>.</exception>
-    internal static int Run(IApplication app, ReviewWorkspace workspace, IReviewDialogs dialogs, CancellationToken ct)
+    public static int Run(IApplication app, ReviewWorkspace workspace, IReviewDialogs dialogs, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(app);
         ArgumentNullException.ThrowIfNull(workspace);

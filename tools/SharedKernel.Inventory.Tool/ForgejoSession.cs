@@ -17,10 +17,10 @@ internal sealed class ForgejoSession(Func<HttpMessageHandler>? openTransport = n
     /// <param name="section">Names the section the command needs, such as <c>protection</c>, tests whether the declaration has it, and chooses the role it runs as.</param>
     /// <param name="run">Runs the command against the open session.</param>
     /// <param name="ct">Cancels the command.</param>
-    internal async Task<int> Run(InvocationConfiguration io, string path, (string Name, Func<ForgejoSite, bool> Present, Func<ForgejoSite, ForgejoRole> Role) section,
+    public async Task<int> Run(InvocationConfiguration io, string path, (string Name, Func<ForgejoSite, bool> Present, Func<ForgejoSite, ForgejoRole> Role) section,
         Func<ForgejoApi, ForgejoSite, CancellationToken, Task<int>> run, CancellationToken ct)
         => await session.Run(io, path, site => section.Present(site) ? null : $"has no {section.Name} section.",
             new(site => section.Role(site) == ForgejoRole.SiteAdmin ? site.Operator : site.Delegate,
-                (api, site, account, token) => ForgejoCaller.Refusal(api, account, section.Role(site), token)),
+                async (api, site, account, token) => await ForgejoCaller.Refusal(api, account, section.Role(site), token).ConfigureAwait(false)),
             run, ct).ConfigureAwait(false);
 }

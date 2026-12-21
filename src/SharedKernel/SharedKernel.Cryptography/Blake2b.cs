@@ -9,10 +9,10 @@ namespace SharedKernel.Cryptography;
 internal sealed class Blake2b : IDisposable
 {
     /// <summary>The largest digest length in bytes.</summary>
-    internal const int MaximumDigestLength = 64;
+    public const int MaximumDigestLength = 64;
 
     /// <summary>The largest key length in bytes.</summary>
-    internal const int MaximumKeyLength = 64;
+    public const int MaximumKeyLength = 64;
 
     private const int BlockLength = 128;
 
@@ -50,7 +50,7 @@ internal sealed class Blake2b : IDisposable
     /// <param name="digestLength">The digest length in bytes, from 1 to 64.</param>
     /// <param name="key">The optional key, at most 64 bytes.</param>
     /// <exception cref="ArgumentOutOfRangeException">The digest or key length is outside the specified range.</exception>
-    internal Blake2b(int digestLength, ReadOnlySpan<byte> key = default)
+    public Blake2b(int digestLength, ReadOnlySpan<byte> key = default)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(digestLength, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(digestLength, MaximumDigestLength);
@@ -70,7 +70,7 @@ internal sealed class Blake2b : IDisposable
     /// <param name="digestLength">The digest length in bytes, from 1 to 64.</param>
     /// <param name="key">The optional key.</param>
     /// <exception cref="ArgumentOutOfRangeException">The digest or key length is outside the specified range.</exception>
-    internal static byte[] Hash(ReadOnlySpan<byte> data, int digestLength, ReadOnlySpan<byte> key = default)
+    public static byte[] Hash(ReadOnlySpan<byte> data, int digestLength, ReadOnlySpan<byte> key = default)
     {
         using var hash = new Blake2b(digestLength, key);
         hash.Update(data);
@@ -80,7 +80,7 @@ internal sealed class Blake2b : IDisposable
     /// <summary>Adds message bytes.</summary>
     /// <param name="data">The bytes.</param>
     /// <exception cref="InvalidOperationException">The digest was already finished.</exception>
-    internal void Update(ReadOnlySpan<byte> data)
+    public void Update(ReadOnlySpan<byte> data)
     {
         if (finished)
         {
@@ -105,7 +105,7 @@ internal sealed class Blake2b : IDisposable
 
     /// <summary>Completes the hash and returns the digest.</summary>
     /// <exception cref="InvalidOperationException">The digest was already finished.</exception>
-    internal byte[] Finish()
+    public byte[] Finish()
     {
         if (finished)
         {
@@ -136,7 +136,7 @@ internal sealed class Blake2b : IDisposable
     }
 
     /// <summary>Gets a value indicating whether the chaining state, the buffer and the working vectors hold only zeros.</summary>
-    internal bool IsWiped => state.All(static word => word == 0) && buffer.All(static b => b == 0) && message.All(static word => word == 0) && work.All(static word => word == 0);
+    public bool IsWiped => state.All(static word => word == 0) && buffer.All(static b => b == 0) && message.All(static word => word == 0) && work.All(static word => word == 0);
 
     private static Span<byte> AsBytes(ulong[] words) => MemoryMarshal.AsBytes(words.AsSpan());
 

@@ -9,13 +9,13 @@ internal static class CallProxyRegistry<TService>
 
     /// <summary>Keeps the first factory; another assembly that generated the same interface creates equivalent hooks.</summary>
     /// <param name="create">Creates empty generated hooks.</param>
-    internal static void Register(Func<GeneratedCallHooks<TService>> create) =>
+    public static void Register(Func<GeneratedCallHooks<TService>> create) =>
         Interlocked.CompareExchange(ref _create, create, null);
 
     /// <summary>Creates empty generated hooks.</summary>
     /// <returns>The hooks.</returns>
     /// <exception cref="InvalidOperationException">No generated hooks were registered for <typeparamref name="TService"/>.</exception>
-    internal static GeneratedCallHooks<TService> Create()
+    public static GeneratedCallHooks<TService> Create()
     {
         var create = Volatile.Read(ref _create);
         return create is not null

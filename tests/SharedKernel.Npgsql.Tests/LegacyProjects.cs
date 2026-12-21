@@ -7,7 +7,7 @@ internal static class LegacyProjects
     /// <param name="builder">The AppHost builder.</param>
     /// <param name="name">The resource name.</param>
     /// <returns>The project builder.</returns>
-    internal static IResourceBuilder<ProjectResource> AddTestApp(IDistributedApplicationBuilder builder, string name)
+    public static IResourceBuilder<ProjectResource> AddTestApp(IDistributedApplicationBuilder builder, string name)
     {
 #pragma warning disable CS0618 // Only the obsolete AddProject creates the legacy ProjectResource that these consumers still use.
         return builder.AddProject(name, RepositoryProjects.TestApp);

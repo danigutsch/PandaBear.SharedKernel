@@ -97,7 +97,7 @@ internal static class NewRepositoryCatalog
     }
 
     /// <summary>Writes the consumer configuration of the new repository, with the labels of issues when coding agents work on them.</summary>
-    internal static string Serialize(BaselineConfiguration baseline, IReadOnlyCollection<RepositoryFeature> features)
+    public static string Serialize(BaselineConfiguration baseline, IReadOnlyCollection<RepositoryFeature> features)
     {
         var labels = features.Contains(RepositoryFeature.AgentWork) ? WorkItemLabels.All : null;
         return JsonSerializer.Serialize(new ConsumerConfiguration(1, Labels: labels, Baseline: baseline), ConsumerConfigurationJsonContext.Default.ConsumerConfiguration)

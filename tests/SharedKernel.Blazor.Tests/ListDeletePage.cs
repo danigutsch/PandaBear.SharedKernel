@@ -44,7 +44,7 @@ internal sealed class ListDeletePage : ComponentBase
             {
                 builder.OpenElement(7, "button");
                 builder.AddAttribute(8, "id", $"confirm-{row}");
-                builder.AddAttribute(9, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, () => Delete(row)));
+                builder.AddAttribute(9, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, async () => await Delete(row)));
                 builder.AddContent(10, "Confirm delete");
                 builder.CloseElement();
                 builder.OpenElement(11, "button");

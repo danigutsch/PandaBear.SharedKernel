@@ -10,7 +10,7 @@ internal sealed record ForgejoRunnersDeclaration(IReadOnlyList<string> RefusedHo
 {
     /// <summary>Reads the <c>runners</c> section.</summary>
     /// <exception cref="FormatException">The section is incomplete, ambiguous or contains an unknown or unsupported value.</exception>
-    internal static ForgejoRunnersDeclaration Read(YamlValue node)
+    public static ForgejoRunnersDeclaration Read(YamlValue node)
     {
         var section = Fields(node, ["registrations"], ["refuseOnHosts"]);
         var hosts = section.TryGetValue("refuseOnHosts", out var list) ? Items(list).Select(static item => ForgejoSite.Login(item)).ToArray() : [];

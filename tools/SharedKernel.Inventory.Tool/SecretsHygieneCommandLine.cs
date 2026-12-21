@@ -8,12 +8,12 @@ internal static class SecretsHygieneCommandLine
 {
     /// <summary>Creates the <c>secrets</c> command.</summary>
     /// <param name="files">The store check, or <see langword="null"/> for the real <c>sops</c>.</param>
-    internal static Command Create(SecretsFilesOperator? files = null)
+    public static Command Create(SecretsFilesOperator? files = null)
     {
         var filesOperator = files ?? new();
         var filesSite = new SiteOption("Versioned declaration with a files section.");
         var verifyFiles = new Command("verify", "Ask sops, with no key, whether every declared store is still encrypted. Exits 1 when a store is plaintext, and 2 when a store cannot be judged, none is found or sops is missing.") { filesSite };
-        verifyFiles.SetAction((parsed, ct) => filesOperator.Verify(parsed.InvocationConfiguration, parsed.GetRequiredValue(filesSite), ct));
+        verifyFiles.SetAction(async (parsed, ct) => await filesOperator.Verify(parsed.InvocationConfiguration, parsed.GetRequiredValue(filesSite), ct).ConfigureAwait(false));
 
         var generate = DocCommand("generate", "Render the registry reference between the declared marker lines of the document, and change nothing else.", true);
         var verify = DocCommand("verify", "Writes nothing. Exits 1 when the block between the marker lines differs from a fresh rendering.", false);
@@ -28,7 +28,7 @@ internal static class SecretsHygieneCommandLine
     {
         var site = new SiteOption("Versioned declaration with a document section.");
         var command = new Command(name, description) { site };
-        command.SetAction((parsed, ct) => SecretsDocOperator.Run(parsed.InvocationConfiguration, parsed.GetRequiredValue(site), write, ct));
+        command.SetAction(async (parsed, ct) => await SecretsDocOperator.Run(parsed.InvocationConfiguration, parsed.GetRequiredValue(site), write, ct).ConfigureAwait(false));
         return command;
     }
 }

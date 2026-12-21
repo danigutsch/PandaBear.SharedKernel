@@ -10,7 +10,7 @@ namespace SharedKernel.SiteAppHost;
 internal static class SiteComposition
 {
     /// <summary>Projects the validated site services for one host into the AppHost.</summary>
-    internal static void Add(IDistributedApplicationBuilder builder, Inventory inventory, string host, bool disposable,
+    public static void Add(IDistributedApplicationBuilder builder, Inventory inventory, string host, bool disposable,
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? siteFiles = null, string? runDirectory = null)
     {
         var environment = builder.AddDockerComposeEnvironment("compose");
@@ -80,7 +80,7 @@ internal static class SiteComposition
     }
 
     /// <summary>Formats the selected host address and port for the Compose publisher.</summary>
-    internal static string PublishedEndpoint(IReadOnlyList<InventoryAddress> addresses, string network, int port)
+    public static string PublishedEndpoint(IReadOnlyList<InventoryAddress> addresses, string network, int port)
     {
         var address = addresses.Single(item => item.NetworkId == network).Value;
         var host = address.Contains(':', StringComparison.Ordinal) ? $"[{address}]" : address;
@@ -88,6 +88,6 @@ internal static class SiteComposition
     }
 
     /// <summary>Creates a writable bind for a declared persistent directory.</summary>
-    internal static Volume Bind(string source, string target)
+    public static Volume Bind(string source, string target)
         => new() { Name = target, Type = "bind", Source = source, Target = target, ReadOnly = false };
 }

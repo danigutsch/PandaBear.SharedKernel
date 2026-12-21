@@ -10,7 +10,7 @@ namespace SharedKernel.Testing.CodeFixRunner;
 internal static class CodeFixRunEngine
 {
     /// <summary>The runner configured for the testing analyzer and its code fixes.</summary>
-    internal static MSBuildCodeFixRunner Runner { get; } =
+    public static MSBuildCodeFixRunner Runner { get; } =
         new(new testinganalyzers::SharedKernel.Testing.Analyzers.TestingAnalyzer(), new TestingCodeFixProvider());
 
     /// <summary>Diagnostic IDs the testing code fix provider can fix.</summary>

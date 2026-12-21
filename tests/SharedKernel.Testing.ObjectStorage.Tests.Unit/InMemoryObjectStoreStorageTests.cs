@@ -70,7 +70,7 @@ public sealed class InMemoryObjectStoreStorageTests
         var store = new InMemoryObjectStore();
 
         // Act
-        Func<Task> act = () => store.OpenRead("media/missing.jpg", TestContext.Current.CancellationToken).AsTask();
+        Func<Task> act = async () => await store.OpenRead("media/missing.jpg", TestContext.Current.CancellationToken).AsTask();
 
         // Assert
         var exception = await act.ShouldThrow<FileNotFoundException>();
@@ -152,10 +152,10 @@ public sealed class InMemoryObjectStoreStorageTests
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        Func<Task> put = () => store.Put(new ObjectWriteRequest(objectKey, new MemoryStream([1]), "image/jpeg", 1), ct).AsTask();
-        Func<Task> read = () => store.OpenRead(objectKey, ct).AsTask();
-        Func<Task> exists = () => store.Exists(objectKey, ct).AsTask();
-        Func<Task> delete = () => store.Delete(objectKey, ct).AsTask();
+        Func<Task> put = async () => await store.Put(new ObjectWriteRequest(objectKey, new MemoryStream([1]), "image/jpeg", 1), ct).AsTask();
+        Func<Task> read = async () => await store.OpenRead(objectKey, ct).AsTask();
+        Func<Task> exists = async () => await store.Exists(objectKey, ct).AsTask();
+        Func<Task> delete = async () => await store.Delete(objectKey, ct).AsTask();
         Action publicUri = () => store.GetPublicUri(objectKey);
 
         // Assert
@@ -174,7 +174,7 @@ public sealed class InMemoryObjectStoreStorageTests
         var store = new InMemoryObjectStore { MaxObjectKeyLength = 5 };
 
         // Act
-        Func<Task> act = () => store.Exists("media/a.jpg", TestContext.Current.CancellationToken).AsTask();
+        Func<Task> act = async () => await store.Exists("media/a.jpg", TestContext.Current.CancellationToken).AsTask();
 
         // Assert
         await act.ShouldThrow<ArgumentException>();
@@ -190,8 +190,8 @@ public sealed class InMemoryObjectStoreStorageTests
         store.Seed("media/a.jpg", [1], "image/jpeg");
 
         // Act
-        Func<Task> dotSegments = () => store.ListKeys("../media/", TestContext.Current.CancellationToken).AsTask();
-        Func<Task> missing = () => store.ListObjects(null!, TestContext.Current.CancellationToken).AsTask();
+        Func<Task> dotSegments = async () => await store.ListKeys("../media/", TestContext.Current.CancellationToken).AsTask();
+        Func<Task> missing = async () => await store.ListObjects(null!, TestContext.Current.CancellationToken).AsTask();
 
         // Assert
         (await dotSegments.ShouldThrow<ArgumentException>()).ParamName.ShouldBe("prefix");
@@ -206,7 +206,7 @@ public sealed class InMemoryObjectStoreStorageTests
         var store = new InMemoryObjectStore();
 
         // Act
-        Func<Task> act = () => store.Put(new ObjectWriteRequest("media/a.jpg", new MemoryStream([1, 2, 3]), "image/jpeg", 2), TestContext.Current.CancellationToken).AsTask();
+        Func<Task> act = async () => await store.Put(new ObjectWriteRequest("media/a.jpg", new MemoryStream([1, 2, 3]), "image/jpeg", 2), TestContext.Current.CancellationToken).AsTask();
 
         // Assert
         await act.ShouldThrow<InvalidDataException>();
@@ -267,7 +267,7 @@ public sealed class InMemoryObjectStoreStorageTests
         await cancellation.CancelAsync();
 
         // Act
-        Func<Task> delete = () => store.Delete("media/a.jpg", cancellation.Token).AsTask();
+        Func<Task> delete = async () => await store.Delete("media/a.jpg", cancellation.Token).AsTask();
 
         // Assert
         await delete.ShouldThrowAssignableTo<OperationCanceledException>();

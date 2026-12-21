@@ -9,19 +9,19 @@ internal sealed class ForgejoTopology
     private readonly string _prefix = $"test-forgejo-{Guid.NewGuid():N}";
 
     /// <summary>Gets the container name of the source Forgejo.</summary>
-    internal string Source => _prefix + "-source";
+    public string Source => _prefix + "-source";
 
     /// <summary>Gets the container name of the restored Forgejo.</summary>
-    internal string Restored => _prefix + "-restored";
+    public string Restored => _prefix + "-restored";
 
     /// <summary>Gets the container name of the PostgreSQL server.</summary>
-    internal string Pg => _prefix + "-pg";
+    public string Pg => _prefix + "-pg";
 
     /// <summary>Gets the volume name for the backup archive.</summary>
-    internal string Backup => _prefix + "-backup";
+    public string Backup => _prefix + "-backup";
 
     /// <summary>Composes the original and recovery servers on dedicated databases of the supplied PostgreSQL server.</summary>
-    internal void Add(IDistributedApplicationBuilder builder, IResourceBuilder<PostgresServerResource> server)
+    public void Add(IDistributedApplicationBuilder builder, IResourceBuilder<PostgresServerResource> server)
     {
         server.WithContainerName(Pg)
             .WithImageTag("18.6-trixie").WithImageSHA256("e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42");

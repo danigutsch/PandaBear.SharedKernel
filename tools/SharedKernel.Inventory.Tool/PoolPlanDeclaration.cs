@@ -7,7 +7,7 @@ internal static class PoolPlanDeclaration
 {
     /// <summary>Reads every vdev in a fixed class order and refuses a disk that appears twice.</summary>
     /// <exception cref="FormatException">The topology is incomplete, unknown or uses a disk twice.</exception>
-    internal static IReadOnlyList<PoolPlanVdev> Read(JsonNode? node)
+    public static IReadOnlyList<PoolPlanVdev> Read(JsonNode? node)
     {
         var topology = PoolPlanFields.Record(node, "The topology", ["data"], PoolPlanTopologyRules.Sections[1..]);
         var vdevs = new List<PoolPlanVdev>();

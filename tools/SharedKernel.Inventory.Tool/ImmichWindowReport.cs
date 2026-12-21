@@ -8,7 +8,7 @@ internal static class ImmichWindowReport
     /// <summary>Prints every gap, then merges the proven identifiers into the output file unless none is proven, and returns the exit code.</summary>
     /// <exception cref="InvalidDataException">The existing output file is oversized.</exception>
     /// <exception cref="IOException">The output file cannot be read or replaced.</exception>
-    internal static async Task<int> Write(InvocationConfiguration io, string output, IReadOnlyList<string> candidates, ImmichWindowOutcome outcome, CancellationToken ct)
+    public static async Task<int> Write(InvocationConfiguration io, string output, IReadOnlyList<string> candidates, ImmichWindowOutcome outcome, CancellationToken ct)
     {
         foreach (var id in candidates)
         {

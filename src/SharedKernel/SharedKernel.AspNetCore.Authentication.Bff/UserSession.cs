@@ -6,27 +6,22 @@ namespace SharedKernel.AspNetCore.Authentication.Bff;
 /// <summary>
 /// The token session of a principal: its opaque identifier and absolute end.
 /// </summary>
-internal sealed class UserSession
+/// <remarks>Initializes a new instance of the <see cref="UserSession" /> class.</remarks>
+/// <param name="id">The opaque session identifier.</param>
+/// <param name="expiresAt">The absolute end of the session.</param>
+internal sealed class UserSession(string id, DateTimeOffset expiresAt)
 {
-    /// <summary>Initializes a new instance of the <see cref="UserSession" /> class.</summary>
-    /// <param name="id">The opaque session identifier.</param>
-    /// <param name="expiresAt">The absolute end of the session.</param>
-    internal UserSession(string id, DateTimeOffset expiresAt)
-    {
-        Id = id;
-        ExpiresAt = expiresAt;
-    }
 
     /// <summary>Gets the opaque session identifier.</summary>
-    internal string Id { get; }
+    public string Id { get; } = id;
 
     /// <summary>Gets the absolute end of the session.</summary>
-    internal DateTimeOffset ExpiresAt { get; }
+    public DateTimeOffset ExpiresAt { get; } = expiresAt;
 
     /// <summary>Reads the session claims of an authenticated principal.</summary>
     /// <param name="user">The principal.</param>
     /// <returns>The session, or <see langword="null" /> when the principal carries no valid session.</returns>
-    internal static UserSession? From(ClaimsPrincipal user)
+    public static UserSession? From(ClaimsPrincipal user)
     {
         if (user.Identity?.IsAuthenticated is not true)
         {
@@ -45,7 +40,7 @@ internal sealed class UserSession
     /// <param name="id">The opaque session identifier.</param>
     /// <param name="expiresAt">The absolute end of the session.</param>
     /// <returns>An identity that carries only the session claims.</returns>
-    internal static ClaimsIdentity CreateIdentity(string id, DateTimeOffset expiresAt)
+    public static ClaimsIdentity CreateIdentity(string id, DateTimeOffset expiresAt)
     {
         return new ClaimsIdentity(
         [
@@ -56,7 +51,7 @@ internal sealed class UserSession
 
     /// <summary>Removes every session claim from every identity of the principal.</summary>
     /// <param name="user">The principal.</param>
-    internal static void RemoveClaims(ClaimsPrincipal user)
+    public static void RemoveClaims(ClaimsPrincipal user)
     {
         foreach (var identity in user.Identities)
         {

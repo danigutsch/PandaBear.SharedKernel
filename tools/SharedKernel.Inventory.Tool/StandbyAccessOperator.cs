@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class StandbyAccessOperator
 {
     /// <summary>Runs every check and prints a line for each; the exit code is 1 when any check failed and 2 when an input could not be trusted.</summary>
-    internal static async Task<int> Verify(InvocationConfiguration io, string path, CancellationToken ct)
+    public static async Task<int> Verify(InvocationConfiguration io, string path, CancellationToken ct)
     {
         StandbyAccessDeclaration declaration;
         StandbyAccessObservation observation;

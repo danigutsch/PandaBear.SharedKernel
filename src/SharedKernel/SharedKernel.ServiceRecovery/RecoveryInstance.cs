@@ -5,25 +5,25 @@ namespace SharedKernel.ServiceRecovery;
 internal sealed class RecoveryInstance(RecoveryDeployment deployment, RecoveryDocker docker, string forgejo, string postgres, string image, string cluster, TimeProvider time)
 {
     /// <summary>Gets the selected site and Compose project.</summary>
-    internal RecoveryDeployment Deployment { get; } = deployment;
+    public RecoveryDeployment Deployment { get; } = deployment;
     /// <summary>Gets the scoped native Docker runner.</summary>
-    internal RecoveryDocker Docker { get; } = docker;
+    public RecoveryDocker Docker { get; } = docker;
     /// <summary>Gets the verified repository container ID.</summary>
-    internal string Forgejo { get; } = forgejo;
+    public string Forgejo { get; } = forgejo;
     /// <summary>Gets the verified database container ID.</summary>
-    internal string Postgres { get; } = postgres;
+    public string Postgres { get; } = postgres;
     /// <summary>Gets the immutable image ID of the selected Forgejo container.</summary>
-    internal string Image { get; } = image;
+    public string Image { get; } = image;
     /// <summary>Gets the live PostgreSQL system identifier.</summary>
-    internal string Cluster { get; } = cluster;
+    public string Cluster { get; } = cluster;
     /// <summary>Gets the clock that bounds the waits on this deployment.</summary>
-    internal TimeProvider Time { get; } = time;
+    public TimeProvider Time { get; } = time;
     /// <summary>Gets the validated PostgreSQL database name.</summary>
-    internal string Database => Deployment.Postgres.DatabaseName;
+    public string Database => Deployment.Postgres.DatabaseName;
 
     /// <summary>Resolves the existing containers and the native database cluster identifier.</summary>
     /// <exception cref="RecoveryException">The selected source, target or native operation did not satisfy the recovery preconditions.</exception>
-    internal static async Task<RecoveryInstance> Open(RecoveryDeployment deployment, RecoveryDocker docker, TimeProvider time, CancellationToken ct)
+    public static async Task<RecoveryInstance> Open(RecoveryDeployment deployment, RecoveryDocker docker, TimeProvider time, CancellationToken ct)
     {
         var forgejo = await docker.Container(deployment.Forgejo.Id, new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -46,13 +46,13 @@ internal sealed class RecoveryInstance(RecoveryDeployment deployment, RecoveryDo
     }
 
     /// <summary>Reads the source database connection flag independently.</summary>
-    internal async Task<string> Protection(CancellationToken ct) => await Docker.Sql(Postgres, "postgres", $"SELECT datallowconn FROM pg_database WHERE datname='{Database}'", ct).ConfigureAwait(false);
+    public async Task<string> Protection(CancellationToken ct) => await Docker.Sql(Postgres, "postgres", $"SELECT datallowconn FROM pg_database WHERE datname='{Database}'", ct).ConfigureAwait(false);
 
     /// <summary>Reads the current Forgejo container running state.</summary>
-    internal async Task<bool> IsRunning(CancellationToken ct) => RecoveryDocker.ParseBoolean(await Docker.Inspect(Forgejo, "{{.State.Running}}", ct).ConfigureAwait(false), "true", "false");
+    public async Task<bool> IsRunning(CancellationToken ct) => RecoveryDocker.ParseBoolean(await Docker.Inspect(Forgejo, "{{.State.Running}}", ct).ConfigureAwait(false), "true", "false");
 
     /// <summary>Updates the source database connection flag and drains existing sessions when fencing.</summary>
-    internal async Task SetConnections(bool allow, CancellationToken ct)
+    public async Task SetConnections(bool allow, CancellationToken ct)
     {
         await Docker.Sql(Postgres, "postgres", $"ALTER DATABASE {Database} ALLOW_CONNECTIONS {(allow ? "true" : "false")}", ct).ConfigureAwait(false);
         if (!allow)
@@ -62,7 +62,7 @@ internal sealed class RecoveryInstance(RecoveryDeployment deployment, RecoveryDo
     }
 
     /// <summary>Waits for the restored protected Git file to become readable.</summary>
-    internal async Task<string> WaitForBlob(string token, CancellationToken ct)
+    public async Task<string> WaitForBlob(string token, CancellationToken ct)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2), Time);
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);

@@ -12,7 +12,7 @@ internal sealed record ImmichAdminDeclaration(string Email, string Name, string 
 {
     /// <summary>Reads the <c>admin</c> section.</summary>
     /// <exception cref="FormatException">The section is incomplete, ambiguous or unsafe.</exception>
-    internal static ImmichAdminDeclaration Read(YamlValue node)
+    public static ImmichAdminDeclaration Read(YamlValue node)
     {
         var fields = Fields(node, ["email", "name", "passwordRef"], ["admins"]);
         var email = Address(fields["email"]);

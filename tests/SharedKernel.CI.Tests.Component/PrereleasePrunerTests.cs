@@ -16,7 +16,7 @@ public sealed class PrereleasePrunerTests
             new RepositoryRelease(4, "v1.0.0", false, false, Start.AddDays(4)));
         var timeout = new TimeoutException("DELETE https://forge.example/releases/1 did not finish within 60 seconds.", new OperationCanceledException());
         store.Failures[1] = timeout;
-        Func<Task> prune = () => PrereleasePruner.Prune(
+        Func<Task> prune = async () => await PrereleasePruner.Prune(
             new PrereleasePruningRequest("owner/name", 1, [], Force: true), store, TextWriter.Null, TextWriter.Null, TestContext.Current.CancellationToken);
 
         // Act

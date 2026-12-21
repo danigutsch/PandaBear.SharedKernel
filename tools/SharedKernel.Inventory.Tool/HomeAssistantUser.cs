@@ -12,7 +12,7 @@ internal sealed record HomeAssistantUser(string Id, string? Username, bool IsOwn
 {
     /// <summary>Parses the account listing of the native authentication command.</summary>
     /// <exception cref="InvalidDataException">The listing is not an array of accounts that carry identifiers.</exception>
-    internal static IReadOnlyList<HomeAssistantUser> ParseAll(JsonNode? listing)
+    public static IReadOnlyList<HomeAssistantUser> ParseAll(JsonNode? listing)
     {
         if (listing is not JsonArray rows)
         {

@@ -190,7 +190,7 @@ public sealed class ContextQualifiedMessagingRegistrationTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = ContextQualifiedMessagingScenario.Create();
-        Func<Task> enqueue = () => scenario.EnqueueInFirstContext(Guid.Empty, ct).AsTask();
+        Func<Task> enqueue = async () => await scenario.EnqueueInFirstContext(Guid.Empty, ct).AsTask();
 
         // Act
         var error = await enqueue.ShouldThrow<ArgumentException>();

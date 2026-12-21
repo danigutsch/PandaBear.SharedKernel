@@ -16,7 +16,7 @@ internal sealed class NtfyApi(HttpClient http, TimeSpan deadline)
     /// <param name="path">The absolute path to read.</param>
     /// <param name="credential">The user name and password, or <see langword="null"/> to send no credential.</param>
     /// <param name="ct">Cancels the read.</param>
-    internal async Task<NtfyAnswer> Get(Uri origin, string path, (string User, string Password)? credential, CancellationToken ct)
+    public async Task<NtfyAnswer> Get(Uri origin, string path, (string User, string Password)? credential, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(origin, path));
         if (credential is var (user, password))

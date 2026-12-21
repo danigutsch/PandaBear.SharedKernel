@@ -9,15 +9,15 @@ internal sealed record PackageReviewSession(
     DeclaredPackages Declared, PackagePlanReport Plan, PackageUpdatesReport? Updates, PackageConfigurationEdit? Edit = null)
 {
     /// <summary>Gets or sets the validated file contents selected by explicit confirmation.</summary>
-    internal byte[]? ConfirmedEdit { get; set; }
+    public byte[]? ConfirmedEdit { get; set; }
 
     /// <summary>Reports complete, drifted, or incomplete observations with the CLI exit codes.</summary>
-    internal int ExitCode => !Plan.IsComplete || Updates is { HasFailure: true } or { HasSkipped: true }
+    public int ExitCode => !Plan.IsComplete || Updates is { HasFailure: true } or { HasSkipped: true }
         ? PlanCommand.FailureExitCode
         : Plan.ChangeCount > 0 ? PlanCommand.DifferencesExitCode : 0;
 
     /// <summary>Builds readable declared requirements and update reasons for one manager.</summary>
-    internal IReadOnlyList<string> DetailsFor(PackageManagerKind manager)
+    public IReadOnlyList<string> DetailsFor(PackageManagerKind manager)
     {
         var managerPlan = Plan.Managers.FirstOrDefault(plan => plan.Manager == manager);
         var changes = managerPlan?.Changes.ToDictionary(static change => change.Requirement.Name);

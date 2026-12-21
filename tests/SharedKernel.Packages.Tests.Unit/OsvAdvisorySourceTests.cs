@@ -493,7 +493,7 @@ public sealed class OsvAdvisorySourceTests
         using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(50));
 
         // Act
-        Func<Task> call = () => OsvFake.Source(client).Query(PackageManagerKind.Npm, [Installed("a", "1.0.0")], NetworkAccess.Allowed, cancellation.Token);
+        Func<Task> call = async () => await OsvFake.Source(client).Query(PackageManagerKind.Npm, [Installed("a", "1.0.0")], NetworkAccess.Allowed, cancellation.Token);
 
         // Assert
         await call.ShouldThrowAssignableTo<OperationCanceledException>();

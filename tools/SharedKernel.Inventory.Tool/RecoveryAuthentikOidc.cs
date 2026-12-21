@@ -13,7 +13,7 @@ internal sealed class RecoveryAuthentikOidc(OriginSession session, RecoveryAuthe
     /// <summary>Runs the exchange.</summary>
     /// <exception cref="RecoveryRefusal">A request would leave the declared origin, or the provider flow gave no answer.</exception>
     /// <returns>One verdict per proof, ending at the first that fails, because each depends on the one before.</returns>
-    internal async Task<IReadOnlyList<SmokeVerdict>> Run(CancellationToken ct)
+    public async Task<IReadOnlyList<SmokeVerdict>> Run(CancellationToken ct)
     {
         var application = site.Application;
         var discovery = await session.Get($"/application/o/{application.Slug}/.well-known/openid-configuration", null, ct).ConfigureAwait(false);

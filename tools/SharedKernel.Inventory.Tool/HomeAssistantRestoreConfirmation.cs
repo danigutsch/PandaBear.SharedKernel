@@ -8,7 +8,7 @@ internal sealed class HomeAssistantRestoreConfirmation(HomeAssistantContext cont
 {
     /// <summary>Looks for the backup at the declared agent and, when asked, removes only the drill's own copy; a backup held elsewhere too is scoped to the appliance's local storage.</summary>
     /// <exception cref="InvalidDataException">The login failed or the appliance refused a command.</exception>
-    internal async Task<int> Execute(string backupId, bool remove, CancellationToken ct)
+    public async Task<int> Execute(string backupId, bool remove, CancellationToken ct)
     {
         var restore = context.Site.Restore!;
         if (!HomeAssistantRestoreArchive.IsIdentifier(backupId))

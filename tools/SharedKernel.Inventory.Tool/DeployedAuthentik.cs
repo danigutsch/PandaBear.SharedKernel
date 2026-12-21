@@ -9,16 +9,16 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class DeployedAuthentik(AuthentikService identity) : DeployedService(identity.Id, identity.StorageRoot, identity.ExternalNetworks)
 {
     /// <inheritdoc />
-    internal override string StorageKind => "authentik";
+    public override string StorageKind => "authentik";
 
     /// <inheritdoc />
-    internal override IReadOnlyList<string> Processes => [Id, Id + "-worker"];
+    public override IReadOnlyList<string> Processes => [Id, Id + "-worker"];
 
     /// <inheritdoc />
-    internal override bool HasProtectedRead => true;
+    public override bool HasProtectedRead => true;
 
     /// <inheritdoc />
-    internal override void Describe(string process, ServiceLayout layout)
+    public override void Describe(string process, ServiceLayout layout)
     {
         layout.Write("/data", StorageRoot + "/data");
         layout.Write("/templates", StorageRoot + "/templates");
@@ -31,15 +31,15 @@ internal sealed class DeployedAuthentik(AuthentikService identity) : DeployedSer
     }
 
     /// <inheritdoc />
-    internal override async Task<string?> Unready(IProcessRunner observer, InventoryHost host, string process, string container, CancellationToken token)
+    public override async Task<string?> Unready(IProcessRunner observer, InventoryHost host, string process, string container, CancellationToken token)
         => process != Id || await GuestIdentityReadback.Check(observer, host, identity, token).ConfigureAwait(false) ? null : "restore OIDC discovery for " + Id;
 
     /// <inheritdoc />
-    internal override async Task<Result> Commission(IProcessRunner observer, InventoryHost host, TimeProvider time, CancellationToken token)
+    public override async Task<Result> Commission(IProcessRunner observer, InventoryHost host, TimeProvider time, CancellationToken token)
         => await GuestIdentityReadback.Wait(observer, host, identity, time, token).ConfigureAwait(false)
             ? Result.Ok() : Result.Conflict("The requested OIDC provider did not finish commissioning.");
 
     /// <inheritdoc />
-    internal override async Task<Result> VerifyCredentials(ServiceGuest guest, InventoryHost host, ServicePasswords passwords, IReadOnlyDictionary<string, string> containers, CancellationToken token)
+    public override async Task<Result> VerifyCredentials(ServiceGuest guest, InventoryHost host, ServicePasswords passwords, IReadOnlyDictionary<string, string> containers, CancellationToken token)
         => await AuthentikReadback.Check(identity, passwords.OperatorToken(identity), token).ConfigureAwait(false);
 }

@@ -11,7 +11,7 @@ internal static class ListenerProbe
     /// <param name="port">The port.</param>
     /// <param name="deadline">How long the connection may take.</param>
     /// <param name="ct">Cancels the probe.</param>
-    internal static async Task<ListenerState> Connect(string address, int port, TimeSpan deadline, CancellationToken ct)
+    public static async Task<ListenerState> Connect(string address, int port, TimeSpan deadline, CancellationToken ct)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
         limit.CancelAfter(deadline);
@@ -32,7 +32,7 @@ internal static class ListenerProbe
     }
 
     /// <summary>Gets how a state is printed.</summary>
-    internal static string Describe(ListenerState state) => state switch
+    public static string Describe(ListenerState state) => state switch
     {
         ListenerState.Open => "open",
         ListenerState.Refused => "closed (refused)",
@@ -41,5 +41,5 @@ internal static class ListenerProbe
     };
 
     /// <summary>Formats a port for a line of output.</summary>
-    internal static string Label(string address, int port) => $"{address}:{port.ToString(CultureInfo.InvariantCulture)}";
+    public static string Label(string address, int port) => $"{address}:{port.ToString(CultureInfo.InvariantCulture)}";
 }

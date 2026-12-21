@@ -7,7 +7,7 @@ internal sealed class InjectedBehaviors
 
     /// <summary>Registers a behavior for <paramref name="operation"/>.</summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="operation"/> is undefined.</exception>
-    internal void Add(IdempotencyStoreOperation operation, Exception? exception, bool once)
+    public void Add(IdempotencyStoreOperation operation, Exception? exception, bool once)
     {
         if (!Enum.IsDefined(operation))
         {
@@ -18,10 +18,10 @@ internal sealed class InjectedBehaviors
     }
 
     /// <summary>Removes every registered behavior.</summary>
-    internal void Clear() => behaviors.Clear();
+    public void Clear() => behaviors.Clear();
 
     /// <summary>Returns the first behavior of <paramref name="operation"/>, removing it when it applies once, or <see langword="null"/>.</summary>
-    internal InjectedBehavior? Take(IdempotencyStoreOperation operation)
+    public InjectedBehavior? Take(IdempotencyStoreOperation operation)
     {
         var index = behaviors.FindIndex(candidate => candidate.Operation == operation);
         if (index < 0)

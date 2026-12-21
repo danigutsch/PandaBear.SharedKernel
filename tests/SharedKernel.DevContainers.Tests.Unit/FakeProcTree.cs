@@ -11,7 +11,7 @@ internal static class FakeProcTree
     /// <param name="name">The command name that <c>comm</c> reports.</param>
     /// <param name="environment">The environment entries, as <c>NAME=value</c>.</param>
     /// <param name="arguments">The command line.</param>
-    internal static void AddProcess(string procRoot, int pid, string name, string[] environment, string[] arguments)
+    public static void AddProcess(string procRoot, int pid, string name, string[] environment, string[] arguments)
     {
         var process = Directory.CreateDirectory(Path.Combine(procRoot, pid.ToString(CultureInfo.InvariantCulture))).FullName;
         File.WriteAllText(Path.Combine(process, "comm"), name + "\n");
@@ -24,7 +24,7 @@ internal static class FakeProcTree
     /// <param name="pid">The process identifier.</param>
     /// <param name="runRoot">The engine run root.</param>
     /// <returns>The daemon's configuration directory.</returns>
-    internal static string AddDnsServer(string procRoot, int pid, string runRoot)
+    public static string AddDnsServer(string procRoot, int pid, string runRoot)
     {
         var configuration = Directory.CreateDirectory(Path.Combine(runRoot, "networks", "aardvark-dns")).FullName;
         _ = Directory.CreateDirectory(Path.Combine(procRoot, "self"));

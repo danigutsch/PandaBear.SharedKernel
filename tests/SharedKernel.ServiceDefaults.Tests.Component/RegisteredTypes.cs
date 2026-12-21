@@ -8,7 +8,7 @@ internal static class RegisteredTypes
     /// <summary>Gets the service type, its type arguments and the implementation type of a registration.</summary>
     /// <param name="descriptor">The registration.</param>
     /// <returns>The types.</returns>
-    internal static IEnumerable<Type> Of(ServiceDescriptor descriptor)
+    public static IEnumerable<Type> Of(ServiceDescriptor descriptor)
     {
         yield return descriptor.ServiceType;
         foreach (var argument in descriptor.ServiceType.GenericTypeArguments)

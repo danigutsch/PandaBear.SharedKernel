@@ -10,7 +10,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class AppAccessCoverage(AppAccessDeclaration declaration, AppAccessObservation observation)
 {
     /// <summary>Returns the verdicts of the published-address coverage, then those of the host-network coverage.</summary>
-    internal IReadOnlyList<SmokeVerdict> Run() => [.. Addresses(), .. HostNetworks()];
+    public IReadOnlyList<SmokeVerdict> Run() => [.. Addresses(), .. HostNetworks()];
 
     private IEnumerable<SmokeVerdict> Addresses()
     {

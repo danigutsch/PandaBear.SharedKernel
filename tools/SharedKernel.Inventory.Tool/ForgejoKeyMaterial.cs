@@ -9,13 +9,13 @@ internal static class ForgejoKeyMaterial
     private const int MaxTitle = 128;
 
     /// <summary>Returns the type and base64 body, which identify the key. A comment never does.</summary>
-    internal static string Blob(string key) => string.Join(' ', key.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Take(2));
+    public static string Blob(string key) => string.Join(' ', key.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Take(2));
 
     /// <summary>Returns the account's key title: the first word of the comment, or <c>{login}-declared</c> when the line has none.</summary>
-    internal static string Title(string login, string key) => key.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) is { Length: > 2 } parts ? parts[2] : $"{login}-declared";
+    public static string Title(string login, string key) => key.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) is { Length: > 2 } parts ? parts[2] : $"{login}-declared";
 
     /// <summary>Returns the <c>SHA256:</c> fingerprint of the key body, or <c>unreadable</c> when the body is not base64.</summary>
-    internal static string Fingerprint(string key)
+    public static string Fingerprint(string key)
     {
         var parts = key.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         var buffer = new byte[parts.Length > 1 ? parts[1].Length : 0];
@@ -26,7 +26,7 @@ internal static class ForgejoKeyMaterial
 
     /// <summary>Accepts one line holding a key type, a base64 body and an optional comment.</summary>
     /// <exception cref="FormatException">The line is not a public key: it is too long, has an option prefix, or its body is not base64.</exception>
-    internal static string Validate(string key)
+    public static string Validate(string key)
     {
         var parts = key.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         var buffer = new byte[parts.Length > 1 ? parts[1].Length : 0];

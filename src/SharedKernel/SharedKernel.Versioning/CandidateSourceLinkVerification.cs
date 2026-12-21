@@ -20,7 +20,7 @@ internal static class CandidateSourceLinkVerification
     /// <exception cref="ArgumentException">The selected evidence or source pattern is invalid.</exception>
     /// <exception cref="ArgumentNullException">The tool package list is <see langword="null"/>.</exception>
     /// <exception cref="IOException">The report cannot be created.</exception>
-    internal static async Task<bool> Run(
+    public static async Task<bool> Run(
         string candidateManifest, string symbolInventory, string sourcePattern, IReadOnlyList<string> toolPackages,
         string outputPath, CancellationToken ct)
     {
@@ -130,7 +130,7 @@ internal static class CandidateSourceLinkVerification
 
         var bytes = Encoding.UTF8.GetBytes(report.ToJsonString(ReportOptions) + "\n");
         Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-        if (!await AtomicFile.CreateIfAbsent(destination, (stream, token) => stream.WriteAsync(bytes.AsMemory(), token), ct).ConfigureAwait(false))
+        if (!await AtomicFile.CreateIfAbsent(destination, async (stream, token) => await stream.WriteAsync(bytes.AsMemory(), token).ConfigureAwait(false), ct).ConfigureAwait(false))
         {
             throw new IOException("The Source Link report path already exists.");
         }

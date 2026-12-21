@@ -10,14 +10,14 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed record DnsRecoveryPlan(string Zone, bool Create, AuthoritativeDnsRecord Record, AuthoritativeDnsRecord? Current)
 {
     /// <summary>Gets a value indicating whether the server already holds exactly the declared record.</summary>
-    internal bool Converged => !Create && Current == Record;
+    public bool Converged => !Create && Current == Record;
 
     /// <summary>Reads the server and refuses anything that is not an enabled primary child zone that holds only the recovery's own record.</summary>
     /// <param name="api">The native session.</param>
     /// <param name="record">The record the override must hold; its name is the child zone.</param>
     /// <param name="ct">Cancels the requests.</param>
     /// <exception cref="DnsRecoveryRefusal">The zone is not an enabled primary zone, or holds a record that the recovery does not own.</exception>
-    internal static async Task<DnsRecoveryPlan> Read(DnsRecoveryApi api, AuthoritativeDnsRecord record, CancellationToken ct)
+    public static async Task<DnsRecoveryPlan> Read(DnsRecoveryApi api, AuthoritativeDnsRecord record, CancellationToken ct)
     {
         var zone = record.Name;
         if (!(await api.Zones(ct).ConfigureAwait(false)).TryGetValue(zone, out var native))
@@ -47,7 +47,7 @@ internal sealed record DnsRecoveryPlan(string Zone, bool Create, AuthoritativeDn
     /// <returns>The plan read after the change.</returns>
     /// <exception cref="DnsRecoveryRefusal">The zone or its records are not the recovery's own.</exception>
     /// <exception cref="ReadbackMismatchException">The server does not hold the declared record after the change.</exception>
-    internal async Task<DnsRecoveryPlan> Apply(DnsRecoveryApi api, CancellationToken ct)
+    public async Task<DnsRecoveryPlan> Apply(DnsRecoveryApi api, CancellationToken ct)
     {
         if (Create)
         {

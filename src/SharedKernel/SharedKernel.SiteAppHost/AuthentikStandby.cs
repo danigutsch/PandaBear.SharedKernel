@@ -8,7 +8,7 @@ namespace SharedKernel.SiteAppHost;
 internal static class AuthentikStandby
 {
     /// <summary>Requires the expected existing replica before the image's initialization entrypoint executes.</summary>
-    internal static void GuardDatabase(IResourceBuilder<PostgresServerResource> database, string system)
+    public static void GuardDatabase(IResourceBuilder<PostgresServerResource> database, string system)
     {
         database.PublishAsDockerComposeService((_, node) =>
         {
@@ -24,7 +24,7 @@ internal static class AuthentikStandby
     }
 
     /// <summary>Keeps the server and the worker off until an operator selects the application profile.</summary>
-    internal static void GateWriters(IResourceBuilder<ContainerResource>[] writers)
+    public static void GateWriters(IResourceBuilder<ContainerResource>[] writers)
     {
         foreach (var writer in writers)
         {

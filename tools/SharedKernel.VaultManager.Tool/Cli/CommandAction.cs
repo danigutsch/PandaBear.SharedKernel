@@ -22,7 +22,7 @@ internal static class CommandAction
     /// <param name="environment">Password prompts, terminal state, and clock.</param>
     /// <param name="work">Work that returns the exit code.</param>
     public static void Set(Command command, VaultCommandEnvironment environment, Func<ParseResult, PasswordPrompts, CancellationToken, int> work) =>
-        command.SetAction((parseResult, ct) => Run(parseResult, environment, work, ct));
+        command.SetAction(async (parseResult, ct) => await Run(parseResult, environment, work, ct).ConfigureAwait(false));
 
     /// <summary>
     /// Whether an exception reports an input or output problem: a file that cannot be read or written, or content that is

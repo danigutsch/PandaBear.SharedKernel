@@ -13,7 +13,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class AuthentikReadback
 {
     /// <summary>Verifies the approved credential against the exact audience from the site declaration.</summary>
-    internal static async Task<Result> Check(AuthentikService service, SecretBytes secret, CancellationToken token)
+    public static async Task<Result> Check(AuthentikService service, SecretBytes secret, CancellationToken token)
     {
         using var handler = OperatorHttp.Handler();
         using var client = Open(handler);
@@ -21,7 +21,7 @@ internal static class AuthentikReadback
     }
 
     /// <summary>Checks a selected origin using a bounded client configured with redirects and cookies disabled.</summary>
-    internal static async Task<Result> Check(HttpClient client, AuthentikService service, SecretBytes secret, CancellationToken token)
+    public static async Task<Result> Check(HttpClient client, AuthentikService service, SecretBytes secret, CancellationToken token)
     {
         try
         {
@@ -85,7 +85,7 @@ internal static class AuthentikReadback
     }
 
     /// <summary>Compares the provider, token endpoint and signing key set to the declared origin.</summary>
-    internal static bool DiscoveryMatches(JsonElement metadata, Uri origin, string slug)
+    public static bool DiscoveryMatches(JsonElement metadata, Uri origin, string slug)
     {
         var issuer = new Uri(origin, "/application/o/" + slug + "/");
         return metadata.GetProperty("issuer").GetString() == issuer.AbsoluteUri
@@ -95,6 +95,6 @@ internal static class AuthentikReadback
     }
 
     /// <summary>Creates the bounded HTTP transport used for a protected operator observation.</summary>
-    internal static HttpClient Open(HttpMessageHandler handler) =>
+    public static HttpClient Open(HttpMessageHandler handler) =>
         new(handler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(15), MaxResponseContentBufferSize = 512 * 1024 };
 }

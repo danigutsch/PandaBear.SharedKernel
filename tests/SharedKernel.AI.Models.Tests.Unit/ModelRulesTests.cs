@@ -13,7 +13,7 @@ public sealed class ModelRulesTests
         using var handler = TestProviders.Answer(RecordedAnswers.ResponsesText);
         var model = new ModelOffer("m") { IsFree = isFree, Data = offered };
 
-        var act = () => TestProviders.Custom(handler).Ask(model, new ModelMode(freeOnly, required), [new(ChatRole.User, "Hi")], null, TestContext.Current.CancellationToken);
+        var act = async () => await TestProviders.Custom(handler).Ask(model, new ModelMode(freeOnly, required), [new(ChatRole.User, "Hi")], null, TestContext.Current.CancellationToken);
 
         (await act.ShouldThrow<ModelRequestException>()).Problem.ShouldBe(expected);
         handler.Requests.ShouldBeEmpty();

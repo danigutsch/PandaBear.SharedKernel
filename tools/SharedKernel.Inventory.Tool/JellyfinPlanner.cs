@@ -8,7 +8,7 @@ internal sealed class JellyfinPlanner(JellyfinApi api, JellyfinSite site, IReadO
     /// <summary>Compares every declared section and returns one change per document, account or library that differs.</summary>
     /// <param name="session">The administrator session.</param>
     /// <param name="ct">Cancels the reads.</param>
-    internal async Task<IReadOnlyList<JellyfinChange>> Plan(JellyfinSession session, CancellationToken ct)
+    public async Task<IReadOnlyList<JellyfinChange>> Plan(JellyfinSession session, CancellationToken ct)
     {
         var changes = new List<JellyfinChange>();
         foreach (var settings in site.Settings)
@@ -16,7 +16,7 @@ internal sealed class JellyfinPlanner(JellyfinApi api, JellyfinSite site, IReadO
             var current = await api.Document($"System/Configuration/{settings.Document}", session, ct).ConfigureAwait(false);
             if (settings.Drift(current) is { Count: > 0 } drift)
             {
-                changes.Add(new(drift, token => api.Send(HttpMethod.Post, $"System/Configuration/{settings.Document}", session, settings.Merge(current), token)));
+                changes.Add(new(drift, async token => await api.Send(HttpMethod.Post, $"System/Configuration/{settings.Document}", session, settings.Merge(current), token).ConfigureAwait(false)));
             }
         }
 
@@ -53,7 +53,7 @@ internal sealed class JellyfinPlanner(JellyfinApi api, JellyfinSite site, IReadO
     }
 
     private JellyfinChange Create(JellyfinLibrary library, JellyfinSession session)
-        => new([$"library {library.Name}: missing, declared at {library.Path}"], token => api.Send(HttpMethod.Post,
+        => new([$"library {library.Name}: missing, declared at {library.Path}"], async token => await api.Send(HttpMethod.Post,
             $"Library/VirtualFolders?name={Uri.EscapeDataString(library.Name)}&collectionType={Uri.EscapeDataString(library.CollectionType)}&refreshLibrary=true", session,
-            new JsonObject { ["LibraryOptions"] = new JsonObject { ["PathInfos"] = new JsonArray(new JsonObject { ["Path"] = library.Path }) } }, token));
+            new JsonObject { ["LibraryOptions"] = new JsonObject { ["PathInfos"] = new JsonArray(new JsonObject { ["Path"] = library.Path }) } }, token).ConfigureAwait(false));
 }

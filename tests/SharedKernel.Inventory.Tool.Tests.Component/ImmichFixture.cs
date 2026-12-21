@@ -8,9 +8,9 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class ImmichFixture : IDisposable
 {
     /// <summary>The address of the break-glass administrator.</summary>
-    internal const string AdminEmail = "ops@example.test";
+    public const string AdminEmail = "ops@example.test";
     /// <summary>Synthetic declaration with every section.</summary>
-    internal const string Declaration = """
+    public const string Declaration = """
         version: 1
         server: https://photos.example.test
         admin:
@@ -61,7 +61,7 @@ internal sealed class ImmichFixture : IDisposable
     private readonly TemporaryDirectory directory = new();
 
     /// <summary>Initializes the fixture with the credentials in its environment.</summary>
-    internal ImmichFixture()
+    public ImmichFixture()
     {
         Environment = new(StringComparer.Ordinal) { ["IMMICH_PASSWORD_REF"] = FakeImmich.Password, ["IMMICH_SECRET_REF"] = FakeImmich.ClientSecret, ["IMMICH_KEY_REF"] = FakeImmich.ApiKey };
         Source = Path.Join(directory.Path, "source");
@@ -69,36 +69,36 @@ internal sealed class ImmichFixture : IDisposable
     }
 
     /// <summary>Gets the source that a test cancels to interrupt a running command.</summary>
-    internal CancellationTokenSource Stop { get; private set; } = new();
+    public CancellationTokenSource Stop { get; private set; } = new();
 
     /// <summary>Replaces the stop source after a test interrupted a command, so that the next command runs.</summary>
-    internal void ResetStop()
+    public void ResetStop()
     {
         Stop.Dispose();
         Stop = new();
     }
 
     /// <summary>Gets the instance that answers the tool.</summary>
-    internal FakeImmich Server { get; } = new();
+    public FakeImmich Server { get; } = new();
 
     /// <summary>Gets the environment variables the tool can read.</summary>
-    internal Dictionary<string, string> Environment { get; }
+    public Dictionary<string, string> Environment { get; }
 
     /// <summary>Gets the temporary root that holds the declaration, the source folder and any report.</summary>
-    internal string Root => directory.Path;
+    public string Root => directory.Path;
 
     /// <summary>Gets the import source folder.</summary>
-    internal string Source { get; }
+    public string Source { get; }
 
     /// <summary>Gets how many times the tool asked for a credential.</summary>
-    internal int SecretReads { get; private set; }
+    public int SecretReads { get; private set; }
 
     /// <summary>Runs one command with the default declaration and returns its exit code and complete transcript.</summary>
-    internal async Task<(int ExitCode, string Output)> Run(string group, string verb, params string[] arguments)
+    public async Task<(int ExitCode, string Output)> Run(string group, string verb, params string[] arguments)
         => await RunWith(Declaration, [group, verb, "--site", "{site}", .. arguments], CancellationToken.None);
 
     /// <summary>Runs one command against the given declaration text.</summary>
-    internal async Task<(int ExitCode, string Output)> RunWith(string declaration, string[] arguments, CancellationToken cancel, bool bom = false)
+    public async Task<(int ExitCode, string Output)> RunWith(string declaration, string[] arguments, CancellationToken cancel, bool bom = false)
     {
         var path = Path.Join(directory.Path, "private-immich.yml");
         await File.WriteAllBytesAsync(path, [.. (bom ? Encoding.UTF8.Preamble.ToArray() : []), .. Encoding.UTF8.GetBytes(declaration)], TestContext.Current.CancellationToken);

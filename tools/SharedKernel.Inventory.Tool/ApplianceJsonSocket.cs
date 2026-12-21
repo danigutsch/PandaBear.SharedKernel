@@ -10,7 +10,7 @@ internal sealed class ApplianceJsonSocket(WebSocket socket)
 {
     /// <summary>Receives one complete bounded JSON message. The framework handles ping and pong controls.</summary>
     /// <exception cref="InvalidDataException">The peer closed, returned binary data or exceeded the message limit.</exception>
-    internal async Task<JsonObject> Receive(CancellationToken ct)
+    public async Task<JsonObject> Receive(CancellationToken ct)
     {
         var buffer = new byte[8192];
         using var contents = new MemoryStream();
@@ -40,7 +40,7 @@ internal sealed class ApplianceJsonSocket(WebSocket socket)
 
     /// <summary>Sends one text command with cancellation and no credential-bearing diagnostics.</summary>
     /// <exception cref="InvalidDataException">The request exceeds the supported message size.</exception>
-    internal async Task Send(JsonObject message, CancellationToken ct)
+    public async Task Send(JsonObject message, CancellationToken ct)
     {
         var bytes = Encoding.UTF8.GetBytes(message.ToJsonString());
         try

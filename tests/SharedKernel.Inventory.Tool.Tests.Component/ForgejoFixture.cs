@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class ForgejoFixture : IDisposable
 {
     /// <summary>Synthetic declaration for both commands.</summary>
-    internal const string Declaration = """
+    public const string Declaration = """
         version: 1
         server: https://forge.test
         operator:
@@ -35,29 +35,29 @@ internal sealed class ForgejoFixture : IDisposable
     private readonly TemporaryDirectory directory = new();
 
     /// <summary>Gets the instance that answers the tool.</summary>
-    internal FakeForgejo Forge { get; } = new();
+    public FakeForgejo Forge { get; } = new();
 
     /// <summary>Gets the environment variables other than the token that the tool can read, such as the markers of a CI job.</summary>
-    internal Dictionary<string, string> Environment { get; } = [];
+    public Dictionary<string, string> Environment { get; } = [];
 
     /// <summary>Gets or sets the name of the machine that the tool believes it runs on, or <see langword="null"/> to use the real one.</summary>
-    internal string? HostName { get; set; } = "operator-laptop";
+    public string? HostName { get; set; } = "operator-laptop";
 
     /// <summary>Gets how many times the tool asked for the credential.</summary>
-    internal int SecretReads { get; private set; }
+    public int SecretReads { get; private set; }
 
     /// <summary>Gets how many times the tool opened a transport.</summary>
-    internal int Transports { get; private set; }
+    public int Transports { get; private set; }
 
     /// <summary>Runs one command and returns its exit code and complete transcript.</summary>
-    internal async Task<(int ExitCode, string Output)> Run(string group, string verb, string declaration = Declaration, string? token = FakeForgejo.Token, bool bom = false, string[]? arguments = null, string? delegateToken = FakeForgejo.DelegateToken)
+    public async Task<(int ExitCode, string Output)> Run(string group, string verb, string declaration = Declaration, string? token = FakeForgejo.Token, bool bom = false, string[]? arguments = null, string? delegateToken = FakeForgejo.DelegateToken)
     {
         var (exitCode, output, error) = await RunStreams(group, verb, declaration, token, bom, arguments, delegateToken);
         return (exitCode, output + error);
     }
 
     /// <summary>Runs one command and returns its exit code, standard output and standard error apart; the transcript is checked for secrets.</summary>
-    internal async Task<(int ExitCode, string Output, string Error)> RunStreams(string group, string verb, string declaration = Declaration, string? token = FakeForgejo.Token, bool bom = false, string[]? arguments = null, string? delegateToken = FakeForgejo.DelegateToken)
+    public async Task<(int ExitCode, string Output, string Error)> RunStreams(string group, string verb, string declaration = Declaration, string? token = FakeForgejo.Token, bool bom = false, string[]? arguments = null, string? delegateToken = FakeForgejo.DelegateToken)
     {
         var path = Path.Join(directory.Path, "private-forge.yml");
         await File.WriteAllBytesAsync(path, [.. (bom ? System.Text.Encoding.UTF8.Preamble.ToArray() : []), .. System.Text.Encoding.UTF8.GetBytes(declaration)], TestContext.Current.CancellationToken);

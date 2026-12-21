@@ -11,7 +11,7 @@ internal static class ImmichWindowCheck
     /// <summary>Checks the candidates against the newest report rows and the server.</summary>
     /// <exception cref="HttpRequestException">The server refused a request.</exception>
     /// <exception cref="InvalidDataException">An answer is not in the documented shape.</exception>
-    internal static async Task<ImmichWindowOutcome> Run(ImmichApi api, ImmichPhotosDeclaration photos, IReadOnlyList<string> candidates, Dictionary<string, JsonObject> rows, CancellationToken ct)
+    public static async Task<ImmichWindowOutcome> Run(ImmichApi api, ImmichPhotosDeclaration photos, IReadOnlyList<string> candidates, Dictionary<string, JsonObject> rows, CancellationToken ct)
     {
         var all = candidates.ToDictionary(static id => id, static id => new ImmichWindowCandidate(id), StringComparer.Ordinal);
         Collect(photos.Window, all, rows);

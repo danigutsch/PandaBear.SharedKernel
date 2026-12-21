@@ -6,7 +6,7 @@ namespace SharedKernel.Repositories.Tests.Unit;
 internal static class NuGetRestoreGraphTestAssets
 {
     /// <summary>A graph with an effective central override.</summary>
-    internal static string Pinned => Unpinned.Replace(
+    public static string Pinned => Unpinned.Replace(
         """
         "version": 4,
         """,
@@ -19,7 +19,7 @@ internal static class NuGetRestoreGraphTestAssets
         StringComparison.Ordinal);
 
     /// <summary>The same resolved versions without an effective central override.</summary>
-    internal const string Unpinned = """
+    public const string Unpinned = """
         {
             "version": 4,
             "project": { "frameworks": { "net11.0": {
@@ -39,7 +39,7 @@ internal static class NuGetRestoreGraphTestAssets
         """;
 
     /// <summary>A provider upgrade with a native asset in an additional target.</summary>
-    internal const string Upgraded = """
+    public const string Upgraded = """
         {
             "version": 4,
             "project": { "frameworks": { "net11.0": {
@@ -66,7 +66,7 @@ internal static class NuGetRestoreGraphTestAssets
         """;
 
     /// <summary>Writes a complete, intentionally lock-exempt restore and an evaluated input for it.</summary>
-    internal static void WriteLockExemptProject(TemporaryRepoConfigWorkspace workspace, string restored, bool stale = false)
+    public static void WriteLockExemptProject(TemporaryRepoConfigWorkspace workspace, string restored, bool stale = false)
     {
         var projectPath = Path.Combine(workspace.RootPath, "Provider.csproj");
         var outputPath = Path.Combine(workspace.RootPath, "obj");

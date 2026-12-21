@@ -6,16 +6,16 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class FakeJellyfinUser
 {
     /// <summary>Gets or sets the user name.</summary>
-    internal required string Name { get; set; }
+    public required string Name { get; set; }
 
     /// <summary>Gets or sets the password.</summary>
-    internal required string Password { get; set; }
+    public required string Password { get; set; }
 
     /// <summary>Gets the user id.</summary>
-    internal string Id { get; } = Guid.NewGuid().ToString("N");
+    public string Id { get; } = Guid.NewGuid().ToString("N");
 
     /// <summary>Gets or sets the policy, which a write replaces as a whole.</summary>
-    internal JsonObject Policy { get; set; } = new()
+    public JsonObject Policy { get; set; } = new()
     {
         ["IsAdministrator"] = false,
         ["IsDisabled"] = false,
@@ -25,5 +25,5 @@ internal sealed class FakeJellyfinUser
     };
 
     /// <summary>Renders the user as the API does.</summary>
-    internal JsonObject ToJson() => new() { [nameof(Name)] = Name, [nameof(Id)] = Id, [nameof(Policy)] = Policy.DeepClone() };
+    public JsonObject ToJson() => new() { [nameof(Name)] = Name, [nameof(Id)] = Id, [nameof(Policy)] = Policy.DeepClone() };
 }

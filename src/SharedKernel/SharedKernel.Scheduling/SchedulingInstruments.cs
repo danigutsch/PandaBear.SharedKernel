@@ -45,27 +45,27 @@ internal sealed class SchedulingInstruments
     }
 
     /// <summary>Gets the process-wide instruments of drains created without a meter factory.</summary>
-    internal static SchedulingInstruments Shared { get; } = new(new Meter(SchedulingTelemetry.Name));
+    public static SchedulingInstruments Shared { get; } = new(new Meter(SchedulingTelemetry.Name));
 
     /// <summary>Gets the meter that owns the instruments.</summary>
-    internal Meter Meter { get; }
+    public Meter Meter { get; }
 
     /// <summary>Records how long one polling drain cycle took, in seconds.</summary>
-    internal Histogram<double> PollingCycleDuration { get; }
+    public Histogram<double> PollingCycleDuration { get; }
 
     /// <summary>Counts polling batches that completed.</summary>
-    internal Counter<long> PollingBatches { get; }
+    public Counter<long> PollingBatches { get; }
 
     /// <summary>Counts work items processed by polling.</summary>
-    internal Counter<long> PollingItems { get; }
+    public Counter<long> PollingItems { get; }
 
     /// <summary>Counts polling failures that were handled without stopping the poller.</summary>
-    internal Counter<long> PollingFailures { get; }
+    public Counter<long> PollingFailures { get; }
 
     /// <summary>Gets the instruments of a meter factory, creating its scheduling meter on first use; the factory owns the meter.</summary>
     /// <param name="meterFactory">The meter factory of one dependency-injection container.</param>
     /// <returns>The instruments that every drain of that factory shares.</returns>
-    internal static SchedulingInstruments For(IMeterFactory meterFactory)
+    public static SchedulingInstruments For(IMeterFactory meterFactory)
     {
         lock (ByFactoryLock)
         {
@@ -83,12 +83,12 @@ internal sealed class SchedulingInstruments
     /// <param name="drain">The drain.</param>
     /// <param name="serviceName">The drain's stable service name.</param>
     /// <param name="stoppingToken">Signalled when the drain's owner stops; a stopping drain is no longer reported.</param>
-    internal void RegisterBatchDrain(BatchDrainExecution drain, string serviceName, CancellationToken stoppingToken) =>
+    public void RegisterBatchDrain(BatchDrainExecution drain, string serviceName, CancellationToken stoppingToken) =>
         batchDrains.TryAdd(drain, (serviceName, stoppingToken));
 
     /// <summary>Stops observing a drain whose owner has stopped.</summary>
     /// <param name="drain">The drain.</param>
-    internal void UnregisterBatchDrain(BatchDrainExecution drain) =>
+    public void UnregisterBatchDrain(BatchDrainExecution drain) =>
         batchDrains.TryRemove(drain, out _);
 
     private IEnumerable<Measurement<double>> ObservePollingBatchActiveDurations() =>

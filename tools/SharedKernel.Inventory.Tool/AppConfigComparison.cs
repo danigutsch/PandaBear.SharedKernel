@@ -10,11 +10,11 @@ internal static class AppConfigComparison
 {
     /// <summary>Reads the paths to compare: a list of lists whose members are names or whole numbers.</summary>
     /// <exception cref="FormatException">The node is not a list of such paths.</exception>
-    internal static IReadOnlyList<IReadOnlyList<PathStep>> ReadPaths(JsonNode? node)
+    public static IReadOnlyList<IReadOnlyList<PathStep>> ReadPaths(JsonNode? node)
         => [.. PolicyNodes.Array(node, "The paths").Select(item => PolicyPath.Parse(item) ?? throw new FormatException("Every path must be a list of names and whole numbers."))];
 
     /// <summary>Compares the documents and returns the result as JSON.</summary>
-    internal static JsonObject Compare(JsonNode? desired, JsonNode? current, IReadOnlyList<IReadOnlyList<PathStep>> paths)
+    public static JsonObject Compare(JsonNode? desired, JsonNode? current, IReadOnlyList<IReadOnlyList<PathStep>> paths)
     {
         if (paths.Count == 0)
         {

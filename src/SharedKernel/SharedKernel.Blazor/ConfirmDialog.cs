@@ -104,7 +104,7 @@ public sealed class ConfirmDialog : ComponentBase, IDisposable
         builder.OpenElement(8, "span");
         builder.AddAttribute(9, "tabindex", "0");
         builder.AddAttribute(10, "aria-hidden", "true");
-        builder.AddAttribute(11, "onfocus", EventCallback.Factory.Create(this, () => FocusHelper.TryFocus(_confirmButton).AsTask()));
+        builder.AddAttribute(11, "onfocus", EventCallback.Factory.Create(this, async () => await FocusHelper.TryFocus(_confirmButton).AsTask().ConfigureAwait(false)));
         builder.CloseElement();
 
         builder.OpenElement(12, "h2");
@@ -141,7 +141,7 @@ public sealed class ConfirmDialog : ComponentBase, IDisposable
         builder.OpenElement(36, "span");
         builder.AddAttribute(37, "tabindex", "0");
         builder.AddAttribute(38, "aria-hidden", "true");
-        builder.AddAttribute(39, "onfocus", EventCallback.Factory.Create(this, () => FocusHelper.TryFocus(_closeButton).AsTask()));
+        builder.AddAttribute(39, "onfocus", EventCallback.Factory.Create(this, async () => await FocusHelper.TryFocus(_closeButton).AsTask().ConfigureAwait(false)));
         builder.CloseElement();
         builder.CloseElement();
 

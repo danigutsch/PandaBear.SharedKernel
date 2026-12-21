@@ -7,7 +7,7 @@ namespace SharedKernel.CodeMetrics.Tool;
 internal static class ProjectScan
 {
     /// <summary>Measures each selected project and returns the highest gate exit code.</summary>
-    internal static int Run(string inventory, string targets, string baselines, string output)
+    public static int Run(string inventory, string targets, string baselines, string output)
     {
         try
         {

@@ -8,7 +8,7 @@ internal static class YamlWriter
 {
     /// <summary>Returns the document for an object.</summary>
     /// <param name="root">The tree to write.</param>
-    internal static string Write(JsonObject root)
+    public static string Write(JsonObject root)
     {
         var text = new StringBuilder();
         Append(text, root, 0);

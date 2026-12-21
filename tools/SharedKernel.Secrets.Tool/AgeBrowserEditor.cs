@@ -12,11 +12,11 @@ internal static class AgeBrowserEditor
     private static readonly UTF8Encoding Utf8 = new(false, true);
 
     /// <summary>Runs the masked text editor and then the output recipient prompt when the editor requests a save.</summary>
-    internal static async Task<int> Run(SecretsRepository repository, string file, AgeIdentityRef identity, Func<string, Func<string>, string?> edit, TextWriter error, CancellationToken cancellationToken) =>
+    public static async Task<int> Run(SecretsRepository repository, string file, AgeIdentityRef identity, Func<string, Func<string>, string?> edit, TextWriter error, CancellationToken cancellationToken) =>
         await Run(repository, file, identity, edit, () => ChooseRecipients(cancellationToken), error, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Runs the presenter with the caller's text editor and explicit recipient confirmation.</summary>
-    internal static async Task<int> Run(SecretsRepository repository, string file, AgeIdentityRef identity, Func<string, Func<string>, string?> edit, Func<AgeRecipientSet?> chooseConfirmedRecipients, TextWriter error, CancellationToken cancellationToken)
+    public static async Task<int> Run(SecretsRepository repository, string file, AgeIdentityRef identity, Func<string, Func<string>, string?> edit, Func<AgeRecipientSet?> chooseConfirmedRecipients, TextWriter error, CancellationToken cancellationToken)
     {
         AgeEditSession? session = null;
         bool displayed = false;

@@ -9,7 +9,7 @@ internal static class PlacementMarker
     /// <param name="target">The destination that the marker names.</param>
     /// <param name="decided">The host once memory allows.</param>
     /// <param name="mode">The mode of the run.</param>
-    internal static PlacementResult Judge(PlacementResult known, PlacementDeclared row, string target, string decided, PlacementMode mode)
+    public static PlacementResult Judge(PlacementResult known, PlacementDeclared row, string target, string decided, PlacementMode mode)
     {
         var service = known.Service;
         if (row.Planned)

@@ -9,7 +9,7 @@ internal sealed record EndpointsSite(string Directory, EndpointCertificateSectio
 {
     /// <summary>Reads and validates the whole declaration before any file it references is read or any request is made.</summary>
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous or holds an unknown or invalid value.</exception>
-    internal static async Task<EndpointsSite> Read(string path, CancellationToken ct)
+    public static async Task<EndpointsSite> Read(string path, CancellationToken ct)
     {
         var root = await DeclarationFile.Read(path, [], ["certificates", "listeners", "links"], ct).ConfigureAwait(false);
         return root.Count == 1

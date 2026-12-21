@@ -8,7 +8,7 @@ internal static class BundleManifest
 {
     /// <summary>Reads a bounded UTF-8 object with unique file names and optional SHA-256 values.</summary>
     /// <exception cref="InvalidDataException">The manifest exceeds its limit or has an invalid shape or version.</exception>
-    internal static async Task<Dictionary<string, string?>> Read(Stream input, CancellationToken ct)
+    public static async Task<Dictionary<string, string?>> Read(Stream input, CancellationToken ct)
     {
         var bytes = await BoundedReader.ReadToEnd(input, 4 * 1024 * 1024, ct).ConfigureAwait(false) ?? throw new InvalidDataException();
         using var document = JsonDocument.Parse(bytes, new JsonDocumentOptions { AllowDuplicateProperties = false, MaxDepth = 3 });

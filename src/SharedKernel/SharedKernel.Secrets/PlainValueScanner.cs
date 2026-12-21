@@ -17,7 +17,7 @@ internal static class PlainValueScanner
     private static readonly HashSet<string> ValueTypes = new(StringComparer.Ordinal) { "str", "int", "float", "bool", "bytes", "comment" };
 
     /// <summary>Counts plain values in the lines outside the <c>sops</c> block of a YAML file, and says whether any comment has text.</summary>
-    internal static int CountYaml(IEnumerable<string> lines, out bool hasComment)
+    public static int CountYaml(IEnumerable<string> lines, out bool hasComment)
     {
         hasComment = false;
         var count = 0;
@@ -96,7 +96,7 @@ internal static class PlainValueScanner
     }
 
     /// <summary>Counts plain values in a JSON document, not looking into the <c>sops</c> property of the root.</summary>
-    internal static int CountJson(JsonElement root)
+    public static int CountJson(JsonElement root)
     {
         var count = 0;
         if (root.ValueKind == JsonValueKind.Object)
@@ -111,7 +111,7 @@ internal static class PlainValueScanner
     }
 
     /// <summary>Returns whether <paramref name="value"/> is a complete value as sops writes it: the cipher, base64 data, a 32-byte iv, a 16-byte tag, and a known type.</summary>
-    internal static bool IsWellFormedEncryptedValue(string value)
+    public static bool IsWellFormedEncryptedValue(string value)
     {
         if (!value.StartsWith("ENC[", StringComparison.Ordinal) || !value.EndsWith(']', StringComparison.Ordinal))
         {

@@ -10,7 +10,7 @@ internal sealed record AdminPasswordDeclaration(TechnitiumAdmin Admin, IReadOnly
 {
     /// <summary>Reads and validates the declaration before any credential is resolved.</summary>
     /// <exception cref="FormatException">A field is missing, unknown or malformed, or a reference is repeated.</exception>
-    internal static async Task<AdminPasswordDeclaration> Read(string path, CancellationToken ct)
+    public static async Task<AdminPasswordDeclaration> Read(string path, CancellationToken ct)
     {
         var root = await DeclarationFile.Read(path, ["endpoint", "admin", "previous"], [], ct).ConfigureAwait(false);
         var admin = TechnitiumAdmin.Read(root["endpoint"], root["admin"]);

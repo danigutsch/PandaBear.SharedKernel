@@ -11,6 +11,6 @@ internal static class TypedResponseMetadata
     /// <typeparam name="TResponse">The typed response.</typeparam>
     /// <param name="method">The handler method.</param>
     /// <param name="builder">The endpoint builder.</param>
-    internal static void Populate<TResponse>(MethodInfo method, EndpointBuilder builder)
+    public static void Populate<TResponse>(MethodInfo method, EndpointBuilder builder)
         where TResponse : IEndpointMetadataProvider => TResponse.PopulateMetadata(method, builder);
 }

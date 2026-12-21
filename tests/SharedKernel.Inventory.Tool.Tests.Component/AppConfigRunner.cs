@@ -10,7 +10,7 @@ internal static class AppConfigRunner
     /// <param name="desired">The desired document.</param>
     /// <param name="current">The live document.</param>
     /// <param name="paths">The paths document, or <see langword="null"/>.</param>
-    internal static async Task<(int ExitCode, string Output, string Error)> Run(string verb, string desired, string current, string? paths)
+    public static async Task<(int ExitCode, string Output, string Error)> Run(string verb, string desired, string current, string? paths)
     {
         using var directory = new TemporaryDirectory();
         await File.WriteAllTextAsync(Path.Join(directory.Path, "desired.json"), desired, TestContext.Current.CancellationToken);

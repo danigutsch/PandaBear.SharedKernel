@@ -23,10 +23,10 @@ internal sealed class ImmutableFileTestHost : IAsyncDisposable
     }
 
     /// <summary>Gets a client for the host.</summary>
-    internal HttpClient Client { get; }
+    public HttpClient Client { get; }
 
     /// <summary>Gets the file names the application was asked to approve, in order.</summary>
-    internal IReadOnlyList<string> Approvals => [.. ApprovalQueue];
+    public IReadOnlyList<string> Approvals => [.. ApprovalQueue];
 
     private ConcurrentQueue<string> ApprovalQueue { get; }
 
@@ -34,13 +34,13 @@ internal sealed class ImmutableFileTestHost : IAsyncDisposable
     /// <param name="context">The request.</param>
     /// <param name="fileName">The file name.</param>
     /// <returns><see langword="true"/>.</returns>
-    internal static ValueTask<bool> ApproveAll(HttpContext context, string fileName) => ValueTask.FromResult(true);
+    public static ValueTask<bool> ApproveAll(HttpContext context, string fileName) => ValueTask.FromResult(true);
 
     /// <summary>Starts a host.</summary>
     /// <param name="image">The content of <c>abc123.jpg</c>.</param>
     /// <param name="approve">What the application answers for every name.</param>
     /// <returns>The started host.</returns>
-    internal static async Task<ImmutableFileTestHost> Start(byte[] image, bool approve = true)
+    public static async Task<ImmutableFileTestHost> Start(byte[] image, bool approve = true)
     {
         var root = Path.Combine(Path.GetTempPath(), $"immutable-files-{Guid.NewGuid():N}");
         var media = Path.Combine(root, "media");

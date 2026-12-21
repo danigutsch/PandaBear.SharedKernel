@@ -10,91 +10,91 @@ internal sealed partial class FakeHomeAssistantCore
     private int down;
 
     /// <summary>Gets or sets a value indicating whether the appliance's own configuration check accepts the files on disk.</summary>
-    internal bool ConfigurationValid { get; set; } = true;
+    public bool ConfigurationValid { get; set; } = true;
 
     /// <summary>Gets or sets a value indicating whether the restart service is acknowledged but the appliance keeps running.</summary>
-    internal bool RestartIgnored { get; set; }
+    public bool RestartIgnored { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the answer to the restart service is lost on its way back.</summary>
-    internal bool ReplyLost { get; set; }
+    public bool ReplyLost { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the store answers with a staged trial that is not an object.</summary>
-    internal bool MalformedPending { get; set; }
+    public bool MalformedPending { get; set; }
 
     /// <summary>Gets or sets how many probes find the appliance down after a restart.</summary>
-    internal int DownProbes { get; set; } = 3;
+    public int DownProbes { get; set; } = 3;
 
     /// <summary>Gets or sets a value indicating whether the gateway in front of the appliance answers 502.</summary>
-    internal bool GatewayDown { get; set; }
+    public bool GatewayDown { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the upload route refuses every archive.</summary>
-    internal bool UploadRefused { get; set; }
+    public bool UploadRefused { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the delete command is acknowledged and removes nothing.</summary>
-    internal bool DeleteIgnored { get; set; }
+    public bool DeleteIgnored { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the relayed Supervisor delete is acknowledged and removes nothing.</summary>
-    internal bool SupervisorIgnored { get; set; }
+    public bool SupervisorIgnored { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the relayed Supervisor delete wrongly removes the backup from every location.</summary>
-    internal bool SupervisorDeletesEverywhere { get; set; }
+    public bool SupervisorDeletesEverywhere { get; set; }
 
     /// <summary>Gets the requests that the relayed Supervisor command received.</summary>
-    internal List<JsonObject> SupervisorRequests { get; } = [];
+    public List<JsonObject> SupervisorRequests { get; } = [];
 
     /// <summary>Gets or sets a value indicating whether the promote command is acknowledged and changes nothing.</summary>
-    internal bool PromoteIgnored { get; set; }
+    public bool PromoteIgnored { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the HTTP store answers without a stable configuration.</summary>
-    internal bool MalformedStore { get; set; }
+    public bool MalformedStore { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the upload never reaches the appliance, as when the connection is lost.</summary>
-    internal bool UploadLost { get; set; }
+    public bool UploadLost { get; set; }
 
     /// <summary>Gets or sets the raw body that the configuration check answers instead of its verdict, or null.</summary>
-    internal string? CheckBody { get; set; }
+    public string? CheckBody { get; set; }
 
     /// <summary>Gets a value indicating whether the answers below replace the real ones.</summary>
-    internal bool Replaced { get; private set; }
+    public bool Replaced { get; private set; }
 
     /// <summary>Gets or sets what the HTTP store answers to a read when <see cref="Replaced"/> is set.</summary>
-    internal JsonNode? StoreReply { get; set; }
+    public JsonNode? StoreReply { get; set; }
 
     /// <summary>Gets or sets what the backup listing answers when <see cref="Replaced"/> is set.</summary>
-    internal JsonNode? InfoReply { get; set; }
+    public JsonNode? InfoReply { get; set; }
 
     /// <summary>Gets or sets what the configure command answers after it staged the trial when <see cref="Replaced"/> is set.</summary>
-    internal JsonNode? ConfigureReply { get; set; }
+    public JsonNode? ConfigureReply { get; set; }
 
     /// <summary>Makes the appliance answer the stored replies instead of the real ones.</summary>
-    internal void Replace(JsonNode? store = null, JsonNode? info = null, JsonNode? configure = null)
+    public void Replace(JsonNode? store = null, JsonNode? info = null, JsonNode? configure = null)
     {
         (StoreReply, InfoReply, ConfigureReply, Replaced) = (store, info, configure, true);
     }
 
     /// <summary>Gets or sets the confirmed HTTP configuration.</summary>
-    internal JsonObject Stable { get; set; } = new() { ["server_port"] = 8123, ["ssl_profile"] = "modern", ["created_at"] = "2026-08-30T00:00:00+00:00", ["error"] = null, ["error_message"] = null };
+    public JsonObject Stable { get; set; } = new() { ["server_port"] = 8123, ["ssl_profile"] = "modern", ["created_at"] = "2026-08-30T00:00:00+00:00", ["error"] = null, ["error_message"] = null };
 
     /// <summary>Gets or sets the staged trial.</summary>
-    internal JsonObject? Pending { get; set; }
+    public JsonObject? Pending { get; set; }
 
     /// <summary>Gets or sets the configuration that the running process serves.</summary>
-    internal JsonObject Active { get; set; } = new() { ["server_port"] = 8123 };
+    public JsonObject Active { get; set; } = new() { ["server_port"] = 8123 };
 
     /// <summary>Gets the number of restart service calls.</summary>
-    internal int RestartCalls { get; private set; }
+    public int RestartCalls { get; private set; }
 
     /// <summary>Gets the HTTP configurations that were staged.</summary>
-    internal List<JsonObject> Staged { get; } = [];
+    public List<JsonObject> Staged { get; } = [];
 
     /// <summary>Gets the backups by identifier with the agents that hold them.</summary>
-    internal Dictionary<string, List<string>> Backups { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, List<string>> Backups { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets the agent of each upload.</summary>
-    internal List<string> Uploads { get; } = [];
+    public List<string> Uploads { get; } = [];
 
     /// <summary>Makes the next probes of the root and of the published path fail as if the process were down. A request of any other kind means the process is back.</summary>
-    internal void Restarting(int probes)
+    public void Restarting(int probes)
     {
         lock (gate)
         {
@@ -103,7 +103,7 @@ internal sealed partial class FakeHomeAssistantCore
     }
 
     /// <summary>Tells whether the request must be dropped because the process is down.</summary>
-    internal bool Drop(string path)
+    public bool Drop(string path)
     {
         lock (gate)
         {
@@ -124,7 +124,7 @@ internal sealed partial class FakeHomeAssistantCore
     }
 
     /// <summary>Answers the routes that need no login, or returns null.</summary>
-    internal (int Status, string Json)? Open(string path) => path switch
+    public (int Status, string Json)? Open(string path) => path switch
     {
         "/" => (200, "{}"),
         "/ingress/" => GatewayDown ? (502, "{}") : (Active["use_x_forwarded_for"]?.GetValue<bool>() == true ? 200 : 400, "{}"),
@@ -132,7 +132,7 @@ internal sealed partial class FakeHomeAssistantCore
     };
 
     /// <summary>Answers an authenticated route, or returns null.</summary>
-    internal (int Status, string Json)? Route(string method, string path, string query, string body)
+    public (int Status, string Json)? Route(string method, string path, string query, string body)
     {
         switch (method, path)
         {
@@ -169,7 +169,7 @@ internal sealed partial class FakeHomeAssistantCore
     }
 
     /// <summary>Answers a WebSocket command, or returns null when it is not one of this half's.</summary>
-    internal JsonNode? Command(string type, JsonObject request)
+    public JsonNode? Command(string type, JsonObject request)
     {
         switch (type)
         {
@@ -244,7 +244,7 @@ internal sealed partial class FakeHomeAssistantCore
     }
 
     /// <summary>Records that an agent holds the backup.</summary>
-    internal void Hold(string id, string agent)
+    public void Hold(string id, string agent)
     {
         if (!Backups.TryGetValue(id, out var agents))
         {

@@ -10,7 +10,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class MetricInspectionCommand
 {
     /// <summary>Binds a native read to one declared store and the requested output format.</summary>
-    internal static void Add(Command parent, Command command, Func<ParseResult, MetricInspection> getView, Func<HttpMessageHandler>? transport, bool allowJson = true)
+    public static void Add(Command parent, Command command, Func<ParseResult, MetricInspection> getView, Func<HttpMessageHandler>? transport, bool allowJson = true)
     {
         var site = new SiteOption("Versioned site YAML.");
         var service = new Option<string?>("--service") { Description = "Select a VictoriaMetrics service when multiple stores are declared." };
@@ -62,7 +62,7 @@ internal static class MetricInspectionCommand
     }
 
     /// <summary>Resolves the declared listener through the selected service host and network.</summary>
-    internal static Uri? Origin(InfrastructureInventory.Inventory inventory, VictoriaMetricsService service)
+    public static Uri? Origin(InfrastructureInventory.Inventory inventory, VictoriaMetricsService service)
     {
         if (service.Http is not { } http)
         {

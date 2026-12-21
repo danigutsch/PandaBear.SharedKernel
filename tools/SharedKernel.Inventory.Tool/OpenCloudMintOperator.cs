@@ -13,7 +13,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class OpenCloudMintOperator(OpenCloudHost host)
 {
     /// <summary>Adds the <c>mint</c> command.</summary>
-    internal static void AddCommand(Command parent, OpenCloudHost host)
+    public static void AddCommand(Command parent, OpenCloudHost host)
     {
         var controller = new OpenCloudMintOperator(host);
         var site = new SiteOption("Private versioned OpenCloud token declaration.");
@@ -22,7 +22,7 @@ internal sealed class OpenCloudMintOperator(OpenCloudHost host)
         var store = MintDestination.StoreOption("token");
         var timeout = new NumberOption<double>("--timeout", "Deadline per request in seconds.") { DefaultValueFactory = _ => 30 };
         var mint = new Command("mint", "Turn impersonation on for one request, create a WebDAV app token for the account, turn it off again and write the token to the output file or the store.") { site, user, output, store, timeout };
-        mint.SetAction((args, ct) => controller.Run(args.InvocationConfiguration, args.GetRequiredValue(site), args.GetRequiredValue(user), MintDestination.Read(args, output, store), args.GetValue(timeout), ct));
+        mint.SetAction(async (args, ct) => await controller.Run(args.InvocationConfiguration, args.GetRequiredValue(site), args.GetRequiredValue(user), MintDestination.Read(args, output, store), args.GetValue(timeout), ct).ConfigureAwait(false));
         parent.Subcommands.Add(mint);
     }
 

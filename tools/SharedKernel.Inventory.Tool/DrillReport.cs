@@ -13,7 +13,7 @@ internal static class DrillReport
     /// <param name="anything">The instant result of the question about every alert.</param>
     /// <param name="notifications">The results for sent and failed notifications, or <see langword="null"/> when no integration is declared.</param>
     /// <exception cref="FormatException">A result does not have the shape of a native instant result.</exception>
-    internal static IReadOnlyList<string> Render(DrillDeclaration drill, string window, JsonElement fired, JsonElement anything, (JsonElement Sent, JsonElement Failed)? notifications)
+    public static IReadOnlyList<string> Render(DrillDeclaration drill, string window, JsonElement fired, JsonElement anything, (JsonElement Sent, JsonElement Failed)? notifications)
     {
         var reached = MetricQueryOutput.Vector(fired).GetArrayLength() > 0;
         var others = MetricQueryOutput.Vector(anything).EnumerateArray()

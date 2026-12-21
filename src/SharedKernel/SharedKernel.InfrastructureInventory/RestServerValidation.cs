@@ -8,7 +8,7 @@ namespace SharedKernel.InfrastructureInventory;
 internal static class RestServerValidation
 {
     /// <summary>Checks account names, verifier selectors and the declared HTTP listener.</summary>
-    internal static void Validate(RestServerService service, InventoryHost? host, IReadOnlyList<InventorySecret> secrets, HashSet<string> ids,
+    public static void Validate(RestServerService service, InventoryHost? host, IReadOnlyList<InventorySecret> secrets, HashSet<string> ids,
         HashSet<(string Host, int Port)> listeners, string field, ValidationErrors errors)
     {
         if (service.Http is { } http)

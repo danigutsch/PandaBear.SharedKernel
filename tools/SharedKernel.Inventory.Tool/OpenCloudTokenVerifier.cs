@@ -9,7 +9,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class OpenCloudTokenVerifier(HttpClient http, TimeSpan timeout)
 {
     /// <summary>Sends a depth-zero PROPFIND with the credential and reports whether the answer is the expected status.</summary>
-    internal async Task<bool> Check(Uri collection, AuthenticationHeaderValue credential, HttpStatusCode expected, CancellationToken ct)
+    public async Task<bool> Check(Uri collection, AuthenticationHeaderValue credential, HttpStatusCode expected, CancellationToken ct)
     {
         try
         {

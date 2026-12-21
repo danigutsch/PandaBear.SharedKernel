@@ -8,7 +8,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class DrillFixture : IDisposable
 {
     /// <summary>A synthetic declaration: a window from 23:00 to 06:00 and a drill of 6h15m down plus ten minutes.</summary>
-    internal const string Declaration = """
+    public const string Declaration = """
         version: 1
         alert: CanaryStale
         window:
@@ -26,37 +26,37 @@ internal sealed class DrillFixture : IDisposable
     private readonly Dictionary<string, string> answers = new(StringComparer.Ordinal);
 
     /// <summary>Creates the fixture.</summary>
-    internal DrillFixture() => handler = new(Handle);
+    public DrillFixture() => handler = new(Handle);
 
     /// <summary>Gets every query expression the store received.</summary>
-    internal List<string> Queries { get; } = [];
+    public List<string> Queries { get; } = [];
 
     /// <summary>Gets or sets the moment of the clock, which is local time too.</summary>
-    internal DateTime Now { get; set; } = new(2026, 9, 1, 0, 30, 0, DateTimeKind.Unspecified);
+    public DateTime Now { get; set; } = new(2026, 9, 1, 0, 30, 0, DateTimeKind.Unspecified);
 
     /// <summary>Gets or sets whether the store fails with a transport error.</summary>
-    internal bool Fault { get; set; }
+    public bool Fault { get; set; }
 
     /// <summary>Gets or sets whether the command reads the system clock.</summary>
-    internal bool SystemClock { get; set; }
+    public bool SystemClock { get; set; }
 
     /// <summary>Gets or sets whether the command uses its own transport, which needs a store that really listens.</summary>
-    internal bool RealTransport { get; set; }
+    public bool RealTransport { get; set; }
 
     /// <summary>Gets or sets whether the store never answers.</summary>
-    internal bool Hang { get; set; }
+    public bool Hang { get; set; }
 
     /// <summary>Gets or sets the status of every answer.</summary>
-    internal HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
+    public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
 
     /// <summary>Makes a query that contains <paramref name="fragment"/> answer with these series, as native instant result JSON.</summary>
-    internal void Series(string fragment, string result) => answers[fragment] = "{\"status\":\"success\",\"data\":{\"resultType\":\"vector\",\"result\":" + result + "}}";
+    public void Series(string fragment, string result) => answers[fragment] = "{\"status\":\"success\",\"data\":{\"resultType\":\"vector\",\"result\":" + result + "}}";
 
     /// <summary>Builds the arguments of a plan at a given local time.</summary>
-    internal static string[] PlanArguments(string at, params string[] more) => ["plan", "--at", at, .. more];
+    public static string[] PlanArguments(string at, params string[] more) => ["plan", "--at", at, .. more];
 
     /// <summary>Runs one command and returns the exit code and both streams; a report gets a lookback of 12h unless it names one or <c>withoutWindow</c> is set.</summary>
-    internal async Task<(int ExitCode, string Output, string Error)> Run(string[] arguments, string declaration = Declaration, bool missing = false, bool withoutWindow = false)
+    public async Task<(int ExitCode, string Output, string Error)> Run(string[] arguments, string declaration = Declaration, bool missing = false, bool withoutWindow = false)
     {
         string[] given = arguments is ["report", ..] && !withoutWindow && !arguments.Contains("--window") ? [.. arguments, "--window", "12h"] : arguments;
         var path = Path.Join(directory.Path, "private-drill.yml");

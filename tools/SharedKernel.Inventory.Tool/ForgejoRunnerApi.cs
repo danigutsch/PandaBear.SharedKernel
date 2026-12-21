@@ -10,22 +10,22 @@ internal sealed class ForgejoRunnerApi(ForgejoApi api)
 
     /// <summary>Lists the runners of one owner scope.</summary>
     /// <exception cref="InvalidDataException">The answer is not a list of runners.</exception>
-    internal async Task<IReadOnlyList<JsonObject>> Runners(string scope, CancellationToken ct) => await api.List(scope, ct).ConfigureAwait(false);
+    public async Task<IReadOnlyList<JsonObject>> Runners(string scope, CancellationToken ct) => await api.List(scope, ct).ConfigureAwait(false);
 
     /// <summary>Lists the runners that a repository can use, whether registered for it, its owner or the instance.</summary>
     /// <exception cref="InvalidDataException">The answer is not a list of runners.</exception>
-    internal async Task<IReadOnlyList<JsonObject>> Visible(string repository, CancellationToken ct)
+    public async Task<IReadOnlyList<JsonObject>> Visible(string repository, CancellationToken ct)
     {
         var (owner, name) = Split(repository);
         return await api.Array($"repos/{owner}/{name}/actions/runners?visible=true", ct).ConfigureAwait(false);
     }
 
     /// <summary>Deletes one runner row.</summary>
-    internal async Task Delete(string scope, long id, CancellationToken ct) => await api.Send(HttpMethod.Delete, $"{scope}/{id.ToString(CultureInfo.InvariantCulture)}", null, ct).ConfigureAwait(false);
+    public async Task Delete(string scope, long id, CancellationToken ct) => await api.Send(HttpMethod.Delete, $"{scope}/{id.ToString(CultureInfo.InvariantCulture)}", null, ct).ConfigureAwait(false);
 
     /// <summary>Registers a runner and returns the identifier and the token that the forge shows once.</summary>
     /// <exception cref="InvalidDataException">The answer has no identifier or no token.</exception>
-    internal async Task<(string Uuid, string Token)> Register(string scope, string name, CancellationToken ct)
+    public async Task<(string Uuid, string Token)> Register(string scope, string name, CancellationToken ct)
     {
         var answer = await api.Send(HttpMethod.Post, scope, new JsonObject { ["name"] = name }, ct).ConfigureAwait(false) as JsonObject ?? throw new InvalidDataException("The registration returned no pair.");
         return (ForgejoApi.Text(answer, "uuid"), ForgejoApi.Text(answer, "token"));
@@ -33,7 +33,7 @@ internal sealed class ForgejoRunnerApi(ForgejoApi api)
 
     /// <summary>Creates a token for <paramref name="user"/> that can only write that user's own settings, which is what registering a user runner needs.</summary>
     /// <exception cref="InvalidDataException">The answer has no token or identifier.</exception>
-    internal async Task<(long Id, string Secret)> CreateTemporaryToken(string user, CancellationToken ct)
+    public async Task<(long Id, string Secret)> CreateTemporaryToken(string user, CancellationToken ct)
     {
         var body = new JsonObject { ["name"] = TemporaryTokenName, ["scopes"] = new JsonArray("write:user") };
         var answer = await api.Send(HttpMethod.Post, $"admin/users/{Uri.EscapeDataString(user)}/tokens", body, ct).ConfigureAwait(false) as JsonObject ?? throw new InvalidDataException("The token answer is not an object.");
@@ -41,16 +41,16 @@ internal sealed class ForgejoRunnerApi(ForgejoApi api)
     }
 
     /// <summary>Deletes the temporary token.</summary>
-    internal async Task DeleteTemporaryToken(string user, long id, CancellationToken ct)
+    public async Task DeleteTemporaryToken(string user, long id, CancellationToken ct)
         => await api.Send(HttpMethod.Delete, $"admin/users/{Uri.EscapeDataString(user)}/tokens/{id.ToString(CultureInfo.InvariantCulture)}", null, ct).ConfigureAwait(false);
 
     /// <summary>Lists the jobs that are waiting or running anywhere on the instance, as the first page; Forgejo answers JSON <c>null</c> when there is none, and any job decides the question.</summary>
     /// <exception cref="InvalidDataException">The answer is not a list of jobs.</exception>
-    internal async Task<IReadOnlyList<JsonObject>> Jobs(CancellationToken ct) => await api.ArrayOrNone("admin/actions/runners/jobs", ct).ConfigureAwait(false);
+    public async Task<IReadOnlyList<JsonObject>> Jobs(CancellationToken ct) => await api.ArrayOrNone("admin/actions/runners/jobs", ct).ConfigureAwait(false);
 
     /// <summary>Returns the <c>owner/name</c> of every repository that has Actions enabled.</summary>
     /// <exception cref="InvalidDataException">The answer is not a repository search result.</exception>
-    internal async Task<IReadOnlyList<string>> ActionsRepositories(CancellationToken ct)
+    public async Task<IReadOnlyList<string>> ActionsRepositories(CancellationToken ct)
     {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var enabled = new List<string>();

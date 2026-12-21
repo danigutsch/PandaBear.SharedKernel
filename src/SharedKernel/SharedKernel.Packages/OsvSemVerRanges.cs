@@ -4,7 +4,7 @@ namespace SharedKernel.Packages;
 internal static class OsvSemVerRanges
 {
     /// <summary>Reads supported intervals. Exact version queries still supply membership for unsupported wire ranges.</summary>
-    internal static AdvisoryVersionRange[] Read(IEnumerable<OsvWire.Range>? ranges) =>
+    public static AdvisoryVersionRange[] Read(IEnumerable<OsvWire.Range>? ranges) =>
         [.. (ranges ?? []).SelectMany(static range => ReadRange(range))];
 
     private static AdvisoryVersionRange[] ReadRange(OsvWire.Range? range)

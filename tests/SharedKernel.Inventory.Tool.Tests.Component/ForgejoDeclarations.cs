@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class ForgejoDeclarations
 {
     /// <summary>Appends an <c>access.keys</c> list that declares the given keys for each login.</summary>
-    internal static string WithKeys(params (string Login, string[] Keys)[] people)
+    public static string WithKeys(params (string Login, string[] Keys)[] people)
     {
         var text = new StringBuilder(ForgejoFixture.Declaration).Append("\n  keys:\n");
         foreach (var (login, keys) in people)
@@ -22,15 +22,15 @@ internal static class ForgejoDeclarations
     }
 
     /// <summary>Adds a <c>knownOverrides</c> list to the protection section; <paramref name="entries"/> are list items indented by four spaces.</summary>
-    internal static string WithKnownOverrides(string entries)
+    public static string WithKnownOverrides(string entries)
         => ForgejoFixture.Declaration.Replace("access:\n", "  knownOverrides:\n" + entries + "access:\n", StringComparison.Ordinal);
 
     /// <summary>Returns a known override list item for a pull request of <c>acme/widgets</c>.</summary>
-    internal static string Override(int pull, string? reason = "runner was down; every check passed afterwards")
+    public static string Override(int pull, string? reason = "runner was down; every check passed afterwards")
         => $"    - repo: acme/widgets\n      pull: {pull}\n" + (reason is null ? string.Empty : $"      reason: {reason}\n");
 
     /// <summary>The runners section of the synthetic declaration: an organization runner and a user runner, and a host that must never mint.</summary>
-    internal const string Runners = """
+    public const string Runners = """
 
         runners:
           refuseOnHosts:
@@ -52,5 +52,5 @@ internal static class ForgejoDeclarations
         """;
 
     /// <summary>Appends <paramref name="section"/> to the synthetic declaration, which is the runners section unless another one is given.</summary>
-    internal static string WithRunners(string? section = null) => ForgejoFixture.Declaration + (section ?? Runners);
+    public static string WithRunners(string? section = null) => ForgejoFixture.Declaration + (section ?? Runners);
 }

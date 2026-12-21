@@ -9,7 +9,7 @@ namespace SharedKernel.InfrastructureInventory;
 internal static class AuthentikValidation
 {
     /// <summary>Validates the dedicated names and identity policy for a selected host.</summary>
-    internal static void Validate(AuthentikService service, IReadOnlyList<InventorySecret> secrets, HashSet<string> ids, string field, ValidationErrors errors)
+    public static void Validate(AuthentikService service, IReadOnlyList<InventorySecret> secrets, HashSet<string> ids, string field, ValidationErrors errors)
     {
         if (!ids.Add(service.Id + "-worker"))
         {

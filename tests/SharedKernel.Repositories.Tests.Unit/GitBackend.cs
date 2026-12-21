@@ -10,7 +10,7 @@ namespace SharedKernel.Repositories.Tests.Unit;
 internal static class GitBackend
 {
     /// <summary>Answers a request.</summary>
-    internal static async Task Answer(HttpListenerContext context, string root, CancellationToken ct)
+    public static async Task Answer(HttpListenerContext context, string root, CancellationToken ct)
     {
         var request = context.Request;
         using var body = new MemoryStream();

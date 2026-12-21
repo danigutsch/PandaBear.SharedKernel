@@ -220,12 +220,12 @@ internal sealed class PostgreSqlDocumentWorkflowScenario : IAsyncDisposable
         DocumentLineage first, DocumentLineage second, long version, CancellationToken ct)
     {
         gate.Arm();
-        var waiting = Run(store => store.Save(first, version, ct)).AsTask();
+        var waiting = Run(async store => await store.Save(first, version, ct)).AsTask();
         Result<PersistedDocumentLineage> winner;
         try
         {
             await gate.Entered.WaitAsync(TimeSpan.FromSeconds(10), ct);
-            winner = await Run(store => store.Save(second, version, ct));
+            winner = await Run(async store => await store.Save(second, version, ct));
         }
         finally
         {
@@ -245,7 +245,7 @@ internal sealed class PostgreSqlDocumentWorkflowScenario : IAsyncDisposable
         try
         {
             await gate.Entered.WaitAsync(TimeSpan.FromSeconds(10), ct);
-            writer = await Run(store => store.Save(changed, version, ct));
+            writer = await Run(async store => await store.Save(changed, version, ct));
         }
         finally
         {

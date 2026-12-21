@@ -11,7 +11,7 @@ internal static class HomeAssistantPeople
 
     /// <summary>Reads every person and requires logins and credential references that cannot collide with each other or with the declared owner, administrator and reader.</summary>
     /// <exception cref="FormatException">The sequence is empty, oversized, duplicated or contains an unusable account or reference.</exception>
-    internal static IReadOnlyList<HomeAssistantPerson> Read(YamlValue value, IReadOnlyCollection<HomeAssistantLogin> accounts)
+    public static IReadOnlyList<HomeAssistantPerson> Read(YamlValue value, IReadOnlyCollection<HomeAssistantLogin> accounts)
     {
         var items = Items(value);
         if (items.Count is 0 or > MaximumPeople)

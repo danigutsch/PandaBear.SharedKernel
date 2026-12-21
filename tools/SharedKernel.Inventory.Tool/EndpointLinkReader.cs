@@ -12,7 +12,7 @@ internal static class EndpointLinkReader
 
     /// <summary>Reads and validates the section, and removes a link that only differs by a trailing slash from an earlier one.</summary>
     /// <exception cref="FormatException">The section is incomplete, ambiguous or holds an invalid value.</exception>
-    internal static EndpointLinkSection Read(YamlValue node)
+    public static EndpointLinkSection Read(YamlValue node)
     {
         var fields = Fields(node, ["domain", "items"], ["maxHops", "trust"]);
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -29,10 +29,10 @@ internal static class EndpointLinkReader
     }
 
     /// <summary>Gets the one spelling of a destination: the same GET is not made twice for <c>/x</c> and <c>/x/</c>.</summary>
-    internal static string Normalise(Uri url) => url.AbsoluteUri.TrimEnd('/');
+    public static string Normalise(Uri url) => url.AbsoluteUri.TrimEnd('/');
 
     /// <summary>Gets the host and port that a connection to the URL is made to.</summary>
-    internal static string Authority(Uri url) => $"{url.IdnHost}:{url.Port}";
+    public static string Authority(Uri url) => $"{url.IdnHost}:{url.Port}";
 
     private static EndpointLink Link(YamlValue node)
     {

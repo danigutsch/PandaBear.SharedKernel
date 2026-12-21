@@ -17,7 +17,7 @@ public sealed class PodmanDnsPreflightTests
             RedirectStandardOutput = true,
             UseShellExecute = false
         };
-        Func<Task> run = () => PodmanDnsPreflight.RunProcess(startInfo, TestContext.Current.CancellationToken);
+        Func<Task> run = async () => await PodmanDnsPreflight.RunProcess(startInfo, TestContext.Current.CancellationToken);
 
         // Act
         var exception = await run.ShouldThrow<InvalidOperationException>();
@@ -65,7 +65,7 @@ public sealed class PodmanDnsPreflightTests
 
         // Act
         await cancellation.CancelAsync();
-        var action = () => running.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        var action = async () => await running.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
         await action.ShouldThrowAssignableTo<OperationCanceledException>();
         var exited = await grandchild.WaitForExit(TestContext.Current.CancellationToken);
 

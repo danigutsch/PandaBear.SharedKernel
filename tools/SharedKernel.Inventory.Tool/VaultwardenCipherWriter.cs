@@ -11,7 +11,7 @@ internal static class VaultwardenCipherWriter
 
     /// <summary>Gets the item type number that the server uses for a declared kind.</summary>
     /// <param name="kind">The declared kind.</param>
-    internal static int TypeOf(VaultwardenItemKind kind) => kind == VaultwardenItemKind.Login ? 1 : 2;
+    public static int TypeOf(VaultwardenItemKind kind) => kind == VaultwardenItemKind.Login ? 1 : 2;
 
     /// <summary>Builds the document of a new item.</summary>
     /// <param name="item">The declared item.</param>
@@ -19,7 +19,7 @@ internal static class VaultwardenCipherWriter
     /// <param name="organizationId">The organization id.</param>
     /// <param name="userId">The writing account.</param>
     /// <param name="key">The organization key.</param>
-    internal static JsonObject Create(VaultwardenItem item, string value, string organizationId, string userId, BitwardenKey key)
+    public static JsonObject Create(VaultwardenItem item, string value, string organizationId, string userId, BitwardenKey key)
     {
         var document = new JsonObject
         {
@@ -57,7 +57,7 @@ internal static class VaultwardenCipherWriter
     /// <param name="item">The declared item.</param>
     /// <param name="value">The decrypted value.</param>
     /// <param name="userId">The writing account.</param>
-    internal static JsonObject Merge(VaultwardenCipher live, VaultwardenItem item, string value, string userId)
+    public static JsonObject Merge(VaultwardenCipher live, VaultwardenItem item, string value, string userId)
     {
         var document = (JsonObject)live.Raw.DeepClone();
         var key = live.Key;

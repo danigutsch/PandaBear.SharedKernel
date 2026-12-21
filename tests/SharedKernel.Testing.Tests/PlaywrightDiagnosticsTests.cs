@@ -12,7 +12,7 @@ public sealed class PlaywrightDiagnosticsTests(ChromiumPageFixture chromium) : I
         // Arrange
         var page = await chromium.Show("<p id='text'>Hello</p>");
         var diagnostics = new PageDiagnostics(page);
-        _ = await page.RunAndWaitForConsoleMessageAsync(() => page.EvaluateAsync("() => console.warn('circuit trouble')"));
+        _ = await page.RunAndWaitForConsoleMessageAsync(async () => await page.EvaluateAsync("() => console.warn('circuit trouble')"));
 
         // Act
         var report = await diagnostics.Describe();
@@ -29,8 +29,8 @@ public sealed class PlaywrightDiagnosticsTests(ChromiumPageFixture chromium) : I
         // Arrange
         var page = await chromium.Show("<p>Never interactive</p>");
         var diagnostics = new PageDiagnostics(page);
-        _ = await page.RunAndWaitForConsoleMessageAsync(() => page.EvaluateAsync("() => console.error('websocket refused')"));
-        Func<Task> wait = () => page.WaitForBlazorInteractive(diagnostics, 300);
+        _ = await page.RunAndWaitForConsoleMessageAsync(async () => await page.EvaluateAsync("() => console.error('websocket refused')"));
+        Func<Task> wait = async () => await page.WaitForBlazorInteractive(diagnostics, 300);
 
         // Act
         var timeout = await wait.ShouldThrow<TimeoutException>();
@@ -45,7 +45,7 @@ public sealed class PlaywrightDiagnosticsTests(ChromiumPageFixture chromium) : I
     {
         // Arrange
         var page = await chromium.Show("<div id='stackpage'>Unhandled exception</div>");
-        Func<Task> wait = () => page.WaitForBlazorInteractive(new PageDiagnostics(page), 300);
+        Func<Task> wait = async () => await page.WaitForBlazorInteractive(new PageDiagnostics(page), 300);
 
         // Act
         var failure = await wait.ShouldThrow<InvalidOperationException>();

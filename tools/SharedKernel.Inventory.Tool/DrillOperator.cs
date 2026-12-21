@@ -21,7 +21,7 @@ internal sealed class DrillOperator(Func<HttpMessageHandler>? openTransport = nu
     /// <param name="at">A local moment such as <c>2026-09-01T12:00</c>, or <see langword="null"/> for now.</param>
     /// <param name="refuse">Whether a stop that cannot finish inside the window is exit code 1.</param>
     /// <param name="ct">Cancels the run.</param>
-    internal async Task<int> Plan(InvocationConfiguration io, string path, string? at, bool refuse, CancellationToken ct)
+    public async Task<int> Plan(InvocationConfiguration io, string path, string? at, bool refuse, CancellationToken ct)
     {
         var drill = await Declaration(io, path, ct).ConfigureAwait(false);
         if (drill is null)
@@ -56,7 +56,7 @@ internal sealed class DrillOperator(Func<HttpMessageHandler>? openTransport = nu
     /// <param name="window">The lookback, such as <c>12h</c>.</param>
     /// <param name="seconds">The deadline of each request.</param>
     /// <param name="ct">Cancels the run.</param>
-    internal async Task<int> Report(InvocationConfiguration io, string path, string window, double seconds, CancellationToken ct)
+    public async Task<int> Report(InvocationConfiguration io, string path, string window, double seconds, CancellationToken ct)
     {
         var drill = await Declaration(io, path, ct).ConfigureAwait(false);
         if (drill is null)

@@ -13,7 +13,7 @@ internal sealed record AuthentikSite(Uri Server, AccountCredential Operator, Acc
 {
     /// <summary>Reads and validates the whole declaration before any credential is read or any request is made.</summary>
     /// <exception cref="FormatException">The declaration is oversized, incomplete, ambiguous, unsafe or contains an unknown or unsupported value.</exception>
-    internal static async Task<AuthentikSite> Read(string path, CancellationToken ct)
+    public static async Task<AuthentikSite> Read(string path, CancellationToken ct)
     {
         var root = await DeclarationFile.Read(path, ["server", "operator"], ["delegate", "audit", "blueprints", "people"], ct).ConfigureAwait(false);
 

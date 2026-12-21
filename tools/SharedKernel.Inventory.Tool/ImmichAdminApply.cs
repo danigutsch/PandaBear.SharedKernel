@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class ImmichAdminApply
 {
     /// <summary>Applies the plan with the session that <paramref name="api"/> holds, and prints one line per change.</summary>
-    internal static async Task Run(InvocationConfiguration io, ImmichApi api, ImmichSite site, string? clientSecret, ImmichAdminState state, ImmichAdminPlan plan, CancellationToken ct)
+    public static async Task Run(InvocationConfiguration io, ImmichApi api, ImmichSite site, string? clientSecret, ImmichAdminState state, ImmichAdminPlan plan, CancellationToken ct)
     {
         var admin = site.Admin!;
         if (plan.Rename)

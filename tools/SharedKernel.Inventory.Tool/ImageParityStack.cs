@@ -12,7 +12,7 @@ internal static class ImageParityStack
     /// <param name="section">The declared contract.</param>
     /// <param name="majors">The PostgreSQL major of each counterpart.</param>
     /// <param name="ct">Cancels the read.</param>
-    internal static async Task<List<ImageParityFinding>> Check(string directory, string stackPath, ImageParitySection section, IReadOnlyDictionary<string, int> majors, CancellationToken ct)
+    public static async Task<List<ImageParityFinding>> Check(string directory, string stackPath, ImageParitySection section, IReadOnlyDictionary<string, int> majors, CancellationToken ct)
     {
         var stack = stackPath[(stackPath.LastIndexOf('/', StringComparison.Ordinal) + 1)..];
         var findings = new List<ImageParityFinding>();
@@ -61,7 +61,7 @@ internal static class ImageParityStack
     }
 
     /// <summary>Returns whether the stack directory holds its compose file; a symbolic link counts as absent, because it is never followed.</summary>
-    internal static bool HasCompose(string directory, string stackPath) => Exists(directory, $"{stackPath}/compose.yaml");
+    public static bool HasCompose(string directory, string stackPath) => Exists(directory, $"{stackPath}/compose.yaml");
 
     private static bool Exists(string directory, string path)
     {

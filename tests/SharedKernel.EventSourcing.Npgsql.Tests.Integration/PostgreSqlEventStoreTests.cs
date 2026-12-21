@@ -82,7 +82,7 @@ public sealed class PostgreSqlEventStoreTests(PostgreSqlTestServerFixture fixtur
             TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ExpectedStreamRevisionConflictException>((Func<Task>)(() => store.Append(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ExpectedStreamRevisionConflictException>((Func<Task>)(async () => await store.Append(
                 streamId,
                 ExpectedStreamRevision.NoStream,
                 [new TestEvent("published")],
@@ -154,7 +154,7 @@ public sealed class PostgreSqlEventStoreTests(PostgreSqlTestServerFixture fixtur
         var streamId = StreamId.From("catalog-tour-empty-conflict");
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ExpectedStreamRevisionConflictException>((Func<Task>)(() => store.Append(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ExpectedStreamRevisionConflictException>((Func<Task>)(async () => await store.Append(
                 streamId,
                 ExpectedStreamRevision.From(StreamRevision.From(1)),
                 [new TestEvent("published")],

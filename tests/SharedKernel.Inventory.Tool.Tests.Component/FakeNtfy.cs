@@ -11,34 +11,34 @@ internal sealed class FakeNtfy
     private readonly HashSet<string> openTopics = new(StringComparer.Ordinal);
 
     /// <summary>Gets the requests that reached the server, with the method, path and whether a credential was sent.</summary>
-    internal List<(string Method, string Path, bool Credentialed)> Requests { get; } = [];
+    public List<(string Method, string Path, bool Credentialed)> Requests { get; } = [];
 
     /// <summary>Gets or sets a status that replaces every answer.</summary>
-    internal HttpStatusCode? Forced { get; set; }
+    public HttpStatusCode? Forced { get; set; }
 
     /// <summary>Gets or sets a body that replaces every successful answer.</summary>
-    internal string? Body { get; set; }
+    public string? Body { get; set; }
 
     /// <summary>Gets or sets the user name the account endpoint reports, whoever authenticated.</summary>
-    internal string? ReportedUser { get; set; }
+    public string? ReportedUser { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the server never answers until the request is cancelled.</summary>
-    internal bool Hang { get; set; }
+    public bool Hang { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the connection fails.</summary>
-    internal bool Refuse { get; set; }
+    public bool Refuse { get; set; }
 
     /// <summary>Adds a user with a password and a role.</summary>
-    internal void AddUser(string name, string password, string role = "user") => users[name] = (password, role);
+    public void AddUser(string name, string password, string role = "user") => users[name] = (password, role);
 
     /// <summary>Removes a user, as <c>ntfy user del</c> does.</summary>
-    internal void RemoveUser(string name) => users.Remove(name);
+    public void RemoveUser(string name) => users.Remove(name);
 
     /// <summary>Changes a user's password.</summary>
-    internal void ChangePassword(string name, string password) => users[name] = (password, users[name].Role);
+    public void ChangePassword(string name, string password) => users[name] = (password, users[name].Role);
 
     /// <summary>Grants a user read access to a topic.</summary>
-    internal void Grant(string user, string topic)
+    public void Grant(string user, string topic)
     {
         if (!grants.TryAdd(user, [topic]))
         {
@@ -47,16 +47,16 @@ internal sealed class FakeNtfy
     }
 
     /// <summary>Withdraws a user's read access to a topic.</summary>
-    internal void Revoke(string user, string topic) => grants[user].Remove(topic);
+    public void Revoke(string user, string topic) => grants[user].Remove(topic);
 
     /// <summary>Lets anonymous visitors read a topic.</summary>
-    internal void Open(string topic) => openTopics.Add(topic);
+    public void Open(string topic) => openTopics.Add(topic);
 
     /// <summary>Closes a topic to anonymous visitors again.</summary>
-    internal void Close(string topic) => openTopics.Remove(topic);
+    public void Close(string topic) => openTopics.Remove(topic);
 
     /// <summary>Answers one request.</summary>
-    internal async Task<HttpResponseMessage> Handle(HttpRequestMessage request, CancellationToken ct)
+    public async Task<HttpResponseMessage> Handle(HttpRequestMessage request, CancellationToken ct)
     {
         var header = request.Headers.Authorization;
         Requests.Add((request.Method.Method, request.RequestUri!.PathAndQuery, header is not null));

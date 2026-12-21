@@ -12,14 +12,14 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class PaperlessCallerSetup
 {
     /// <summary>The synthetic original that the scripted archive serves.</summary>
-    internal const string Original = "Cedar document archive receipt for the synthetic orchard inventory.\n";
+    public const string Original = "Cedar document archive receipt for the synthetic orchard inventory.\n";
 
     /// <summary>Builds the <c>ui_settings</c> answer of a token whose account has the given flags and permission.</summary>
-    internal static string Settings(string user, bool superuser = false, bool staff = false, string permission = "view_document")
+    public static string Settings(string user, bool superuser = false, bool staff = false, string permission = "view_document")
         => $$"""{"user":{"id":3,"username":"{{user}}","is_staff":{{(staff ? "true" : "false")}},"is_superuser":{{(superuser ? "true" : "false")}},"groups":[]},"settings":{},"permissions":["{{permission}}","view_tag","view_uisettings"]}""";
 
     /// <summary>Runs the readback for the declared reader and returns its outcome and the requests it made.</summary>
-    internal static async Task<(Result Outcome, List<string> Paths)> Check(string? settings, string? declaredUser = "archive-reader", bool settingsForbidden = false)
+    public static async Task<(Result Outcome, List<string> Paths)> Check(string? settings, string? declaredUser = "archive-reader", bool settingsForbidden = false)
     {
         var site = (await InventoryYamlReader.ReadFile(Path.Join(AppContext.BaseDirectory, "Sites", "paperless.yaml"), TestContext.Current.CancellationToken)).ShouldBeSuccess();
         var archive = site.Services.OfType<PaperlessService>().ShouldHaveSingleItem();

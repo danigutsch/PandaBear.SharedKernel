@@ -4,10 +4,10 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal sealed class FakeTechnitiumRecovery : FakeTechnitium
 {
     /// <summary>Gets the zones by name.</summary>
-    internal Dictionary<string, FakeDnsZone> Zones { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, FakeDnsZone> Zones { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets the zones that exist but that the signed-in account may not view: absent from the listing, denied on read.</summary>
-    internal HashSet<string> Hidden { get; } = new(StringComparer.Ordinal);
+    public HashSet<string> Hidden { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Answers a records read as a live v15 server does: the closest zone that holds the name answers under its own name, a hidden one is denied, and no zone at all is not found.</summary>
     private string Read(string name)
@@ -23,12 +23,12 @@ internal sealed class FakeTechnitiumRecovery : FakeTechnitium
     }
 
     /// <summary>Gets or sets whether a write is acknowledged without taking effect.</summary>
-    internal bool IgnoreWrites { get; set; }
+    public bool IgnoreWrites { get; set; }
 
     /// <summary>Adds a zone of the given type with its apex SOA and NS records.</summary>
     /// <param name="name">The zone name.</param>
     /// <param name="type">The native zone type.</param>
-    internal FakeDnsZone Add(string name, string type = "Primary")
+    public FakeDnsZone Add(string name, string type = "Primary")
     {
         var zone = new FakeDnsZone { Type = type };
         zone.Records.Add(new() { Name = name, Type = "SOA" });
@@ -42,7 +42,7 @@ internal sealed class FakeTechnitiumRecovery : FakeTechnitium
     /// <param name="address">The address.</param>
     /// <param name="ttl">The time to live.</param>
     /// <param name="comments">The comment.</param>
-    internal FakeDnsZone AddOverride(string name, string address, int ttl = 30, string? comments = DnsRecoveryFixture.Owner)
+    public FakeDnsZone AddOverride(string name, string address, int ttl = 30, string? comments = DnsRecoveryFixture.Owner)
     {
         var zone = Add(name);
         zone.Records.Add(new() { Name = name, Type = "A", Ttl = ttl, Comments = comments, Data = address });

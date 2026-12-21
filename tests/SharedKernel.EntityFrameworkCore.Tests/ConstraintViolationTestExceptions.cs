@@ -10,7 +10,7 @@ internal static class ConstraintViolationTestExceptions
     /// <param name="constraintName">The violated constraint, or <see langword="null"/>.</param>
     /// <param name="tableName">The table.</param>
     /// <returns>The exception.</returns>
-    internal static PostgresException Postgres(string sqlState, string? constraintName, string tableName) =>
+    public static PostgresException Postgres(string sqlState, string? constraintName, string tableName) =>
         new(
             messageText: "constraint violated",
             severity: "ERROR",

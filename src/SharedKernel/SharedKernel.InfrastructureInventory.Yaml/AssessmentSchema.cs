@@ -9,7 +9,7 @@ internal static class AssessmentSchema
 {
     /// <summary>Reads the site's required signals and their value domains and thresholds.</summary>
     /// <exception cref="FormatException">The policy is incomplete or invalid.</exception>
-    internal static MetricAssessmentPolicy Read(JsonNode? node)
+    public static MetricAssessmentPolicy Read(JsonNode? node)
     {
         var fields = Fields(node, "assessment", "maxAgeSeconds", "futureToleranceSeconds", "signals");
         if (fields["signals"] is not JsonObject entries)

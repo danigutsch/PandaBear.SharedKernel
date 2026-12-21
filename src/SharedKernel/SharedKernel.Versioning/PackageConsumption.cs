@@ -72,7 +72,7 @@ internal static class PackageConsumption
     }
 
     /// <summary>Adds the properties that every consumer project gets, including its <paramref name="framework" />.</summary>
-    internal static void AddConsumerProperties(XDocument project, string framework) =>
+    public static void AddConsumerProperties(XDocument project, string framework) =>
         project.Root!.Add(new XElement("PropertyGroup", new XElement("TargetFramework", framework),
             new XElement("ImplicitUsings", "enable"), new XElement("Nullable", "enable"),
             new XElement("TreatWarningsAsErrors", "true"), new XElement("NuGetAudit", "true"),

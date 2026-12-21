@@ -45,7 +45,7 @@ public sealed class CiMachineTests
         // Arrange
         using var directory = new TemporaryDirectory();
         var (fileName, arguments) = TestShell.Command("echo failure-detail >&2; exit 3", "[Console]::Error.WriteLine('failure-detail'); exit 3");
-        var action = () => Machine.Run(fileName, arguments, directory.Path, TestContext.Current.CancellationToken);
+        var action = async () => await Machine.Run(fileName, arguments, directory.Path, TestContext.Current.CancellationToken);
 
         // Act
         var exception = await action.ShouldThrow<InvalidOperationException>();
@@ -60,7 +60,7 @@ public sealed class CiMachineTests
     {
         // Arrange
         using var directory = new TemporaryDirectory();
-        var action = () => Machine.Run("sharedkernel-missing-executable", [], directory.Path, TestContext.Current.CancellationToken);
+        var action = async () => await Machine.Run("sharedkernel-missing-executable", [], directory.Path, TestContext.Current.CancellationToken);
 
         // Act
         var exception = await action.ShouldThrow<InvalidOperationException>();
@@ -88,7 +88,7 @@ public sealed class CiMachineTests
 
         // Act
         await cancellation.CancelAsync();
-        var action = () => running.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        var action = async () => await running.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
         await action.ShouldThrowAssignableTo<OperationCanceledException>();
 
         // Assert
@@ -114,7 +114,7 @@ public sealed class CiMachineTests
         // Act
         // The timeout fires only after the child has reported its process ID, however long its shell took to start.
         timeProvider.Advance(TimeSpan.FromMinutes(10));
-        var action = () => running.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        var action = async () => await running.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
         var exception = await action.ShouldThrow<TimeoutException>();
 
         // Assert

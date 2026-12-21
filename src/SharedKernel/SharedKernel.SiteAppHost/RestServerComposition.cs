@@ -10,7 +10,7 @@ namespace SharedKernel.SiteAppHost;
 internal static class RestServerComposition
 {
     /// <summary>Adds the site's authenticated backup endpoints placed on the selected host.</summary>
-    internal static void AddForHost(IDistributedApplicationBuilder builder, IEnumerable<InventoryService> services, IReadOnlyList<InventoryAddress> addresses, bool disposable)
+    public static void AddForHost(IDistributedApplicationBuilder builder, IEnumerable<InventoryService> services, IReadOnlyList<InventoryAddress> addresses, bool disposable)
     {
         foreach (var service in services.OfType<RestServerService>())
         {

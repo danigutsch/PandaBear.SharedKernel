@@ -109,7 +109,7 @@ public sealed class K6LoadGeneratorTests
         var run = workspace.Run(new LoadTestContainer("podman", Image), "/usr/bin/podman", secrets: [new("APP_CLIENT_SECRET", "s3cr3t\nvalue")]);
 
         // Act
-        var exception = await Record.ExceptionAsync(() => new K6LoadGenerator(runner).Run(run, TestContext.Current.CancellationToken));
+        var exception = await Record.ExceptionAsync(async () => await new K6LoadGenerator(runner).Run(run, TestContext.Current.CancellationToken));
 
         // Assert
         exception.ShouldBeOfType<InvalidOperationException>().Message
@@ -198,7 +198,7 @@ public sealed class K6LoadGeneratorTests
         var runner = ScriptedProcessRunner.AnswersInOrder(ProcessAnswers.Exit(0));
 
         // Act
-        var exception = await Record.ExceptionAsync(() => new K6LoadGenerator(runner).Run(workspace.Run(new LoadTestContainer("podman", Image), "/usr/bin/podman"), TestContext.Current.CancellationToken));
+        var exception = await Record.ExceptionAsync(async () => await new K6LoadGenerator(runner).Run(workspace.Run(new LoadTestContainer("podman", Image), "/usr/bin/podman"), TestContext.Current.CancellationToken));
 
         // Assert
         exception.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe(
@@ -229,7 +229,7 @@ public sealed class K6LoadGeneratorTests
             ProcessAnswers.Exit(0));
 
         // Act
-        var exception = await Record.ExceptionAsync(() => new K6LoadGenerator(runner).Run(workspace.Run(new LoadTestContainer("docker", Image), "/usr/bin/docker"), TestContext.Current.CancellationToken));
+        var exception = await Record.ExceptionAsync(async () => await new K6LoadGenerator(runner).Run(workspace.Run(new LoadTestContainer("docker", Image), "/usr/bin/docker"), TestContext.Current.CancellationToken));
 
         // Assert
         exception.ShouldBeOfType<OperationCanceledException>();
@@ -252,7 +252,7 @@ public sealed class K6LoadGeneratorTests
             ProcessAnswers.Throw(new Win32Exception("gone")));
 
         // Act
-        await Record.ExceptionAsync(() => new K6LoadGenerator(runner).Run(workspace.Run(new LoadTestContainer("podman", Image), "/usr/bin/podman"), TestContext.Current.CancellationToken));
+        await Record.ExceptionAsync(async () => await new K6LoadGenerator(runner).Run(workspace.Run(new LoadTestContainer("podman", Image), "/usr/bin/podman"), TestContext.Current.CancellationToken));
 
         // Assert
         var name = runner.Runs[0].StartInfo.ArgumentList[4];
@@ -267,7 +267,7 @@ public sealed class K6LoadGeneratorTests
         var missing = Path.Combine(workspace.Root, "missing", "k6");
 
         // Act
-        var exception = await Record.ExceptionAsync(() => new K6LoadGenerator(new SystemProcessRunner()).Run(workspace.Run(executable: missing), TestContext.Current.CancellationToken));
+        var exception = await Record.ExceptionAsync(async () => await new K6LoadGenerator(new SystemProcessRunner()).Run(workspace.Run(executable: missing), TestContext.Current.CancellationToken));
 
         // Assert
         var failure = exception.ShouldBeOfType<InvalidOperationException>();

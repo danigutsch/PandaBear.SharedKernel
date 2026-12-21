@@ -15,7 +15,7 @@ internal sealed class WorkspaceReader(AgentWorkspace workspace)
     private const int MostSearched = 20_000;
 
     /// <summary>Lists files.</summary>
-    internal string List(
+    public string List(
         [Description("The directory to list, with everything below it.")] string path = ".",
         [Description("Only files with this name, where * stands for any text, such as *.cs.")] string name = "*",
         CancellationToken ct = default)
@@ -31,7 +31,7 @@ internal sealed class WorkspaceReader(AgentWorkspace workspace)
     }
 
     /// <summary>Searches files.</summary>
-    internal async Task<string> Search(
+    public async Task<string> Search(
         [Description("A regular expression, which is matched against each line. It is case-sensitive and has no lookarounds.")] string pattern,
         [Description("The directory to search, with everything below it.")] string path = ".",
         [Description("Only files with this name, where * stands for any text, such as *.cs.")] string name = "*",
@@ -80,7 +80,7 @@ internal sealed class WorkspaceReader(AgentWorkspace workspace)
 
     /// <summary>Reads a part of a file.</summary>
     /// <exception cref="AgentToolException">The file cannot be read, or has fewer lines.</exception>
-    internal async Task<string> Read(
+    public async Task<string> Read(
         [Description("The path of the file.")] string path,
         [Description("The first line to read, from 1.")] int start = 1,
         [Description("How many lines to read, at most 500.")] int count = 200,

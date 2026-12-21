@@ -12,7 +12,7 @@ internal static class NtfyRestoreChecker
     /// <param name="snapshot">What the restored database holds.</param>
     /// <param name="devices">The declared device user names.</param>
     /// <param name="topic">The topic that every device must be able to read.</param>
-    internal static List<string> Failures(NtfyAuthSnapshot snapshot, IReadOnlyList<string> devices, string topic)
+    public static List<string> Failures(NtfyAuthSnapshot snapshot, IReadOnlyList<string> devices, string topic)
     {
         var failures = new List<string>();
         foreach (var name in devices)

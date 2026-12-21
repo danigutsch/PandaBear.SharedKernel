@@ -7,7 +7,7 @@ namespace SharedKernel.InfrastructureInventory;
 internal static class SyncthingValidation
 {
     /// <summary>Checks this peer against the site's secrets and allocated listeners.</summary>
-    internal static void Validate(ISyncthingService placement, InventoryHost? host, Inventory inventory, HashSet<string> ids,
+    public static void Validate(ISyncthingService placement, InventoryHost? host, Inventory inventory, HashSet<string> ids,
         HashSet<(string Host, int Port)> listeners, string field, ValidationErrors errors)
     {
         if (placement is RetainedSyncthingService retained)
@@ -49,7 +49,7 @@ internal static class SyncthingValidation
     }
 
     /// <summary>Requires globally distinct device identities across all service placements.</summary>
-    internal static void ValidateIdentities(IReadOnlyList<InventoryService> services, ValidationErrors errors)
+    public static void ValidateIdentities(IReadOnlyList<InventoryService> services, ValidationErrors errors)
     {
         var devices = new HashSet<string>(StringComparer.Ordinal);
         for (var index = 0; index < services.Count; index++)
@@ -67,7 +67,7 @@ internal static class SyncthingValidation
         && string.Equals(value, "tcp://" + address.Authority, StringComparison.Ordinal);
 
     /// <summary>Checks native folder names, directions, directories and shared device membership.</summary>
-    internal static void ValidateSyncFolders(IReadOnlyList<SyncthingFolder> folders, HashSet<string> peers, string field, ValidationErrors errors)
+    public static void ValidateSyncFolders(IReadOnlyList<SyncthingFolder> folders, HashSet<string> peers, string field, ValidationErrors errors)
     {
         var ids = new HashSet<string>(StringComparer.Ordinal);
         var directories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

@@ -46,7 +46,7 @@ public sealed partial class SecretsRepository
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
-        return await Guard(error, () => IdentityOperation.Run(_programs, settings, output, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return await Guard(error, async () => await IdentityOperation.Run(_programs, settings, output, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -64,7 +64,7 @@ public sealed partial class SecretsRepository
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
-        return await Guard(error, () => EncryptOperation.Run(_root, _programs, settings, output, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return await Guard(error, async () => await EncryptOperation.Run(_root, _programs, settings, output, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -79,7 +79,7 @@ public sealed partial class SecretsRepository
     public async Task<int> Decrypt(DecryptSettings settings, TextWriter error, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        return await Guard(error, () => DecryptOperation.Run(_root, _programs, settings, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return await Guard(error, async () => await DecryptOperation.Run(_root, _programs, settings, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Lists repository-relative encrypted file candidates without following links or opening the files.</summary>
@@ -110,7 +110,7 @@ public sealed partial class SecretsRepository
     {
         ArgumentNullException.ThrowIfNull(file);
         ArgumentNullException.ThrowIfNull(output);
-        return await Guard(error, () => RecipientsOperation.List(_root, file, output, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return await Guard(error, async () => await RecipientsOperation.List(_root, file, output, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -127,7 +127,7 @@ public sealed partial class SecretsRepository
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
-        return await Guard(error, () => RecipientsOperation.Check(_root, _programs, settings, output, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return await Guard(error, async () => await RecipientsOperation.Check(_root, _programs, settings, output, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -146,7 +146,7 @@ public sealed partial class SecretsRepository
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
-        return await Guard(error, () => VerifyOperation.Run(_root, _programs, settings, output, error, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return await Guard(error, async () => await VerifyOperation.Run(_root, _programs, settings, output, error, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -165,7 +165,7 @@ public sealed partial class SecretsRepository
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
-        return await Guard(error, () => RewriteOperation.UpdateRecipients(_root, _programs, settings, output, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return await Guard(error, async () => await RewriteOperation.UpdateRecipients(_root, _programs, settings, output, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -183,7 +183,7 @@ public sealed partial class SecretsRepository
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
-        return await Guard(error, () => RewriteOperation.Rotate(_root, _programs, settings, output, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return await Guard(error, async () => await RewriteOperation.Rotate(_root, _programs, settings, output, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -202,7 +202,7 @@ public sealed partial class SecretsRepository
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
-        return await Guard(error, () => RewriteOperation.Edit(_root, _programs, settings, output, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return await Guard(error, async () => await RewriteOperation.Edit(_root, _programs, settings, output, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<int> Guard(TextWriter error, Func<Task<int>> operation, CancellationToken cancellationToken)

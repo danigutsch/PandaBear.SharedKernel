@@ -11,7 +11,7 @@ internal static class UnsignedJwt
     /// <param name="issuer">The <c>iss</c> claim.</param>
     /// <param name="subject">The <c>sub</c> claim.</param>
     /// <returns>The compact JWT.</returns>
-    internal static string Create(string issuer, string subject)
+    public static string Create(string issuer, string subject)
     {
         return string.Concat(
             Encode(new Dictionary<string, string> { ["alg"] = "none" }),

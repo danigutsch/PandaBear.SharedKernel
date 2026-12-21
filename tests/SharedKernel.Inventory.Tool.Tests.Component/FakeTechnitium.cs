@@ -8,10 +8,10 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal abstract class FakeTechnitium : IDisposable
 {
     /// <summary>The administrator password the fake accepts.</summary>
-    internal const string AdminPassword = "fixture-admin-secret";
+    public const string AdminPassword = "fixture-admin-secret";
 
     /// <summary>The bearer value of an administration session.</summary>
-    internal const string Session = "fixture-admin-session";
+    public const string Session = "fixture-admin-session";
 
     private readonly DelegateHttpMessageHandler handler;
 
@@ -19,25 +19,25 @@ internal abstract class FakeTechnitium : IDisposable
     protected FakeTechnitium() => handler = new(Handle);
 
     /// <summary>Gets the transport to hand to the operator.</summary>
-    internal HttpMessageHandler Transport => handler;
+    public HttpMessageHandler Transport => handler;
 
     /// <summary>Gets every request in arrival order.</summary>
-    internal List<TechnitiumRequest> Requests { get; } = [];
+    public List<TechnitiumRequest> Requests { get; } = [];
 
     /// <summary>Gets responses that replace the normal answer of a path, keyed by the path after <c>/api/</c>.</summary>
-    internal Dictionary<string, (HttpStatusCode Code, string Body)> Overrides { get; } = [];
+    public Dictionary<string, (HttpStatusCode Code, string Body)> Overrides { get; } = [];
 
     /// <summary>Gets the paths whose requests fail with a transport error.</summary>
-    internal HashSet<string> Faults { get; } = [];
+    public HashSet<string> Faults { get; } = [];
 
     /// <summary>Gets or sets the Administration rights the signed-in account holds, as View, Modify, Delete.</summary>
-    internal (bool View, bool Modify, bool Delete) Administration { get; set; }
+    public (bool View, bool Modify, bool Delete) Administration { get; set; }
 
     /// <summary>Gets or sets whether the next login is refused.</summary>
-    internal bool RefuseLogin { get; set; }
+    public bool RefuseLogin { get; set; }
 
     /// <summary>Gets the paths of the requests that changed state or opened a session.</summary>
-    internal IEnumerable<string> Writes => Requests.Select(request => request.Path).Where(IsWrite);
+    public IEnumerable<string> Writes => Requests.Select(request => request.Path).Where(IsWrite);
 
     /// <inheritdoc />
     public void Dispose() => handler.Dispose();

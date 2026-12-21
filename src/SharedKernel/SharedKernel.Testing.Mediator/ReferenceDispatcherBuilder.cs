@@ -62,7 +62,7 @@ public sealed class ReferenceDispatcherBuilder
             typeof(TResponse),
             new ReferenceMediator.RequestHandlerRegistration(
                 handler.GetType().FullName ?? handler.GetType().Name,
-                (request, ct) => BoxRequestHandler(handler, (TRequest)request, ct)));
+                async (request, ct) => await BoxRequestHandler(handler, (TRequest)request, ct).ConfigureAwait(false)));
 
         return this;
     }
@@ -167,7 +167,7 @@ public sealed class ReferenceDispatcherBuilder
                 notificationOrder?.Order ?? 0,
                 notificationOrder is not null,
                 notificationRegistrationOrder++,
-                (notification, ct) => handler.Handle((TNotification)notification, ct)));
+                async (notification, ct) => await handler.Handle((TNotification)notification, ct).ConfigureAwait(false)));
 
         return this;
     }
@@ -388,7 +388,7 @@ public sealed class ReferenceDispatcherBuilder
             pipelineOrder?.Stage ?? PipelineStage.Handler,
             pipelineOrder?.Order ?? 0,
             registrationOrder,
-            (request, next, ct) => BoxPipeline(pipeline, (TRequest)request, next, ct));
+            async (request, next, ct) => await BoxPipeline(pipeline, (TRequest)request, next, ct).ConfigureAwait(false));
     }
 
     private static async ValueTask<object?> BoxPipeline<TRequest, TResponse>(
@@ -606,7 +606,7 @@ public sealed class ReferenceDispatcherBuilder
         {
             return new ReferenceMediator.RequestHandlerRegistration(
                 handler.GetType().FullName ?? handler.GetType().Name,
-                (request, ct) => BoxRequestHandler((IRequestHandler<TRequest, TResponse>)handler, (TRequest)request, ct));
+                async (request, ct) => await BoxRequestHandler((IRequestHandler<TRequest, TResponse>)handler, (TRequest)request, ct).ConfigureAwait(false));
         }
 
         public static ReferenceMediator.PipelineRegistration CreatePipelineRegistrationCore<TRequest, TResponse>(
@@ -628,7 +628,7 @@ public sealed class ReferenceDispatcherBuilder
                 notificationOrder?.Order ?? 0,
                 notificationOrder is not null,
                 registrationOrder,
-                (notification, ct) => ((INotificationHandler<TNotification>)handler).Handle((TNotification)notification, ct));
+                async (notification, ct) => await ((INotificationHandler<TNotification>)handler).Handle((TNotification)notification, ct).ConfigureAwait(false));
         }
 
         public static ReferenceMediator.StreamHandlerRegistration CreateStreamHandlerRegistrationCore<TRequest, TResponse>(

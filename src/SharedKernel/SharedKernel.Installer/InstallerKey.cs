@@ -6,7 +6,7 @@ namespace SharedKernel.Installer;
 internal static class InstallerKey
 {
     /// <summary>Returns the canonical Ed25519 key blob from a single-line public key.</summary>
-    internal static bool TryRead(string? key, out string blob)
+    public static bool TryRead(string? key, out string blob)
     {
         var fields = key?.Split(' ', 3, StringSplitOptions.RemoveEmptyEntries);
         blob = fields is { Length: >= 2 } ? fields[1] : string.Empty;

@@ -20,7 +20,7 @@ internal sealed partial class RegistryToken(RegistryTransport transport)
     /// <param name="origin">The registry's origin.</param>
     /// <param name="path">The repository path.</param>
     /// <param name="ct">Cancels the read.</param>
-    internal async Task<(string? Value, RegistryAnswer? Answer)> Read(Uri origin, string path, CancellationToken ct)
+    public async Task<(string? Value, RegistryAnswer? Answer)> Read(Uri origin, string path, CancellationToken ct)
     {
         var host = origin.Authority;
         if (!challenges.TryGetValue(host, out var challenge))

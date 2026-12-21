@@ -7,7 +7,7 @@ namespace SharedKernel.InfrastructureInventory.Yaml;
 internal static class TelemetryComposeInspector
 {
     /// <summary>Checks the full VictoriaMetrics or VictoriaLogs deployment contract.</summary>
-    internal static bool Matches(InventoryHost host, InventoryService service, JsonObject node, string image)
+    public static bool Matches(InventoryHost host, InventoryService service, JsonObject node, string image)
     {
         if (!InventoryComposeInspector.Keys(node, "image", "restart", "environment", "expose", "volumes", "networks", "healthcheck", "ports", "command", "stop_grace_period")
             || (string?)node["stop_grace_period"] != "30s" || node["volumes"] is not JsonArray mounts)

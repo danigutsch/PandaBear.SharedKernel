@@ -33,7 +33,7 @@ public sealed class CommandToolTests
         var sandbox = new FakeSandbox(static _ => throw new ArgumentException("The image must be pinned."));
         session.Assignment = session.Assignment with { Tools = [AgentTools.ForCommands(sandbox, FakeSandbox.Shell)] };
         session.Model.Answers(ScriptedModel.Call("1", "run_command", new() { ["command"] = "ls" }));
-        Func<Task> run = () => session.Run();
+        Func<Task> run = async () => await session.Run();
 
         // Act
         var exception = await run.ShouldThrow<InvalidOperationException>();

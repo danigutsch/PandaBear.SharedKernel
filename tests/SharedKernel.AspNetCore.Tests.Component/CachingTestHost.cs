@@ -9,12 +9,12 @@ namespace SharedKernel.AspNetCore.Tests.Component;
 internal static class CachingTestHost
 {
     /// <summary>The request header that makes the test pipeline sign the user in.</summary>
-    internal const string SignedInHeader = "X-Test-Signed-In";
+    public const string SignedInHeader = "X-Test-Signed-In";
 
     /// <summary>Starts a host with the middleware.</summary>
     /// <param name="maxAge">The default lifetime.</param>
     /// <returns>The host.</returns>
-    internal static async Task<PipelineTestHost> Start(TimeSpan maxAge) =>
+    public static async Task<PipelineTestHost> Start(TimeSpan maxAge) =>
         await PipelineTestHost.Start(app =>
         {
             app.UseDefaultPublicCaching(maxAge);

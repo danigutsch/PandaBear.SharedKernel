@@ -13,7 +13,7 @@ internal sealed record ForgejoKnownOverride(string Repository, long Pull, string
 {
     /// <summary>Reads the <c>knownOverrides</c> list of the <c>protection</c> section.</summary>
     /// <exception cref="FormatException">An entry is incomplete, has an unknown key, a bad value or repeats a pull request.</exception>
-    internal static IReadOnlyList<ForgejoKnownOverride> Read(YamlValue node)
+    public static IReadOnlyList<ForgejoKnownOverride> Read(YamlValue node)
     {
         var entries = new List<ForgejoKnownOverride>();
         foreach (var item in Items(node))

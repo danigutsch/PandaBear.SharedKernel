@@ -8,44 +8,44 @@ namespace SharedKernel.AspNetCore.Authentication.Bff.Tests.Component;
 internal sealed class AuthenticationEventRecorder
 {
     /// <summary>The events that reached the application's handlers, with their contexts, in arrival order.</summary>
-    internal List<(string Event, object Context)> Received { get; } = [];
+    public List<(string Event, object Context)> Received { get; } = [];
 
     /// <summary>A signed-in "alice".</summary>
     /// <returns>The principal.</returns>
-    internal static ClaimsPrincipal Alice() => new(new ClaimsIdentity([new Claim("sub", "alice")], "oidc"));
+    public static ClaimsPrincipal Alice() => new(new ClaimsIdentity([new Claim("sub", "alice")], "oidc"));
 
     /// <summary>Subscribes to every OpenID Connect event except the validated token, which token management acts on.</summary>
     /// <param name="options">The application's OpenID Connect options.</param>
-    internal void Subscribe(OpenIdConnectOptions options)
+    public void Subscribe(OpenIdConnectOptions options)
     {
         var events = options.Events;
-        events.OnAccessDenied = context => Record(nameof(OpenIdConnectEvents.AccessDenied), context);
-        events.OnRemoteFailure = context => Record(nameof(OpenIdConnectEvents.RemoteFailure), context);
-        events.OnTicketReceived = context => Record(nameof(OpenIdConnectEvents.TicketReceived), context);
-        events.OnAuthenticationFailed = context => Record(nameof(OpenIdConnectEvents.AuthenticationFailed), context);
-        events.OnAuthorizationCodeReceived = context => Record(nameof(OpenIdConnectEvents.AuthorizationCodeReceived), context);
-        events.OnMessageReceived = context => Record(nameof(OpenIdConnectEvents.MessageReceived), context);
-        events.OnRedirectToIdentityProvider = context => Record(nameof(OpenIdConnectEvents.RedirectToIdentityProvider), context);
-        events.OnRedirectToIdentityProviderForSignOut = context => Record(nameof(OpenIdConnectEvents.RedirectToIdentityProviderForSignOut), context);
-        events.OnSignedOutCallbackRedirect = context => Record(nameof(OpenIdConnectEvents.SignedOutCallbackRedirect), context);
-        events.OnRemoteSignOut = context => Record(nameof(OpenIdConnectEvents.RemoteSignOut), context);
-        events.OnTokenResponseReceived = context => Record(nameof(OpenIdConnectEvents.TokenResponseReceived), context);
-        events.OnUserInformationReceived = context => Record(nameof(OpenIdConnectEvents.UserInformationReceived), context);
-        events.OnPushAuthorization = context => Record(nameof(OpenIdConnectEvents.PushAuthorization), context);
+        events.OnAccessDenied = async context => await Record(nameof(OpenIdConnectEvents.AccessDenied), context);
+        events.OnRemoteFailure = async context => await Record(nameof(OpenIdConnectEvents.RemoteFailure), context);
+        events.OnTicketReceived = async context => await Record(nameof(OpenIdConnectEvents.TicketReceived), context);
+        events.OnAuthenticationFailed = async context => await Record(nameof(OpenIdConnectEvents.AuthenticationFailed), context);
+        events.OnAuthorizationCodeReceived = async context => await Record(nameof(OpenIdConnectEvents.AuthorizationCodeReceived), context);
+        events.OnMessageReceived = async context => await Record(nameof(OpenIdConnectEvents.MessageReceived), context);
+        events.OnRedirectToIdentityProvider = async context => await Record(nameof(OpenIdConnectEvents.RedirectToIdentityProvider), context);
+        events.OnRedirectToIdentityProviderForSignOut = async context => await Record(nameof(OpenIdConnectEvents.RedirectToIdentityProviderForSignOut), context);
+        events.OnSignedOutCallbackRedirect = async context => await Record(nameof(OpenIdConnectEvents.SignedOutCallbackRedirect), context);
+        events.OnRemoteSignOut = async context => await Record(nameof(OpenIdConnectEvents.RemoteSignOut), context);
+        events.OnTokenResponseReceived = async context => await Record(nameof(OpenIdConnectEvents.TokenResponseReceived), context);
+        events.OnUserInformationReceived = async context => await Record(nameof(OpenIdConnectEvents.UserInformationReceived), context);
+        events.OnPushAuthorization = async context => await Record(nameof(OpenIdConnectEvents.PushAuthorization), context);
     }
 
     /// <summary>Subscribes to the cookie events that token management only forwards.</summary>
     /// <param name="options">The application's cookie options.</param>
-    internal void Subscribe(CookieAuthenticationOptions options)
+    public void Subscribe(CookieAuthenticationOptions options)
     {
         var events = options.Events;
-        events.OnCheckSlidingExpiration = context => Record(nameof(CookieAuthenticationEvents.CheckSlidingExpiration), context);
-        events.OnSigningIn = context => Record(nameof(CookieAuthenticationEvents.SigningIn), context);
-        events.OnSignedIn = context => Record(nameof(CookieAuthenticationEvents.SignedIn), context);
-        events.OnRedirectToLogout = context => Record(nameof(CookieAuthenticationEvents.RedirectToLogout), context);
-        events.OnRedirectToLogin = context => Record(nameof(CookieAuthenticationEvents.RedirectToLogin), context);
-        events.OnRedirectToReturnUrl = context => Record(nameof(CookieAuthenticationEvents.RedirectToReturnUrl), context);
-        events.OnRedirectToAccessDenied = context => Record(nameof(CookieAuthenticationEvents.RedirectToAccessDenied), context);
+        events.OnCheckSlidingExpiration = async context => await Record(nameof(CookieAuthenticationEvents.CheckSlidingExpiration), context);
+        events.OnSigningIn = async context => await Record(nameof(CookieAuthenticationEvents.SigningIn), context);
+        events.OnSignedIn = async context => await Record(nameof(CookieAuthenticationEvents.SignedIn), context);
+        events.OnRedirectToLogout = async context => await Record(nameof(CookieAuthenticationEvents.RedirectToLogout), context);
+        events.OnRedirectToLogin = async context => await Record(nameof(CookieAuthenticationEvents.RedirectToLogin), context);
+        events.OnRedirectToReturnUrl = async context => await Record(nameof(CookieAuthenticationEvents.RedirectToReturnUrl), context);
+        events.OnRedirectToAccessDenied = async context => await Record(nameof(CookieAuthenticationEvents.RedirectToAccessDenied), context);
     }
 
     private Task Record(string name, object context)

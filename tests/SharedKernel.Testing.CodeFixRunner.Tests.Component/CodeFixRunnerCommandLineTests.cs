@@ -517,7 +517,7 @@ public sealed class CodeFixRunnerCommandLineTests : IDisposable
         var result = await CodeFixRunnerInvocation.Invoke(
             projectDirectory.Path,
             [projectPath],
-            (options, error, ct) => CodeFixRunEngine.Runner.Run(
+            async (options, error, ct) => await CodeFixRunEngine.Runner.Run(
                 options.TargetPath,
                 options.DiagnosticId,
                 error,

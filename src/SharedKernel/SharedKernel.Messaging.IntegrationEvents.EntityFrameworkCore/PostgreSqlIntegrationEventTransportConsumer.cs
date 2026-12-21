@@ -29,7 +29,7 @@ internal sealed partial class PostgreSqlIntegrationEventTransportConsumer<TConte
 
     /// <summary>Claims up to <paramref name="batchSize" /> due messages, hands them to their handlers, and returns how many were handled.</summary>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="batchSize"/> is zero or negative.</exception>
-    internal async ValueTask<int> ConsumePending(int batchSize, CancellationToken ct)
+    public async ValueTask<int> ConsumePending(int batchSize, CancellationToken ct)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchSize);
 

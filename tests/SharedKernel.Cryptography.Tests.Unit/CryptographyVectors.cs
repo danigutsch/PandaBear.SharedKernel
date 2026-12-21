@@ -6,10 +6,10 @@ namespace SharedKernel.Cryptography.Tests.Unit;
 internal static class CryptographyVectors
 {
     /// <summary>The environment variable that points to a larger table of the same shape, for the differential run.</summary>
-    internal const string OverrideVariable = "CRYPTOGRAPHY_VECTORS";
+    public const string OverrideVariable = "CRYPTOGRAPHY_VECTORS";
 
     /// <summary>The category of tests whose parameters take seconds each.</summary>
-    internal const string LargeCategory = "Large";
+    public const string LargeCategory = "Large";
 
     private static readonly Lazy<JsonObject> Table = new(() =>
     {
@@ -18,39 +18,39 @@ internal static class CryptographyVectors
     });
 
     /// <summary>Gets the Argon2id cases that run in milliseconds.</summary>
-    internal static IReadOnlyList<JsonObject> SmallArgon2idCases => [.. Cases("argon2id").Where(static item => Number(item, "memory") <= 8192)];
+    public static IReadOnlyList<JsonObject> SmallArgon2idCases => [.. Cases("argon2id").Where(static item => Number(item, "memory") <= 8192)];
 
     /// <summary>Gets the Argon2id cases with large memory.</summary>
-    internal static IReadOnlyList<JsonObject> LargeArgon2idCases => [.. Cases("argon2id").Where(static item => Number(item, "memory") > 8192)];
+    public static IReadOnlyList<JsonObject> LargeArgon2idCases => [.. Cases("argon2id").Where(static item => Number(item, "memory") > 8192)];
 
     /// <summary>Gets the BLAKE2b cases.</summary>
-    internal static IReadOnlyList<JsonObject> Blake2bCases => Cases("blake2b");
+    public static IReadOnlyList<JsonObject> Blake2bCases => Cases("blake2b");
 
     /// <summary>Gets the variable-length hash cases.</summary>
-    internal static IReadOnlyList<JsonObject> VariableLengthCases => Cases("hprime");
+    public static IReadOnlyList<JsonObject> VariableLengthCases => Cases("hprime");
 
     /// <summary>Gets the account scheme cases.</summary>
-    internal static IReadOnlyList<JsonObject> SchemeCases => Cases("scheme");
+    public static IReadOnlyList<JsonObject> SchemeCases => Cases("scheme");
 
     /// <summary>Reads a hexadecimal string member as bytes.</summary>
-    internal static byte[] Bytes(JsonObject node, string name) => Convert.FromHexString(node[name]!.GetValue<string>());
+    public static byte[] Bytes(JsonObject node, string name) => Convert.FromHexString(node[name]!.GetValue<string>());
 
     /// <summary>Reads an integer member.</summary>
-    internal static int Number(JsonObject node, string name) => node[name]!.GetValue<int>();
+    public static int Number(JsonObject node, string name) => node[name]!.GetValue<int>();
 
     /// <summary>Reads a string member.</summary>
-    internal static string Text(JsonObject node, string name) => node[name]!.GetValue<string>();
+    public static string Text(JsonObject node, string name) => node[name]!.GetValue<string>();
 
     /// <summary>Creates a buffer of one repeated byte.</summary>
-    internal static byte[] Repeat(byte value, int count) => Enumerable.Repeat(value, count).ToArray();
+    public static byte[] Repeat(byte value, int count) => Enumerable.Repeat(value, count).ToArray();
 
     /// <summary>Runs one Argon2id case and returns the tag in lower-case hexadecimal.</summary>
-    internal static string Derive(JsonObject item)
+    public static string Derive(JsonObject item)
         => Convert.ToHexStringLower(Argon2idCalls.Derive(Bytes(item, "password"), Bytes(item, "salt"), Number(item, "iterations"), Number(item, "memory"), Number(item, "lanes"),
             Number(item, "length"), Argon2idLimits.Default, Bytes(item, "secret"), Bytes(item, "associatedData")));
 
     /// <summary>Returns the indexes of the cases whose tag differs from the oracle's.</summary>
-    internal static List<int> Mismatches(IReadOnlyList<JsonObject> cases)
+    public static List<int> Mismatches(IReadOnlyList<JsonObject> cases)
     {
         var wrong = new List<int>();
         for (var i = 0; i < cases.Count; i++)
@@ -65,7 +65,7 @@ internal static class CryptographyVectors
     }
 
     /// <summary>Reports whether Argon2id accepts the parameters, with a zero password and salt of the given length.</summary>
-    internal static bool Accepts(int lanes, int iterations, int memory, int saltLength, int tagLength, Argon2idLimits limits)
+    public static bool Accepts(int lanes, int iterations, int memory, int saltLength, int tagLength, Argon2idLimits limits)
     {
         try
         {
@@ -79,11 +79,11 @@ internal static class CryptographyVectors
     }
 
     /// <summary>Derives a tag with the primitive's default limits.</summary>
-    internal static byte[] Tag(byte[] password, byte[] salt, int passes, int memory, int lanes, int length, byte[] secret, byte[] data)
+    public static byte[] Tag(byte[] password, byte[] salt, int passes, int memory, int lanes, int length, byte[] secret, byte[] data)
         => Argon2idCalls.Derive(password, salt, passes, memory, lanes, length, Argon2idLimits.Default, secret, data);
 
     /// <summary>Reads the key derivation settings of a scheme case; Argon2id memory is stored in KiB.</summary>
-    internal static BitwardenKdf Settings(JsonObject item)
+    public static BitwardenKdf Settings(JsonObject item)
     {
         var parameters = item["kdf"]!.AsArray();
         return Text(item, "kind") == "pbkdf2"

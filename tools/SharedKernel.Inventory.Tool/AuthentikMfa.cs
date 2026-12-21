@@ -8,7 +8,7 @@ internal static class AuthentikMfa
     /// <summary>Reads the TOTP and WebAuthn devices; either kind satisfies a step-up stage. Returns the declared members of the admin group with no confirmed device, in username order.</summary>
     /// <exception cref="HttpRequestException">Authentik did not answer or refused a request.</exception>
     /// <exception cref="InvalidDataException">A listing is not in the documented shape.</exception>
-    internal static async Task<IReadOnlyList<string>> MissingAdmins(AuthentikApi api, AuthentikPeopleDeclaration declaration, IReadOnlyList<AuthentikAccount> live, CancellationToken ct)
+    public static async Task<IReadOnlyList<string>> MissingAdmins(AuthentikApi api, AuthentikPeopleDeclaration declaration, IReadOnlyList<AuthentikAccount> live, CancellationToken ct)
     {
         var devices = (await api.List("authenticators/admin/totp/", ct).ConfigureAwait(false)).Concat(await api.List("authenticators/admin/webauthn/", ct).ConfigureAwait(false));
         var enrolled = devices.Where(static device => device["confirmed"] is not JsonValue { } flag || !flag.TryGetValue<bool>(out var confirmed) || confirmed)
@@ -19,7 +19,7 @@ internal static class AuthentikMfa
     }
 
     /// <summary>Reads the owner of a device: TOTP devices report a key, WebAuthn devices report a nested user object.</summary>
-    internal static long? OwnerKey(JsonNode? owner)
+    public static long? OwnerKey(JsonNode? owner)
     {
         var node = owner is JsonObject nested ? nested["pk"] : owner;
         return node is JsonValue value && value.TryGetValue<long>(out var key) ? key : null;

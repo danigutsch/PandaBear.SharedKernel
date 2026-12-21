@@ -4,7 +4,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class PoolPlanRefusals
 {
     /// <summary>The baseline kind, the diagnostic fragment and the edits that cause the refusal.</summary>
-    internal static TheoryData<string, string, string[]> Cases()
+    public static TheoryData<string, string, string[]> Cases()
     {
         var cases = new TheoryData<string, string, string[]>();
         Document(cases);

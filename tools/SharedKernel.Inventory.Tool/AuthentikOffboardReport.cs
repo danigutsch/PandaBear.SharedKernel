@@ -4,7 +4,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class AuthentikOffboardReport
 {
     /// <summary>Prints the report. It is the same whether or not <paramref name="ack"/> is set, so the report and the revoke cannot disagree.</summary>
-    internal static async Task Write(TextWriter output, AuthentikPeopleDeclaration declaration, AuthentikOffboardPlan plan, bool ack, CancellationToken ct)
+    public static async Task Write(TextWriter output, AuthentikPeopleDeclaration declaration, AuthentikOffboardPlan plan, bool ack, CancellationToken ct)
     {
         var (username, account, declared, own) = plan;
         var lines = new List<string>

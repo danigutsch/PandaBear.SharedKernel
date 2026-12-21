@@ -71,8 +71,8 @@ public sealed class PostgreSqlMessagingHealthTests(PostgreSqlFixture fixture)
         await using var scenario = await PostgreSqlMessagingHealthScenario.Create(fixture, ct);
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
-        Func<Task> readOutbox = () => scenario.ReadOutbox(Cutoff, cancellation.Token);
-        Func<Task> readTransport = () => scenario.ReadTransport(Consumer, Cutoff, cancellation.Token);
+        Func<Task> readOutbox = async () => await scenario.ReadOutbox(Cutoff, cancellation.Token);
+        Func<Task> readTransport = async () => await scenario.ReadTransport(Consumer, Cutoff, cancellation.Token);
 
         // Act
         var outboxCancellation = await readOutbox.ShouldThrowAssignableTo<OperationCanceledException>();

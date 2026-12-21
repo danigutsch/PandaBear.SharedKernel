@@ -13,7 +13,7 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class RecoveryOperator(Func<Uri, IPAddress?, HttpMessageHandler>? openTransport = null, Func<string, string?>? readSecret = null, TimeProvider? time = null, Func<TimeSpan, CancellationToken, Task>? delay = null)
 {
     /// <summary>Registers <c>verify</c> under <paramref name="parent"/>.</summary>
-    internal static void AddCommand(Command parent, RecoveryOperator? operation = null)
+    public static void AddCommand(Command parent, RecoveryOperator? operation = null)
     {
         var worker = operation ?? new();
         var site = new SiteOption("Private versioned declaration of the existing test identities and data that are read.");
@@ -44,7 +44,7 @@ internal sealed class RecoveryOperator(Func<Uri, IPAddress?, HttpMessageHandler>
         }
 
         var clock = time ?? TimeProvider.System;
-        var environment = new RecoveryEnvironment(openTransport ?? RecoveryTransport.Open, readSecret ?? SiteCustody.Read, clock, delay ?? ((wait, token) => Task.Delay(wait, clock, token)), seconds);
+        var environment = new RecoveryEnvironment(openTransport ?? RecoveryTransport.Open, readSecret ?? SiteCustody.Read, clock, delay ?? (async (wait, token) => await Task.Delay(wait, clock, token).ConfigureAwait(false)), seconds);
         var verdicts = (service, site) switch
         {
             ("authentik", { Authentik: { } authentik }) => await RecoveryAuthentikRun.Run(authentik, environment, ct).ConfigureAwait(false),

@@ -17,7 +17,7 @@ internal static partial class PrivateKeys
     /// <summary>Finds the keys in a text.</summary>
     /// <param name="text">The text.</param>
     /// <returns>Where they are, in order and without overlaps.</returns>
-    internal static IEnumerable<(int Start, int End)> Find(string text)
+    public static IEnumerable<(int Start, int End)> Find(string text)
     {
         var marks = Mark().Matches(text);
         if (marks.Count == 0)

@@ -118,7 +118,7 @@ public sealed class FileTreeTests : IDisposable
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var root = Path.Combine(_directory.Path, "absent");
-        Func<Task> digest = () => FileTree.Digest(root, ct);
+        Func<Task> digest = async () => await FileTree.Digest(root, ct);
 
         // Act
         var matches = await FileTree.Matches(root, new string('0', 64), ct);
@@ -230,9 +230,9 @@ public sealed class FileTreeTests : IDisposable
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> digestWithoutRoot = () => FileTree.Digest("", ct);
-        Func<Task> matchesWithoutRoot = () => FileTree.Matches("", new string('0', 64), ct);
-        Func<Task> matchesWithShortPin = () => FileTree.Matches(_directory.Path, "abc", ct);
+        Func<Task> digestWithoutRoot = async () => await FileTree.Digest("", ct);
+        Func<Task> matchesWithoutRoot = async () => await FileTree.Matches("", new string('0', 64), ct);
+        Func<Task> matchesWithShortPin = async () => await FileTree.Matches(_directory.Path, "abc", ct);
         Action replaceWithoutStage = () => FileTree.Replace("", _directory.Path);
         Action replaceWithoutTarget = () => FileTree.Replace(_directory.Path, "");
 

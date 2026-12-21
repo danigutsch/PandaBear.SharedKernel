@@ -28,7 +28,7 @@ internal sealed class ExternalCommands
 
     /// <summary>Creates the commands, giving each <c>git</c> run <paramref name="gitTimeout"/>.</summary>
     /// <exception cref="ArgumentNullException"><paramref name="processRunner"/> or <paramref name="executableResolver"/> is <see langword="null"/>.</exception>
-    internal ExternalCommands(IProcessRunner processRunner, IExecutableResolver executableResolver, TimeSpan gitTimeout)
+    public ExternalCommands(IProcessRunner processRunner, IExecutableResolver executableResolver, TimeSpan gitTimeout)
     {
         ArgumentNullException.ThrowIfNull(processRunner);
         ArgumentNullException.ThrowIfNull(executableResolver);
@@ -67,7 +67,7 @@ internal sealed class ExternalCommands
     }
 
     /// <summary>Runs a process and captures its result, including nonzero exit codes.</summary>
-    internal async Task<ProcessOutput> RunWithExitCode(string fileName, string[] arguments, string? workingDirectory, CancellationToken ct) =>
+    public async Task<ProcessOutput> RunWithExitCode(string fileName, string[] arguments, string? workingDirectory, CancellationToken ct) =>
         await (fileName == "git"
             ? RunGit(arguments, workingDirectory, ct)
             : _processRunner.Run(CreateStartInfo(fileName, arguments, workingDirectory), forward: null, ct)).ConfigureAwait(false);
