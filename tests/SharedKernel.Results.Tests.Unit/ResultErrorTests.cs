@@ -54,13 +54,7 @@ public sealed class ResultErrorTests
     public void Exposes_read_only_validation_error_collections()
     {
         // Arrange
-        var error = new ResultError(
-            "Validation failed",
-            ResultErrorCodes.Invalid,
-            new Dictionary<string, string[]>
-            {
-                ["Name"] = ["Name is required"],
-            });
+        var error = ResultErrorTestsHelpers.NameRequiredError();
 
         error.ValidationErrors.ShouldNotBeNull();
 
@@ -90,20 +84,8 @@ public sealed class ResultErrorTests
     public void Supports_value_equality_for_identical_errors()
     {
         // Arrange
-        var left = new ResultError(
-            "Validation failed",
-            ResultErrorCodes.Invalid,
-            new Dictionary<string, string[]>
-            {
-                ["Name"] = ["Name is required"],
-            });
-        var right = new ResultError(
-            "Validation failed",
-            ResultErrorCodes.Invalid,
-            new Dictionary<string, string[]>
-            {
-                ["Name"] = ["Name is required"],
-            });
+        var left = ResultErrorTestsHelpers.NameRequiredError();
+        var right = ResultErrorTestsHelpers.NameRequiredError();
 
         // Act
         var equalAsTyped = left.Equals(right);
@@ -133,13 +115,7 @@ public sealed class ResultErrorTests
     public void Detects_different_validation_payloads()
     {
         // Arrange
-        var left = new ResultError(
-            "Validation failed",
-            ResultErrorCodes.Invalid,
-            new Dictionary<string, string[]>
-            {
-                ["Name"] = ["Name is required"],
-            });
+        var left = ResultErrorTestsHelpers.NameRequiredError();
         var right = new ResultError(
             "Validation failed",
             ResultErrorCodes.Invalid,
@@ -166,9 +142,7 @@ public sealed class ResultErrorTests
         var exception = Record.Exception(() => new ResultError(detail ?? NullArgumentData.String(), ResultErrorCodes.Error));
 
         // Assert
-        exception.ShouldNotBeNull();
-        var argumentException = exception.ShouldBeAssignableTo<ArgumentException>();
-        argumentException.ParamName.ShouldBe("detail");
+        exception.ShouldBeArgumentExceptionFor(nameof(detail));
     }
 
     [Theory]
@@ -182,9 +156,7 @@ public sealed class ResultErrorTests
         var exception = Record.Exception(() => new ResultError("Something went wrong", code ?? NullArgumentData.String()));
 
         // Assert
-        exception.ShouldNotBeNull();
-        var argumentException = exception.ShouldBeAssignableTo<ArgumentException>();
-        argumentException.ParamName.ShouldBe("code");
+        exception.ShouldBeArgumentExceptionFor(nameof(code));
     }
 
     [Fact]
@@ -197,9 +169,7 @@ public sealed class ResultErrorTests
         var exception = Record.Exception(() => new ResultError("Validation failed", ResultErrorCodes.Invalid, validationErrors));
 
         // Assert
-        exception.ShouldNotBeNull();
-        var argumentException = exception.ShouldBeAssignableTo<ArgumentException>();
-        argumentException.ParamName.ShouldBe("messages");
+        exception.ShouldBeArgumentExceptionFor("messages");
     }
 
 }

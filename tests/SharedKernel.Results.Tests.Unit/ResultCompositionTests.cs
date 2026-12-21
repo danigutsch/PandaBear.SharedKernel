@@ -64,8 +64,7 @@ public sealed class ResultCompositionTests
         var mapped = result.Map(static value => value.Length);
 
         // Assert
-        mapped.IsSuccess.ShouldBeTrue();
-        mapped.Value.ShouldBe(5);
+        mapped.ShouldBeSuccessWith(5);
     }
 
     [Fact]
@@ -78,10 +77,7 @@ public sealed class ResultCompositionTests
         var mapped = result.Map(static value => value.Length);
 
         // Assert
-        mapped.IsFailure.ShouldBeTrue();
-        mapped.TryGetError(out var error).ShouldBeTrue();
-        var nonNullError = error.ShouldNotBeNull();
-        nonNullError.Detail.ShouldBe("Unexpected failure");
+        mapped.ShouldBeFailureWith("Unexpected failure");
     }
 
     [Fact]
@@ -94,8 +90,7 @@ public sealed class ResultCompositionTests
         var bound = result.Bind(static value => Result.Ok(value.Length));
 
         // Assert
-        bound.IsSuccess.ShouldBeTrue();
-        bound.Value.ShouldBe(5);
+        bound.ShouldBeSuccessWith(5);
     }
 
     [Fact]
@@ -108,10 +103,7 @@ public sealed class ResultCompositionTests
         var bound = result.Bind(static value => Result.Ok(value.Length));
 
         // Assert
-        bound.IsFailure.ShouldBeTrue();
-        bound.TryGetError(out var error).ShouldBeTrue();
-        var nonNullError = error.ShouldNotBeNull();
-        nonNullError.Detail.ShouldBe("Unexpected failure");
+        bound.ShouldBeFailureWith("Unexpected failure");
     }
 
     [Fact]
@@ -124,8 +116,7 @@ public sealed class ResultCompositionTests
         var ensured = result.Ensure(static value => value.Length == 5, new ResultError("Length mismatch"));
 
         // Assert
-        ensured.IsSuccess.ShouldBeTrue();
-        ensured.Value.ShouldBe("porto");
+        ensured.ShouldBeSuccessWith("porto");
     }
 
     [Fact]
@@ -139,35 +130,21 @@ public sealed class ResultCompositionTests
         var ensured = result.Ensure(static value => value.Length == 4, failure);
 
         // Assert
-        ensured.IsFailure.ShouldBeTrue();
-        ensured.TryGetError(out var error).ShouldBeTrue();
-        error.ShouldNotBeNull();
-        error.ShouldBe(failure);
+        ensured.ShouldBeFailureWith(failure);
     }
 
     [Fact]
     public void Preserves_invalid_status_and_validation_payload_when_ensure_fails_with_a_validation_error()
     {
         // Arrange
-        var failure = new ResultError(
-            "Validation failed",
-            ResultErrorCodes.Invalid,
-            new Dictionary<string, string[]>
-            {
-                ["Name"] = ["Name is required"],
-            });
+        var failure = ResultErrorTestsHelpers.NameRequiredError();
         var result = Result.Ok("porto");
 
         // Act
         var ensured = result.Ensure(static value => value.Length == 4, failure);
 
         // Assert
-        ensured.IsFailure.ShouldBeTrue();
-        ensured.Status.ShouldBe(ResultStatus.Invalid);
-        ensured.TryGetError(out var error).ShouldBeTrue();
-        error.ShouldNotBeNull();
-        error.ValidationErrors.ShouldNotBeNull();
-        error.ValidationErrors["Name"].ShouldBe(["Name is required"]);
+        ensured.ShouldBeInvalidWith("Name", "Name is required");
     }
 
     [Theory]
@@ -203,9 +180,6 @@ public sealed class ResultCompositionTests
         var ensured = result.Ensure(static _ => true, new ResultError("Should not be used"));
 
         // Assert
-        ensured.IsFailure.ShouldBeTrue();
-        ensured.TryGetError(out var error).ShouldBeTrue();
-        error.ShouldNotBeNull();
-        error.Detail.ShouldBe("Unexpected failure");
+        ensured.ShouldBeFailureWith("Unexpected failure");
     }
 }

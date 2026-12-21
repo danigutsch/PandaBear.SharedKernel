@@ -17,11 +17,7 @@ public sealed class ResultConvertErrorTests
         var converted = source.ConvertError<string>();
 
         // Assert
-        converted.Status.ShouldBe(ResultStatus.NotFound);
-        var error = converted.ErrorDetails;
-        error.ShouldNotBeNull();
-        error.Code.ShouldBe(ResultErrorCodes.NotFound);
-        error.Detail.ShouldBe("Tour not found");
+        converted.ShouldBeFailureOf(ResultStatus.NotFound, ResultErrorCodes.NotFound, "Tour not found");
     }
 
     [Fact]
@@ -34,11 +30,7 @@ public sealed class ResultConvertErrorTests
         var converted = source.ConvertError();
 
         // Assert
-        converted.Status.ShouldBe(ResultStatus.Conflict);
-        var error = converted.ErrorDetails;
-        error.ShouldNotBeNull();
-        error.Code.ShouldBe(ResultErrorCodes.Conflict);
-        error.Detail.ShouldBe("Tour already exists");
+        converted.ShouldBeFailureOf(ResultStatus.Conflict, ResultErrorCodes.Conflict, "Tour already exists");
     }
 
     [Fact]
@@ -79,11 +71,7 @@ public sealed class ResultConvertErrorTests
         var converted = source.ConvertError<string, int>();
 
         // Assert
-        converted.Status.ShouldBe(ResultStatus.Error);
-        var error = converted.ErrorDetails;
-        error.ShouldNotBeNull();
-        error.Code.ShouldBe(ResultErrorCodes.Error);
-        error.Detail.ShouldBe("Unexpected failure");
+        converted.ShouldBeFailureOf(ResultStatus.Error, ResultErrorCodes.Error, "Unexpected failure");
     }
 
     [Fact]

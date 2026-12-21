@@ -17,8 +17,7 @@ public sealed class ResultAsyncCompositionTests
         var mapped = await result.Map(static value => Task.FromResult(value.Length));
 
         // Assert
-        mapped.IsSuccess.ShouldBeTrue();
-        mapped.Value.ShouldBe(5);
+        mapped.ShouldBeSuccessWith(5);
     }
 
     [Fact]
@@ -31,10 +30,7 @@ public sealed class ResultAsyncCompositionTests
         var mapped = await result.Map(static value => ValueTask.FromResult(value.Length));
 
         // Assert
-        mapped.IsFailure.ShouldBeTrue();
-        mapped.TryGetError(out var error).ShouldBeTrue();
-        _ = error.ShouldNotBeNull();
-        error.Detail.ShouldBe("Unexpected failure");
+        mapped.ShouldBeFailureWith("Unexpected failure");
     }
 
     [Fact]
@@ -47,10 +43,7 @@ public sealed class ResultAsyncCompositionTests
         var mapped = await result.Map(static value => Task.FromResult(value.Length));
 
         // Assert
-        mapped.IsFailure.ShouldBeTrue();
-        mapped.TryGetError(out var error).ShouldBeTrue();
-        _ = error.ShouldNotBeNull();
-        error.Detail.ShouldBe("Unexpected failure");
+        mapped.ShouldBeFailureWith("Unexpected failure");
     }
 
     [Fact]
@@ -63,8 +56,7 @@ public sealed class ResultAsyncCompositionTests
         var bound = await result.Bind(static value => Task.FromResult(Result.Ok(value.Length)));
 
         // Assert
-        bound.IsSuccess.ShouldBeTrue();
-        bound.Value.ShouldBe(5);
+        bound.ShouldBeSuccessWith(5);
     }
 
     [Fact]
@@ -77,8 +69,7 @@ public sealed class ResultAsyncCompositionTests
         var bound = await result.Bind(static value => ValueTask.FromResult(Result.Ok(value.Length)));
 
         // Assert
-        bound.IsSuccess.ShouldBeTrue();
-        bound.Value.ShouldBe(5);
+        bound.ShouldBeSuccessWith(5);
     }
 
     [Fact]
@@ -181,8 +172,7 @@ public sealed class ResultAsyncCompositionTests
         var mapped = await resultTask.Map(static value => value.Length);
 
         // Assert
-        mapped.IsSuccess.ShouldBeTrue();
-        mapped.Value.ShouldBe(5);
+        mapped.ShouldBeSuccessWith(5);
     }
 
     [Fact]
@@ -195,8 +185,7 @@ public sealed class ResultAsyncCompositionTests
         var bound = await resultTask.Bind(static value => ValueTask.FromResult(Result.Ok(value.Length)));
 
         // Assert
-        bound.IsSuccess.ShouldBeTrue();
-        bound.Value.ShouldBe(5);
+        bound.ShouldBeSuccessWith(5);
     }
 
     [Fact]
@@ -224,8 +213,7 @@ public sealed class ResultAsyncCompositionTests
         var mapped = await resultTask.Map(static value => Task.FromResult(value.Length));
 
         // Assert
-        mapped.IsSuccess.ShouldBeTrue();
-        mapped.Value.ShouldBe(5);
+        mapped.ShouldBeSuccessWith(5);
     }
 
     [Fact]
@@ -238,10 +226,7 @@ public sealed class ResultAsyncCompositionTests
         var mapped = await resultTask.Map(static value => ValueTask.FromResult(value.Length));
 
         // Assert
-        mapped.IsFailure.ShouldBeTrue();
-        mapped.TryGetError(out var error).ShouldBeTrue();
-        _ = error.ShouldNotBeNull();
-        error.Detail.ShouldBe("Unexpected failure");
+        mapped.ShouldBeFailureWith("Unexpected failure");
     }
 
     [Fact]
@@ -254,8 +239,7 @@ public sealed class ResultAsyncCompositionTests
         var mapped = await resultTask.Map(static value => ValueTask.FromResult(value.Length));
 
         // Assert
-        mapped.IsSuccess.ShouldBeTrue();
-        mapped.Value.ShouldBe(5);
+        mapped.ShouldBeSuccessWith(5);
     }
 
     [Fact]
@@ -268,8 +252,7 @@ public sealed class ResultAsyncCompositionTests
         var bound = await resultTask.Bind(static value => Task.FromResult(Result.Ok(value.Length)));
 
         // Assert
-        bound.IsSuccess.ShouldBeTrue();
-        bound.Value.ShouldBe(5);
+        bound.ShouldBeSuccessWith(5);
     }
 
     [Fact]
@@ -282,8 +265,7 @@ public sealed class ResultAsyncCompositionTests
         var mapped = await resultTask.Map(static value => value.Length);
 
         // Assert
-        mapped.IsSuccess.ShouldBeTrue();
-        mapped.Value.ShouldBe(5);
+        mapped.ShouldBeSuccessWith(5);
     }
 
     [Fact]
@@ -296,8 +278,7 @@ public sealed class ResultAsyncCompositionTests
         var mapped = await resultTask.Map(static value => Task.FromResult(value.Length));
 
         // Assert
-        mapped.IsSuccess.ShouldBeTrue();
-        mapped.Value.ShouldBe(5);
+        mapped.ShouldBeSuccessWith(5);
     }
 
     [Fact]
@@ -310,8 +291,7 @@ public sealed class ResultAsyncCompositionTests
         var bound = await resultTask.Bind(static value => ValueTask.FromResult(Result.Ok(value.Length)));
 
         // Assert
-        bound.IsSuccess.ShouldBeTrue();
-        bound.Value.ShouldBe(5);
+        bound.ShouldBeSuccessWith(5);
     }
 
     [Fact]
@@ -324,8 +304,7 @@ public sealed class ResultAsyncCompositionTests
         var bound = await resultTask.Bind(static value => Result.Ok(value.Length));
 
         // Assert
-        bound.IsSuccess.ShouldBeTrue();
-        bound.Value.ShouldBe(5);
+        bound.ShouldBeSuccessWith(5);
     }
 
     [Fact]
@@ -338,8 +317,7 @@ public sealed class ResultAsyncCompositionTests
         var bound = await resultTask.Bind(static value => Task.FromResult(Result.Ok(value.Length)));
 
         // Assert
-        bound.IsSuccess.ShouldBeTrue();
-        bound.Value.ShouldBe(5);
+        bound.ShouldBeSuccessWith(5);
     }
 
     [Fact]
@@ -352,8 +330,7 @@ public sealed class ResultAsyncCompositionTests
         var ensured = await result.Ensure(static value => Task.FromResult(value.Length == 5), new ResultError("Length mismatch"));
 
         // Assert
-        ensured.IsSuccess.ShouldBeTrue();
-        ensured.Value.ShouldBe("porto");
+        ensured.ShouldBeSuccessWith("porto");
     }
 
     [Fact]
@@ -367,35 +344,21 @@ public sealed class ResultAsyncCompositionTests
         var ensured = await result.Ensure(static value => ValueTask.FromResult(value.Length == 4), failure);
 
         // Assert
-        ensured.IsFailure.ShouldBeTrue();
-        ensured.TryGetError(out var error).ShouldBeTrue();
-        _ = error.ShouldNotBeNull();
-        error.ShouldBe(failure);
+        ensured.ShouldBeFailureWith(failure);
     }
 
     [Fact]
     public async Task Preserves_invalid_status_when_ensuring_asynchronously_with_a_validation_error()
     {
         // Arrange
-        var failure = new ResultError(
-            "Validation failed",
-            ResultErrorCodes.Invalid,
-            new Dictionary<string, string[]>
-            {
-                ["Name"] = ["Name is required"],
-            });
+        var failure = ResultErrorTestsHelpers.NameRequiredError();
         var result = Result.Ok("porto");
 
         // Act
         var ensured = await result.Ensure(static value => Task.FromResult(value.Length == 4), failure);
 
         // Assert
-        ensured.IsFailure.ShouldBeTrue();
-        ensured.Status.ShouldBe(ResultStatus.Invalid);
-        ensured.TryGetError(out var error).ShouldBeTrue();
-        _ = error.ShouldNotBeNull();
-        error.ValidationErrors.ShouldNotBeNull();
-        error.ValidationErrors["Name"].ShouldBe(["Name is required"]);
+        ensured.ShouldBeInvalidWith("Name", "Name is required");
     }
 
     [Fact]
@@ -408,8 +371,7 @@ public sealed class ResultAsyncCompositionTests
         var ensured = await resultTask.Ensure(static value => value.Length == 5, new ResultError("Length mismatch"));
 
         // Assert
-        ensured.IsSuccess.ShouldBeTrue();
-        ensured.Value.ShouldBe("porto");
+        ensured.ShouldBeSuccessWith("porto");
     }
 
     [Fact]
@@ -422,10 +384,7 @@ public sealed class ResultAsyncCompositionTests
         var ensured = await resultTask.Ensure(static _ => true, new ResultError("Should not be used"));
 
         // Assert
-        ensured.IsFailure.ShouldBeTrue();
-        ensured.TryGetError(out var error).ShouldBeTrue();
-        _ = error.ShouldNotBeNull();
-        error.Detail.ShouldBe("Unexpected failure");
+        ensured.ShouldBeFailureWith("Unexpected failure");
     }
 
     [Fact]
@@ -438,8 +397,7 @@ public sealed class ResultAsyncCompositionTests
         var ensured = await resultTask.Ensure(static value => value.Length == 5, new ResultError("Length mismatch"));
 
         // Assert
-        ensured.IsSuccess.ShouldBeTrue();
-        ensured.Value.ShouldBe("porto");
+        ensured.ShouldBeSuccessWith("porto");
     }
 
     [Fact]
@@ -452,10 +410,7 @@ public sealed class ResultAsyncCompositionTests
         var ensured = await resultTask.Ensure(static _ => true, new ResultError("Should not be used"));
 
         // Assert
-        ensured.IsFailure.ShouldBeTrue();
-        ensured.TryGetError(out var error).ShouldBeTrue();
-        _ = error.ShouldNotBeNull();
-        error.Detail.ShouldBe("Unexpected failure");
+        ensured.ShouldBeFailureWith("Unexpected failure");
     }
 
     [Fact]
@@ -468,8 +423,7 @@ public sealed class ResultAsyncCompositionTests
         var ensured = await resultTask.Ensure(static value => Task.FromResult(value.Length == 5), new ResultError("Length mismatch"));
 
         // Assert
-        ensured.IsSuccess.ShouldBeTrue();
-        ensured.Value.ShouldBe("porto");
+        ensured.ShouldBeSuccessWith("porto");
     }
 
     [Fact]
@@ -482,8 +436,7 @@ public sealed class ResultAsyncCompositionTests
         var ensured = await resultTask.Ensure(static value => ValueTask.FromResult(value.Length == 5), new ResultError("Length mismatch"));
 
         // Assert
-        ensured.IsSuccess.ShouldBeTrue();
-        ensured.Value.ShouldBe("porto");
+        ensured.ShouldBeSuccessWith("porto");
     }
 
     [Fact]

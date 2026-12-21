@@ -14,9 +14,7 @@ public sealed class ResultContractTests
         var result = ResultContractTestsHelpers.InvalidWithField<Result>();
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.TryGetError(out var error).ShouldBeTrue();
-        error!.ValidationErrors!["name"].ShouldBe(["required"]);
+        result.ShouldReportInvalidField("name", "required");
     }
 
     [Fact]
@@ -26,9 +24,7 @@ public sealed class ResultContractTests
         var result = ResultContractTestsHelpers.InvalidWithField<Result<int>>();
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.TryGetError(out var error).ShouldBeTrue();
-        error!.ValidationErrors!["name"].ShouldBe(["required"]);
+        result.ShouldReportInvalidField("name", "required");
     }
 
     [Fact]

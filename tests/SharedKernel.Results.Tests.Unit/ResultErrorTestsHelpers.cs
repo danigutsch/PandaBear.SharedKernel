@@ -5,6 +5,16 @@ namespace SharedKernel.Results.Tests.Unit;
 /// </summary>
 internal static class ResultErrorTestsHelpers
 {
+    /// <summary>Creates the validation error that reports a missing name under the <c>Name</c> field.</summary>
+    public static ResultError NameRequiredError() =>
+        new(
+            "Validation failed",
+            ResultErrorCodes.Invalid,
+            new Dictionary<string, string[]>
+            {
+                ["Name"] = ["Name is required"],
+            });
+
     /// <summary>
     /// Creates a validation error dictionary whose Name entry has a null message array.
     /// </summary>

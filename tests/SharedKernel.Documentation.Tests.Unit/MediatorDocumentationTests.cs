@@ -5,78 +5,16 @@ namespace SharedKernel.Documentation.Tests.Unit;
 [Trait(Testing.TestTraitNames.CategoryName, TestTraits.CoreBehaviorCategory)]
 public sealed class MediatorDocumentationTests
 {
-    private const string ConfigurationPath = "docs/architecture/generated-diagrams.json";
-    private const string TopologyPath = "obj/generated/SharedKernel.Mediator.Generated.CallGraph.g.cs";
-    private const string GraphTemplate = """"
-        namespace SharedKernel.Mediator.Generated;
-        internal static class MediatorCallGraph
-        {
-            public static string Json { get; } = """$GRAPH""";
-        }
-        """";
-    private const string Config = $$"""
-        {
-          "docsPath": "docs/architecture",
-          "generatorName": "test-generator",
-          "blocks": [{
-            "name": "sample",
-            "kind": "mediator-topology",
-            "sourcePath": "{{TopologyPath}}",
-            "targetPath": "overview.md"
-          }]
-        }
-        """;
-
-    private const string Graph = """"
-        namespace SharedKernel.Mediator.Generated;
-        internal static class MediatorCallGraph
-        {
-            public static string Json { get; } =
-                """
-                {
-                  "schemaVersion": 1,
-                  "requests": [
-                    {
-                      "request": "global::Demo.Create",
-                      "kind": "command",
-                      "response": "Unit",
-                      "handler": "global::Demo.CreateHandler",
-                      "pipelines": ["global::Demo.Validation", "global::Demo.Transaction"]
-                    }
-                  ],
-                  "notifications": [
-                    {
-                      "notification": "global::Demo.Created",
-                      "handlers": ["global::Demo.Audit", "global::Demo.Projection<global::Demo.Created>"],
-                      "dispatch": "parallel"
-                    }
-                  ],
-                  "streamRequests": [
-                    {
-                      "request": "global::Demo.Read",
-                      "response": "string",
-                      "handler": "<none>",
-                      "pipelines": []
-                    }
-                  ]
-                }
-                """;
-        }
-        """";
-
     [Fact]
     public void Run_generates_ordered_mediator_topology_from_compiler_output()
     {
         // Arrange
-        using var workspace = new TemporaryDocumentationWorkspace();
-        workspace.WriteArchitectureDoc("overview.md", DocumentationTestContent.GeneratedBlockDocument("old[Old]"));
-        workspace.WriteFile(TopologyPath, Graph);
-        workspace.WriteConfig(Config);
+        using var scenario = MediatorDocumentationScenario.WithDemoGraph();
 
         // Act
-        DocumentationGenerator.Run(workspace.RootPath, ConfigurationPath, checkOnly: false);
-        var updated = workspace.ReadArchitectureDoc("overview.md");
-        var verified = DocumentationGenerator.Run(workspace.RootPath, ConfigurationPath, checkOnly: true);
+        scenario.Generate(checkOnly: false);
+        var updated = scenario.ReadOverview();
+        var verified = scenario.Generate(checkOnly: true);
 
         // Assert
         updated.ShouldContain("command Demo.Create", StringComparison.Ordinal);
@@ -101,18 +39,14 @@ public sealed class MediatorDocumentationTests
     public void Run_reports_an_unsupported_mediator_topology_version(string json)
     {
         // Arrange
-        using var workspace = new TemporaryDocumentationWorkspace();
-        workspace.WriteArchitectureDoc("overview.md", DocumentationTestContent.GeneratedBlockDocument("old[Old]"));
-        workspace.WriteConfig(Config);
-        workspace.WriteFile(TopologyPath, GraphTemplate.Replace("$GRAPH", json, StringComparison.Ordinal));
-        Action act = () => DocumentationGenerator.Run(workspace.RootPath, ConfigurationPath, checkOnly: true);
+        using var scenario = MediatorDocumentationScenario.WithGraphJson(json);
+        Action act = () => scenario.Generate(checkOnly: true);
 
         // Act
         var failure = act.ShouldThrow<InvalidOperationException>();
 
         // Assert
-        failure.Message.ShouldContain("Unsupported mediator call graph schema", StringComparison.Ordinal);
-        failure.Message.ShouldContain(TopologyPath, StringComparison.Ordinal);
+        failure.ShouldMention("Unsupported mediator call graph schema", MediatorDocumentationScenario.TopologyPath);
     }
 
     [Theory]
@@ -125,19 +59,15 @@ public sealed class MediatorDocumentationTests
     public void Run_reports_malformed_mediator_graph_JSON(string json)
     {
         // Arrange
-        using var workspace = new TemporaryDocumentationWorkspace();
-        workspace.WriteArchitectureDoc("overview.md", DocumentationTestContent.GeneratedBlockDocument("old[Old]"));
-        workspace.WriteConfig(Config);
-        workspace.WriteFile(TopologyPath, GraphTemplate.Replace("$GRAPH", json, StringComparison.Ordinal));
-        Action act = () => DocumentationGenerator.Run(workspace.RootPath, ConfigurationPath, checkOnly: false);
+        using var scenario = MediatorDocumentationScenario.WithGraphJson(json);
+        Action act = () => scenario.Generate(checkOnly: false);
 
         // Act
         var failure = act.ShouldThrow<InvalidOperationException>();
 
         // Assert
-        failure.Message.ShouldContain("Invalid mediator call graph JSON", StringComparison.Ordinal);
-        failure.Message.ShouldContain(TopologyPath, StringComparison.Ordinal);
-        workspace.ReadArchitectureDoc("overview.md").ShouldContain("old[Old]", StringComparison.Ordinal);
+        failure.ShouldMention("Invalid mediator call graph JSON", MediatorDocumentationScenario.TopologyPath);
+        scenario.ReadOverview().ShouldContain("old[Old]", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -146,33 +76,26 @@ public sealed class MediatorDocumentationTests
     public void Run_requires_a_generated_mediator_graph_literal(string source)
     {
         // Arrange
-        using var workspace = new TemporaryDocumentationWorkspace();
-        workspace.WriteArchitectureDoc("overview.md", DocumentationTestContent.GeneratedBlockDocument("old[Old]"));
-        workspace.WriteConfig(Config);
-        workspace.WriteFile(TopologyPath, source);
-        Action act = () => DocumentationGenerator.Run(workspace.RootPath, ConfigurationPath, checkOnly: true);
+        using var scenario = MediatorDocumentationScenario.WithGraphSource(source);
+        Action act = () => scenario.Generate(checkOnly: true);
 
         // Act
         var failure = act.ShouldThrow<InvalidOperationException>();
 
         // Assert
-        failure.Message.ShouldContain("Missing the generated mediator call graph JSON", StringComparison.Ordinal);
-        failure.Message.ShouldContain(TopologyPath, StringComparison.Ordinal);
+        failure.ShouldMention("Missing the generated mediator call graph JSON", MediatorDocumentationScenario.TopologyPath);
     }
 
     [Fact]
     public void Run_renders_an_empty_mediator_graph()
     {
         // Arrange
-        using var workspace = new TemporaryDocumentationWorkspace();
-        workspace.WriteArchitectureDoc("overview.md", DocumentationTestContent.GeneratedBlockDocument("old[Old]"));
-        workspace.WriteConfig(Config);
         const string emptyGraph = """{"schemaVersion": 1, "requests": [], "notifications": [], "streamRequests": []}""";
-        workspace.WriteFile(TopologyPath, GraphTemplate.Replace("$GRAPH", emptyGraph, StringComparison.Ordinal));
+        using var scenario = MediatorDocumentationScenario.WithGraphJson(emptyGraph);
 
         // Act
-        DocumentationGenerator.Run(workspace.RootPath, ConfigurationPath, checkOnly: false);
-        var updated = workspace.ReadArchitectureDoc("overview.md");
+        scenario.Generate(checkOnly: false);
+        var updated = scenario.ReadOverview();
 
         // Assert
         updated.ShouldContain("No mediator contracts", StringComparison.Ordinal);

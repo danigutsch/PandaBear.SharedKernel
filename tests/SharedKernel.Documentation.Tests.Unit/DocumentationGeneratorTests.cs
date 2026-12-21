@@ -68,13 +68,11 @@ public sealed class DocumentationGeneratorTests
     public void Run_updates_configured_generated_block()
     {
         // Arrange
-        using var workspace = new TemporaryDocumentationWorkspace();
-        workspace.WriteArchitectureDoc("overview.md", DocumentationTestContent.GeneratedBlockDocument("old[Old]"));
-        workspace.WriteConfig(DocumentationTestContent.GeneratorConfig("newNode[New node]"));
+        using var scenario = GeneratedDocumentationScenario.WithStaleOverview();
 
         // Act
-        var result = DocumentationGenerator.Run(workspace.RootPath, "docs/architecture/generated-diagrams.json", checkOnly: false);
-        var updated = workspace.ReadArchitectureDoc("overview.md");
+        var result = scenario.Generate(checkOnly: false);
+        var updated = scenario.ReadOverview();
 
         // Assert
         result.ChangedFiles.ShouldBe(["docs/architecture/overview.md"]);
@@ -88,13 +86,11 @@ public sealed class DocumentationGeneratorTests
     public void Run_check_detects_stale_generated_block_without_writing()
     {
         // Arrange
-        using var workspace = new TemporaryDocumentationWorkspace();
-        workspace.WriteArchitectureDoc("overview.md", DocumentationTestContent.GeneratedBlockDocument("old[Old]"));
-        workspace.WriteConfig(DocumentationTestContent.GeneratorConfig("newNode[New node]"));
+        using var scenario = GeneratedDocumentationScenario.WithStaleOverview();
 
         // Act
-        var result = DocumentationGenerator.Run(workspace.RootPath, "docs/architecture/generated-diagrams.json", checkOnly: true);
-        var unchanged = workspace.ReadArchitectureDoc("overview.md");
+        var result = scenario.Generate(checkOnly: true);
+        var unchanged = scenario.ReadOverview();
 
         // Assert
         result.ChangedFiles.ShouldBe(["docs/architecture/overview.md"]);
@@ -106,13 +102,11 @@ public sealed class DocumentationGeneratorTests
     public void Run_preserves_dollar_replacement_tokens_in_generated_block()
     {
         // Arrange
-        using var workspace = new TemporaryDocumentationWorkspace();
-        workspace.WriteArchitectureDoc("overview.md", DocumentationTestContent.GeneratedBlockDocument("old[Old]"));
-        workspace.WriteConfig(DocumentationTestContent.GeneratorConfig("literal[$&]"));
+        using var scenario = GeneratedDocumentationScenario.WithStaleOverview("literal[$&]");
 
         // Act
-        DocumentationGenerator.Run(workspace.RootPath, "docs/architecture/generated-diagrams.json", checkOnly: false);
-        var updated = workspace.ReadArchitectureDoc("overview.md");
+        scenario.Generate(checkOnly: false);
+        var updated = scenario.ReadOverview();
 
         // Assert
         updated.ShouldContain("literal[$&]", StringComparison.Ordinal);
@@ -123,14 +117,12 @@ public sealed class DocumentationGeneratorTests
     public void Run_accepts_relative_root_path()
     {
         // Arrange
-        using var workspace = new TemporaryDocumentationWorkspace();
-        workspace.WriteArchitectureDoc("overview.md", DocumentationTestContent.GeneratedBlockDocument("old[Old]"));
-        workspace.WriteConfig(DocumentationTestContent.GeneratorConfig("newNode[New node]"));
-        var relativeRootPath = Path.GetRelativePath(Directory.GetCurrentDirectory(), workspace.RootPath);
+        using var scenario = GeneratedDocumentationScenario.WithStaleOverview();
+        var relativeRootPath = Path.GetRelativePath(Directory.GetCurrentDirectory(), scenario.RootPath);
 
         // Act
-        var result = DocumentationGenerator.Run(relativeRootPath, "docs/architecture/generated-diagrams.json", checkOnly: false);
-        var updated = workspace.ReadArchitectureDoc("overview.md");
+        var result = DocumentationGenerator.Run(relativeRootPath, GeneratedDocumentationScenario.ConfigPath, checkOnly: false);
+        var updated = scenario.ReadOverview();
 
         // Assert
         result.ChangedFiles.ShouldBe(["docs/architecture/overview.md"]);
@@ -150,8 +142,7 @@ public sealed class DocumentationGeneratorTests
         var exception = act.ShouldThrow<InvalidOperationException>();
 
         // Assert
-        exception.Message.ShouldContain("sample", StringComparison.Ordinal);
-        exception.Message.ShouldContain("targetPath", StringComparison.Ordinal);
+        exception.ShouldMention("sample", "targetPath");
     }
 
     [Fact]
@@ -167,8 +158,7 @@ public sealed class DocumentationGeneratorTests
         var exception = act.ShouldThrow<InvalidOperationException>();
 
         // Assert
-        exception.Message.ShouldContain("sample", StringComparison.Ordinal);
-        exception.Message.ShouldContain("../outside.md", StringComparison.Ordinal);
+        exception.ShouldMention("sample", "../outside.md");
     }
 
     [Fact]
@@ -232,8 +222,7 @@ public sealed class DocumentationGeneratorTests
         var exception = act.ShouldThrow<InvalidOperationException>();
 
         // Assert
-        exception.Message.ShouldContain("docsPath", StringComparison.Ordinal);
-        exception.Message.ShouldContain("../outside", StringComparison.Ordinal);
+        exception.ShouldMention("docsPath", "../outside");
     }
 
     [Fact]
@@ -249,8 +238,7 @@ public sealed class DocumentationGeneratorTests
         var exception = act.ShouldThrow<InvalidOperationException>();
 
         // Assert
-        exception.Message.ShouldContain("sample", StringComparison.Ordinal);
-        exception.Message.ShouldContain("overview.md", StringComparison.Ordinal);
+        exception.ShouldMention("sample", "overview.md");
     }
 
     [Fact]
@@ -270,8 +258,7 @@ public sealed class DocumentationGeneratorTests
         var exception = act.ShouldThrow<InvalidOperationException>();
 
         // Assert
-        exception.Message.ShouldContain("sample", StringComparison.Ordinal);
-        exception.Message.ShouldContain("overview.md", StringComparison.Ordinal);
+        exception.ShouldMention("sample", "overview.md");
     }
 
     [Fact]
@@ -289,8 +276,7 @@ public sealed class DocumentationGeneratorTests
         var exception = act.ShouldThrow<InvalidOperationException>();
 
         // Assert
-        exception.Message.ShouldContain("sample", StringComparison.Ordinal);
-        exception.Message.ShouldContain("overview.md", StringComparison.Ordinal);
+        exception.ShouldMention("sample", "overview.md");
     }
 
     [Fact]
@@ -307,8 +293,7 @@ public sealed class DocumentationGeneratorTests
         var exception = act.ShouldThrow<InvalidOperationException>();
 
         // Assert
-        exception.Message.ShouldContain("sample", StringComparison.Ordinal);
-        exception.Message.ShouldContain("overview.md", StringComparison.Ordinal);
+        exception.ShouldMention("sample", "overview.md");
     }
 
     [Fact]

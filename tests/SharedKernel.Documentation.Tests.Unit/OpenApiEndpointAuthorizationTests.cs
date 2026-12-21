@@ -62,7 +62,7 @@ public sealed class OpenApiEndpointAuthorizationTests
         var table = Fixture.Generate(workspace);
 
         // Assert
-        table.ShouldContain("| GetDocumentMaintenanceTimeline | unspecified | not declared |", StringComparison.Ordinal);
+        table.ShouldDeclareNoAuthorization();
     }
 
     [Theory]
@@ -78,7 +78,7 @@ public sealed class OpenApiEndpointAuthorizationTests
         var table = Fixture.Generate(workspace);
 
         // Assert
-        table.ShouldContain("| GetDocumentMaintenanceTimeline | unspecified | not declared |", StringComparison.Ordinal);
+        table.ShouldDeclareNoAuthorization();
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public sealed class OpenApiEndpointAuthorizationTests
         var table = Fixture.Generate(workspace);
 
         // Assert
-        table.ShouldContain("| GetDocumentMaintenanceTimeline | unspecified | not declared |", StringComparison.Ordinal);
+        table.ShouldDeclareNoAuthorization();
     }
 
     [Fact]
@@ -127,7 +127,7 @@ public sealed class OpenApiEndpointAuthorizationTests
         var table = Fixture.Generate(workspace);
 
         // Assert
-        table.ShouldContain("| GetDocumentMaintenanceTimeline | unspecified | not declared |", StringComparison.Ordinal);
+        table.ShouldDeclareNoAuthorization();
     }
 
     [Fact]
@@ -157,7 +157,7 @@ public sealed class OpenApiEndpointAuthorizationTests
         var table = Fixture.Generate(workspace);
 
         // Assert
-        table.ShouldContain("| GetDocumentMaintenanceTimeline | unspecified | not declared |", StringComparison.Ordinal);
+        table.ShouldDeclareNoAuthorization();
     }
 
     [Theory]
@@ -178,7 +178,7 @@ public sealed class OpenApiEndpointAuthorizationTests
         var table = Fixture.Generate(workspace);
 
         // Assert
-        table.ShouldContain("| GetDocumentMaintenanceTimeline | unspecified | not declared |", StringComparison.Ordinal);
+        table.ShouldDeclareNoAuthorization();
     }
 
     [Theory]

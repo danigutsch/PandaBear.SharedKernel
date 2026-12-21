@@ -7,6 +7,14 @@ namespace SharedKernel.Results.Tests.Unit;
 /// </summary>
 internal static class ValidationErrorsTestsHelpers
 {
+    /// <summary>Creates a collection that already holds the invalid result reporting a missing name.</summary>
+    public static ValidationErrors WithNameRequired()
+    {
+        var errors = new ValidationErrors();
+        errors.Add(Result.Invalid("Validation failed", "Name", "Name is required"));
+        return errors;
+    }
+
     /// <summary>
     /// Invokes the non-public Result constructor to build an Invalid result with the given error, which may be null or lack validation details.
     /// </summary>
