@@ -1,3 +1,5 @@
+using System.Buffers;
+
 namespace SharedKernel.SecretScanning;
 
 /// <summary>
@@ -8,7 +10,15 @@ internal static class SecretRuleCatalog
 {
     private const string Gitleaks = "gitleaks@09242ce9c8a60d9b051fc2d166f9e849b88c7ac0 ";
     private const string Betterleaks = "betterleaks@c613797a684337a014168063577bb6fa6e3b6296 ";
+
     private const int MaxStructureLength = 16_384;
+
+    /// <summary>The identifier of the rule for a password that code or configuration sets to a written-out value.</summary>
+    internal const string AssignedPasswordRule = "assigned-password";
+
+    // WHY: brackets come from code and templates, and these words from examples, which a written-out password does not hold.
+    private static readonly SearchValues<char> CodeCharacters = SearchValues.Create("()[]{}<>");
+    private static readonly string[] PlaceholderParts = ["example", "sample", "dummy", "changeme", "change_me", "placeholder", "redacted", "your_", "your-", "xxxx", "test", "fake", "mock"];
 
     /// <summary>All rules, in priority order: earlier rules win ties between overlapping matches.</summary>
     public static IReadOnlyList<SecretRule> All { get; } = Build();
@@ -305,26 +315,8 @@ internal static class SecretRuleCatalog
                 Source = "wg(8) configuration format (32-byte base64 keys)",
             },
 
-            // Credentials in URLs and connection strings.
-            new()
-            {
-                Id = "database-uri", DisplayName = "Database URI", Kind = SecretKind.ConnectionString,
-                Keywords = ["postgres", "mysql", "mariadb", "mongodb", "redis", "amqp", "mssql", "sqlserver"],
-                Pattern = SecretPatterns.DatabaseUri(), Validator = HasRealUrlPassword,
-                Source = Betterleaks + "generic-credential-uri, mongodb-connection-string",
-            },
-            new()
-            {
-                Id = "url-credentials", DisplayName = "URL credentials", Kind = SecretKind.UrlCredentials,
-                Keywords = ["://"], Pattern = SecretPatterns.UrlCredentials(), Validator = HasRealUrlPassword,
-                Source = Betterleaks + "generic-credential-uri",
-            },
-            new()
-            {
-                Id = "connection-string", DisplayName = "Connection string", Kind = SecretKind.ConnectionString,
-                Keywords = ["password=", "pwd="], Pattern = SecretPatterns.ConnectionString(), Validator = IsConnectionString,
-                Source = "ADO.NET and libpq connection string keywords (vendor documentation)",
-            },
+            // Credentials in URLs and connection strings, and assigned passwords.
+            .. CredentialRules(),
 
             // Other formats.
             new()
@@ -364,6 +356,35 @@ internal static class SecretRuleCatalog
         ];
     }
 
+    private static SecretRule[] CredentialRules() =>
+    [
+        new()
+        {
+            Id = "database-uri", DisplayName = "Database URI", Kind = SecretKind.ConnectionString,
+            Keywords = ["postgres", "mysql", "mariadb", "mongodb", "redis", "amqp", "mssql", "sqlserver"],
+            Pattern = SecretPatterns.DatabaseUri(), Validator = HasRealUrlPassword,
+            Source = Betterleaks + "generic-credential-uri, mongodb-connection-string",
+        },
+        new()
+        {
+            Id = "url-credentials", DisplayName = "URL credentials", Kind = SecretKind.UrlCredentials,
+            Keywords = ["://"], Pattern = SecretPatterns.UrlCredentials(), Validator = HasRealUrlPassword,
+            Source = Betterleaks + "generic-credential-uri",
+        },
+        new()
+        {
+            Id = "connection-string", DisplayName = "Connection string", Kind = SecretKind.ConnectionString,
+            Keywords = ["password=", "pwd="], Pattern = SecretPatterns.ConnectionString(), Validator = IsConnectionString,
+            Source = "ADO.NET and libpq connection string keywords (vendor documentation)",
+        },
+        new()
+        {
+            Id = AssignedPasswordRule, DisplayName = "Assigned password", Kind = SecretKind.Password,
+            Keywords = ["pass", "pwd", "contrase"], Pattern = SecretPatterns.AssignedPassword(), Validator = IsWrittenOutPassword,
+            Source = "detect-secrets KeywordDetector and filters (Yelp), " + Gitleaks + "generic-api-key allowlists",
+        },
+    ];
+
     private static int? EndAfter(string text, int start, string marker, string suffix)
     {
         int limit = Math.Min(text.Length, start + MaxStructureLength);
@@ -399,6 +420,16 @@ internal static class SecretRuleCatalog
     {
         return ConnectionParts.TryParseUri(value, out ConnectionParts? parts) && parts is { Password: { } password }
             && !CandidateFilter.IsPlaceholder(password) && !CandidateFilter.IsRepeatedOrSequential(password);
+    }
+
+    private static bool IsWrittenOutPassword(string value)
+    {
+        return value.Length is >= 8 and <= 256
+            && value.Any(char.IsAsciiLetter)
+            && !value.All(static character => char.IsAsciiLetter(character) || character is '_' or '.' or '-')
+            && value.IndexOfAny(CodeCharacters) < 0
+            && !PlaceholderParts.Any(part => value.Contains(part, StringComparison.OrdinalIgnoreCase))
+            && !CandidateFilter.IsRejected(value);
     }
 
     private static bool IsConnectionString(string value)

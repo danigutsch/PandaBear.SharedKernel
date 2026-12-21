@@ -276,6 +276,11 @@ internal static partial class SecretPatterns
     [GeneratedRegex(@"(?<![^ \t\r\n""'])(?:[A-Za-z][A-Za-z0-9 _]{0,40}=[^;\r\n]{0,512};[ \t]{0,4}){1,30}(?:[A-Za-z][A-Za-z0-9 _]{0,40}=[^;\r\n]{1,512})?", RegexOptions.CultureInvariant, TimeoutMilliseconds)]
     public static partial Regex ConnectionString();
 
+    /// <summary>Pattern <c>AssignedPassword</c>: a key that names a password, an assignment or comparison, and a written-out value.</summary>
+    /// <returns>The compiled pattern.</returns>
+    [GeneratedRegex(@"(?<![A-Za-z0-9_.-])(?<quote>[""']?)(?i:[A-Za-z0-9_.-]{0,40}?(?:passw(?:or)?d|passphrase|pwd|contrase(?:ñ|n)a|(?<![A-Za-z])pass(?![A-Za-z]))[A-Za-z0-9_.-]{0,40})(?<!(?i:id|ids|name|length|size|file|path|url|uri|endpoint|policy|hash|hashed|field|hint|prompt|regex|pattern|label|type|mode|format|rule|rules|count|min|max|required|reset|salt))\k<quote>(?:\[[0-9]{1,3}\])?[ \t]{0,8}(?:==|=>|:=|=|:)[ \t]{0,8}@?(?:""(?<secret>[^""\s]{1,256})""|'(?<secret>[^'\s]{1,256})'|(?<secret>[^\s""'`,;#]{1,256})(?=[ \t]{0,64}(?:\r?\n|\z)))|<add[ \t]{1,8}key[ \t]{0,8}=[ \t]{0,8}""(?i:[^""]{0,64}(?:passw(?:or)?d|pwd)[^""]{0,64})""[ \t]{1,8}value[ \t]{0,8}=[ \t]{0,8}""(?<secret>[^""\s]{1,256})""", RegexOptions.CultureInvariant, TimeoutMilliseconds)]
+    public static partial Regex AssignedPassword();
+
     /// <summary>Pattern <c>Jwt</c>.</summary>
     /// <returns>The compiled pattern.</returns>
     [GeneratedRegex(@"(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{10,2048}\.eyJ[A-Za-z0-9_-]{10,2048}\.[A-Za-z0-9_-]{0,1024}(?![A-Za-z0-9_-])", RegexOptions.CultureInvariant, TimeoutMilliseconds)]

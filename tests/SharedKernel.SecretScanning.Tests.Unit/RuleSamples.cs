@@ -105,6 +105,7 @@ internal static class RuleSamples
             ("database-uri", "mysql://reporting:" + R(a, 16, 116) + "@db.example.net:3306/sales", "mysql://db.example.net:3306/sales"),
             ("url-credentials", "https://deploy:" + R(a, 16, 117) + "@git.example.com/repo.git", "https://deploy:changeme@git.example.com/repo.git"),
             ("connection-string", "Server=db.example;Database=app;User Id=app;Password=" + R(a, 16, 118) + ";", "Server=db.example;Database=app;Integrated Security=true;"),
+            ("assigned-password", "<add key=\"DbPassword\" value=\"" + R(a, 14, 124) + "7\" />", "<add key=\"DbPassword\" value=\"${DB_PASSWORD}\" />"),
             ("jwt", TestSecrets.Jwt(119), TestSecrets.Base64UrlEncode("{\"typ\":\"JWT\",\"kid\":\"x\"}") + "." + TestSecrets.Base64UrlEncode("{\"sub\":\"fixture-subject\"}") + "." + R(url, 43, 120)),
             ("otpauth-totp", "otpauth://totp/Demo?secret=" + TestSecrets.Base32Encode(TestSecrets.Bytes(121, 20)), "otpauth://totp/Demo?issuer=Demo"),
             ("otpauth-hotp", "otpauth://hotp/Demo?secret=" + TestSecrets.Base32Encode(TestSecrets.Bytes(122, 20)) + "&counter=1", "otpauth://hotp/Demo?counter=1"),

@@ -24,6 +24,12 @@ foreach (DetectedSecret finding in findings)
   package registry tokens, chat webhooks, JWTs, database URIs and connection strings, PEM, PGP, and PuTTY private keys, age
   identities, and more. Each rule runs only on a bounded window around one of its keywords, and validates what it matches
   where it can: checksums of GitHub and npm tokens, Bech32 of age identities, JWT structure, the Luhn check of card numbers.
+- **Assigned passwords** in code and configuration, such as `password = "..."`, `"password": "..."`, `DB_PASSWORD=...`,
+  `db_password: ...` and `<add key="...Password" value="..."/>`. Calls, member access, variables and templates such as
+  `${DB_PASSWORD}` are not values, and neither are values shorter than eight characters, values of letters alone, masks, and
+  values that say they are examples or tests. The rule follows the keyword detector of
+  [detect-secrets](https://github.com/Yelp/detect-secrets/blob/master/detect_secrets/plugins/keyword.py) and the allowlists of
+  [gitleaks](https://github.com/gitleaks/gitleaks/blob/master/cmd/generate/config/rules/generic.go).
 - **Structural detectors** for labeled lines (`password:`, `PIN:`, `token:`, `recovery code:`, a user name), security
   questions and answers, blocks of recovery codes, card numbers, IBANs and BICs, BIP-39 and Electrum seed phrases, TOTP secrets
   and `otpauth://` URIs, Steam Desktop Authenticator `.maFile` secrets, and long high-entropy strings.
@@ -56,7 +62,7 @@ structural detectors.
 
 `SecretRedaction.Remove(text)` replaces each secret that a catalog rule finds with `[removed: rule]`, for a log, a record or a
 comment. It also finds private keys that are incomplete, have line numbers, or have written-out line breaks. A secret without a
-known form stays, such as a plain password, so do not rely on it for text that must not be shown.
+known form stays, such as a password that nothing names, so do not rely on it for text that must not be shown.
 
 ## Keys and TOTP
 
