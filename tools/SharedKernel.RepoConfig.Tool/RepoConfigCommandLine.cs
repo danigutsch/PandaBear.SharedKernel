@@ -56,6 +56,7 @@ internal static class RepoConfigCommandLine
             CreateTrackedCheckCommand(root),
             CreateCommitSignatureCommand(root),
             CreatePublicationGuardCommand(root),
+            CreateVerifyRetiredSignerCommand(),
             CreateDiffCommand(environment, root),
             CreateSetCommand(environment, root),
             CreateGetCommand(environment, root),
@@ -102,6 +103,59 @@ internal static class RepoConfigCommandLine
         Command command = new("verify", "Verify the roadmap structure, configuration, and items.") { root };
         SetGuardedAction(command, (parseResult, output, error, _) =>
             Task.FromResult(RepoConfigToolApplication.Verify(root.GetExistingDirectory(parseResult), output, error)));
+        return command;
+    }
+
+    private static Command CreateVerifyRetiredSignerCommand()
+    {
+        const string dateFormat = "yyyyMMdd";
+        Option<string> signers = new("--allowed-signers")
+        {
+            Required = true,
+            Description = "Fully qualified path of the OpenSSH allowed signers file to check.",
+            HelpName = "path",
+        };
+        Option<string> publicKey = new("--public-key")
+        {
+            Required = true,
+            Description = "Fully qualified path of the retired Ed25519 or SK-Ed25519 public key.",
+            HelpName = "path",
+        };
+        Option<DateOnly?> lostBefore = new("--lost-before")
+        {
+            Description = "The key was lost: every grant must end at UTC midnight of this date.",
+            HelpName = dateFormat,
+            CustomParser = static result =>
+            {
+                var value = result.Tokens is [var token] ? token.Value : string.Empty;
+                if (DateOnly.TryParseExact(value, dateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+                {
+                    return date;
+                }
+
+                result.AddError($"--lost-before must be a date as {dateFormat}: {value}");
+                return null;
+            },
+        };
+        Option<bool> compromised = new("--compromised") { Description = "The key was compromised: it must have no grant." };
+        Command command = new("verify-retired-signer", "Verify that a lost or compromised SSH signing key is no longer trusted.")
+        {
+            signers, publicKey, lostBefore, compromised
+        };
+        command.Validators.Add(result =>
+        {
+            if ((result.GetResult(lostBefore) is null) == (result.GetResult(compromised) is null))
+            {
+                result.AddError("Specify exactly one of --lost-before and --compromised.");
+            }
+        });
+        SetGuardedAction(command, async (parseResult, output, error, ct) => await RetiredSignerVerifier.Run(
+            parseResult.GetRequiredValue(signers),
+            parseResult.GetRequiredValue(publicKey),
+            parseResult.GetValue(lostBefore),
+            output,
+            error,
+            ct).ConfigureAwait(false));
         return command;
     }
 
