@@ -69,7 +69,7 @@ public sealed class ErrorClassSuffixAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem().Id.ShouldBe(DomainDiagnosticIds.ErrorClassSuffix);
+        diagnostics.ShouldReportOnly(DomainDiagnosticIds.ErrorClassSuffix);
     }
 
     [Fact]
@@ -105,8 +105,7 @@ public sealed class ErrorClassSuffixAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem();
-        diagnostic.Id.ShouldBe(DomainDiagnosticIds.ErrorClassSuffix);
+        var diagnostic = diagnostics.ShouldReportOnly(DomainDiagnosticIds.ErrorClassSuffix);
         diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("'OrderFailures'", StringComparison.Ordinal);
     }
 
@@ -196,6 +195,6 @@ public sealed class ErrorClassSuffixAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem().Id.ShouldBe(DomainDiagnosticIds.ErrorClassSuffix);
+        diagnostics.ShouldReportOnly(DomainDiagnosticIds.ErrorClassSuffix);
     }
 }

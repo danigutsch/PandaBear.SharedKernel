@@ -14,24 +14,24 @@ public sealed class CaseInsensitiveJsonContextCodeFixTests
     public async Task Fix_adds_or_updates_the_option_and_preserves_other_options(string existing, string expected)
     {
         // Arrange
-        var workspace = CodeFixWorkspace.Create($$"""
+        var scenario = await StyleFixScenario.AtMarker(
+            $$"""
             using System.Text.Json;
             using System.Text.Json.Serialization;
             public sealed record Payload(string Name);
             {{existing}}
             [JsonSerializable(typeof(Payload))]
             internal sealed partial class GitHubJsonContext : JsonSerializerContext;
-            """);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, "GitHubJsonContext");
+            """,
+            DiagnosticId,
+            "GitHubJsonContext");
 
         // Act
-        var actions = await workspace.GetCodeActions(new StyleCodeFixProvider(), diagnostic);
-        await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
-        var changed = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        changed.ShouldContain(expected, StringComparison.Ordinal);
-        changed.Split("JsonSourceGenerationOptions").Length.ShouldBe(2);
-        changed.ShouldContain("[JsonSerializable(typeof(Payload))]", StringComparison.Ordinal);
+        fix.Text.ShouldContain(expected, StringComparison.Ordinal);
+        fix.Text.Split("JsonSourceGenerationOptions").Length.ShouldBe(2);
+        fix.Text.ShouldContain("[JsonSerializable(typeof(Payload))]", StringComparison.Ordinal);
     }
 }

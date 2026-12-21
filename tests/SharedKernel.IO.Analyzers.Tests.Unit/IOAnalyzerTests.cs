@@ -63,7 +63,7 @@ public sealed class IOAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem().Id.ShouldBe("SKIO001");
+        diagnostics.ShouldReportOnly("SKIO001");
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public sealed class IOAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem().Id.ShouldBe("SKIO001");
+        diagnostics.ShouldReportOnly("SKIO001");
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public sealed class IOAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem().Id.ShouldBe("SKIO001");
+        diagnostics.ShouldReportOnly("SKIO001");
     }
 
     [Fact]
@@ -263,7 +263,7 @@ public sealed class IOAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem().Id.ShouldBe("SKIO001");
+        diagnostics.ShouldReportOnly("SKIO001");
     }
 
     [Fact]
@@ -319,7 +319,7 @@ public sealed class IOAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem().Id.ShouldBe("SKIO001");
+        diagnostics.ShouldReportOnly("SKIO001");
     }
 
     [Fact]
@@ -345,7 +345,7 @@ public sealed class IOAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem().Id.ShouldBe("SKIO001");
+        diagnostics.ShouldReportOnly("SKIO001");
     }
 
     [Fact]
@@ -402,7 +402,7 @@ public sealed class IOAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem().Id.ShouldBe("SKIO002");
+        diagnostics.ShouldReportOnly("SKIO002");
     }
 
     [Fact]
@@ -503,6 +503,6 @@ public sealed class IOAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem().Id.ShouldBe("SKIO002");
+        diagnostics.ShouldReportOnly("SKIO002");
     }
 }

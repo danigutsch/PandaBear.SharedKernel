@@ -33,8 +33,7 @@ public sealed class AmbientClockAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem();
-        diagnostic.Id.ShouldBe(DomainDiagnosticIds.AmbientClock);
+        var diagnostic = diagnostics.ShouldReportOnly(DomainDiagnosticIds.AmbientClock);
         diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain($"'{displayedMember}'", StringComparison.Ordinal);
     }
 
@@ -55,7 +54,7 @@ public sealed class AmbientClockAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem().Id.ShouldBe(DomainDiagnosticIds.AmbientClock);
+        diagnostics.ShouldReportOnly(DomainDiagnosticIds.AmbientClock);
     }
 
     [Fact]
@@ -77,8 +76,7 @@ public sealed class AmbientClockAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem();
-        diagnostic.Id.ShouldBe(DomainDiagnosticIds.AmbientClock);
+        var diagnostic = diagnostics.ShouldReportOnly(DomainDiagnosticIds.AmbientClock);
         diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("'DateTime.UtcNow'", StringComparison.Ordinal);
     }
 

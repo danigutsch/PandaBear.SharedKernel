@@ -1,6 +1,5 @@
 extern alias testingcodefixes;
 
-using Microsoft.CodeAnalysis;
 
 namespace SharedKernel.Testing.Analyzers.Tests.Unit;
 
@@ -19,23 +18,16 @@ public sealed class PlaywrightUrlWaitCodeFixTests
         // Arrange
         ArgumentNullException.ThrowIfNull(wait);
         var source = PlaywrightUrlWaitTestSource.Create($"await {wait};");
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, wait);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
+        var scenario = await TestingCodeFixScenario.Reported(source, DiagnosticId, wait);
 
         // Act
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
-        await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
-        var updated = await workspace.GetDocumentText();
-        var compilerErrors = AnalyzerTestHarness.CreateCompilation(updated).GetDiagnostics(TestContext.Current.CancellationToken)
-            .Where(static d => d.Severity == DiagnosticSeverity.Error);
-        var analyzerDiagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(updated);
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updated.ShouldContain($"await {expected};", StringComparison.Ordinal);
-        updated.ShouldContain("using SharedKernel.Testing.Playwright;", StringComparison.Ordinal);
-        compilerErrors.ShouldBeEmpty();
-        analyzerDiagnostics.ShouldNotContain(static d => d.Id == DiagnosticId);
+        fix.UpdatedText.ShouldContain($"await {expected};", StringComparison.Ordinal);
+        fix.UpdatedText.ShouldContain("using SharedKernel.Testing.Playwright;", StringComparison.Ordinal);
+        fix.ShouldCompileWithoutErrors();
+        await fix.ShouldNoLongerReport(DiagnosticId);
     }
 
     [Theory]
@@ -55,12 +47,10 @@ public sealed class PlaywrightUrlWaitCodeFixTests
         // Arrange
         ArgumentNullException.ThrowIfNull(wait);
         var source = PlaywrightUrlWaitTestSource.Create($"await {wait};");
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, wait);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
+        var scenario = await TestingCodeFixScenario.Reported(source, DiagnosticId, wait);
 
         // Act
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
+        var actions = await scenario.GetCodeActions();
 
         // Assert
         actions.ShouldBeEmpty();
@@ -72,12 +62,10 @@ public sealed class PlaywrightUrlWaitCodeFixTests
         // Arrange
         const string wait = "page.WaitForURLAsync(\"http://localhost/customers\")";
         var source = PlaywrightUrlWaitTestSource.Create($"await {wait};", withExpectPath: false);
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, wait);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
+        var scenario = await TestingCodeFixScenario.Reported(source, DiagnosticId, wait);
 
         // Act
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
+        var actions = await scenario.GetCodeActions();
 
         // Assert
         actions.ShouldBeEmpty();

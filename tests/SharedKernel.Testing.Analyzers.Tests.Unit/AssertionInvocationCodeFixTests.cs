@@ -1,6 +1,5 @@
 extern alias testingcodefixes;
 
-using Microsoft.CodeAnalysis;
 
 namespace SharedKernel.Testing.Analyzers.Tests.Unit;
 
@@ -22,22 +21,15 @@ public sealed class AssertionInvocationCodeFixTests
         // Arrange
         ArgumentNullException.ThrowIfNull(body);
         var source = AssertionDiagnosticTestSource.Create(body);
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(diagnosticId, marker);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
+        var scenario = await TestingCodeFixScenario.Reported(source, diagnosticId, marker);
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var action = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(action);
-        var updated = await workspace.GetDocumentText();
-        var compilation = AnalyzerTestHarness.CreateCompilation(updated);
-        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(updated);
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updated.ShouldContain(expected, StringComparison.Ordinal);
-        compilation.GetDiagnostics(TestContext.Current.CancellationToken).Where(static d => d.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
-        diagnostics.ShouldNotContain(d => d.Id == diagnosticId || d.Id == "SKTEST013");
+        fix.UpdatedText.ShouldContain(expected, StringComparison.Ordinal);
+        fix.ShouldCompileWithoutErrors();
+        await fix.ShouldNoLongerReport(diagnosticId, "SKTEST013");
     }
     [Theory]
     [InlineData("holder?.Text.ShouldBe(\"title\")")]
@@ -46,13 +38,9 @@ public sealed class AssertionInvocationCodeFixTests
     {
         // Arrange
         var source = AssertionDiagnosticTestSource.Create($"holder = null; {assertion};");
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var diagnostic = await workspace.CreateDocumentDiagnostic("SKTEST014", assertion);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
-        await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
-        var updated = await workspace.GetDocumentText();
-        var compilation = AnalyzerTestHarness.CreateCompilation(updated, assemblyName: "NullAssertionProof_" + Guid.NewGuid().ToString("N"));
+        var scenario = await TestingCodeFixScenario.Reported(source, "SKTEST014", assertion);
+        var fix = await scenario.ApplyOnlyFix();
+        var compilation = AnalyzerTestHarness.CreateCompilation(fix.UpdatedText, assemblyName: "NullAssertionProof_" + Guid.NewGuid().ToString("N"));
         using var image = new MemoryStream();
         compilation.Emit(image, cancellationToken: TestContext.Current.CancellationToken).Success.ShouldBeTrue();
         var assembly = System.Reflection.Assembly.Load(image.ToArray());
@@ -78,12 +66,10 @@ public sealed class AssertionInvocationCodeFixTests
                 public static int ShouldHaveSingleItem(this int[] values) => 0;
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var diagnostic = await workspace.CreateDocumentDiagnostic("SKTEST012", "values.Single()");
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
+        var scenario = await TestingCodeFixScenario.Reported(source, "SKTEST012", "values.Single()");
 
         // Act
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
+        var actions = await scenario.GetCodeActions();
 
         // Assert
         actions.ShouldBeEmpty();
@@ -95,12 +81,10 @@ public sealed class AssertionInvocationCodeFixTests
     public async Task Null_expectations_require_an_explicit_manual_receiver_guard(string assertion)
     {
         // Arrange
-        var workspace = CodeFixTestWorkspace.Create(AssertionDiagnosticTestSource.Create(assertion + ";"));
-        var diagnostic = await workspace.CreateDocumentDiagnostic("SKTEST014", assertion);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
+        var scenario = await TestingCodeFixScenario.Reported(CodeFixTestWorkspace.Create(AssertionDiagnosticTestSource.Create(assertion + ";")), "SKTEST014", assertion);
 
         // Act
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
+        var actions = await scenario.GetCodeActions();
 
         // Assert
         actions.ShouldBeEmpty();

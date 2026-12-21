@@ -75,9 +75,9 @@ public sealed class XunitAliasAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == TestingDiagnosticIds.XunitTestMethodNaming);
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == TestingDiagnosticIds.XunitTryFinallyCleanup);
-        diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == TestingDiagnosticIds.XunitTestClassHelperMethod);
+        diagnostics.ShouldReport(TestingDiagnosticIds.XunitTestMethodNaming);
+        diagnostics.ShouldReport(TestingDiagnosticIds.XunitTryFinallyCleanup);
+        diagnostics.ShouldNotReport(TestingDiagnosticIds.XunitTestClassHelperMethod);
     }
 
     [Fact]

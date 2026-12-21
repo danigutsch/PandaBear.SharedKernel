@@ -18,7 +18,7 @@ public sealed class ServiceBoundaryHttpRequestShapeTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Theory]
@@ -70,6 +70,6 @@ public sealed class ServiceBoundaryHttpRequestShapeTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 }

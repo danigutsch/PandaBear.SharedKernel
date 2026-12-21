@@ -72,7 +72,7 @@ internal static class CodeFixTestWorkspace
     /// <returns>The diagnostics emitted by the mediator source generator.</returns>
     public static async Task<ImmutableArray<Diagnostic>> GetGeneratorDiagnostics(this CodeFixWorkspace workspace)
     {
-        var generation = await RunGenerator(workspace).ConfigureAwait(false);
+        var generation = await workspace.RunGenerator().ConfigureAwait(false);
         return generation.Diagnostics;
     }
 
@@ -86,18 +86,10 @@ internal static class CodeFixTestWorkspace
         return diagnostics.ShouldHaveSingleItem(diagnostic => diagnostic.Id == diagnosticId);
     }
 
-    /// <summary>Gets a source that the mediator generator generates for the primary project, by hint name.</summary>
+    /// <summary>Runs the mediator generator over the primary project.</summary>
     /// <param name="workspace">The workspace whose primary project the generator runs over.</param>
-    /// <param name="hintName">The generated source hint name.</param>
-    /// <returns>The generated source text.</returns>
-    public static async Task<string> GetGeneratedSource(this CodeFixWorkspace workspace, string hintName)
-    {
-        var result = await RunGenerator(workspace).ConfigureAwait(false);
-        var generatedSource = result.GeneratedSources.ShouldHaveSingleItem(candidate => string.Equals(candidate.HintName, hintName, StringComparison.Ordinal));
-        return generatedSource.SourceText.ToString();
-    }
-
-    private static async Task<GeneratorRunResult> RunGenerator(CodeFixWorkspace workspace)
+    /// <returns>The run result.</returns>
+    public static async Task<GeneratorRunResult> RunGenerator(this CodeFixWorkspace workspace)
     {
         var compilation = (CSharpCompilation?)await workspace.Project.GetCompilationAsync().ConfigureAwait(false);
         _ = compilation.ShouldNotBeNull();

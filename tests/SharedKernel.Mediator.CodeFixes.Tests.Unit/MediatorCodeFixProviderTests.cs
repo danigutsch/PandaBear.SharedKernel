@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using Microsoft.CodeAnalysis.CodeFixes;
 using SharedKernel.Testing;
 
@@ -29,12 +28,10 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(diagnosticId, "Test0.cs", "Execute()");
+        var scenario = await CodeFixScenario.Reported(CodeFixTestWorkspace.Create(source), diagnosticId, "Execute()");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -54,21 +51,15 @@ public sealed class MediatorCodeFixProviderTests
 
             public sealed record MissingTour(int Id) : IQuery<string>;
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.GetSingleGeneratorDiagnostic(MediatorDiagnosticIds.MissingHandler);
+        var scenario = await CodeFixScenario.MissingHandler(CodeFixTestWorkspace.Create(source));
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var generatedHandlerSource = await workspace.GetDocumentText("MissingTourHandler.cs");
-        var diagnosticsAfterFix = await workspace.GetGeneratorDiagnostics();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        generatedHandlerSource.ShouldContain("public sealed class MissingTourHandler", StringComparison.Ordinal);
-        generatedHandlerSource.ShouldContain("IQueryHandler<global::Demo.MissingTour, string>", StringComparison.Ordinal);
-        diagnosticsAfterFix.ShouldNotContain(static candidate => candidate.Id == MediatorDiagnosticIds.MissingHandler);
+        fix.DocumentText("MissingTourHandler.cs").ShouldContain("public sealed class MissingTourHandler", StringComparison.Ordinal);
+        fix.DocumentText("MissingTourHandler.cs").ShouldContain("IQueryHandler<global::Demo.MissingTour, string>", StringComparison.Ordinal);
+        fix.GeneratorDiagnostics.ShouldNotContain(static candidate => candidate.Id == MediatorDiagnosticIds.MissingHandler);
     }
 
     [Fact]
@@ -180,21 +171,13 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            InvalidRequestArgumentDiagnosticId,
-            "Test0.cs",
-            "MissingTour(42)");
+        var scenario = await CodeFixScenario.InvalidRequestArgument(CodeFixTestWorkspace.Create(source), "MissingTour(42)");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem(static candidate => string.Equals(candidate.Title, CodeFixTitles.AddRequestInterface("IRequest<string>"), StringComparison.Ordinal));
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedDocumentText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyFix(CodeFixTitles.AddRequestInterface("IRequest<string>"));
 
         // Assert
-        updatedDocumentText.ShouldContain("public sealed record MissingTour(int Id) : global::SharedKernel.Mediator.IRequest<string>;", StringComparison.Ordinal);
+        fix.ShouldDeclareRequest("MissingTour(int Id)", "IRequest<string>");
     }
 
     [Fact]
@@ -224,21 +207,13 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            InvalidRequestArgumentDiagnosticId,
-            "Test0.cs",
-            "MissingTour(42)");
+        var scenario = await CodeFixScenario.InvalidRequestArgument(CodeFixTestWorkspace.Create(source), "MissingTour(42)");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem(static candidate => string.Equals(candidate.Title, CodeFixTitles.AddRequestInterface("IQuery<string>"), StringComparison.Ordinal));
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedDocumentText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyFix(CodeFixTitles.AddRequestInterface("IQuery<string>"));
 
         // Assert
-        updatedDocumentText.ShouldContain("public sealed record MissingTour(int Id) : global::SharedKernel.Mediator.IQuery<string>;", StringComparison.Ordinal);
+        fix.ShouldDeclareRequest("MissingTour(int Id)", "IQuery<string>");
     }
 
     [Fact]
@@ -268,21 +243,13 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            InvalidRequestArgumentDiagnosticId,
-            "Test0.cs",
-            "CreateTour(\"Rome\")");
+        var scenario = await CodeFixScenario.InvalidRequestArgument(CodeFixTestWorkspace.Create(source), "CreateTour(\"Rome\")");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem(static candidate => string.Equals(candidate.Title, CodeFixTitles.AddRequestInterface("ICommand<int>"), StringComparison.Ordinal));
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedDocumentText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyFix(CodeFixTitles.AddRequestInterface("ICommand<int>"));
 
         // Assert
-        updatedDocumentText.ShouldContain("public sealed record CreateTour(string Name) : global::SharedKernel.Mediator.ICommand<int>;", StringComparison.Ordinal);
+        fix.ShouldDeclareRequest("CreateTour(string Name)", "ICommand<int>");
     }
 
     [Fact]
@@ -312,21 +279,13 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            InvalidRequestArgumentDiagnosticId,
-            "Test0.cs",
-            "ArchiveTour(42)");
+        var scenario = await CodeFixScenario.InvalidRequestArgument(CodeFixTestWorkspace.Create(source), "ArchiveTour(42)");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem(static candidate => string.Equals(candidate.Title, CodeFixTitles.AddRequestInterface("ICommand"), StringComparison.Ordinal));
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedDocumentText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyFix(CodeFixTitles.AddRequestInterface("ICommand"));
 
         // Assert
-        updatedDocumentText.ShouldContain("public sealed record ArchiveTour(int Id) : global::SharedKernel.Mediator.ICommand;", StringComparison.Ordinal);
+        fix.ShouldDeclareRequest("ArchiveTour(int Id)", "ICommand");
     }
 
     [Fact]
@@ -348,15 +307,10 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            InvalidRequestArgumentDiagnosticId,
-            "Test0.cs",
-            "MissingTour(42)");
+        var scenario = await CodeFixScenario.InvalidRequestArgument(CodeFixTestWorkspace.Create(source), "MissingTour(42)");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -386,15 +340,10 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            InvalidRequestArgumentDiagnosticId,
-            "Test0.cs",
-            "request");
+        var scenario = await CodeFixScenario.InvalidRequestArgument(CodeFixTestWorkspace.Create(source), "request");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -412,19 +361,14 @@ public sealed class MediatorCodeFixProviderTests
                 public sealed record MissingTour(int Id) : IQuery<string>;
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.GetSingleGeneratorDiagnostic(MediatorDiagnosticIds.MissingHandler);
+        var scenario = await CodeFixScenario.MissingHandler(CodeFixTestWorkspace.Create(source));
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var generatedHandlerSource = await workspace.GetDocumentText("MissingTourHandler.cs");
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        generatedHandlerSource.ShouldContain("namespace Demo;", StringComparison.Ordinal);
-        generatedHandlerSource.ShouldContain("public sealed class MissingTourHandler", StringComparison.Ordinal);
+        fix.DocumentText("MissingTourHandler.cs").ShouldContain("namespace Demo;", StringComparison.Ordinal);
+        fix.DocumentText("MissingTourHandler.cs").ShouldContain("public sealed class MissingTourHandler", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -441,19 +385,14 @@ public sealed class MediatorCodeFixProviderTests
 
             public sealed record MissingTour(int Id) : IQuery<string>;
             """;
-        var workspace = CodeFixTestWorkspace.CreateWithGlobalUsings(source, globalUsingsSource);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.GetSingleGeneratorDiagnostic(MediatorDiagnosticIds.MissingHandler);
+        var scenario = await CodeFixScenario.MissingHandler(CodeFixTestWorkspace.CreateWithGlobalUsings(source, globalUsingsSource));
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var generatedHandlerSource = await workspace.GetDocumentText("MissingTourHandler.cs");
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        generatedHandlerSource.ShouldContain("namespace Demo;", StringComparison.Ordinal);
-        generatedHandlerSource.ShouldContain("public sealed class MissingTourHandler", StringComparison.Ordinal);
+        fix.DocumentText("MissingTourHandler.cs").ShouldContain("namespace Demo;", StringComparison.Ordinal);
+        fix.DocumentText("MissingTourHandler.cs").ShouldContain("public sealed class MissingTourHandler", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -467,19 +406,14 @@ public sealed class MediatorCodeFixProviderTests
 
             public sealed record MissingTour(int Id) : IQuery<string?>;
             """;
-        var workspace = CodeFixTestWorkspace.CreateWithNullableEnabled(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.GetSingleGeneratorDiagnostic(MediatorDiagnosticIds.MissingHandler);
+        var scenario = await CodeFixScenario.MissingHandler(CodeFixTestWorkspace.CreateWithNullableEnabled(source));
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var generatedHandlerSource = await workspace.GetDocumentText("MissingTourHandler.cs");
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        generatedHandlerSource.ShouldContain("IQueryHandler<global::Demo.MissingTour, string?>", StringComparison.Ordinal);
-        generatedHandlerSource.ShouldContain("ValueTask<string?>", StringComparison.Ordinal);
+        fix.DocumentText("MissingTourHandler.cs").ShouldContain("IQueryHandler<global::Demo.MissingTour, string?>", StringComparison.Ordinal);
+        fix.DocumentText("MissingTourHandler.cs").ShouldContain("ValueTask<string?>", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -493,19 +427,13 @@ public sealed class MediatorCodeFixProviderTests
 
             public sealed record LookupTour(string Code) : IRequest<string>;
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.GetSingleGeneratorDiagnostic(MediatorDiagnosticIds.MissingHandler);
+        var scenario = await CodeFixScenario.MissingHandler(CodeFixTestWorkspace.Create(source));
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var generatedHandlerSource = await workspace.GetDocumentText("LookupTourHandler.cs");
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        generatedHandlerSource.ShouldContain("public sealed class LookupTourHandler : global::SharedKernel.Mediator.IRequestHandler<global::Demo.LookupTour, string>", StringComparison.Ordinal);
-        generatedHandlerSource.ShouldContain("public global::System.Threading.Tasks.ValueTask<string> Handle(", StringComparison.Ordinal);
+        fix.ShouldGenerateHandler("LookupTourHandler", "IRequestHandler<global::Demo.LookupTour, string>", "string");
     }
 
     [Fact]
@@ -519,19 +447,13 @@ public sealed class MediatorCodeFixProviderTests
 
             public sealed record CreateTour(string Name) : ICommand<int>;
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.GetSingleGeneratorDiagnostic(MediatorDiagnosticIds.MissingHandler);
+        var scenario = await CodeFixScenario.MissingHandler(CodeFixTestWorkspace.Create(source));
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var generatedHandlerSource = await workspace.GetDocumentText("CreateTourHandler.cs");
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        generatedHandlerSource.ShouldContain("public sealed class CreateTourHandler : global::SharedKernel.Mediator.ICommandHandler<global::Demo.CreateTour, int>", StringComparison.Ordinal);
-        generatedHandlerSource.ShouldContain("public global::System.Threading.Tasks.ValueTask<int> Handle(", StringComparison.Ordinal);
+        fix.ShouldGenerateHandler("CreateTourHandler", "ICommandHandler<global::Demo.CreateTour, int>", "int");
     }
 
     [Fact]
@@ -545,19 +467,13 @@ public sealed class MediatorCodeFixProviderTests
 
             public sealed record ArchiveTour(int Id) : ICommand;
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.GetSingleGeneratorDiagnostic(MediatorDiagnosticIds.MissingHandler);
+        var scenario = await CodeFixScenario.MissingHandler(CodeFixTestWorkspace.Create(source));
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var generatedHandlerSource = await workspace.GetDocumentText("ArchiveTourHandler.cs");
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        generatedHandlerSource.ShouldContain("public sealed class ArchiveTourHandler : global::SharedKernel.Mediator.ICommandHandler<global::Demo.ArchiveTour>", StringComparison.Ordinal);
-        generatedHandlerSource.ShouldContain("public global::System.Threading.Tasks.ValueTask<global::SharedKernel.Mediator.Unit> Handle(", StringComparison.Ordinal);
+        fix.ShouldGenerateHandler("ArchiveTourHandler", "ICommandHandler<global::Demo.ArchiveTour>", "global::SharedKernel.Mediator.Unit");
     }
 
     [Fact]
@@ -579,15 +495,10 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            MediatorDiagnosticIds.MissingHandler,
-            "Test0.cs",
-            "ExistingTour");
+        var scenario = await CodeFixScenario.Reported(CodeFixTestWorkspace.Create(source), MediatorDiagnosticIds.MissingHandler, "ExistingTour");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -613,19 +524,13 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.GetSingleGeneratorDiagnostic(MediatorDiagnosticIds.InvalidHandlerSignature);
+        var scenario = await CodeFixScenario.InvalidHandlerSignature(CodeFixTestWorkspace.Create(source));
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedDocumentText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedDocumentText.ShouldContain("public global::System.Threading.Tasks.ValueTask<string> Handle(global::Demo.LookupTour request, global::System.Threading.CancellationToken ct)", StringComparison.Ordinal);
-        updatedDocumentText.ShouldContain("return ((global::SharedKernel.Mediator.IQueryHandler<global::Demo.LookupTour, string>)this).Handle(request, ct);", StringComparison.Ordinal);
+        fix.ShouldForwardToExplicitHandle("string", "global::Demo.LookupTour", "IQueryHandler<global::Demo.LookupTour, string>");
     }
 
     [Fact]
@@ -650,19 +555,13 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.CreateWithGlobalUsings(source, globalUsingsSource);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.GetSingleGeneratorDiagnostic(MediatorDiagnosticIds.InvalidHandlerSignature);
+        var scenario = await CodeFixScenario.InvalidHandlerSignature(CodeFixTestWorkspace.CreateWithGlobalUsings(source, globalUsingsSource));
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedDocumentText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedDocumentText.ShouldContain("public global::System.Threading.Tasks.ValueTask<string> Handle(global::Demo.LookupTour request, global::System.Threading.CancellationToken ct)", StringComparison.Ordinal);
-        updatedDocumentText.ShouldContain("return ((global::SharedKernel.Mediator.IQueryHandler<global::Demo.LookupTour, string>)this).Handle(request, ct);", StringComparison.Ordinal);
+        fix.ShouldForwardToExplicitHandle("string", "global::Demo.LookupTour", "IQueryHandler<global::Demo.LookupTour, string>");
     }
 
     [Fact]
@@ -684,19 +583,13 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.CreateWithNullableEnabled(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.GetSingleGeneratorDiagnostic(MediatorDiagnosticIds.InvalidHandlerSignature);
+        var scenario = await CodeFixScenario.InvalidHandlerSignature(CodeFixTestWorkspace.CreateWithNullableEnabled(source));
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedDocumentText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedDocumentText.ShouldContain("public global::System.Threading.Tasks.ValueTask<string?> Handle(global::Demo.LookupTour request, global::System.Threading.CancellationToken ct)", StringComparison.Ordinal);
-        updatedDocumentText.ShouldContain("return ((global::SharedKernel.Mediator.IQueryHandler<global::Demo.LookupTour, string?>)this).Handle(request, ct);", StringComparison.Ordinal);
+        fix.ShouldForwardToExplicitHandle("string?", "global::Demo.LookupTour", "IQueryHandler<global::Demo.LookupTour, string?>");
     }
 
     [Fact]
@@ -719,21 +612,13 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            InvalidRequestArgumentDiagnosticId,
-            "Test0.cs",
-            "MissingTour(42)");
+        var scenario = await CodeFixScenario.InvalidRequestArgument(CodeFixTestWorkspace.Create(source), "MissingTour(42)");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem(static candidate => string.Equals(candidate.Title, CodeFixTitles.AddRequestInterface("IRequest<string>"), StringComparison.Ordinal));
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedDocumentText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyFix(CodeFixTitles.AddRequestInterface("IRequest<string>"));
 
         // Assert
-        updatedDocumentText.ShouldContain("public sealed record MissingTour(int Id) : global::SharedKernel.Mediator.IRequest<string>;", StringComparison.Ordinal);
+        fix.ShouldDeclareRequest("MissingTour(int Id)", "IRequest<string>");
     }
 
     [Fact]
@@ -758,21 +643,13 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.CreateWithGlobalUsings(source, globalUsingsSource);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            InvalidRequestArgumentDiagnosticId,
-            "Test0.cs",
-            "MissingTour(42)");
+        var scenario = await CodeFixScenario.InvalidRequestArgument(CodeFixTestWorkspace.CreateWithGlobalUsings(source, globalUsingsSource), "MissingTour(42)");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem(static candidate => string.Equals(candidate.Title, CodeFixTitles.AddRequestInterface("IRequest<string>"), StringComparison.Ordinal));
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedDocumentText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyFix(CodeFixTitles.AddRequestInterface("IRequest<string>"));
 
         // Assert
-        updatedDocumentText.ShouldContain("public sealed record MissingTour(int Id) : global::SharedKernel.Mediator.IRequest<string>;", StringComparison.Ordinal);
+        fix.ShouldDeclareRequest("MissingTour(int Id)", "IRequest<string>");
     }
 
     [Fact]
@@ -794,21 +671,13 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.CreateWithNullableEnabled(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            InvalidRequestArgumentDiagnosticId,
-            "Test0.cs",
-            "MissingTour(42)");
+        var scenario = await CodeFixScenario.InvalidRequestArgument(CodeFixTestWorkspace.CreateWithNullableEnabled(source), "MissingTour(42)");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem(static candidate => string.Equals(candidate.Title, CodeFixTitles.AddRequestInterface("IRequest<string?>"), StringComparison.Ordinal));
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedDocumentText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyFix(CodeFixTitles.AddRequestInterface("IRequest<string?>"));
 
         // Assert
-        updatedDocumentText.ShouldContain("public sealed record MissingTour(int Id) : global::SharedKernel.Mediator.IRequest<string?>;", StringComparison.Ordinal);
+        fix.ShouldDeclareRequest("MissingTour(int Id)", "IRequest<string?>");
     }
 
     [Fact]
@@ -830,19 +699,13 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.GetSingleGeneratorDiagnostic(MediatorDiagnosticIds.InvalidHandlerSignature);
+        var scenario = await CodeFixScenario.InvalidHandlerSignature(CodeFixTestWorkspace.Create(source));
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedDocumentText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedDocumentText.ShouldContain("public global::System.Threading.Tasks.ValueTask<string> Handle(global::Demo.LookupTour request, global::System.Threading.CancellationToken ct)", StringComparison.Ordinal);
-        updatedDocumentText.ShouldContain("return ((global::SharedKernel.Mediator.IRequestHandler<global::Demo.LookupTour, string>)this).Handle(request, ct);", StringComparison.Ordinal);
+        fix.ShouldForwardToExplicitHandle("string", "global::Demo.LookupTour", "IRequestHandler<global::Demo.LookupTour, string>");
     }
 
     [Fact]
@@ -864,19 +727,13 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.GetSingleGeneratorDiagnostic(MediatorDiagnosticIds.InvalidHandlerSignature);
+        var scenario = await CodeFixScenario.InvalidHandlerSignature(CodeFixTestWorkspace.Create(source));
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedDocumentText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedDocumentText.ShouldContain("public global::System.Threading.Tasks.ValueTask<global::SharedKernel.Mediator.Unit> Handle(global::Demo.ArchiveTour request, global::System.Threading.CancellationToken ct)", StringComparison.Ordinal);
-        updatedDocumentText.ShouldContain("return ((global::SharedKernel.Mediator.ICommandHandler<global::Demo.ArchiveTour>)this).Handle(request, ct);", StringComparison.Ordinal);
+        fix.ShouldForwardToExplicitHandle("global::SharedKernel.Mediator.Unit", "global::Demo.ArchiveTour", "ICommandHandler<global::Demo.ArchiveTour>");
     }
 
     [Fact]
@@ -903,15 +760,10 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            MediatorDiagnosticIds.InvalidHandlerSignature,
-            "Test0.cs",
-            "ExplicitLookupTourHandler");
+        var scenario = await CodeFixScenario.Reported(CodeFixTestWorkspace.Create(source), MediatorDiagnosticIds.InvalidHandlerSignature, "ExplicitLookupTourHandler");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -936,22 +788,15 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.GetSingleGeneratorDiagnostic(MediatorDiagnosticIds.InvalidHandlerSignature);
+        var scenario = await CodeFixScenario.InvalidHandlerSignature(CodeFixTestWorkspace.Create(source));
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedDocumentText = await workspace.GetDocumentText();
-        var diagnosticsAfterFix = await workspace.GetGeneratorDiagnostics();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedDocumentText.ShouldContain("public global::System.Threading.Tasks.ValueTask<string> Handle(global::Demo.LookupTour request, global::System.Threading.CancellationToken ct)", StringComparison.Ordinal);
-        updatedDocumentText.ShouldContain("return ((global::SharedKernel.Mediator.IQueryHandler<global::Demo.LookupTour, string>)this).Handle(request, ct);", StringComparison.Ordinal);
-        diagnosticsAfterFix.ShouldNotContain(static candidate => candidate.Id == MediatorDiagnosticIds.InvalidHandlerSignature);
-        diagnosticsAfterFix.ShouldNotContain(static candidate => candidate.Id == MediatorDiagnosticIds.MissingHandler);
+        fix.ShouldForwardToExplicitHandle("string", "global::Demo.LookupTour", "IQueryHandler<global::Demo.LookupTour, string>");
+        fix.GeneratorDiagnostics.ShouldNotContain(static candidate => candidate.Id == MediatorDiagnosticIds.InvalidHandlerSignature);
+        fix.GeneratorDiagnostics.ShouldNotContain(static candidate => candidate.Id == MediatorDiagnosticIds.MissingHandler);
     }
 
     [Fact]
@@ -984,26 +829,15 @@ public sealed class MediatorCodeFixProviderTests
                 public ValueTask<int> Handle(CreateTour request, CancellationToken ct) => ValueTask.FromResult(42);
             }
             """;
-        var workspace = CodeFixTestWorkspace.CreateWithProjectReference(primarySource, moduleSource);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            MediatorDiagnosticIds.InaccessibleRegistrationType,
-            "Module.cs",
-            "SearchToursHandler",
-            ImmutableDictionary<string, string?>.Empty.Add("PrimaryAssemblyName", "SharedKernel.Mediator.CodeFixes.Tests.Unit.Primary"));
+        var scenario = await CodeFixScenario.InaccessibleRegistrationType(CodeFixTestWorkspace.CreateWithProjectReference(primarySource, moduleSource), "SearchToursHandler");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem(static candidate => string.Equals(candidate.Title, CodeFixTitles.MakeTypePublic, StringComparison.Ordinal));
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedModuleSource = await workspace.GetDocumentText("Module.cs");
-        var diagnosticsAfterFix = await workspace.GetGeneratorDiagnostics();
-        var generatedSource = await workspace.GetGeneratedSource("SharedKernel.Mediator.Generated.DependencyInjection.g.cs");
+        var fix = await scenario.ApplyFix(CodeFixTitles.MakeTypePublic);
 
         // Assert
-        updatedModuleSource.ShouldContain("public sealed class SearchToursHandler", StringComparison.Ordinal);
-        diagnosticsAfterFix.ShouldNotContain(static candidate => candidate.Id == MediatorDiagnosticIds.InaccessibleRegistrationType);
-        generatedSource.ShouldContain("services.AddScoped<global::ModuleA.SearchToursHandler>();", StringComparison.Ordinal);
+        fix.DocumentText("Module.cs").ShouldContain("public sealed class SearchToursHandler", StringComparison.Ordinal);
+        fix.GeneratorDiagnostics.ShouldNotContain(static candidate => candidate.Id == MediatorDiagnosticIds.InaccessibleRegistrationType);
+        fix.GeneratedSource("SharedKernel.Mediator.Generated.DependencyInjection.g.cs").ShouldContain("services.AddScoped<global::ModuleA.SearchToursHandler>();", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1030,21 +864,13 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            MediatorDiagnosticIds.MissingCancellationToken,
-            "Test0.cs",
-            "Handle(LookupTour request)");
+        var scenario = await CodeFixScenario.Reported(CodeFixTestWorkspace.Create(source), MediatorDiagnosticIds.MissingCancellationToken, "Handle(LookupTour request)");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem(static candidate => string.Equals(candidate.Title, CodeFixTitles.AddCancellationTokenParameter, StringComparison.Ordinal));
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedDocumentText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyFix(CodeFixTitles.AddCancellationTokenParameter);
 
         // Assert
-        updatedDocumentText.ShouldContain("public ValueTask<string> Handle(LookupTour request, global::System.Threading.CancellationToken ct)", StringComparison.Ordinal);
+        fix.UpdatedText.ShouldContain("public ValueTask<string> Handle(LookupTour request, global::System.Threading.CancellationToken ct)", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1067,21 +893,13 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            MissingArgumentDiagnosticId,
-            "Test0.cs",
-            "sender.Send(new SearchTour(request.Code))");
+        var scenario = await CodeFixScenario.MissingArgument(CodeFixTestWorkspace.Create(source), "sender.Send(new SearchTour(request.Code))");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem(static candidate => string.Equals(candidate.Title, CodeFixTitles.ForwardCancellationToken("ct"), StringComparison.Ordinal));
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedDocumentText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyFix(CodeFixTitles.ForwardCancellationToken("ct"));
 
         // Assert
-        updatedDocumentText.ShouldContain("return await sender.Send(new SearchTour(request.Code), ct);", StringComparison.Ordinal);
+        fix.UpdatedText.ShouldContain("return await sender.Send(new SearchTour(request.Code), ct);", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1104,21 +922,13 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            MediatorDiagnosticIds.MissingEnumeratorCancellation,
-            "Test0.cs",
-            "CancellationToken ct");
+        var scenario = await CodeFixScenario.Reported(CodeFixTestWorkspace.Create(source), MediatorDiagnosticIds.MissingEnumeratorCancellation, "CancellationToken ct");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem(static candidate => string.Equals(candidate.Title, CodeFixTitles.AddEnumeratorCancellation, StringComparison.Ordinal));
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedDocumentText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyFix(CodeFixTitles.AddEnumeratorCancellation);
 
         // Assert
-        updatedDocumentText.ShouldContain("[global::System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct", StringComparison.Ordinal);
+        fix.ShouldAnnotateEnumeratorCancellation("ct");
     }
 
     [Fact]
@@ -1144,21 +954,13 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            MediatorDiagnosticIds.MissingEnumeratorCancellation,
-            "Test0.cs",
-            "CancellationToken ct");
+        var scenario = await CodeFixScenario.Reported(CodeFixTestWorkspace.Create(source), MediatorDiagnosticIds.MissingEnumeratorCancellation, "CancellationToken ct");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem(static candidate => string.Equals(candidate.Title, CodeFixTitles.AddEnumeratorCancellation, StringComparison.Ordinal));
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedDocumentText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyFix(CodeFixTitles.AddEnumeratorCancellation);
 
         // Assert
-        updatedDocumentText.ShouldContain("[global::System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct", StringComparison.Ordinal);
+        fix.ShouldAnnotateEnumeratorCancellation("ct");
     }
 
     [Fact]
@@ -1181,21 +983,13 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            MediatorDiagnosticIds.MissingCancellationForwarding,
-            "Test0.cs",
-            "CancellationToken.None");
+        var scenario = await CodeFixScenario.Reported(CodeFixTestWorkspace.Create(source), MediatorDiagnosticIds.MissingCancellationForwarding, "CancellationToken.None");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem(static candidate => string.Equals(candidate.Title, CodeFixTitles.ForwardCancellationToken("ct"), StringComparison.Ordinal));
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedDocumentText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyFix(CodeFixTitles.ForwardCancellationToken("ct"));
 
         // Assert
-        updatedDocumentText.ShouldContain("return await sender.Send(new SearchTour(request.Code), ct);", StringComparison.Ordinal);
+        fix.UpdatedText.ShouldContain("return await sender.Send(new SearchTour(request.Code), ct);", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1228,16 +1022,10 @@ public sealed class MediatorCodeFixProviderTests
                 public ValueTask<int> Handle(CreateTour request, CancellationToken ct) => ValueTask.FromResult(42);
             }
             """;
-        var workspace = CodeFixTestWorkspace.CreateWithProjectReference(primarySource, moduleSource);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            MediatorDiagnosticIds.InaccessibleRegistrationType,
-            "Module.cs",
-            "SearchToursHandler",
-            ImmutableDictionary<string, string?>.Empty.Add("PrimaryAssemblyName", "SharedKernel.Mediator.CodeFixes.Tests.Unit.Primary"));
+        var scenario = await CodeFixScenario.InaccessibleRegistrationType(CodeFixTestWorkspace.CreateWithProjectReference(primarySource, moduleSource), "SearchToursHandler");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
+        var offeredActions = await scenario.GetCodeActions();
 
         // Assert
         offeredActions.ShouldNotContain(static candidate => candidate.Title.Contains("InternalsVisibleTo", StringComparison.Ordinal));
@@ -1272,25 +1060,15 @@ public sealed class MediatorCodeFixProviderTests
                 public ValueTask<int> Handle(CreateTour request, CancellationToken ct) => ValueTask.FromResult(42);
             }
             """;
-        var workspace = CodeFixTestWorkspace.CreateWithProjectReference(primarySource, moduleSource);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            MediatorDiagnosticIds.MissingModuleMarker,
-            "Module.cs",
-            "SearchTours");
+        var scenario = await CodeFixScenario.MissingModuleMarker(CodeFixTestWorkspace.CreateWithProjectReference(primarySource, moduleSource), "SearchTours");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem(static candidate => string.Equals(candidate.Title, CodeFixTitles.AddMediatorModuleAttribute, StringComparison.Ordinal));
-        await workspace.ApplyCodeAction(codeAction);
-        var markerSource = await workspace.GetDocumentText("MediatorModuleAssemblyInfo.cs");
-        var diagnosticsAfterFix = await workspace.GetGeneratorDiagnostics();
-        var generatedSource = await workspace.GetGeneratedSource("SharedKernel.Mediator.Generated.DependencyInjection.g.cs");
+        var fix = await scenario.ApplyFix(CodeFixTitles.AddMediatorModuleAttribute);
 
         // Assert
-        markerSource.ShouldContain("[assembly: global::SharedKernel.Mediator.MediatorModuleAttribute]", StringComparison.Ordinal);
-        diagnosticsAfterFix.ShouldNotContain(static candidate => candidate.Id == MediatorDiagnosticIds.MissingModuleMarker);
-        generatedSource.ShouldContain("services.AddScoped<global::ModuleA.SearchToursHandler>();", StringComparison.Ordinal);
+        fix.DocumentText("MediatorModuleAssemblyInfo.cs").ShouldContain("[assembly: global::SharedKernel.Mediator.MediatorModuleAttribute]", StringComparison.Ordinal);
+        fix.GeneratorDiagnostics.ShouldNotContain(static candidate => candidate.Id == MediatorDiagnosticIds.MissingModuleMarker);
+        fix.GeneratedSource("SharedKernel.Mediator.Generated.DependencyInjection.g.cs").ShouldContain("services.AddScoped<global::ModuleA.SearchToursHandler>();", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1313,21 +1091,13 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            MissingArgumentDiagnosticId,
-            "Test0.cs",
-            "sender.Send(new SearchTour(request.Code))");
+        var scenario = await CodeFixScenario.MissingArgument(CodeFixTestWorkspace.Create(source), "sender.Send(new SearchTour(request.Code))");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem(static candidate => string.Equals(candidate.Title, CodeFixTitles.ForwardCancellationToken("cancellationToken"), StringComparison.Ordinal));
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedDocumentText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyFix(CodeFixTitles.ForwardCancellationToken("cancellationToken"));
 
         // Assert
-        updatedDocumentText.ShouldContain("return await sender.Send(new SearchTour(request.Code), cancellationToken);", StringComparison.Ordinal);
+        fix.UpdatedText.ShouldContain("return await sender.Send(new SearchTour(request.Code), cancellationToken);", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1355,15 +1125,10 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            MissingArgumentDiagnosticId,
-            "Test0.cs",
-            "sender.Send(new SearchTour(\"x\"))");
+        var scenario = await CodeFixScenario.MissingArgument(CodeFixTestWorkspace.Create(source), "sender.Send(new SearchTour(\"x\"))");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -1389,21 +1154,13 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            MediatorDiagnosticIds.MissingEnumeratorCancellation,
-            "Test0.cs",
-            "CancellationToken cancellationToken");
+        var scenario = await CodeFixScenario.Reported(CodeFixTestWorkspace.Create(source), MediatorDiagnosticIds.MissingEnumeratorCancellation, "CancellationToken cancellationToken");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem(static candidate => string.Equals(candidate.Title, CodeFixTitles.AddEnumeratorCancellation, StringComparison.Ordinal));
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedDocumentText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyFix(CodeFixTitles.AddEnumeratorCancellation);
 
         // Assert
-        updatedDocumentText.ShouldContain("[global::System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken", StringComparison.Ordinal);
+        fix.ShouldAnnotateEnumeratorCancellation("cancellationToken");
     }
 
     [Fact]
@@ -1430,21 +1187,13 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            MediatorDiagnosticIds.MissingCancellationToken,
-            "Test0.cs",
-            "Handle(ArchiveTour request)");
+        var scenario = await CodeFixScenario.Reported(CodeFixTestWorkspace.Create(source), MediatorDiagnosticIds.MissingCancellationToken, "Handle(ArchiveTour request)");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem(static candidate => string.Equals(candidate.Title, CodeFixTitles.AddCancellationTokenParameter, StringComparison.Ordinal));
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedDocumentText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyFix(CodeFixTitles.AddCancellationTokenParameter);
 
         // Assert
-        updatedDocumentText.ShouldContain("public ValueTask<Unit> Handle(ArchiveTour request, global::System.Threading.CancellationToken ct)", StringComparison.Ordinal);
+        fix.UpdatedText.ShouldContain("public ValueTask<Unit> Handle(ArchiveTour request, global::System.Threading.CancellationToken ct)", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1471,15 +1220,10 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            MediatorDiagnosticIds.MissingCancellationToken,
-            "Test0.cs",
-            "Execute(ArchiveTour request)");
+        var scenario = await CodeFixScenario.Reported(CodeFixTestWorkspace.Create(source), MediatorDiagnosticIds.MissingCancellationToken, "Execute(ArchiveTour request)");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -1506,21 +1250,13 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            MissingArgumentDiagnosticId,
-            "Test0.cs",
-            "publisher.Publish(new TourArchived(request.Code))");
+        var scenario = await CodeFixScenario.MissingArgument(CodeFixTestWorkspace.Create(source), "publisher.Publish(new TourArchived(request.Code))");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem(static candidate => string.Equals(candidate.Title, CodeFixTitles.ForwardCancellationToken("ct"), StringComparison.Ordinal));
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedDocumentText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyFix(CodeFixTitles.ForwardCancellationToken("ct"));
 
         // Assert
-        updatedDocumentText.ShouldContain("await publisher.Publish(new TourArchived(request.Code), ct);", StringComparison.Ordinal);
+        fix.UpdatedText.ShouldContain("await publisher.Publish(new TourArchived(request.Code), ct);", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1542,15 +1278,10 @@ public sealed class MediatorCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new MediatorCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            InvalidRequestArgumentDiagnosticId,
-            "Test0.cs",
-            "CreateTour(\"Rome\")");
+        var scenario = await CodeFixScenario.InvalidRequestArgument(CodeFixTestWorkspace.Create(source), "CreateTour(\"Rome\")");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         codeActions.ShouldBeEmpty();

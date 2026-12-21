@@ -48,8 +48,7 @@ public sealed class CognitiveComplexityTests
                 ImmutableDictionary<string, string>.Empty.Add("dotnet_code_quality.SKSTYLE020.threshold", "2")));
         var enabled = await compilation.WithAnalyzers([analyzer], new AnalyzerOptions([], options))
             .GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
-        var diagnostic = enabled.ShouldHaveSingleItem();
-        diagnostic.Id.ShouldBe(id);
+        var diagnostic = enabled.ShouldReportOnly(id);
         diagnostic.AdditionalLocations.Count.ShouldBe(2);
     }
 }

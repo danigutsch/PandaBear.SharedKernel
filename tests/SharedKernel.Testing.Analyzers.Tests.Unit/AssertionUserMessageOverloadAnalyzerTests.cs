@@ -22,7 +22,7 @@ public sealed class AssertionUserMessageOverloadAnalyzerTests
         var descriptor = analyzer.SupportedDiagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == DiagnosticId);
 
         // Assert
-        diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == DiagnosticId);
+        diagnostics.ShouldNotReport(DiagnosticId);
         descriptor.IsEnabledByDefault.ShouldBeFalse();
         descriptor.DefaultSeverity.ShouldBe(DiagnosticSeverity.Warning);
         descriptor.Category.ShouldBe("Testing");
@@ -53,8 +53,7 @@ public sealed class AssertionUserMessageOverloadAnalyzerTests
 
         // Assert
         compilationErrors.ShouldBeEmpty();
-        var diagnostic = diagnostics.ShouldHaveSingleItem();
-        diagnostic.Id.ShouldBe(DiagnosticId);
+        var diagnostic = diagnostics.ShouldReportOnly(DiagnosticId);
         diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
         diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldBe("Assertion 'SampleAssertions." + name + signature + MissingOverload);
         var text = await diagnostic.Location.SourceTree.ShouldNotBeNull().GetTextAsync(TestContext.Current.CancellationToken);
@@ -99,7 +98,7 @@ public sealed class AssertionUserMessageOverloadAnalyzerTests
 
         // Assert
         compilationErrors.ShouldBeEmpty();
-        diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == DiagnosticId);
+        diagnostics.ShouldNotReport(DiagnosticId);
     }
 
     [Theory]
@@ -131,7 +130,7 @@ public sealed class AssertionUserMessageOverloadAnalyzerTests
 
         // Assert
         compilationErrors.ShouldBeEmpty();
-        diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == DiagnosticId);
+        diagnostics.ShouldNotReport(DiagnosticId);
     }
 
     [Fact]

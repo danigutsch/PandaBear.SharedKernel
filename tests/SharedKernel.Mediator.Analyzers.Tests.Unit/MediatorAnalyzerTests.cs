@@ -44,7 +44,7 @@ public sealed class MediatorAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.InvalidHandlerSignature);
+        diagnostics.ShouldReport(MediatorDiagnosticIds.InvalidHandlerSignature);
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public sealed class MediatorAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.MissingCancellationToken);
+        diagnostics.ShouldReport(MediatorDiagnosticIds.MissingCancellationToken);
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public sealed class MediatorAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.HandlerReturnTypeMismatch);
+        diagnostics.ShouldReport(MediatorDiagnosticIds.HandlerReturnTypeMismatch);
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public sealed class MediatorAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.InvalidPipelineGenericArity);
+        diagnostics.ShouldReport(MediatorDiagnosticIds.InvalidPipelineGenericArity);
     }
 
     [Theory]
@@ -200,7 +200,7 @@ public sealed class MediatorAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.MissingCancellationForwarding);
+        diagnostics.ShouldReport(MediatorDiagnosticIds.MissingCancellationForwarding);
     }
 
     [Fact]
@@ -228,7 +228,7 @@ public sealed class MediatorAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.MissingEnumeratorCancellation);
+        diagnostics.ShouldReport(MediatorDiagnosticIds.MissingEnumeratorCancellation);
     }
 
     [Fact]
@@ -259,7 +259,7 @@ public sealed class MediatorAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.MissingEnumeratorCancellation);
+        diagnostics.ShouldReport(MediatorDiagnosticIds.MissingEnumeratorCancellation);
     }
 
     [Fact]
@@ -289,7 +289,7 @@ public sealed class MediatorAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.MissingEnumeratorCancellation);
+        diagnostics.ShouldNotReport(MediatorDiagnosticIds.MissingEnumeratorCancellation);
     }
 
     [Fact]
@@ -319,8 +319,8 @@ public sealed class MediatorAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.MissingEnumeratorCancellation);
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.NonIteratorStreamHandlerHasCancellationToken);
+        diagnostics.ShouldNotReport(MediatorDiagnosticIds.MissingEnumeratorCancellation);
+        diagnostics.ShouldReport(MediatorDiagnosticIds.NonIteratorStreamHandlerHasCancellationToken);
     }
 
     [Fact]
@@ -347,8 +347,8 @@ public sealed class MediatorAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.MissingEnumeratorCancellation);
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.NonIteratorStreamHandlerHasCancellationToken);
+        diagnostics.ShouldNotReport(MediatorDiagnosticIds.MissingEnumeratorCancellation);
+        diagnostics.ShouldReport(MediatorDiagnosticIds.NonIteratorStreamHandlerHasCancellationToken);
     }
 
     [Fact]
@@ -378,7 +378,7 @@ public sealed class MediatorAnalyzerTests
             ImmutableDictionary<string, string>.Empty.Add("sharedkernel_mediator_enable_cancellation_analysis", "false"));
 
         // Assert
-        diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.MissingCancellationForwarding);
+        diagnostics.ShouldNotReport(MediatorDiagnosticIds.MissingCancellationForwarding);
     }
 
     [Fact]
@@ -406,7 +406,7 @@ public sealed class MediatorAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.HandlerShouldNotCallSender);
+        diagnostics.ShouldReport(MediatorDiagnosticIds.HandlerShouldNotCallSender);
     }
 
     [Fact]
@@ -436,7 +436,7 @@ public sealed class MediatorAnalyzerTests
             ImmutableDictionary<string, string>.Empty.Add("sharedkernel_mediator_allow_handler_to_handler_calls", "true"));
 
         // Assert
-        diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.HandlerShouldNotCallSender);
+        diagnostics.ShouldNotReport(MediatorDiagnosticIds.HandlerShouldNotCallSender);
     }
 
     [Fact]
@@ -483,7 +483,7 @@ public sealed class MediatorAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.InvalidHandlerSignature);
+        diagnostics.ShouldReport(MediatorDiagnosticIds.InvalidHandlerSignature);
     }
 
     [Fact]
@@ -521,7 +521,7 @@ public sealed class MediatorAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.MissingCancellationToken);
+        diagnostics.ShouldReport(MediatorDiagnosticIds.MissingCancellationToken);
     }
 
     [Fact]
@@ -558,7 +558,7 @@ public sealed class MediatorAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.HandlerReturnTypeMismatch);
+        diagnostics.ShouldReport(MediatorDiagnosticIds.HandlerReturnTypeMismatch);
     }
 
     [Fact]
@@ -591,7 +591,7 @@ public sealed class MediatorAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.HandlerShouldNotCallSender);
+        diagnostics.ShouldReport(MediatorDiagnosticIds.HandlerShouldNotCallSender);
     }
 
     [Fact]
@@ -623,8 +623,8 @@ public sealed class MediatorAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static d => d.Id == MediatorDiagnosticIds.NonIteratorStreamHandlerHasCancellationToken);
-        diagnostics.ShouldNotContain(static d => d.Id == MediatorDiagnosticIds.MissingEnumeratorCancellation);
+        diagnostics.ShouldReport(MediatorDiagnosticIds.NonIteratorStreamHandlerHasCancellationToken);
+        diagnostics.ShouldNotReport(MediatorDiagnosticIds.MissingEnumeratorCancellation);
     }
 
     [Fact]
@@ -654,8 +654,8 @@ public sealed class MediatorAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static d => d.Id == MediatorDiagnosticIds.NonIteratorStreamHandlerHasCancellationToken);
-        diagnostics.ShouldNotContain(static d => d.Id == MediatorDiagnosticIds.MissingEnumeratorCancellation);
+        diagnostics.ShouldReport(MediatorDiagnosticIds.NonIteratorStreamHandlerHasCancellationToken);
+        diagnostics.ShouldNotReport(MediatorDiagnosticIds.MissingEnumeratorCancellation);
     }
 
     [Fact]
@@ -684,8 +684,8 @@ public sealed class MediatorAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static d => d.Id == MediatorDiagnosticIds.MissingEnumeratorCancellation);
-        diagnostics.ShouldNotContain(static d => d.Id == MediatorDiagnosticIds.NonIteratorStreamHandlerHasCancellationToken);
+        diagnostics.ShouldReport(MediatorDiagnosticIds.MissingEnumeratorCancellation);
+        diagnostics.ShouldNotReport(MediatorDiagnosticIds.NonIteratorStreamHandlerHasCancellationToken);
     }
 
     [Fact]
@@ -722,8 +722,8 @@ public sealed class MediatorAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static d => d.Id == MediatorDiagnosticIds.NonIteratorStreamHandlerHasCancellationToken);
-        diagnostics.ShouldNotContain(static d => d.Id == MediatorDiagnosticIds.MissingEnumeratorCancellation);
+        diagnostics.ShouldNotReport(MediatorDiagnosticIds.NonIteratorStreamHandlerHasCancellationToken);
+        diagnostics.ShouldNotReport(MediatorDiagnosticIds.MissingEnumeratorCancellation);
     }
 
     [Fact]
@@ -765,7 +765,7 @@ public sealed class MediatorAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static d => d.Id == MediatorDiagnosticIds.NonIteratorStreamHandlerHasCancellationToken);
-        diagnostics.ShouldNotContain(static d => d.Id == MediatorDiagnosticIds.MissingEnumeratorCancellation);
+        diagnostics.ShouldNotReport(MediatorDiagnosticIds.NonIteratorStreamHandlerHasCancellationToken);
+        diagnostics.ShouldNotReport(MediatorDiagnosticIds.MissingEnumeratorCancellation);
     }
 }

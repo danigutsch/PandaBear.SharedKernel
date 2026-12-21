@@ -23,30 +23,18 @@ internal static class GeneratorTestHarness
             [MetadataReference.CreateFromFile(typeof(IIdentified<>).Assembly.Location)]);
     }
 
-    /// <summary>Runs ModelIdentityGenerator over the compilation and returns the driver result.</summary>
-    public static GeneratorDriverRunResult RunGeneratorDriver(CSharpCompilation compilation) =>
-        SharedHarness.Run(new ModelIdentityGenerator(), compilation);
+    /// <summary>Runs ModelIdentityGenerator over the compilation and returns what it produced.</summary>
+    public static DomainGeneration RunModelIdentityGenerator(CSharpCompilation compilation) =>
+        Run(new ModelIdentityGenerator(), compilation);
 
-    /// <summary>Runs ModelIdentityGenerator, outputs its run result, and returns the compilation updated with the generated sources.</summary>
-    public static Compilation RunGeneratorAndUpdateCompilation(
-        CSharpCompilation compilation,
-        out GeneratorDriverRunResult runResult)
+    /// <summary>Runs ValueObjectGenerator over the compilation and returns what it produced.</summary>
+    public static DomainGeneration RunValueObjectGenerator(CSharpCompilation compilation) =>
+        Run(new ValueObjectGenerator(), compilation);
+
+    private static DomainGeneration Run(IIncrementalGenerator generator, CSharpCompilation compilation)
     {
-        runResult = SharedHarness.RunAndUpdate([new ModelIdentityGenerator()], compilation, out var outputCompilation, out _);
-        return outputCompilation;
-    }
-
-    /// <summary>Runs ValueObjectGenerator over the compilation and returns the driver result.</summary>
-    public static GeneratorDriverRunResult RunValueObjectGeneratorDriver(CSharpCompilation compilation) =>
-        SharedHarness.Run(new ValueObjectGenerator(), compilation);
-
-    /// <summary>Runs ValueObjectGenerator, outputs its run result, and returns the compilation updated with the generated sources.</summary>
-    public static Compilation RunValueObjectGeneratorAndUpdateCompilation(
-        CSharpCompilation compilation,
-        out GeneratorDriverRunResult runResult)
-    {
-        runResult = SharedHarness.RunAndUpdate([new ValueObjectGenerator()], compilation, out var outputCompilation, out _);
-        return outputCompilation;
+        var runResult = SharedHarness.RunAndUpdate([generator], compilation, out var outputCompilation, out _);
+        return new DomainGeneration(runResult, outputCompilation);
     }
 
     /// <summary>Returns the text of the generated source file with the given hint name from the run result.</summary>

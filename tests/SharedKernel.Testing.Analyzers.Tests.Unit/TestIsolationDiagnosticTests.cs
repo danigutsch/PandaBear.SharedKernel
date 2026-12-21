@@ -257,6 +257,6 @@ public sealed class TestIsolationDiagnosticTests
 
         // Assert
         compilationErrors.ShouldBeEmpty();
-        diagnostics.ShouldNotContain(static d => d.Id == "SKTEST010");
+        diagnostics.ShouldNotReport("SKTEST010");
     }
 }

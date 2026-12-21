@@ -169,7 +169,7 @@ public sealed class UnboundedIoAnalyzerTests
 
         // Assert
         diagnostics.Any(static diagnostic => diagnostic.Id == DiagnosticId).ShouldBe(expectedReport);
-        diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "AD0001");
+        diagnostics.ShouldNotReport("AD0001");
     }
 
     [Theory]

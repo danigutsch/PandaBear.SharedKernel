@@ -37,8 +37,7 @@ public sealed class EntityFrameworkCoreAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem();
-        diagnostic.Id.ShouldBe(EntityFrameworkCoreDiagnosticIds.UntaggedUniqueIndex);
+        var diagnostic = diagnostics.ShouldReportOnly(EntityFrameworkCoreDiagnosticIds.UntaggedUniqueIndex);
         diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("'Email'", StringComparison.Ordinal);
         diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("HasUniqueRule", StringComparison.Ordinal);
     }
@@ -53,8 +52,7 @@ public sealed class EntityFrameworkCoreAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem();
-        diagnostic.Id.ShouldBe(EntityFrameworkCoreDiagnosticIds.UntaggedUniqueIndex);
+        var diagnostic = diagnostics.ShouldReportOnly(EntityFrameworkCoreDiagnosticIds.UntaggedUniqueIndex);
         AnalyzerTestHarness.GetReportedLine(diagnostic).ShouldContain("IsUnique()", StringComparison.Ordinal);
     }
 
@@ -85,8 +83,7 @@ public sealed class EntityFrameworkCoreAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem();
-        diagnostic.Id.ShouldBe(EntityFrameworkCoreDiagnosticIds.UntaggedUniqueIndex);
+        var diagnostic = diagnostics.ShouldReportOnly(EntityFrameworkCoreDiagnosticIds.UntaggedUniqueIndex);
         diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("fluent API", StringComparison.Ordinal);
     }
 
@@ -137,7 +134,7 @@ public sealed class EntityFrameworkCoreAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem().Id.ShouldBe(EntityFrameworkCoreDiagnosticIds.UntaggedUniqueIndex);
+        diagnostics.ShouldReportOnly(EntityFrameworkCoreDiagnosticIds.UntaggedUniqueIndex);
     }
 
     [Theory]

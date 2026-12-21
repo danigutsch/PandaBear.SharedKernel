@@ -1,6 +1,5 @@
 extern alias testingcodefixes;
 
-using Microsoft.CodeAnalysis;
 
 namespace SharedKernel.Testing.Analyzers.Tests.Unit;
 
@@ -18,23 +17,16 @@ public sealed class StringWriterNewLineCodeFixTests
         // Arrange
         ArgumentNullException.ThrowIfNull(creation);
         var source = StringWriterNewLineTestSource.Create(creation);
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, creation);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
+        var scenario = await TestingCodeFixScenario.Reported(source, DiagnosticId, creation);
 
         // Act
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
-        await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
-        var updated = await workspace.GetDocumentText();
-        var compilerErrors = AnalyzerTestHarness.CreateCompilation(updated).GetDiagnostics(TestContext.Current.CancellationToken)
-            .Where(static d => d.Severity == DiagnosticSeverity.Error);
-        var analyzerDiagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(updated);
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updated.ShouldContain($"TextWriter writer = {expected};", StringComparison.Ordinal);
-        updated.ShouldContain("using SharedKernel.Testing;", StringComparison.Ordinal);
-        compilerErrors.ShouldBeEmpty();
-        analyzerDiagnostics.ShouldNotContain(static d => d.Id == DiagnosticId);
+        fix.UpdatedText.ShouldContain($"TextWriter writer = {expected};", StringComparison.Ordinal);
+        fix.UpdatedText.ShouldContain("using SharedKernel.Testing;", StringComparison.Ordinal);
+        fix.ShouldCompileWithoutErrors();
+        await fix.ShouldNoLongerReport(DiagnosticId);
     }
 
     [Fact]
@@ -50,17 +42,13 @@ public sealed class StringWriterNewLineCodeFixTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, "new()");
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
+        var scenario = await TestingCodeFixScenario.Reported(source, DiagnosticId, "new()");
 
         // Act
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
-        await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
-        var updated = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updated.ShouldContain("public StringWriter Output { get; } = new InvariantStringWriter();", StringComparison.Ordinal);
+        fix.UpdatedText.ShouldContain("public StringWriter Output { get; } = new InvariantStringWriter();", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -72,12 +60,10 @@ public sealed class StringWriterNewLineCodeFixTests
         // Arrange
         ArgumentNullException.ThrowIfNull(creation);
         var source = StringWriterNewLineTestSource.Create(creation);
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, creation);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
+        var scenario = await TestingCodeFixScenario.Reported(source, DiagnosticId, creation);
 
         // Act
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
+        var actions = await scenario.GetCodeActions();
 
         // Assert
         actions.ShouldBeEmpty();

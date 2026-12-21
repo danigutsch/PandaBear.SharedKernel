@@ -49,6 +49,6 @@ public sealed class CurrentTimeAnalyzerTests
             """);
 
         // Assert
-        diagnostics.ShouldNotContain(static d => d.Id == "SKSTYLE014");
+        diagnostics.ShouldNotReport("SKSTYLE014");
     }
 }

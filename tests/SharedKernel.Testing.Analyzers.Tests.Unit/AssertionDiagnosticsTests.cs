@@ -82,6 +82,6 @@ public sealed class AssertionDiagnosticsTests
 
         // Assert
         diagnostics.Any(static d => d.Id == "SKTEST015").ShouldBe(expected);
-        boundaryDiagnostics.ShouldNotContain(static d => d.Id == "SKTEST015");
+        boundaryDiagnostics.ShouldNotReport("SKTEST015");
     }
 }

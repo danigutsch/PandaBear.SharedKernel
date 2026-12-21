@@ -1,7 +1,6 @@
 extern alias styleanalyzers;
 
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CodeFixes;
 using RequireAsyncAnalyzer = styleanalyzers::SharedKernel.Style.Analyzers.RequireAsyncAnalyzer;
 
 namespace SharedKernel.Style.CodeFixes.Tests.Unit;
@@ -277,18 +276,12 @@ public sealed class AwaitReturnedTaskCodeFixTests
                 Task N(bool flag) { if (flag) { return Run(); } return Task.CompletedTask; }
                 void Lambdas() { Func<Task<int>> load = () => { return Inner(); }; }
             """);
-        var provider = new StyleCodeFixProvider();
         var analyzerDiagnostics = await workspace.GetAnalyzerDiagnostics(new RequireAsyncAnalyzer());
         var diagnostics = analyzerDiagnostics.ToArray();
         diagnostics.Length.ShouldBe(3);
-        var actions = await workspace.GetCodeActions(provider, diagnostics[0]);
 
         // Act
-        var context = new FixAllContext(workspace.Document, provider, FixAllScope.Document,
-            actions.ShouldHaveSingleItem().EquivalenceKey, [DiagnosticId], new ResultProjectionFixAllDiagnostics(diagnostics),
-            TestContext.Current.CancellationToken);
-        var fix = await provider.GetFixAllProvider().GetFixAsync(context);
-        await workspace.ApplyCodeAction(fix.ShouldNotBeNull());
+        await DocumentFixAll.Apply(workspace, DiagnosticId, diagnostics);
 
         // Assert
         var changed = await workspace.GetDocumentText();

@@ -24,12 +24,10 @@ public sealed class TestScopeCodeFixTests
     public async Task Missing_scope_offers_one_typed_action_per_allowed_scope()
     {
         // Arrange
-        var workspace = CodeFixTestWorkspace.Create(Source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, "Creates_a_tour()", TestScopeDiagnosticProperties.Create("missing", AllScopes, typed: true));
+        var scenario = await TestingCodeFixScenario.Reported(Source, DiagnosticId, "Creates_a_tour()", TestScopeDiagnosticProperties.Create("missing", AllScopes, typed: true));
 
         // Act
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
+        var actions = await scenario.GetCodeActions();
 
         // Assert
         actions.Select(static action => action.Title).ShouldBe(
@@ -49,37 +47,29 @@ public sealed class TestScopeCodeFixTests
     public async Task Typed_action_adds_the_attribute_to_the_class()
     {
         // Arrange
-        var workspace = CodeFixTestWorkspace.Create(Source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, "Creates_a_tour()", TestScopeDiagnosticProperties.Create("missing", AllScopes, typed: true));
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
+        var scenario = await TestingCodeFixScenario.Reported(Source, DiagnosticId, "Creates_a_tour()", TestScopeDiagnosticProperties.Create("missing", AllScopes, typed: true));
 
         // Act
-        await workspace.ApplyCodeAction(actions.First(static action => action.Title == "Add TestScope(TestScope.UiIntegration)"));
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyFix("Add TestScope(TestScope.UiIntegration)");
 
         // Assert
         const string attribute = "[global::SharedKernel.Testing.TestScope(global::SharedKernel.Testing.TestScope.UiIntegration)]";
-        updatedText.IndexOf(attribute, StringComparison.Ordinal).ShouldBeGreaterThan(-1);
-        updatedText.IndexOf(attribute, StringComparison.Ordinal).ShouldBeLessThan(updatedText.IndexOf("class TourTests", StringComparison.Ordinal));
+        fix.UpdatedText.IndexOf(attribute, StringComparison.Ordinal).ShouldBeGreaterThan(-1);
+        fix.UpdatedText.IndexOf(attribute, StringComparison.Ordinal).ShouldBeLessThan(fix.UpdatedText.IndexOf("class TourTests", StringComparison.Ordinal));
     }
 
     [Fact]
     public async Task Trait_action_is_offered_when_the_typed_attribute_is_not_referenced()
     {
         // Arrange
-        var workspace = CodeFixTestWorkspace.Create(Source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, "Creates_a_tour()", TestScopeDiagnosticProperties.Create("missing", "unit;integration", typed: false));
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
+        var scenario = await TestingCodeFixScenario.Reported(Source, DiagnosticId, "Creates_a_tour()", TestScopeDiagnosticProperties.Create("missing", "unit;integration", typed: false));
 
         // Act
-        await workspace.ApplyCodeAction(actions.First(static action => action.Title == "Add Trait(\"Scope\", \"integration\")"));
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyFix("Add Trait(\"Scope\", \"integration\")");
 
         // Assert
-        actions.Count.ShouldBe(2);
-        updatedText.ShouldContain("[global::Xunit.Trait(\"Scope\", \"integration\")]", StringComparison.Ordinal);
+        fix.OfferedCount.ShouldBe(2);
+        fix.UpdatedText.ShouldContain("[global::Xunit.Trait(\"Scope\", \"integration\")]", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -88,12 +78,10 @@ public sealed class TestScopeCodeFixTests
     public async Task Unknown_or_conflicting_scope_offers_no_action(string reason)
     {
         // Arrange
-        var workspace = CodeFixTestWorkspace.Create(Source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, "Creates_a_tour()", TestScopeDiagnosticProperties.Create(reason, AllScopes, typed: true));
+        var scenario = await TestingCodeFixScenario.Reported(Source, DiagnosticId, "Creates_a_tour()", TestScopeDiagnosticProperties.Create(reason, AllScopes, typed: true));
 
         // Act
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
+        var actions = await scenario.GetCodeActions();
 
         // Assert
         actions.ShouldBeEmpty();
@@ -117,18 +105,14 @@ public sealed class TestScopeCodeFixTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, "Creates_a_tour()", TestScopeDiagnosticProperties.Create("missing", "unit", typed: true));
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
+        var scenario = await TestingCodeFixScenario.Reported(source, DiagnosticId, "Creates_a_tour()", TestScopeDiagnosticProperties.Create("missing", "unit", typed: true));
 
         // Act
-        await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
         const string attribute = "[global::SharedKernel.Testing.TestScope(global::SharedKernel.Testing.TestScope.Unit)]";
-        updatedText.IndexOf(attribute, StringComparison.Ordinal).ShouldBeGreaterThan(updatedText.IndexOf("class Outer", StringComparison.Ordinal));
-        updatedText.IndexOf(attribute, StringComparison.Ordinal).ShouldBeLessThan(updatedText.IndexOf("class Inner", StringComparison.Ordinal));
+        fix.UpdatedText.IndexOf(attribute, StringComparison.Ordinal).ShouldBeGreaterThan(fix.UpdatedText.IndexOf("class Outer", StringComparison.Ordinal));
+        fix.UpdatedText.IndexOf(attribute, StringComparison.Ordinal).ShouldBeLessThan(fix.UpdatedText.IndexOf("class Inner", StringComparison.Ordinal));
     }
 }

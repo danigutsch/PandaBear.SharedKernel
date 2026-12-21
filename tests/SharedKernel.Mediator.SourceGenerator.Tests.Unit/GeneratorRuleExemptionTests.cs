@@ -22,7 +22,7 @@ public sealed class GeneratorRuleExemptionTests
         var diagnostics = GeneratorRuleExemptionScenario.Diagnostics(Header + declaration);
 
         // Assert
-        diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.MissingHandler);
+        diagnostics.ShouldNotReport(MediatorDiagnosticIds.MissingHandler);
     }
 
     [Theory]
@@ -35,8 +35,7 @@ public sealed class GeneratorRuleExemptionTests
         var diagnostics = GeneratorRuleExemptionScenario.Diagnostics(Header + declaration);
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.MissingHandler
-                                 && diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Contains("global::Demo.MissingTour", StringComparison.Ordinal));
+        diagnostics.ShouldReport(MediatorDiagnosticIds.MissingHandler, "global::Demo.MissingTour");
     }
 
     [Fact]
@@ -62,7 +61,7 @@ public sealed class GeneratorRuleExemptionTests
         var diagnostics = GeneratorRuleExemptionScenario.Diagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.MultipleHandlers);
+        diagnostics.ShouldReport(MediatorDiagnosticIds.MultipleHandlers);
     }
 
     [Theory]

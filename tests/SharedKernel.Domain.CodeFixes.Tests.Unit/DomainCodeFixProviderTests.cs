@@ -1,6 +1,4 @@
-using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeFixes;
-using SharedKernel.Testing.Roslyn;
 using SharedKernel.Domain.Analyzers;
 
 namespace SharedKernel.Domain.CodeFixes.Tests.Unit;
@@ -23,22 +21,14 @@ public sealed class DomainCodeFixProviderTests
                 {{propertyDeclaration}}
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new DomainCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DomainDiagnosticIds.NonPrivateSetter, marker);
+        var scenario = await CodeFixScenario.NonPrivateSetter(source, marker);
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
-        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
-        var compilationErrors = compilationDiagnostics.Where(static candidate => candidate.Severity == DiagnosticSeverity.Error).ToArray();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        codeAction.EquivalenceKey.ShouldBe("MakeDomainSetterPrivate");
-        updatedText.ShouldContain("public int Count { get; private set; }", StringComparison.Ordinal);
-        compilationErrors.ShouldBeEmpty();
+        fix.EquivalenceKey.ShouldBe("MakeDomainSetterPrivate");
+        fix.ShouldMakeCountSetterPrivate();
     }
 
     [Fact]
@@ -65,8 +55,8 @@ public sealed class DomainCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        workspace.AddDocument(
+        var scenario = await CodeFixScenario.NonPrivateSetter(source);
+        _ = scenario.WithDocument(
             """
             namespace Demo;
 
@@ -76,20 +66,12 @@ public sealed class DomainCodeFixProviderTests
             }
             """,
             "TourPart.cs");
-        var provider = new DomainCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DomainDiagnosticIds.NonPrivateSetter, "set;");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
-        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
-        var compilationErrors = compilationDiagnostics.Where(static candidate => candidate.Severity == DiagnosticSeverity.Error).ToArray();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("public int Count { get; private set; }", StringComparison.Ordinal);
-        compilationErrors.ShouldBeEmpty();
+        fix.ShouldMakeCountSetterPrivate();
     }
 
     [Fact]
@@ -109,12 +91,10 @@ public sealed class DomainCodeFixProviderTests
                 public static int Read(Tour tour) => tour.Count;
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new DomainCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DomainDiagnosticIds.NonPrivateSetter, "set;");
+        var scenario = await CodeFixScenario.NonPrivateSetter(source);
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
+        var offeredActions = await scenario.GetCodeActions();
 
         // Assert
         offeredActions.ShouldHaveSingleItem();
@@ -151,12 +131,10 @@ public sealed class DomainCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new DomainCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DomainDiagnosticIds.NonPrivateSetter, "set;");
+        var scenario = await CodeFixScenario.NonPrivateSetter(source);
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
+        var offeredActions = await scenario.GetCodeActions();
 
         // Assert
         offeredActions.ShouldBeEmpty();
@@ -174,8 +152,8 @@ public sealed class DomainCodeFixProviderTests
                 public int Count { get; set; }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        workspace.AddDocument(
+        var scenario = await CodeFixScenario.NonPrivateSetter(source);
+        _ = scenario.WithDocument(
             """
             namespace Demo;
 
@@ -185,11 +163,9 @@ public sealed class DomainCodeFixProviderTests
             }
             """,
             "Writer.cs");
-        var provider = new DomainCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DomainDiagnosticIds.NonPrivateSetter, "set;");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
+        var offeredActions = await scenario.GetCodeActions();
 
         // Assert
         offeredActions.ShouldBeEmpty();
@@ -210,12 +186,10 @@ public sealed class DomainCodeFixProviderTests
 
             {{declarations}}
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new DomainCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DomainDiagnosticIds.NonPrivateSetter, "set;");
+        var scenario = await CodeFixScenario.NonPrivateSetter(source);
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
+        var offeredActions = await scenario.GetCodeActions();
 
         // Assert
         offeredActions.ShouldBeEmpty();
@@ -233,12 +207,10 @@ public sealed class DomainCodeFixProviderTests
                 public int Count { get; set; }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new DomainCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DomainDiagnosticIds.NonPrivateSetter, "get;");
+        var scenario = await CodeFixScenario.NonPrivateSetter(source, "get;");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
+        var offeredActions = await scenario.GetCodeActions();
 
         // Assert
         offeredActions.ShouldBeEmpty();
@@ -263,8 +235,8 @@ public sealed class DomainCodeFixProviderTests
                 public static string Read() => {{name}}.NotFound();
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        workspace.AddDocument(
+        var scenario = await CodeFixScenario.ErrorClassSuffix(source, name);
+        _ = scenario.WithDocument(
             $$"""
             namespace Demo;
 
@@ -274,25 +246,17 @@ public sealed class DomainCodeFixProviderTests
             }
             """,
             "Writer.cs");
-        var provider = new DomainCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DomainDiagnosticIds.ErrorClassSuffix, name);
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
-        var updatedWriterText = await workspace.GetDocumentText("Writer.cs");
-        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
-        var compilationErrors = compilationDiagnostics.Where(static candidate => candidate.Severity == DiagnosticSeverity.Error).ToArray();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        codeAction.Title.ShouldBe($"Rename to '{expectedName}'");
-        codeAction.EquivalenceKey.ShouldBe($"RenameErrorClass:{expectedName}");
-        updatedText.ShouldContain($"public static class {expectedName}", StringComparison.Ordinal);
-        updatedText.ShouldContain($"public static string Read() => {expectedName}.NotFound();", StringComparison.Ordinal);
-        updatedWriterText.ShouldContain($"public static string Write() => {expectedName}.NotFound();", StringComparison.Ordinal);
-        compilationErrors.ShouldBeEmpty();
+        fix.Title.ShouldBe($"Rename to '{expectedName}'");
+        fix.EquivalenceKey.ShouldBe($"RenameErrorClass:{expectedName}");
+        fix.UpdatedText.ShouldContain($"public static class {expectedName}", StringComparison.Ordinal);
+        fix.UpdatedText.ShouldContain($"public static string Read() => {expectedName}.NotFound();", StringComparison.Ordinal);
+        fix.DocumentText("Writer.cs").ShouldContain($"public static string Write() => {expectedName}.NotFound();", StringComparison.Ordinal);
+        fix.CompilationErrors.ShouldBeEmpty();
     }
 
     [Theory]
@@ -307,12 +271,10 @@ public sealed class DomainCodeFixProviderTests
 
             {{declarations}}
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new DomainCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DomainDiagnosticIds.ErrorClassSuffix, marker);
+        var scenario = await CodeFixScenario.ErrorClassSuffix(source, marker);
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
+        var offeredActions = await scenario.GetCodeActions();
 
         // Assert
         offeredActions.ShouldBeEmpty();

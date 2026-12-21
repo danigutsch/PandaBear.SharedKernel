@@ -79,7 +79,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == StyleDiagnosticIds.AsyncSuffix);
+        var diagnostic = diagnostics.ShouldReportOnce(StyleDiagnosticIds.AsyncSuffix);
         diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("LoadAsync", StringComparison.Ordinal);
         diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("Load", StringComparison.Ordinal);
     }
@@ -105,7 +105,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.AsyncSuffix);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.AsyncSuffix);
     }
 
     [Fact]
@@ -128,7 +128,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.AsyncSuffix);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.AsyncSuffix);
     }
 
     [Fact]
@@ -153,7 +153,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, options);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == StyleDiagnosticIds.AsyncSuffix);
+        diagnostics.ShouldReport(StyleDiagnosticIds.AsyncSuffix);
     }
 
     [Fact]
@@ -173,7 +173,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == StyleDiagnosticIds.AsyncSuffix);
+        diagnostics.ShouldReport(StyleDiagnosticIds.AsyncSuffix);
     }
 
     [Fact]
@@ -193,7 +193,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == StyleDiagnosticIds.AsyncSuffix);
+        diagnostics.ShouldReport(StyleDiagnosticIds.AsyncSuffix);
     }
 
     [Fact]
@@ -217,7 +217,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == StyleDiagnosticIds.CancellationTokenParameterName);
+        var diagnostic = diagnostics.ShouldReportOnce(StyleDiagnosticIds.CancellationTokenParameterName);
         diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("cancellationToken", StringComparison.Ordinal);
     }
 
@@ -242,7 +242,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.CancellationTokenParameterName);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.CancellationTokenParameterName);
     }
 
     [Fact]
@@ -265,7 +265,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == StyleDiagnosticIds.CancellationTokenDefaultValue);
+        var diagnostic = diagnostics.ShouldReportOnce(StyleDiagnosticIds.CancellationTokenDefaultValue);
         diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("ct", StringComparison.Ordinal);
     }
 
@@ -296,7 +296,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == StyleDiagnosticIds.CancellationTokenParameterName);
+        diagnostics.ShouldReport(StyleDiagnosticIds.CancellationTokenParameterName);
     }
 
     [Fact]
@@ -324,7 +324,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == StyleDiagnosticIds.CancellationTokenParameterName);
+        diagnostics.ShouldReport(StyleDiagnosticIds.CancellationTokenParameterName);
     }
 
     [Fact]
@@ -434,7 +434,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.CancellationTokenParameterName);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.CancellationTokenParameterName);
     }
 
     [Fact]
@@ -498,7 +498,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == StyleDiagnosticIds.MultipleTopLevelTypesPerFile);
+        var diagnostic = diagnostics.ShouldReportOnce(StyleDiagnosticIds.MultipleTopLevelTypesPerFile);
         diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("TourWriter", StringComparison.Ordinal);
     }
 
@@ -518,7 +518,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.MultipleTopLevelTypesPerFile);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.MultipleTopLevelTypesPerFile);
     }
 
     [Fact]
@@ -541,7 +541,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == StyleDiagnosticIds.MultipleTopLevelTypesPerFile);
+        var diagnostic = diagnostics.ShouldReportOnce(StyleDiagnosticIds.MultipleTopLevelTypesPerFile);
         diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("MappingInputs", StringComparison.Ordinal);
     }
 
@@ -565,7 +565,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.MultipleTopLevelTypesPerFile);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.MultipleTopLevelTypesPerFile);
     }
 
     [Fact]
@@ -657,7 +657,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.GenericTypeNameSuffix);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.GenericTypeNameSuffix);
     }
 
     [Fact]
@@ -676,7 +676,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.GenericTypeNameSuffix);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.GenericTypeNameSuffix);
     }
 
     [Fact]
@@ -698,7 +698,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.GenericTypeNameSuffix);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.GenericTypeNameSuffix);
     }
 
     [Fact]
@@ -753,7 +753,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == StyleDiagnosticIds.MultipleTopLevelTypesPerFile);
+        var diagnostic = diagnostics.ShouldReportOnce(StyleDiagnosticIds.MultipleTopLevelTypesPerFile);
         diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("TourLoaderHelpers", StringComparison.Ordinal);
     }
 
@@ -777,7 +777,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, path: "GeneratedModels.g.cs");
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.MultipleTopLevelTypesPerFile);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.MultipleTopLevelTypesPerFile);
     }
 
     [Fact]
@@ -799,7 +799,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.MultipleTopLevelTypesPerFile);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.MultipleTopLevelTypesPerFile);
     }
 
     [Fact]
@@ -826,7 +826,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == StyleDiagnosticIds.MultipleTopLevelTypesPerFile);
+        diagnostics.ShouldReport(StyleDiagnosticIds.MultipleTopLevelTypesPerFile);
     }
 
     [Fact]
@@ -854,7 +854,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == StyleDiagnosticIds.BroadOperationCanceledExceptionFilter);
+        diagnostics.ShouldReport(StyleDiagnosticIds.BroadOperationCanceledExceptionFilter);
     }
 
     [Fact]
@@ -882,7 +882,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == StyleDiagnosticIds.BroadOperationCanceledExceptionFilter);
+        diagnostics.ShouldReport(StyleDiagnosticIds.BroadOperationCanceledExceptionFilter);
     }
 
     [Fact]
@@ -910,7 +910,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.BroadOperationCanceledExceptionFilter);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.BroadOperationCanceledExceptionFilter);
     }
 
     [Fact]
@@ -938,7 +938,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == StyleDiagnosticIds.BroadOperationCanceledExceptionFilter);
+        diagnostics.ShouldReport(StyleDiagnosticIds.BroadOperationCanceledExceptionFilter);
     }
 
     [Fact]
@@ -966,7 +966,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == StyleDiagnosticIds.BroadOperationCanceledExceptionFilter);
+        diagnostics.ShouldReport(StyleDiagnosticIds.BroadOperationCanceledExceptionFilter);
     }
 
     [Fact]
@@ -997,7 +997,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == StyleDiagnosticIds.BroadOperationCanceledExceptionFilter);
+        diagnostics.ShouldReport(StyleDiagnosticIds.BroadOperationCanceledExceptionFilter);
     }
 
     [Fact]
@@ -1028,7 +1028,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == StyleDiagnosticIds.BroadOperationCanceledExceptionFilter);
+        diagnostics.ShouldReport(StyleDiagnosticIds.BroadOperationCanceledExceptionFilter);
     }
 
     [Fact]
@@ -1056,7 +1056,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.BroadOperationCanceledExceptionFilter);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.BroadOperationCanceledExceptionFilter);
     }
 
     [Fact]
@@ -1084,7 +1084,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == StyleDiagnosticIds.BroadOperationCanceledExceptionFilter);
+        diagnostics.ShouldReport(StyleDiagnosticIds.BroadOperationCanceledExceptionFilter);
     }
 
     [Fact]
@@ -1124,7 +1124,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == StyleDiagnosticIds.NonSourceGeneratedLogging);
+        var diagnostic = diagnostics.ShouldReportOnce(StyleDiagnosticIds.NonSourceGeneratedLogging);
         diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("LogInformation", StringComparison.Ordinal);
     }
 
@@ -1176,7 +1176,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == StyleDiagnosticIds.NonSourceGeneratedLogging);
+        var diagnostic = diagnostics.ShouldReportOnce(StyleDiagnosticIds.NonSourceGeneratedLogging);
         diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("Log", StringComparison.Ordinal);
     }
 
@@ -1215,7 +1215,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.NonSourceGeneratedLogging);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.NonSourceGeneratedLogging);
     }
 
     [Fact]
@@ -1245,7 +1245,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.NonSourceGeneratedLogging);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.NonSourceGeneratedLogging);
     }
 
     [Fact]
@@ -1294,7 +1294,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.DomainEventSuffix);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.DomainEventSuffix);
     }
 
     [Fact]
@@ -1320,7 +1320,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.DomainEventSuffix);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.DomainEventSuffix);
     }
 
     [Fact]
@@ -1346,7 +1346,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.DomainEventSuffix);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.DomainEventSuffix);
     }
 
     [Theory]
@@ -1388,7 +1388,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == StyleDiagnosticIds.SuccessOnlyResultMethod);
+        var diagnostic = diagnostics.ShouldReportOnce(StyleDiagnosticIds.SuccessOnlyResultMethod);
         diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture)
             .ShouldContain("cannot return a failure Result", StringComparison.Ordinal);
     }
@@ -1425,7 +1425,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == StyleDiagnosticIds.SuccessOnlyResultMethod);
+        diagnostics.ShouldReport(StyleDiagnosticIds.SuccessOnlyResultMethod);
     }
 
     [Theory]
@@ -1464,7 +1464,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == StyleDiagnosticIds.SuccessOnlyResultMethod);
+        diagnostics.ShouldReport(StyleDiagnosticIds.SuccessOnlyResultMethod);
     }
 
     [Fact]
@@ -1493,7 +1493,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == StyleDiagnosticIds.SuccessOnlyResultMethod);
+        diagnostics.ShouldReport(StyleDiagnosticIds.SuccessOnlyResultMethod);
     }
 
     [Fact]
@@ -1522,7 +1522,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.SuccessOnlyResultMethod);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.SuccessOnlyResultMethod);
     }
 
     [Fact]
@@ -1553,7 +1553,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.SuccessOnlyResultMethod);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.SuccessOnlyResultMethod);
     }
 
     [Theory]
@@ -1591,7 +1591,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.SuccessOnlyResultMethod);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.SuccessOnlyResultMethod);
     }
 
     [Fact]
@@ -1625,7 +1625,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, path: "GeneratedModels.g.cs");
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.SuccessOnlyResultMethod);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.SuccessOnlyResultMethod);
     }
 
     [Fact]
@@ -1657,7 +1657,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.SuccessOnlyResultMethod);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.SuccessOnlyResultMethod);
     }
 
     [Fact]
@@ -1688,7 +1688,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == StyleDiagnosticIds.SuccessOnlyResultMethod);
+        diagnostics.ShouldReport(StyleDiagnosticIds.SuccessOnlyResultMethod);
     }
 
     [Fact]
@@ -1729,7 +1729,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == StyleDiagnosticIds.SuccessOnlyResultMethod);
+        var diagnostic = diagnostics.ShouldReportOnce(StyleDiagnosticIds.SuccessOnlyResultMethod);
         diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture)
             .ShouldContain("Replace", StringComparison.Ordinal);
     }
@@ -1769,7 +1769,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == StyleDiagnosticIds.SuccessOnlyResultMethod);
+        diagnostics.ShouldReport(StyleDiagnosticIds.SuccessOnlyResultMethod);
     }
 
     [Fact]
@@ -1803,7 +1803,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.SuccessOnlyResultMethod);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.SuccessOnlyResultMethod);
     }
 
     [Fact]
@@ -1837,7 +1837,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.SuccessOnlyResultMethod);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.SuccessOnlyResultMethod);
     }
 
     [Fact]
@@ -1879,7 +1879,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == StyleDiagnosticIds.OptionalResultMethod);
+        diagnostics.ShouldReport(StyleDiagnosticIds.OptionalResultMethod);
     }
 
     [Fact]
@@ -1912,8 +1912,8 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.OptionalResultMethod);
-        diagnostics.ShouldContain(static candidate => candidate.Id == StyleDiagnosticIds.SuccessOnlyResultMethod);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.OptionalResultMethod);
+        diagnostics.ShouldReport(StyleDiagnosticIds.SuccessOnlyResultMethod);
     }
 
     [Fact]
@@ -1946,7 +1946,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == StyleDiagnosticIds.SuccessOnlyResultMethod);
+        diagnostics.ShouldReport(StyleDiagnosticIds.SuccessOnlyResultMethod);
     }
 
     [Fact]
@@ -2054,7 +2054,7 @@ public sealed class StyleAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.OptionalResultMethod);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.OptionalResultMethod);
     }
 
 }

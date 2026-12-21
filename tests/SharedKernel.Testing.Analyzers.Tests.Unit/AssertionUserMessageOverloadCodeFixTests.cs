@@ -101,30 +101,22 @@ public sealed class AssertionUserMessageOverloadCodeFixTests
         // Arrange
         ArgumentNullException.ThrowIfNull(members);
         ArgumentNullException.ThrowIfNull(fragments);
-        var workspace = CodeFixTestWorkspace.Create(
+        var scenario = await TestingCodeFixScenario.UserMessageOverload(
             AssertionUserMessageOverloadCodeFixTestSource.Create(members),
-            includeDefaultUsings: false,
-            documentationMode: DocumentationMode.Diagnose);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, marker);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
+            marker,
+            DocumentationMode.Diagnose);
 
         // Act
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
-        var action = actions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(action);
-        var updated = await workspace.GetDocumentText();
-        var compilation = await workspace.Workspace.CurrentSolution.Projects.ShouldHaveSingleItem().GetCompilationAsync(TestContext.Current.CancellationToken);
-        var analyzerDiagnostics = await workspace.GetAnalyzerDiagnostics(new TestingAnalyzer(), DiagnosticId);
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        action.Title.ShouldBe("Add userMessage overload");
-        action.EquivalenceKey.ShouldBe("AddUserMessageOverload");
-        fragments.ShouldAllSatisfy(fragment => updated.ShouldContain(fragment, StringComparison.Ordinal));
-        updated.IndexOf(fragments[0], StringComparison.Ordinal).ShouldBeGreaterThan(updated.IndexOf(marker, StringComparison.Ordinal));
-        compilation.ShouldNotBeNull().GetDiagnostics(TestContext.Current.CancellationToken)
-            .Where(static compilerDiagnostic => compilerDiagnostic.Severity >= DiagnosticSeverity.Warning)
-            .ShouldBeEmpty();
-        analyzerDiagnostics.ShouldNotContain(static analyzerDiagnostic => analyzerDiagnostic.Id == DiagnosticId);
+        fix.Title.ShouldBe("Add userMessage overload");
+        fix.EquivalenceKey.ShouldBe("AddUserMessageOverload");
+        fragments.ShouldAllSatisfy(fragment => fix.UpdatedText.ShouldContain(fragment, StringComparison.Ordinal));
+        fix.UpdatedText.IndexOf(fragments[0], StringComparison.Ordinal).ShouldBeGreaterThan(fix.UpdatedText.IndexOf(marker, StringComparison.Ordinal));
+        await fix.ShouldCompileWithoutWarnings();
+        var remaining = await fix.Workspace.GetAnalyzerDiagnostics(new TestingAnalyzer(), DiagnosticId);
+        remaining.ShouldNotContain(static analyzerDiagnostic => analyzerDiagnostic.Id == DiagnosticId);
     }
 
     [Fact]
@@ -154,17 +146,13 @@ public sealed class AssertionUserMessageOverloadCodeFixTests
             public static T ShouldBeKind<T>(this object? actual)
                 where T : class => (T)actual!;
             """);
-        var workspace = CodeFixTestWorkspace.Create(source, includeDefaultUsings: false);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, "ShouldBeKind<T>(this");
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
+        var scenario = await TestingCodeFixScenario.UserMessageOverload(source, "ShouldBeKind<T>(this");
 
         // Act
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
-        await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
-        var updated = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updated.ReplaceLineEndings("\n").ShouldContain(expected.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        fix.UpdatedText.ReplaceLineEndings("\n").ShouldContain(expected.ReplaceLineEndings("\n"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -217,27 +205,23 @@ public sealed class AssertionUserMessageOverloadCodeFixTests
             /// <returns>A task that completes when the problem is verified.</returns>
             public static Task ShouldBeProblem(this string actual, string? detail = null, CancellationToken cancellationToken = default) => Task.CompletedTask;
             """).ReplaceLineEndings("\r\n");
-        var workspace = CodeFixTestWorkspace.Create(source, includeDefaultUsings: false, documentationMode: DocumentationMode.Diagnose);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, "ShouldBeProblem(this");
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
+        var scenario = await TestingCodeFixScenario.UserMessageOverload(source, "ShouldBeProblem(this", DocumentationMode.Diagnose);
 
         // Act
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
-        await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
-        var updated = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updated.ShouldContain(
+        fix.UpdatedText.ShouldContain(
             "    /// <param name=\"detail\">The expected detail, or null to leave it unchecked.</param>\r\n"
             + "    /// <param name=\"userMessage\">Why the test expects the assertion to hold; the failure message starts with it.</param>\r\n"
             + "    /// <param name=\"cancellationToken\">The cancellation token.</param>\r\n",
             StringComparison.Ordinal);
-        updated.ShouldContain(
+        fix.UpdatedText.ShouldContain(
             "    /// <returns>A task that completes when the problem is verified.</returns>\r\n"
             + "    /// <exception cref=\"ArgumentNullException\">Thrown when <paramref name=\"userMessage\"/> is null.</exception>\r\n"
             + "    public static Task ShouldBeProblem(this string actual, string? detail, string userMessage, CancellationToken cancellationToken = default) =>\r\n",
             StringComparison.Ordinal);
-        updated.ReplaceLineEndings("\r\n").ShouldBe(updated);
+        fix.UpdatedText.ReplaceLineEndings("\r\n").ShouldBe(fix.UpdatedText);
     }
 
     [Theory]
@@ -277,27 +261,20 @@ public sealed class AssertionUserMessageOverloadCodeFixTests
     {
         // Arrange
         ArgumentNullException.ThrowIfNull(members);
-        var workspace = CodeFixTestWorkspace.Create(
+        var scenario = await TestingCodeFixScenario.UserMessageOverload(
             AssertionUserMessageOverloadCodeFixTestSource.Create(members),
-            includeDefaultUsings: false,
-            documentationMode: DocumentationMode.Diagnose);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, marker);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
+            marker,
+            DocumentationMode.Diagnose);
 
         // Act
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
-        await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
-        var updated = await workspace.GetDocumentText();
-        var compilation = await workspace.Workspace.CurrentSolution.Projects.ShouldHaveSingleItem().GetCompilationAsync(TestContext.Current.CancellationToken);
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updated.ShouldContain(
+        fix.UpdatedText.ShouldContain(
             "/// <exception cref=\"ArgumentNullException\">Thrown when <paramref name=\"userMessage\"/> is null.</exception>",
             StringComparison.Ordinal);
-        updated.ShouldNotContain("<param name=\"userMessage\">", StringComparison.Ordinal);
-        compilation.ShouldNotBeNull().GetDiagnostics(TestContext.Current.CancellationToken)
-            .Where(static compilerDiagnostic => compilerDiagnostic.Severity >= DiagnosticSeverity.Warning)
-            .ShouldBeEmpty();
+        fix.UpdatedText.ShouldNotContain("<param name=\"userMessage\">", StringComparison.Ordinal);
+        await fix.ShouldCompileWithoutWarnings();
     }
 
     [Theory]
@@ -347,18 +324,14 @@ public sealed class AssertionUserMessageOverloadCodeFixTests
         // Arrange
         ArgumentNullException.ThrowIfNull(members);
         ArgumentNullException.ThrowIfNull(expected);
-        var workspace = CodeFixTestWorkspace.Create(
+        var scenario = await TestingCodeFixScenario.UserMessageOverload(
             AssertionUserMessageOverloadCodeFixTestSource.Create(members),
-            includeDefaultUsings: false,
-            documentationMode: DocumentationMode.Diagnose);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, "ShouldInclude(this");
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
+            "ShouldInclude(this",
+            DocumentationMode.Diagnose);
 
         // Act
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
-        await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
-        var updatedText = await workspace.GetDocumentText();
-        var updated = updatedText.ReplaceLineEndings("\n");
+        var fix = await scenario.ApplyOnlyFix();
+        var updated = fix.UpdatedText.ReplaceLineEndings("\n");
 
         // Assert
         updated.ShouldContain(expected.ReplaceLineEndings("\n"), StringComparison.Ordinal);
@@ -471,15 +444,11 @@ public sealed class AssertionUserMessageOverloadCodeFixTests
         ArgumentNullException.ThrowIfNull(expectedOverload);
         var source = AssertionUserMessageOverloadCodeFixTestSource.Create(members).ReplaceLineEndings("\n");
         var expectedStart = source[..source.IndexOf("\n}\n", StringComparison.Ordinal)] + "\n\n" + expectedOverload.ReplaceLineEndings("\n") + "\n}\n";
-        var workspace = CodeFixTestWorkspace.Create(source, includeDefaultUsings: false);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, marker);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
+        var scenario = await TestingCodeFixScenario.UserMessageOverload(source, marker);
 
         // Act
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
-        await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
-        var updatedText = await workspace.GetDocumentText();
-        var updated = updatedText.ReplaceLineEndings("\n");
+        var fix = await scenario.ApplyOnlyFix();
+        var updated = fix.UpdatedText.ReplaceLineEndings("\n");
 
         // Assert
         updated.ShouldStartWith(expectedStart, StringComparison.Ordinal);
@@ -585,12 +554,10 @@ public sealed class AssertionUserMessageOverloadCodeFixTests
     {
         // Arrange
         ArgumentNullException.ThrowIfNull(members);
-        var workspace = CodeFixTestWorkspace.Create(AssertionUserMessageOverloadCodeFixTestSource.Create(members), includeDefaultUsings: false);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, marker);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
+        var scenario = await TestingCodeFixScenario.UserMessageOverload(AssertionUserMessageOverloadCodeFixTestSource.Create(members), marker);
 
         // Act
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
+        var actions = await scenario.GetCodeActions();
 
         // Assert
         actions.ShouldBeEmpty();
@@ -621,12 +588,10 @@ public sealed class AssertionUserMessageOverloadCodeFixTests
         // Arrange
         ArgumentNullException.ThrowIfNull(members);
         ArgumentNullException.ThrowIfNull(helper);
-        var workspace = CodeFixTestWorkspace.Create(AssertionUserMessageOverloadCodeFixTestSource.Create(members, helper), includeDefaultUsings: false);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, marker);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
+        var scenario = await TestingCodeFixScenario.UserMessageOverload(AssertionUserMessageOverloadCodeFixTestSource.Create(members, helper), marker);
 
         // Act
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
+        var actions = await scenario.GetCodeActions();
 
         // Assert
         actions.ShouldBeEmpty();
@@ -658,12 +623,10 @@ public sealed class AssertionUserMessageOverloadCodeFixTests
 
             internal static void Check(string[] values, string item) => values.ShouldHaveItem(item, null);
             """);
-        var workspace = CodeFixTestWorkspace.Create(source, includeDefaultUsings: false);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, "ShouldHaveItem<T>(this");
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
+        var scenario = await TestingCodeFixScenario.UserMessageOverload(source, "ShouldHaveItem<T>(this");
 
         // Act
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
+        var actions = await scenario.GetCodeActions();
 
         // Assert
         actions.ShouldBeEmpty();
@@ -687,12 +650,10 @@ public sealed class AssertionUserMessageOverloadCodeFixTests
             public static void ShouldBeReady(this int actual, string userMessage) =>
                 WithUserMessage(userMessage, () => actual.ShouldBeReady());
             """);
-        var workspace = CodeFixTestWorkspace.Create(source, includeDefaultUsings: false);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, "ShouldBeReady(this");
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
+        var scenario = await TestingCodeFixScenario.UserMessageOverload(source, "ShouldBeReady(this");
 
         // Act
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
+        var actions = await scenario.GetCodeActions();
 
         // Assert
         actions.ShouldBeEmpty();

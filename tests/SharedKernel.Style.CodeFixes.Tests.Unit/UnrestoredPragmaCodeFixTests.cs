@@ -1,6 +1,3 @@
-extern alias styleanalyzers;
-
-using StyleAnalyzer = styleanalyzers::SharedKernel.Style.Analyzers.StyleAnalyzer;
 
 namespace SharedKernel.Style.CodeFixes.Tests.Unit;
 
@@ -110,11 +107,10 @@ public sealed class UnrestoredPragmaCodeFixTests
                 #pragma warning disable CA1822 // Nothing follows.
             }
             """);
-        var diagnostics = await workspace.GetAnalyzerDiagnostics(new StyleAnalyzer());
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static item => item.Id == DiagnosticId);
+        var scenario = await StyleFixScenario.Reported(workspace, DiagnosticId);
 
         // Act
-        var actions = await workspace.GetCodeActions(new StyleCodeFixProvider(), diagnostic);
+        var actions = await scenario.OfferFixes();
 
         // Assert
         actions.ShouldBeEmpty();
@@ -197,11 +193,10 @@ public sealed class UnrestoredPragmaCodeFixTests
             }
             """);
         UnrestoredPragmaScenario.AddAnalyzer(workspace);
-        var diagnostics = await workspace.GetAnalyzerDiagnostics(new StyleAnalyzer());
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static item => item.Id == DiagnosticId);
+        var scenario = await StyleFixScenario.Reported(workspace, DiagnosticId);
 
         // Act
-        var actions = await workspace.GetCodeActions(new StyleCodeFixProvider(), diagnostic);
+        var actions = await scenario.OfferFixes();
 
         // Assert
         actions.ShouldNotContain(static action => action.Title == SuppressTitle, reason);

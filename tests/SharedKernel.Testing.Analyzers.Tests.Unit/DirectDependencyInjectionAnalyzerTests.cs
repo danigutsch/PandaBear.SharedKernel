@@ -46,7 +46,7 @@ public sealed class DirectDependencyInjectionAnalyzerTests
 
         // Assert
         errors.ShouldBeEmpty();
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static diagnostic => diagnostic.Id == DiagnosticId);
+        var diagnostic = diagnostics.ShouldReportOnce(DiagnosticId);
         diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
         diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain(operation, StringComparison.Ordinal);
         var text = await diagnostic.Location.SourceTree.ShouldNotBeNull().GetTextAsync(cancellationToken);
@@ -68,7 +68,7 @@ public sealed class DirectDependencyInjectionAnalyzerTests
         var descriptor = analyzer.SupportedDiagnostics.FirstOrDefault(static descriptor => descriptor.Id == DiagnosticId);
 
         // Assert
-        diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == DiagnosticId);
+        diagnostics.ShouldNotReport(DiagnosticId);
         descriptor.ShouldNotBeNull().IsEnabledByDefault.ShouldBeFalse();
         descriptor.DefaultSeverity.ShouldBe(DiagnosticSeverity.Warning);
         descriptor.Category.ShouldBe("Testing");
@@ -124,6 +124,6 @@ public sealed class DirectDependencyInjectionAnalyzerTests
 
         // Assert
         errors.ShouldBeEmpty();
-        diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == DiagnosticId);
+        diagnostics.ShouldNotReport(DiagnosticId);
     }
 }

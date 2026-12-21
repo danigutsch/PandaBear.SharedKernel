@@ -23,11 +23,12 @@ public sealed class GeneratorDiscoveryReportTests
 
         // Assert
         GeneratorSnapshotVerifier.Verify(generatedSource);
-        generatedSource.ShouldContain("RequestCount = 1;", StringComparison.Ordinal);
-        generatedSource.ShouldContain("HandlerCount = 1;", StringComparison.Ordinal);
-        generatedSource.ShouldContain("PipelineCount = 1;", StringComparison.Ordinal);
-        generatedSource.ShouldContain("NotificationCount = 1;", StringComparison.Ordinal);
-        generatedSource.ShouldContain("StreamRequestCount = 1;", StringComparison.Ordinal);
+        generatedSource.ShouldContainAll(
+            "RequestCount = 1;",
+            "HandlerCount = 1;",
+            "PipelineCount = 1;",
+            "NotificationCount = 1;",
+            "StreamRequestCount = 1;");
     }
 
     [Fact]
@@ -63,9 +64,10 @@ public sealed class GeneratorDiscoveryReportTests
 
         // Assert
         GeneratorSnapshotVerifier.Verify(json, extension: "json");
-        json.ShouldContain("\"request\": \"global::Demo.CreateTour\"", StringComparison.Ordinal);
-        json.ShouldContain("\"dispatch\": \"parallel\"", StringComparison.Ordinal);
-        json.ShouldContain("\"request\": \"global::Demo.StreamTours\"", StringComparison.Ordinal);
+        json.ShouldContainAll(
+            "\"request\": \"global::Demo.CreateTour\"",
+            "\"dispatch\": \"parallel\"",
+            "\"request\": \"global::Demo.StreamTours\"");
     }
 
     [Fact]
@@ -148,11 +150,12 @@ public sealed class GeneratorDiscoveryReportTests
         var generatedSource = GeneratorTestHarness.GenerateSource(source, additionalReferences: [moduleReference]);
 
         // Assert
-        generatedSource.ShouldContain("RequestCount = 2;", StringComparison.Ordinal);
-        generatedSource.ShouldContain("HandlerCount = 2;", StringComparison.Ordinal);
-        generatedSource.ShouldContain("ModuleCount = 2;", StringComparison.Ordinal);
-        generatedSource.ShouldContain("SharedKernel.Mediator.SourceGenerator.Tests.Unit.ModuleA | Primary=False | Marker=True", StringComparison.Ordinal);
-        generatedSource.ShouldContain("global::ModuleA.SearchTours | Kind=Query", StringComparison.Ordinal);
+        generatedSource.ShouldContainAll(
+            "RequestCount = 2;",
+            "HandlerCount = 2;",
+            "ModuleCount = 2;",
+            "SharedKernel.Mediator.SourceGenerator.Tests.Unit.ModuleA | Primary=False | Marker=True",
+            "global::ModuleA.SearchTours | Kind=Query");
     }
 
     [Fact]
@@ -166,8 +169,9 @@ public sealed class GeneratorDiscoveryReportTests
 
         // Assert
         generatedSource.ShouldContain("RequestCount = 1;", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("SharedKernel.Mediator.SourceGenerator.Tests.Unit.ModuleA.Unmarked", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("global::ModuleA.SearchTours", StringComparison.Ordinal);
+        generatedSource.ShouldContainNone(
+            "SharedKernel.Mediator.SourceGenerator.Tests.Unit.ModuleA.Unmarked",
+            "global::ModuleA.SearchTours");
     }
 
     [Fact]
@@ -190,10 +194,11 @@ public sealed class GeneratorDiscoveryReportTests
         var generatedSource = GeneratorTestHarness.GenerateSource(source);
 
         // Assert
-        generatedSource.ShouldContain("global::Demo.ListTours | Kind=Query", StringComparison.Ordinal);
-        generatedSource.ShouldContain("Response=global::Demo.Page<global::Demo.TourRow>", StringComparison.Ordinal);
-        generatedSource.ShouldContain("ResponseGenericDefinition=global::Demo.Page<TItem>", StringComparison.Ordinal);
-        generatedSource.ShouldContain("ResponseTypeArguments=[global::Demo.TourRow]", StringComparison.Ordinal);
+        generatedSource.ShouldContainAll(
+            "global::Demo.ListTours | Kind=Query",
+            "Response=global::Demo.Page<global::Demo.TourRow>",
+            "ResponseGenericDefinition=global::Demo.Page<TItem>",
+            "ResponseTypeArguments=[global::Demo.TourRow]");
     }
 
     [Fact]
@@ -219,9 +224,10 @@ public sealed class GeneratorDiscoveryReportTests
         var generatedSource = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        generatedSource.ShouldContain("Response=global::Demo.Result<string>", StringComparison.Ordinal);
-        generatedSource.ShouldContain("ResponseGenericDefinition=global::Demo.Result<TValue>", StringComparison.Ordinal);
-        generatedSource.ShouldContain("ResponseTypeArguments=[string]", StringComparison.Ordinal);
+        generatedSource.ShouldContainAll(
+            "Response=global::Demo.Result<string>",
+            "ResponseGenericDefinition=global::Demo.Result<TValue>",
+            "ResponseTypeArguments=[string]");
     }
 
     [Fact]
@@ -239,12 +245,13 @@ public sealed class GeneratorDiscoveryReportTests
         var generatedSource = GeneratorTestHarness.GenerateSource(source, includeMediatorReference: false);
 
         // Assert
-        generatedSource.ShouldContain("RequestCount = 0;", StringComparison.Ordinal);
-        generatedSource.ShouldContain("HandlerCount = 0;", StringComparison.Ordinal);
-        generatedSource.ShouldContain("PipelineCount = 0;", StringComparison.Ordinal);
-        generatedSource.ShouldContain("NotificationCount = 0;", StringComparison.Ordinal);
-        generatedSource.ShouldContain("StreamRequestCount = 0;", StringComparison.Ordinal);
-        generatedSource.ShouldContain("public static string[] Modules", StringComparison.Ordinal);
+        generatedSource.ShouldContainAll(
+            "RequestCount = 0;",
+            "HandlerCount = 0;",
+            "PipelineCount = 0;",
+            "NotificationCount = 0;",
+            "StreamRequestCount = 0;",
+            "public static string[] Modules");
     }
 
     [Fact]
@@ -272,9 +279,10 @@ public sealed class GeneratorDiscoveryReportTests
         var generatedSource = GeneratorTestHarness.GenerateSource(source);
 
         // Assert
-        generatedSource.ShouldContain("global::Demo.Container.LookupTour | Kind=Request", StringComparison.Ordinal);
-        generatedSource.ShouldContain("global::Demo.Container.LookupTourHandler(Request,Public,Handle)", StringComparison.Ordinal);
-        generatedSource.ShouldContain("Order=20", StringComparison.Ordinal);
+        generatedSource.ShouldContainAll(
+            "global::Demo.Container.LookupTour | Kind=Request",
+            "global::Demo.Container.LookupTourHandler(Request,Public,Handle)",
+            "Order=20");
     }
 
     [Fact]
@@ -293,8 +301,9 @@ public sealed class GeneratorDiscoveryReportTests
         var generatedSource = GeneratorTestHarness.GenerateSource(source);
 
         // Assert
-        generatedSource.ShouldContain("global::Demo.DeleteTour | Kind=Command | Response=global::SharedKernel.Mediator.Unit", StringComparison.Ordinal);
-        generatedSource.ShouldContain("global::Demo.DeleteTourHandler(Command,Public,Handle)", StringComparison.Ordinal);
+        generatedSource.ShouldContainAll(
+            "global::Demo.DeleteTour | Kind=Command | Response=global::SharedKernel.Mediator.Unit",
+            "global::Demo.DeleteTourHandler(Command,Public,Handle)");
     }
 
     [Fact]
@@ -350,15 +359,17 @@ public sealed class GeneratorDiscoveryReportTests
         var generatedSource = GeneratorTestHarness.GenerateSource(source);
 
         // Assert
-        generatedSource.ShouldContain("NotificationCount = 1;", StringComparison.Ordinal);
-        generatedSource.ShouldContain("StreamRequestCount = 1;", StringComparison.Ordinal);
-        generatedSource.ShouldContain("global::Demo.PublishableHandler(Public,Handle)", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("AbstractRequest |", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("AbstractRequestHandler", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("AbstractNotificationHandler", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("AbstractStreamToursHandler", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("AbstractPipeline", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("global::Demo.INotificationShape", StringComparison.Ordinal);
+        generatedSource.ShouldContainAll(
+            "NotificationCount = 1;",
+            "StreamRequestCount = 1;",
+            "global::Demo.PublishableHandler(Public,Handle)");
+        generatedSource.ShouldContainNone(
+            "AbstractRequest |",
+            "AbstractRequestHandler",
+            "AbstractNotificationHandler",
+            "AbstractStreamToursHandler",
+            "AbstractPipeline",
+            "global::Demo.INotificationShape");
     }
 
     [Fact]
@@ -457,8 +468,7 @@ public sealed class GeneratorDiscoveryReportTests
         var diagnostics = GeneratorTestHarness.RunGeneratorDriver(compilation).Results.Single().Diagnostics;
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.DuplicatePipelineOrder
-                                 && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("global::Demo.CreateTour", StringComparison.Ordinal));
+        diagnostics.ShouldReport(MediatorDiagnosticIds.DuplicatePipelineOrder, "global::Demo.CreateTour");
     }
 
     [Fact]
@@ -479,8 +489,7 @@ public sealed class GeneratorDiscoveryReportTests
         var diagnostics = GeneratorTestHarness.RunGeneratorDriver(compilation).Results.Single().Diagnostics;
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.NeverAppliesPipeline
-                                 && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("global::Demo.ValidationBehavior", StringComparison.Ordinal));
+        diagnostics.ShouldReport(MediatorDiagnosticIds.NeverAppliesPipeline, "global::Demo.ValidationBehavior");
     }
 
     [Fact]
@@ -500,8 +509,7 @@ public sealed class GeneratorDiscoveryReportTests
         var diagnostics = GeneratorTestHarness.RunGeneratorDriver(compilation).Results.Single().Diagnostics;
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.InvalidPipelineGenericArity
-                                 && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("global::Demo.ValidationBehavior<TRequest>", StringComparison.Ordinal));
+        diagnostics.ShouldReport(MediatorDiagnosticIds.InvalidPipelineGenericArity, "global::Demo.ValidationBehavior<TRequest>");
     }
 
     [Fact]
@@ -521,8 +529,7 @@ public sealed class GeneratorDiscoveryReportTests
         var diagnostics = GeneratorTestHarness.RunGeneratorDriver(compilation).Results.Single().Diagnostics;
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.UnboundPipelineConstraints
-                                 && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("global::Demo.QueryOnlyBehavior<TRequest, TResponse>", StringComparison.Ordinal));
+        diagnostics.ShouldReport(MediatorDiagnosticIds.UnboundPipelineConstraints, "global::Demo.QueryOnlyBehavior<TRequest, TResponse>");
     }
 
     [Fact]
@@ -548,11 +555,8 @@ public sealed class GeneratorDiscoveryReportTests
         var diagnostics = GeneratorTestHarness.RunGeneratorDriver(compilation).Results.Single().Diagnostics;
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.NotificationHandlersRequireExplicitOrder
-                                 && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("global::Demo.TourCreated", StringComparison.Ordinal)
-                                 && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("global::Demo.HandlerA", StringComparison.Ordinal));
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.NotificationHandlersRequireExplicitOrder
-                                 && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("global::Demo.HandlerB", StringComparison.Ordinal));
+        diagnostics.ShouldReport(MediatorDiagnosticIds.NotificationHandlersRequireExplicitOrder, "global::Demo.TourCreated", "global::Demo.HandlerA");
+        diagnostics.ShouldReport(MediatorDiagnosticIds.NotificationHandlersRequireExplicitOrder, "global::Demo.HandlerB");
     }
 
     [Fact]
@@ -580,9 +584,7 @@ public sealed class GeneratorDiscoveryReportTests
         var diagnostics = GeneratorTestHarness.RunGeneratorDriver(compilation).Results.Single().Diagnostics;
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.DuplicateNotificationHandlerOrder
-                                 && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("global::Demo.TourCreated", StringComparison.Ordinal)
-                                 && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("10", StringComparison.Ordinal));
+        diagnostics.ShouldReport(MediatorDiagnosticIds.DuplicateNotificationHandlerOrder, "global::Demo.TourCreated", "10");
     }
 
     [Fact]
@@ -599,8 +601,7 @@ public sealed class GeneratorDiscoveryReportTests
         var diagnostics = runResult.Results.Single().Diagnostics;
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.MissingHandler
-                                 && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("global::Demo.MissingTour", StringComparison.Ordinal));
+        diagnostics.ShouldReport(MediatorDiagnosticIds.MissingHandler, "global::Demo.MissingTour");
     }
 
     [Fact]
@@ -627,8 +628,7 @@ public sealed class GeneratorDiscoveryReportTests
         var diagnostics = runResult.Results.Single().Diagnostics;
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.MultipleHandlers
-                                 && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("global::Demo.LookupTour", StringComparison.Ordinal));
+        diagnostics.ShouldReport(MediatorDiagnosticIds.MultipleHandlers, "global::Demo.LookupTour");
     }
 
     [Fact]
@@ -644,10 +644,7 @@ public sealed class GeneratorDiscoveryReportTests
         var diagnostics = runResult.Results.Single().Diagnostics;
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.UnprovenObjectDispatchCoverage
-                                 && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains(
-                                     "SharedKernel.Mediator.SourceGenerator.Tests.Unit.ModuleA.Unmarked",
-                                     StringComparison.Ordinal));
+        diagnostics.ShouldReport(MediatorDiagnosticIds.UnprovenObjectDispatchCoverage, "SharedKernel.Mediator.SourceGenerator.Tests.Unit.ModuleA.Unmarked");
     }
 
     [Fact]
@@ -673,10 +670,8 @@ public sealed class GeneratorDiscoveryReportTests
             GeneratedHintNames.DependencyInjection);
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.InvalidHandlerSignature
-                                 && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("global::Demo.ExplicitLookupTourHandler", StringComparison.Ordinal));
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.MissingHandler
-                                 && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("global::Demo.LookupTour", StringComparison.Ordinal));
+        diagnostics.ShouldReport(MediatorDiagnosticIds.InvalidHandlerSignature, "global::Demo.ExplicitLookupTourHandler");
+        diagnostics.ShouldReport(MediatorDiagnosticIds.MissingHandler, "global::Demo.LookupTour");
         generatedSource.ShouldNotContain("services.AddScoped<global::Demo.ExplicitLookupTourHandler>();", StringComparison.Ordinal);
     }
 
@@ -720,10 +715,8 @@ public sealed class GeneratorDiscoveryReportTests
             GeneratedHintNames.GeneratedPipelines);
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.InvalidHandlerSignature
-                                 && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("global::Demo.ExplicitStreamToursHandler", StringComparison.Ordinal));
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.MissingHandler
-            && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("global::Demo.StreamTours", StringComparison.Ordinal));
+        diagnostics.ShouldReport(MediatorDiagnosticIds.InvalidHandlerSignature, "global::Demo.ExplicitStreamToursHandler");
+        diagnostics.ShouldReport(MediatorDiagnosticIds.MissingHandler, "global::Demo.StreamTours");
         dependencyInjection.ShouldNotContain("services.AddScoped<global::Demo.ExplicitStreamToursHandler>();", StringComparison.Ordinal);
         appMediator.ShouldNotContain("ExplicitStreamToursHandler", StringComparison.Ordinal);
         generatedPipelines.ShouldNotContain("InvokeStream_0000", StringComparison.Ordinal);
@@ -750,8 +743,7 @@ public sealed class GeneratorDiscoveryReportTests
             GeneratedHintNames.DependencyInjection);
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.InvalidHandlerSignature
-                                 && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("global::Demo.WrongReturnStreamToursHandler", StringComparison.Ordinal));
+        diagnostics.ShouldReport(MediatorDiagnosticIds.InvalidHandlerSignature, "global::Demo.WrongReturnStreamToursHandler");
         generatedSource.ShouldNotContain("services.AddScoped<global::Demo.WrongReturnStreamToursHandler>();", StringComparison.Ordinal);
     }
 
@@ -778,8 +770,7 @@ public sealed class GeneratorDiscoveryReportTests
             GeneratedHintNames.DependencyInjection);
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.InvalidHandlerSignature
-                                 && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("global::Demo.NoCancellationStreamToursHandler", StringComparison.Ordinal));
+        diagnostics.ShouldReport(MediatorDiagnosticIds.InvalidHandlerSignature, "global::Demo.NoCancellationStreamToursHandler");
         generatedSource.ShouldNotContain("services.AddScoped<global::Demo.NoCancellationStreamToursHandler>();", StringComparison.Ordinal);
     }
 
@@ -826,7 +817,7 @@ public sealed class GeneratorDiscoveryReportTests
         var message = diagnostic.GetMessage(CultureInfo.InvariantCulture);
 
         // Assert
-        diagnostics.ShouldContain(static d => d.Id == MediatorDiagnosticIds.DuplicatePipelineOrder);
+        diagnostics.ShouldReport(MediatorDiagnosticIds.DuplicatePipelineOrder);
         GeneratorSnapshotVerifier.Verify(message, extension: "txt");
     }
 
@@ -843,8 +834,7 @@ public sealed class GeneratorDiscoveryReportTests
         var diagnostics = GeneratorTestHarness.RunGeneratorDriver(compilation).Results.Single().Diagnostics;
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.MissingHandler
-                                 && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("global::Demo.MissingStreamTour", StringComparison.Ordinal));
+        diagnostics.ShouldReport(MediatorDiagnosticIds.MissingHandler, "global::Demo.MissingStreamTour");
     }
 
     [Fact]
@@ -878,8 +868,7 @@ public sealed class GeneratorDiscoveryReportTests
         var diagnostics = GeneratorTestHarness.RunGeneratorDriver(compilation).Results.Single().Diagnostics;
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.MultipleHandlers
-                                 && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("global::Demo.StreamTours", StringComparison.Ordinal));
+        diagnostics.ShouldReport(MediatorDiagnosticIds.MultipleHandlers, "global::Demo.StreamTours");
     }
 
     [Fact]
@@ -910,7 +899,8 @@ public sealed class GeneratorDiscoveryReportTests
         var pairLine = report.Split('\n').Where(static line => line.Contains("global::Demo.Pair |", StringComparison.Ordinal)).ShouldHaveSingleItem();
         var boxedLine = report.Split('\n').Where(static line => line.Contains("global::Demo.Boxed |", StringComparison.Ordinal)).ShouldHaveSingleItem();
         pairLine.ShouldContain("RequestIsValueType=True", StringComparison.Ordinal);
-        boxedLine.ShouldContain("RequestIsValueType=False", StringComparison.Ordinal);
-        boxedLine.ShouldContain("Response=global::Demo.Wrapped", StringComparison.Ordinal);
+        boxedLine.ShouldContainAll(
+            "RequestIsValueType=False",
+            "Response=global::Demo.Wrapped");
     }
 }

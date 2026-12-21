@@ -1,5 +1,3 @@
-using Microsoft.CodeAnalysis;
-
 namespace SharedKernel.Messaging.IntegrationEvents.SourceGenerator.Tests.Unit;
 
 /// <summary>Tests that IntegrationEventMappingGenerator serializes mapped Protobuf messages as binary without JSON metadata.</summary>
@@ -26,19 +24,16 @@ public sealed class IntegrationEventMappingGeneratorProtobufTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var result = GeneratorTestHarness.RunGenerator(compilation);
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(result.RunResult);
-        var errors = result.OutputCompilation.GetDiagnostics(TestContext.Current.CancellationToken)
-            .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .ToArray();
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        errors.ShouldBeEmpty();
-        generatedSource.ShouldContain("internal sealed class GeneratedIntegrationEventSerializer : global::SharedKernel.Messaging.IntegrationEvents.IIntegrationEventSerializer", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("JsonTypeInfo<", StringComparison.Ordinal);
-        generatedSource.ShouldContain("global::System.Convert.ToBase64String(global::Google.Protobuf.MessageExtensions.ToByteArray(typed))", StringComparison.Ordinal);
-        generatedSource.ShouldContain("SerializePayload<TIntegrationEvent>", StringComparison.Ordinal);
-        generatedSource.ShouldContain("global::SharedKernel.Messaging.EventPayloadEncoding.Base64, \"application/protobuf\"", StringComparison.Ordinal);
+        generation.ShouldCompile();
+        generation.ShouldGenerate(
+            "internal sealed class GeneratedIntegrationEventSerializer : global::SharedKernel.Messaging.IntegrationEvents.IIntegrationEventSerializer",
+            "global::System.Convert.ToBase64String(global::Google.Protobuf.MessageExtensions.ToByteArray(typed))",
+            "SerializePayload<TIntegrationEvent>",
+            "global::SharedKernel.Messaging.EventPayloadEncoding.Base64, \"application/protobuf\"");
+        generation.ShouldNotGenerate("JsonTypeInfo<");
     }
 
     [Fact]
@@ -74,19 +69,16 @@ public sealed class IntegrationEventMappingGeneratorProtobufTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var result = GeneratorTestHarness.RunGenerator(compilation);
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(result.RunResult);
-        var errors = result.OutputCompilation.GetDiagnostics(TestContext.Current.CancellationToken)
-            .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .ToArray();
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        errors.ShouldBeEmpty();
-        generatedSource.ShouldContain("JsonTypeInfo<global::Demo.InvoiceIssuedIntegrationEvent>", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("JsonTypeInfo<global::SharedKernel.Messaging.Protobuf.TestContracts.TourCreated>", StringComparison.Ordinal);
-        generatedSource.ShouldContain("ToByteArray(typed)", StringComparison.Ordinal);
-        generatedSource.ShouldContain("JsonSerializer.Serialize(typed, jsonTypeInfo", StringComparison.Ordinal);
-        generatedSource.ShouldContain("global::SharedKernel.Messaging.EventPayloadEncoding.Json, \"application/json\"", StringComparison.Ordinal);
+        generation.ShouldCompile();
+        generation.ShouldGenerate(
+            "JsonTypeInfo<global::Demo.InvoiceIssuedIntegrationEvent>",
+            "ToByteArray(typed)",
+            "JsonSerializer.Serialize(typed, jsonTypeInfo",
+            "global::SharedKernel.Messaging.EventPayloadEncoding.Json, \"application/json\"");
+        generation.ShouldNotGenerate("JsonTypeInfo<global::SharedKernel.Messaging.Protobuf.TestContracts.TourCreated>");
     }
 
     [Fact]
@@ -114,13 +106,13 @@ public sealed class IntegrationEventMappingGeneratorProtobufTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunGeneratorDriver(compilation);
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(runResult);
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        generatedSource.ShouldContain("JsonTypeInfo<global::SharedKernel.Messaging.Protobuf.TestContracts.TourCreated>", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("ToByteArray", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("SerializePayload", StringComparison.Ordinal);
+        generation.ShouldGenerate("JsonTypeInfo<global::SharedKernel.Messaging.Protobuf.TestContracts.TourCreated>");
+        generation.ShouldNotGenerate(
+            "ToByteArray",
+            "SerializePayload");
     }
 
     [Fact]
@@ -154,10 +146,9 @@ public sealed class IntegrationEventMappingGeneratorProtobufTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunGeneratorDriver(compilation);
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(runResult);
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        generatedSource.ShouldContain("declare duplicate event type", StringComparison.Ordinal);
+        generation.ShouldGenerate("declare duplicate event type");
     }
 }

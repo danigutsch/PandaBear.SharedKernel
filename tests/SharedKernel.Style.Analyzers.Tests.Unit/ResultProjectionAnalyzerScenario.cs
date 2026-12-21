@@ -31,7 +31,7 @@ internal static class ResultProjectionAnalyzerScenario
         compilation.GetDiagnostics(ct).Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
             .ShouldBeEmpty();
         var diagnostics = await compilation.WithAnalyzers([new StyleAnalyzer()]).GetAnalyzerDiagnosticsAsync(ct);
-        diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "AD0001");
+        diagnostics.ShouldNotReport("AD0001");
         return diagnostics.Where(static diagnostic => diagnostic.Id == DiagnosticId).ToImmutableArray();
     }
 }

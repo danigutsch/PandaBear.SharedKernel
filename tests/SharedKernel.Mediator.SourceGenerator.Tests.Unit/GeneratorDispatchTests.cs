@@ -115,46 +115,50 @@ public sealed class GeneratorDispatchTests
         GeneratorSnapshotVerifier.Verify(generatedSource);
         GeneratorSnapshotVerifier.Verify(generatedDispatchSource, testName: "Generate_GeneratedDispatch_Shell");
         generatedSource.ShouldContain("internal sealed partial class AppMediator : IMediator", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("global::System.IServiceProvider", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("GetRequiredService", StringComparison.Ordinal);
-        generatedSource.ShouldContain("public async global::System.Threading.Tasks.ValueTask<string> Send(global::Demo.LookupTour request,", StringComparison.Ordinal);
-        generatedSource.ShouldContain("public async global::System.Threading.Tasks.ValueTask<int> Send(global::Demo.CreateTour request,", StringComparison.Ordinal);
-        generatedSource.ShouldContain("public async global::System.Threading.Tasks.ValueTask<global::SharedKernel.Mediator.Unit> Send(global::Demo.DeleteTour request,", StringComparison.Ordinal);
-        generatedSource.ShouldContain("public async global::System.Threading.Tasks.ValueTask<string> Send(global::Demo.GetTourById request,", StringComparison.Ordinal);
-        generatedSource.ShouldContain("public global::System.Collections.Generic.IAsyncEnumerable<string> Send(global::Demo.StreamTours request,", StringComparison.Ordinal);
-        generatedSource.ShouldContain("public global::System.Collections.Generic.IAsyncEnumerable<TResponse> Send<TResponse>(", StringComparison.Ordinal);
-        generatedSource.ShouldContain("return GeneratedDispatch.Send<TResponse>(this, request, ct);", StringComparison.Ordinal);
-        generatedSource.ShouldContain("return GeneratedDispatch.Send<TResponse>(this, request, ct);", StringComparison.Ordinal);
-        generatedSource.ShouldContain("return GeneratedDispatch.Publish(this, notification, ct);", StringComparison.Ordinal);
-        generatedSource.ShouldContain("public global::System.Threading.Tasks.ValueTask<object?> SendObject(", StringComparison.Ordinal);
-        generatedSource.ShouldContain("throw new global::System.NotSupportedException($\"Generated request dispatch is not available for request type '{request.GetType().FullName}'.\");", StringComparison.Ordinal);
-        generatedSource.ShouldContain("global::SharedKernel.Mediator.MediatorTelemetry.ActivitySend", StringComparison.Ordinal);
-        generatedSource.ShouldContain("global::SharedKernel.Mediator.MediatorTelemetry.TagRequestName", StringComparison.Ordinal);
-        generatedSource.ShouldContain("global::SharedKernel.Mediator.MediatorTelemetry.TagOutcome", StringComparison.Ordinal);
-        generatedSource.ShouldContain("global::SharedKernel.Mediator.MediatorTelemetry.OutcomeSuccess", StringComparison.Ordinal);
-        generatedSource.ShouldContain("RequestsDuration.Record(global::System.Diagnostics.Stopwatch.GetElapsedTime(sw).TotalSeconds,", StringComparison.Ordinal);
-        generatedSource.ShouldContain("TagErrorType, ex.GetType().FullName);", StringComparison.Ordinal);
+        generatedSource.ShouldContainNone(
+            "global::System.IServiceProvider",
+            "GetRequiredService");
+        generatedSource.ShouldContainAll(
+            "public async global::System.Threading.Tasks.ValueTask<string> Send(global::Demo.LookupTour request,",
+            "public async global::System.Threading.Tasks.ValueTask<int> Send(global::Demo.CreateTour request,",
+            "public async global::System.Threading.Tasks.ValueTask<global::SharedKernel.Mediator.Unit> Send(global::Demo.DeleteTour request,",
+            "public async global::System.Threading.Tasks.ValueTask<string> Send(global::Demo.GetTourById request,",
+            "public global::System.Collections.Generic.IAsyncEnumerable<string> Send(global::Demo.StreamTours request,",
+            "public global::System.Collections.Generic.IAsyncEnumerable<TResponse> Send<TResponse>(",
+            "return GeneratedDispatch.Send<TResponse>(this, request, ct);",
+            "return GeneratedDispatch.Send<TResponse>(this, request, ct);",
+            "return GeneratedDispatch.Publish(this, notification, ct);",
+            "public global::System.Threading.Tasks.ValueTask<object?> SendObject(",
+            "throw new global::System.NotSupportedException($\"Generated request dispatch is not available for request type '{request.GetType().FullName}'.\");",
+            "global::SharedKernel.Mediator.MediatorTelemetry.ActivitySend",
+            "global::SharedKernel.Mediator.MediatorTelemetry.TagRequestName",
+            "global::SharedKernel.Mediator.MediatorTelemetry.TagOutcome",
+            "global::SharedKernel.Mediator.MediatorTelemetry.OutcomeSuccess",
+            "RequestsDuration.Record(global::System.Diagnostics.Stopwatch.GetElapsedTime(sw).TotalSeconds,",
+            "TagErrorType, ex.GetType().FullName);");
         generatedSource.ShouldNotContain("TotalMilliseconds", StringComparison.Ordinal);
         generatedDispatchSource.ShouldContain("NotificationsDuration.Record(global::System.Diagnostics.Stopwatch.GetElapsedTime(sw).TotalSeconds,", StringComparison.Ordinal);
         generatedDispatchSource.ShouldNotContain("TotalMilliseconds", StringComparison.Ordinal);
         generatedSource.ShouldNotContain("internal static class GeneratedDispatch", StringComparison.Ordinal);
         generatedDispatchSource.ShouldContain("internal static class GeneratedDispatch", StringComparison.Ordinal);
         generatedPipelinesSource.ShouldContain("internal static class GeneratedPipelines", StringComparison.Ordinal);
-        generatedDispatchSource.ShouldContain("global::Demo.LookupTour typed when request.GetType() == typeof(global::Demo.LookupTour) => Cast<string, TResponse>(mediator.Send(typed, ct)),", StringComparison.Ordinal);
-        generatedDispatchSource.ShouldContain("global::Demo.CreateTour typed when request.GetType() == typeof(global::Demo.CreateTour) => Cast<int, TResponse>(mediator.Send(typed, ct)),", StringComparison.Ordinal);
-        generatedDispatchSource.ShouldContain("global::Demo.DeleteTour typed when request.GetType() == typeof(global::Demo.DeleteTour) => Cast<global::SharedKernel.Mediator.Unit, TResponse>(mediator.Send(typed, ct)),", StringComparison.Ordinal);
-        generatedDispatchSource.ShouldContain("global::Demo.GetTourById typed when request.GetType() == typeof(global::Demo.GetTourById) => Cast<string, TResponse>(mediator.Send(typed, ct)),", StringComparison.Ordinal);
-        generatedDispatchSource.ShouldContain("global::Demo.LookupTour typed when request.GetType() == typeof(global::Demo.LookupTour) => Box<string>(mediator.Send(typed, ct)),", StringComparison.Ordinal);
-        generatedDispatchSource.ShouldContain("public static global::System.Collections.Generic.IAsyncEnumerable<TResponse> Send<TResponse>(", StringComparison.Ordinal);
-        generatedDispatchSource.ShouldContain("global::Demo.StreamTours typed when request.GetType() == typeof(global::Demo.StreamTours) => CastStream<string, TResponse>(mediator.Send(typed, ct), ct),", StringComparison.Ordinal);
-        generatedDispatchSource.ShouldContain("public static global::System.Threading.Tasks.ValueTask Publish<TNotification>(", StringComparison.Ordinal);
-        generatedDispatchSource.ShouldContain("global::Demo.TourCreated typed when notification.GetType() == typeof(global::Demo.TourCreated) => Publish_0000(mediator, typed, ct),", StringComparison.Ordinal);
-        generatedDispatchSource.ShouldContain("await mediator.NotificationHandler_0000_0000().Handle(notification, ct).ConfigureAwait(false);", StringComparison.Ordinal);
+        generatedDispatchSource.ShouldContainAll(
+            "global::Demo.LookupTour typed when request.GetType() == typeof(global::Demo.LookupTour) => Cast<string, TResponse>(mediator.Send(typed, ct)),",
+            "global::Demo.CreateTour typed when request.GetType() == typeof(global::Demo.CreateTour) => Cast<int, TResponse>(mediator.Send(typed, ct)),",
+            "global::Demo.DeleteTour typed when request.GetType() == typeof(global::Demo.DeleteTour) => Cast<global::SharedKernel.Mediator.Unit, TResponse>(mediator.Send(typed, ct)),",
+            "global::Demo.GetTourById typed when request.GetType() == typeof(global::Demo.GetTourById) => Cast<string, TResponse>(mediator.Send(typed, ct)),",
+            "global::Demo.LookupTour typed when request.GetType() == typeof(global::Demo.LookupTour) => Box<string>(mediator.Send(typed, ct)),",
+            "public static global::System.Collections.Generic.IAsyncEnumerable<TResponse> Send<TResponse>(",
+            "global::Demo.StreamTours typed when request.GetType() == typeof(global::Demo.StreamTours) => CastStream<string, TResponse>(mediator.Send(typed, ct), ct),",
+            "public static global::System.Threading.Tasks.ValueTask Publish<TNotification>(",
+            "global::Demo.TourCreated typed when notification.GetType() == typeof(global::Demo.TourCreated) => Publish_0000(mediator, typed, ct),",
+            "await mediator.NotificationHandler_0000_0000().Handle(notification, ct).ConfigureAwait(false);");
         generatedDispatchSource.ShouldNotContain("GetRequiredService", StringComparison.Ordinal);
-        generatedDispatchSource.ShouldContain("public static global::System.Threading.Tasks.ValueTask<TResponse> ThrowNoHandler<TResponse>(", StringComparison.Ordinal);
-        generatedDispatchSource.ShouldContain("public static global::System.Collections.Generic.IAsyncEnumerable<TResponse> ThrowNoStreamHandler<TResponse>(", StringComparison.Ordinal);
-        generatedDispatchSource.ShouldContain("public static global::System.Threading.Tasks.ValueTask<object?> ThrowUnknownRequestObject(", StringComparison.Ordinal);
-        generatedDispatchSource.ShouldContain("public static TTarget ThrowInvalidResponseCast<TSource, TTarget>()", StringComparison.Ordinal);
+        generatedDispatchSource.ShouldContainAll(
+            "public static global::System.Threading.Tasks.ValueTask<TResponse> ThrowNoHandler<TResponse>(",
+            "public static global::System.Collections.Generic.IAsyncEnumerable<TResponse> ThrowNoStreamHandler<TResponse>(",
+            "public static global::System.Threading.Tasks.ValueTask<object?> ThrowUnknownRequestObject(",
+            "public static TTarget ThrowInvalidResponseCast<TSource, TTarget>()");
         generatedDispatchFiles.Length.ShouldBe(3);
         topLevelTypeCount.ShouldBe(3);
         nestedTypeCount.ShouldBe(1);
@@ -190,9 +194,10 @@ public sealed class GeneratorDispatchTests
         // Assert
         GeneratorSnapshotVerifier.Verify(generatedPipelinesSource);
         generatedMediatorSource.ShouldContain("var result = await GeneratedPipelines.Invoke_0000(this, request, ct).ConfigureAwait(false);", StringComparison.Ordinal);
-        generatedPipelinesSource.ShouldContain("public static global::System.Threading.Tasks.ValueTask<int> Invoke_0000(AppMediator mediator, global::Demo.CreateTour request,", StringComparison.Ordinal);
-        generatedPipelinesSource.ShouldContain("var pipeline0 = mediator.RequestPipeline_0000_0000();", StringComparison.Ordinal);
-        generatedPipelinesSource.ShouldContain("var handler = mediator.RequestHandler_0000();", StringComparison.Ordinal);
+        generatedPipelinesSource.ShouldContainAll(
+            "public static global::System.Threading.Tasks.ValueTask<int> Invoke_0000(AppMediator mediator, global::Demo.CreateTour request,",
+            "var pipeline0 = mediator.RequestPipeline_0000_0000();",
+            "var handler = mediator.RequestHandler_0000();");
         generatedPipelinesSource.ShouldNotContain("GetRequiredService", StringComparison.Ordinal);
         generatedPipelinesSource.ShouldContain("return pipeline0.Handle(request, () => handler.Handle(request, ct), ct);", StringComparison.Ordinal);
     }
@@ -224,9 +229,10 @@ public sealed class GeneratorDispatchTests
         // Assert
         GeneratorSnapshotVerifier.Verify(generatedPipelinesSource);
         generatedMediatorSource.ShouldContain("var enumerator = GeneratedPipelines.InvokeStream_0000(this, request, ct).GetAsyncEnumerator(ct);", StringComparison.Ordinal);
-        generatedPipelinesSource.ShouldContain("public static global::System.Collections.Generic.IAsyncEnumerable<string> InvokeStream_0000(AppMediator mediator, global::Demo.StreamTours request,", StringComparison.Ordinal);
-        generatedPipelinesSource.ShouldContain("var pipeline0 = mediator.StreamPipeline_0000_0000();", StringComparison.Ordinal);
-        generatedPipelinesSource.ShouldContain("var handler = mediator.StreamHandler_0000();", StringComparison.Ordinal);
+        generatedPipelinesSource.ShouldContainAll(
+            "public static global::System.Collections.Generic.IAsyncEnumerable<string> InvokeStream_0000(AppMediator mediator, global::Demo.StreamTours request,",
+            "var pipeline0 = mediator.StreamPipeline_0000_0000();",
+            "var handler = mediator.StreamHandler_0000();");
         generatedPipelinesSource.ShouldNotContain("GetRequiredService", StringComparison.Ordinal);
         generatedPipelinesSource.ShouldContain("return pipeline0.Handle(request, () => handler.Handle(request, ct), ct);", StringComparison.Ordinal);
     }
@@ -260,8 +266,9 @@ public sealed class GeneratorDispatchTests
 
         // Assert
         GeneratorSnapshotVerifier.Verify(generatedDispatchSource);
-        generatedDispatchSource.ShouldContain("handler0 = mediator.NotificationHandler_0000_0000().Handle(notification, ct).AsTask();", StringComparison.Ordinal);
-        generatedDispatchSource.ShouldContain("handler1 = mediator.NotificationHandler_0000_0001().Handle(notification, ct).AsTask();", StringComparison.Ordinal);
+        generatedDispatchSource.ShouldContainAll(
+            "handler0 = mediator.NotificationHandler_0000_0000().Handle(notification, ct).AsTask();",
+            "handler1 = mediator.NotificationHandler_0000_0001().Handle(notification, ct).AsTask();");
         generatedDispatchSource.ShouldNotContain("GetRequiredService", StringComparison.Ordinal);
         generatedDispatchSource.ShouldContain("await global::System.Threading.Tasks.Task.WhenAll(handler0, handler1).ConfigureAwait(false);", StringComparison.Ordinal);
     }

@@ -48,34 +48,18 @@ internal static class GeneratorTestHarness
     }
 
     /// <summary>
-    /// Runs the generators on the compilation and returns only the driver run result.
+    /// Runs the generators on the compilation and returns what they produced.
     /// </summary>
     /// <param name="compilation">The compilation to generate from.</param>
     /// <param name="generators">The generators to run, or none to run IntegrationEventMappingGenerator.</param>
-    public static GeneratorDriverRunResult RunGeneratorDriver(
-        CSharpCompilation compilation,
-        params IIncrementalGenerator[] generators) => RunGenerator(compilation, generators).RunResult;
-
-    /// <summary>
-    /// Runs the generators on the compilation and returns the run result together with the output compilation that includes generated sources.
-    /// </summary>
-    /// <param name="compilation">The compilation to generate from.</param>
-    /// <param name="generators">The generators to run, or none to run IntegrationEventMappingGenerator.</param>
-    public static (GeneratorDriverRunResult RunResult, CSharpCompilation OutputCompilation) RunGenerator(
+    public static IntegrationGeneration RunGenerator(
         CSharpCompilation compilation,
         params IIncrementalGenerator[] generators)
     {
         IIncrementalGenerator[] selected = generators.Length == 0 ? [new IntegrationEventMappingGenerator()] : generators;
         var runResult = SharedHarness.RunAndUpdate(selected, compilation, out var outputCompilation, out _);
-        return (runResult, outputCompilation);
+        return new IntegrationGeneration(runResult, outputCompilation);
     }
-
-    /// <summary>
-    /// Returns the text of the integration event generator's emitted source from the run result.
-    /// </summary>
-    /// <param name="runResult">The generator driver run result.</param>
-    public static string GetGeneratedSource(GeneratorDriverRunResult runResult) =>
-        SharedHarness.GetGeneratedSource(runResult, GeneratedHintName);
 
     private static MetadataReference[] GetMetadataReferences() =>
     [

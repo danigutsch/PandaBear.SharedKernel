@@ -50,7 +50,7 @@ public sealed class ServiceBoundaryCatalogTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source, [catalog]);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public sealed class ServiceBoundaryCatalogTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source, [orders, billing]);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Theory]
@@ -185,7 +185,7 @@ public sealed class ServiceBoundaryCatalogTests
             catalog: ServiceBoundaryTestHarness.Catalog + shipping);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        var diagnostic = diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
         var message = diagnostic.GetMessage(CultureInfo.InvariantCulture);
         message.ShouldContain("Service 'Orders API'", StringComparison.Ordinal);
         message.ShouldContain($"service '{destination}'", StringComparison.Ordinal);
@@ -232,7 +232,7 @@ public sealed class ServiceBoundaryCatalogTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source, catalog: catalog);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        var diagnostic = diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
         var message = diagnostic.GetMessage(CultureInfo.InvariantCulture);
         message.ShouldStartWith("Service 'orders' must not call service 'shipping' over ordinary HTTP", StringComparison.Ordinal);
     }
@@ -335,7 +335,7 @@ public sealed class ServiceBoundaryCatalogTests
             supportSource: ServiceBoundaryTestSupport.FrameworkSource);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Theory]

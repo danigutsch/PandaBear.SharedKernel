@@ -37,7 +37,7 @@ public sealed class NotConfigurableDiagnosticsTests
         var diagnostics = await Run(attempt);
 
         // Assert
-        var reported = diagnostics.ShouldHaveSingleItem(static diagnostic => diagnostic.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        var reported = diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
         reported.Severity.ShouldBe(DiagnosticSeverity.Warning);
         reported.IsSuppressed.ShouldBeFalse();
     }
@@ -55,7 +55,7 @@ public sealed class NotConfigurableDiagnosticsTests
         var diagnostics = await Run(attempt, InvalidCatalog);
 
         // Assert
-        diagnostics.ShouldContain(diagnostic => diagnostic.Id == ServiceBoundaryTestHarness.CatalogRuleId);
+        diagnostics.ShouldReport(ServiceBoundaryTestHarness.CatalogRuleId);
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public sealed class NotConfigurableDiagnosticsTests
         var diagnostics = await Run(Attempt.Pragma);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static diagnostic => diagnostic.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Theory]
@@ -77,6 +77,6 @@ public sealed class NotConfigurableDiagnosticsTests
         var diagnostics = await Run(attempt);
 
         // Assert
-        diagnostics.ShouldNotContain(diagnostic => diagnostic.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldNotReport(ServiceBoundaryTestHarness.HttpRuleId);
     }
 }

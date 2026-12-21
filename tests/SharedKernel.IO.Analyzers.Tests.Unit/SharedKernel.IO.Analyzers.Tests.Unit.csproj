@@ -10,8 +10,13 @@
     </ItemGroup>
 
     <ItemGroup>
+        <Using Include="SharedKernel.DiagnosticAssertions" />
         <Using Include="SharedKernel.Testing.Assertions" />
         <Using Include="Xunit" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\SharedKernel.Mediator.Analyzers.Tests.Unit\DiagnosticShouldExtensions.cs" Link="Shared\DiagnosticShouldExtensions.cs" />
     </ItemGroup>
 
     <ItemGroup>

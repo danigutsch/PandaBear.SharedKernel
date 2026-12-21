@@ -1356,6 +1356,6 @@ public sealed class GeneratorDispatchBehaviorTests
         var diagnostics = GeneratorTestHarness.RunGeneratorDriver(source, references).Results.Single().Diagnostics;
 
         // Assert
-        diagnostics.ShouldContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.UnboundPipelineConstraints);
+        diagnostics.ShouldReport(MediatorDiagnosticIds.UnboundPipelineConstraints);
     }
 }

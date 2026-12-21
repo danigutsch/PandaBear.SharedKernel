@@ -25,12 +25,10 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(diagnosticId, "Execute()");
+        var scenario = await StyleFixScenario.AtMarker(source, diagnosticId, "Execute()");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -101,32 +99,23 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var analyzer = new styleanalyzers::SharedKernel.Style.Analyzers.StyleAnalyzer();
-        var provider = new StyleCodeFixProvider();
-        var analyzerDiagnostics = await workspace.GetAnalyzerDiagnostics(analyzer);
-        var diagnostic = analyzerDiagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod);
+        var scenario = await StyleFixScenario.Reported(source, Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod);
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        var equivalenceKey = codeAction.EquivalenceKey;
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
-        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("private void Complete()", StringComparison.Ordinal);
-        updatedText.ShouldContain("MarkComplete();", StringComparison.Ordinal);
-        updatedText.ShouldContain("public SharedKernel.Results.Result RunDirect()", StringComparison.Ordinal);
-        equivalenceKey.ShouldBe("ConvertSuccessOnlyResultMethod");
-        updatedText.ShouldContain("source.Bind(() =>", StringComparison.Ordinal);
-        updatedText.ShouldContain("await System.Threading.Tasks.Task.Yield();", StringComparison.Ordinal);
-        updatedText.ShouldContain("Complete(/* preserve direct command */);", StringComparison.Ordinal);
-        updatedText.ShouldContain("global::SharedKernel.Results.Result.Ok()", StringComparison.Ordinal);
-        updatedText.ShouldNotContain("return Complete();", StringComparison.Ordinal);
-        updatedText.ShouldNotContain("result.IsFailure", StringComparison.Ordinal);
-        compilationDiagnostics.ShouldNotContain(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        fix.Text.ShouldContain("private void Complete()", StringComparison.Ordinal);
+        fix.Text.ShouldContain("MarkComplete();", StringComparison.Ordinal);
+        fix.Text.ShouldContain("public SharedKernel.Results.Result RunDirect()", StringComparison.Ordinal);
+        fix.EquivalenceKey.ShouldBe("ConvertSuccessOnlyResultMethod");
+        fix.Text.ShouldContain("source.Bind(() =>", StringComparison.Ordinal);
+        fix.Text.ShouldContain("await System.Threading.Tasks.Task.Yield();", StringComparison.Ordinal);
+        fix.Text.ShouldContain("Complete(/* preserve direct command */);", StringComparison.Ordinal);
+        fix.Text.ShouldContain("global::SharedKernel.Results.Result.Ok()", StringComparison.Ordinal);
+        fix.Text.ShouldNotContain("return Complete();", StringComparison.Ordinal);
+        fix.Text.ShouldNotContain("result.IsFailure", StringComparison.Ordinal);
+        fix.ShouldCompileWithoutErrors();
     }
 
     [Fact]
@@ -158,22 +147,14 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var analyzer = new styleanalyzers::SharedKernel.Style.Analyzers.StyleAnalyzer();
-        var provider = new StyleCodeFixProvider();
-        var analyzerDiagnostics = await workspace.GetAnalyzerDiagnostics(analyzer);
-        var diagnostic = analyzerDiagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod);
+        var scenario = await StyleFixScenario.Reported(source, Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod);
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
-        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("void Complete()", StringComparison.Ordinal);
-        compilationDiagnostics.ShouldNotContain(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        fix.Text.ShouldContain("void Complete()", StringComparison.Ordinal);
+        fix.ShouldCompileWithoutErrors();
     }
 
     [Theory]
@@ -235,27 +216,19 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var analyzer = new styleanalyzers::SharedKernel.Style.Analyzers.StyleAnalyzer();
-        var provider = new StyleCodeFixProvider();
-        var analyzerDiagnostics = await workspace.GetAnalyzerDiagnostics(analyzer);
-        var diagnostic = analyzerDiagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod);
+        var scenario = await StyleFixScenario.Reported(source, Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod);
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
-        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain($"private async global::System.Threading.Tasks.{taskType} Complete()", StringComparison.Ordinal);
-        updatedText.ShouldContain("await Complete();", StringComparison.Ordinal);
-        updatedText.ShouldContain("return global::SharedKernel.Results.Result.Ok();", StringComparison.Ordinal);
-        updatedText.ShouldNotContain("return await Complete();", StringComparison.Ordinal);
-        updatedText.ShouldNotContain("var result = await Complete();", StringComparison.Ordinal);
-        updatedText.ShouldNotContain("result.IsFailure", StringComparison.Ordinal);
-        compilationDiagnostics.ShouldNotContain(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        fix.Text.ShouldContain($"private async global::System.Threading.Tasks.{taskType} Complete()", StringComparison.Ordinal);
+        fix.Text.ShouldContain("await Complete();", StringComparison.Ordinal);
+        fix.Text.ShouldContain("return global::SharedKernel.Results.Result.Ok();", StringComparison.Ordinal);
+        fix.Text.ShouldNotContain("return await Complete();", StringComparison.Ordinal);
+        fix.Text.ShouldNotContain("var result = await Complete();", StringComparison.Ordinal);
+        fix.Text.ShouldNotContain("result.IsFailure", StringComparison.Ordinal);
+        fix.ShouldCompileWithoutErrors();
     }
 
     [Fact]
@@ -281,12 +254,10 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod, "Complete()");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod, "Complete()");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -327,23 +298,20 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(targetSource);
-        var callerDocumentId = workspace.AddDocument(callerSource, "Workflow.Caller.cs");
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod, "Complete()");
+        var scenario = await StyleFixScenario.AtMarker(
+            targetSource,
+            Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod,
+            "Complete()",
+            otherDocument: ("Workflow.Caller.cs", callerSource));
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var callerText = await workspace.GetDocumentText(callerDocumentId);
-        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        callerText.ShouldContain("Complete();", StringComparison.Ordinal);
-        callerText.ShouldContain("global::SharedKernel.Results.Result.Ok()", StringComparison.Ordinal);
-        callerText.ShouldNotContain("return Complete();", StringComparison.Ordinal);
-        compilationDiagnostics.ShouldNotContain(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        fix.OtherDocumentText.ShouldContain("Complete();", StringComparison.Ordinal);
+        fix.OtherDocumentText.ShouldContain("global::SharedKernel.Results.Result.Ok()", StringComparison.Ordinal);
+        fix.OtherDocumentText.ShouldNotContain("return Complete();", StringComparison.Ordinal);
+        fix.ShouldCompileWithoutErrors();
     }
 
     [Fact]
@@ -371,21 +339,15 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod, "Complete()");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod, "Complete()");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
-        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("private void Complete()", StringComparison.Ordinal);
-        updatedText.ShouldNotContain("() => Complete()", StringComparison.Ordinal);
-        compilationDiagnostics.ShouldNotContain(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        fix.Text.ShouldContain("private void Complete()", StringComparison.Ordinal);
+        fix.Text.ShouldNotContain("() => Complete()", StringComparison.Ordinal);
+        fix.ShouldCompileWithoutErrors();
     }
 
     [Fact]
@@ -419,12 +381,10 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod, "Complete()");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod, "Complete()");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -461,14 +421,10 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var analyzer = new styleanalyzers::SharedKernel.Style.Analyzers.StyleAnalyzer();
-        var provider = new StyleCodeFixProvider();
-        var analyzerDiagnostics = await workspace.GetAnalyzerDiagnostics(analyzer);
-        var diagnostic = analyzerDiagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod);
+        var scenario = await StyleFixScenario.Reported(source, Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod);
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -505,14 +461,10 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var analyzer = new styleanalyzers::SharedKernel.Style.Analyzers.StyleAnalyzer();
-        var provider = new StyleCodeFixProvider();
-        var analyzerDiagnostics = await workspace.GetAnalyzerDiagnostics(analyzer);
-        var diagnostic = analyzerDiagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod);
+        var scenario = await StyleFixScenario.Reported(source, Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod);
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -548,14 +500,10 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var analyzer = new styleanalyzers::SharedKernel.Style.Analyzers.StyleAnalyzer();
-        var provider = new StyleCodeFixProvider();
-        var analyzerDiagnostics = await workspace.GetAnalyzerDiagnostics(analyzer);
-        var diagnostic = analyzerDiagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod);
+        var scenario = await StyleFixScenario.Reported(source, Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod);
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -589,14 +537,10 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var analyzer = new styleanalyzers::SharedKernel.Style.Analyzers.StyleAnalyzer();
-        var provider = new StyleCodeFixProvider();
-        var analyzerDiagnostics = await workspace.GetAnalyzerDiagnostics(analyzer);
-        var diagnostic = analyzerDiagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod);
+        var scenario = await StyleFixScenario.Reported(source, Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod);
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -630,14 +574,10 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var analyzer = new styleanalyzers::SharedKernel.Style.Analyzers.StyleAnalyzer();
-        var provider = new StyleCodeFixProvider();
-        var analyzerDiagnostics = await workspace.GetAnalyzerDiagnostics(analyzer);
-        var diagnostic = analyzerDiagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod);
+        var scenario = await StyleFixScenario.Reported(source, Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod);
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -675,25 +615,17 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var analyzer = new styleanalyzers::SharedKernel.Style.Analyzers.StyleAnalyzer();
-        var provider = new StyleCodeFixProvider();
-        var analyzerDiagnostics = await workspace.GetAnalyzerDiagnostics(analyzer);
-        var diagnostic = analyzerDiagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod);
+        var scenario = await StyleFixScenario.Reported(source, Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod);
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
-        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("async () =>", StringComparison.Ordinal);
-        updatedText.ShouldContain("await Complete();", StringComparison.Ordinal);
-        updatedText.ShouldContain("return global::SharedKernel.Results.Result.Ok();", StringComparison.Ordinal);
-        updatedText.ShouldNotContain("=> await Complete()", StringComparison.Ordinal);
-        compilationDiagnostics.ShouldNotContain(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        fix.Text.ShouldContain("async () =>", StringComparison.Ordinal);
+        fix.Text.ShouldContain("await Complete();", StringComparison.Ordinal);
+        fix.Text.ShouldContain("return global::SharedKernel.Results.Result.Ok();", StringComparison.Ordinal);
+        fix.Text.ShouldNotContain("=> await Complete()", StringComparison.Ordinal);
+        fix.ShouldCompileWithoutErrors();
     }
 
     [Fact]
@@ -737,14 +669,10 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var analyzer = new styleanalyzers::SharedKernel.Style.Analyzers.StyleAnalyzer();
-        var provider = new StyleCodeFixProvider();
-        var analyzerDiagnostics = await workspace.GetAnalyzerDiagnostics(analyzer);
-        var diagnostic = analyzerDiagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod);
+        var scenario = await StyleFixScenario.Reported(source, Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod);
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -793,12 +721,10 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod, "Complete()");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.SuccessOnlyResultMethod, "Complete()");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -825,20 +751,15 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.AsyncSuffix, "LoadAsync(CancellationToken ct)");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.AsyncSuffix, "LoadAsync(CancellationToken ct)");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("Load(CancellationToken ct)", StringComparison.Ordinal);
-        updatedText.ShouldContain("return Load(ct);", StringComparison.Ordinal);
-        updatedText.ShouldNotContain("LoadAsync", StringComparison.Ordinal);
+        fix.Text.ShouldContain("Load(CancellationToken ct)", StringComparison.Ordinal);
+        fix.Text.ShouldContain("return Load(ct);", StringComparison.Ordinal);
+        fix.Text.ShouldNotContain("LoadAsync", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -862,12 +783,10 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.AsyncSuffix, "LoadAsync(CancellationToken ct)");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.AsyncSuffix, "LoadAsync(CancellationToken ct)");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -897,12 +816,10 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.AsyncSuffix, "LoadAsync(CancellationToken ct)");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.AsyncSuffix, "LoadAsync(CancellationToken ct)");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -934,33 +851,19 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.AsyncSuffix, "LoadAsync(CancellationToken ct)");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.AsyncSuffix, "LoadAsync(CancellationToken ct)");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("public async Task<string> Load(CancellationToken ct)", StringComparison.Ordinal);
-        updatedText.ShouldContain("public Task<string> Load(string route, CancellationToken ct)", StringComparison.Ordinal);
-        updatedText.ShouldContain("return Load(ct);", StringComparison.Ordinal);
-        var executeIndex = updatedText.IndexOf("public Task<string> Execute", StringComparison.Ordinal);
-        var renamedOverloadIndex = updatedText.IndexOf("public async Task<string> Load(CancellationToken ct)", StringComparison.Ordinal);
-        var existingOverloadIndex = updatedText.IndexOf("public Task<string> Load(string route, CancellationToken ct)", StringComparison.Ordinal);
-        var actualValue = executeIndex >= 0;
-        actualValue.ShouldBeTrue();
-        var actualValue2 = renamedOverloadIndex >= 0;
-        actualValue2.ShouldBeTrue();
-        var actualValue3 = existingOverloadIndex >= 0;
-        actualValue3.ShouldBeTrue();
-        var actualValue4 = renamedOverloadIndex < existingOverloadIndex;
-        actualValue4.ShouldBeTrue();
-        var actualValue5 = existingOverloadIndex < executeIndex;
-        actualValue5.ShouldBeTrue();
+        fix.Text.ShouldContain("public async Task<string> Load(CancellationToken ct)", StringComparison.Ordinal);
+        fix.Text.ShouldContain("public Task<string> Load(string route, CancellationToken ct)", StringComparison.Ordinal);
+        fix.Text.ShouldContain("return Load(ct);", StringComparison.Ordinal);
+        fix.Text.ShouldDeclareInOrder(
+            "public async Task<string> Load(CancellationToken ct)",
+            "public Task<string> Load(string route, CancellationToken ct)",
+            "public Task<string> Execute");
     }
 
     [Fact]
@@ -991,32 +894,18 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.AsyncSuffix, "LoadAsync(CancellationToken ct)");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.AsyncSuffix, "LoadAsync(CancellationToken ct)");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldNotContain("nameof(LoadAsync)", StringComparison.Ordinal);
-        updatedText.ShouldContain("nameof(Load)", StringComparison.Ordinal);
-        var executeIndex = updatedText.IndexOf("public Task<string> Execute", StringComparison.Ordinal);
-        var renamedOverloadIndex = updatedText.IndexOf("public async Task<string> Load(CancellationToken ct)", StringComparison.Ordinal);
-        var existingOverloadIndex = updatedText.IndexOf("public Task<string> Load(string route, CancellationToken ct)", StringComparison.Ordinal);
-        var actualValue = executeIndex >= 0;
-        actualValue.ShouldBeTrue();
-        var actualValue2 = renamedOverloadIndex >= 0;
-        actualValue2.ShouldBeTrue();
-        var actualValue3 = existingOverloadIndex >= 0;
-        actualValue3.ShouldBeTrue();
-        var actualValue4 = renamedOverloadIndex < existingOverloadIndex;
-        actualValue4.ShouldBeTrue();
-        var actualValue5 = existingOverloadIndex < executeIndex;
-        actualValue5.ShouldBeTrue();
+        fix.Text.ShouldNotContain("nameof(LoadAsync)", StringComparison.Ordinal);
+        fix.Text.ShouldContain("nameof(Load)", StringComparison.Ordinal);
+        fix.Text.ShouldDeclareInOrder(
+            "public async Task<string> Load(CancellationToken ct)",
+            "public Task<string> Load(string route, CancellationToken ct)",
+            "public Task<string> Execute");
     }
 
     [Fact]
@@ -1050,33 +939,19 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.AsyncSuffix, "LoadAsync(CancellationToken ct)");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.AsyncSuffix, "LoadAsync(CancellationToken ct)");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        var loadWithoutParametersIndex = updatedText.IndexOf("public Task<string> Load()", StringComparison.Ordinal);
-        var loadWithCancellationTokenIndex = updatedText.IndexOf("public async Task<string> Load(CancellationToken ct)", StringComparison.Ordinal);
-        var loadWithTwoParametersIndex = updatedText.IndexOf("public Task<string> Load(string route, CancellationToken ct)", StringComparison.Ordinal);
-        updatedText.ShouldContain("Load(string route, CancellationToken ct)", StringComparison.Ordinal);
-        updatedText.ShouldContain("Load(CancellationToken ct)", StringComparison.Ordinal);
-        updatedText.ShouldContain("return Load(ct);", StringComparison.Ordinal);
-        var actualValue = loadWithoutParametersIndex >= 0;
-        actualValue.ShouldBeTrue();
-        var actualValue2 = loadWithCancellationTokenIndex >= 0;
-        actualValue2.ShouldBeTrue();
-        var actualValue3 = loadWithTwoParametersIndex >= 0;
-        actualValue3.ShouldBeTrue();
-        var actualValue4 = loadWithoutParametersIndex < loadWithCancellationTokenIndex;
-        actualValue4.ShouldBeTrue();
-        var actualValue5 = loadWithCancellationTokenIndex < loadWithTwoParametersIndex;
-        actualValue5.ShouldBeTrue();
+        fix.Text.ShouldContain("Load(string route, CancellationToken ct)", StringComparison.Ordinal);
+        fix.Text.ShouldContain("Load(CancellationToken ct)", StringComparison.Ordinal);
+        fix.Text.ShouldContain("return Load(ct);", StringComparison.Ordinal);
+        fix.Text.ShouldDeclareInOrder(
+            "public Task<string> Load()",
+            "public async Task<string> Load(CancellationToken ct)",
+            "public Task<string> Load(string route, CancellationToken ct)");
     }
 
     [Fact]
@@ -1098,12 +973,10 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.AsyncSuffix, "ReadLineAsync");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.AsyncSuffix, "ReadLineAsync");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -1124,12 +997,10 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.AsyncSuffix, "DisposeAsync");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.AsyncSuffix, "DisposeAsync");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -1151,20 +1022,15 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.CancellationTokenParameterName, "CancellationToken cancellationToken");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.CancellationTokenParameterName, "CancellationToken cancellationToken");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("Load(CancellationToken ct)", StringComparison.Ordinal);
-        updatedText.ShouldContain("ct.ThrowIfCancellationRequested();", StringComparison.Ordinal);
-        updatedText.ShouldNotContain("cancellationToken", StringComparison.Ordinal);
+        fix.Text.ShouldContain("Load(CancellationToken ct)", StringComparison.Ordinal);
+        fix.Text.ShouldContain("ct.ThrowIfCancellationRequested();", StringComparison.Ordinal);
+        fix.Text.ShouldNotContain("cancellationToken", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1182,19 +1048,14 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.CancellationTokenDefaultValue, "CancellationToken ct = default");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.CancellationTokenDefaultValue, "CancellationToken ct = default");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("Load(CancellationToken ct)", StringComparison.Ordinal);
-        updatedText.ShouldNotContain("ct = default", StringComparison.Ordinal);
+        fix.Text.ShouldContain("Load(CancellationToken ct)", StringComparison.Ordinal);
+        fix.Text.ShouldNotContain("ct = default", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1212,19 +1073,14 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.CancellationTokenDefaultValue, "CancellationToken ct = default(CancellationToken)");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.CancellationTokenDefaultValue, "CancellationToken ct = default(CancellationToken)");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("Load(CancellationToken ct)", StringComparison.Ordinal);
-        updatedText.ShouldNotContain("default(CancellationToken)", StringComparison.Ordinal);
+        fix.Text.ShouldContain("Load(CancellationToken ct)", StringComparison.Ordinal);
+        fix.Text.ShouldNotContain("default(CancellationToken)", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1239,19 +1095,14 @@ public sealed class StyleCodeFixProviderTests
                 Task<string> Load(CancellationToken ct = default);
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.CancellationTokenDefaultValue, "CancellationToken ct = default");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.CancellationTokenDefaultValue, "CancellationToken ct = default");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("Load(CancellationToken ct);", StringComparison.Ordinal);
-        updatedText.ShouldNotContain("ct = default", StringComparison.Ordinal);
+        fix.Text.ShouldContain("Load(CancellationToken ct);", StringComparison.Ordinal);
+        fix.Text.ShouldNotContain("ct = default", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1269,19 +1120,14 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.CancellationTokenDefaultValue, "CancellationToken ct /* preserved */ = default");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.CancellationTokenDefaultValue, "CancellationToken ct /* preserved */ = default");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("/* preserved */", StringComparison.Ordinal);
-        updatedText.ShouldNotContain("= default", StringComparison.Ordinal);
+        fix.Text.ShouldContain("/* preserved */", StringComparison.Ordinal);
+        fix.Text.ShouldNotContain("= default", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -1310,11 +1156,10 @@ public sealed class StyleCodeFixProviderTests
                 {{member}}
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.CancellationTokenDefaultValue, "CancellationToken ct = default");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.CancellationTokenDefaultValue, "CancellationToken ct = default");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(new StyleCodeFixProvider(), diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -1347,11 +1192,10 @@ public sealed class StyleCodeFixProviderTests
                 {{member}}
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.CancellationTokenDefaultValue, "CancellationToken ct = default");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.CancellationTokenDefaultValue, "CancellationToken ct = default");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(new StyleCodeFixProvider(), diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldHaveSingleItem().EquivalenceKey.ShouldBe("RemoveCancellationTokenDefaultValue");
@@ -1384,11 +1228,10 @@ public sealed class StyleCodeFixProviderTests
                 {{member}}
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.CancellationTokenDefaultValue, "CancellationToken stop = default");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.CancellationTokenDefaultValue, "CancellationToken stop = default");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(new StyleCodeFixProvider(), diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -1418,11 +1261,10 @@ public sealed class StyleCodeFixProviderTests
                 {{member}}
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.CancellationTokenDefaultValue, "CancellationToken stop = default");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.CancellationTokenDefaultValue, "CancellationToken stop = default");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(new StyleCodeFixProvider(), diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldHaveSingleItem();
@@ -1440,12 +1282,10 @@ public sealed class StyleCodeFixProviderTests
                 Task<string> Load(string? route = null, CancellationToken ct = default);
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.CancellationTokenDefaultValue, "CancellationToken ct = default");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.CancellationTokenDefaultValue, "CancellationToken ct = default");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -1467,12 +1307,10 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.CancellationTokenParameterName, "CancellationToken cancellationToken");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.CancellationTokenParameterName, "CancellationToken cancellationToken");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -1495,12 +1333,10 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.CancellationTokenParameterName, "CancellationToken cancellationToken");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.CancellationTokenParameterName, "CancellationToken cancellationToken");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -1529,12 +1365,10 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.CancellationTokenParameterName, "CancellationToken cancellationToken");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.CancellationTokenParameterName, "CancellationToken cancellationToken");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -1557,12 +1391,10 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.CancellationTokenParameterName, "CancellationToken cancellationToken");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.CancellationTokenParameterName, "CancellationToken cancellationToken");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -1590,20 +1422,15 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.CancellationTokenParameterName, "CancellationToken cancellationToken");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.CancellationTokenParameterName, "CancellationToken cancellationToken");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("Load(CancellationToken ct)", StringComparison.Ordinal);
-        updatedText.ShouldContain("var ct = \"nested\";", StringComparison.Ordinal);
-        updatedText.ShouldContain("ct.ThrowIfCancellationRequested();", StringComparison.Ordinal);
+        fix.Text.ShouldContain("Load(CancellationToken ct)", StringComparison.Ordinal);
+        fix.Text.ShouldContain("var ct = \"nested\";", StringComparison.Ordinal);
+        fix.Text.ShouldContain("ct.ThrowIfCancellationRequested();", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1626,12 +1453,10 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.CancellationTokenParameterName, "cancellationToken");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.CancellationTokenParameterName, "cancellationToken");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -1661,12 +1486,10 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.CancellationTokenParameterName, "CancellationToken cancellationToken");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.CancellationTokenParameterName, "CancellationToken cancellationToken");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -1694,12 +1517,10 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.CancellationTokenParameterName, "CancellationToken cancellationToken");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.CancellationTokenParameterName, "CancellationToken cancellationToken");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -1758,20 +1579,15 @@ public sealed class StyleCodeFixProviderTests
                 public ResultOfT<string> Load() => new ResultOfT<string>();
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.GenericTypeNameSuffix, "ResultOfT<T>");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.GenericTypeNameSuffix, "ResultOfT<T>");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("public sealed class Result<T>", StringComparison.Ordinal);
-        updatedText.ShouldContain("public Result<string> Load() => new Result<string>();", StringComparison.Ordinal);
-        updatedText.ShouldNotContain("ResultOfT", StringComparison.Ordinal);
+        fix.Text.ShouldContain("public sealed class Result<T>", StringComparison.Ordinal);
+        fix.Text.ShouldContain("public Result<string> Load() => new Result<string>();", StringComparison.Ordinal);
+        fix.Text.ShouldNotContain("ResultOfT", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1789,12 +1605,10 @@ public sealed class StyleCodeFixProviderTests
             {
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.GenericTypeNameSuffix, "ResultGeneric<T>");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.GenericTypeNameSuffix, "ResultGeneric<T>");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -1814,12 +1628,10 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.GenericTypeNameSuffix, "ResultOfT<T>");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.GenericTypeNameSuffix, "ResultOfT<T>");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -1839,20 +1651,15 @@ public sealed class StyleCodeFixProviderTests
                 public ResultHandlerOfT<string> Handler { get; } = static _ => { };
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.GenericTypeNameSuffix, "ResultHandlerOfT<T>");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.GenericTypeNameSuffix, "ResultHandlerOfT<T>");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("public delegate void ResultHandler<T>(T value);", StringComparison.Ordinal);
-        updatedText.ShouldContain("public ResultHandler<string> Handler", StringComparison.Ordinal);
-        updatedText.ShouldNotContain("ResultHandlerOfT", StringComparison.Ordinal);
+        fix.Text.ShouldContain("public delegate void ResultHandler<T>(T value);", StringComparison.Ordinal);
+        fix.Text.ShouldContain("public ResultHandler<string> Handler", StringComparison.Ordinal);
+        fix.Text.ShouldNotContain("ResultHandlerOfT", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1874,23 +1681,17 @@ public sealed class StyleCodeFixProviderTests
                 public TourCreated Create() => new(System.Guid.NewGuid());
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var analyzerDiagnostics = await workspace.GetAnalyzerDiagnostics(new styleanalyzers::SharedKernel.Style.Analyzers.StyleAnalyzer());
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = analyzerDiagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == Analyzers.StyleDiagnosticIds.DomainEventSuffix);
+        var scenario = await StyleFixScenario.Reported(source, Analyzers.StyleDiagnosticIds.DomainEventSuffix);
 
-        diagnostic.Location.SourceSpan.Length.ShouldBe("TourCreated".Length);
+        scenario.Diagnostic.Location.SourceSpan.Length.ShouldBe("TourCreated".Length);
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("public sealed record TourCreatedDomainEvent(System.Guid TourId) : SharedKernel.Domain.IDomainEvent;", StringComparison.Ordinal);
-        updatedText.ShouldContain("public TourCreatedDomainEvent Create() => new(System.Guid.NewGuid());", StringComparison.Ordinal);
-        updatedText.ShouldNotContain("TourCreated ", StringComparison.Ordinal);
+        fix.Text.ShouldContain("public sealed record TourCreatedDomainEvent(System.Guid TourId) : SharedKernel.Domain.IDomainEvent;", StringComparison.Ordinal);
+        fix.Text.ShouldContain("public TourCreatedDomainEvent Create() => new(System.Guid.NewGuid());", StringComparison.Ordinal);
+        fix.Text.ShouldNotContain("TourCreated ", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1904,12 +1705,10 @@ public sealed class StyleCodeFixProviderTests
 
             public sealed record TourCreatedDomainEvent(System.Guid TourId);
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.DomainEventSuffix, "TourCreated(System.Guid TourId)");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.DomainEventSuffix, "TourCreated(System.Guid TourId)");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -1938,8 +1737,7 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        workspace.AddDocument(
+        var publisherSource =
             $$"""
             namespace Demo;
 
@@ -1947,30 +1745,22 @@ public sealed class StyleCodeFixProviderTests
             {
                 public object Publish() => new {{name}}(System.Guid.Empty);
             }
-            """,
-            "Publisher.cs");
-        var analyzerDiagnostics = await workspace.GetAnalyzerDiagnostics(
-            new styleanalyzers::SharedKernel.Style.Analyzers.StyleAnalyzer(),
-            Analyzers.StyleDiagnosticIds.IntegrationEventSuffix);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = analyzerDiagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == Analyzers.StyleDiagnosticIds.IntegrationEventSuffix);
+            """;
+        var scenario = await StyleFixScenario.ReportedByOptInRule(
+            source,
+            Analyzers.StyleDiagnosticIds.IntegrationEventSuffix,
+            otherDocument: ("Publisher.cs", publisherSource));
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
-        var updatedPublisherText = await workspace.GetDocumentText("Publisher.cs");
-        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
-        var compilationErrors = compilationDiagnostics.Where(static candidate => candidate.Severity == DiagnosticSeverity.Error).ToArray();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        codeAction.Title.ShouldBe($"Rename to '{expectedName}'");
-        codeAction.EquivalenceKey.ShouldBe($"RenameIntegrationEventType:{expectedName}");
-        updatedText.ShouldContain($"public sealed record {expectedName}(System.Guid OrderId) : SharedKernel.Messaging.IntegrationEvents.IIntegrationEvent;", StringComparison.Ordinal);
-        updatedText.ShouldContain($"public {expectedName} Create() => new(System.Guid.NewGuid());", StringComparison.Ordinal);
-        updatedPublisherText.ShouldContain($"new {expectedName}(System.Guid.Empty)", StringComparison.Ordinal);
-        compilationErrors.ShouldBeEmpty();
+        fix.Title.ShouldBe($"Rename to '{expectedName}'");
+        fix.EquivalenceKey.ShouldBe($"RenameIntegrationEventType:{expectedName}");
+        fix.Text.ShouldContain($"public sealed record {expectedName}(System.Guid OrderId) : SharedKernel.Messaging.IntegrationEvents.IIntegrationEvent;", StringComparison.Ordinal);
+        fix.Text.ShouldContain($"public {expectedName} Create() => new(System.Guid.NewGuid());", StringComparison.Ordinal);
+        fix.OtherDocumentText.ShouldContain($"new {expectedName}(System.Guid.Empty)", StringComparison.Ordinal);
+        fix.ShouldCompileWithoutErrors();
     }
 
     [Theory]
@@ -1985,12 +1775,10 @@ public sealed class StyleCodeFixProviderTests
 
             {{declarations}}
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.IntegrationEventSuffix, marker);
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.IntegrationEventSuffix, marker);
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -2185,32 +1973,16 @@ public sealed class StyleCodeFixProviderTests
                 public Task<string> Load(params string[] values) => Task.FromResult(string.Empty);
             }
             """;
-        using var workspace = new AdhocWorkspace();
-        var project = StyleCodeFixProviderTestsHelpers.CreateProject(workspace, source, out var documentId, assemblyName: "SharedKernel.Style.CodeFixes.Tests.Unit.Params");
-        var document = project.GetDocument(documentId).ShouldBeOfType<Document>();
-        var root = await document.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
-        _ = root.ShouldNotBeNull();
-        var methods = root.DescendantNodes().OfType<MethodDeclarationSyntax>().ToArray();
-        var targetMethod = methods.ShouldHaveSingleItem(method => method.Identifier.ValueText == "Load" && method.ParameterList.Parameters[0].Modifiers.Count > 0);
+        using var scenario = await OverloadOrganizerScenario.TargetingOnly(
+            source,
+            "SharedKernel.Style.CodeFixes.Tests.Unit.Params",
+            static method => method.Identifier.ValueText == "Load" && method.ParameterList.Parameters[0].Modifiers.Count > 0);
 
         // Act
-        var organizedSolution = await StyleCodeFixProviderTestsHelpers.OrganizeOverloads(
-            workspace.CurrentSolution,
-            documentId,
-            targetMethod,
-            updatedName: "Load",
-            TestContext.Current.CancellationToken);
-        var updatedText = await StyleCodeFixProviderTestsHelpers.ReadDocumentText(organizedSolution, documentId);
+        var updatedText = await scenario.Organize("Load");
 
         // Assert
-        var paramsIndex = updatedText.IndexOf("Load(params string[] values)", StringComparison.Ordinal);
-        var regularIndex = updatedText.IndexOf("Load(string[] values)", StringComparison.Ordinal);
-        var actualValue = paramsIndex >= 0;
-        actualValue.ShouldBeTrue();
-        var actualValue2 = regularIndex >= 0;
-        actualValue2.ShouldBeTrue();
-        var actualValue3 = paramsIndex < regularIndex;
-        actualValue3.ShouldBeTrue();
+        updatedText.ShouldDeclareInOrder("Load(params string[] values)", "Load(string[] values)");
     }
 
     [Fact]
@@ -2270,41 +2042,13 @@ public sealed class StyleCodeFixProviderTests
                 public Task<string> Load(in int value) => Task.FromResult(string.Empty);
             }
             """;
-        using var workspace = new AdhocWorkspace();
-        var project = StyleCodeFixProviderTestsHelpers.CreateProject(workspace, source, out var documentId, assemblyName: "SharedKernel.Style.CodeFixes.Tests.Unit.RefKinds");
-        var document = project.GetDocument(documentId).ShouldBeOfType<Document>();
-        var root = await document.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
-        _ = root.ShouldNotBeNull();
-        var targetMethod = root.DescendantNodes().OfType<MethodDeclarationSyntax>().First();
+        using var scenario = await OverloadOrganizerScenario.TargetingFirstMethod(source, "SharedKernel.Style.CodeFixes.Tests.Unit.RefKinds");
 
         // Act
-        var organizedSolution = await StyleCodeFixProviderTestsHelpers.OrganizeOverloads(
-            workspace.CurrentSolution,
-            documentId,
-            targetMethod,
-            updatedName: "Load",
-            TestContext.Current.CancellationToken);
-        var updatedText = await StyleCodeFixProviderTestsHelpers.ReadDocumentText(organizedSolution, documentId);
+        var updatedText = await scenario.Organize("Load");
 
         // Assert
-        var valueIndex = updatedText.IndexOf("Load(int value)", StringComparison.Ordinal);
-        var refIndex = updatedText.IndexOf("Load(ref int value)", StringComparison.Ordinal);
-        var outIndex = updatedText.IndexOf("Load(out int value)", StringComparison.Ordinal);
-        var inIndex = updatedText.IndexOf("Load(in int value)", StringComparison.Ordinal);
-        var actualValue = valueIndex >= 0;
-        actualValue.ShouldBeTrue();
-        var actualValue2 = refIndex >= 0;
-        actualValue2.ShouldBeTrue();
-        var actualValue3 = outIndex >= 0;
-        actualValue3.ShouldBeTrue();
-        var actualValue4 = inIndex >= 0;
-        actualValue4.ShouldBeTrue();
-        var actualValue5 = valueIndex < refIndex;
-        actualValue5.ShouldBeTrue();
-        var actualValue6 = refIndex < outIndex;
-        actualValue6.ShouldBeTrue();
-        var actualValue7 = outIndex < inIndex;
-        actualValue7.ShouldBeTrue();
+        updatedText.ShouldDeclareInOrder("Load(int value)", "Load(ref int value)", "Load(out int value)", "Load(in int value)");
     }
 
     [Fact]
@@ -2321,31 +2065,13 @@ public sealed class StyleCodeFixProviderTests
                 public Task<string> Load(string value) => Task.FromResult(string.Empty);
             }
             """;
-        using var workspace = new AdhocWorkspace();
-        var project = StyleCodeFixProviderTestsHelpers.CreateProject(workspace, source, out var documentId, assemblyName: "SharedKernel.Style.CodeFixes.Tests.Unit.Generic");
-        var document = project.GetDocument(documentId).ShouldBeOfType<Document>();
-        var root = await document.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
-        _ = root.ShouldNotBeNull();
-        var targetMethod = root.DescendantNodes().OfType<MethodDeclarationSyntax>().First();
+        using var scenario = await OverloadOrganizerScenario.TargetingFirstMethod(source, "SharedKernel.Style.CodeFixes.Tests.Unit.Generic");
 
         // Act
-        var organizedSolution = await StyleCodeFixProviderTestsHelpers.OrganizeOverloads(
-            workspace.CurrentSolution,
-            documentId,
-            targetMethod,
-            updatedName: "Load",
-            TestContext.Current.CancellationToken);
-        var updatedText = await StyleCodeFixProviderTestsHelpers.ReadDocumentText(organizedSolution, documentId);
+        var updatedText = await scenario.Organize("Load");
 
         // Assert
-        var nonGenericIndex = updatedText.IndexOf("Load(string value)", StringComparison.Ordinal);
-        var genericIndex = updatedText.IndexOf("Load<T>(T value)", StringComparison.Ordinal);
-        var actualValue = nonGenericIndex >= 0;
-        actualValue.ShouldBeTrue();
-        var actualValue2 = genericIndex >= 0;
-        actualValue2.ShouldBeTrue();
-        var actualValue3 = nonGenericIndex < genericIndex;
-        actualValue3.ShouldBeTrue();
+        updatedText.ShouldDeclareInOrder("Load(string value)", "Load<T>(T value)");
     }
 
     [Fact]
@@ -2368,22 +2094,15 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            Analyzers.StyleDiagnosticIds.BroadOperationCanceledExceptionFilter,
-            "ex is not OperationCanceledException");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.BroadOperationCanceledExceptionFilter, "ex is not OperationCanceledException");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("using SharedKernel.BuildingBlocks;", StringComparison.Ordinal);
-        updatedText.ShouldContain("catch (Exception ex) when (ex.ShouldHandleAsFailure(ct))", StringComparison.Ordinal);
-        updatedText.ShouldNotContain("ex is not OperationCanceledException", StringComparison.Ordinal);
+        fix.Text.ShouldContain("using SharedKernel.BuildingBlocks;", StringComparison.Ordinal);
+        fix.Text.ShouldContain("catch (Exception ex) when (ex.ShouldHandleAsFailure(ct))", StringComparison.Ordinal);
+        fix.Text.ShouldNotContain("ex is not OperationCanceledException", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -2408,21 +2127,14 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            Analyzers.StyleDiagnosticIds.BroadOperationCanceledExceptionFilter,
-            "ex is not OperationCanceledException");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.BroadOperationCanceledExceptionFilter, "ex is not OperationCanceledException");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.LastIndexOf("using SharedKernel.BuildingBlocks;", StringComparison.Ordinal).ShouldBe(updatedText.IndexOf("using SharedKernel.BuildingBlocks;", StringComparison.Ordinal));
-        updatedText.ShouldContain("catch (Exception ex) when (ex.ShouldHandleAsFailure(ct))", StringComparison.Ordinal);
+        fix.Text.LastIndexOf("using SharedKernel.BuildingBlocks;", StringComparison.Ordinal).ShouldBe(fix.Text.IndexOf("using SharedKernel.BuildingBlocks;", StringComparison.Ordinal));
+        fix.Text.ShouldContain("catch (Exception ex) when (ex.ShouldHandleAsFailure(ct))", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -2445,14 +2157,10 @@ public sealed class StyleCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new StyleCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            Analyzers.StyleDiagnosticIds.BroadOperationCanceledExceptionFilter,
-            "ex is not OperationCanceledException");
+        var scenario = await StyleFixScenario.AtMarker(source, Analyzers.StyleDiagnosticIds.BroadOperationCanceledExceptionFilter, "ex is not OperationCanceledException");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.OfferFixes();
 
         // Assert
         codeActions.ShouldBeEmpty();

@@ -1,6 +1,7 @@
 using System.Reflection;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using SharedHarness = SharedKernel.Testing.Roslyn.GeneratorTestHarness;
 
 namespace SharedKernel.Results.SourceGenerator.Tests.Unit;
@@ -59,6 +60,21 @@ internal static class GeneratorTestHarness
     /// <param name="runResult">The result of a generator driver run.</param>
     public static string GetGeneratedSource(GeneratorDriverRunResult runResult) =>
         SharedHarness.GetGeneratedSource(runResult, GeneratedHintName);
+
+    /// <summary>
+    /// Returns the only class declaration of the compilation's only syntax tree, with that tree's semantic model.
+    /// </summary>
+    /// <param name="compilation">A compilation whose source declares one class.</param>
+    public static (ClassDeclarationSyntax Declaration, SemanticModel SemanticModel) GetSingleClass(CSharpCompilation compilation)
+    {
+        var syntaxTree = compilation.SyntaxTrees.Single();
+        var declaration = syntaxTree.GetRoot(TestContext.Current.CancellationToken)
+            .DescendantNodes()
+            .OfType<ClassDeclarationSyntax>()
+            .ShouldHaveSingleItem();
+
+        return (declaration, compilation.GetSemanticModel(syntaxTree));
+    }
 
     /// <summary>
     /// Compiles the source with the error catalog generator and loads the emitted assembly.

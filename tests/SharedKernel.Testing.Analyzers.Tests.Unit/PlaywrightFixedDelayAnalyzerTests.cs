@@ -24,7 +24,7 @@ public sealed class PlaywrightFixedDelayAnalyzerTests
 
         // Assert
         errors.ShouldBeEmpty();
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static item => item.Id == DiagnosticId);
+        var diagnostic = diagnostics.ShouldReportOnce(DiagnosticId);
         diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
         diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain($"{owner}.WaitForTimeoutAsync", StringComparison.Ordinal);
         var sourceText = await diagnostic.Location.SourceTree.ShouldNotBeNull().GetTextAsync(cancellationToken);
@@ -50,7 +50,7 @@ public sealed class PlaywrightFixedDelayAnalyzerTests
 
         // Assert
         errors.ShouldBeEmpty();
-        diagnostics.ShouldNotContain(static item => item.Id == DiagnosticId);
+        diagnostics.ShouldNotReport(DiagnosticId);
     }
 
     [Theory]
@@ -67,7 +67,7 @@ public sealed class PlaywrightFixedDelayAnalyzerTests
         var diagnostics = await compilation.WithAnalyzers([analyzer]).GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
 
         // Assert
-        diagnostics.ShouldNotContain(static item => item.Id == DiagnosticId);
+        diagnostics.ShouldNotReport(DiagnosticId);
         var descriptor = analyzer.SupportedDiagnostics.ShouldHaveSingleItem(static item => item.Id == DiagnosticId);
         descriptor.IsEnabledByDefault.ShouldBeFalse();
         descriptor.DefaultSeverity.ShouldBe(DiagnosticSeverity.Warning);

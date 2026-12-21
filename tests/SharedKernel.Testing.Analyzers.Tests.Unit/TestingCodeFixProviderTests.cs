@@ -32,13 +32,11 @@ public sealed class TestingCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(diagnosticId, "Sample()");
+        var scenario = await TestingCodeFixScenario.Reported(source, diagnosticId, "Sample()");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
-        var fixableDiagnosticIds = provider.FixableDiagnosticIds;
+        var codeActions = await scenario.GetCodeActions();
+        var fixableDiagnosticIds = scenario.Provider.FixableDiagnosticIds;
 
         // Assert
         fixableDiagnosticIds.ShouldNotContain(diagnosticId);
@@ -66,19 +64,13 @@ public sealed class TestingCodeFixProviderTests
             }
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(XunitMethodNamingDiagnosticId, "CreatesATourWhenTheRequestIsValid()");
+        var scenario = await TestingCodeFixScenario.Reported(source, XunitMethodNamingDiagnosticId, "CreatesATourWhenTheRequestIsValid()");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("Creates_a_tour_when_the_request_is_valid()", StringComparison.Ordinal);
-        updatedText.ShouldNotContain("CreatesATourWhenTheRequestIsValid()", StringComparison.Ordinal);
+        fix.ShouldReplace("CreatesATourWhenTheRequestIsValid()", "Creates_a_tour_when_the_request_is_valid()");
     }
 
     [Fact]
@@ -97,19 +89,13 @@ public sealed class TestingCodeFixProviderTests
             }
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(XunitMethodNamingDiagnosticId, "Some_Title()");
+        var scenario = await TestingCodeFixScenario.Reported(source, XunitMethodNamingDiagnosticId, "Some_Title()");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("Some_title()", StringComparison.Ordinal);
-        updatedText.ShouldNotContain("Some_Title()", StringComparison.Ordinal);
+        fix.ShouldReplace("Some_Title()", "Some_title()");
     }
 
     [Fact]
@@ -132,12 +118,10 @@ public sealed class TestingCodeFixProviderTests
             }
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(XunitMethodNamingDiagnosticId, "CreatesATourWhenTheRequestIsValid()");
+        var scenario = await TestingCodeFixScenario.Reported(source, XunitMethodNamingDiagnosticId, "CreatesATourWhenTheRequestIsValid()");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -161,12 +145,10 @@ public sealed class TestingCodeFixProviderTests
             }
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(XunitMethodNamingDiagnosticId, "CreatesATourWhenTheRequestIsValid()");
+        var scenario = await TestingCodeFixScenario.Reported(source, XunitMethodNamingDiagnosticId, "CreatesATourWhenTheRequestIsValid()");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -188,12 +170,10 @@ public sealed class TestingCodeFixProviderTests
             }
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(XunitMethodNamingDiagnosticId, "Tour()");
+        var scenario = await TestingCodeFixScenario.Reported(source, XunitMethodNamingDiagnosticId, "Tour()");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -215,19 +195,13 @@ public sealed class TestingCodeFixProviderTests
             }
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(XunitMethodNamingDiagnosticId, "UsesHTTP2TimeoutFallback()");
+        var scenario = await TestingCodeFixScenario.Reported(source, XunitMethodNamingDiagnosticId, "UsesHTTP2TimeoutFallback()");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("Uses_HTTP2_timeout_fallback()", StringComparison.Ordinal);
-        updatedText.ShouldNotContain("UsesHTTP2TimeoutFallback", StringComparison.Ordinal);
+        fix.ShouldReplace("UsesHTTP2TimeoutFallback", "Uses_HTTP2_timeout_fallback()");
     }
 
     [Fact]
@@ -275,19 +249,14 @@ public sealed class TestingCodeFixProviderTests
             }
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(WarningSuppressionDiagnosticId, "#pragma warning disable CA1822");
+        var scenario = await TestingCodeFixScenario.Reported(source, WarningSuppressionDiagnosticId, "#pragma warning disable CA1822");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldNotContain("#pragma warning disable CA1822", StringComparison.Ordinal);
-        updatedText.ShouldContain("var value = 42;", StringComparison.Ordinal);
+        fix.UpdatedText.ShouldNotContain("#pragma warning disable CA1822", StringComparison.Ordinal);
+        fix.UpdatedText.ShouldContain("var value = 42;", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -309,21 +278,17 @@ public sealed class TestingCodeFixProviderTests
             .Add("TraitName", "Category")
             .Add("TraitValue", "Smoke");
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
+        var scenario = await TestingCodeFixScenario.Reported(
+            source,
             XunitRequiredTraitDiagnosticId,
             "Creates_a_tour_when_the_request_is_valid()",
             properties);
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("[global::Xunit.Trait(\"Category\", \"Smoke\")]", StringComparison.Ordinal);
+        fix.UpdatedText.ShouldContain("[global::Xunit.Trait(\"Category\", \"Smoke\")]", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -342,14 +307,13 @@ public sealed class TestingCodeFixProviderTests
             }
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
+        var scenario = await TestingCodeFixScenario.Reported(
+            source,
             XunitRequiredTraitDiagnosticId,
             "Creates_a_tour_when_the_request_is_valid()");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -447,22 +411,17 @@ public sealed class TestingCodeFixProviderTests
             }
             """.ReplaceLineEndings("\r\n");
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
+        var scenario = await TestingCodeFixScenario.Reported(
+            source,
             XunitHelperMethodDiagnosticId,
             "private static int CreateTourId()");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var testDocumentText = await workspace.GetDocumentText();
-        var helperDocumentText = await workspace.GetDocumentText("TourLoaderTestsHelpers.cs");
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        testDocumentText.ShouldContain("var id = TourLoaderTestsHelpers.CreateTourId();", StringComparison.Ordinal);
-        testDocumentText.ShouldNotContain("private static int CreateTourId()", StringComparison.Ordinal);
+        var helperDocumentText = await fix.DocumentText("TourLoaderTestsHelpers.cs");
+        fix.ShouldReplace("private static int CreateTourId()", "var id = TourLoaderTestsHelpers.CreateTourId();");
         helperDocumentText.ShouldNotContain("\r\n", StringComparison.Ordinal);
         helperDocumentText.ShouldContain("using System.Linq;", StringComparison.Ordinal);
         helperDocumentText.ShouldContain("namespace Demo;", StringComparison.Ordinal);
@@ -494,22 +453,17 @@ public sealed class TestingCodeFixProviderTests
             }
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
+        var scenario = await TestingCodeFixScenario.Reported(
+            source,
             XunitHelperMethodDiagnosticId,
             "static int CreateTourId()");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var testDocumentText = await workspace.GetDocumentText();
-        var helperDocumentText = await workspace.GetDocumentText("TourLoaderTestsHelpers.cs");
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        testDocumentText.ShouldContain("var id = TourLoaderTestsHelpers.CreateTourId();", StringComparison.Ordinal);
-        testDocumentText.ShouldNotContain("static int CreateTourId()", StringComparison.Ordinal);
+        var helperDocumentText = await fix.DocumentText("TourLoaderTestsHelpers.cs");
+        fix.ShouldReplace("static int CreateTourId()", "var id = TourLoaderTestsHelpers.CreateTourId();");
         helperDocumentText.ShouldContain("internal static int CreateTourId()", StringComparison.Ordinal);
     }
 
@@ -535,22 +489,17 @@ public sealed class TestingCodeFixProviderTests
             }
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
+        var scenario = await TestingCodeFixScenario.Reported(
+            source,
             XunitHelperMethodDiagnosticId,
             "private static int @switch()");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var testDocumentText = await workspace.GetDocumentText();
-        var helperDocumentText = await workspace.GetDocumentText("TourLoaderTestsHelpers.cs");
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        testDocumentText.ShouldContain("var id = TourLoaderTestsHelpers.@switch();", StringComparison.Ordinal);
-        testDocumentText.ShouldNotContain("private static int @switch()", StringComparison.Ordinal);
+        var helperDocumentText = await fix.DocumentText("TourLoaderTestsHelpers.cs");
+        fix.ShouldReplace("private static int @switch()", "var id = TourLoaderTestsHelpers.@switch();");
         helperDocumentText.ShouldContain("internal static int @switch()", StringComparison.Ordinal);
     }
 
@@ -578,19 +527,16 @@ public sealed class TestingCodeFixProviderTests
             }
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source, includeDefaultUsings: false);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
+        var scenario = await TestingCodeFixScenario.Reported(
+            CodeFixTestWorkspace.Create(source, includeDefaultUsings: false),
             XunitHelperMethodDiagnosticId,
             "private static int CreateTourId()");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var helperDocumentText = await workspace.GetDocumentText("TourLoaderTestsHelpers.cs");
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
+        var helperDocumentText = await fix.DocumentText("TourLoaderTestsHelpers.cs");
         helperDocumentText.ShouldContain("extern alias helpers;", StringComparison.Ordinal);
         helperDocumentText.ShouldContain("namespace Demo;", StringComparison.Ordinal);
         helperDocumentText.ShouldContain("internal static int CreateTourId()", StringComparison.Ordinal);
@@ -619,20 +565,17 @@ public sealed class TestingCodeFixProviderTests
             }
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
+        var scenario = await TestingCodeFixScenario.Reported(
+            source,
             XunitHelperMethodDiagnosticId,
             "private static int CreateTourId()");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var helperDocumentText = await workspace.GetDocumentText("TourLoaderTestsHelpers.cs");
-        var normalizedHelperDocumentText = helperDocumentText.ReplaceLineEndings("\n");
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
+        var helperDocumentText = await fix.DocumentText("TourLoaderTestsHelpers.cs");
+        var normalizedHelperDocumentText = helperDocumentText.ReplaceLineEndings("\n");
         helperDocumentText.ShouldNotContain("\r\n", StringComparison.Ordinal);
         normalizedHelperDocumentText.ShouldContain("namespace Demo\n{", StringComparison.Ordinal);
         normalizedHelperDocumentText.ShouldNotContain("namespace Demo;", StringComparison.Ordinal);
@@ -662,14 +605,13 @@ public sealed class TestingCodeFixProviderTests
             }
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
+        var scenario = await TestingCodeFixScenario.Reported(
+            source,
             XunitHelperMethodDiagnosticId,
             "private int CreateTourId()");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -699,14 +641,13 @@ public sealed class TestingCodeFixProviderTests
             }
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
+        var scenario = await TestingCodeFixScenario.Reported(
+            source,
             XunitHelperMethodDiagnosticId,
             "private static int CreateTourId()");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -734,14 +675,13 @@ public sealed class TestingCodeFixProviderTests
             }
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
+        var scenario = await TestingCodeFixScenario.Reported(
+            source,
             XunitHelperMethodDiagnosticId,
             "internal static int CreateTourId()");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -773,14 +713,13 @@ public sealed class TestingCodeFixProviderTests
         var sourcePath = Path.Combine(tempDirectory.Path, "TourLoaderTests.cs");
         var helperFilePath = Path.Combine(tempDirectory.Path, "TourLoaderTestsHelpers.cs");
         await File.WriteAllTextAsync(helperFilePath, string.Empty, TestContext.Current.CancellationToken);
-        var workspace = CodeFixTestWorkspace.Create(source, filePath: sourcePath);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
+        var scenario = await TestingCodeFixScenario.Reported(
+            CodeFixTestWorkspace.Create(source, filePath: sourcePath),
             XunitHelperMethodDiagnosticId,
             "private static int CreateTourId()");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -814,14 +753,13 @@ public sealed class TestingCodeFixProviderTests
             }
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
+        var scenario = await TestingCodeFixScenario.Reported(
+            source,
             XunitHelperMethodDiagnosticId,
             helperDeclaration);
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -861,14 +799,13 @@ public sealed class TestingCodeFixProviderTests
             }
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
+        var scenario = await TestingCodeFixScenario.Reported(
+            source,
             XunitHelperMethodDiagnosticId,
             "private static int CreateTourId(string value)");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -907,14 +844,13 @@ public sealed class TestingCodeFixProviderTests
             }
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
+        var scenario = await TestingCodeFixScenario.Reported(
+            source,
             XunitHelperMethodDiagnosticId,
             "private static int CreateTourId(string value)");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -945,14 +881,13 @@ public sealed class TestingCodeFixProviderTests
             }
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
+        var scenario = await TestingCodeFixScenario.Reported(
+            source,
             XunitHelperMethodDiagnosticId,
             "private static int CreateTourId(string value)");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         codeActions.ShouldHaveSingleItem();
@@ -982,21 +917,15 @@ public sealed class TestingCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var analyzerDiagnostics = await workspace.GetAnalyzerDiagnostics(new TestingAnalyzer());
-        var diagnostic = analyzerDiagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == XunitTraitConstantUsageDiagnosticId);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
+        var scenario = await TestingCodeFixScenario.AnalyzerReported(source, XunitTraitConstantUsageDiagnosticId);
 
-        diagnostic.Properties["Replacement"].ShouldBe("global::SharedKernel.Testing.TestTraitNames.CategoryName");
+        scenario.Diagnostic.Properties["Replacement"].ShouldBe("global::SharedKernel.Testing.TestTraitNames.CategoryName");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("[Trait(global::SharedKernel.Testing.TestTraitNames.CategoryName, \"Smoke\")]", StringComparison.Ordinal);
+        fix.UpdatedText.ShouldContain("[Trait(global::SharedKernel.Testing.TestTraitNames.CategoryName, \"Smoke\")]", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1016,14 +945,13 @@ public sealed class TestingCodeFixProviderTests
             }
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
+        var scenario = await TestingCodeFixScenario.Reported(
+            source,
             XunitTraitConstantUsageDiagnosticId,
             "\"Category\"");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -1067,23 +995,14 @@ public sealed class TestingCodeFixProviderTests
             }
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var sourceText = await workspace.GetDocumentText();
-        var diagnostics = await workspace.GetAnalyzerDiagnostics(new TestingAnalyzer());
-        var diagnostic = diagnostics
-            .Where(candidate => candidate.Id == XunitAssertionWrapperDiagnosticId)
-            .ShouldHaveSingleItem(candidate => string.Equals(sourceText.Substring(candidate.Location.SourceSpan.Start, candidate.Location.SourceSpan.Length), assertion, StringComparison.Ordinal));
+        var scenario = await TestingCodeFixScenario.AssertionWrapper(source, assertion);
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("using SharedKernel.Testing.Assertions;", StringComparison.Ordinal);
-        updatedText.ShouldContain(expectedRewrite, StringComparison.Ordinal);
+        fix.UpdatedText.ShouldContain("using SharedKernel.Testing.Assertions;", StringComparison.Ordinal);
+        fix.UpdatedText.ShouldContain(expectedRewrite, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1102,12 +1021,10 @@ public sealed class TestingCodeFixProviderTests
             }
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(XunitAssertionWrapperDiagnosticId, "Assert.Multiple");
+        var scenario = await TestingCodeFixScenario.Reported(source, XunitAssertionWrapperDiagnosticId, "Assert.Multiple");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -1129,12 +1046,10 @@ public sealed class TestingCodeFixProviderTests
             }
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(XunitAssertionWrapperDiagnosticId, "Assert.Equal");
+        var scenario = await TestingCodeFixScenario.Reported(source, XunitAssertionWrapperDiagnosticId, "Assert.Equal");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -1156,12 +1071,10 @@ public sealed class TestingCodeFixProviderTests
             }
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(XunitAssertionWrapperDiagnosticId, "Assert.Single");
+        var scenario = await TestingCodeFixScenario.Reported(source, XunitAssertionWrapperDiagnosticId, "Assert.Single");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         codeActions.ShouldBeEmpty();
@@ -1180,24 +1093,17 @@ public sealed class TestingCodeFixProviderTests
             }
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
+        var scenario = await TestingCodeFixScenario.Reported(
+            source,
             XunitSerialJustificationDiagnosticId,
             "SerialDatabaseCollection");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("[global::SharedKernel.Testing.SerialTestJustification(\"TODO: explain why this collection must run serially.\")]", StringComparison.Ordinal);
-        updatedText.ShouldContain("[global::Xunit.CollectionDefinition(\"Serial database\", DisableParallelization = true)]", StringComparison.Ordinal);
-        var justificationPrecedesCollectionDefinition = updatedText.IndexOf("SerialTestJustification", StringComparison.Ordinal) <
-            updatedText.IndexOf("CollectionDefinition", StringComparison.Ordinal);
-        justificationPrecedesCollectionDefinition.ShouldBeTrue("Expected serial justification to be inserted before the collection definition.");
+        fix.ShouldAddSerialJustification();
+        fix.UpdatedText.ShouldContain("[global::Xunit.CollectionDefinition(\"Serial database\", DisableParallelization = true)]", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1211,24 +1117,17 @@ public sealed class TestingCodeFixProviderTests
             public sealed record SerialDatabaseCollection;
             """;
 
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
+        var scenario = await TestingCodeFixScenario.Reported(
+            source,
             XunitSerialJustificationDiagnosticId,
             "SerialDatabaseCollection");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("[global::SharedKernel.Testing.SerialTestJustification(\"TODO: explain why this collection must run serially.\")]", StringComparison.Ordinal);
-        updatedText.ShouldContain("public sealed record SerialDatabaseCollection;", StringComparison.Ordinal);
-        var justificationPrecedesCollectionDefinition = updatedText.IndexOf("SerialTestJustification", StringComparison.Ordinal) <
-            updatedText.IndexOf("CollectionDefinition", StringComparison.Ordinal);
-        justificationPrecedesCollectionDefinition.ShouldBeTrue("Expected serial justification to be inserted before the collection definition.");
+        fix.ShouldAddSerialJustification();
+        fix.UpdatedText.ShouldContain("public sealed record SerialDatabaseCollection;", StringComparison.Ordinal);
     }
 
 }
