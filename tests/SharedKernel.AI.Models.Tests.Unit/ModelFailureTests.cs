@@ -39,6 +39,10 @@ public sealed class ModelFailureTests
     [InlineData("""{"error":"Rate limit exceeded","error_type":"rate_limit_exceeded"}""", "rate_limit_exceeded")]
     [InlineData("""{"error":{"code":"a sentence with your prompt"}}""", null)]
     [InlineData("""{"error":{"code":null}}""", null)]
+    [InlineData("""{"error":{"code":""}}""", null)]
+    [InlineData("""{"error":{"code":"a-code-longer-than-any-provider-has-ever-sent-so-it-can-be-anything"}}""", null)]
+    [InlineData("""{"error":{"code":"first"},"errors":[{"code":"second"}],"error_type":"third"}""", "first")]
+    [InlineData("""{"errors":[{"code":"second"}],"error_type":"third"}""", "second")]
     [InlineData("<html>", null)]
     [InlineData("", null)]
     public async Task A_code_is_read_from_every_known_shape(string body, string? expected)
@@ -247,5 +251,32 @@ public sealed class ModelFailureTests
 
         client.Timeout.ShouldBe(Timeout.InfiniteTimeSpan);
         messageHandler.AllowAutoRedirect.ShouldBeFalse();
+    }
+
+    /// <summary>A limit can arrive with a successful status. It rests the model like any other limit.</summary>
+    [Theory]
+    [InlineData("\"rate_limit_exceeded\"")]
+    [InlineData("\"too_many_requests\"")]
+    [InlineData("429")]
+    public async Task A_limit_in_an_answer_is_a_limit(string code)
+    {
+        var exception = await TestProviders.Failure(TestProviders.Settings(ModelProviderKind.Custom), _ => HttpResponseFactory.Json(
+            $$"""{"status":"failed","error":{"code":{{code}}},"output":[]}"""));
+
+        exception.Problem.ShouldBe(ModelProblem.RateLimited);
+    }
+
+    /// <summary>A refused key does not start to work by waiting, whatever a proxy says about trying again.</summary>
+    [Fact]
+    public async Task A_refused_key_has_no_end()
+    {
+        var exception = await TestProviders.Failure(TestProviders.Settings(ModelProviderKind.Custom), _ =>
+        {
+            var response = HttpResponseFactory.Json("{}", HttpStatusCode.Unauthorized);
+            response.Headers.Add("Retry-After", "120");
+            return response;
+        });
+
+        exception.RetryAt.ShouldBeNull();
     }
 }

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Extensions.AI;
 using SharedKernel.Sandbox.Containers;
 using SharedKernel.Testing;
@@ -95,6 +96,46 @@ public sealed class AgentSkillsTests
 
         // Assert
         exception.Message.ShouldBe("Podman is missing.");
+    }
+
+    [Fact(SkipType = typeof(PlatformProbes), SkipUnless = nameof(PlatformProbes.IsLinux), Skip = PlatformProbes.NotLinuxReason)]
+    public async Task Arguments_that_are_no_texts_reach_the_script_as_they_are()
+    {
+        // Arrange
+        using var files = SkillFiles.Create();
+        var sandbox = new FakeSandbox();
+        var session = new TestSession();
+        session.Assignment = session.Assignment with { Skills = new AgentSkills(files.Root, sandbox, FakeSandbox.Shell) };
+        var call = SkillFiles.Call();
+        call.Arguments.ShouldNotBeNull()["arguments"] = JsonSerializer.SerializeToElement(new object[] { 12, "--all", true });
+        session.Model.Answers(call).Answers(new TextContent("Done."));
+
+        // Act
+        await session.Run();
+
+        // Assert
+        sandbox.Commands.ShouldHaveSingleItem().Arguments.TakeLast(3).ShouldBe(["12", "--all", "true"]);
+    }
+
+    [Theory(SkipType = typeof(PlatformProbes), SkipUnless = nameof(PlatformProbes.IsLinux), Skip = PlatformProbes.NotLinuxReason)]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_script_can_run_without_arguments(bool isNull)
+    {
+        // Arrange
+        using var files = SkillFiles.Create();
+        var sandbox = new FakeSandbox();
+        var session = new TestSession();
+        session.Assignment = session.Assignment with { Skills = new AgentSkills(files.Root, sandbox, FakeSandbox.Shell) };
+        var call = SkillFiles.Call();
+        call.Arguments.ShouldNotBeNull()["arguments"] = isNull ? JsonSerializer.SerializeToElement<string?>(null) : null;
+        session.Model.Answers(call).Answers(new TextContent("Done."));
+
+        // Act
+        await session.Run();
+
+        // Assert
+        sandbox.Commands.ShouldHaveSingleItem().Arguments.ShouldBe(["/bin/sh", "/assets/release-notes/scripts/list.sh"]);
     }
 
     [Fact]

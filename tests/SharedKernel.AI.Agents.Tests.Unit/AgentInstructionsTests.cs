@@ -9,7 +9,7 @@ public sealed class AgentInstructionsTests
     public async Task Every_file_is_included_from_the_root_down_with_its_directory()
     {
         // Arrange
-        using var files = new TestFiles().Add("src/app/AGENTS.md", "Deep.\n").Add("AGENTS.md", "Root.\n").Add("tests/AGENTS.md", "Tests.").Add("bin/AGENTS.md", "No.").Add("CLAUDE.md", "No.");
+        using var files = new TestFiles().Add("src/app/AGENTS.md", "Deep.\n").Add("AGENTS.md", "Root.\n").Add("integration-tests/AGENTS.md", "Tests.").Add("bin/AGENTS.md", "No.").Add("CLAUDE.md", "No.");
 
         // Act
         var text = await AgentInstructions.Read(files.Root, TestContext.Current.CancellationToken);
@@ -20,7 +20,7 @@ public sealed class AgentInstructionsTests
 
             Root.
 
-            # tests/AGENTS.md (applies to files below tests/)
+            # integration-tests/AGENTS.md (applies to files below integration-tests/)
 
             Tests.
 
@@ -69,5 +69,20 @@ public sealed class AgentInstructionsTests
 
         // Assert
         text.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task The_limit_holds_for_all_files_together()
+    {
+        // Arrange
+        using var files = new TestFiles().Add("AGENTS.md", new string('x', 40_000)).Add("a/AGENTS.md", new string('y', 40_000)).Add("b/AGENTS.md", "Short.");
+
+        // Act
+        var text = await AgentInstructions.Read(files.Root, TestContext.Current.CancellationToken);
+
+        // Assert
+        text.ShouldNotContain("yy", StringComparison.Ordinal);
+        text.ShouldContain("This file is too long to include.", StringComparison.Ordinal);
+        text.ShouldEndWith("Short.", StringComparison.Ordinal);
     }
 }

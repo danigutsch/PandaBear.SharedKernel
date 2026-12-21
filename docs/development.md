@@ -179,6 +179,8 @@ Reference figures with `dotnet-stryker` 5.2.0 on a 24-core workstation under hea
 
 | Config | Score | Mutants | Minutes |
 | --- | --- | --- | --- |
+| `SharedKernel.AI.Agents.Tests.Unit` | 88.76% | 418 | 2.5 |
+| `SharedKernel.AI.Models.Tests.Unit` | 92.30% | 662 | 0.9 |
 | `SharedKernel.BuildingBlocks.Tests.Unit` | 66.84% | 2,355 | 11.5 |
 | `SharedKernel.Domain.Tests.Unit` | 84.00% | 25 | 2.0 |
 | `SharedKernel.EventSourcing.Tests.Unit` | 54.29% | 35 | 1.4 |
@@ -190,9 +192,12 @@ Reference figures with `dotnet-stryker` 5.2.0 on a 24-core workstation under hea
 | `SharedKernel.Results.AspNet.Tests.Component` | 78.13% | 32 | 1.0 |
 | `SharedKernel.Results.SourceGenerator.Tests.Unit` | 54.79% | 219 | 1.6 |
 | `SharedKernel.Results.Tests.Unit` | 53.83% | 483 | 2.5 |
+| `SharedKernel.Sandbox.Containers.Tests.Unit` | 91.85% | 135 | 0.5 |
 | `SharedKernel.Style.Analyzers.Tests.Unit` | 85.33% | 750 | 15.0 |
 | `SharedKernel.Testing.Analyzers.Tests.Unit` | 89.03% | 1,076 | 45.0 |
 | `SharedKernel.Inventory.Tool.Tests.Component`, shard `inventory-tool-4` | 70.68% | 1,736 | 22.9 |
+
+The config of `SharedKernel.Sandbox.Containers.Tests.Unit` leaves out `PodmanEnvironment.cs` and `PodmanSandbox.cs`: only the integration tests run them, because they need Podman. The figures of this config and of the two `SharedKernel.AI` configs come from runs at their own `concurrency` of 2.
 
 The whole Inventory tool scored 72.46% over 19,970 mutants in 90 minutes at 12 workers on the same machine class. A shard spends about 15 of its 23 minutes on the build, the initial test run of 4,120 tests, and the coverage capture, and 8 minutes testing mutants, so the nine shards cost about 135 minutes of fixed work and run in parallel. A hosted runner has four cores and runs two workers, and its cores are slower than a loaded workstation's, so plan for two to three times these durations: about 1 to 1.5 hours for the largest shard and 1.5 to 2.5 hours for `SharedKernel.Testing.Analyzers.Tests.Unit`. The job timeout is 240 minutes, inside the 6-hour limit. Shard names and globs in `mutation.shards` are the only place to rebalance.
 

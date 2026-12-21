@@ -57,4 +57,17 @@ public sealed class ConnectionCheckTests
 
         (await act.ShouldThrow<ModelRequestException>()).Problem.ShouldBe(ModelProblem.KeyRefused);
     }
+
+    /// <summary>Where only a model can check the key, a free one is asked for one word.</summary>
+    [Theory]
+    [InlineData(ModelProviderKind.Kilo, "kilo-auto/free")]
+    [InlineData(ModelProviderKind.ZAi, "glm-4.5-flash")]
+    public async Task A_check_asks_a_free_model_for_one_word(ModelProviderKind kind, string model)
+    {
+        using var handler = TestProviders.Answer("{}");
+
+        await TestProviders.Create(TestProviders.Settings(kind), handler).CheckConnection(TestContext.Current.CancellationToken);
+
+        handler.LastRequest.ShouldNotBeNull().Body.ShouldBeJson($$"""{"model":"{{model}}","messages":[{"role":"user","content":"Say hi."}],"max_tokens":1}""");
+    }
 }

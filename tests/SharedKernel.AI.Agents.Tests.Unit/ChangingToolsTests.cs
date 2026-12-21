@@ -166,4 +166,20 @@ public sealed class ChangingToolsTests
         // Assert
         File.GetUnixFileMode(files.At("a.sh")).ShouldBe(Mode);
     }
+
+    [Theory]
+    [InlineData("one\r\ntwo\r\n", "one\r\ntwo", "1\r\n2", "1\r\n2\r\n")]
+    [InlineData("one\r\ntwo\nthree\n", "two\nthree", "2\n3", "one\r\n2\n3\n")]
+    [InlineData("one\ntwo\n", "one\ntwo", "1\n2", "1\n2\n")]
+    public async Task An_edit_adds_no_other_line_ends(string text, string oldText, string newText, string expected)
+    {
+        // Arrange
+        using var files = new TestFiles().Add("a.txt", text);
+
+        // Act
+        await files.Call("edit_file", new() { ["path"] = "a.txt", ["oldText"] = oldText, ["newText"] = newText });
+
+        // Assert
+        files.Text("a.txt").ShouldBe(expected);
+    }
 }

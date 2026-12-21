@@ -15,6 +15,7 @@ public sealed class UnsupportedContentTests
             new() { ConversationId = "1" }, new() { StopSequences = ["x"] }, new() { TopK = 1 }, new() { Seed = 1 }, new() { ResponseFormat = ChatResponseFormat.Json },
             new() { Tools = [new HostedWebSearchTool()] }, new() { ModelId = "other" }, new() { AdditionalProperties = new() { ["x"] = 1 } },
             new() { RawRepresentationFactory = _ => null }, new() { Reasoning = new() { Output = ReasoningOutput.Summary } },
+            new() { AllowBackgroundResponses = true },
         ];
 
         foreach (var options in refused)
@@ -40,5 +41,20 @@ public sealed class UnsupportedContentTests
 
         await act.ShouldThrow<NotSupportedException>();
         handler.Requests.ShouldBeEmpty();
+    }
+
+    /// <summary>An option without a value asks for nothing, so there is nothing to refuse.</summary>
+    [Theory]
+    [InlineData(ModelFormat.OpenResponses, RecordedAnswers.ResponsesText)]
+    [InlineData(ModelFormat.ChatCompletions, RecordedAnswers.ChatText)]
+    public async Task An_empty_option_is_not_refused(ModelFormat format, string body)
+    {
+        using var handler = TestProviders.Answer(body);
+        var options = new ChatOptions { StopSequences = [], AdditionalProperties = [], AllowBackgroundResponses = false };
+
+        var answer = await TestProviders.Custom(handler, format).Ask(
+            TestProviders.Model, TestProviders.Anything, [new(ChatRole.User, "Hi")], options, TestContext.Current.CancellationToken);
+
+        answer.Text.ShouldBe("Hello");
     }
 }
