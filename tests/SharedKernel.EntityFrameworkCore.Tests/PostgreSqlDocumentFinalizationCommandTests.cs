@@ -16,29 +16,26 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var artifacts = new ReleaseDocumentArtifactStore();
-        var source = new ReleaseDocumentSource();
-        await using var scenario = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct, Finalizer(source, artifacts), RecordedAt);
-        var approved = await PersistApproved(source, scenario, ct);
-        var command = ToRequest(approved);
+        await using var release = await ApprovedReleaseDocumentScenario.Create(fixture, ct);
+        var command = release.Request;
 
         // Act
-        var result = await scenario.Finalize(command, ct);
+        var result = await release.Workflow.Finalize(command, ct);
         var receipt = result.ShouldBeSuccess();
-        var loaded = await scenario.Read(async reader => await reader.LoadByRevision(command.RevisionId, ct));
+        var loaded = await release.Workflow.Read(async reader => await reader.LoadByRevision(command.RevisionId, ct));
         var finalized = loaded.ShouldBeSuccess();
         var revision = finalized.Lineage.GetRevision(command.RevisionId).ShouldNotBeNull();
         var finalizedStatus = revision.Status;
         finalized.Lineage.Void(command.RevisionId, "administrative", Context(5)).ShouldBeSuccess();
-        var voided = await scenario.Run(async store => await store.Save(finalized.Lineage, finalized.Version, ct));
-        var replay = await scenario.Finalize(command, ct);
-        var changedVersion = await scenario.Finalize(command with { ExpectedVersion = command.ExpectedVersion + 1 }, ct);
-        var changedActor = await scenario.Finalize(command with { ActorPseudonym = "another-operator" }, ct);
-        var audit = await scenario.ReadAudit(ct);
+        var voided = await release.Workflow.Run(async store => await store.Save(finalized.Lineage, finalized.Version, ct));
+        var replay = await release.Workflow.Finalize(command, ct);
+        var changedVersion = await release.Workflow.Finalize(command with { ExpectedVersion = command.ExpectedVersion + 1 }, ct);
+        var changedActor = await release.Workflow.Finalize(command with { ActorPseudonym = "another-operator" }, ct);
+        var audit = await release.Workflow.ReadAudit(ct);
 
         // Assert
         receipt.ShouldBe(new DocumentFinalizationReceipt(
-            approved.Lineage.Id, command.RevisionId, 1, approved.Version + 1, "private/release-1"));
+            release.Approved.Lineage.Id, command.RevisionId, 1, release.Approved.Version + 1, "private/release-1"));
         finalizedStatus.ShouldBe(DocumentLifecycleStatus.Finalized);
         revision.Artifact.ShouldNotBeNull().Name.ShouldBe($"document-{command.RevisionId:N}-r1.txt");
         revision.Artifact.RendererVersion.ShouldBe("release-renderer-1");
@@ -50,10 +47,10 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
         changedActor.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.Conflict);
         var finalization = audit.ShouldHaveSingleItem(entry => entry.Operation == DocumentLifecycleOperation.Finalize);
         finalization.ShouldBe(new DocumentLifecycleAuditEntry(
-            approved.Lineage.Id, command.RevisionId, 1, DocumentLifecycleOperation.Finalize, Actor, Correlation, null, RecordedAt.UtcDateTime));
+            release.Approved.Lineage.Id, command.RevisionId, 1, DocumentLifecycleOperation.Finalize, Actor, Correlation, null, RecordedAt.UtcDateTime));
         audit[^1].Operation.ShouldBe(DocumentLifecycleOperation.Void);
         audit[^1].ReasonCode.ShouldBe("administrative");
-        artifacts.Writes.ShouldBe(1);
+        release.Artifacts.Writes.ShouldBe(1);
         command.ToString().ShouldNotContain("private-client-token", StringComparison.Ordinal);
         receipt.ToString().ShouldNotContain(receipt.ArtifactReference, StringComparison.Ordinal);
     }
@@ -63,22 +60,19 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var artifacts = new ReleaseDocumentArtifactStore();
-        var source = new ReleaseDocumentSource();
-        await using var scenario = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct, Finalizer(source, artifacts), RecordedAt);
-        var approved = await PersistApproved(source, scenario, ct);
-        var command = ToRequest(approved);
+        await using var release = await ApprovedReleaseDocumentScenario.Create(fixture, ct);
+        var command = release.Request;
 
         // Act
-        var conflict = await scenario.Finalize(command with { ExpectedVersion = command.ExpectedVersion + 1 }, ct);
-        var retry = await scenario.Finalize(command, ct);
-        var audit = await scenario.ReadAudit(ct);
+        var conflict = await release.Workflow.Finalize(command with { ExpectedVersion = command.ExpectedVersion + 1 }, ct);
+        var retry = await release.Workflow.Finalize(command, ct);
+        var audit = await release.Workflow.ReadAudit(ct);
 
         // Assert
         conflict.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.ConcurrencyConflict);
-        retry.ShouldBeSuccess().Version.ShouldBe(approved.Version + 1);
-        audit.Count(entry => entry.Operation == DocumentLifecycleOperation.Finalize).ShouldBe(1);
-        artifacts.Writes.ShouldBe(1);
+        retry.ShouldBeSuccess().Version.ShouldBe(release.Approved.Version + 1);
+        audit.ShouldRecordOneFinalization();
+        release.Artifacts.Writes.ShouldBe(1);
     }
 
     [Theory]
@@ -93,11 +87,8 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var artifacts = new ReleaseDocumentArtifactStore();
-        var source = new ReleaseDocumentSource();
-        await using var scenario = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct, Finalizer(source, artifacts), RecordedAt);
-        var approved = await PersistApproved(source, scenario, ct);
-        var request = ToRequest(approved);
+        await using var release = await ApprovedReleaseDocumentScenario.Create(fixture, ct);
+        var request = release.Request;
         var incomplete = missing switch
         {
             "revision" => request with { RevisionId = Guid.Empty },
@@ -111,16 +102,15 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
         };
 
         // Act
-        var rejected = await scenario.Finalize(incomplete, ct);
-        var unchanged = await scenario.Read(async reader => await reader.LoadByRevision(request.RevisionId, ct));
-        var audit = await scenario.ReadAudit(ct);
+        var rejected = await release.Workflow.Finalize(incomplete, ct);
+        var unchanged = await release.Workflow.Read(async reader => await reader.LoadByRevision(request.RevisionId, ct));
+        var audit = await release.Workflow.ReadAudit(ct);
 
         // Assert
         rejected.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid);
-        unchanged.ShouldBeSuccess().Lineage.Revisions[0].Status.ShouldBe(DocumentLifecycleStatus.Approved);
-        unchanged.ShouldBeSuccess().Version.ShouldBe(approved.Version);
-        audit.ShouldNotContain(entry => entry.Operation == DocumentLifecycleOperation.Finalize);
-        artifacts.Writes.ShouldBe(0);
+        unchanged.ShouldStillBeApprovedAt(release.Approved.Version);
+        audit.ShouldRecordNoFinalization();
+        release.Artifacts.Writes.ShouldBe(0);
     }
 
     [Theory]
@@ -130,11 +120,8 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var artifacts = new ReleaseDocumentArtifactStore();
-        var source = new ReleaseDocumentSource();
-        await using var scenario = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct, Finalizer(source, artifacts), RecordedAt);
-        var approved = await PersistApproved(source, scenario, ct);
-        var request = ToRequest(approved);
+        await using var release = await ApprovedReleaseDocumentScenario.Create(fixture, ct);
+        var request = release.Request;
         var invalid = missingRevision
             ? request with { RevisionId = Guid.CreateVersion7() }
             : request with { Reviewed = new ReviewRevision(request.Reviewed.Number + 1, request.Reviewed.ContentHash) };
@@ -142,20 +129,19 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
         var expectedCode = missingRevision ? ResultErrorCodes.NotFound : ResultErrorCodes.Conflict;
 
         // Act
-        var rejected = await scenario.Finalize(invalid, ct);
-        var unchanged = await scenario.Read(async reader => await reader.LoadByRevision(request.RevisionId, ct));
-        var auditBeforeRetry = await scenario.ReadAudit(ct);
-        var retry = await scenario.Finalize(request, ct);
-        var committedAudit = await scenario.ReadAudit(ct);
+        var rejected = await release.Workflow.Finalize(invalid, ct);
+        var unchanged = await release.Workflow.Read(async reader => await reader.LoadByRevision(request.RevisionId, ct));
+        var auditBeforeRetry = await release.Workflow.ReadAudit(ct);
+        var retry = await release.Workflow.Finalize(request, ct);
+        var committedAudit = await release.Workflow.ReadAudit(ct);
 
         // Assert
         rejected.ShouldBeFailure(expectedStatus, expectedCode);
-        unchanged.ShouldBeSuccess().Lineage.Revisions[0].Status.ShouldBe(DocumentLifecycleStatus.Approved);
-        unchanged.ShouldBeSuccess().Version.ShouldBe(approved.Version);
-        auditBeforeRetry.ShouldNotContain(entry => entry.Operation == DocumentLifecycleOperation.Finalize);
-        retry.ShouldBeSuccess().Version.ShouldBe(approved.Version + 1);
-        committedAudit.Count(entry => entry.Operation == DocumentLifecycleOperation.Finalize).ShouldBe(1);
-        artifacts.Writes.ShouldBe(1);
+        unchanged.ShouldStillBeApprovedAt(release.Approved.Version);
+        auditBeforeRetry.ShouldRecordNoFinalization();
+        retry.ShouldBeSuccess().Version.ShouldBe(release.Approved.Version + 1);
+        committedAudit.ShouldRecordOneFinalization();
+        release.Artifacts.Writes.ShouldBe(1);
     }
 
     [Fact]
@@ -163,23 +149,20 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var artifacts = new ReleaseDocumentArtifactStore();
-        var source = new ReleaseDocumentSource();
-        await using var scenario = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct, Finalizer(source, artifacts), RecordedAt);
-        var approved = await PersistApproved(source, scenario, ct);
-        var request = ToRequest(approved);
-        var committed = await scenario.Finalize(request, ct);
+        await using var release = await ApprovedReleaseDocumentScenario.Create(fixture, ct);
+        var request = release.Request;
+        var committed = await release.Workflow.Finalize(request, ct);
         committed.ShouldBeSuccess();
-        await scenario.CorruptPayload(futureVersion: true, ct);
+        await release.Workflow.CorruptPayload(futureVersion: true, ct);
 
         // Act
-        var replay = await scenario.Finalize(request, ct);
-        var audit = await scenario.ReadAudit(ct);
+        var replay = await release.Workflow.Finalize(request, ct);
+        var audit = await release.Workflow.ReadAudit(ct);
 
         // Assert
         replay.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid);
-        audit.Count(entry => entry.Operation == DocumentLifecycleOperation.Finalize).ShouldBe(1);
-        artifacts.Writes.ShouldBe(1);
+        audit.ShouldRecordOneFinalization();
+        release.Artifacts.Writes.ShouldBe(1);
     }
 
     [Fact]
@@ -187,20 +170,17 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var artifacts = new ReleaseDocumentArtifactStore();
-        var source = new ReleaseDocumentSource();
-        await using var scenario = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct, Finalizer(source, artifacts), RecordedAt);
-        var approved = await PersistApproved(source, scenario, ct);
-        var request = ToRequest(approved);
+        await using var release = await ApprovedReleaseDocumentScenario.Create(fixture, ct);
+        var request = release.Request;
 
         // Act
-        Func<Task> finalize = async () => await scenario.FinalizeWithoutTransaction(request, ct);
+        Func<Task> finalize = async () => await release.Workflow.FinalizeWithoutTransaction(request, ct);
         await finalize.ShouldThrow<InvalidOperationException>();
-        var unchanged = await scenario.Read(async reader => await reader.LoadByRevision(request.RevisionId, ct));
+        var unchanged = await release.Workflow.Read(async reader => await reader.LoadByRevision(request.RevisionId, ct));
 
         // Assert
-        unchanged.ShouldBeSuccess().Version.ShouldBe(approved.Version);
-        artifacts.Writes.ShouldBe(0);
+        unchanged.ShouldBeSuccess().Version.ShouldBe(release.Approved.Version);
+        release.Artifacts.Writes.ShouldBe(0);
     }
 
     [Fact]
@@ -208,21 +188,18 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var artifacts = new ReleaseDocumentArtifactStore();
-        var source = new ReleaseDocumentSource();
-        await using var scenario = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct, Finalizer(source, artifacts), RecordedAt);
-        var approved = await PersistApproved(source, scenario, ct);
-        var request = ToRequest(approved);
-        var committed = await scenario.Finalize(request, ct);
+        await using var release = await ApprovedReleaseDocumentScenario.Create(fixture, ct);
+        var request = release.Request;
+        var committed = await release.Workflow.Finalize(request, ct);
         committed.ShouldBeSuccess();
-        await scenario.RewindVersion(approved.Lineage.Id, approved.Version, ct);
+        await release.Workflow.RewindVersion(release.Approved.Lineage.Id, release.Approved.Version, ct);
 
         // Act
-        var replay = await scenario.Finalize(request, ct);
+        var replay = await release.Workflow.Finalize(request, ct);
 
         // Assert
         replay.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.Conflict);
-        artifacts.Writes.ShouldBe(1);
+        release.Artifacts.Writes.ShouldBe(1);
     }
 
     [Fact]
@@ -230,22 +207,19 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var artifacts = new ReleaseDocumentArtifactStore();
-        var source = new ReleaseDocumentSource();
-        await using var scenario = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct, Finalizer(source, artifacts), RecordedAt);
-        var approved = await PersistApproved(source, scenario, ct);
-        var request = ToRequest(approved);
-        approved.Lineage.RequestChanges(request.RevisionId, request.Reviewed, "withdrawn", Context(2)).ShouldBeSuccess();
-        artifacts.DuringWrite = async token =>
+        await using var release = await ApprovedReleaseDocumentScenario.Create(fixture, ct);
+        var request = release.Request;
+        release.Approved.Lineage.RequestChanges(request.RevisionId, request.Reviewed, "withdrawn", Context(2)).ShouldBeSuccess();
+        release.Artifacts.DuringWrite = async token =>
         {
-            var withdrawn = await scenario.Run(async store => await store.Save(approved.Lineage, approved.Version, token));
+            var withdrawn = await release.Workflow.Run(async store => await store.Save(release.Approved.Lineage, release.Approved.Version, token));
             withdrawn.ShouldBeSuccess();
         };
 
         // Act
-        var lost = await scenario.Finalize(request, ct);
-        var loaded = await scenario.Read(async reader => await reader.LoadByRevision(request.RevisionId, ct));
-        var audit = await scenario.ReadAudit(ct);
+        var lost = await release.Workflow.Finalize(request, ct);
+        var loaded = await release.Workflow.Read(async reader => await reader.LoadByRevision(request.RevisionId, ct));
+        var audit = await release.Workflow.ReadAudit(ct);
 
         // Assert
         lost.ShouldBeFailure(ResultStatus.Conflict, ResultErrorCodes.ConcurrencyConflict);
@@ -253,7 +227,7 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
         revision.Status.ShouldBe(DocumentLifecycleStatus.ChangesRequested);
         revision.Artifact.ShouldBeNull();
         audit[^1].Operation.ShouldBe(DocumentLifecycleOperation.RequestChanges);
-        audit.ShouldNotContain(entry => entry.Operation == DocumentLifecycleOperation.Finalize);
+        audit.ShouldRecordNoFinalization();
     }
 
     [Fact]
@@ -279,11 +253,10 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
 
         // Assert
         failure.Message.ShouldBe("Simulated audit write failure.");
-        restored.ShouldBeSuccess().Lineage.Revisions[0].Status.ShouldBe(DocumentLifecycleStatus.Approved);
-        restored.ShouldBeSuccess().Version.ShouldBe(approved.Version);
-        rolledBackAudit.ShouldNotContain(entry => entry.Operation == DocumentLifecycleOperation.Finalize);
+        restored.ShouldStillBeApprovedAt(approved.Version);
+        rolledBackAudit.ShouldRecordNoFinalization();
         replay.ShouldBeSuccess().ShouldBe(retry.ShouldBeSuccess());
-        committedAudit.Count(entry => entry.Operation == DocumentLifecycleOperation.Finalize).ShouldBe(1);
+        committedAudit.ShouldRecordOneFinalization();
     }
 
     [Fact]
@@ -291,19 +264,16 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var artifacts = new ReleaseDocumentArtifactStore();
-        var source = new ReleaseDocumentSource();
-        await using var scenario = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct, Finalizer(source, artifacts), RecordedAt);
-        var approved = await PersistApproved(source, scenario, ct);
-        var command = ToRequest(approved);
+        await using var release = await ApprovedReleaseDocumentScenario.Create(fixture, ct);
+        var command = release.Request;
 
         // Act
-        var responses = await Task.WhenAll(scenario.Finalize(command, ct).AsTask(), scenario.Finalize(command, ct).AsTask());
-        var audit = await scenario.ReadAudit(ct);
+        var responses = await Task.WhenAll(release.Workflow.Finalize(command, ct).AsTask(), release.Workflow.Finalize(command, ct).AsTask());
+        var audit = await release.Workflow.ReadAudit(ct);
 
         // Assert
         responses[0].ShouldBeSuccess().ShouldBe(responses[1].ShouldBeSuccess());
-        audit.Count(entry => entry.Operation == DocumentLifecycleOperation.Finalize).ShouldBe(1);
-        artifacts.Writes.ShouldBe(1);
+        audit.ShouldRecordOneFinalization();
+        release.Artifacts.Writes.ShouldBe(1);
     }
 }

@@ -61,8 +61,7 @@ internal static class ResultTransactionBehaviorTestsHelpers
         var maxRunning = 0;
         var tasks = Enumerable.Range(0, parallelism).Select(async index =>
         {
-            var (behavior, _, scope) = scenario.CreateBehavior();
-            using var scopeLease = scope;
+            var (behavior, _) = scenario.CreateBehavior();
             _ = await behavior.Handle(
                 command,
                 async () =>

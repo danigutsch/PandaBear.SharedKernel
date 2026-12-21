@@ -57,8 +57,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
     {
         // Arrange
         await using var scenario = new ResultTransactionTestScenario(DataSource);
-        var (behavior, context, scope) = scenario.CreateBehavior();
-        using var scopeLease = scope;
+        var (behavior, context) = scenario.CreateBehavior();
 
         // Act
         var result = await behavior.Handle(NoLocks, async () => await H.AddAndSave(context, "committed", Result.Ok()), TestContext.Current.CancellationToken);
@@ -75,8 +74,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
     {
         // Arrange
         await using var scenario = new ResultTransactionTestScenario(DataSource);
-        var (behavior, context, scope) = scenario.CreateBehavior();
-        using var scopeLease = scope;
+        var (behavior, context) = scenario.CreateBehavior();
 
         // Act
         var result = await behavior.Handle(
@@ -97,8 +95,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
     {
         // Arrange
         await using var scenario = new ResultTransactionTestScenario(DataSource);
-        var (behavior, context, scope) = scenario.CreateBehavior();
-        using var scopeLease = scope;
+        var (behavior, context) = scenario.CreateBehavior();
 
         // Act
         var result = await behavior.Handle(NoLocks, async () => await H.AddAndSave(context, "default", default), TestContext.Current.CancellationToken);
@@ -114,8 +111,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
     {
         // Arrange
         await using var scenario = new ResultTransactionTestScenario(DataSource);
-        var (behavior, context, scope) = scenario.CreateBehavior();
-        using var scopeLease = scope;
+        var (behavior, context) = scenario.CreateBehavior();
 
         // Act
         var act = async () => await behavior.Handle(
@@ -139,8 +135,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
     {
         // Arrange
         await using var scenario = new ResultTransactionTestScenario(DataSource);
-        var (behavior, context, scope) = scenario.CreateBehavior();
-        using var scopeLease = scope;
+        var (behavior, context) = scenario.CreateBehavior();
 
         // Act
         var result = await context.Database.CreateExecutionStrategy().ExecuteAsync(async ct =>
@@ -166,8 +161,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
     {
         // Arrange
         await using var scenario = new ResultTransactionTestScenario(DataSource);
-        var (behavior, context, scope) = scenario.CreateBehavior();
-        using var scopeLease = scope;
+        var (behavior, context) = scenario.CreateBehavior();
         var outer = await context.Database.BeginTransactionAsync(isolation, TestContext.Current.CancellationToken);
         await using var outerLease = outer.ConfigureAwait(false);
         var handlerRan = false;
@@ -193,8 +187,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
         // Arrange
         const string lockName = "result-transaction:rollback-release";
         await using var scenario = new ResultTransactionTestScenario(DataSource);
-        var (behavior, context, scope) = scenario.CreateBehavior();
-        using var scopeLease = scope;
+        var (behavior, context) = scenario.CreateBehavior();
         bool? lockFreeWhileRunning = null;
 
         // Act
@@ -221,8 +214,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
         // Arrange
         const string lockName = "result-transaction:saved-rollback";
         await using var scenario = new ResultTransactionTestScenario(DataSource);
-        var (behavior, context, scope) = scenario.CreateBehavior();
-        using var scopeLease = scope;
+        var (behavior, context) = scenario.CreateBehavior();
         bool? lockFreeWhileRunning = null;
 
         // Act
@@ -250,8 +242,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
         // Arrange
         const string lockName = "result-transaction:duplicate";
         await using var scenario = new ResultTransactionTestScenario(DataSource);
-        var (behavior, _, scope) = scenario.CreateBehavior();
-        using var scopeLease = scope;
+        var (behavior, _) = scenario.CreateBehavior();
         bool? lockFreeWhileRunning = null;
 
         // Act
@@ -289,8 +280,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
     {
         // Arrange
         await using var scenario = new ResultTransactionTestScenario(DataSource);
-        var (behavior, context, scope) = scenario.CreateBehavior();
-        using var scopeLease = scope;
+        var (behavior, context) = scenario.CreateBehavior();
         const string lockName = "result-transaction:retry";
         var attempts = 0;
         var lockHeldPerAttempt = new List<bool>();
@@ -324,8 +314,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
         // Arrange
         await using var scenario = new ResultTransactionTestScenario(DataSource);
         scenario.Hooks.Throw = true;
-        var (behavior, context, scope) = scenario.CreateBehavior();
-        using var scopeLease = scope;
+        var (behavior, context) = scenario.CreateBehavior();
 
         // Act
         var result = await behavior.Handle(NoLocks, async () => await H.AddAndSave(context, "hook-commit", Result.Ok()), TestContext.Current.CancellationToken);
@@ -334,14 +323,13 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
         result.IsSuccess.ShouldBeTrue();
         var persisted = await H.CountNamed(DataSource, "hook-commit");
         persisted.ShouldBe(1);
-        scenario.Logger.Records.Count(record => record.Level == LogLevel.Error).ShouldBe(1);
-        var failure = scenario.Logger.Records.ShouldHaveSingleItem(record => record.Level == LogLevel.Error);
+        var failure = scenario.Logger.ShouldHaveOneError();
         failure.EventId.Id.ShouldBe(2001);
         failure.EventId.Name.ShouldBe("OutcomeHookFailed");
-        failure.State.ShouldContain(new KeyValuePair<string, object?>("RequestName", nameof(ResultTransactionTestCommand)));
-        failure.State.ShouldContain(new KeyValuePair<string, object?>("HookKind", "IAfterCommit"));
-        failure.State.ShouldContain(new KeyValuePair<string, object?>("HookType", nameof(ResultTransactionTestHooks)));
-        failure.State.ShouldContain(new KeyValuePair<string, object?>("ErrorType", typeof(InvalidOperationException).FullName));
+        failure.ShouldHaveState("RequestName", nameof(ResultTransactionTestCommand));
+        failure.ShouldHaveState("HookKind", "IAfterCommit");
+        failure.ShouldHaveState("HookType", nameof(ResultTransactionTestHooks));
+        failure.ShouldHaveState("ErrorType", typeof(InvalidOperationException).FullName);
     }
 
     [Theory]
@@ -357,8 +345,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
         await using var scenario = new ResultTransactionTestScenario(DataSource);
         scenario.Hooks.Throw = true;
         scenario.Hooks.FailureMessage = failure;
-        var (behavior, _, scope) = scenario.CreateBehavior();
-        using var scopeLease = scope;
+        var (behavior, _) = scenario.CreateBehavior();
         var response = commit ? Result.Ok() : Result.NotFound("synthetic-failure-result");
 
         // Act
@@ -366,7 +353,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
 
         // Assert
         outcome.ShouldBe(response);
-        var log = scenario.Logger.Records.ShouldHaveSingleItem(record => record.Level == LogLevel.Error);
+        var log = scenario.Logger.ShouldHaveOneError();
         log.Exception.ShouldBeNull();
         log.Message.ShouldNotContain(actor, StringComparison.Ordinal);
         log.Message.ShouldNotContain(details, StringComparison.Ordinal);
@@ -386,8 +373,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
         // Arrange
         await using var scenario = new ResultTransactionTestScenario(DataSource);
         scenario.Hooks.Throw = true;
-        var (behavior, context, scope) = scenario.CreateBehavior();
-        using var scopeLease = scope;
+        var (behavior, context) = scenario.CreateBehavior();
 
         // Act
         var result = await behavior.Handle(
@@ -397,9 +383,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        scenario.Logger.Records.Count(record => record.Level == LogLevel.Error).ShouldBe(1);
-        scenario.Logger.Records.ShouldHaveSingleItem(record => record.Level == LogLevel.Error)
-            .State.ShouldContain(new KeyValuePair<string, object?>("HookKind", "IAfterRollback"));
+        scenario.Logger.ShouldHaveOneError().ShouldHaveState("HookKind", "IAfterRollback");
     }
 
     [Fact]
@@ -407,8 +391,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
     {
         // Arrange
         await using var scenario = new ResultTransactionTestScenario(DataSource);
-        var (behavior, context, scope) = scenario.CreateBehavior();
-        using var scopeLease = scope;
+        var (behavior, context) = scenario.CreateBehavior();
         using var caller = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
         // Act
@@ -438,8 +421,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
         await using var scenario = new ResultTransactionTestScenario(DataSource);
         using var caller = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         scenario.Hooks.OnCall = caller.Cancel;
-        var (behavior, _, scope) = scenario.CreateBehavior();
-        using var scopeLease = scope;
+        var (behavior, _) = scenario.CreateBehavior();
         var response = commit ? Result.Ok() : Result.Conflict("rejected");
 
         // Act
@@ -462,8 +444,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
             services.AddScoped<IAfterCommit<ResultTransactionTestCommand, Result>>(static _ => throw new InvalidOperationException("broken registration"));
             services.AddScoped<IAfterRollback<ResultTransactionTestCommand, Result>>(static _ => throw new InvalidOperationException("broken registration"));
         });
-        var (behavior, context, scope) = scenario.CreateBehavior();
-        using var scopeLease = scope;
+        var (behavior, context) = scenario.CreateBehavior();
         var response = commit ? Result.Ok() : Result.Conflict("rejected");
 
         // Act
@@ -476,7 +457,7 @@ public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : 
         outcome.ShouldBe(response);
         var persisted = await H.CountNamed(DataSource, "broken-hook");
         persisted.ShouldBe(commit ? 1 : 0);
-        var failure = scenario.Logger.Records.ShouldHaveSingleItem(record => record.Level == LogLevel.Error);
+        var failure = scenario.Logger.ShouldHaveOneError();
         failure.EventId.Id.ShouldBe(2002);
         failure.EventId.Name.ShouldBe("OutcomeHooksUnavailable");
         failure.Exception.ShouldBeNull();

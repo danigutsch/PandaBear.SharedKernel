@@ -14,129 +14,106 @@ public sealed class EfIdempotencyStoreTests
     public async Task TryStart_creates_durable_started_entry()
     {
         // Arrange
-        await using var dbContext = ConsumerIdempotencyTestServices.Create();
-        var store = new EfIdempotencyStore<ConsumerIdempotencyDbContext>(dbContext);
-        var operation = IdempotencyOperationTestFactory.Create();
+        await using var scenario = InMemoryIdempotencyScenario.Empty();
         var startedAt = new DateTimeOffset(2026, 6, 22, 12, 0, 0, TimeSpan.Zero);
 
         // Act
-        var result = await store.TryStart(operation, startedAt, TimeSpan.FromMinutes(5), CancellationToken.None);
-        var actualResult = await store.Get(operation, CancellationToken.None);
+        var result = await scenario.Store.TryStart(scenario.Operation, startedAt, TimeSpan.FromMinutes(5), CancellationToken.None);
+        var actualResult = await scenario.Store.Get(scenario.Operation, CancellationToken.None);
 
         // Assert
         result.Started.ShouldBeTrue();
-        var entry = actualResult.ShouldNotBeNull();
-        entry.State.ShouldBe(IdempotencyEntryState.Started);
-        entry.StartedAt.ShouldBe(startedAt);
+        actualResult.ShouldBeStartedAt(startedAt);
     }
 
     [Fact]
     public async Task TryStart_treats_completed_entry_as_safe_duplicate()
     {
         // Arrange
-        await using var dbContext = ConsumerIdempotencyTestServices.Create();
-        var store = new EfIdempotencyStore<ConsumerIdempotencyDbContext>(dbContext);
-        var operation = IdempotencyOperationTestFactory.Create();
+        await using var scenario = InMemoryIdempotencyScenario.Empty();
         var startedAt = new DateTimeOffset(2026, 6, 22, 12, 0, 0, TimeSpan.Zero);
-        await store.TryStart(operation, startedAt, TimeSpan.FromMinutes(5), CancellationToken.None);
-        await store.Complete(operation, startedAt.AddSeconds(10), resultFingerprint: null, CancellationToken.None);
+        await scenario.Store.TryStart(scenario.Operation, startedAt, TimeSpan.FromMinutes(5), CancellationToken.None);
+        await scenario.Store.Complete(scenario.Operation, startedAt.AddSeconds(10), resultFingerprint: null, CancellationToken.None);
 
         // Act
-        var duplicate = await store.TryStart(
-            operation,
+        var duplicate = await scenario.Store.TryStart(
+            scenario.Operation,
             startedAt.AddMinutes(10),
             TimeSpan.FromMinutes(5),
             CancellationToken.None);
 
         // Assert
-        duplicate.Started.ShouldBeFalse();
-        duplicate.ExistingEntry.ShouldNotBeNull().State.ShouldBe(IdempotencyEntryState.Completed);
+        duplicate.ShouldBeDuplicate().State.ShouldBe(IdempotencyEntryState.Completed);
     }
 
     [Fact]
     public async Task TryStart_restarts_expired_started_entry()
     {
         // Arrange
-        await using var dbContext = ConsumerIdempotencyTestServices.Create();
-        var store = new EfIdempotencyStore<ConsumerIdempotencyDbContext>(dbContext);
-        var operation = IdempotencyOperationTestFactory.Create();
+        await using var scenario = InMemoryIdempotencyScenario.Empty();
         var startedAt = new DateTimeOffset(2026, 6, 22, 12, 0, 0, TimeSpan.Zero);
         var restartedAt = startedAt.AddMinutes(6);
-        await store.TryStart(operation, startedAt, TimeSpan.FromMinutes(5), CancellationToken.None);
+        await scenario.Store.TryStart(scenario.Operation, startedAt, TimeSpan.FromMinutes(5), CancellationToken.None);
 
         // Act
-        var restarted = await store.TryStart(operation, restartedAt, TimeSpan.FromMinutes(5), CancellationToken.None);
-        var actualResult = await store.Get(operation, CancellationToken.None);
+        var restarted = await scenario.Store.TryStart(scenario.Operation, restartedAt, TimeSpan.FromMinutes(5), CancellationToken.None);
+        var actualResult = await scenario.Store.Get(scenario.Operation, CancellationToken.None);
 
         // Assert
         restarted.Started.ShouldBeTrue();
-        var entry = actualResult.ShouldNotBeNull();
-        entry.State.ShouldBe(IdempotencyEntryState.Started);
-        entry.StartedAt.ShouldBe(restartedAt);
+        actualResult.ShouldBeStartedAt(restartedAt);
     }
 
     [Fact]
     public async Task TryStart_treats_started_entry_without_lock_duration_as_duplicate()
     {
         // Arrange
-        await using var dbContext = ConsumerIdempotencyTestServices.Create();
-        var store = new EfIdempotencyStore<ConsumerIdempotencyDbContext>(dbContext);
-        var operation = IdempotencyOperationTestFactory.Create();
+        await using var scenario = InMemoryIdempotencyScenario.Empty();
         var startedAt = new DateTimeOffset(2026, 6, 22, 12, 0, 0, TimeSpan.Zero);
-        await store.TryStart(operation, startedAt, lockDuration: null, CancellationToken.None);
+        await scenario.Store.TryStart(scenario.Operation, startedAt, lockDuration: null, CancellationToken.None);
 
         // Act
-        var duplicate = await store.TryStart(
-            operation,
+        var duplicate = await scenario.Store.TryStart(
+            scenario.Operation,
             startedAt.AddHours(1),
             lockDuration: null,
             CancellationToken.None);
 
         // Assert
-        duplicate.Started.ShouldBeFalse();
-        var existing = duplicate.ExistingEntry.ShouldNotBeNull();
-        existing.State.ShouldBe(IdempotencyEntryState.Started);
-        existing.StartedAt.ShouldBe(startedAt);
+        duplicate.ShouldBeDuplicate().ShouldBeStartedAt(startedAt);
     }
 
     [Fact]
     public async Task TryStart_treats_unexpired_started_entry_as_duplicate()
     {
         // Arrange
-        await using var dbContext = ConsumerIdempotencyTestServices.Create();
-        var store = new EfIdempotencyStore<ConsumerIdempotencyDbContext>(dbContext);
-        var operation = IdempotencyOperationTestFactory.Create();
+        await using var scenario = InMemoryIdempotencyScenario.Empty();
         var startedAt = new DateTimeOffset(2026, 6, 22, 12, 0, 0, TimeSpan.Zero);
-        await store.TryStart(operation, startedAt, TimeSpan.FromMinutes(5), CancellationToken.None);
+        await scenario.Store.TryStart(scenario.Operation, startedAt, TimeSpan.FromMinutes(5), CancellationToken.None);
 
         // Act
-        var duplicate = await store.TryStart(
-            operation,
+        var duplicate = await scenario.Store.TryStart(
+            scenario.Operation,
             startedAt.AddMinutes(4),
             TimeSpan.FromMinutes(5),
             CancellationToken.None);
 
         // Assert
-        duplicate.Started.ShouldBeFalse();
-        var existing = duplicate.ExistingEntry.ShouldNotBeNull();
-        existing.State.ShouldBe(IdempotencyEntryState.Started);
-        existing.StartedAt.ShouldBe(startedAt);
+        duplicate.ShouldBeDuplicate().ShouldBeStartedAt(startedAt);
     }
 
     [Fact]
     public async Task Complete_persists_completion_time_and_result_fingerprint()
     {
         // Arrange
-        await using var dbContext = ConsumerIdempotencyTestServices.Create();
-        var store = new EfIdempotencyStore<ConsumerIdempotencyDbContext>(dbContext);
-        var operation = IdempotencyOperationTestFactory.Create();
+        await using var scenario = InMemoryIdempotencyScenario.Empty();
         var startedAt = new DateTimeOffset(2026, 6, 22, 12, 0, 0, TimeSpan.Zero);
         var completedAt = startedAt.AddSeconds(30);
-        await store.TryStart(operation, startedAt, TimeSpan.FromMinutes(5), CancellationToken.None);
+        await scenario.Store.TryStart(scenario.Operation, startedAt, TimeSpan.FromMinutes(5), CancellationToken.None);
 
         // Act
-        await store.Complete(operation, completedAt, "tour-42", CancellationToken.None);
-        var actualResult = await store.Get(operation, CancellationToken.None);
+        await scenario.Store.Complete(scenario.Operation, completedAt, "tour-42", CancellationToken.None);
+        var actualResult = await scenario.Store.Get(scenario.Operation, CancellationToken.None);
 
         // Assert
         var entry = actualResult.ShouldNotBeNull();
@@ -149,12 +126,10 @@ public sealed class EfIdempotencyStoreTests
     public async Task Complete_rejects_operation_that_was_not_started()
     {
         // Arrange
-        await using var dbContext = ConsumerIdempotencyTestServices.Create();
-        var store = new EfIdempotencyStore<ConsumerIdempotencyDbContext>(dbContext);
-        var operation = IdempotencyOperationTestFactory.Create();
+        await using var scenario = InMemoryIdempotencyScenario.Empty();
 
-        Func<Task> complete = async () => await store
-            .Complete(operation, TimeProvider.System.GetUtcNow(), resultFingerprint: null, CancellationToken.None)
+        Func<Task> complete = async () => await scenario.Store
+            .Complete(scenario.Operation, TimeProvider.System.GetUtcNow(), resultFingerprint: null, CancellationToken.None)
             .AsTask();
 
         // Act
@@ -168,12 +143,10 @@ public sealed class EfIdempotencyStoreTests
     public async Task Get_returns_null_when_entry_does_not_exist()
     {
         // Arrange
-        await using var dbContext = ConsumerIdempotencyTestServices.Create();
-        var store = new EfIdempotencyStore<ConsumerIdempotencyDbContext>(dbContext);
-        var operation = IdempotencyOperationTestFactory.Create();
+        await using var scenario = InMemoryIdempotencyScenario.Empty();
 
         // Act
-        var entry = await store.Get(operation, CancellationToken.None);
+        var entry = await scenario.Store.Get(scenario.Operation, CancellationToken.None);
 
         // Assert
         entry.ShouldBeNull();

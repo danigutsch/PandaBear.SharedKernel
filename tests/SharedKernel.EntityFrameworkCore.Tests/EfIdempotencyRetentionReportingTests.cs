@@ -1,5 +1,3 @@
-using SharedKernel.Idempotency.EntityFrameworkCore;
-
 namespace SharedKernel.EntityFrameworkCore.Tests;
 
 /// <summary>
@@ -15,9 +13,8 @@ public sealed class EfIdempotencyRetentionReportingTests
     public async Task PurgeExpiredReporting_rejects_a_missing_report()
     {
         // Arrange
-        await using var dbContext = ConsumerIdempotencyTestServices.Create();
-        var retention = new EfIdempotencyRetentionStore<ConsumerIdempotencyDbContext>(dbContext);
-        Func<Task> purge = async () => await retention.PurgeExpiredReporting(Cutoff, null, [], 10, null!, CancellationToken.None);
+        await using var scenario = InMemoryIdempotencyScenario.Empty();
+        Func<Task> purge = async () => await scenario.Retention.PurgeExpiredReporting(Cutoff, null, [], 10, null!, CancellationToken.None);
 
         // Act
         var exception = await purge.ShouldThrow<ArgumentNullException>();
@@ -30,9 +27,8 @@ public sealed class EfIdempotencyRetentionReportingTests
     public async Task PurgeExpiredThroughReporting_rejects_a_missing_report()
     {
         // Arrange
-        await using var dbContext = ConsumerIdempotencyTestServices.Create();
-        var retention = new EfIdempotencyRetentionStore<ConsumerIdempotencyDbContext>(dbContext);
-        Func<Task> purge = async () => await retention.PurgeExpiredThroughReporting(Cutoff, null, [], 10, null!, CancellationToken.None);
+        await using var scenario = InMemoryIdempotencyScenario.Empty();
+        Func<Task> purge = async () => await scenario.Retention.PurgeExpiredThroughReporting(Cutoff, null, [], 10, null!, CancellationToken.None);
 
         // Act
         var exception = await purge.ShouldThrow<ArgumentNullException>();
@@ -47,10 +43,9 @@ public sealed class EfIdempotencyRetentionReportingTests
     public async Task PurgeExpiredReporting_rejects_a_batch_size_that_is_not_positive(int batchSize)
     {
         // Arrange
-        await using var dbContext = ConsumerIdempotencyTestServices.Create();
-        var retention = new EfIdempotencyRetentionStore<ConsumerIdempotencyDbContext>(dbContext);
+        await using var scenario = InMemoryIdempotencyScenario.Empty();
         var report = new RecordingPurgeReport();
-        Func<Task> purge = async () => await retention.PurgeExpiredReporting(Cutoff, null, [], batchSize, report.Record, CancellationToken.None);
+        Func<Task> purge = async () => await scenario.Retention.PurgeExpiredReporting(Cutoff, null, [], batchSize, report.Record, CancellationToken.None);
 
         // Act
         var exception = await purge.ShouldThrow<ArgumentOutOfRangeException>();
@@ -64,10 +59,9 @@ public sealed class EfIdempotencyRetentionReportingTests
     public async Task PurgeExpiredThroughReporting_requires_the_postgresql_provider()
     {
         // Arrange
-        await using var dbContext = ConsumerIdempotencyTestServices.Create();
-        var retention = new EfIdempotencyRetentionStore<ConsumerIdempotencyDbContext>(dbContext);
+        await using var scenario = InMemoryIdempotencyScenario.Empty();
         var report = new RecordingPurgeReport();
-        Func<Task> purge = async () => await retention.PurgeExpiredThroughReporting(Cutoff, null, [], 10, report.Record, CancellationToken.None);
+        Func<Task> purge = async () => await scenario.Retention.PurgeExpiredThroughReporting(Cutoff, null, [], 10, report.Record, CancellationToken.None);
 
         // Act
         var exception = await purge.ShouldThrow<InvalidOperationException>();

@@ -84,8 +84,7 @@ public sealed class PostgreSqlIntegrationEventTransportTests(PostgreSqlFixture f
         message.LastConsumeAttemptAt.ShouldBe(message.ProcessedAt);
         message.LastConsumeError.ShouldBeNull();
         message.NextConsumeAttemptAt.ShouldBeNull();
-        message.ClaimedBy.ShouldBeNull();
-        message.ClaimedUntil.ShouldBeNull();
+        message.ShouldBeUnclaimed();
     }
 
     [Fact]
@@ -135,10 +134,9 @@ public sealed class PostgreSqlIntegrationEventTransportTests(PostgreSqlFixture f
         log.EventId.Id.ShouldBe(2101);
         log.EventId.Name.ShouldBe("MessageHandlingFailed");
         log.Exception.ShouldBeSameAs(publisher.Failure);
-        log.State.ShouldContain(new KeyValuePair<string, object?>("MessageId", message.Id));
-        log.State.ShouldContain(new KeyValuePair<string, object?>("Attempt", 1));
-        message.ClaimedBy.ShouldBeNull();
-        message.ClaimedUntil.ShouldBeNull();
+        log.ShouldHaveState("MessageId", message.Id);
+        log.ShouldHaveState("Attempt", 1);
+        message.ShouldBeUnclaimed();
     }
 
     [Fact]
@@ -260,19 +258,18 @@ public sealed class PostgreSqlIntegrationEventTransportTests(PostgreSqlFixture f
         var failureDelay = failed.NextConsumeAttemptAt - failed.LastConsumeAttemptAt;
         failureDelay.ShouldBe(TimeSpan.FromSeconds(1));
         message.NextConsumeAttemptAt.ShouldBe(timeProvider.GetUtcNow().AddSeconds(2));
-        message.ClaimedBy.ShouldBeNull();
-        message.ClaimedUntil.ShouldBeNull();
+        message.ShouldBeUnclaimed();
         var log = Scenario.LogRecords[^1];
         log.Level.ShouldBe(LogLevel.Information);
         log.EventId.Id.ShouldBe(2103);
         log.EventId.Name.ShouldBe("MessageHandlingDeferred");
         log.Exception.ShouldBeNull();
         log.Message.ShouldNotContain("jane@example.com", StringComparison.Ordinal);
-        log.State.ShouldContain(new KeyValuePair<string, object?>("ConsumerName", "catalog"));
-        log.State.ShouldContain(new KeyValuePair<string, object?>("MessageId", message.Id));
-        log.State.ShouldContain(new KeyValuePair<string, object?>("Attempt", 1));
-        log.State.ShouldContain(new KeyValuePair<string, object?>("ErrorType", typeof(ConsumerRecoveringException).FullName));
-        log.State.ShouldContain(new KeyValuePair<string, object?>("NextAttemptAt", message.NextConsumeAttemptAt));
+        log.ShouldHaveState("ConsumerName", "catalog");
+        log.ShouldHaveState("MessageId", message.Id);
+        log.ShouldHaveState("Attempt", 1);
+        log.ShouldHaveState("ErrorType", typeof(ConsumerRecoveringException).FullName);
+        log.ShouldHaveState("NextAttemptAt", message.NextConsumeAttemptAt);
     }
 
     [Fact]
@@ -298,9 +295,7 @@ public sealed class PostgreSqlIntegrationEventTransportTests(PostgreSqlFixture f
         healthy.Published.ShouldHaveSingleItem().EventId.ShouldBe(eventId);
         var message = await Scenario.GetMessage(eventId, ct);
         message.ProcessedAt.ShouldBe(timeProvider.GetUtcNow());
-        message.ConsumeAttempts.ShouldBe(0);
-        message.PoisonedAt.ShouldBeNull();
-        message.LastConsumeError.ShouldBeNull();
+        message.ShouldHaveNoCountedFailure();
     }
 
     [Fact]
@@ -334,9 +329,7 @@ public sealed class PostgreSqlIntegrationEventTransportTests(PostgreSqlFixture f
         delays.Select(static delay => delay.TotalSeconds).ShouldBe([1, 2, 4, 8, 16, 32, 64, 128, 256, 300, 300]);
         recovering.Attempts.ShouldBe(11);
         var message = await Scenario.GetMessage(eventId, ct);
-        message.ConsumeAttempts.ShouldBe(0);
-        message.PoisonedAt.ShouldBeNull();
-        message.LastConsumeError.ShouldBeNull();
+        message.ShouldHaveNoCountedFailure();
         Scenario.LogRecords.Select(static record => record.EventId.Id).Distinct().ShouldBe([2103]);
     }
 
