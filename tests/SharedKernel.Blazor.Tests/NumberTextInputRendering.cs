@@ -92,4 +92,23 @@ internal static class NumberTextInputRendering
     /// <returns>A task that completes when the event is handled.</returns>
     public static async Task Type(this IRenderedComponent<CascadingValue<EditContext>> cut, string text) =>
         await cut.Find("input").ChangeAsync(new ChangeEventArgs { Value = text });
+
+    /// <summary>Renders the whole-number field of a model, in a new form, with the invariant culture.</summary>
+    /// <param name="context">The test context.</param>
+    /// <param name="model">The model.</param>
+    /// <returns>The rendered component tree, whose value is the edit context of the form.</returns>
+    public static IRenderedComponent<CascadingValue<EditContext>> RenderQuantity(this BunitContext context, NumberFormModel model) =>
+        context.RenderNumberField(new EditContext(model), () => model.Quantity, value => model.Quantity = value, Invariant);
+
+    /// <summary>Renders the decimal field of a model, in a new form, with the invariant culture.</summary>
+    /// <param name="context">The test context.</param>
+    /// <param name="model">The model.</param>
+    /// <returns>The rendered component tree, whose value is the edit context of the form.</returns>
+    public static IRenderedComponent<CascadingValue<EditContext>> RenderPrice(this BunitContext context, NumberFormModel model) =>
+        context.RenderNumberField(new EditContext(model), () => model.Price, value => model.Price = value, Invariant);
+
+    /// <summary>Requests validation of the form the tree was rendered in.</summary>
+    /// <param name="cut">The rendered tree.</param>
+    /// <returns>Whether the form is valid.</returns>
+    public static async Task<bool> Submit(this IRenderedComponent<CascadingValue<EditContext>> cut) => await cut.Submit(cut.Instance.Value!);
 }

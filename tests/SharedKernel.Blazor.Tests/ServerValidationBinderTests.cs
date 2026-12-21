@@ -11,15 +11,13 @@ public sealed class ServerValidationBinderTests
     public void Known_fields_are_stored_per_field_and_matched_without_regard_to_case()
     {
         // Arrange
-        var model = new ServerValidationModel();
-        var context = new EditContext(model);
-        using var binder = new ServerValidationBinder(context, Options());
+        using var form = BoundForm.Bound();
 
         // Act
-        var result = binder.Apply(Errors(("name", ["Name is required."])));
+        var result = form.Binder.Apply(Errors(("name", ["Name is required."])));
 
         // Assert
-        context.GetValidationMessages(context.Field(nameof(ServerValidationModel.Name))).ShouldBeEquivalentTo("Name is required.");
+        form.NameMessages.ShouldBeEquivalentTo("Name is required.");
         result.HasUnplacedErrors.ShouldBeFalse();
         result.Issues.ShouldHaveSingleItem().FieldName.ShouldBe("Name");
     }
@@ -28,49 +26,42 @@ public sealed class ServerValidationBinderTests
     public void Unknown_and_model_level_keys_are_unplaced_and_never_stored()
     {
         // Arrange
-        var context = new EditContext(new ServerValidationModel());
-        using var binder = new ServerValidationBinder(context, Options());
+        using var form = BoundForm.Bound();
 
         // Act
-        var result = binder.Apply(Errors(("", ["Model level."]), ("Nope", ["Unknown."])));
+        var result = form.Binder.Apply(Errors(("", ["Model level."]), ("Nope", ["Unknown."])));
 
         // Assert
         result.HasUnplacedErrors.ShouldBeTrue();
         result.Issues.ShouldBeEmpty();
-        context.GetValidationMessages().ShouldBeEmpty();
+        form.AllMessages.ShouldBeEmpty();
     }
 
     [Fact]
     public void Overlong_field_names_are_unplaced()
     {
         // Arrange
-        var context = new EditContext(new ServerValidationModel());
-        using var binder = new ServerValidationBinder(context, Options());
+        using var form = BoundForm.Bound();
 
         // Act
-        var result = binder.Apply(Errors((HostileText.VeryLong(10_000), ["Bad."])));
+        var result = form.Binder.Apply(Errors((HostileText.VeryLong(10_000), ["Bad."])));
 
         // Assert
         result.HasUnplacedErrors.ShouldBeTrue();
-        context.GetValidationMessages().ShouldBeEmpty();
+        form.AllMessages.ShouldBeEmpty();
     }
 
     [Fact]
     public void Overlong_messages_are_truncated_to_the_bound()
     {
         // Arrange
-        var context = new EditContext(new ServerValidationModel());
-        var options = Options() with
-        {
-            MaxMessageLength = 40
-        };
-        using var binder = new ServerValidationBinder(context, options);
+        using var form = BoundForm.Bound(options => options with { MaxMessageLength = 40 });
 
         // Act
-        binder.Apply(Errors(("Name", [HostileText.VeryLong(10_000)])));
+        form.Binder.Apply(Errors(("Name", [HostileText.VeryLong(10_000)])));
 
         // Assert
-        var stored = context.GetValidationMessages(context.Field(nameof(ServerValidationModel.Name))).ShouldHaveSingleItem();
+        var stored = form.NameMessages.ShouldHaveSingleItem();
         stored.Length.ShouldBeLessThanOrEqualTo(40);
     }
 
@@ -80,14 +71,13 @@ public sealed class ServerValidationBinderTests
     public void Stack_trace_like_messages_are_replaced_by_the_fallback_message(string hostile)
     {
         // Arrange
-        var context = new EditContext(new ServerValidationModel());
-        using var binder = new ServerValidationBinder(context, Options());
+        using var form = BoundForm.Bound();
 
         // Act
-        var result = binder.Apply(Errors(("Name", [hostile])));
+        var result = form.Binder.Apply(Errors(("Name", [hostile])));
 
         // Assert
-        var stored = context.GetValidationMessages(context.Field(nameof(ServerValidationModel.Name))).ShouldHaveSingleItem();
+        var stored = form.NameMessages.ShouldHaveSingleItem();
         stored.ShouldBe("This value is not valid.");
         result.Issues.ShouldHaveSingleItem().Message.ShouldBe("This value is not valid.");
     }
@@ -96,18 +86,13 @@ public sealed class ServerValidationBinderTests
     public void Message_and_field_counts_are_bounded()
     {
         // Arrange
-        var context = new EditContext(new ServerValidationModel());
-        var options = Options() with
-        {
-            MaxMessagesPerField = 2
-        };
-        using var binder = new ServerValidationBinder(context, options);
+        using var form = BoundForm.Bound(options => options with { MaxMessagesPerField = 2 });
 
         // Act
-        var result = binder.Apply(Errors(("Name", ["a", "b", "c", "d"])));
+        var result = form.Binder.Apply(Errors(("Name", ["a", "b", "c", "d"])));
 
         // Assert
-        context.GetValidationMessages(context.Field(nameof(ServerValidationModel.Name))).Count().ShouldBe(2);
+        form.NameMessages.Count().ShouldBe(2);
         result.Issues.ShouldHaveCount(2);
     }
 
@@ -115,63 +100,58 @@ public sealed class ServerValidationBinderTests
     public void Changing_a_field_clears_only_that_fields_server_messages()
     {
         // Arrange
-        var model = new ServerValidationModel();
-        var context = new EditContext(model);
-        using var binder = new ServerValidationBinder(context, Options());
-        binder.Apply(Errors(("Name", ["Name taken."]), ("Email", ["Email taken."])));
+        using var form = BoundForm.Bound();
+        form.Binder.Apply(Errors(("Name", ["Name taken."]), ("Email", ["Email taken."])));
 
         // Act
-        context.NotifyFieldChanged(context.Field(nameof(ServerValidationModel.Name)));
+        form.Context.NotifyFieldChanged(form.Context.Field(nameof(ServerValidationModel.Name)));
 
         // Assert
-        context.GetValidationMessages(context.Field(nameof(ServerValidationModel.Name))).ShouldBeEmpty();
-        context.GetValidationMessages(context.Field(nameof(ServerValidationModel.Email))).ShouldBeEquivalentTo("Email taken.");
+        form.NameMessages.ShouldBeEmpty();
+        form.EmailMessages.ShouldBeEquivalentTo("Email taken.");
     }
 
     [Fact]
     public void Apply_replaces_earlier_messages_and_clear_removes_them()
     {
         // Arrange
-        var context = new EditContext(new ServerValidationModel());
-        using var binder = new ServerValidationBinder(context, Options());
-        binder.Apply(Errors(("Name", ["First."])));
+        using var form = BoundForm.Bound();
+        form.Binder.Apply(Errors(("Name", ["First."])));
 
         // Act
-        binder.Apply(Errors(("Email", ["Second."])));
+        form.Binder.Apply(Errors(("Email", ["Second."])));
 
         // Assert
-        context.GetValidationMessages(context.Field(nameof(ServerValidationModel.Name))).ShouldBeEmpty();
-        context.GetValidationMessages(context.Field(nameof(ServerValidationModel.Email))).ShouldBeEquivalentTo("Second.");
+        form.NameMessages.ShouldBeEmpty();
+        form.EmailMessages.ShouldBeEquivalentTo("Second.");
 
         // Act
-        binder.Clear();
+        form.Binder.Clear();
 
         // Assert
-        context.GetValidationMessages().ShouldBeEmpty();
+        form.AllMessages.ShouldBeEmpty();
     }
 
     [Fact]
     public void Disposed_binder_no_longer_reacts_to_field_changes()
     {
         // Arrange
-        var context = new EditContext(new ServerValidationModel());
-        var binder = new ServerValidationBinder(context, Options());
-        binder.Apply(Errors(("Name", ["Name taken."])));
-        binder.Dispose();
+        using var form = BoundForm.Bound();
+        form.Binder.Apply(Errors(("Name", ["Name taken."])));
+        form.Binder.Dispose();
 
         // Act
-        context.NotifyFieldChanged(context.Field(nameof(ServerValidationModel.Name)));
+        form.Context.NotifyFieldChanged(form.Context.Field(nameof(ServerValidationModel.Name)));
 
         // Assert
-        context.GetValidationMessages(context.Field(nameof(ServerValidationModel.Name))).ShouldBeEquivalentTo("Name taken.");
+        form.NameMessages.ShouldBeEquivalentTo("Name taken.");
     }
 
     [Fact]
     public void Validation_outcome_errors_are_applied_and_missing_errors_are_empty()
     {
         // Arrange
-        var context = new EditContext(new ServerValidationModel());
-        using var binder = new ServerValidationBinder(context, Options());
+        using var form = BoundForm.Bound();
         var outcome = new HttpOutcome
         {
             Kind = HttpOutcomeKind.ValidationProblem,
@@ -179,23 +159,22 @@ public sealed class ServerValidationBinderTests
         };
 
         // Act
-        var withErrors = binder.Apply(outcome);
-        var withoutErrors = binder.Apply(new HttpOutcome { Kind = HttpOutcomeKind.ValidationProblem });
+        var withErrors = form.Binder.Apply(outcome);
+        var withoutErrors = form.Binder.Apply(new HttpOutcome { Kind = HttpOutcomeKind.ValidationProblem });
 
         // Assert
         withErrors.Issues.ShouldHaveSingleItem();
         withoutErrors.Issues.ShouldBeEmpty();
         withoutErrors.HasUnplacedErrors.ShouldBeFalse();
-        context.GetValidationMessages().ShouldBeEmpty();
+        form.AllMessages.ShouldBeEmpty();
     }
 
     [Fact]
     public void Summary_items_link_each_issue_to_the_field_ID_chosen_by_the_caller()
     {
         // Arrange
-        var context = new EditContext(new ServerValidationModel());
-        using var binder = new ServerValidationBinder(context, Options());
-        var result = binder.Apply(Errors(("Email", ["Email taken."])));
+        using var form = BoundForm.Bound();
+        var result = form.Binder.Apply(Errors(("Email", ["Email taken."])));
 
         // Act
         var items = result.ToSummaryItems(fieldName => "input-" + fieldName);
@@ -210,14 +189,13 @@ public sealed class ServerValidationBinderTests
     public void Identical_messages_for_one_field_are_shown_once()
     {
         // Arrange
-        var context = new EditContext(new ServerValidationModel());
-        using var binder = new ServerValidationBinder(context, Options());
+        using var form = BoundForm.Bound();
 
         // Act
-        var result = binder.Apply(Errors(("Name", ["Taken.", "Taken.", "Taken."])));
+        var result = form.Binder.Apply(Errors(("Name", ["Taken.", "Taken.", "Taken."])));
 
         // Assert
-        context.GetValidationMessages(context.Field(nameof(ServerValidationModel.Name))).ShouldHaveSingleItem();
+        form.NameMessages.ShouldHaveSingleItem();
         result.Issues.ShouldHaveSingleItem();
     }
 
@@ -225,18 +203,13 @@ public sealed class ServerValidationBinderTests
     public void Message_cap_applies_across_case_variant_keys_and_reports_dropped_messages()
     {
         // Arrange
-        var context = new EditContext(new ServerValidationModel());
-        var options = Options() with
-        {
-            MaxMessagesPerField = 2
-        };
-        using var binder = new ServerValidationBinder(context, options);
+        using var form = BoundForm.Bound(options => options with { MaxMessagesPerField = 2 });
 
         // Act
-        var result = binder.Apply(Errors(("name", ["a", "b"]), ("NAME", ["c", "d"])));
+        var result = form.Binder.Apply(Errors(("name", ["a", "b"]), ("NAME", ["c", "d"])));
 
         // Assert
-        context.GetValidationMessages(context.Field(nameof(ServerValidationModel.Name))).Count().ShouldBe(2);
+        form.NameMessages.Count().ShouldBe(2);
         result.HasUnplacedErrors.ShouldBeTrue();
     }
 
@@ -244,15 +217,10 @@ public sealed class ServerValidationBinderTests
     public void Messages_dropped_by_the_per_field_cap_set_the_unplaced_flag()
     {
         // Arrange
-        var context = new EditContext(new ServerValidationModel());
-        var options = Options() with
-        {
-            MaxMessagesPerField = 2
-        };
-        using var binder = new ServerValidationBinder(context, options);
+        using var form = BoundForm.Bound(options => options with { MaxMessagesPerField = 2 });
 
         // Act
-        var result = binder.Apply(Errors(("Name", ["a", "b", "c"])));
+        var result = form.Binder.Apply(Errors(("Name", ["a", "b", "c"])));
 
         // Assert
         result.HasUnplacedErrors.ShouldBeTrue();
@@ -262,36 +230,30 @@ public sealed class ServerValidationBinderTests
     public void Keys_beyond_the_field_cap_are_unplaced_even_when_known()
     {
         // Arrange
-        var context = new EditContext(new ServerValidationModel());
-        var options = Options() with
-        {
-            MaxFields = 1
-        };
-        using var binder = new ServerValidationBinder(context, options);
+        using var form = BoundForm.Bound(options => options with { MaxFields = 1 });
 
         // Act
-        var result = binder.Apply(Errors(("Name", ["a"]), ("Email", ["b"])));
+        var result = form.Binder.Apply(Errors(("Name", ["a"]), ("Email", ["b"])));
 
         // Assert
         result.HasUnplacedErrors.ShouldBeTrue();
         result.Issues.ShouldHaveSingleItem().FieldName.ShouldBe("Name");
-        context.GetValidationMessages(context.Field(nameof(ServerValidationModel.Email))).ShouldBeEmpty();
+        form.EmailMessages.ShouldBeEmpty();
     }
 
     [Fact]
     public async Task A_new_validation_request_clears_server_messages_so_unchanged_data_can_be_resubmitted()
     {
         // Arrange
-        var context = new EditContext(new ServerValidationModel());
-        using var binder = new ServerValidationBinder(context, Options());
-        binder.Apply(Errors(("Name", ["Name taken."])));
+        using var form = BoundForm.Bound();
+        form.Binder.Apply(Errors(("Name", ["Name taken."])));
 
         // Act
-        var valid = await context.ValidateAsync(Xunit.TestContext.Current.CancellationToken);
+        var valid = await form.Context.ValidateAsync(Xunit.TestContext.Current.CancellationToken);
 
         // Assert
         valid.ShouldBeTrue();
-        context.GetValidationMessages().ShouldBeEmpty();
+        form.AllMessages.ShouldBeEmpty();
     }
 
     [Theory]

@@ -98,7 +98,6 @@ public sealed class BylineTests : BunitContext
 
         // Assert
         var root = cut.Find(".site-byline");
-        BunitElementAssertions.HasClass(root.ClassList, "extra");
-        root.GetAttribute("data-test").ShouldBe("x");
+        root.ShouldCarryExtraClassAndAttribute();
     }
 }

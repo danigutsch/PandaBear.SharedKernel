@@ -33,8 +33,7 @@ public sealed class FactsTableTests : BunitContext
         // Assert
         var table = cut.Find("table");
         BunitElementAssertions.HasClass(table.ClassList, "site-facts");
-        BunitElementAssertions.HasClass(table.ClassList, "extra");
-        table.GetAttribute("data-test").ShouldBe("x");
+        table.ShouldCarryExtraClassAndAttribute();
     }
 
     [Fact]

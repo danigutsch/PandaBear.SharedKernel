@@ -46,8 +46,7 @@ public sealed class ImageGridTests : BunitContext
 
         // Assert
         var images = cut.FindAll("img");
-        images[0].GetAttribute("loading").ShouldBe("eager");
-        images[0].GetAttribute("fetchpriority").ShouldBe("high");
+        images[0].ShouldLoadFirst();
         images[1].GetAttribute("loading").ShouldBe("lazy");
         images[1].HasAttribute("fetchpriority").ShouldBeFalse();
     }
@@ -120,8 +119,7 @@ public sealed class ImageGridTests : BunitContext
 
         // Assert
         var grid = cut.Find(".site-image-grid");
-        BunitElementAssertions.HasClass(grid.ClassList, "extra");
-        grid.GetAttribute("data-test").ShouldBe("x");
+        grid.ShouldCarryExtraClassAndAttribute();
     }
 
     [Fact]

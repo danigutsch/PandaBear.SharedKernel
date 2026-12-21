@@ -23,8 +23,7 @@ public sealed class OptionPickerTests : BunitContext
 
         // Assert
         cut.WaitForAssertion(() => cut.FindAll("#customer option").Count.ShouldBe(4));
-        cut.FindAll("#customer option").Select(option => option.TextContent)
-            .ShouldBe(["-- Select Customer --", "Alice Adams", "Bob Brown", "Alicia Keys"]);
+        cut.ShouldOffer("-- Select Customer --", "Alice Adams", "Bob Brown", "Alicia Keys");
         cut.Find("label[for=customer]").TextContent.ShouldBe("Customer");
         cut.Find("label[for=customer-search]").TextContent.ShouldBe("Search customers");
         cut.Find("input[type=search]").GetAttribute("aria-controls").ShouldBe("customer");
@@ -61,15 +60,14 @@ public sealed class OptionPickerTests : BunitContext
     {
         // Arrange
         var cut = this.RenderPicker();
-        cut.WaitForAssertion(() => cut.FindAll("#customer option").Count.ShouldBe(4));
+        cut.WaitForCatalog();
 
         // Act
         await cut.Find("#customer-search").InputAsync(new ChangeEventArgs { Value = "alic" });
 
         // Assert
         cut.WaitForAssertion(
-            () => cut.FindAll("#customer option").Select(option => option.TextContent)
-                .ShouldBe(["-- Select Customer --", "Alice Adams", "Alicia Keys"]),
+            () => cut.ShouldOffer("-- Select Customer --", "Alice Adams", "Alicia Keys"),
             TimeSpan.FromSeconds(5));
     }
 
@@ -82,7 +80,7 @@ public sealed class OptionPickerTests : BunitContext
         var cut = this.RenderPicker(
             onValueChanged: key => value = key,
             configure: parameters => parameters.Add(component => component.ChoiceChanged, option => chosen = option));
-        cut.WaitForAssertion(() => cut.FindAll("#customer option").Count.ShouldBe(4));
+        cut.WaitForCatalog();
 
         // Act
         await cut.Find("#customer").ChangeAsync(new ChangeEventArgs { Value = "2" });
@@ -97,7 +95,7 @@ public sealed class OptionPickerTests : BunitContext
     {
         // Arrange
         var cut = this.RenderPicker();
-        cut.WaitForAssertion(() => cut.FindAll("#customer option").Count.ShouldBe(4));
+        cut.WaitForCatalog();
 
         // Act
         await cut.Find("#customer-search").InputAsync(new ChangeEventArgs { Value = null });
@@ -116,7 +114,7 @@ public sealed class OptionPickerTests : BunitContext
             value: 2,
             onValueChanged: key => value = key,
             configure: parameters => parameters.Add(component => component.ChoiceChanged, option => chosen = option));
-        cut.WaitForAssertion(() => cut.FindAll("#customer option").Count.ShouldBe(4));
+        cut.WaitForCatalog();
 
         // Act
         await cut.Find("#customer").ChangeAsync(new ChangeEventArgs { Value = string.Empty });

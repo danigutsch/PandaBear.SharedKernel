@@ -30,7 +30,6 @@ public sealed class QuoteTests : BunitContext
         cut.FindAll("figcaption").ShouldBeEmpty();
         var figure = cut.Find("figure");
         BunitElementAssertions.HasClass(figure.ClassList, "site-quote");
-        BunitElementAssertions.HasClass(figure.ClassList, "extra");
-        figure.GetAttribute("data-test").ShouldBe("x");
+        figure.ShouldCarryExtraClassAndAttribute();
     }
 }

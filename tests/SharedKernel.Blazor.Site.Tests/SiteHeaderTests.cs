@@ -200,8 +200,7 @@ public sealed class SiteHeaderTests : BunitContext
         // Assert
         var header = cut.Find("header");
         BunitElementAssertions.HasClass(header.ClassList, "site-header");
-        BunitElementAssertions.HasClass(header.ClassList, "extra");
-        header.GetAttribute("data-test").ShouldBe("x");
+        header.ShouldCarryExtraClassAndAttribute();
     }
 
     [Fact]
@@ -230,9 +229,7 @@ public sealed class SiteHeaderTests : BunitContext
     public void A_header_over_the_hero_is_marked_for_the_overlay()
     {
         // Act
-        var cut = Render<SiteHeader>(parameters => parameters
-            .Add(component => component.Label, "Main")
-            .Add(component => component.Items, NavItems)
+        var cut = this.RenderNavigation(parameters => parameters
             .Add(component => component.Placement, HeaderPlacement.OverHero));
 
         // Assert
@@ -253,9 +250,7 @@ public sealed class SiteHeaderTests : BunitContext
     public void Without_a_menu_label_the_navigation_and_actions_are_not_collapsible()
     {
         // Act
-        var cut = Render<SiteHeader>(parameters => parameters
-            .Add(component => component.Label, "Main")
-            .Add(component => component.Items, NavItems)
+        var cut = this.RenderNavigation(parameters => parameters
             .Add(component => component.Actions, "<span id=\"slot\">x</span>"));
 
         // Assert
@@ -268,10 +263,8 @@ public sealed class SiteHeaderTests : BunitContext
     public void A_menu_label_puts_the_one_navigation_and_the_actions_behind_a_closed_disclosure()
     {
         // Act
-        var cut = Render<SiteHeader>(parameters => parameters
-            .Add(component => component.Label, "Main")
+        var cut = this.RenderNavigation(parameters => parameters
             .Add(component => component.Brand, "<a href=\"/\">Brand</a>")
-            .Add(component => component.Items, NavItems)
             .Add(component => component.MenuLabel, "Menu")
             .Add(component => component.Actions, "<span id=\"slot\">x</span>"));
 
@@ -293,9 +286,7 @@ public sealed class SiteHeaderTests : BunitContext
     public void Inside_the_menu_groups_stay_disclosures_and_the_current_page_is_marked()
     {
         // Act
-        var cut = Render<SiteHeader>(parameters => parameters
-            .Add(component => component.Label, "Main")
-            .Add(component => component.Items, NavItems)
+        var cut = this.RenderNavigation(parameters => parameters
             .Add(component => component.MenuLabel, "Menu")
             .Add(component => component.CurrentPath, "/about/team"));
 
@@ -312,9 +303,7 @@ public sealed class SiteHeaderTests : BunitContext
     public void A_blank_menu_label_leaves_the_menu_out(string? label)
     {
         // Act
-        var cut = Render<SiteHeader>(parameters => parameters
-            .Add(component => component.Label, "Main")
-            .Add(component => component.Items, NavItems)
+        var cut = this.RenderNavigation(parameters => parameters
             .Add(component => component.MenuLabel, label));
 
         // Assert
@@ -337,9 +326,7 @@ public sealed class SiteHeaderTests : BunitContext
     public void The_menu_label_is_encoded()
     {
         // Act
-        var cut = Render<SiteHeader>(parameters => parameters
-            .Add(component => component.Label, "Main")
-            .Add(component => component.Items, NavItems)
+        var cut = this.RenderNavigation(parameters => parameters
             .Add(component => component.MenuLabel, "<b>Menu</b>"));
 
         // Assert

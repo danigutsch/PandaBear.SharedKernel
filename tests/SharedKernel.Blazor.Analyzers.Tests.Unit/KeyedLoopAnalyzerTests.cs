@@ -17,9 +17,7 @@ public sealed class KeyedLoopAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem();
-        diagnostic.Id.ShouldBe(BlazorDiagnosticIds.MissingKey);
-        AnalyzerTestHarness.GetReportedLine(diagnostic).ShouldContain(open, StringComparison.Ordinal);
+        diagnostics.ShouldReportOnly(BlazorDiagnosticIds.MissingKey, open);
     }
 
     [Fact]

@@ -78,18 +78,18 @@ public sealed class ImagePickerTests : BunitContext
             .Add(picker => picker.Catalog, PickerLibrary.Catalog())
             .Add(picker => picker.Values, [])
             .Add(picker => picker.SearchLimit, 5));
-        await cut.Find($"#{Id}-find").ClickAsync();
-        cut.Find($"#{Id}-status").TextContent.Trim().ShouldBe("Showing the newest 5 of 40 images.");
-        cut.Find($"#{Id}-find").GetAttribute("aria-expanded").ShouldBe("true");
+        await cut.ToggleSearch();
+        cut.ShouldAnnounce("Showing the newest 5 of 40 images.");
+        cut.ShouldHaveSearchExpanded();
         cut.Find($"#{Id}-find").TextContent.ShouldBe("Close the image search");
         cut.FindAll($"#{Id}-results li").Count.ShouldBe(5);
         cut.Find($"#{Id}-panel .help").TextContent.ShouldBe("Only the first 5 are shown. Type more to find the others.");
 
         // Act
-        await cut.Find($"#{Id}-search").InputAsync(new ChangeEventArgs { Value = "PHOTO 0012" });
+        await cut.SearchFor("PHOTO 0012");
 
         // Assert
-        cut.Find($"#{Id}-status").TextContent.Trim().ShouldBe("Showing 1 of 1 images that match ‘PHOTO 0012’.");
+        cut.ShouldAnnounce("Showing 1 of 1 images that match ‘PHOTO 0012’.");
         cut.FindAll($"#{Id}-results li").Count.ShouldBe(1);
         var add = cut.Find($"#{Id}-result-1");
         add.GetAttribute("aria-label").ShouldBe("Add Photo 0012");
@@ -109,13 +109,13 @@ public sealed class ImagePickerTests : BunitContext
             .Add(picker => picker.EmptyLibrary, "<a id=\"upload\" href=\"/images/new\">Upload an image</a>"));
 
         // Act
-        await cut.Find($"#{Id}-find").ClickAsync();
+        await cut.ToggleSearch();
 
         // Assert
-        cut.Find($"#{Id}-status").TextContent.Trim().ShouldBe("There are no images in the library yet.");
+        cut.ShouldAnnounce("There are no images in the library yet.");
         cut.Find($"#{Id}-panel #upload").TextContent.ShouldBe("Upload an image");
-        await cut.Find($"#{Id}-search").InputAsync(new ChangeEventArgs { Value = "lake" });
-        cut.Find($"#{Id}-status").TextContent.Trim().ShouldBe("No images match ‘lake’.");
+        await cut.SearchFor("lake");
+        cut.ShouldAnnounce("No images match ‘lake’.");
         cut.FindAll($"#{Id}-panel #upload").ShouldBeEmpty();
     }
 
@@ -129,22 +129,22 @@ public sealed class ImagePickerTests : BunitContext
             .Add(picker => picker.Catalog, PickerLibrary.Catalog(2))
             .Add(picker => picker.Values, values)
             .Add(picker => picker.ValuesChanged, changed => values = changed));
-        await cut.Find($"#{Id}-find").ClickAsync();
-        await cut.Find($"#{Id}-search").InputAsync(new ChangeEventArgs { Value = "0007" });
+        await cut.ToggleSearch();
+        await cut.SearchFor("0007");
 
         // Act
-        await cut.Find($"#{Id}-result-1").ClickAsync();
-        cut.Render(parameters => parameters.Add(picker => picker.Values, values));
+        await cut.ClickResult(1);
+        cut.ShowValues(values);
 
         // Assert
         values.ShouldBe([2, 7]);
         original.ShouldBe([2]);
-        cut.FindAll($"#{Id} ol li span").Select(label => label.TextContent).ShouldBe(["Photo 0002", "Photo 0007"]);
+        cut.ShouldShowChosen("Photo 0002", "Photo 0007");
         var added = cut.Find($"#{Id}-result-1");
         added.TextContent.ShouldBe("Chosen");
         added.GetAttribute("aria-label").ShouldBe("Photo 0007, chosen");
         added.GetAttribute("aria-disabled").ShouldBe("true");
-        cut.Find($"#{Id}-find").GetAttribute("aria-expanded").ShouldBe("true");
+        cut.ShouldHaveSearchExpanded();
         _library.Lookups.ShouldBeEmpty();
     }
 
@@ -157,15 +157,15 @@ public sealed class ImagePickerTests : BunitContext
             .Add(picker => picker.Catalog, PickerLibrary.Catalog())
             .Add(picker => picker.ValueChanged, value => chosen = value));
         var find = cut.Find($"#{Id}-find").ReferenceId();
-        await cut.Find($"#{Id}-find").ClickAsync();
+        await cut.ToggleSearch();
         cut.Find($"#{Id}-result-3").GetAttribute("aria-label").ShouldBe("Choose Photo 0003");
 
         // Act
-        await cut.Find($"#{Id}-result-3").ClickAsync();
+        await cut.ClickResult(3);
 
         // Assert
         chosen.ShouldBe(3);
-        cut.Find($"#{Id}-find").GetAttribute("aria-expanded").ShouldBe("false");
+        cut.ShouldHaveSearchCollapsed();
         cut.FindAll($"#{Id}-panel").ShouldBeEmpty();
         JSInterop.FocusedLast().ShouldBe(find);
     }
@@ -182,12 +182,12 @@ public sealed class ImagePickerTests : BunitContext
         var nearest = cut.Find($"#{Id}-remove-3").ReferenceId();
 
         // Act
-        await cut.Find($"#{Id}-remove-2").ClickAsync();
-        cut.Render(parameters => parameters.Add(picker => picker.Values, values));
+        await cut.ClickRemove(2);
+        cut.ShowValues(values);
 
         // Assert
         values.ShouldBe([1, 3]);
-        cut.FindAll($"#{Id} ol li span").Select(label => label.TextContent).ShouldBe(["Photo 0001", "Photo 0003"]);
+        cut.ShouldShowChosen("Photo 0001", "Photo 0003");
         JSInterop.FocusedLast().ShouldBe(nearest);
         cut.Find($"#{Id}-remove-2").GetAttribute("aria-label").ShouldBe("Remove Photo 0003");
     }
@@ -204,8 +204,8 @@ public sealed class ImagePickerTests : BunitContext
         var find = cut.Find($"#{Id}-find").ReferenceId();
 
         // Act
-        await cut.Find($"#{Id}-remove-1").ClickAsync();
-        cut.Render(parameters => parameters.Add(picker => picker.Values, values));
+        await cut.ClickRemove(1);
+        cut.ShowValues(values);
 
         // Assert
         values.ShouldBeEmpty();
@@ -225,7 +225,7 @@ public sealed class ImagePickerTests : BunitContext
         var find = cut.Find($"#{Id}-find").ReferenceId();
 
         // Act
-        await cut.Find($"#{Id}-remove-1").ClickAsync();
+        await cut.ClickRemove(1);
 
         // Assert
         value.ShouldBeNull();
@@ -253,8 +253,8 @@ public sealed class ImagePickerTests : BunitContext
 
         // Assert
         cut.Find($"#{Id}-range").TextContent.ShouldBe("Showing 25 to 30 of 30 chosen images.");
-        cut.Find($"#{Id}-status").TextContent.Trim().ShouldBe("Showing 25 to 30 of 30 chosen images.");
-        cut.FindAll($"#{Id} ol li span").Select(label => label.TextContent).ShouldBe(["Photo 0025", "Photo 0026", "Photo 0027", "Photo 0028", "Photo 0029", "Photo 0030"]);
+        cut.ShouldAnnounce("Showing 25 to 30 of 30 chosen images.");
+        cut.ShouldShowChosen("Photo 0025", "Photo 0026", "Photo 0027", "Photo 0028", "Photo 0029", "Photo 0030");
         cut.Find($"#{Id} ol").GetAttribute("start").ShouldBe("25");
         cut.Find($"#{Id}-remove-25").GetAttribute("aria-label").ShouldBe("Remove Photo 0025");
         cut.Find($"#{Id}-next").GetAttribute("aria-disabled").ShouldBe("true");
@@ -275,9 +275,9 @@ public sealed class ImagePickerTests : BunitContext
         cut.FindAll($"#{Id} ol li").Count.ShouldBe(1);
 
         // Act
-        await cut.Find($"#{Id}-remove-25").ClickAsync();
+        await cut.ClickRemove(25);
         var last = cut.Find($"#{Id}-remove-24").ReferenceId();
-        cut.Render(parameters => parameters.Add(picker => picker.Values, values));
+        cut.ShowValues(values);
 
         // Assert
         values.Count.ShouldBe(ImagePicker.DefaultChosenPageSize);
@@ -311,7 +311,7 @@ public sealed class ImagePickerTests : BunitContext
             .Add(picker => picker.Values, values)
             .Add(picker => picker.ValuesChanged, changed => values = changed)
             .Add(picker => picker.MaxCount, 2));
-        await cut.Find($"#{Id}-find").ClickAsync();
+        await cut.ToggleSearch();
         var third = cut.Find($"#{Id}-result-3");
         third.GetAttribute("aria-disabled").ShouldBe("true");
 
@@ -320,7 +320,7 @@ public sealed class ImagePickerTests : BunitContext
 
         // Assert
         values.ShouldBe([1, 2]);
-        cut.Find($"#{Id}-status").TextContent.Trim().ShouldBe("You can choose at most 2 images. Remove one to add another.");
+        cut.ShouldAnnounce("You can choose at most 2 images. Remove one to add another.");
     }
 
     [Fact]
@@ -340,12 +340,12 @@ public sealed class ImagePickerTests : BunitContext
 
         // Act
         await cut.Find($"#{Id}-earlier-3").ClickAsync();
-        cut.Render(parameters => parameters.Add(picker => picker.Values, values));
+        cut.ShowValues(values);
 
         // Assert
         values.ShouldBe([1, 3, 2]);
-        cut.FindAll($"#{Id} ol li span").Select(label => label.TextContent).ShouldBe(["Photo 0001", "Photo 0003", "Photo 0002"]);
-        cut.Find($"#{Id}-status").TextContent.Trim().ShouldBe("Photo 0003 moved to position 2 of 3.");
+        cut.ShouldShowChosen("Photo 0001", "Photo 0003", "Photo 0002");
+        cut.ShouldAnnounce("Photo 0003 moved to position 2 of 3.");
         JSInterop.FocusedLast().ShouldBe(moved);
     }
 

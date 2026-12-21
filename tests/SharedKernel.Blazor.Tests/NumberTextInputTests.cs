@@ -19,8 +19,7 @@ public sealed class NumberTextInputTests : BunitContext
     public async Task A_whole_number_is_a_text_input_with_a_number_keyboard_and_writes_the_typed_number_back()
     {
         // Arrange
-        var context = new EditContext(_model);
-        var cut = this.RenderNumberField(context, () => _model.Quantity, value => _model.Quantity = value, Invariant);
+        var cut = this.RenderQuantity(_model);
 
         // Act
         await cut.Type("17");
@@ -37,33 +36,31 @@ public sealed class NumberTextInputTests : BunitContext
     {
         // Arrange
         _model.Quantity = 3;
-        var context = new EditContext(_model);
-        var cut = this.RenderNumberField(context, () => _model.Quantity, value => _model.Quantity = value, Invariant);
+        var cut = this.RenderQuantity(_model);
         await cut.Type("1.5");
         var beforeValidation = cut.FindAll(".validation-message").Count;
 
         // Act
-        var valid = await cut.Submit(context);
+        var valid = await cut.Submit();
 
         // Assert
         (beforeValidation, valid, _model.Quantity).ShouldBe((0, false, 3));
         var input = cut.Find($"#{InputId}");
         (input.GetAttribute("value"), input.GetAttribute("aria-invalid"), input.GetAttribute("aria-describedby")).ShouldBe(("1.5", "true", $"{InputId}-error"));
-        cut.Find($"#{InputId}-error").TextContent.ShouldBe(Message);
+        cut.ShouldShowFieldError(Message);
     }
 
     [Fact]
     public async Task Corrected_text_clears_the_message_on_the_next_validation()
     {
         // Arrange
-        var context = new EditContext(_model);
-        var cut = this.RenderNumberField(context, () => _model.Quantity, value => _model.Quantity = value, Invariant);
+        var cut = this.RenderQuantity(_model);
         await cut.Type("first");
-        _ = await cut.Submit(context);
+        _ = await cut.Submit();
 
         // Act
         await cut.Type("2");
-        var valid = await cut.Submit(context);
+        var valid = await cut.Submit();
 
         // Assert
         (valid, _model.Quantity).ShouldBe((true, 2));
@@ -78,8 +75,7 @@ public sealed class NumberTextInputTests : BunitContext
     public async Task A_decimal_comma_or_point_is_read_as_the_decimal_separator_and_the_text_is_kept(string typed)
     {
         // Arrange
-        var context = new EditContext(_model);
-        var cut = this.RenderNumberField(context, () => _model.Price, value => _model.Price = value, Invariant);
+        var cut = this.RenderPrice(_model);
 
         // Act
         await cut.Type(typed);
@@ -100,16 +96,15 @@ public sealed class NumberTextInputTests : BunitContext
     {
         // Arrange
         _model.Price = 7m;
-        var context = new EditContext(_model);
-        var cut = this.RenderNumberField(context, () => _model.Price, value => _model.Price = value, Invariant);
+        var cut = this.RenderPrice(_model);
         await cut.Type(typed);
 
         // Act
-        var valid = await cut.Submit(context);
+        var valid = await cut.Submit();
 
         // Assert
         (valid, _model.Price, cut.Find("input").GetAttribute("value")).ShouldBe((false, 7m, typed));
-        cut.Find($"#{InputId}-error").TextContent.ShouldBe(Message);
+        cut.ShouldShowFieldError(Message);
     }
 
     [Theory]
@@ -131,7 +126,7 @@ public sealed class NumberTextInputTests : BunitContext
 
         // Assert
         (valid, _model.Price).ShouldBe((false, 0m));
-        cut.Find($"#{InputId}-error").TextContent.ShouldBe("Amount must have at most 2 decimal places, like 1500.50.");
+        cut.ShouldShowFieldError("Amount must have at most 2 decimal places, like 1500.50.");
     }
 
     [Fact]
@@ -178,12 +173,11 @@ public sealed class NumberTextInputTests : BunitContext
     {
         // Arrange
         _model.Quantity = 4;
-        var context = new EditContext(_model);
-        var cut = this.RenderNumberField(context, () => _model.Quantity, value => _model.Quantity = value, Invariant);
+        var cut = this.RenderQuantity(_model);
         await cut.Type(string.Empty);
 
         // Act
-        var valid = await cut.Submit(context);
+        var valid = await cut.Submit();
 
         // Assert
         (valid, _model.Quantity, cut.Find($"#{InputId}-error").TextContent).ShouldBe((false, 4, Message));
@@ -241,8 +235,7 @@ public sealed class NumberTextInputTests : BunitContext
     {
         // Arrange
         _model.Price = 2.125m;
-        var context = new EditContext(_model);
-        var cut = this.RenderNumberField(context, () => _model.Price, value => _model.Price = value, Invariant);
+        var cut = this.RenderPrice(_model);
         await cut.Type("big");
         var refused = cut.Find("input").GetAttribute("value");
 

@@ -143,7 +143,7 @@ public sealed class ServerFormSubmissionExceptionTests : IDisposable
         // Arrange
         var failure = new InvalidOperationException("boom");
         using var session = new EditSession<Guid, EditSessionForm, EditSessionRecord>(["Name"], "item", "item", exceptionReported: _reported.Add);
-        await session.Sync(null, _ => ValueTask.FromResult(Result.Ok(new EditSessionRecord("x", 1))), EditSessionFixtures.Fill);
+        await session.Sync(null, EditSessionFixtures.Loads(), EditSessionFixtures.Fill);
 
         // Act
         var saved = await session.Submission!.Submit((Func<Task<Result>>)(() => throw failure));

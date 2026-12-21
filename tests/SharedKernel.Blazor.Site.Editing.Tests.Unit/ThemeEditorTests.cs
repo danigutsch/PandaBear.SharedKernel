@@ -58,109 +58,96 @@ public sealed class ThemeEditorTests : BunitContext
     public void Typing_a_colour_sets_the_field_draws_its_swatch_and_raises_the_change()
     {
         // Arrange
-        var context = new EditContext(new object());
-        var model = DefaultModel();
-        var changes = 0;
-        var cut = this.RenderEditor(context, model, onChange: () => changes++);
+        var editor = ThemeEditorScenario.DefaultTheme(this);
 
         // Act
-        cut.Find(Selector("colors.primary.light")).Input("#1f4399");
-        cut.Find(Selector("colors.surfaceAlt.dark")).Input("blue");
+        editor.Control("colors.primary.light").Input("#1f4399");
+        editor.Control("colors.surfaceAlt.dark").Input("blue");
 
         // Assert
-        model.Colors[ThemeColorRole.Primary].Light.ShouldBe("#1f4399");
-        model.Colors[ThemeColorRole.SurfaceAlt].Dark.ShouldBe("blue");
-        changes.ShouldBe(2);
-        cut.Find($"{Selector("colors.primary")} svg rect").GetAttribute("fill").ShouldBe("#1f4399");
-        cut.FindAll($"{Selector("colors.surfaceAlt")} svg").Count.ShouldBe(2);
-        cut.FindAll($"{Selector("colors.surfaceAlt")} svg rect").Count.ShouldBe(1);
-        cut.FindAll("svg").All(svg => svg.GetAttribute("aria-hidden") == "true").ShouldBeTrue();
-        cut.FindAll("[style]").ShouldBeEmpty();
+        editor.Model.Colors[ThemeColorRole.Primary].Light.ShouldBe("#1f4399");
+        editor.Model.Colors[ThemeColorRole.SurfaceAlt].Dark.ShouldBe("blue");
+        editor.Changes.ShouldBe(2);
+        editor.Cut.Find($"{Selector("colors.primary")} svg rect").GetAttribute("fill").ShouldBe("#1f4399");
+        editor.Cut.FindAll($"{Selector("colors.surfaceAlt")} svg").Count.ShouldBe(2);
+        editor.Cut.FindAll($"{Selector("colors.surfaceAlt")} svg rect").Count.ShouldBe(1);
+        editor.Cut.FindAll("svg").All(svg => svg.GetAttribute("aria-hidden") == "true").ShouldBeTrue();
+        editor.Cut.FindAll("[style]").ShouldBeEmpty();
     }
 
     [Fact]
     public void Only_headings_card_titles_and_the_brand_offer_the_text_primary_and_muted_colours()
     {
         // Arrange
-        var context = new EditContext(new object());
-        var model = DefaultModel();
-        var cut = this.RenderEditor(context, model);
+        var editor = ThemeEditorScenario.DefaultTheme(this);
 
         // Act
-        cut.Find(Selector("typography.h2.color")).Change(ThemeColorRole.Primary.ToString());
-        cut.Find(Selector("typography.brand.color")).Change(ThemeColorRole.Muted.ToString());
+        editor.Control("typography.h2.color").Change(ThemeColorRole.Primary.ToString());
+        editor.Control("typography.brand.color").Change(ThemeColorRole.Muted.ToString());
 
         // Assert
-        model.Typography[TypographyRole.H2].Color.ShouldBe(ThemeColorRole.Primary);
-        model.Typography[TypographyRole.Brand].Color.ShouldBe(ThemeColorRole.Muted);
-        cut.FindAll(Selector("typography.body.color")).ShouldBeEmpty();
-        cut.FindAll(Selector("typography.cardTitle.color")).ShouldHaveSingleItem();
-        cut.FindAll($"{Selector("typography.h1.color")} option").Select(option => option.TextContent).ToArray()
-            .ShouldBe(["Default", "Text", "Primary", "Muted text"]);
+        editor.Model.Typography[TypographyRole.H2].Color.ShouldBe(ThemeColorRole.Primary);
+        editor.Model.Typography[TypographyRole.Brand].Color.ShouldBe(ThemeColorRole.Muted);
+        editor.Cut.FindAll(Selector("typography.body.color")).ShouldBeEmpty();
+        editor.Cut.FindAll(Selector("typography.cardTitle.color")).ShouldHaveSingleItem();
+        editor.ShouldOffer("typography.h1.color", "Default", "Text", "Primary", "Muted text");
     }
 
     [Fact]
     public void The_shape_fields_set_the_corners_and_the_divider()
     {
         // Arrange
-        var context = new EditContext(new object());
-        var model = new ThemeEditorModel();
-        var cut = this.RenderEditor(context, model);
+        var editor = ThemeEditorScenario.NothingSet(this);
 
         // Act
-        cut.Find(Selector(ThemeEditor.ControlShapeField)).Change(ControlShape.Pill.ToString());
-        cut.Find(Selector(ThemeEditor.DividerColorField)).Change(ThemeColorRole.Border.ToString());
-        cut.Find(Selector(ThemeEditor.DividerWidthField)).Change("4.375");
-        cut.Find(Selector(ThemeEditor.DividerThicknessField)).Change("0,1875");
+        editor.Control(ThemeEditor.ControlShapeField).Change(ControlShape.Pill.ToString());
+        editor.Control(ThemeEditor.DividerColorField).Change(ThemeColorRole.Border.ToString());
+        editor.Control(ThemeEditor.DividerWidthField).Change("4.375");
+        editor.Control(ThemeEditor.DividerThicknessField).Change("0,1875");
 
         // Assert
-        model.ControlShape.ShouldBe(ControlShape.Pill);
-        model.DividerColor.ShouldBe(ThemeColorRole.Border);
-        model.DividerWidth.ShouldBe(4.375m);
-        model.DividerThickness.ShouldBe(0.1875m);
-        cut.FindAll($"{Selector(ThemeEditor.DividerColorField)} option").Select(option => option.TextContent).ToArray()
-            .ShouldBe(["Default", "Primary", "Accent", "Text", "Muted text", "Borders"]);
-        cut.FindAll($"{Selector(ThemeEditor.ControlShapeField)} option").Select(option => option.TextContent).ToArray()
-            .ShouldBe(["Default", "Rounded", "Square", "Pill (round ends)"]);
+        editor.Model.ControlShape.ShouldBe(ControlShape.Pill);
+        editor.Model.DividerColor.ShouldBe(ThemeColorRole.Border);
+        editor.Model.DividerWidth.ShouldBe(4.375m);
+        editor.Model.DividerThickness.ShouldBe(0.1875m);
+        editor.ShouldOffer(ThemeEditor.DividerColorField, "Default", "Primary", "Accent", "Text", "Muted text", "Borders");
+        editor.ShouldOffer(ThemeEditor.ControlShapeField, "Default", "Rounded", "Square", "Pill (round ends)");
     }
 
     [Fact]
     public void A_number_takes_a_point_or_a_comma_and_an_empty_value_clears_it()
     {
         // Arrange
-        var context = new EditContext(new object());
-        var model = DefaultModel();
-        var changes = 0;
-        var cut = this.RenderEditor(context, model, onChange: () => changes++);
+        var editor = ThemeEditorScenario.DefaultTheme(this);
 
         // Act
-        cut.Find(Selector("typography.h1.size")).Change("2,25");
-        cut.Find(Selector("typography.h1.sizeMax")).Change(" 3.25 ");
-        cut.Find(Selector("typography.h1.letterSpacing")).Change("-0.02");
-        cut.Find(Selector(ThemeEditor.BrandHeightField)).Change(string.Empty);
+        editor.Control("typography.h1.size").Change("2,25");
+        editor.Control("typography.h1.sizeMax").Change(" 3.25 ");
+        editor.Control("typography.h1.letterSpacing").Change("-0.02");
+        editor.Control(ThemeEditor.BrandHeightField).Change(string.Empty);
 
         // Assert
-        model.Typography[TypographyRole.H1].SizeMin.ShouldBe(2.25m);
-        model.Typography[TypographyRole.H1].SizeMax.ShouldBe(3.25m);
-        model.Typography[TypographyRole.H1].LetterSpacing.ShouldBe(-0.02m);
-        model.BrandHeight.ShouldBeNull();
-        changes.ShouldBe(4);
-        cut.Find(Selector("typography.h1.size")).GetAttribute("inputmode").ShouldBe("decimal");
-        cut.Find(Selector("typography.h1.letterSpacing")).HasAttribute("inputmode").ShouldBeFalse();
-        cut.Find(Selector("typography.body.lineHeight")).GetAttribute("value").ShouldBe("1.6");
+        editor.Model.Typography[TypographyRole.H1].SizeMin.ShouldBe(2.25m);
+        editor.Model.Typography[TypographyRole.H1].SizeMax.ShouldBe(3.25m);
+        editor.Model.Typography[TypographyRole.H1].LetterSpacing.ShouldBe(-0.02m);
+        editor.Model.BrandHeight.ShouldBeNull();
+        editor.Changes.ShouldBe(4);
+        editor.Control("typography.h1.size").GetAttribute("inputmode").ShouldBe("decimal");
+        editor.Control("typography.h1.letterSpacing").HasAttribute("inputmode").ShouldBeFalse();
+        editor.ShouldShowValue("typography.body.lineHeight", "1.6");
     }
 
     [Fact]
     public async Task A_number_change_without_a_value_leaves_the_field_empty()
     {
         // Arrange
-        var cut = this.RenderEditor(new EditContext(new object()), DefaultModel());
+        var editor = ThemeEditorScenario.DefaultTheme(this);
 
         // Act
-        await cut.Find(Selector(ThemeEditor.DividerWidthField)).ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = null });
+        await editor.ChangeValue(ThemeEditor.DividerWidthField, null);
 
         // Assert
-        cut.Find(Selector(ThemeEditor.DividerWidthField)).GetAttribute("value").ShouldBe(string.Empty);
+        editor.ShouldShowValue(ThemeEditor.DividerWidthField, string.Empty);
     }
 
     [Theory]
@@ -170,24 +157,21 @@ public sealed class ThemeEditorTests : BunitContext
     public async Task Text_that_is_not_a_number_keeps_the_value_and_is_an_error_on_its_field_when_the_form_validates(string text)
     {
         // Arrange
-        var context = new EditContext(new object());
-        var model = DefaultModel();
-        var changes = 0;
-        var cut = this.RenderEditor(context, model, onChange: () => changes++);
-        await cut.Find(Selector(ThemeEditor.DividerWidthField)).ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = text });
+        var editor = ThemeEditorScenario.DefaultTheme(this);
+        await editor.ChangeValue(ThemeEditor.DividerWidthField, text);
 
         // Act
-        var valid = await cut.InvokeAsync(async () => await context.ValidateAsync(Xunit.TestContext.Current.CancellationToken));
+        var valid = await editor.Validate();
 
         // Assert
         valid.ShouldBeFalse();
-        model.DividerWidth.ShouldBe(SiteShape.DefaultDividerWidth);
-        changes.ShouldBe(0);
-        var input = cut.Find(Selector(ThemeEditor.DividerWidthField));
+        editor.Model.DividerWidth.ShouldBe(SiteShape.DefaultDividerWidth);
+        editor.Changes.ShouldBe(0);
+        var input = editor.Control(ThemeEditor.DividerWidthField);
         input.GetAttribute("value").ShouldBe(text);
         input.GetAttribute("aria-invalid").ShouldBe("true");
-        cut.Find($"#{input.Id}-error").TextContent.ShouldBe("Divider width must be a number, like 4.");
-        context.GetValidationMessages(context.Field(ThemeEditor.DividerWidthField)).ShouldBe(["Divider width must be a number, like 4."]);
+        editor.Cut.Find($"#{input.Id}-error").TextContent.ShouldBe("Divider width must be a number, like 4.");
+        editor.Form.GetValidationMessages(editor.Form.Field(ThemeEditor.DividerWidthField)).ShouldBe(["Divider width must be a number, like 4."]);
     }
 
     [Fact]
@@ -223,67 +207,61 @@ public sealed class ThemeEditorTests : BunitContext
     public void The_font_list_offers_the_families_and_keeps_a_key_that_is_not_offered()
     {
         // Arrange
-        var context = new EditContext(new object());
         var model = DefaultModel();
         model.Typography[TypographyRole.H1].FontKey = "retired";
-        var cut = this.RenderEditor(context, model, fonts: [new ThemeFontOption("noto-sans", "Noto Sans"), new ThemeFontOption("lora", "Lora")]);
+        var editor = ThemeEditorScenario.DefaultTheme(this, model: model, fonts: [new ThemeFontOption("noto-sans", "Noto Sans"), new ThemeFontOption("lora", "Lora")]);
 
         // Act
-        cut.Find(Selector("typography.body.fontKey")).Change("lora");
-        cut.Find(Selector("typography.h2.fontKey")).Change("noto-sans");
-        cut.Find(Selector("typography.h2.fontKey")).Change(string.Empty);
+        editor.Control("typography.body.fontKey").Change("lora");
+        editor.Control("typography.h2.fontKey").Change("noto-sans");
+        editor.Control("typography.h2.fontKey").Change(string.Empty);
 
         // Assert
         model.Typography[TypographyRole.Body].FontKey.ShouldBe("lora");
         model.Typography[TypographyRole.H2].FontKey.ShouldBeNull();
-        cut.FindAll($"{Selector("typography.h1.fontKey")} option").Select(option => option.TextContent).ToArray()
-            .ShouldBe(["Default (system font)", "Noto Sans", "Lora", "retired"]);
-        cut.FindAll($"{Selector("typography.h3.fontKey")} option").Count.ShouldBe(3);
+        editor.ShouldOffer("typography.h1.fontKey", "Default (system font)", "Noto Sans", "Lora", "retired");
+        editor.Cut.FindAll($"{Selector("typography.h3.fontKey")} option").Count.ShouldBe(3);
     }
 
     [Fact]
     public void The_select_fields_set_fallback_weight_case_and_style()
     {
         // Arrange
-        var context = new EditContext(new object());
-        var model = new ThemeEditorModel();
-        var cut = this.RenderEditor(context, model);
+        var editor = ThemeEditorScenario.NothingSet(this);
 
         // Act
-        cut.Find(Selector("typography.body.fallback")).Change(GenericFontFamily.Serif.ToString());
-        cut.Find(Selector("typography.nav.weight")).Change("600");
-        cut.Find(Selector("typography.h2.transform")).Change(ThemeTextTransform.Uppercase.ToString());
-        cut.Find(Selector("typography.small.italic")).Change("italic");
-        cut.Find(Selector("typography.link.italic")).Change("normal");
-        cut.Find(Selector("typography.h3.italic")).Change("italic");
-        cut.Find(Selector("typography.h3.italic")).Change(string.Empty);
+        editor.Control("typography.body.fallback").Change(GenericFontFamily.Serif.ToString());
+        editor.Control("typography.nav.weight").Change("600");
+        editor.Control("typography.h2.transform").Change(ThemeTextTransform.Uppercase.ToString());
+        editor.Control("typography.small.italic").Change("italic");
+        editor.Control("typography.link.italic").Change("normal");
+        editor.Control("typography.h3.italic").Change("italic");
+        editor.Control("typography.h3.italic").Change(string.Empty);
 
         // Assert
-        model.Typography[TypographyRole.Body].Fallback.ShouldBe(GenericFontFamily.Serif);
-        model.Typography[TypographyRole.Nav].Weight.ShouldBe(600);
-        model.Typography[TypographyRole.H2].Transform.ShouldBe(ThemeTextTransform.Uppercase);
-        model.Typography[TypographyRole.Small].Italic.ShouldBe(true);
-        model.Typography[TypographyRole.Link].Italic.ShouldBe(false);
-        model.Typography[TypographyRole.H3].Italic.ShouldBeNull();
-        cut.Find(Selector("typography.small.italic")).GetAttribute("value").ShouldBe("italic");
-        cut.Find(Selector("typography.link.italic")).GetAttribute("value").ShouldBe("normal");
-        cut.FindAll($"{Selector("typography.nav.weight")} option").Count.ShouldBe(10);
+        editor.Model.Typography[TypographyRole.Body].Fallback.ShouldBe(GenericFontFamily.Serif);
+        editor.Model.Typography[TypographyRole.Nav].Weight.ShouldBe(600);
+        editor.Model.Typography[TypographyRole.H2].Transform.ShouldBe(ThemeTextTransform.Uppercase);
+        editor.Model.Typography[TypographyRole.Small].Italic.ShouldBe(true);
+        editor.Model.Typography[TypographyRole.Link].Italic.ShouldBe(false);
+        editor.Model.Typography[TypographyRole.H3].Italic.ShouldBeNull();
+        editor.ShouldShowValue("typography.small.italic", "italic");
+        editor.ShouldShowValue("typography.link.italic", "normal");
+        editor.Cut.FindAll($"{Selector("typography.nav.weight")} option").Count.ShouldBe(10);
     }
 
     [Fact]
     public void The_small_text_switch_is_a_labelled_checkbox()
     {
         // Arrange
-        var context = new EditContext(new object());
-        var model = new ThemeEditorModel();
-        var cut = this.RenderEditor(context, model);
+        var editor = ThemeEditorScenario.NothingSet(this);
 
         // Act
-        cut.Find(Selector(ThemeEditor.AllowSmallTextField)).Change(true);
+        editor.Control(ThemeEditor.AllowSmallTextField).Change(true);
 
         // Assert
-        model.AllowSmallText.ShouldBeTrue();
-        cut.Find($"label[for='{FieldIds.For(Prefix, ThemeEditor.AllowSmallTextField)}']").TextContent
+        editor.Model.AllowSmallText.ShouldBeTrue();
+        editor.Cut.Find($"label[for='{FieldIds.For(Prefix, ThemeEditor.AllowSmallTextField)}']").TextContent
             .ShouldBe("Allow body text below 1rem and other text below 0.875rem");
     }
 
@@ -291,7 +269,6 @@ public sealed class ThemeEditorTests : BunitContext
     public async Task The_host_texts_and_names_replace_the_defaults()
     {
         // Arrange
-        var context = new EditContext(new object());
         var texts = new ThemeEditorTexts
         {
             ColorsLegend = "Cores",
@@ -301,53 +278,50 @@ public sealed class ThemeEditorTests : BunitContext
             DividerWidth = "Largura do divisor (rem)",
             NotANumber = (name, example) => $"{name}: use um número como {example}.",
         };
-        var cut = this.RenderEditor(context, DefaultModel(), texts: texts);
-        await cut.Find(Selector(ThemeEditor.DividerWidthField)).ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = "x" });
+        var editor = ThemeEditorScenario.DefaultTheme(this, texts: texts);
+        await editor.ChangeValue(ThemeEditor.DividerWidthField, "x");
 
         // Act
-        await cut.InvokeAsync(async () => await context.ValidateAsync(Xunit.TestContext.Current.CancellationToken));
+        await editor.Validate();
 
         // Assert
-        cut.FindAll("legend").Select(legend => legend.TextContent).ShouldContain("Cores");
-        cut.FindAll("legend").Select(legend => legend.TextContent).ShouldContain("Primary");
-        cut.FindAll("legend").Select(legend => legend.TextContent).ShouldContain("Papel H1");
-        cut.Find($"{Selector(ThemeEditor.DividerColorField)} option[value='Muted']").TextContent.ShouldBe("Texto suave");
-        cut.Find($"{Selector(ThemeEditor.DividerWidthField)}-error").TextContent.ShouldBe("Largura do divisor: use um número como 4.");
+        editor.Cut.FindAll("legend").Select(legend => legend.TextContent).ShouldContain("Cores");
+        editor.Cut.FindAll("legend").Select(legend => legend.TextContent).ShouldContain("Primary");
+        editor.Cut.FindAll("legend").Select(legend => legend.TextContent).ShouldContain("Papel H1");
+        editor.Cut.Find($"{Selector(ThemeEditor.DividerColorField)} option[value='Muted']").TextContent.ShouldBe("Texto suave");
+        editor.ShouldShowError(ThemeEditor.DividerWidthField, "Largura do divisor: use um número como 4.");
     }
 
     [Fact]
     public void A_new_model_shows_its_numbers()
     {
         // Arrange
-        var context = new EditContext(new object());
-        var model = DefaultModel();
-        var cut = this.RenderEditor(context, model);
+        var editor = ThemeEditorScenario.DefaultTheme(this);
         var replacement = DefaultModel();
         replacement.BrandHeight = 3.5m;
 
         // Act
-        cut.FindComponent<ThemeEditor>().Render(parameters => parameters.Add(item => item.Model, replacement));
+        editor.Cut.FindComponent<ThemeEditor>().Render(parameters => parameters.Add(item => item.Model, replacement));
 
         // Assert
-        cut.Find(Selector(ThemeEditor.BrandHeightField)).GetAttribute("value").ShouldBe("3.5");
+        editor.ShouldShowValue(ThemeEditor.BrandHeightField, "3.5");
     }
 
     [Fact]
     public async Task A_new_model_replaces_refused_number_text_and_its_error_even_when_the_value_is_the_same()
     {
         // Arrange
-        var context = new EditContext(new object());
-        var cut = this.RenderEditor(context, DefaultModel());
-        await cut.Find(Selector("typography.h1.size")).ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = "big" });
-        await cut.InvokeAsync(async () => await context.ValidateAsync(Xunit.TestContext.Current.CancellationToken));
+        var editor = ThemeEditorScenario.DefaultTheme(this);
+        await editor.ChangeValue("typography.h1.size", "big");
+        await editor.Validate();
 
         // Act
-        await cut.InvokeAsync(() => cut.FindComponent<ThemeEditor>().Render(parameters => parameters.Add(item => item.Model, DefaultModel())));
-        var valid = await cut.InvokeAsync(async () => await context.ValidateAsync(Xunit.TestContext.Current.CancellationToken));
+        await editor.Cut.InvokeAsync(() => editor.Cut.FindComponent<ThemeEditor>().Render(parameters => parameters.Add(item => item.Model, DefaultModel())));
+        var valid = await editor.Validate();
 
         // Assert
-        cut.Find(Selector("typography.h1.size")).GetAttribute("value").ShouldBe("2.125");
-        context.GetValidationMessages(context.Field("typography.h1.size")).ShouldBeEmpty();
+        editor.ShouldShowValue("typography.h1.size", "2.125");
+        editor.Form.GetValidationMessages(editor.Form.Field("typography.h1.size")).ShouldBeEmpty();
         valid.ShouldBeTrue();
     }
 
@@ -355,16 +329,15 @@ public sealed class ThemeEditorTests : BunitContext
     public async Task Disposing_the_editor_removes_its_number_errors()
     {
         // Arrange
-        var context = new EditContext(new object());
-        var cut = this.RenderEditor(context, DefaultModel());
-        await cut.Find(Selector(ThemeEditor.DividerWidthField)).ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = "x" });
-        await cut.InvokeAsync(async () => await context.ValidateAsync(Xunit.TestContext.Current.CancellationToken));
+        var editor = ThemeEditorScenario.DefaultTheme(this);
+        await editor.ChangeValue(ThemeEditor.DividerWidthField, "x");
+        await editor.Validate();
 
         // Act
-        cut.FindComponent<ThemeEditor>().Instance.Dispose();
+        editor.Cut.FindComponent<ThemeEditor>().Instance.Dispose();
 
         // Assert
-        context.GetValidationMessages(context.Field(ThemeEditor.DividerWidthField)).ShouldBeEmpty();
+        editor.Form.GetValidationMessages(editor.Form.Field(ThemeEditor.DividerWidthField)).ShouldBeEmpty();
     }
 
     [Fact]

@@ -14,8 +14,7 @@ public sealed class SectionTests : BunitContext
     public void Section_has_a_level_two_heading_intro_and_body_and_no_generated_ID()
     {
         // Act
-        var cut = Render<Section>(parameters => parameters
-            .Add(component => component.Heading, "Tours")
+        var cut = this.RenderToursSection(parameters => parameters
             .Add(component => component.Intro, "Pick one.")
             .AddChildContent("<p id=\"body\">Body</p>"));
 
@@ -32,8 +31,8 @@ public sealed class SectionTests : BunitContext
     public void Section_markup_is_the_same_on_every_render_so_prerendering_and_the_circuit_agree()
     {
         // Act
-        var first = Render<Section>(parameters => parameters.Add(component => component.Heading, "Tours"));
-        var second = Render<Section>(parameters => parameters.Add(component => component.Heading, "Tours"));
+        var first = this.RenderToursSection();
+        var second = this.RenderToursSection();
 
         // Assert
         second.Markup.ShouldBe(first.Markup);
@@ -43,11 +42,7 @@ public sealed class SectionTests : BunitContext
     public void Without_an_eyebrow_the_heading_is_the_first_child_of_the_header()
     {
         // Act
-        var cut = Render<Section>(parameters => parameters
-            .Add(component => component.Heading, "Tours")
-            .Add(component => component.HeadingId, "tours-heading")
-            .Add(component => component.Intro, "Pick one.")
-            .AddChildContent("<p>Body</p>"));
+        var cut = this.RenderIntroducedSection();
 
         // Assert
         cut.Markup.ShouldBe(MarkupWithoutEyebrow);
@@ -61,12 +56,7 @@ public sealed class SectionTests : BunitContext
     public void A_missing_or_blank_eyebrow_leaves_the_markup_unchanged(string? eyebrow)
     {
         // Act
-        var cut = Render<Section>(parameters => parameters
-            .Add(component => component.Eyebrow, eyebrow)
-            .Add(component => component.Heading, "Tours")
-            .Add(component => component.HeadingId, "tours-heading")
-            .Add(component => component.Intro, "Pick one.")
-            .AddChildContent("<p>Body</p>"));
+        var cut = this.RenderIntroducedSection(parameters => parameters.Add(component => component.Eyebrow, eyebrow));
 
         // Assert
         cut.Markup.ShouldBe(MarkupWithoutEyebrow);
@@ -105,9 +95,8 @@ public sealed class SectionTests : BunitContext
     public void Eyebrow_text_is_encoded()
     {
         // Act
-        var cut = Render<Section>(parameters => parameters
-            .Add(component => component.Eyebrow, "<b>New</b> & safe")
-            .Add(component => component.Heading, "Tours"));
+        var cut = this.RenderToursSection(parameters => parameters
+            .Add(component => component.Eyebrow, "<b>New</b> & safe"));
 
         // Assert
         cut.FindAll("b").ShouldBeEmpty();
@@ -118,8 +107,7 @@ public sealed class SectionTests : BunitContext
     public void A_heading_ID_labels_the_section_by_its_heading()
     {
         // Act
-        var cut = Render<Section>(parameters => parameters
-            .Add(component => component.Heading, "Tours")
+        var cut = this.RenderToursSection(parameters => parameters
             .Add(component => component.HeadingId, "tours-heading"));
 
         // Assert
@@ -136,8 +124,7 @@ public sealed class SectionTests : BunitContext
     public void A_blank_or_spaced_heading_ID_is_rejected(string id)
     {
         // Act
-        var render = () => Render<Section>(parameters => parameters
-            .Add(component => component.Heading, "Tours")
+        var render = () => this.RenderToursSection(parameters => parameters
             .Add(component => component.HeadingId, id));
 
         // Assert
@@ -151,8 +138,7 @@ public sealed class SectionTests : BunitContext
     public void Heading_level_is_configurable(int level)
     {
         // Act
-        var cut = Render<Section>(parameters => parameters
-            .Add(component => component.Heading, "Tours")
+        var cut = this.RenderToursSection(parameters => parameters
             .Add(component => component.Level, level));
 
         // Assert
@@ -165,8 +151,7 @@ public sealed class SectionTests : BunitContext
     public void Heading_level_outside_one_to_six_is_rejected(int level)
     {
         // Act
-        var render = () => Render<Section>(parameters => parameters
-            .Add(component => component.Heading, "Tours")
+        var render = () => this.RenderToursSection(parameters => parameters
             .Add(component => component.Level, level));
 
         // Assert
@@ -177,9 +162,8 @@ public sealed class SectionTests : BunitContext
     public void Divider_is_decorative_and_can_be_switched_off()
     {
         // Act
-        var with = Render<Section>(parameters => parameters.Add(component => component.Heading, "Tours"));
-        var without = Render<Section>(parameters => parameters
-            .Add(component => component.Heading, "Tours")
+        var with = this.RenderToursSection();
+        var without = this.RenderToursSection(parameters => parameters
             .Add(component => component.Divider, false));
 
         // Assert
@@ -191,8 +175,7 @@ public sealed class SectionTests : BunitContext
     public void Extra_attributes_and_class_are_passed_to_the_section()
     {
         // Act
-        var cut = Render<Section>(parameters => parameters
-            .Add(component => component.Heading, "Tours")
+        var cut = this.RenderToursSection(parameters => parameters
             .Add(component => component.Class, "extra")
             .AddUnmatched("id", "tours"));
 
@@ -261,8 +244,7 @@ public sealed class SectionTests : BunitContext
     public void The_text_alignment_inherits_by_default_and_otherwise_sets_a_class_before_the_extra_class(SiteAlignment? alignment, string classes)
     {
         // Act
-        var cut = Render<Section>(parameters => parameters
-            .Add(component => component.Heading, "Tours")
+        var cut = this.RenderToursSection(parameters => parameters
             .Add(component => component.TextAlignment, alignment)
             .Add(component => component.Class, "extra"));
 
@@ -274,8 +256,7 @@ public sealed class SectionTests : BunitContext
     public void An_undefined_text_alignment_is_rejected()
     {
         // Act
-        var render = () => Render<Section>(parameters => parameters
-            .Add(component => component.Heading, "Tours")
+        var render = () => this.RenderToursSection(parameters => parameters
             .Add(component => component.TextAlignment, (SiteAlignment)5));
 
         // Assert

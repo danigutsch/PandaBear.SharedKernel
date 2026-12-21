@@ -192,8 +192,7 @@ public sealed class ServerFormSubmissionTests : IDisposable
     public async Task A_message_from_another_store_blocks_the_save_and_is_shown_in_the_summary()
     {
         // Arrange
-        var store = new ValidationMessageStore(_context);
-        store.Add(_context.Field("Email"), "Enter a valid email.");
+        _context.AddClientMessage("Email", "Enter a valid email.");
         var saves = 0;
 
         // Act
@@ -215,8 +214,7 @@ public sealed class ServerFormSubmissionTests : IDisposable
     public async Task A_message_on_an_unknown_field_blocks_the_save_without_a_summary_entry_and_shows_the_general_error()
     {
         // Arrange
-        var store = new ValidationMessageStore(_context);
-        store.Add(_context.Field("Other"), "Hidden.");
+        _context.AddClientMessage("Other", "Hidden.");
 
         // Act
         var saved = await _submission.Submit(() => Task.FromResult(Result.Ok()));
@@ -231,8 +229,7 @@ public sealed class ServerFormSubmissionTests : IDisposable
     public async Task Fixing_the_message_lets_the_next_submit_save()
     {
         // Arrange
-        var store = new ValidationMessageStore(_context);
-        store.Add(_context.Field("Email"), "Enter a valid email.");
+        var store = _context.AddClientMessage("Email", "Enter a valid email.");
         await _submission.Submit(() => Task.FromResult(Result.Ok()));
         store.Clear();
 

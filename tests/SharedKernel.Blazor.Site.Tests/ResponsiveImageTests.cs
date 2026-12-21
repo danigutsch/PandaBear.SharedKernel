@@ -92,8 +92,7 @@ public sealed class ResponsiveImageTests : BunitContext
         img.GetAttribute("alt").ShouldBe("A lake");
         img.GetAttribute("width").ShouldBe("1600");
         img.GetAttribute("height").ShouldBe("900");
-        img.GetAttribute("loading").ShouldBe("eager");
-        img.GetAttribute("fetchpriority").ShouldBe("high");
+        img.ShouldLoadFirst();
     }
 
     [Fact]

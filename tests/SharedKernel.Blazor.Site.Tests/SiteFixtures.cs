@@ -77,6 +77,19 @@ internal static class SiteFixtures
         .Add(component => component.Items, NavItems)
         .Add(component => component.CurrentPath, currentPath));
 
+    /// <summary>Renders the header with the label "Main" and <see cref="NavItems" />, then applies further parameters.</summary>
+    /// <param name="context">The bUnit context.</param>
+    /// <param name="configure">Further parameters, applied last.</param>
+    /// <returns>The rendered header.</returns>
+    public static IRenderedComponent<SiteHeader> RenderNavigation(
+        this BunitContext context, Action<ComponentParameterCollectionBuilder<SiteHeader>>? configure = null) => context.Render<SiteHeader>(parameters =>
+    {
+        parameters
+            .Add(component => component.Label, "Main")
+            .Add(component => component.Items, NavItems);
+        configure?.Invoke(parameters);
+    });
+
     /// <summary>Renders the header with the label "Main" and the given items.</summary>
     /// <param name="context">The bUnit context.</param>
     /// <param name="items">The navigation items.</param>

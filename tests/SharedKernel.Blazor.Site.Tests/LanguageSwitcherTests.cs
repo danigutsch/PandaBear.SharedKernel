@@ -71,7 +71,6 @@ public sealed class LanguageSwitcherTests : BunitContext
         // Assert
         var nav = cut.Find("nav");
         BunitElementAssertions.HasClass(nav.ClassList, "site-language-switcher");
-        BunitElementAssertions.HasClass(nav.ClassList, "extra");
-        nav.GetAttribute("data-test").ShouldBe("x");
+        nav.ShouldCarryExtraClassAndAttribute();
     }
 }

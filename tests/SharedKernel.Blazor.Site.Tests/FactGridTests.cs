@@ -12,11 +12,9 @@ public sealed class FactGridTests : BunitContext
     public void A_fact_grid_is_a_description_list_of_cards_with_a_term_and_a_definition_per_value()
     {
         // Act
-        var cut = Render<FactGrid>(parameters => parameters.Add(component => component.Cards,
-        [
+        var cut = this.RenderFacts(
             new FactCard("Duration", [new("8 days"), new("7 nights")]),
-            new FactCard("Group", [new("Up to 12")]),
-        ]));
+            new FactCard("Group", [new("Up to 12")]));
 
         // Assert
         var list = cut.Find("dl");
@@ -34,7 +32,7 @@ public sealed class FactGridTests : BunitContext
     public void An_icon_is_hidden_from_assistive_technology_inside_the_term_before_the_label()
     {
         // Act
-        var cut = Render<FactGrid>(parameters => parameters.Add(component => component.Cards, [new FactCard("Duration", [new("8 days")], ClockIcon)]));
+        var cut = this.RenderFacts(new FactCard("Duration", [new("8 days")], ClockIcon));
 
         // Assert
         var term = cut.Find(".site-fact-grid__item > dt");
@@ -51,12 +49,10 @@ public sealed class FactGridTests : BunitContext
     public void A_linked_value_is_a_link_in_its_definition_that_opens_in_the_same_tab()
     {
         // Act
-        var cut = Render<FactGrid>(parameters => parameters.Add(component => component.Cards,
-        [
+        var cut = this.RenderFacts(
             new FactCard("E-mail", [new("info@example.org", LinkTarget.FromString("mailto:info@example.org"))]),
             new FactCard("Phone", [new("+55 (11) 99999-0000", LinkTarget.FromString("tel:+5511999990000"))]),
-            new FactCard("WhatsApp", [new("Chat with us", LinkTarget.FromString("https://wa.me/5511999990000"))]),
-        ]));
+            new FactCard("WhatsApp", [new("Chat with us", LinkTarget.FromString("https://wa.me/5511999990000"))]));
 
         // Assert
         var values = cut.FindAll("dd.site-fact-grid__value");
@@ -73,10 +69,8 @@ public sealed class FactGridTests : BunitContext
     public void Plain_and_linked_values_can_share_a_card_and_a_plain_value_has_no_link()
     {
         // Act
-        var cut = Render<FactGrid>(parameters => parameters.Add(component => component.Cards,
-        [
-            new FactCard("Office", [new("Mon to Fri, 9 a.m.–6 p.m."), new("Directions", LinkTarget.FromString("/contact#map"))]),
-        ]));
+        var cut = this.RenderFacts(
+            new FactCard("Office", [new("Mon to Fri, 9 a.m.–6 p.m."), new("Directions", LinkTarget.FromString("/contact#map"))]));
 
         // Assert
         var values = cut.FindAll("dd.site-fact-grid__value");
@@ -87,10 +81,8 @@ public sealed class FactGridTests : BunitContext
     public void Value_text_is_encoded_with_or_without_a_link()
     {
         // Act
-        var cut = Render<FactGrid>(parameters => parameters.Add(component => component.Cards,
-        [
-            new FactCard("Note", [new("<b>Free</b> & open"), new("<i>Map</i>", LinkTarget.FromString("/map"))]),
-        ]));
+        var cut = this.RenderFacts(
+            new FactCard("Note", [new("<b>Free</b> & open"), new("<i>Map</i>", LinkTarget.FromString("/map"))]));
 
         // Assert
         cut.FindAll("b, i").ShouldBeEmpty();
@@ -101,7 +93,7 @@ public sealed class FactGridTests : BunitContext
     public void A_card_without_an_icon_renders_no_icon_element()
     {
         // Act
-        var cut = Render<FactGrid>(parameters => parameters.Add(component => component.Cards, [new FactCard("Group", [new("Up to 12")])]));
+        var cut = this.RenderFacts(new FactCard("Group", [new("Up to 12")]));
 
         // Assert
         cut.FindAll(".site-fact-grid__icon").ShouldBeEmpty();
@@ -139,7 +131,7 @@ public sealed class FactGridTests : BunitContext
         var cards = Enumerable.Range(1, count).Select(index => new FactCard($"Fact {index}", [new("Value")])).ToArray();
 
         // Act
-        var cut = Render<FactGrid>(parameters => parameters.Add(component => component.Cards, cards));
+        var cut = this.RenderFacts(cards);
 
         // Assert
         cut.Find("dl").ClassName.ShouldBe($"site-fact-grid site-fact-grid--columns-{columns}");
@@ -151,7 +143,7 @@ public sealed class FactGridTests : BunitContext
     public void A_card_without_a_label_is_rejected(string label)
     {
         // Act
-        var render = () => Render<FactGrid>(parameters => parameters.Add(component => component.Cards, [new FactCard(label, [new("8 days")])]));
+        var render = () => this.RenderFacts(new FactCard(label, [new("8 days")]));
 
         // Assert
         render.ShouldThrow<ArgumentException>().ParamName.ShouldBe(nameof(FactGrid.Cards));
@@ -161,7 +153,7 @@ public sealed class FactGridTests : BunitContext
     public void A_card_without_values_is_rejected()
     {
         // Act
-        var render = () => Render<FactGrid>(parameters => parameters.Add(component => component.Cards, [new FactCard("Duration", [])]));
+        var render = () => this.RenderFacts(new FactCard("Duration", []));
 
         // Assert
         render.ShouldThrow<ArgumentException>().ParamName.ShouldBe(nameof(FactGrid.Cards));
@@ -173,7 +165,7 @@ public sealed class FactGridTests : BunitContext
     public void A_card_with_a_blank_value_is_rejected_instead_of_rendering_an_empty_definition(string value)
     {
         // Act
-        var render = () => Render<FactGrid>(parameters => parameters.Add(component => component.Cards, [new FactCard("Duration", [new("8 days"), new(value)])]));
+        var render = () => this.RenderFacts(new FactCard("Duration", [new("8 days"), new(value)]));
 
         // Assert
         render.ShouldThrow<ArgumentException>().ParamName.ShouldBe(nameof(FactGrid.Cards));
@@ -185,9 +177,9 @@ public sealed class FactGridTests : BunitContext
         // Act
         var renderNullCards = () => Render<FactGrid>(parameters => parameters.Add(component => component.Cards, null!));
         var renderNullCard = () => Render<FactGrid>(parameters => parameters.Add(component => component.Cards, [null!]));
-        var renderNullValues = () => Render<FactGrid>(parameters => parameters.Add(component => component.Cards, [new FactCard("Duration", null!)]));
-        var renderNullValue = () => Render<FactGrid>(parameters => parameters.Add(component => component.Cards, [new FactCard("Duration", [new("8 days"), null!])]));
-        var renderNullText = () => Render<FactGrid>(parameters => parameters.Add(component => component.Cards, [new FactCard("Duration", [new(null!)])]));
+        var renderNullValues = () => this.RenderFacts(new FactCard("Duration", null!));
+        var renderNullValue = () => this.RenderFacts(new FactCard("Duration", [new("8 days"), null!]));
+        var renderNullText = () => this.RenderFacts(new FactCard("Duration", [new(null!)]));
 
         // Assert
         renderNullCards.ShouldThrow<ArgumentNullException>().ParamName.ShouldBe(nameof(FactGrid.Cards));
@@ -216,10 +208,8 @@ public sealed class FactGridTests : BunitContext
     public void An_e_mail_value_may_break_only_before_its_at_sign_and_its_dots()
     {
         // Act
-        var cut = Render<FactGrid>(parameters => parameters.Add(component => component.Cards,
-        [
-            new FactCard("E-mail", [new("info.desk@example.org", LinkTarget.FromString("mailto:info.desk@example.org")), new("Write to a.b@c.org")]),
-        ]));
+        var cut = this.RenderFacts(
+            new FactCard("E-mail", [new("info.desk@example.org", LinkTarget.FromString("mailto:info.desk@example.org")), new("Write to a.b@c.org")]));
 
         // Assert
         var values = cut.FindAll("dd.site-fact-grid__value");
@@ -235,10 +225,8 @@ public sealed class FactGridTests : BunitContext
     public void A_value_without_an_at_sign_keeps_its_dots_unbroken_and_its_text_encoded()
     {
         // Act
-        var cut = Render<FactGrid>(parameters => parameters.Add(component => component.Cards,
-        [
-            new FactCard("Distance", [new("8.5 km a day. <b>Flat</b>"), new("<i>x</i>@y.z")]),
-        ]));
+        var cut = this.RenderFacts(
+            new FactCard("Distance", [new("8.5 km a day. <b>Flat</b>"), new("<i>x</i>@y.z")]));
 
         // Assert
         var values = cut.FindAll("dd.site-fact-grid__value");
@@ -250,10 +238,8 @@ public sealed class FactGridTests : BunitContext
     public void A_dot_that_ends_an_address_or_comes_before_closing_punctuation_gets_no_break()
     {
         // Act
-        var cut = Render<FactGrid>(parameters => parameters.Add(component => component.Cards,
-        [
-            new FactCard("E-mail", [new("Write to a.b@c.org."), new("(x@y.org.)"), new("x@y.org...")]),
-        ]));
+        var cut = this.RenderFacts(
+            new FactCard("E-mail", [new("Write to a.b@c.org."), new("(x@y.org.)"), new("x@y.org...")]));
 
         // Assert
         cut.FindAll("dd.site-fact-grid__value").Select(value => value.InnerHtml).ShouldBe(

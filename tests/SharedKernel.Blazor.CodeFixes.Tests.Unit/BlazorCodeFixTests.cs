@@ -1,7 +1,3 @@
-using Microsoft.CodeAnalysis;
-using SharedKernel.Blazor.Analyzers;
-using SharedKernel.Testing.Roslyn;
-
 namespace SharedKernel.Blazor.CodeFixes.Tests.Unit;
 
 /// <summary>Tests the code fixes for the Blazor component analyzers.</summary>
@@ -35,21 +31,18 @@ public sealed class BlazorCodeFixTests
     public async Task The_busy_flag_fix_moves_the_reset_into_a_finally_block()
     {
         // Arrange
-        var workspace = CodeFixWorkspace.Create(FlagSource);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(BlazorDiagnosticIds.UnguardedBusyFlag, "_saving = true");
+        var component = await ReportedComponent.UnguardedBusyFlag(FlagSource);
 
         // Act
-        var actions = await workspace.GetCodeActions(new BlazorCodeFixProvider(), diagnostic);
+        var actions = await component.GetFixes();
         var action = actions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(action);
-        var text = await workspace.GetDocumentText();
-        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
-        var errors = compilationDiagnostics.Where(static candidate => candidate.Severity == DiagnosticSeverity.Error).ToArray();
+        await component.Workspace.ApplyCodeAction(action);
+        var text = await component.Workspace.GetDocumentText();
 
         // Assert
         action.EquivalenceKey.ShouldBe("ResetBusyFlagInFinally");
         text.WithoutWhitespace().ShouldContain("_saving=true;try{awaitSave();}finally{_saving=false;}", StringComparison.Ordinal);
-        errors.ShouldBeEmpty();
+        await component.Workspace.ShouldCompile();
     }
 
     [Fact]
@@ -61,13 +54,12 @@ public sealed class BlazorCodeFixTests
             "\n        // Saves the form.\n        await Save(); // Can throw.\n\n        // Lets the user edit again.\n        _saving = false; // Always.",
             StringComparison.Ordinal);
         source.ShouldContain("Lets the user", StringComparison.Ordinal);
-        var workspace = CodeFixWorkspace.Create(source);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(BlazorDiagnosticIds.UnguardedBusyFlag, "_saving = true");
+        var component = await ReportedComponent.UnguardedBusyFlag(source);
 
         // Act
-        var actions = await workspace.GetCodeActions(new BlazorCodeFixProvider(), diagnostic);
-        await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
-        var text = await workspace.GetDocumentText();
+        var actions = await component.GetFixes();
+        await component.Workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
+        var text = await component.Workspace.GetDocumentText();
 
         // Assert
         text.ReplaceLineEndings("\n").ShouldContain(
@@ -98,13 +90,12 @@ public sealed class BlazorCodeFixTests
                 "private Task<(int, int)> Pair()",
                 "private async System.Collections.Generic.IAsyncEnumerable<(int, int)> Pairs() { await Task.CompletedTask; yield return (1, 2); }\n    private Task<(int, int)> Pair()",
                 StringComparison.Ordinal);
-        var workspace = CodeFixWorkspace.Create(source);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(BlazorDiagnosticIds.UnguardedBusyFlag, "_saving = true");
+        var component = await ReportedComponent.UnguardedBusyFlag(source);
 
         // Act
-        var actions = await workspace.GetCodeActions(new BlazorCodeFixProvider(), diagnostic);
-        await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
-        var text = await workspace.GetDocumentText();
+        var actions = await component.GetFixes();
+        await component.Workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
+        var text = await component.Workspace.GetDocumentText();
 
         // Assert
         text.WithoutWhitespace().ShouldContain("_saving=true;try{awaitforeach(var(first,second)inPairs()){Use(first+second);}}finally{_saving=false;}", StringComparison.Ordinal);
@@ -119,11 +110,10 @@ public sealed class BlazorCodeFixTests
             "var value = await Load();\n        _saving = false;\n        Use(value);",
             StringComparison.Ordinal);
         source.ShouldContain("Use(value);", StringComparison.Ordinal);
-        var workspace = CodeFixWorkspace.Create(source);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(BlazorDiagnosticIds.UnguardedBusyFlag, "_saving = true");
+        var component = await ReportedComponent.UnguardedBusyFlag(source);
 
         // Act
-        var actions = await workspace.GetCodeActions(new BlazorCodeFixProvider(), diagnostic);
+        var actions = await component.GetFixes();
 
         // Assert
         actions.ShouldBeEmpty();
@@ -141,11 +131,10 @@ public sealed class BlazorCodeFixTests
             $"{guarded}\n        _saving = false;\n        {after}",
             StringComparison.Ordinal);
         source.ShouldContain(after, StringComparison.Ordinal);
-        var workspace = CodeFixWorkspace.Create(source);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(BlazorDiagnosticIds.UnguardedBusyFlag, "_saving = true");
+        var component = await ReportedComponent.UnguardedBusyFlag(source);
 
         // Act
-        var actions = await workspace.GetCodeActions(new BlazorCodeFixProvider(), diagnostic);
+        var actions = await component.GetFixes();
 
         // Assert
         actions.ShouldBeEmpty();
@@ -156,18 +145,15 @@ public sealed class BlazorCodeFixTests
     {
         // Arrange
         var source = FlagSource.Replace("await Save();", "await TryGet(out var item);\n        Use(item);", StringComparison.Ordinal);
-        var workspace = CodeFixWorkspace.Create(source);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(BlazorDiagnosticIds.UnguardedBusyFlag, "_saving = true");
+        var component = await ReportedComponent.UnguardedBusyFlag(source);
 
         // Act
-        var actions = await workspace.GetCodeActions(new BlazorCodeFixProvider(), diagnostic);
+        var actions = await component.GetFixes();
         var action = actions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(action);
-        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
-        var errors = compilationDiagnostics.Where(static candidate => candidate.Severity == DiagnosticSeverity.Error).ToArray();
+        await component.Workspace.ApplyCodeAction(action);
 
         // Assert
-        errors.ShouldBeEmpty();
+        await component.Workspace.ShouldCompile();
     }
 
     [Fact]
@@ -186,21 +172,18 @@ public sealed class BlazorCodeFixTests
                 public ISender Sender { get; set; } = default!;
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(BlazorDiagnosticIds.LongLivedScopeService, "ISender");
+        var component = await ReportedComponent.LongLivedService(source);
 
         // Act
-        var actions = await workspace.GetCodeActions(new BlazorCodeFixProvider(), diagnostic);
+        var actions = await component.GetFixes();
         var action = actions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(action);
-        var text = await workspace.GetDocumentText();
-        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
-        var errors = compilationDiagnostics.Where(static candidate => candidate.Severity == DiagnosticSeverity.Error).ToArray();
+        await component.Workspace.ApplyCodeAction(action);
+        var text = await component.Workspace.GetDocumentText();
 
         // Assert
         action.EquivalenceKey.ShouldBe("UseScopedSender");
         text.ShouldContain("public ScopedSender Sender { get; set; } = default!;", StringComparison.Ordinal);
-        errors.ShouldBeEmpty();
+        await component.Workspace.ShouldCompile();
     }
 
     [Theory]
@@ -212,11 +195,10 @@ public sealed class BlazorCodeFixTests
     public async Task The_sender_fix_is_not_offered_when_the_component_uses_the_sender_beyond_plain_requests(string use, string reason)
     {
         // Arrange
-        var workspace = CodeFixWorkspace.Create(SenderSources.Component(use));
-        var diagnostic = await workspace.CreateDocumentDiagnostic(BlazorDiagnosticIds.LongLivedScopeService, "ISender");
+        var component = await ReportedComponent.LongLivedService(SenderSources.Component(use));
 
         // Act
-        var actions = await workspace.GetCodeActions(new BlazorCodeFixProvider(), diagnostic);
+        var actions = await component.GetFixes();
 
         // Assert
         actions.ShouldBeEmpty(reason);
@@ -230,17 +212,14 @@ public sealed class BlazorCodeFixTests
     public async Task The_sender_fix_is_offered_and_compiles_when_the_component_sends_only_plain_requests(string use)
     {
         // Arrange
-        var workspace = CodeFixWorkspace.Create(SenderSources.Component(use));
-        var diagnostic = await workspace.CreateDocumentDiagnostic(BlazorDiagnosticIds.LongLivedScopeService, "ISender");
+        var component = await ReportedComponent.LongLivedService(SenderSources.Component(use));
 
         // Act
-        var actions = await workspace.GetCodeActions(new BlazorCodeFixProvider(), diagnostic);
-        await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
-        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
-        var errors = compilationDiagnostics.Where(static candidate => candidate.Severity == DiagnosticSeverity.Error).ToArray();
+        var actions = await component.GetFixes();
+        await component.Workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
 
         // Assert
-        errors.ShouldBeEmpty();
+        await component.Workspace.ShouldCompile();
     }
 
     [Fact]
@@ -260,11 +239,10 @@ public sealed class BlazorCodeFixTests
                 private ShopDb Db { get; set; } = default!;
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(BlazorDiagnosticIds.LongLivedScopeService, "ShopDb Db");
+        var component = await ReportedComponent.LongLivedService(source, "ShopDb Db");
 
         // Act
-        var actions = await workspace.GetCodeActions(new BlazorCodeFixProvider(), diagnostic);
+        var actions = await component.GetFixes();
 
         // Assert
         actions.ShouldBeEmpty();

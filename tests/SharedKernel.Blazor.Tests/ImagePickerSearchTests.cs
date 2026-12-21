@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
 using static SharedKernel.Blazor.Tests.PickerRendering;
 
 namespace SharedKernel.Blazor.Tests;
@@ -25,12 +24,8 @@ public sealed class ImagePickerSearchTests : BunitContext
     {
         // Arrange
         var debounce = TimeSpan.FromMilliseconds(100);
-        var cut = this.RenderPicker(_library, parameters => parameters
-            .Add(picker => picker.Catalog, PickerLibrary.Catalog())
-            .Add(picker => picker.Values, []),
-            debounce,
-            _time);
-        await cut.Find($"#{Id}-find").ClickAsync(new MouseEventArgs()).Guarded();
+        var cut = this.RenderPickerWithNothingChosen(_library, debounce: debounce, time: _time);
+        await cut.ToggleSearch().Guarded();
 
         // Act
         var first = await cut.TypeWhileDebouncing(_time, "0", debounce);
@@ -47,7 +42,7 @@ public sealed class ImagePickerSearchTests : BunitContext
         // Assert
         searchedBeforeDebounce.ShouldBe([string.Empty]);
         _library.Queries.ShouldBe([string.Empty, "0012"]);
-        cut.Find($"#{Id}-status").TextContent.Trim().ShouldBe("Showing 1 of 1 images that match ‘0012’.");
+        cut.ShouldAnnounce("Showing 1 of 1 images that match ‘0012’.");
     }
 
     [Fact]
@@ -60,17 +55,17 @@ public sealed class ImagePickerSearchTests : BunitContext
             .Add(picker => picker.MinQueryLength, 3));
 
         // Act
-        await cut.Find($"#{Id}-find").ClickAsync(new MouseEventArgs()).Guarded();
+        await cut.ToggleSearch().Guarded();
         var opened = cut.Find($"#{Id}-status").TextContent.Trim();
-        await cut.Find($"#{Id}-search").InputAsync(new ChangeEventArgs { Value = "00" }).Guarded();
+        await cut.SearchFor("00").Guarded();
         var shortQuery = cut.Find($"#{Id}-panel .help").TextContent;
-        await cut.Find($"#{Id}-search").InputAsync(new ChangeEventArgs { Value = "0012" }).Guarded();
+        await cut.SearchFor("0012").Guarded();
 
         // Assert
         opened.ShouldBe("Type at least 3 characters.");
         shortQuery.ShouldBe("Type at least 3 characters.");
         _library.Queries.ShouldBe(["0012"]);
-        cut.Find($"#{Id}-status").TextContent.Trim().ShouldBe("Showing 1 of 1 images that match ‘0012’.");
+        cut.ShouldAnnounce("Showing 1 of 1 images that match ‘0012’.");
         cut.FindAll($"#{Id}-results li").Count.ShouldBe(1);
     }
 
@@ -86,10 +81,10 @@ public sealed class ImagePickerSearchTests : BunitContext
             "0002" => newer.Task,
             _ => Task.CompletedTask,
         };
-        var cut = this.RenderPicker(_library, parameters => parameters.Add(picker => picker.Catalog, PickerLibrary.Catalog()).Add(picker => picker.Values, []));
-        await cut.Find($"#{Id}-find").ClickAsync(new MouseEventArgs()).Guarded();
-        var replaced = cut.Find($"#{Id}-search").InputAsync(new ChangeEventArgs { Value = "0001" });
-        var latest = cut.Find($"#{Id}-search").InputAsync(new ChangeEventArgs { Value = "0002" });
+        var cut = this.RenderPickerWithNothingChosen(_library);
+        await cut.ToggleSearch().Guarded();
+        var replaced = cut.SearchFor("0001");
+        var latest = cut.SearchFor("0002");
         newer.SetResult();
         await latest.Guarded();
         var announced = cut.Find($"#{Id}-status").TextContent;
@@ -115,9 +110,9 @@ public sealed class ImagePickerSearchTests : BunitContext
             .Add(picker => picker.MinQueryLength, 3),
             debounce,
             _time);
-        await cut.Find($"#{Id}-find").ClickAsync(new MouseEventArgs()).Guarded();
+        await cut.ToggleSearch().Guarded();
         var debouncing = await cut.TypeWhileDebouncing(_time, "0012", debounce);
-        await cut.Find($"#{Id}-search").InputAsync(new ChangeEventArgs { Value = "ab" }).Guarded();
+        await cut.SearchFor("ab").Guarded();
         var announced = cut.Find($"#{Id}-status").TextContent;
 
         // Act
@@ -134,11 +129,11 @@ public sealed class ImagePickerSearchTests : BunitContext
     public async Task A_search_box_event_without_a_value_searches_the_empty_query()
     {
         // Arrange
-        var cut = this.RenderPicker(_library, parameters => parameters.Add(picker => picker.Catalog, PickerLibrary.Catalog()).Add(picker => picker.Values, []));
-        await cut.Find($"#{Id}-find").ClickAsync(new MouseEventArgs()).Guarded();
+        var cut = this.RenderPickerWithNothingChosen(_library);
+        await cut.ToggleSearch().Guarded();
 
         // Act
-        await cut.Find($"#{Id}-search").InputAsync(new ChangeEventArgs { Value = null }).Guarded();
+        await cut.SearchFor(null).Guarded();
 
         // Assert
         cut.Find($"#{Id}-search").GetAttribute("value").ShouldBe(string.Empty);
@@ -151,9 +146,9 @@ public sealed class ImagePickerSearchTests : BunitContext
         // Arrange
         var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _library.SearchGate = (_, _) => start.Task;
-        var cut = this.RenderPicker(_library, parameters => parameters.Add(picker => picker.Catalog, PickerLibrary.Catalog()).Add(picker => picker.Values, []));
-        var opening = cut.Find($"#{Id}-find").ClickAsync(new MouseEventArgs());
-        await cut.Find($"#{Id}-find").ClickAsync(new MouseEventArgs()).Guarded();
+        var cut = this.RenderPickerWithNothingChosen(_library);
+        var opening = cut.ToggleSearch();
+        await cut.ToggleSearch().Guarded();
 
         // Act
         start.SetResult();
@@ -161,7 +156,7 @@ public sealed class ImagePickerSearchTests : BunitContext
 
         // Assert
         cut.Find($"#{Id}-status").TextContent.ShouldBeEmpty();
-        cut.Find($"#{Id}-find").GetAttribute("aria-expanded").ShouldBe("false");
+        cut.ShouldHaveSearchCollapsed();
         cut.FindAll($"#{Id}-panel").ShouldBeEmpty();
     }
 }

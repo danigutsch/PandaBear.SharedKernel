@@ -117,8 +117,7 @@ public sealed class ServerFormSubmissionHttpOutcomeTests
     {
         // Arrange
         using var submission = ServerFormSubmissionFixtures.Create(_context, FailureMessage, ConflictMessage, NotFoundMessage);
-        var store = new ValidationMessageStore(_context);
-        store.Add(_context.Field("Name"), "Typed text is not a name.");
+        _context.AddClientMessage("Name", "Typed text is not a name.");
         var called = false;
 
         // Act
