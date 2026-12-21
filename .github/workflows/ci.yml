@@ -112,7 +112,7 @@ jobs:
           SLICE: ${{ matrix.slice }}
           REQUIRE_BROWSER_TESTS: 'true'
           # The hosted Ubuntu runner provides these to the unprivileged runner user; see docs/TEST_GUIDELINES.md.
-          REQUIRE_HOST_CAPABILITIES: unix-tools,symbolic-links,access-denial,shared-memory,powershell
+          REQUIRE_HOST_CAPABILITIES: unix-tools,symbolic-links,access-denial,shared-memory,powershell,podman
         run: dotnet "$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll" run --slice "$SLICE" --coverage --install-playwright --playwright-dependencies --github-summary "$GITHUB_STEP_SUMMARY"
       - name: Retain validation evidence
         if: always()

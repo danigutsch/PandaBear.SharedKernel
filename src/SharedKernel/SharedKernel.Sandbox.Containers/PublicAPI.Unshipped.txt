@@ -1,0 +1,85 @@
+#nullable enable
+SharedKernel.Sandbox.Containers.ICommandSandbox
+SharedKernel.Sandbox.Containers.ICommandSandbox.Prepare(string! image, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Sandbox.Containers.ICommandSandbox.Run(SharedKernel.Sandbox.Containers.SandboxCommand! command, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Sandbox.Containers.SandboxResult!>!
+SharedKernel.Sandbox.Containers.PodmanSandbox
+SharedKernel.Sandbox.Containers.PodmanSandbox.PodmanSandbox() -> void
+SharedKernel.Sandbox.Containers.PodmanSandbox.PodmanSandbox(SharedKernel.Processes.IExecutableResolver! executables) -> void
+SharedKernel.Sandbox.Containers.PodmanSandbox.Prepare(string! image, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Sandbox.Containers.PodmanSandbox.Run(SharedKernel.Sandbox.Containers.SandboxCommand! command, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Sandbox.Containers.SandboxResult!>!
+SharedKernel.Sandbox.Containers.SandboxAccess
+SharedKernel.Sandbox.Containers.SandboxAccess.Isolated = 0 -> SharedKernel.Sandbox.Containers.SandboxAccess
+SharedKernel.Sandbox.Containers.SandboxAccess.Setup = 1 -> SharedKernel.Sandbox.Containers.SandboxAccess
+SharedKernel.Sandbox.Containers.SandboxCommand
+SharedKernel.Sandbox.Containers.SandboxCommand.<Clone>$() -> SharedKernel.Sandbox.Containers.SandboxCommand!
+SharedKernel.Sandbox.Containers.SandboxCommand.Access.get -> SharedKernel.Sandbox.Containers.SandboxAccess
+SharedKernel.Sandbox.Containers.SandboxCommand.Access.init -> void
+SharedKernel.Sandbox.Containers.SandboxCommand.Arguments.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Sandbox.Containers.SandboxCommand.Arguments.init -> void
+SharedKernel.Sandbox.Containers.SandboxCommand.Deconstruct(out string! Image, out System.Collections.Generic.IReadOnlyList<string!>! Arguments, out string! Workspace, out string! Home) -> void
+SharedKernel.Sandbox.Containers.SandboxCommand.Equals(SharedKernel.Sandbox.Containers.SandboxCommand? other) -> bool
+SharedKernel.Sandbox.Containers.SandboxCommand.Home.get -> string!
+SharedKernel.Sandbox.Containers.SandboxCommand.Home.init -> void
+SharedKernel.Sandbox.Containers.SandboxCommand.Image.get -> string!
+SharedKernel.Sandbox.Containers.SandboxCommand.Image.init -> void
+SharedKernel.Sandbox.Containers.SandboxCommand.Limits.get -> SharedKernel.Sandbox.Containers.SandboxLimits!
+SharedKernel.Sandbox.Containers.SandboxCommand.Limits.init -> void
+SharedKernel.Sandbox.Containers.SandboxCommand.SandboxCommand(string! Image, System.Collections.Generic.IReadOnlyList<string!>! Arguments, string! Workspace, string! Home) -> void
+SharedKernel.Sandbox.Containers.SandboxCommand.Variables.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+SharedKernel.Sandbox.Containers.SandboxCommand.Variables.init -> void
+SharedKernel.Sandbox.Containers.SandboxCommand.Workspace.get -> string!
+SharedKernel.Sandbox.Containers.SandboxCommand.Workspace.init -> void
+SharedKernel.Sandbox.Containers.SandboxLimits
+SharedKernel.Sandbox.Containers.SandboxLimits.<Clone>$() -> SharedKernel.Sandbox.Containers.SandboxLimits!
+SharedKernel.Sandbox.Containers.SandboxLimits.Equals(SharedKernel.Sandbox.Containers.SandboxLimits? other) -> bool
+SharedKernel.Sandbox.Containers.SandboxLimits.Memory.get -> long
+SharedKernel.Sandbox.Containers.SandboxLimits.Memory.init -> void
+SharedKernel.Sandbox.Containers.SandboxLimits.Output.get -> int
+SharedKernel.Sandbox.Containers.SandboxLimits.Output.init -> void
+SharedKernel.Sandbox.Containers.SandboxLimits.Processes.get -> int
+SharedKernel.Sandbox.Containers.SandboxLimits.Processes.init -> void
+SharedKernel.Sandbox.Containers.SandboxLimits.SandboxLimits() -> void
+SharedKernel.Sandbox.Containers.SandboxLimits.Time.get -> System.TimeSpan
+SharedKernel.Sandbox.Containers.SandboxLimits.Time.init -> void
+SharedKernel.Sandbox.Containers.SandboxResult
+SharedKernel.Sandbox.Containers.SandboxResult.<Clone>$() -> SharedKernel.Sandbox.Containers.SandboxResult!
+SharedKernel.Sandbox.Containers.SandboxResult.Deconstruct(out int? ExitCode, out SharedKernel.Sandbox.Containers.SandboxText! Output, out SharedKernel.Sandbox.Containers.SandboxText! Error) -> void
+SharedKernel.Sandbox.Containers.SandboxResult.Equals(SharedKernel.Sandbox.Containers.SandboxResult? other) -> bool
+SharedKernel.Sandbox.Containers.SandboxResult.Error.get -> SharedKernel.Sandbox.Containers.SandboxText!
+SharedKernel.Sandbox.Containers.SandboxResult.Error.init -> void
+SharedKernel.Sandbox.Containers.SandboxResult.ExitCode.get -> int?
+SharedKernel.Sandbox.Containers.SandboxResult.ExitCode.init -> void
+SharedKernel.Sandbox.Containers.SandboxResult.Output.get -> SharedKernel.Sandbox.Containers.SandboxText!
+SharedKernel.Sandbox.Containers.SandboxResult.Output.init -> void
+SharedKernel.Sandbox.Containers.SandboxResult.SandboxResult(int? ExitCode, SharedKernel.Sandbox.Containers.SandboxText! Output, SharedKernel.Sandbox.Containers.SandboxText! Error) -> void
+SharedKernel.Sandbox.Containers.SandboxResult.Succeeded.get -> bool
+SharedKernel.Sandbox.Containers.SandboxResult.TimedOut.get -> bool
+SharedKernel.Sandbox.Containers.SandboxText
+SharedKernel.Sandbox.Containers.SandboxText.<Clone>$() -> SharedKernel.Sandbox.Containers.SandboxText!
+SharedKernel.Sandbox.Containers.SandboxText.Deconstruct(out string! Text, out bool IsShortened) -> void
+SharedKernel.Sandbox.Containers.SandboxText.Equals(SharedKernel.Sandbox.Containers.SandboxText? other) -> bool
+SharedKernel.Sandbox.Containers.SandboxText.IsShortened.get -> bool
+SharedKernel.Sandbox.Containers.SandboxText.IsShortened.init -> void
+SharedKernel.Sandbox.Containers.SandboxText.SandboxText(string! Text, bool IsShortened) -> void
+SharedKernel.Sandbox.Containers.SandboxText.Text.get -> string!
+SharedKernel.Sandbox.Containers.SandboxText.Text.init -> void
+override SharedKernel.Sandbox.Containers.SandboxCommand.Equals(object? obj) -> bool
+override SharedKernel.Sandbox.Containers.SandboxCommand.GetHashCode() -> int
+override SharedKernel.Sandbox.Containers.SandboxCommand.ToString() -> string!
+override SharedKernel.Sandbox.Containers.SandboxLimits.Equals(object? obj) -> bool
+override SharedKernel.Sandbox.Containers.SandboxLimits.GetHashCode() -> int
+override SharedKernel.Sandbox.Containers.SandboxLimits.ToString() -> string!
+override SharedKernel.Sandbox.Containers.SandboxResult.Equals(object? obj) -> bool
+override SharedKernel.Sandbox.Containers.SandboxResult.GetHashCode() -> int
+override SharedKernel.Sandbox.Containers.SandboxResult.ToString() -> string!
+override SharedKernel.Sandbox.Containers.SandboxText.Equals(object? obj) -> bool
+override SharedKernel.Sandbox.Containers.SandboxText.GetHashCode() -> int
+override SharedKernel.Sandbox.Containers.SandboxText.ToString() -> string!
+static SharedKernel.Sandbox.Containers.SandboxCommand.operator !=(SharedKernel.Sandbox.Containers.SandboxCommand? left, SharedKernel.Sandbox.Containers.SandboxCommand? right) -> bool
+static SharedKernel.Sandbox.Containers.SandboxCommand.operator ==(SharedKernel.Sandbox.Containers.SandboxCommand? left, SharedKernel.Sandbox.Containers.SandboxCommand? right) -> bool
+static SharedKernel.Sandbox.Containers.SandboxLimits.operator !=(SharedKernel.Sandbox.Containers.SandboxLimits? left, SharedKernel.Sandbox.Containers.SandboxLimits? right) -> bool
+static SharedKernel.Sandbox.Containers.SandboxLimits.operator ==(SharedKernel.Sandbox.Containers.SandboxLimits? left, SharedKernel.Sandbox.Containers.SandboxLimits? right) -> bool
+static SharedKernel.Sandbox.Containers.SandboxResult.operator !=(SharedKernel.Sandbox.Containers.SandboxResult? left, SharedKernel.Sandbox.Containers.SandboxResult? right) -> bool
+static SharedKernel.Sandbox.Containers.SandboxResult.operator ==(SharedKernel.Sandbox.Containers.SandboxResult? left, SharedKernel.Sandbox.Containers.SandboxResult? right) -> bool
+static SharedKernel.Sandbox.Containers.SandboxText.operator !=(SharedKernel.Sandbox.Containers.SandboxText? left, SharedKernel.Sandbox.Containers.SandboxText? right) -> bool
+static SharedKernel.Sandbox.Containers.SandboxText.operator ==(SharedKernel.Sandbox.Containers.SandboxText? left, SharedKernel.Sandbox.Containers.SandboxText? right) -> bool

@@ -120,7 +120,7 @@ probe of a listed capability that does not hold throws with its skip reason inst
 | `access-denial` | `FileSystemProbes.CanDenyAccess`, `PlatformProbes.IsUnprivilegedUnix` and project probes that need file permissions to bind the process |
 | `shared-memory` | `FileSystemProbes.IsSharedMemoryTmpfs` |
 | `powershell` | `PowerShell.IsAvailable` (PowerShell 7.4 or later, `pwsh`) |
-| a program's name, such as `age`, `age-keygen`, `sops` or `git` | project probes that find the program on `PATH` |
+| a program's name, such as `age`, `age-keygen`, `sops`, `git` or `podman` | project probes that find the program on `PATH` |
 
 A capability probe passes its answer through `HostCapabilities.Require(capability, available, reason)`; a new probe of a
 capability does the same, and a probe of a program uses the program's name. The operating system is not a capability:
