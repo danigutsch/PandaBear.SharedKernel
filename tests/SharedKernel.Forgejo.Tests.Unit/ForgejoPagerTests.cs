@@ -40,7 +40,7 @@ public sealed class ForgejoPagerTests
     public async Task The_total_count_decides_when_the_instance_pages_by_fewer_than_fifty()
     {
         // Arrange
-        // An instance with max_response_items 20 answers limit=50 with 20 items.
+        // WHY: An instance with max_response_items 20 answers limit=50 with 20 items.
         var pages = new ScriptedPages([ScriptedPages.Page(20, total: 45), ScriptedPages.Page(20, total: 45), ScriptedPages.Page(5, total: 45)]);
 
         // Act
@@ -55,7 +55,7 @@ public sealed class ForgejoPagerTests
     public async Task Without_paging_headers_a_short_page_is_not_the_last()
     {
         // Arrange
-        // An instance with max_response_items 30, or a proxy that strips the headers, answers limit=50 with 30 items.
+        // WHY: An instance with max_response_items 30, or a proxy that strips the headers, answers limit=50 with 30 items.
         var pages = new ScriptedPages([ScriptedPages.Page(30), ScriptedPages.Page(30), ScriptedPages.Page(30), ScriptedPages.Page(0)]);
 
         // Act

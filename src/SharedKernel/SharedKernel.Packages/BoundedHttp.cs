@@ -53,7 +53,7 @@ internal static class BoundedHttp
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException)
         {
-            // A connection reset in the middle of the body, or a truncated or corrupt compressed body.
+            // WHY: A connection reset in the middle of the body, or a truncated or corrupt compressed body.
             return Result.Unavailable<byte[]>($"{what}: the response body could not be read completely.");
         }
     }

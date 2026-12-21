@@ -30,7 +30,7 @@ public static class ReleaseVersionCalculator
         var parsedBaseVersion = SemanticVersion.Parse(baseVersion);
         var versionOutput = VersionCalculation.Calculate(parsedBaseVersion, messages, prerelease, input.SourceSha);
 
-        // A prerelease tag, or the initial development version without tags, fixes the target version;
+        // WHY: A prerelease tag, or the initial development version without tags, fixes the target version;
         // prereleases advance only the prerelease identifier and the stable release keeps that core.
         if (string.IsNullOrWhiteSpace(input.SourceTag) || parsedBaseVersion.Prerelease is not null)
         {

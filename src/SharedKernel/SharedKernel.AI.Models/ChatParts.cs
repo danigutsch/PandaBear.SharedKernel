@@ -122,7 +122,7 @@ internal static class ChatParts
         JsonValueKind.Undefined or JsonValueKind.Null => "{}",
         JsonValueKind.String => arguments.GetString()!,
 
-        // Some servers forget to write them as text.
+        // WHY: Some servers forget to write the arguments as text.
         JsonValueKind.Object => arguments.GetRawText(),
         _ => throw JsonReading.Invalid(),
     };
@@ -138,7 +138,7 @@ internal static class ChatParts
             }
         }
 
-        // Half a character only shows when the arguments are written, which would break every later request of the conversation.
+        // WHY: Half a character only shows when the arguments are written, which would break every later request of the conversation.
         _ = JsonSerializer.Serialize(arguments, Compact.GetTypeInfo<IDictionary<string, object?>>());
         return arguments;
     }

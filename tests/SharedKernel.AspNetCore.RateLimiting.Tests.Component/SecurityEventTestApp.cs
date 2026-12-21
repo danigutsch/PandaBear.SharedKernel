@@ -22,7 +22,7 @@ internal static class SecurityEventTestApp
         builder.Services.AddRateLimiter(options => options.AddRemoteIpFixedWindowPolicy("login", 1, TimeSpan.FromMinutes(1)));
         builder.Services.AddRateLimitEventTelemetry();
 
-        // The test client connects to the application directly; outside Development the host must say so to start.
+        // WHY: The test client connects to the application directly; outside Development the host must say so to start.
         builder.Services.Configure<ClientAddressTrustOptions>(static options => options.DirectClientConnections = true);
         var app = builder.Build();
         app.UseRouting();

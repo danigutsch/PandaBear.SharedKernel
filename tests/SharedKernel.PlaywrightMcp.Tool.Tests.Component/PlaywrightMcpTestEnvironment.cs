@@ -62,7 +62,7 @@ internal sealed class PlaywrightMcpTestEnvironment : IExecutableResolver
         {
             Output = Output,
             Error = Error,
-            // Signal handlers are process-wide; PlaywrightMcpTerminationTests cover them in a separate process.
+            // WHY: Signal handlers are process-wide; PlaywrightMcpTerminationTests cover them in a separate process.
             ProcessTerminationTimeout = null
         };
         var server = new PlaywrightMcpServer(

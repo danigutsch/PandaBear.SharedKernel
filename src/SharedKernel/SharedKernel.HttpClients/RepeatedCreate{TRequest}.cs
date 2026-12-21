@@ -56,11 +56,11 @@ public sealed class RepeatedCreate<TRequest>
         _location = outcome.Location;
         if (!_updated && _edit.OwnVersions == 1)
         {
-            // Every attempt sent these values, so they are the stored ones.
+            // WHY: every attempt sent these values, so they are the stored ones.
             return Stored();
         }
 
-        // More than one version was sent, and only the API knows which one it stored.
+        // WHY: more than one version was sent, and only the API knows which one it stored.
         var stored = await record.ReadStored(request, ct).ConfigureAwait(false);
         if (stored is not { Kind: HttpOutcomeKind.Succeeded, Value: { } current })
         {

@@ -691,7 +691,8 @@ public sealed class MediatorAnalyzerTests
     [Fact]
     public async Task Non_iterator_stream_handler_without_CancellationToken_does_not_report_noniterator_diagnostic()
     {
-        // Arrange — [EnumeratorCancellation] present suppresses both SKMED007 and SKMED008
+        // Arrange
+        // WHY: [EnumeratorCancellation] present suppresses both SKMED007 and SKMED008
         const string source = """
             using SharedKernel.Mediator;
             using System.Collections.Generic;

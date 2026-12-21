@@ -49,7 +49,7 @@ internal static class SymbolDocumentIndex
     /// <summary>Resolves the portable document name to its repository-relative source path.</summary>
     public static string? SourcePath(string root, MetadataReader reader, Document document)
     {
-        // Deterministic builds map the source root to /_/.
+        // WHY: Deterministic builds map the source root to /_/.
         var name = reader.GetString(document.Name).Replace('\\', '/');
         return CoberturaReport.Relative(name.StartsWith("/_/", StringComparison.Ordinal) ? name[3..] : name, root);
     }

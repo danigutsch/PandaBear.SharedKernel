@@ -44,7 +44,7 @@ public static class SecretsConfigurationFile
             return null;
         }
 
-        // A present but invalid or special policy file cannot grant an unruled age move.
+        // WHY: A present but invalid or special policy file cannot grant an unruled age move.
         using var parent = MoveDirectory.Open(root, RelativePath);
         string name = Path.GetFileName(RelativePath);
         parent.RequireSpelling(name);
@@ -78,7 +78,7 @@ public static class SecretsConfigurationFile
     {
         var path = string.Create(CultureInfo.InvariantCulture, $"$.creationRules[{index}]");
 
-        // RespectNullableAnnotations does not cover array elements.
+        // WHY: RespectNullableAnnotations does not cover array elements.
         if (entry?.Recipients is null || entry.PathRegex is null)
         {
             throw Invalid($"{path} must be an object with pathRegex, recipients, and minimumRecipients.");

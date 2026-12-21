@@ -11,7 +11,7 @@ internal sealed class HomeAssistantAccountsReconciliation(HomeAssistantContext c
     public async Task<int> Execute(string verb, bool reset, CancellationToken ct)
     {
         var people = context.Site.People ?? throw new InvalidDataException("No people are declared.");
-        // An administrator may create accounts and their local credentials (confirmed against a running appliance); changing another account's password is owner-only.
+        // WHY: An administrator may create accounts and their local credentials (confirmed against a running appliance); changing another account's password is owner-only.
         var role = verb == "apply" && reset ? HomeAssistantRole.Owner : HomeAssistantRole.Administrator;
         var token = await context.Login(role, ct).ConfigureAwait(false);
         var users = await Read(token, role, ct).ConfigureAwait(false);
@@ -28,7 +28,7 @@ internal sealed class HomeAssistantAccountsReconciliation(HomeAssistantContext c
             return ToolExitCodes.NoResult;
         }
 
-        // Every password is read before the first write, so a missing credential changes nothing.
+        // WHY: Every password is read before the first write, so a missing credential changes nothing.
         var passwords = actions.Where(static action => action.Kind is HomeAssistantAccountAction.Create or HomeAssistantAccountAction.SetPassword)
             .ToDictionary(static action => action.Person.Username, action => context.Credential(action.Person.PasswordRef), StringComparer.Ordinal);
         var writer = await HomeAssistantSession.Open(context.Site, token, role, ct).ConfigureAwait(false);

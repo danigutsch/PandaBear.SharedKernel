@@ -42,7 +42,7 @@ public sealed class OnDemandResources<T>(Func<string, CancellationToken, Task<T>
             }
             catch (ObjectDisposedException) when (IsReleased(key, resource))
             {
-                // A release disposed this entry between the lookup and the demand; the next entry starts the key again.
+                // WHY: A release disposed this entry between the lookup and the demand; the next entry starts the key again.
                 continue;
             }
 
@@ -99,7 +99,7 @@ public sealed class OnDemandResources<T>(Func<string, CancellationToken, Task<T>
                 released.SetResult();
             }
 
-            // An earlier release of the key reports its own failure to its own caller.
+            // WHY: An earlier release of the key reports its own failure to its own caller.
             await Task.WhenAll(earlier).ConfigureAwait(false);
         }
     }
@@ -122,7 +122,7 @@ public sealed class OnDemandResources<T>(Func<string, CancellationToken, Task<T>
         {
             try
             {
-                // A value that a release is disposing completes here with that disposal, whose failure the release reports.
+                // WHY: A value that a release is disposing completes here with that disposal, whose failure the release reports.
                 await resource.DisposeAsync().ConfigureAwait(false);
             }
             catch (Exception failure)
@@ -172,14 +172,14 @@ public sealed class OnDemandResources<T>(Func<string, CancellationToken, Task<T>
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested && IsReleased(key, resource))
         {
-            // The release cancelled the start this caller waited for; the caller did not ask for that, so it waits for the next start.
+            // WHY: The release cancelled the start this caller waited for; the caller did not ask for that, so it waits for the next start.
             return await Get(key, ct).ConfigureAwait(false);
         }
     }
 
     private async Task<T> StartAfter(Task previous, string key, CancellationToken token)
     {
-        // The previous value's release reports its own failure; the next start only waits for it to end.
+        // WHY: The previous value's release reports its own failure; the next start only waits for it to end.
         await previous.WaitAsync(token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         token.ThrowIfCancellationRequested();
         return await _start(key, token).ConfigureAwait(false);

@@ -93,7 +93,7 @@ internal sealed class AuthoritativeDnsReadback(string executable, IPAddress addr
             return false;
         }
 
-        // dig expands the SOA to RFC 3597 wire form: two domain names and five unsigned 32-bit integers.
+        // WHY: dig expands the SOA to RFC 3597 wire form: two domain names and five unsigned 32-bit integers.
         var remaining = (ReadOnlySpan<byte>)data;
         return SkipName(ref remaining) && SkipName(ref remaining) && remaining.Length == 20;
     }

@@ -27,7 +27,7 @@ public sealed class PostgreSqlUserTokenCacheConcurrency : IUserTokenCacheConcurr
         using var names = new NpgsqlCommandBuilder();
         var cache = $"{Quote(names, schema, nameof(schema))}.{Quote(names, table, nameof(table))}";
 
-        // Lock the matched entry before checking expiration so a wait cannot revive an elapsed entry.
+        // WHY: Lock the matched entry before checking expiration so a wait cannot revive an elapsed entry.
         replaceSql = $"""
             WITH expected_entry AS MATERIALIZED (
                 SELECT id, expiresattime

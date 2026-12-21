@@ -212,7 +212,7 @@ public static class ConsumerConfigurationFile
             throw Invalid("$.licenseExceptions.packages must name at least one package.");
         }
 
-        // Package IDs and versions become pkg:nuget URLs in a GitHub Actions output, so neither may hold a separator.
+        // WHY: Package IDs and versions become pkg:nuget URLs in a GitHub Actions output, so neither may hold a separator.
         HashSet<string> packageIds = new(StringComparer.OrdinalIgnoreCase);
         foreach (var (packageId, version) in licenseExceptions.Packages)
         {

@@ -66,7 +66,7 @@ internal static class TestOwnership
             return testProject[..^Tests.Length];
         }
 
-        // X.Tests.<Type>: one more segment, the test type, follows the marker.
+        // WHY: X.Tests.<Type>: one more segment, the test type, follows the marker.
         var marker = testProject.LastIndexOf(Tests + ".", StringComparison.Ordinal);
         var type = marker < 0 ? string.Empty : testProject[(marker + Tests.Length + 1)..];
         return type.Length > 0 && !type.Contains('.', StringComparison.Ordinal) ? testProject[..marker] : null;

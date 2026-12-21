@@ -11,7 +11,7 @@ internal static class FirmwareClassifier
     {
         if (device.Version is null || device.ReadOn is not { } readOn)
         {
-            // No reading at all. Unknown and not unchecked: nothing here can even say what it runs, which is a different and worse answer.
+            // WHY: Without any reading it is Unknown, not Unchecked: nothing here can say what it runs, which is a different and worse answer.
             return FirmwareState.Unknown;
         }
 
@@ -25,7 +25,7 @@ internal static class FirmwareClassifier
             return FirmwareState.Stale;
         }
 
-        // Knowing what runs is not knowing whether it is old; reporting that as current would be the false claim being avoided.
+        // WHY: Knowing what runs is not knowing whether it is old; reporting that as current would be the false claim being avoided.
         return device.LatestVersion is null ? FirmwareState.Unchecked : FirmwareState.Current;
     }
 }

@@ -22,7 +22,7 @@ internal sealed class HomeAssistantApi(HttpClient http, HomeAssistantSite site) 
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(site.Origin, "/api/onboarding"));
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-        // Core removes the onboarding views on startup after all four steps have been saved.
+        // WHY: Core removes the onboarding views on startup after all four steps have been saved.
         if (response.StatusCode == HttpStatusCode.NotFound)
         { return null; }
         response.EnsureSuccessStatusCode();

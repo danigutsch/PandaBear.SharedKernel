@@ -110,7 +110,7 @@ internal static class K6CommandLine
         var root = new RootCommand(
             "Runs the k6 scenarios that .config/sharedkernel-k6.json configures, locally or in a digest-pinned container, with a minimal k6 environment and loopback targets.");
 
-        // Consumer caller tests parse command lines with [diagram] without running them.
+        // WHY: Consumer caller tests parse command lines with [diagram] without running them.
         root.Directives.Add(new DiagramDirective());
         root.Subcommands.Add(run);
         return root;
@@ -125,7 +125,7 @@ internal static class K6CommandLine
         }
         catch (Exception exception) when (ct.IsCancellationRequested)
         {
-            // Ctrl+C and SIGTERM sent to the process group also stop k6 and the host, which can fail before the token
+            // WHY: Ctrl+C and SIGTERM sent to the process group also stop k6 and the host, which can fail before the token
             // is observed. System.CommandLine exits 1 for a cancellation.
             throw new OperationCanceledException("The command was canceled.", exception, ct);
         }
@@ -135,7 +135,7 @@ internal static class K6CommandLine
             or HttpRequestException
             or Win32Exception)
         {
-            // Messages carry environment values and host output, so each line is escaped on its own.
+            // WHY: Messages carry environment values and host output, so each line is escaped on its own.
             foreach (var line in ControlCharacters.EscapeLines(exception.Message))
             {
                 await error.WriteLineAsync(line.AsMemory(), CancellationToken.None).ConfigureAwait(false);

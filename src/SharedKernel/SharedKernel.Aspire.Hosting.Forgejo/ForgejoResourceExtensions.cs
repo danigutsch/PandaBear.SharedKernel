@@ -106,7 +106,7 @@ public static class ForgejoResourceExtensions
     {
         var resource = builder.Resource;
 
-        // The server writes its settings to the configuration volume, so a run without a certificate must say HTTP explicitly.
+        // WHY: The server writes its settings to the configuration volume, so a run without a certificate must say HTTP explicitly.
         return builder
             .WithEnvironment(Protocol, "http")
             .WithEnvironment(context => context.EnvironmentVariables["FORGEJO__server__ROOT_URL"] =

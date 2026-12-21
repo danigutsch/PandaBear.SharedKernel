@@ -368,7 +368,7 @@ public static partial class TargetFrameworkVerifier
             return;
         }
 
-        // A lock key carries the platform version that a declared platform framework leaves to its default, such as
+        // WHY: A lock key carries the platform version that a declared platform framework leaves to its default, such as
         // net11.0-windows7.0 for net11.0-windows, so platform versions are not compared.
         var built = effective.Select(WithoutPlatformVersion).ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (!built.SetEquals(locked.Select(WithoutPlatformVersion)))
@@ -391,7 +391,7 @@ public static partial class TargetFrameworkVerifier
             return;
         }
 
-        // A global.json without an SDK version pins nothing to check.
+        // WHY: A global.json without an SDK version pins nothing to check.
         if (SdkVersion(content) is not { } version || Major(version) is not { } sdkMajor)
         {
             return;

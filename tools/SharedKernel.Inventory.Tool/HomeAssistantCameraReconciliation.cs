@@ -13,9 +13,9 @@ internal sealed class HomeAssistantCameraReconciliation(HomeAssistantContext con
     public async Task<int> Execute(string verb, CancellationToken ct)
     {
         var camera = context.Site.Camera ?? throw new InvalidDataException("No camera is declared.");
-        // Neither the application password nor the address is ever invented: absence stops the run before any request.
+        // WHY: Neither the application password nor the address is ever invented: absence stops the run before any request.
         var password = context.Credential(camera.PasswordRef);
-        // Listing entries needs no privilege upstream; adding one through the config flow needs an administrator.
+        // WHY: Listing entries needs no privilege upstream; adding one through the config flow needs an administrator.
         var role = verb == "apply" ? HomeAssistantRole.Administrator : HomeAssistantRole.Reader;
         var entries = Entries(await context.Authenticate(role, ct).ConfigureAwait(false));
         var titles = await entries.Titles(Handler, ct).ConfigureAwait(false);
@@ -61,7 +61,7 @@ internal sealed class HomeAssistantCameraReconciliation(HomeAssistantContext con
         };
         if (!await entries.Finish(flow, values, ct).ConfigureAwait(false))
         {
-            // An unreachable camera is answered with a form and an error; reading that as success would report a camera nobody sees.
+            // WHY: An unreachable camera is answered with a form and an error; reading that as success would report a camera nobody sees.
             await entries.Abort(flow, ct).ConfigureAwait(false);
             throw new InvalidDataException("Home Assistant refused the camera.");
         }

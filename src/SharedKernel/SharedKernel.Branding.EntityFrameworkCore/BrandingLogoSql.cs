@@ -60,7 +60,7 @@ internal sealed class BrandingLogoSql
         do
         {
             await context.Database.ExecuteSqlRawAsync(insert, parameters, ct).ConfigureAwait(false);
-            // A collector can delete an old orphan between a conflict and the key lock. Retry with a fresh insert.
+            // WHY: A collector can delete an old orphan between a conflict and the key lock. Retry with a fresh insert.
         }
         while (!await context.Database.SqlQueryRaw<bool>(keyLock, logo.Sha256).SingleOrDefaultAsync(ct).ConfigureAwait(false));
     }

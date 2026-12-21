@@ -113,7 +113,7 @@ public sealed class PostgreSqlTestDatabasePoolLazyServerTests(PostgreSqlTestServ
         var resolutions = 0;
         using var impatientCaller = CancellationTokenSource.CreateLinkedTokenSource(ct);
 
-        // A resolver that never sees the caller token is cancelled by this backstop, which fails the test
+        // WHY: A resolver that never sees the caller token is cancelled by this backstop, which fails the test
         // instead of leaving it, and the pool disposal behind it, waiting forever.
         using var backstop = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         await using var pool = new PostgreSqlTestDatabasePool(async token =>

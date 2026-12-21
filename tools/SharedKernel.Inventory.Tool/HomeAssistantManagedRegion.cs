@@ -57,13 +57,13 @@ internal sealed record HomeAssistantManagedRegion(string Begin, string End)
             .Where(key => Regex.IsMatch(rest, "^" + Regex.Escape(key) + ":", RegexOptions.Multiline | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(2))).ToArray();
         if (clashing.Length > 0)
         {
-            // Two top-level keys of one name are a file the appliance refuses to load, and nothing is taken over silently.
+            // WHY: Two top-level keys of one name are a file the appliance refuses to load, and nothing is taken over silently.
             throw new InvalidDataException("configuration.yaml already declares " + string.Join(", ", clashing.Select(static key => $"`{key}:`"))
                 + " outside the managed region; remove it by hand and deliver again.");
         }
 
         var updated = new StringBuilder(rest.TrimEnd('\n')).Append("\n\n").Append(Render(files)).ToString();
-        // The file is rewritten whole, so what is outside the region has to survive the round trip. Checked rather than assumed.
+        // WHY: The file is rewritten whole, so what is outside the region has to survive the round trip. Checked rather than assumed.
         if (Strip(updated).Trim() != rest.Trim())
         {
             throw new InvalidDataException("Refusing a configuration.yaml that does not keep what is already in it; the region is the only part the delivery owns.");

@@ -95,7 +95,7 @@ public static class CatalogFile
         }
         catch (JsonException exception)
         {
-            // The parser's message can quote the text around the problem, so only its location is reported.
+            // WHY: The parser's message can quote the text around the problem, so only its location is reported.
             long line = (exception.LineNumber ?? 0) + 1;
             throw new InvalidDataException(
                 string.Create(

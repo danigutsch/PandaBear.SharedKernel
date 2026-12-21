@@ -43,7 +43,7 @@ internal static class JpegSanitizer
                 return -1;
             }
 
-            // A marker may be preceded by fill bytes (0xFF); they carry nothing and are not kept.
+            // WHY: A marker may be preceded by fill bytes (0xFF); they carry nothing and are not kept.
             while (position < data.Length && data[position] == 0xFF)
             {
                 position++;
@@ -80,7 +80,7 @@ internal static class JpegSanitizer
 
             if (IsFrameHeader(marker))
             {
-                // Only baseline-style files with one frame are accepted; a second frame header is a hierarchical or damaged file.
+                // WHY: Only baseline-style files with one frame are accepted; a second frame header is a hierarchical or damaged file.
                 if (hasFrame || length < 7)
                 {
                     return -1;

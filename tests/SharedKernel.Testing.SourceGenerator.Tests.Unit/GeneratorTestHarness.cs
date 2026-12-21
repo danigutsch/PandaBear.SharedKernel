@@ -34,7 +34,7 @@ internal static class GeneratorTestHarness
                 MetadataReference.CreateFromFile(typeof(CallProxy).Assembly.Location),
                 MetadataReference.CreateFromFile(typeof(IServiceCollection).Assembly.Location),
             ]);
-        // Like the SDK, which suppresses the CS1701 and CS1702 assembly unification warnings by default.
+        // WHY: The SDK suppresses the CS1701 and CS1702 assembly unification warnings by default, so this does too.
         return compilation.WithOptions(compilation.Options
             .WithNullableContextOptions(NullableContextOptions.Enable)
             .WithSpecificDiagnosticOptions(compilation.Options.SpecificDiagnosticOptions

@@ -74,7 +74,7 @@ internal static class SliceRun
                     configuration.Slices.FirstOrDefault(candidate => candidate.Name == slice.Name) ?? throw new ArgumentException("Unknown slice: " + slice.Name + "."))];
                 projects = [.. planned.SelectMany(static slice => slice.Tests).Select(static test => test.Project).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
 
-                // The plan can come from another job, so it may not point a build outside the checkout.
+                // WHY: The plan can come from another job, so it may not point a build outside the checkout.
                 if (projects.FirstOrDefault(static project => !RepositoryPath.IsValid(project)) is { } outside)
                 {
                     throw new InvalidDataException(SelectionPlanFile.FileName + " names a test project outside the checkout: " + outside);
@@ -119,7 +119,7 @@ internal static class SliceRun
                 RepositoryPath.Parse(service.Project).ResolveUnder(root);
             }
 
-            // Generation builds each target with --no-restore, and a service starts with --no-build --no-restore, so the filter restores and builds them too.
+            // WHY: Generation builds each target with --no-restore, and a service starts with --no-build --no-restore, so the filter restores and builds them too.
             var filter = Path.Combine(execution, FilterFileName);
             string[] filtered =
             [
@@ -185,7 +185,7 @@ internal static class SliceRun
 
             if (Directory.Exists(results))
             {
-                // A report left by an earlier run must not satisfy the coverage check.
+                // WHY: A report left by an earlier run must not satisfy the coverage check.
                 Directory.Delete(results, recursive: true);
             }
 
@@ -207,7 +207,7 @@ internal static class SliceRun
             {
                 await Phase("coverage", async () =>
                 {
-                    // The per-module layout gives every test project a <project>/<target-framework>_<runtime> directory.
+                    // WHY: The per-module layout gives every test project a <project>/<target-framework>_<runtime> directory.
                     var missing = projects.Where(project =>
                     {
                         var directory = Path.Combine(results, Path.GetFileNameWithoutExtension(project));
@@ -242,7 +242,7 @@ internal static class SliceRun
         }
         finally
         {
-            // The services stop first, so their phases and logs are part of the evidence, and a failure to stop never replaces the failure that came first.
+            // WHY: The services stop first, so their phases and logs are part of the evidence, and a failure to stop never replaces the failure that came first.
             teardownFailure = await StopServices().ConfigureAwait(false);
             if (teardownFailure is not null)
             {
@@ -250,14 +250,14 @@ internal static class SliceRun
                 failure = failure is null ? teardownFailure : failure + Environment.NewLine + teardownFailure;
             }
 
-            // Evidence is written even when the run fails or is cancelled, so the job can upload it. Program.cs gives a cancelled
+            // WHY: Evidence is written even when the run fails or is cancelled, so the job can upload it. Program.cs gives a cancelled
             // run 90 seconds for the stop above and this.
             var name = slices.Count == 0 ? "selection" : string.Join('+', slices);
             await RunEvidence.Write(
                 execution, name, revision, slices, projects, options, status, failure, started, time.GetUtcNow(), phases, summary).ConfigureAwait(false);
         }
 
-        // Only a run that would otherwise have passed gets here, and a service that failed or was killed must not let it pass.
+        // WHY: Only a run that would otherwise have passed gets here, and a service that failed or was killed must not let it pass.
         if (teardownFailure is not null)
         {
             throw new InvalidOperationException(teardownFailure);
@@ -281,7 +281,7 @@ internal static class SliceRun
             return failed;
         }
 
-        // The services' values reach only the test run, and its output and failure message, which can repeat them, never do.
+        // WHY: The services' values reach only the test run, and its output and failure message, which can repeat them, never do.
         async Task<string> RunTests(string[] arguments)
         {
             try
@@ -317,7 +317,7 @@ internal static class SliceRun
                 var result = await action().ConfigureAwait(false);
                 await File.WriteAllTextAsync(log, result, CancellationToken.None).ConfigureAwait(false);
 
-                // The restore, build, generation, installation, and test output is progress, so it goes to standard error.
+                // WHY: The restore, build, generation, installation, and test output is progress, so it goes to standard error.
                 await error.WriteAsync(result).ConfigureAwait(false);
                 phases.Add(new RunPhase(name, "passed", phaseStarted, time.GetElapsedTime(timestamp), name + ".log"));
             }

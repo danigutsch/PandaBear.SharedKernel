@@ -274,7 +274,7 @@ internal static partial class LocalCheck
                 : (LaneStatus.Passed, Count(passed.Count, "test project", "test projects") + " run directly with `--progress off`: " + string.Join(", ", passed) + ".");
         }
 
-        // A missing tool skips the lane, a refused socket and any other failure fail it, and the text is bounded and escaped either way.
+        // WHY: A missing tool skips the lane, a refused socket and any other failure fail it, and the text is bounded and escaped either way.
         async Task<(LaneStatus Status, string Text)> Attempt(string fileName, string[] arguments, string directory)
         {
             using var timeout = new CancellationTokenSource(options.Timeout, time);
@@ -285,7 +285,7 @@ internal static partial class LocalCheck
             }
             catch (OperationCanceledException) when (timeout.IsCancellationRequested && !ct.IsCancellationRequested)
             {
-                // The runner terminates the process tree before it reports the cancellation.
+                // WHY: The runner terminates the process tree before it reports the cancellation.
                 return (LaneStatus.Failed, ControlCharacters.Escape(Path.GetFileName(fileName)) + " timed out after " + options.Timeout.TotalSeconds.ToString(CultureInfo.InvariantCulture) + " seconds and its process tree was killed. Raise --timeout-minutes if it needs longer.");
             }
             catch (InvalidOperationException exception) when (!ct.IsCancellationRequested)
@@ -339,7 +339,7 @@ internal static partial class LocalCheck
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal))
         {
-            // An ancestor already covers its nested directories.
+            // WHY: An ancestor already covers its nested directories.
             if (!kept.Any(ancestor => ancestor == "." || directory.StartsWith(ancestor + "/", StringComparison.Ordinal)))
             {
                 kept.Add(directory);

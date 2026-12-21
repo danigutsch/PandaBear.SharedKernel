@@ -71,7 +71,7 @@ public sealed class ForgejoLabelStore : IRepositoryLabelStore, IDisposable
         }
         catch (InvalidDataException exception)
         {
-            // Every listing failure of this store is an InvalidOperationException, which the label sync tool reports.
+            // WHY: every listing failure of this store is an InvalidOperationException, which the label sync tool reports.
             throw new InvalidOperationException(exception.Message, exception);
         }
 

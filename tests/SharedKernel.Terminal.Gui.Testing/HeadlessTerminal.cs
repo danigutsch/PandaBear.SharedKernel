@@ -18,13 +18,13 @@ public static class HeadlessTerminal
     /// <summary>Creates an initialized application that never touches the real terminal or the system clipboard.</summary>
     public static IApplication Start()
     {
-        // Terminal.Gui uses the controlling terminal through /dev/tty even when standard input and output are redirected.
+        // WORKAROUND: Terminal.Gui uses the controlling terminal through /dev/tty even when standard input and output are redirected.
         // This variable keeps the driver in its buffer-only mode, so a test run never takes over the terminal it runs in.
         Environment.SetEnvironmentVariable("DisableRealDriverIO", "1");
         IApplication app = Application.Create(new VirtualTimeProvider());
         app.Init(DriverRegistry.Names.ANSI);
 
-        // The driver otherwise copies and pastes through the system clipboard, on WSL by starting powershell.exe.
+        // WHY: The driver otherwise copies and pastes through the system clipboard, on WSL by starting powershell.exe.
         app.Driver!.Clipboard = new FakeClipboard();
         return app;
     }

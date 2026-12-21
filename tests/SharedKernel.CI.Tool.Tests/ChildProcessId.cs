@@ -37,7 +37,7 @@ internal static class ChildProcessId
         }
         catch (IOException)
         {
-            // The file is missing or still being written; poll again.
+            // WHY: the file is missing or still being written; poll again.
             return null;
         }
     }

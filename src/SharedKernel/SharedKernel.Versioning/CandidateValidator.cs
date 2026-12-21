@@ -261,7 +261,7 @@ public sealed class CandidateValidator
         }
         catch (Exception) when (!ct.IsCancellationRequested)
         {
-            // A canceled run proves nothing, so it leaves the recorded evidence unchanged.
+            // WHY: a canceled run proves nothing, so it leaves the recorded evidence unchanged.
             evidence[platform] = "failed";
             evidence.Remove(platform + "Frameworks");
             new CandidateManifest(evidence).Save(destination);

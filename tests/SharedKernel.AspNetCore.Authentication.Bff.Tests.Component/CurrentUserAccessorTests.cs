@@ -50,7 +50,7 @@ public sealed class CurrentUserAccessorTests
         ClaimsPrincipal? seenInside = null;
         var activity = handler.CreateInboundActivityHandler(async _ =>
         {
-            // A handler created by IHttpClientFactory lives in another scope; it still sees the circuit's services.
+            // WHY: A handler created by IHttpClientFactory lives in another scope; it still sees the circuit's services.
             using var handlerScope = provider.CreateScope();
             seenInside = await handlerScope.ServiceProvider.GetRequiredService<ICurrentUserAccessor>().GetCurrentUser(CancellationToken.None);
         });

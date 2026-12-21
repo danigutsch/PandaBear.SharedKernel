@@ -86,7 +86,7 @@ internal sealed class RecoveryVaultwardenVerifier(OriginSession session, Recover
             return SmokeVerdict.Fail("the declared attachment is not listed exactly once on the item");
         }
 
-        // The address that the server lists names the domain it was configured with, which is the published name and not necessarily the origin that is declared here. Only its path
+        // WHY: The address that the server lists names the domain it was configured with, which is the published name and not necessarily the origin that is declared here. Only its path
         // and token are used, against the declared origin, so no request goes anywhere else.
         var listed = new Uri(url, UriKind.RelativeOrAbsolute);
         var path = listed.IsAbsoluteUri ? listed.PathAndQuery : url;

@@ -91,7 +91,7 @@ public sealed class ForgejoIssueStore : IRepositoryIssueStore
     {
         ForgeItems.CheckLabel(label);
 
-        // 422 means that the repository does not have the label, so the issue does not either.
+        // WHY: 422 means that the repository does not have the label, so the issue does not either.
         var request = _connection.Request(HttpMethod.Delete, $"{Path(number)}/labels/{Uri.EscapeDataString(label)}", HttpStatusCode.NoContent) with { Handled = HttpStatusCode.UnprocessableEntity };
         await _send(request, cancellationToken).ConfigureAwait(false);
     }

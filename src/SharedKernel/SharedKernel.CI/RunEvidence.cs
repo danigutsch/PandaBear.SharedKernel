@@ -70,7 +70,7 @@ internal static class RunEvidence
             await File.WriteAllBytesAsync(Path.Combine(execution, "manifest.json"), buffer.ToArray(), CancellationToken.None).ConfigureAwait(false);
         }
 
-        // Failure messages carry process output, so each line is escaped.
+        // WHY: Failure messages carry process output, so each line is escaped.
         var diagnostics = new StringBuilder("ci run diagnostics\n\n")
             .Append("Revision: ").Append(revision).Append('\n')
             .Append("Slices: ").Append(string.Join(", ", slices)).Append('\n')

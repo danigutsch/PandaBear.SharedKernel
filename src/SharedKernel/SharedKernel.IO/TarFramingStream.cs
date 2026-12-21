@@ -100,7 +100,7 @@ internal sealed class TarFramingStream(GZipStream gzip, long limit, int maxEntri
             matched += size;
         }
 
-        // GZipStream can return EOF for a truncated input. Receiving the fresh next member also proves that the
+        // WHY: GZipStream can return EOF for a truncated input. Receiving the fresh next member also proves that the
         // original gzip footer was consumed and accepted. All bytes between the tar terminator and it must be zero.
         if (padding < Block || padding % Block != 0 || matched != probe.Length)
         {

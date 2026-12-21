@@ -144,6 +144,7 @@ dotnet_diagnostic.SKSTYLE004.severity = suggestion
 dotnet_diagnostic.SKSTYLE018.severity = warning
 dotnet_diagnostic.SKSTYLE021.severity = warning
 dotnet_diagnostic.SKSTYLE033.severity = warning
+dotnet_diagnostic.SKSTYLE031.severity = warning
 dotnet_diagnostic.SKSTYLE035.severity = warning
 sharedkernel_style_require_async_expression_lambdas = true
 dotnet_diagnostic.SKSTYLE022.severity = warning

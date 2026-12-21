@@ -70,7 +70,7 @@ internal sealed class TarExtractionTree(string root, TarExtraction options)
     /// <exception cref="InvalidDataException">A symbolic-link target crosses another link.</exception>
     public void ValidateLinks()
     {
-        // A link is checked against every other link only now, because a later entry can turn a path it crosses into one.
+        // WHY: A link is checked against every other link only now, because a later entry can turn a path it crosses into one.
         foreach (var (link, crossed) in _links)
         {
             if (crossed.Any(_links.ContainsKey))
@@ -148,7 +148,7 @@ internal sealed class TarExtractionTree(string root, TarExtraction options)
             }
             else
             {
-                // An absolute target starts with an empty segment; a self reference could name the root through a link.
+                // WHY: An absolute target starts with an empty segment; a self reference could name the root through a link.
                 throw new InvalidDataException($"Archive link '{entry.Name}' has an unsafe target.");
             }
         }

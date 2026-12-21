@@ -137,7 +137,7 @@ public sealed class LinkTargetTests
     public void A_lone_surrogate_is_invalid_instead_of_throwing()
     {
         // Arrange
-        // Lone surrogates are built in code: attribute arguments are stored as UTF-8 and would arrive as U+FFFD.
+        // WHY: lone surrogates are built in code: attribute arguments are stored as UTF-8 and would arrive as U+FFFD.
         string[] hrefs = ["/img/\uD800.jpg", "https://example.org/\uDC00", "http://example.org/\uD83D"];
 
         // Act

@@ -16,7 +16,7 @@ internal static class EndpointLinkHost
             return $"the raw IP {host}: the wildcard certificate never covers an address, so the browser flags it";
         }
 
-        // This is also where a zero-padded literal such as 192.168.001.34 lands: a browser still resolves it as an address, so it is "not a name inside the domain".
+        // WHY: This is also where a zero-padded literal such as 192.168.001.34 lands: a browser still resolves it as an address, so it is "not a name inside the domain".
         return host.Equals(domain, StringComparison.OrdinalIgnoreCase) || host.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase) ? null : $"{host}, which is outside {domain}";
     }
 }

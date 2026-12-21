@@ -126,7 +126,7 @@ public sealed class ProcessAgeTool : IAgeTool
     {
         ArgumentNullException.ThrowIfNull(identity);
         var completed = await _runner.RunToSuccess("age", new ToolRequest(_age, ["--decrypt", "-i", identity.Path], standardInput: ciphertext), cancellationToken).ConfigureAwait(false);
-        // The output moves out of the result; the caller now owns and disposes the bytes.
+        // WHY: The output moves out of the result; the caller now owns and disposes the bytes.
         return completed.IsFailure ? Result.Error<SecretBytes>(completed.ErrorDetails?.Detail ?? "The program failed.") : Result.Ok(completed.Value.StandardOutput);
     }
 

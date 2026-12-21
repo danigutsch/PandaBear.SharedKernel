@@ -87,7 +87,7 @@ internal static class CoverageScenarios
                 scope.Patch = null;
                 break;
             case "doctype":
-                // Every changed line is covered, so only the refused document type declaration fails the check.
+                // WHY: Every changed line is covered, so only the refused document type declaration fails the check.
                 scope.WriteFile("coverage.xml", "<!DOCTYPE coverage SYSTEM 'http://cobertura.sourceforge.net/xml/coverage-04.dtd'>\n"
                     + CoverageTestScope.Report("src/Core.cs", Enumerable.Range(1, 5).Select(static number => (number, true, (string?)null))));
                 break;

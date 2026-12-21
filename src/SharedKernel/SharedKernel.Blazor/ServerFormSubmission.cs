@@ -172,12 +172,12 @@ public sealed class ServerFormSubmission : IDisposable
         Error = null;
         Summary = [];
 
-        // Raises OnValidationRequested, which clears the server messages, so only client-side messages can remain.
+        // WHY: Raises OnValidationRequested, which clears the server messages, so only client-side messages can remain.
         if (!await _editContext.ValidateAsync(CancellationToken.None).ConfigureAwait(true))
         {
             Summary = ClientMessages();
 
-            // Messages on fields the form does not list, or on the model, have no summary entry: show the fixed general error instead of nothing.
+            // WHY: Messages on fields the form does not list, or on the model, have no summary entry: show the fixed general error instead of nothing.
             Error = Summary.Count == 0 ? _failureMessage : null;
             return false;
         }

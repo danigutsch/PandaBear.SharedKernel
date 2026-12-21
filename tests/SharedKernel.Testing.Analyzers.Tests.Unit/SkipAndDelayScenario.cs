@@ -53,7 +53,7 @@ internal static class SkipAndDelayScenario
         }
         else
         {
-            // The test host's platform assemblies include xUnit, so a production project has to drop it explicitly.
+            // WHY: The test host's platform assemblies include xUnit, so a production project has to drop it explicitly.
             var xunit = compilation.References
                 .Where(static reference => Path.GetFileName(reference.Display ?? string.Empty).StartsWith("xunit", StringComparison.OrdinalIgnoreCase))
                 .ToArray();

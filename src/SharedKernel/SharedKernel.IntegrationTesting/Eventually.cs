@@ -49,7 +49,7 @@ public static class Eventually
             }
             catch (Exception failure) when (!ct.IsCancellationRequested)
             {
-                // A cancellation caused by the deadline is the timeout, not a failure of the assertion.
+                // WHY: a cancellation caused by the deadline is the timeout, not a failure of the assertion.
                 if (!(failure is OperationCanceledException && deadline.IsCancellationRequested))
                 {
                     last = failure;

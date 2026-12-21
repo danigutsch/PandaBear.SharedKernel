@@ -72,7 +72,7 @@ public static partial class CiConfigurationFile
                 throw Invalid(path + ".project must be a repository-relative project path with '/' separators and without empty, '.', or '..' segments.");
             }
 
-            // The property reaches dotnet build as -p:<name>=true, so it cannot carry another property or a switch.
+            // WHY: The property reaches dotnet build as -p:<name>=true, so it cannot carry another property or a switch.
             ValidateProperty(target.GenerateProperty, path + ".generateProperty");
             ValidateProperty(target.RefreshProperty, path + ".refreshProperty");
             ValidatePreservedEnvironment(target.PreserveEnvironment ?? [], path + ".preserveEnvironment");
@@ -138,7 +138,7 @@ public static partial class CiConfigurationFile
 
                 for (var browser = 0; browser < playwright.Browsers.Count; browser++)
                 {
-                    // Browsers follow the install command, so a value that starts with '-' would be an option.
+                    // WHY: Browsers follow the install command, so a value that starts with '-' would be an option.
                     if (!Browser().IsMatch(playwright.Browsers[browser] ?? string.Empty))
                     {
                         throw Invalid(path + ".playwright.browsers[" + browser.ToString(CultureInfo.InvariantCulture)
@@ -148,7 +148,7 @@ public static partial class CiConfigurationFile
             }
         }
 
-        // A service is checked after every slice, because a later slice can list the project as a test project.
+        // WHY: A service is checked after every slice, because a later slice can list the project as a test project.
         var handedVariables = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         for (var index = 0; index < configuration.Slices.Count; index++)
         {
@@ -270,7 +270,7 @@ public static partial class CiConfigurationFile
 
     private static void ValidateMutation(MutationConfiguration mutation)
     {
-        // The version reaches dotnet tool install as --version <value> and names the scratch tool directory.
+        // WHY: The version reaches dotnet tool install as --version <value> and names the scratch tool directory.
         if (!ExactVersion().IsMatch(mutation.StrykerVersion))
         {
             throw Invalid("$.mutation.strykerVersion must be an exact NuGet version, such as 4.15.0.");
@@ -333,7 +333,7 @@ public static partial class CiConfigurationFile
                 throw Invalid(path + ".mutate must name at least one glob pattern.");
             }
 
-            // Each pattern reaches dotnet-stryker as the value of --mutate, so it must not read as another option.
+            // WHY: Each pattern reaches dotnet-stryker as the value of --mutate, so it must not read as another option.
             if (shard.Mutate.Any(static pattern => string.IsNullOrWhiteSpace(pattern) || pattern[0] == '-' || pattern.Any(char.IsControl)))
             {
                 throw Invalid(path + ".mutate must hold glob patterns without control characters that do not start with '-'.");
@@ -473,19 +473,19 @@ public static partial class CiConfigurationFile
                 throw Invalid(path + "[" + index.ToString(CultureInfo.InvariantCulture) + "] must be an environment variable name.");
             }
 
-            // The minimal environment exists to keep credentials out of the build, so a list cannot bring them back.
+            // WHY: The minimal environment exists to keep credentials out of the build, so a list cannot bring them back.
             if (CredentialName().IsMatch(names[index]))
             {
                 throw Invalid(path + "[" + index.ToString(CultureInfo.InvariantCulture) + "] must not name a credential variable.");
             }
 
-            // A loader or startup hook runs code in the build, which the minimal environment also keeps out.
+            // WHY: A loader or startup hook runs code in the build, which the minimal environment also keeps out.
             if (LoaderName().IsMatch(names[index]))
             {
                 throw Invalid(path + "[" + index.ToString(CultureInfo.InvariantCulture) + "] must not name a loader or runtime-hook variable.");
             }
 
-            // The project's OpenApiGenerationEnvironment property selects the host environment; the parent environment cannot.
+            // WHY: The project's OpenApiGenerationEnvironment property selects the host environment; the parent environment cannot.
             if (HostEnvironmentSelector().IsMatch(names[index]))
             {
                 throw Invalid(path + "[" + index.ToString(CultureInfo.InvariantCulture)

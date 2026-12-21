@@ -375,7 +375,7 @@ public sealed class GeneratorTelemetryBehaviorTests
         {
             await foreach (var _ in mediator.Send((IStreamRequest<string>)request, CancellationToken.None))
             {
-                // consume until exception
+                // WHY: Only draining the stream matters; it ends by throwing.
             }
         }));
 
@@ -441,7 +441,7 @@ public sealed class GeneratorTelemetryBehaviorTests
         var stoppedBeforeEnumeration = stopped.ToList();
         await foreach (var _ in stream)
         {
-            // consume
+            // WHY: Enumerating the stream is what matters, not its items.
         }
 
         // Assert

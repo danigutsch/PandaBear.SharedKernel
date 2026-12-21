@@ -175,7 +175,7 @@ public static class InventoryValidator
 
     private static bool TryParseAddress(string value, [NotNullWhen(true)] out IPAddress? address)
     {
-        // IPAddress also accepts integer and octal IPv4, plus IPv6 endpoints with a port.
+        // WHY: IPAddress also accepts integer and octal IPv4, plus IPv6 endpoints with a port.
         return IPAddress.TryParse(value, out address)
             && !value.AsSpan().ContainsAny('[', '%')
             && (address.AddressFamily != AddressFamily.InterNetwork || address.ToString().Equals(value, StringComparison.Ordinal));

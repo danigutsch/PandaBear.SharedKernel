@@ -49,7 +49,7 @@ internal static class RuleSamples
         string pgpBody = "\n\n" + R(b64, 64, 12) + "\n" + R(b64, 64, 13) + "\n=" + R(b64, 4, 14) + "\n";
         string ssh2Body = "\nComment: \"fixture\"\n" + R(b64, 64, 15) + "\n" + R(b64, 64, 16) + "\n";
 
-        // Assemble the synthetic format prefix at runtime so source scans do not mistake it for a credential.
+        // WHY: Assemble the synthetic format prefix at runtime so source scans do not mistake it for a credential.
         string pypiPrefix = string.Concat("pypi-", "AgEI", "cHlwaS5vcmc");
 
         return

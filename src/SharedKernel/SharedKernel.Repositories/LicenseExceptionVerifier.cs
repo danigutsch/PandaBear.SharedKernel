@@ -116,7 +116,7 @@ public static class LicenseExceptionVerifier
         List<VerificationIssue> issues,
         CancellationToken cancellationToken)
     {
-        // NuGet package IDs are case-insensitive.
+        // WHY: NuGet package IDs are case-insensitive.
         Dictionary<string, string> approved = new(packages, StringComparer.OrdinalIgnoreCase);
         HashSet<string> resolved = new(StringComparer.OrdinalIgnoreCase);
         var lockFiles = await GitTrackedFiles.Read(root, ["packages.lock.json", "*/packages.lock.json"], cancellationToken).ConfigureAwait(false);
@@ -168,7 +168,7 @@ public static class LicenseExceptionVerifier
             return;
         }
 
-        // Every target framework and runtime counts, and a package listed twice in one target is checked twice.
+        // WHY: every target framework and runtime counts, and a package listed twice in one target is checked twice.
         foreach (var target in targets.EnumerateObject())
         {
             foreach (var package in target.Value.EnumerateObject())
@@ -198,7 +198,7 @@ public static class LicenseExceptionVerifier
 
     private static JsonDocument? Parse(string path, ReadOnlyMemory<byte> content, JsonDocumentOptions options, List<VerificationIssue> issues)
     {
-        // Property names and strings are read as text below, which requires valid UTF-8.
+        // WHY: Property names and strings are read as text below, which requires valid UTF-8.
         if (!Utf8.IsValid(content.Span))
         {
             issues.Add(new VerificationIssue(path, JsonVerifier.DescribeInvalidUtf8(content.Span)));

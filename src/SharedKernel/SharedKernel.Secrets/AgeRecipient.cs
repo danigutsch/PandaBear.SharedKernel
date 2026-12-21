@@ -132,7 +132,7 @@ public sealed class AgeRecipient : ValueObject
             return "An SSH recipient must be 'ssh-ed25519 <key>' or 'ssh-rsa <key>' without a comment.";
         }
 
-        // Convert.FromBase64String skips white space, so only the alphabet itself is allowed.
+        // WHY: Convert.FromBase64String skips white space, so only the alphabet itself is allowed.
         if (!parts[1].All(static c => char.IsAsciiLetterOrDigit(c) || c is '+' or '/' or '='))
         {
             return "The SSH recipient key must be plain base64 without white space.";

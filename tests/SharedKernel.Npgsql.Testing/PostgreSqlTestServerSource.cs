@@ -74,7 +74,7 @@ internal sealed class PostgreSqlTestServerSource : IAsyncDisposable
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
-        // A set variable never starts a server of the source's own, so at most one of the two has a failure to report.
+        // WHY: a set variable never starts a server of the source's own, so at most one of the two has a failure to report.
         try
         {
             await _borrowed.DisposeAsync().ConfigureAwait(false);

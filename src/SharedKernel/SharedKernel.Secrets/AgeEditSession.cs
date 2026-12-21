@@ -51,7 +51,7 @@ public sealed class AgeEditSession : IDisposable
             }
 
             var session = new AgeEditSession(root, path, selected, original, decrypted.Value, age);
-            selected = null; // The session now owns the checked directory.
+            selected = null; // WHY: The session now owns the checked directory.
             return Result.Ok(session);
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)

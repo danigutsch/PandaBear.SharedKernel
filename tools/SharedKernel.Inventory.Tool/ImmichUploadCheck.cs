@@ -28,7 +28,7 @@ internal static class ImmichUploadCheck
 
     private static void Record(Dictionary<string, ImmichUploadVerdict> verdicts, JsonObject result)
     {
-        // Only a rejection as a duplicate means the server holds the bytes; any other answer, including an accept, means it does not.
+        // WHY: Only a rejection as a duplicate means the server holds the bytes; any other answer, including an accept, means it does not.
         if (Text(result, "id") is { } id && verdicts.ContainsKey(id) && Text(result, "action") == "reject" && Text(result, "reason") == "duplicate")
         {
             verdicts[id] = Trashed(result) ? ImmichUploadVerdict.Trashed : ImmichUploadVerdict.Present;

@@ -114,7 +114,7 @@ internal sealed class K6TestRepository : IDisposable
         {
             Output = Output,
             Error = Error,
-            // Signal handlers are process-wide, so the test host registers none.
+            // WHY: Signal handlers are process-wide, so the test host registers none.
             ProcessTerminationTimeout = null,
         };
         return await Create().Parse(args).InvokeAsync(configuration, ct);

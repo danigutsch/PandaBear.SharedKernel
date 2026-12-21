@@ -88,7 +88,7 @@ public sealed class ModelRouter(IModelSource source, TimeProvider clock) : IChat
     /// <inheritdoc />
     public void Dispose()
     {
-        // The providers and their client belong to the source.
+        // WHY: The providers and their client belong to the source.
     }
 
     private static TimeSpan RestAfter(ModelProblem problem)
@@ -126,7 +126,7 @@ public sealed class ModelRouter(IModelSource source, TimeProvider clock) : IChat
     {
         var rest = new Rest(failure.Problem, failure.RetryAt ?? clock.GetUtcNow() + RestAfter(failure.Problem));
 
-        // Another request can have hit a longer limit in the meantime.
+        // WHY: Another request can have hit a longer limit in the meantime.
         _rests.AddOrUpdate(RestKey(candidate, failure.ConcernsProvider), rest, (_, known) => known.Until > rest.Until ? known : rest);
         var rejection = Rejected(candidate, rest.Problem, rest.Until, failure.ConcernsProvider);
         await source.Report(rejection, ct).ConfigureAwait(false);
@@ -138,7 +138,7 @@ public sealed class ModelRouter(IModelSource source, TimeProvider clock) : IChat
         _charged[candidate.Provider.Settings.Identity] = true;
         var rejection = Rejected(candidate, ModelProblem.Charged, null, concernsProvider: true);
 
-        // The source has to remember this even when the caller gives up now.
+        // WHY: The source has to remember this even when the caller gives up now.
         await source.Report(rejection, CancellationToken.None).ConfigureAwait(false);
         return rejection;
     }

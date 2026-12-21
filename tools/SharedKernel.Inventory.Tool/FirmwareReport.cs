@@ -26,7 +26,7 @@ internal static class FirmwareReport
             text.Append(Mark(row.State)).Append(' ').Append(device.Device).Append(": ").Append(device.What).Append(" - ").Append(device.Version ?? "-")
                 .Append(" [").Append(device.UpdatePath).Append(']').Append(read).Append('\n');
 
-            // The reason belongs beside the row it explains: a device that cannot be read is only useful in a report if the report says why.
+            // WHY: The reason belongs beside the row it explains: a device that cannot be read is only useful in a report if the report says why.
             if (row.State is FirmwareState.Unknown or FirmwareState.Unchecked && device.Why is not null)
             {
                 text.Append("          ").Append(device.Why).Append('\n');

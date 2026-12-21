@@ -40,7 +40,9 @@ internal static unsafe partial class MoveNative
     private static bool IsRegular(SafeFileHandle file)
     {
         var status = Status(file);
-        return (status.Mode & 0xF000) == 0x8000; // S_IFREG
+        const uint fileTypeMask = 0xF000;
+        const uint regularFile = 0x8000;
+        return (status.Mode & fileTypeMask) == regularFile;
     }
 
     /// <summary>Identifies the actual held directory without reopening its pathname.</summary>
@@ -58,7 +60,7 @@ internal static unsafe partial class MoveNative
             return (status.Mode, status.Device, status.Inode);
         }
 
-        // Darwin arm64 uses the 64-bit inode layout; x64 exports that ABI with a suffix.
+        // WHY: Darwin arm64 uses the 64-bit inode layout; x64 exports that ABI with a suffix.
         byte* info = stackalloc byte[256];
         int result = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? MacStat(file, info) : MacStat64(file, info);
         return result == 0
@@ -70,7 +72,7 @@ internal static unsafe partial class MoveNative
     /// <exception cref="IOException">The entry cannot be opened with the required type.</exception>
     public static SafeFileHandle OpenWindows(string path, bool directory)
     {
-        // MS-FSA 2.1.5.1.2.2 counts list-directory access when enforcing the retained handle's sharing mode.
+        // WHY: MS-FSA 2.1.5.1.2.2 counts list-directory access when enforcing the retained handle's sharing mode.
         const uint listDirectory = 0x01;
         const uint readAttributes = 0x80;
         const uint genericRead = 0x80000000;
@@ -80,7 +82,7 @@ internal static unsafe partial class MoveNative
         var sharing = directory ? FileShare.ReadWrite : FileShare.Read;
         var handle = CreateFile(path, directory ? listDirectory | readAttributes : genericRead, (uint)sharing, 0,
             openExisting, openReparsePoint | (directory ? backupSemantics : 0), 0);
-        uint* info = stackalloc uint[2]; // FILE_ATTRIBUTE_TAG_INFO holds attributes, then a reparse tag.
+        uint* info = stackalloc uint[2]; // WHY: FILE_ATTRIBUTE_TAG_INFO holds attributes, then a reparse tag.
         if (!handle.IsInvalid && GetFileAttributes(handle, 9, info, 8)
             && ((FileAttributes)info[0] & (FileAttributes.Directory | FileAttributes.ReparsePoint | FileAttributes.Device)) == (directory ? FileAttributes.Directory : 0))
         {

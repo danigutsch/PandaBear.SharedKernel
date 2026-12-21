@@ -54,10 +54,9 @@ public static class CatalogApplier
             IReadOnlyList<SecretFinding> findings = ItemScanner.Default.Scan(source.Item);
             VaultItem edited = Edit(source, entry, findings, decisions, itemProblems);
             problems.AddRange(itemProblems.Select(problem => $"{source.OriginKey} (\"{source.Item.Name}\"): {problem}"));
-            // An item counts as changed when a line describes a change of it.
-            int lines = changes.Count;
+            int linesBefore = changes.Count;
             DescribeItem(changes.For($"{source.OriginKey} (\"{source.Item.Name}\"): "), source, entry, edited, findings, decisions);
-            changed += changes.Count > lines ? 1 : 0;
+            changed += changes.Count > linesBefore ? 1 : 0;
             items.Add(edited);
         }
 
@@ -127,7 +126,6 @@ public static class CatalogApplier
         List<LoginUri> after = [.. entries
             .Where(entry => entry.Masked is null && entry.Index is null && entry.Value is not null)
             .Select(entry => new LoginUri(entry.Value!.Trim(), entry.Match))];
-        // Each address after is paired with the first unpaired address before of the same value.
         bool[] paired = new bool[before.Count];
         var added = new List<LoginUri>();
         var kept = new List<(int Before, LoginUri After)>();
@@ -222,7 +220,7 @@ public static class CatalogApplier
             }
         }
 
-        // The fields kept as they are, in the order the catalog lists them.
+        // WHY: The fields kept as they are, in the order the catalog lists them.
         var keptAfter = new List<(string Name, string Value)>(kept);
         List<(string Name, string Value)> listed = [.. shown.Select(field => (field.Name ?? "", field.Value ?? ""))];
         if (!listed.Where(field => keptAfter.Remove(field)).SequenceEqual(kept))
@@ -346,7 +344,7 @@ public static class CatalogApplier
             }
             else if (next < shown.Count)
             {
-                // A field the catalog keeps as shown stays as read, so a missing name or value is not written as empty.
+                // WHY: A field the catalog keeps as shown stays as read, so a missing name or value is not written as empty.
                 CatalogField placed = shown[next++];
                 bool unchanged = string.Equals(field.Name ?? string.Empty, placed.Name, StringComparison.Ordinal)
                     && string.Equals(field.Value ?? string.Empty, placed.Value, StringComparison.Ordinal);
@@ -384,7 +382,7 @@ public static class CatalogApplier
                 return (item.Notes, null);
             }
 
-            // Notes the catalog keeps as shown stay as read, also when they hold only white space.
+            // WHY: Notes the catalog keeps as shown stay as read, also when they hold only white space.
             return (string.Equals(entry.Text, item.Notes, StringComparison.Ordinal) ? item.Notes : NonBlank(entry.Text), null);
         }
 
@@ -414,7 +412,7 @@ public static class CatalogApplier
                 }
                 else
                 {
-                    // An address the catalog keeps as shown stays as read, white space included.
+                    // WHY: An address the catalog keeps as shown stays as read, white space included.
                     result.Add(current.FirstOrDefault(uri => string.Equals(uri.Value, entry.Value, StringComparison.Ordinal) && uri.Match == entry.Match)
                         ?? new LoginUri(entry.Value.Trim(), entry.Match));
                 }

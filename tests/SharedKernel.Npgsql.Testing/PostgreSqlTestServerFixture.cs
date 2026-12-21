@@ -38,7 +38,7 @@ public abstract class PostgreSqlTestServerFixture : IAsyncLifetime
     /// <summary>Creates a fixture that reads the borrowed server's connection string through the given environment reader.</summary>
     internal PostgreSqlTestServerFixture(Func<string, string?> readEnvironment)
     {
-        // CreateBuilder runs on the first demand, never while the fixture is constructed.
+        // WHY: CreateBuilder runs on the first demand, never while the fixture is constructed.
         _server = new PostgreSqlTestServerSource(CreateBuilder, readEnvironment);
         _databases = new PostgreSqlTestDatabasePool(_server.GetConnectionString);
     }

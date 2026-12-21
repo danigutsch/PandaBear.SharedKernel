@@ -17,7 +17,6 @@ internal static class CurrencyCodes
     /// <summary>Holds the minor unit by upper-case alphabetic code; its keys are the allow-list of <see cref="Currency.Create(string?)"/>.</summary>
     public static readonly FrozenDictionary<string, int> MinorUnitsByCode = new Dictionary<string, int>(StringComparer.Ordinal)
     {
-        // Minor unit 2 (default): 138 codes.
         ["AED"] = 2,
         ["AFN"] = 2,
         ["ALL"] = 2,
@@ -156,7 +155,6 @@ internal static class CurrencyCodes
         ["ZAR"] = 2,
         ["ZMW"] = 2,
         ["ZWG"] = 2,
-        // Minor unit 0: 17 codes.
         ["BIF"] = 0,
         ["CLP"] = 0,
         ["DJF"] = 0,
@@ -174,7 +172,6 @@ internal static class CurrencyCodes
         ["XAF"] = 0,
         ["XOF"] = 0,
         ["XPF"] = 0,
-        // Minor unit 3: 7 codes.
         ["BHD"] = 3,
         ["IQD"] = 3,
         ["JOD"] = 3,
@@ -182,7 +179,6 @@ internal static class CurrencyCodes
         ["LYD"] = 3,
         ["OMR"] = 3,
         ["TND"] = 3,
-        // Minor unit 4: 2 codes.
         ["CLF"] = 4,
         ["UYW"] = 4,
     }.ToFrozenDictionary(StringComparer.Ordinal);

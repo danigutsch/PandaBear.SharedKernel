@@ -85,7 +85,7 @@ internal static class RepoConfigCommandLine
             CreateSeedDriftCommand(environment, root),
         };
 
-        // Consumer caller tests run "[diagram] <command line>" to parse a command line without running it.
+        // WHY: Consumer caller tests run "[diagram] <command line>" to parse a command line without running it.
         command.Directives.Add(new DiagramDirective());
         return command;
     }
@@ -1109,7 +1109,7 @@ internal static class RepoConfigCommandLine
 
     private static void ValidateQueryValue(CommandResult result, Argument<string> query, Argument<string?> value)
     {
-        // Read raw tokens: converting the query here would skip its allowed-value validation.
+        // WHY: Read raw tokens: converting the query here would skip its allowed-value validation.
         var queryTokens = result.GetResult(query)?.Tokens;
         var queryName = queryTokens is [var queryToken] ? queryToken.Value : null;
         if (queryName is null || !GetQueries.Contains(queryName, StringComparer.Ordinal))

@@ -35,7 +35,7 @@ internal static class RealPath
             var candidate = Path.Join(resolved, name);
             var target = LinkTarget(candidate);
 
-            // A link loop leaves the remaining components unresolved, as a non-strict realpath does.
+            // WHY: A link loop leaves the remaining components unresolved, as a non-strict realpath does.
             if (target is null || ++links > MaxLinks)
             {
                 resolved = candidate;
@@ -62,7 +62,7 @@ internal static class RealPath
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            // Like realpath, a component that cannot be inspected is not a link.
+            // WHY: Like realpath, a component that cannot be inspected is not a link.
             return null;
         }
     }

@@ -65,7 +65,7 @@ internal static class RadicaleRestoreWalker
 
         foreach (var item in entries.OfType<FileInfo>())
         {
-            // The server's own siblings (.Radicale.props, .Radicale.cache, .Radicale.lock) and any filesystem noise are not items; reading them as
+            // WHY: The server's own siblings (.Radicale.props, .Radicale.cache, .Radicale.lock) and any filesystem noise are not items; reading them as
             // iCalendar would red a healthy tree.
             if (item.Name[0] == '.' || !ItemSuffixes.Contains(item.Extension, StringComparer.OrdinalIgnoreCase))
             {

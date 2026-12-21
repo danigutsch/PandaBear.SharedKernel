@@ -51,7 +51,7 @@ internal static class DefaultsApplication
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
         builder.WebHost.UseTestServer();
 
-        // An OTLP endpoint in the test process's environment must not decide what the tests see.
+        // WHY: An OTLP endpoint in the test process's environment must not decide what the tests see.
         builder.Configuration[OtlpEndpointKey] = string.Empty;
         foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
         {
@@ -60,7 +60,7 @@ internal static class DefaultsApplication
 
         builder.AddApplicationDefaults(configure);
 
-        // After the defaults, as a host adds its own exporters, so the privacy processors run first.
+        // WHY: After the defaults, as a host adds its own exporters, so the privacy processors run first.
         arrange?.Invoke(builder);
         return builder.Build();
     }

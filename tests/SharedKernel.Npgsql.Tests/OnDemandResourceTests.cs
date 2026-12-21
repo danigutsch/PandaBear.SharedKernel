@@ -74,7 +74,7 @@ public sealed class OnDemandResourceTests
         var ct = TestContext.Current.CancellationToken;
         var start = new ControlledStart<string>();
 
-        // Disposed explicitly below: disposal waits for the start, which only completes after the wait that follows.
+        // WHY: Disposed explicitly below: disposal waits for the start, which only completes after the wait that follows.
         var resource = new OnDemandResource<string>(start.Start);
         using var impatientCaller = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var abandoned = resource.Get(impatientCaller.Token);
@@ -83,7 +83,7 @@ public sealed class OnDemandResourceTests
         // Act
         await impatientCaller.CancelAsync();
 
-        // The start completes only after this wait, so a caller that is not abandoned must fail the test, not hang it.
+        // WHY: The start completes only after this wait, so a caller that is not abandoned must fail the test, not hang it.
         Func<Task> awaitAbandoned = async () => await abandoned.WaitAsync(TimeSpan.FromSeconds(30));
         _ = await awaitAbandoned.ShouldThrowAssignableTo<OperationCanceledException>();
         var startTokenCancelled = start.Token.IsCancellationRequested;
@@ -187,7 +187,7 @@ public sealed class OnDemandResourceTests
         var resource = new OnDemandResource<AsyncDisposableMarker>(start.Start);
 
         // Act
-        // A disposal that starts the resource and waits for it must fail this test instead of hanging it.
+        // WHY: A disposal that starts the resource and waits for it must fail this test instead of hanging it.
         await resource.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(30), ct);
         Func<Task> get = async () => await resource.Get(ct);
         _ = await get.ShouldThrow<ObjectDisposedException>();
@@ -476,7 +476,7 @@ public sealed class OnDemandResourceTests
         var failure = new InvalidOperationException("startup and cleanup failed");
         var failStart = new TaskCompletionSource();
 
-        // The start observes its token, so a failure above makes the disposal at the end cancel it instead of hanging.
+        // WHY: The start observes its token, so a failure above makes the disposal at the end cancel it instead of hanging.
         await using var resource = new OnDemandResource<string>(async token =>
         {
             await failStart.Task.WaitAsync(token).ConfigureAwait(false);
@@ -488,7 +488,7 @@ public sealed class OnDemandResourceTests
         Func<Task> awaitAbandoned = async () => await abandoned.WaitAsync(TimeSpan.FromSeconds(30));
         _ = await awaitAbandoned.ShouldThrowAssignableTo<OperationCanceledException>();
 
-        // A thread-pool thread has no synchronization context, so the continuations of the start run inline and the
+        // WHY: A thread-pool thread has no synchronization context, so the continuations of the start run inline and the
         // start has failed, with nobody waiting, by the time this returns.
         await Task.Run(() => failStart.SetResult(), ct);
 
@@ -508,7 +508,7 @@ public sealed class OnDemandResourceTests
         OnDemandResource<string>? resource = null;
         resource = new OnDemandResource<string>(async token => await resource!.Get(token));
 
-        // A nested call that is not rejected waits for the start it belongs to, so it must fail this test, not hang it.
+        // WHY: A nested call that is not rejected waits for the start it belongs to, so it must fail this test, not hang it.
         Func<Task> get = async () => await resource.Get(ct).WaitAsync(TimeSpan.FromSeconds(30));
 
         // Act

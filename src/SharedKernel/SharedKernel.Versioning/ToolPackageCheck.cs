@@ -50,7 +50,7 @@ internal static class ToolPackageCheck
         {
             Directory.CreateDirectory(workingDirectory);
 
-            // The SDK pinned in global.json installs the tools, as it builds the samples.
+            // WHY: The SDK pinned in global.json installs the tools, as it builds the samples.
             File.Copy(Path.Combine(root, "global.json"), Path.Combine(scratch, "global.json"));
             await Audit(Path.Combine(scratch, "audit"), feed, version, packages, nuGetSource, processes, error, ct).ConfigureAwait(false);
             await WriteNuGetConfig(configuration, feed, ct).ConfigureAwait(false);
@@ -214,7 +214,7 @@ internal static class ToolPackageCheck
 
             foreach (var command in settings.Root?.Element("Commands")?.Elements("Command") ?? [])
             {
-                // The name becomes the file name of a shim in the tool path, so it must not name another path.
+                // WHY: The name becomes the file name of a shim in the tool path, so it must not name another path.
                 var name = (string?)command.Attribute("Name") ?? string.Empty;
                 if (name.Length == 0 || name.StartsWith('.', StringComparison.Ordinal) || name.IndexOfAny(['/', '\\']) >= 0 || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
                 {
@@ -321,7 +321,7 @@ internal static class ToolPackageCheck
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // A scratch directory left behind does not change the result of the check, so it is reported, not raised.
+            // WHY: A scratch directory left behind does not change the result of the check, so it is reported, not raised.
             await error.WriteLineAsync($"Could not delete {scratch}: {exception.Message}").ConfigureAwait(false);
         }
     }

@@ -55,7 +55,7 @@ internal static class PostgresTlsFiles
         }
         catch (IOException ex)
         {
-            // The message of the framework names the full path, which a transcript does not need.
+            // WHY: The message of the framework names the full path, which a transcript does not need.
             throw new IOException($"{name} cannot be written.", ex);
         }
     }

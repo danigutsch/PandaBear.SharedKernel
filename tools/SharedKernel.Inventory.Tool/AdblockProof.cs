@@ -59,7 +59,7 @@ internal sealed class AdblockProof
 
             var answer = await api.Resolve(site.Probe, ct).ConfigureAwait(false);
 
-            // Assert a positive shape: a blocked name answers the sinkhole, so a routable address means blocking stopped.
+            // WHY: Assert a positive shape: a blocked name answers the sinkhole, so a routable address means blocking stopped.
             if (enforced && answer.Resolves)
             {
                 proof.NotEnforced.Add(site.Probe);

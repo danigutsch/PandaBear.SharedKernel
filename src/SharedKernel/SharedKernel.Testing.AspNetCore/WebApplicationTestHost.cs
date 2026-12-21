@@ -82,7 +82,7 @@ public static class WebApplicationTestHost
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
-            // Tests never reload configuration, and one appsettings watcher per file and host exhausts the per-user inotify limit when
+            // WORKAROUND: tests never reload configuration, and one appsettings watcher per file and host exhausts the per-user inotify limit when
             // many test hosts run in parallel. The caller's configuration below can still turn reloading back on.
             builder.UseSetting(ReloadConfigOnChangeKey, "false");
 

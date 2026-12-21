@@ -70,7 +70,7 @@ public sealed class PackagesConfiguration
                 throw Invalid($"$.packages.{id} is not a known package manager; the managers are: {string.Join(", ", PackageManagers.Ids)}.");
             }
 
-            // RespectNullableAnnotations does not cover dictionary values or array elements.
+            // WORKAROUND: RespectNullableAnnotations does not cover dictionary values or array elements.
             if (entries is null)
             {
                 throw Invalid($"$.packages.{id} must be a list of package names, not null.");

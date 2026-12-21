@@ -41,7 +41,7 @@ public static class EncryptedFileReplacement
             cancellationToken.ThrowIfCancellationRequested();
             if (LinuxFileSystem.TryExchange(temporary, destination))
             {
-                // After exchange, finish verifying or restoring the displaced file even if the caller cancels.
+                // WHY: After exchange, finish verifying or restoring the displaced file even if the caller cancels.
                 if (!await Holds(temporary, expected, readTimeout, CancellationToken.None).ConfigureAwait(false))
                 {
                     keepTemporary = !LinuxFileSystem.TryExchange(temporary, destination);
@@ -98,7 +98,7 @@ public static class EncryptedFileReplacement
             await Task.Run(() => stream.Flush(flushToDisk: true), cancellationToken).ConfigureAwait(false);
         }
 
-        // The creation mode passes through the umask, so the mode of the file being replaced is set explicitly.
+        // WHY: The creation mode passes through the umask, so the mode of the file being replaced is set explicitly.
         if (!OperatingSystem.IsWindows())
         {
             File.SetUnixFileMode(path, mode);

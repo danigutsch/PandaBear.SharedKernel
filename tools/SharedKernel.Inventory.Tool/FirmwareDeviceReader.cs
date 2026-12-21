@@ -24,7 +24,7 @@ internal static class FirmwareDeviceReader
             throw new FormatException($"{name}updatePath is one of {string.Join(", ", UpdatePaths)}.");
         }
 
-        // `none` with a reason is an answer; a missing reason is a device nobody decided about. "Nothing can read this" and "nobody wrote the reader" are different facts.
+        // WHY: `none` with a reason is an answer; a missing reason is a device nobody decided about. "Nothing can read this" and "nobody wrote the reader" are different facts.
         var why = fields.TryGetValue("noReaderBecause", out var noReader) ? Prose(noReader) : null;
         if (Text(fields["reader"]) == "none" && why is null)
         {
@@ -73,7 +73,7 @@ internal static class FirmwareDeviceReader
             _ = Date(name, release);
         }
 
-        // An assertion that reads like a measurement is how a false claim survives: every version carries the date it was read and who read it.
+        // WHY: An assertion that reads like a measurement is how a false claim survives: every version carries the date it was read and who read it.
         return (Label(fields["version"]), Date(name, fields["readOn"]), Text(fields["readBy"]));
     }
 

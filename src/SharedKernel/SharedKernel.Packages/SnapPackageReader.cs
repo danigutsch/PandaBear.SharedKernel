@@ -38,7 +38,7 @@ public sealed class SnapPackageReader : IPackageReader
             return PackageReaderSupport.Failure(failure);
         }
 
-        // With no snap installed, snap prints its notice on the standard error and nothing on the standard output.
+        // WHY: With no snap installed, snap prints its notice on the standard error and nothing on the standard output.
         var lines = output!.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries);
         if (lines.Length == 0)
         {

@@ -136,7 +136,7 @@ internal sealed class ResourceBudgetPodmanAbort : IDisposable
         bool? cleaned = null;
         try
         {
-            // Publication precedes the second stop check, so a racing guard either waits or the engine never starts.
+            // WHY: Publication precedes the second stop check, so a racing guard either waits or the engine never starts.
             if (MarkerExists(directory, StopName))
             {
                 cleaned = true;

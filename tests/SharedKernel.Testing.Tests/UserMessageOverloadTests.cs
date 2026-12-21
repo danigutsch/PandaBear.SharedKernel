@@ -65,7 +65,7 @@ public sealed class UserMessageOverloadTests
         Action skippedInvocation = () => throw Xunit.Sdk.SkipException.ForSkip("The browser is not installed.");
 
         // Act
-        // xUnit exception assertions let a dynamic skip escape, which would skip this test, so a task captures the skip
+        // WHY: xUnit exception assertions let a dynamic skip escape, which would skip this test, so a task captures the skip
         // and WhenAny waits for it without rethrowing.
         var invocation = Task.Run(() => skippedInvocation.ShouldThrowInner<InvalidOperationException>(Reason), TestContext.Current.CancellationToken);
         await Task.WhenAny(invocation);
@@ -133,7 +133,7 @@ public sealed class UserMessageOverloadTests
         orderNumber.ShouldNotBeNull(Reason);
 
         // Assert
-        // These reads compile without nullable warnings only while the message overloads keep [NotNull].
+        // WHY: These reads compile without nullable warnings only while the message overloads keep [NotNull].
         orderName.Length.ShouldBe(5);
         orderNumber.Value.ShouldBe(7);
     }
@@ -143,7 +143,7 @@ public sealed class UserMessageOverloadTests
     {
         // Arrange
         const string text = "abc";
-        // Culture comparison treats a precomposed letter and its decomposed spelling as equal; ordinal comparison does not.
+        // WHY: Culture comparison treats a precomposed letter and its decomposed spelling as equal; ordinal comparison does not.
         const string precomposed = "\u00C5";
         const string decomposed = "A\u030A";
         Action containsAssertion = () => text.ShouldContain("B", userMessage: Reason);

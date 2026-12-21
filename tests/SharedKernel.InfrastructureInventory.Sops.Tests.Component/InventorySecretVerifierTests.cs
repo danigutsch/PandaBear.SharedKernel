@@ -25,7 +25,7 @@ public sealed class InventorySecretVerifierTests
     public async Task Rejects_two_admin_shares_when_neither_admin_can_recover_the_file_independently()
     {
         // Arrange
-        // SOPS produced this fixture with a threshold of two and one existing test admin in each key group.
+        // WHY: SOPS produced this fixture with a threshold of two and one existing test admin in each key group.
         using var root = new TemporaryDirectory();
         File.Copy(Path.Join(AppContext.BaseDirectory, "Fixtures", "shared-quorum.sops.yaml"), Path.Join(root.Path, FileName));
 

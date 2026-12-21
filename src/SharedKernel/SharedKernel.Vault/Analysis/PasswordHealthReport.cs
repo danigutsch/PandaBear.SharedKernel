@@ -82,7 +82,7 @@ public sealed record PasswordHealthReport(IReadOnlyList<PasswordIssue> Issues)
         var reused = new HashSet<(int Group, int Member)>();
         foreach (IGrouping<string, (int Group, int Member, string Password, string Hosts)> samePassword in entries.GroupBy(entry => entry.Password, StringComparer.Ordinal))
         {
-            // An entry is reused when another hosts key holds a member of another group. Hosts keys whose members all belong
+            // WHY: An entry is reused when another hosts key holds a member of another group. Hosts keys whose members all belong
             // to one group are counted per group, so each entry is checked without comparing it with every other entry.
             Dictionary<string, HashSet<int>> groupsByHosts = [];
             foreach (var entry in samePassword)

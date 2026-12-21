@@ -41,7 +41,7 @@ internal sealed class CandidateReleasePackages(ReleaseAssetClient assets, IRelea
             }
             catch (HttpRequestException exception) when (exception.StatusCode == HttpStatusCode.NotFound)
             {
-                // Releases published before the archive existed have none.
+                // WHY: Releases published before the archive existed have none.
                 return [];
             }
             catch (Exception exception) when (exception is HttpRequestException or TimeoutException or IOException && !ct.IsCancellationRequested)

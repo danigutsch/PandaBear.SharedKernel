@@ -25,7 +25,7 @@ internal readonly record struct OpenApiOperationKey
     {
         ArgumentNullException.ThrowIfNull(relativePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(httpMethod);
-        // HttpMethod validates the complete HTTP token grammar, including embedded whitespace and controls.
+        // WHY: HttpMethod validates the complete HTTP token grammar, including embedded whitespace and controls.
         try
         {
             _ = new HttpMethod(httpMethod);

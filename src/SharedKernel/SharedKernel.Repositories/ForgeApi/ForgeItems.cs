@@ -100,7 +100,7 @@ internal sealed class ForgeItems(string operation)
         }
         catch (Exception exception) when (exception is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
         {
-            // The exception can quote the answer, so it is dropped.
+            // WHY: the exception can quote the answer, so it is dropped.
             throw new InvalidOperationException($"{operation} returned an invalid response.");
         }
     }

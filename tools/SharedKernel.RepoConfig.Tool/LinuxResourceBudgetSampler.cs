@@ -49,7 +49,7 @@ internal static class LinuxResourceBudgetSampler
                 var limit = read(directory + "/memory.max")?.Trim();
                 if (directory == CgroupRoot && limit is null)
                 {
-                    // The top-level cgroup has no memory.max on a standard host mount.
+                    // WHY: the top-level cgroup has no memory.max on a standard host mount.
                     return (true, tightest);
                 }
 

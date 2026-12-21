@@ -24,7 +24,7 @@ internal sealed class CachedHealthCheckService(HealthCheckService inner, TimeSpa
         {
             if (_run is null || !IsUsable(_run))
             {
-                // The run is shared, so no single request's cancellation may end it.
+                // WHY: The run is shared, so no single request's cancellation may end it.
                 _run = Run(predicate);
             }
 

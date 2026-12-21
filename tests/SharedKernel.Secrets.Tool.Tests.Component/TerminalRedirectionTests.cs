@@ -39,7 +39,7 @@ public sealed class TerminalRedirectionTests
             ["CLI_DLL"] = Path.Combine(AppContext.BaseDirectory, "SharedKernel.Secrets.Tool.dll"),
         };
 
-        // script allocates both terminal descriptors; the POSIX redirection changes just the selected one.
+        // WHY: script allocates both terminal descriptors; the POSIX redirection changes just the selected one.
         // Paths are carried in environment variables and expanded as single arguments.
         string invocation = privateEditor ? "--edit-sops-buffer \"$HOME/buffer\"" : "browse --root \"$HOME\"";
         string command = redirectInput

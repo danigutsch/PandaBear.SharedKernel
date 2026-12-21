@@ -398,7 +398,7 @@ public static class SelectionCommandTests
         {
             if (arguments[0] == gitCommand)
             {
-                // Ctrl+C also stops Git, which can fail before the token is observed.
+                // WHY: Ctrl+C also stops Git, which can fail before the token is observed.
                 await cancellation.CancelAsync();
                 throw new InvalidOperationException("Command failed (130): git " + gitCommand);
             }

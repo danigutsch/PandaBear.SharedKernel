@@ -36,7 +36,7 @@ public static class RepositoryFrameworksTests
     public static void An_empty_framework_list_falls_back_to_the_single_framework()
     {
         // Arrange
-        // MSBuild builds TargetFramework when TargetFrameworks is empty, as a project that clears the list does.
+        // WHY: MSBuild builds TargetFramework when TargetFrameworks is empty, as a project that clears the list does.
         using var temporary = new TemporaryDirectory();
         FrameworkPropsFile.Write(temporary.Path, "<TargetFrameworks></TargetFrameworks><TargetFramework>net11.0</TargetFramework>");
 

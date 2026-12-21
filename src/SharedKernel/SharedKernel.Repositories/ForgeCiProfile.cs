@@ -56,7 +56,7 @@ internal static class ForgeCiProfile
             throw new InvalidOperationException("CI policy timeoutMinutes must be an integer from 1 to 360.");
         }
 
-        // Fork pull requests receive a read-only token on Forgejo. Forgejo can ignore a job's permissions declaration.
+        // WHY: Fork pull requests receive a read-only token on Forgejo. Forgejo can ignore a job's permissions declaration.
         var permissions = forge == ForgeKind.GitHub ? "permissions:\n  contents: read\n" : string.Empty;
         var jobCondition = forge == ForgeKind.Forgejo
             ? "    if: ${{ forgejo.event.pull_request.head.repo.id && forgejo.event.pull_request.base.repo.id && (forgejo.event.pull_request.head.repo.id != forgejo.event.pull_request.base.repo.id) }}\n"

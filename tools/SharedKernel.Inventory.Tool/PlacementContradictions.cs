@@ -9,7 +9,7 @@ internal static class PlacementContradictions
     /// <returns>The refusal, or <see langword="null"/> when no two facts name different hosts.</returns>
     public static string? Find(string service, PlacementFacts facts)
     {
-        // An add-on puts a service on the appliance only when the facts also say it belongs there; a primary that merely has an add-on is not
+        // WHY: an add-on puts a service on the appliance only when the facts also say it belongs there; a primary that merely has an add-on is not
         // decided by the appliance gate and may carry any other fact.
         var onAppliance = facts.Addon is not null && (facts.Addon == "appliance" || facts.AutomationAdjacent || facts.Role == PlacementVocabulary.Secondary);
         return CpuHeavy(service, facts, onAppliance) ?? Household(service, facts, onAppliance) ?? AddonAgainstPin(service, facts);

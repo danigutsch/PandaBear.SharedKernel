@@ -337,7 +337,7 @@ public sealed class OptionPicker<TKey, TOption> : InputBase<TKey?>
             : _search!.Results.FirstOrDefault(candidate => string.Equals(Format(KeyOf!(candidate)), text, StringComparison.Ordinal));
         if (!string.IsNullOrEmpty(text) && option is null)
         {
-            // The retained choice, which is not among the results, or text that no option has: nothing changes.
+            // WHY: the retained choice, which is not among the results, or text that no option has: nothing changes.
             return;
         }
 

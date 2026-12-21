@@ -24,7 +24,7 @@ internal static class StrykerGlob
             var current = pattern[index];
             if (inClass)
             {
-                // A class holds letters, digits, and ranges such as a-t; the pattern's own text is its regex.
+                // WHY: A class holds letters, digits, and ranges such as a-t; the pattern's own text is its regex.
                 expression.Append(current);
                 inClass = current != ']';
             }

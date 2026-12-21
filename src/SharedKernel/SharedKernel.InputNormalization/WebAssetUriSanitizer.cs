@@ -28,7 +28,7 @@ public static class WebAssetUriSanitizer
             return null;
         }
 
-        // A lone surrogate is rejected before Normalize, which throws on one.
+        // WHY: A lone surrogate is rejected before Normalize, which throws on one.
         if (ContainsControlCharacter(value) || !Utf16.IsValid(value))
         {
             return null;

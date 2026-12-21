@@ -14,7 +14,7 @@ internal sealed class DhcpPlan
         Enabled = live.Enabled;
         if (!site.Cutover)
         {
-            // The router still serves the segment, so a scope that exists is a second server on it.
+            // WHY: The router still serves the segment, so a scope that exists is a second server on it.
             if (live.Present)
             {
                 Problems.Add("The scope exists on the server while the declaration says cutover: false; two DHCP servers on one segment race.");
@@ -43,7 +43,7 @@ internal sealed class DhcpPlan
             Classify(wanted, current.GetValueOrDefault(wanted.Mac));
         }
 
-        // Reported, never removed: an address in use that the declaration does not know about is a decision for the site's owner.
+        // WHY: Reported, never removed: an address in use that the declaration does not know about is a decision for the site's owner.
         Unmanaged = [.. live.Scope.Reservations.Where(lease => !declared.Contains(lease.Mac)).OrderBy(lease => lease.Mac, StringComparer.Ordinal)];
     }
 

@@ -69,7 +69,7 @@ public sealed class AgentMergePreview
         MergeRequest preview = request with { Output = null };
         PipelineResult userOnly = pipeline.Merge(scanned, preview, ct);
 
-        // Include every group, since a decision the user made since the brief may have resolved one.
+        // WHY: Include every group, since a decision the user made since the brief may have resolved one.
         BriefDocument current = BriefBuilder.Build(brief.Inputs, scanned, userOnly, request.Decisions, everyGroup: true);
         problems = AgentDecisions.Check(agent, current);
         if (problems.Count > 0)

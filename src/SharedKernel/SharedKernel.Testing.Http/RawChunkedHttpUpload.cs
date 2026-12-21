@@ -57,7 +57,7 @@ public sealed class RawChunkedHttpUpload : IDisposable
         var address = uri.HostNameType == UriHostNameType.Dns ? IPAddress.Loopback : IPAddress.Parse(uri.IdnHost);
         await connection.ConnectAsync(address, uri.Port, ct).ConfigureAwait(false);
 
-        // Kept for the whole exchange: after a failed write the client reports the socket as not connected and
+        // WORKAROUND: Kept for the whole exchange: after a failed write the client reports the socket as not connected and
         // refuses to hand out a new stream, but the answer the server sent first can still be read.
         stream = connection.GetStream();
         await Write(Encoding.ASCII.GetBytes(headers.ToString()), ct).ConfigureAwait(false);

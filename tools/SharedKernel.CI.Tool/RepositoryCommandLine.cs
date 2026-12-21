@@ -31,7 +31,7 @@ internal static partial class RepositoryCommandLine
         var root = new RootCommand(
             "Selects and runs affected test projects, checks changed projects without sockets, generates OpenAPI documents, installs Playwright browsers, verifies changed-code coverage, stages package candidates, packs candidate archives, prunes old prereleases, verifies commit messages, and runs mutation tests.");
 
-        // Consumer caller tests parse command lines with [diagram] without running them.
+        // WHY: Consumer caller tests parse command lines with [diagram] without running them.
         root.Directives.Add(new DiagramDirective());
         root.Subcommands.Add(CreateSelect(workingDirectory, machine));
         root.Subcommands.Add(CreateVerifyFormat(workingDirectory, machine));
@@ -616,7 +616,7 @@ internal static partial class RepositoryCommandLine
             HelpName = "count",
             Required = true,
         };
-        // The tokens are checked instead of the value: reading the value of a token that is not a number throws.
+        // WHY: The tokens are checked instead of the value: reading the value of a token that is not a number throws.
         keepOption.Validators.Add(static result =>
         {
             if (result.Tokens is not [var token]
@@ -692,7 +692,7 @@ internal static partial class RepositoryCommandLine
                 : new ForgejoReleaseStore(services.CreateApiHandler(), forgejo, repository, CiToolServices.UserAgent, forgejoToken);
         }
 
-        // gh reads GH_TOKEN before GITHUB_TOKEN.
+        // WHY: gh reads GH_TOKEN before GITHUB_TOKEN.
         var token = GitHubToken.Find(services.GetEnvironmentVariable);
         return force && token is null
             ? throw new InvalidOperationException(
@@ -843,7 +843,7 @@ internal static partial class RepositoryCommandLine
             option.DefaultValueFactory = _ => defaultValue;
         }
 
-        // The value reaches dotnet as -c <name> or -p:Configuration=<name>, so it cannot carry an option or another property.
+        // WHY: The value reaches dotnet as -c <name> or -p:Configuration=<name>, so it cannot carry an option or another property.
         option.Validators.Add(static result =>
         {
             if (!ConfigurationName().IsMatch(result.GetValueOrDefault<string>() ?? string.Empty))
@@ -869,7 +869,7 @@ internal static partial class RepositoryCommandLine
     {
         var option = new Option<string>(name) { Description = description, HelpName = helpName };
 
-        // An empty path resolves to the current directory or the root, which a missing shell variable should not select.
+        // WHY: An empty path resolves to the current directory or the root, which a missing shell variable should not select.
         option.Validators.Add(static result =>
         {
             if (string.IsNullOrWhiteSpace(result.GetValueOrDefault<string>()))
@@ -892,7 +892,7 @@ internal static partial class RepositoryCommandLine
         }
         catch (Exception exception) when (ct.IsCancellationRequested)
         {
-            // Ctrl+C and SIGTERM sent to the process group also stop the running git or dotnet process, which can fail
+            // WHY: Ctrl+C and SIGTERM sent to the process group also stop the running git or dotnet process, which can fail
             // before the token is observed. System.CommandLine exits 1 without output for a cancellation.
             throw new OperationCanceledException("The command was canceled.", exception, ct);
         }
@@ -907,7 +907,7 @@ internal static partial class RepositoryCommandLine
             or TimeoutException
             or HttpRequestException)
         {
-            // Messages carry text from files, processes, and the network. Each line is escaped on its own, so process
+            // WHY: Messages carry text from files, processes, and the network. Each line is escaped on its own, so process
             // output keeps its lines; messages escape the pin, global.json, and release values they embed, so such a
             // value cannot start a line.
             foreach (var line in ControlCharacters.EscapeLines(exception.Message))

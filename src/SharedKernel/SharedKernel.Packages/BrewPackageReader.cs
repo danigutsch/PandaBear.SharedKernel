@@ -63,7 +63,7 @@ public sealed class BrewPackageReader : IPackageReader
             packages.Add(package);
         }
 
-        // A formula and a cask can share a name; brew then lists both, and a plan cannot tell which is meant.
+        // WHY: a formula and a cask can share a name; brew then lists both, and a plan cannot tell which is meant.
         var duplicate = packages.GroupBy(static p => p.Name).FirstOrDefault(static g => g.Count() > 1);
         return duplicate is not null
             ? PackageReaderSupport.Failure($"brew listed {duplicate.Key} more than once; a formula and a cask can share a name, so remove one of them, because a plan cannot tell which one is meant.")

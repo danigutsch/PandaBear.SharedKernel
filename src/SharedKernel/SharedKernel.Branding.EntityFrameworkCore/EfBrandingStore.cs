@@ -148,7 +148,7 @@ internal sealed class EfBrandingStore<TContext>(
         }
         catch
         {
-            // The revision was not stored, so a later read through this store must not return the tracked copy of it.
+            // WHY: The revision was not stored, so a later read through this store must not return the tracked copy of it.
             dbContext.ChangeTracker.Clear();
             throw;
         }

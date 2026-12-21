@@ -47,12 +47,12 @@ internal sealed class ModelHttp(ModelProviderSettings settings, HttpClient clien
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            // The client can have a time limit of its own.
+            // WHY: The client can have a time limit of its own.
             throw new ModelRequestException("The model did not answer in time.");
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException)
         {
-            // The message of the transport can hold details of the request.
+            // WHY: The message of the transport can hold details of the request.
             throw new ModelRequestException("The provider could not be reached.");
         }
     }
@@ -77,7 +77,7 @@ internal sealed class ModelHttp(ModelProviderSettings settings, HttpClient clien
         }
         catch (InvalidOperationException)
         {
-            // The body has text that cannot be read, so only the status counts.
+            // WHY: The body has text that cannot be read, so only the status counts.
             return ModelFailure.FromStatus(settings.Kind, response.StatusCode, response.Headers, default, clock.GetUtcNow());
         }
     }

@@ -126,7 +126,7 @@ public sealed class CommandPasswordTests : IDisposable
         string input = CliInputs.ProtectedBitwarden(DirectoryPath, FilePassword);
         string output = Path.Combine(DirectoryPath, "merged.json");
 
-        // The input is gone once its password is typed, so a merge that read it again would fail.
+        // WHY: The input is gone once its password is typed, so a merge that read it again would fail.
         var prompts = new TestPrompts(ExportPassword, FilePassword) { OnFilePassword = () => File.Delete(input) };
 
         // Act

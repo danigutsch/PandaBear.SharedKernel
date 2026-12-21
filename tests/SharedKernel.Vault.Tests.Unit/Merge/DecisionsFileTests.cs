@@ -340,7 +340,7 @@ public sealed class DecisionsFileTests : IDisposable
     public void Decisions_file_escapes_format_characters_in_item_names_and_reads_them_back_exactly()
     {
         // Arrange
-        // A right-to-left override, an isolate, invisible spaces, and a tag character, which an editor applies or hides
+        // WHY: A right-to-left override, an isolate, invisible spaces, and a tag character, which an editor applies or hides
         // instead of showing.
         string name = string.Concat("Pay", (char)0x202E, "knab", (char)0x2066, "x", (char)0x200B, (char)0x00AD, char.ConvertFromUtf32(0xE0041));
         var decisions = new MergeDecisions([], MatchOverrides.None)

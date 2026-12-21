@@ -71,7 +71,7 @@ public sealed class SandboxDoctor
         var pipe = environment.CreateNamedPipe();
         results.Add(new ProbeResult("named-pipe", ProbeKind.Capability, pipe.Outcome, Required: false, pipe.Detail, SocketAdvice));
 
-        // A temporary folder that does not exist or cannot be seen is as bad as one that cannot be written.
+        // WHY: a temporary folder that does not exist or cannot be seen is as bad as one that cannot be written.
         var temp = environment.WriteFile(environment.TempDirectory);
         var tempOutcome = temp.Outcome == ProbeOutcome.Skipped ? (ProbeOutcome.Failed, "The temporary folder does not exist or cannot be seen.") : temp;
         results.Add(new ProbeResult("temp-write", ProbeKind.Capability, tempOutcome.Item1, Required: true, tempOutcome.Item2, "Builds and tests need a writable temporary folder; allow write access to it."));

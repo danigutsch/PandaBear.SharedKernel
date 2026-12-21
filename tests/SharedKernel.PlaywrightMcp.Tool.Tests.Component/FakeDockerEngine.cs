@@ -83,7 +83,7 @@ internal sealed class FakeDockerEngine : IDisposable
         {
             using var runtime = Process.GetProcessById(processId);
 
-            // The identifier may have been reused after the runtime ended; only the recorded sleep is killed.
+            // WHY: the identifier may have been reused after the runtime ended; only the recorded sleep is killed.
             if (string.Equals(runtime.ProcessName, RuntimeProcessName, StringComparison.Ordinal))
             {
                 runtime.Kill();

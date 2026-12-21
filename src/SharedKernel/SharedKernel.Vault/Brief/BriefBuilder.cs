@@ -165,7 +165,7 @@ public static class BriefBuilder
 
         if (members.Select(member => ItemNormalizer.Title(member.Name)).Distinct(StringComparer.Ordinal).Skip(1).Any())
         {
-            // Under every policy, the merge keeps the name of the newest member, or of the first one when no member has a
+            // WHY: Under every policy, the merge keeps the name of the newest member, or of the first one when no member has a
             // modification time.
             string kept = ItemNormalizer.Title(members.OrderByDescending(member => member.LastModified.HasValue).ThenByDescending(member => member.LastModified).First().Name);
             fields.Add(Field(group, FieldPaths.Name, decidable: true, _ => true, null, (member, _, _) => new() { Value = member.Name, Newest = string.Equals(ItemNormalizer.Title(member.Name), kept, StringComparison.Ordinal) }, context));

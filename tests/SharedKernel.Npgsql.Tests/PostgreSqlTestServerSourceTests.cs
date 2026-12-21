@@ -49,7 +49,7 @@ public sealed class PostgreSqlTestServerSourceTests
         var ct = TestContext.Current.CancellationToken;
         var start = new ControlledStart<StartedPostgreSqlTestServer>();
 
-        // Disposed explicitly below: disposal waits for the start, which only completes after the wait that follows.
+        // WHY: disposed explicitly below: disposal waits for the start, which only completes after the wait that follows.
         var source = new PostgreSqlTestServerSource(start.Start, FakeEnvironment.WithoutServer);
         using var impatientCaller = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var abandoned = source.GetConnectionString(impatientCaller.Token);
@@ -58,7 +58,7 @@ public sealed class PostgreSqlTestServerSourceTests
         // Act
         await impatientCaller.CancelAsync();
 
-        // The start completes only after this wait, so a demand that is not abandoned must fail the test, not hang it.
+        // WHY: the start completes only after this wait, so a demand that is not abandoned must fail the test, not hang it.
         Func<Task> awaitAbandoned = async () => await abandoned.WaitAsync(TimeSpan.FromSeconds(30));
         _ = await awaitAbandoned.ShouldThrowAssignableTo<OperationCanceledException>();
         var startTokenCancelled = start.Token.IsCancellationRequested;
@@ -80,12 +80,12 @@ public sealed class PostgreSqlTestServerSourceTests
         var ct = TestContext.Current.CancellationToken;
         var start = new ControlledStart<StartedPostgreSqlTestServer>();
 
-        // Disposed explicitly below: a source that started a server for a cancelled caller could not be disposed before the test failed.
+        // WHY: disposed explicitly below: a source that started a server for a cancelled caller could not be disposed before the test failed.
         var source = new PostgreSqlTestServerSource(start.Start, FakeEnvironment.WithoutServer);
         using var cancelledCaller = CancellationTokenSource.CreateLinkedTokenSource(ct);
         await cancelledCaller.CancelAsync();
 
-        // A source that ignores the cancelled caller would wait for a start that never completes: fail instead of hang.
+        // WHY: a source that ignores the cancelled caller would wait for a start that never completes: fail instead of hang.
         Func<Task> demand = async () => await source.GetConnectionString(cancelledCaller.Token).WaitAsync(TimeSpan.FromSeconds(30), ct);
 
         // Act
@@ -136,7 +136,7 @@ public sealed class PostgreSqlTestServerSourceTests
             });
 
         // Act
-        // A source that starts a server instead of borrowing one would wait for a start that never completes: fail instead of hang.
+        // WHY: a source that starts a server instead of borrowing one would wait for a start that never completes: fail instead of hang.
         var connectionString = await source.GetConnectionString(ct).WaitAsync(TimeSpan.FromSeconds(30), ct);
         var laterConnectionString = await source.GetConnectionString(ct).WaitAsync(TimeSpan.FromSeconds(30), ct);
         await source.DisposeAsync();
@@ -185,10 +185,10 @@ public sealed class PostgreSqlTestServerSourceTests
         var ct = TestContext.Current.CancellationToken;
         var start = new ControlledStart<StartedPostgreSqlTestServer>();
 
-        // Disposed explicitly below: a source that fell back to a pending start could not be disposed before the test failed.
+        // WHY: disposed explicitly below: a source that fell back to a pending start could not be disposed before the test failed.
         var source = new PostgreSqlTestServerSource(start.Start, FakeEnvironment.WithServer("not a connection string"));
 
-        // A source that falls back to a server of its own would wait for a start that never completes: fail instead of hang.
+        // WHY: a source that falls back to a server of its own would wait for a start that never completes: fail instead of hang.
         Func<Task> firstDemand = async () => await source.GetConnectionString(ct).WaitAsync(TimeSpan.FromSeconds(30), ct);
         Func<Task> secondDemand = async () => await source.GetConnectionString(ct).WaitAsync(TimeSpan.FromSeconds(30), ct);
 
@@ -235,7 +235,7 @@ public sealed class PostgreSqlTestServerSourceTests
         var source = new PostgreSqlTestServerSource(start.Start, FakeEnvironment.WithoutServer);
 
         // Act
-        // A disposal that starts the server and waits for it must fail this test instead of hanging it.
+        // WHY: a disposal that starts the server and waits for it must fail this test instead of hanging it.
         await source.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
         // Assert

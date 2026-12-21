@@ -21,7 +21,7 @@ internal static partial class LinuxFileEntry
     /// <exception cref="IOException">The entry cannot be opened or fails its requested attribute checks.</exception>
     public static SafeFileHandle OpenAt(int directoryDescriptor, string path, bool directory, bool requireOwnerOnly = false, bool requireInode = false)
     {
-        // Linux UAPI asm/fcntl.h overrides O_DIRECTORY and O_NOFOLLOW on ARM and PowerPC.
+        // WHY: Linux UAPI asm/fcntl.h overrides O_DIRECTORY and O_NOFOLLOW on ARM and PowerPC.
         var flags = OpenFlags(RuntimeInformation.ProcessArchitecture, directory);
         var handle = Open(directoryDescriptor, path, flags);
         try

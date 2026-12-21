@@ -51,7 +51,7 @@ public static class ForgejoWebhookExtensions
             return builder;
         }
 
-        // The address is asked for in the container network, so Aspire opens a way to a resource that runs outside a container.
+        // WHY: the address is asked for in the container network, so Aspire opens a way to a resource that runs outside a container.
         var forgejo = builder.Resource.Forgejo;
         var reachable = new EndpointReference(endpoint.Resource, endpoint.EndpointName, KnownNetworkIdentifiers.DefaultAspireContainerNetwork);
         builder.Resource.Webhooks.Add(new ForgejoWebhook(reachable, path, secret.Resource, [.. events]));

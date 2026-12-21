@@ -636,7 +636,7 @@ public sealed class AssertionUserMessageOverloadCodeFixTests
     public async Task Fix_is_not_offered_when_the_overload_adds_a_compiler_diagnostic()
     {
         // Arrange
-        // A null third argument converts to both the comparer and the message, so the call would become CS0121.
+        // WHY: A null third argument converts to both the comparer and the message, so the call would become CS0121.
         var source = AssertionUserMessageOverloadCodeFixTestSource.Create(
             """
             /// <summary>Verifies that the values contain the item.</summary>

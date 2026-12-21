@@ -40,7 +40,7 @@ public sealed class PlaywrightInstallationTests : IDisposable
     public async Task Banner_lines_before_the_evaluated_output_path_are_ignored()
     {
         // Arrange
-        // DOTNET_CLI_CONTEXT_VERBOSE, which the CI workflow sets, makes the dotnet CLI print a telemetry line before the property value.
+        // WHY: DOTNET_CLI_CONTEXT_VERBOSE, which the CI workflow sets, makes the dotnet CLI print a telemetry line before the property value.
         scope.WriteFile("tests/Core.Tests/bin/Release/net10.0/playwright.ps1", "# installer");
         var processes = new ProcessLog((fileName, _, _) => Task.FromResult(fileName == "dotnet" ? "Telemetry is: Enabled\nbin\\Release/net10.0/\n" : string.Empty));
 
@@ -56,7 +56,7 @@ public sealed class PlaywrightInstallationTests : IDisposable
     public async Task A_multi_framework_project_uses_the_installer_of_its_first_framework()
     {
         // Arrange
-        // The outer build of a project with several target frameworks reports the output path without a framework folder.
+        // WHY: The outer build of a project with several target frameworks reports the output path without a framework folder.
         scope.WriteFile("tests/Core.Tests/bin/Release/net11.0/playwright.ps1", "# installer");
         scope.WriteFile("tests/Core.Tests/bin/Release/net10.0/playwright.ps1", "# installer");
         var processes = new ProcessLog(static (fileName, _, _) => Task.FromResult(fileName == "dotnet" ? "bin/Release/" : string.Empty));

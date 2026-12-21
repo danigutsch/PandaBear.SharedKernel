@@ -169,7 +169,7 @@ public sealed class OpenCloudMintTests
     {
         // Arrange
         using var fixture = new OpenCloudFixture();
-        // What counts as absolute differs by platform, so the path is built here and quoted for the declaration.
+        // WHY: What counts as absolute differs by platform, so the path is built here and quoted for the declaration.
         var command = Path.Join(fixture.InDirectory("ops"), "switchctl");
 
         // Act

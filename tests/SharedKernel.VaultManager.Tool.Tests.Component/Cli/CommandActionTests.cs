@@ -26,7 +26,7 @@ public sealed class CommandActionTests
             Time = time
         }, _ =>
         {
-            // Ctrl+C arrives while the work writes a file, away from any prompt; the write then completes.
+            // WHY: Ctrl+C arrives while the work writes a file, away from any prompt; the write then completes.
             cancellation.Cancel();
             stopWaitStarted.Wait(SafetyTimeout);
             Volatile.Write(ref ended, 1);
@@ -91,7 +91,7 @@ public sealed class CommandActionTests
             Time = time,
             ReadPassword = _ =>
             {
-                // Ctrl+C arrives while the prompt waits for the user.
+                // WHY: Ctrl+C arrives while the prompt waits for the user.
                 cancellation.Cancel();
                 answer.Wait(SafetyTimeout);
                 Volatile.Write(ref promptReturned, 1);

@@ -39,7 +39,7 @@ internal sealed class HomeAssistantConfigReconciliation(HomeAssistantContext con
         }
         catch (Exception ex) when (ex is InvalidDataException or ReadbackMismatchException)
         {
-            // Every message of this tool is a fixed sentence and never carries text from the appliance.
+            // WHY: Every message of this tool is a fixed sentence and never carries text from the appliance.
             await context.Output.WriteLineAsync(ex.Message.AsMemory(), ct).ConfigureAwait(false);
             return ex is ReadbackMismatchException ? ToolExitCodes.Failed : ToolExitCodes.NoResult;
         }
@@ -47,7 +47,7 @@ internal sealed class HomeAssistantConfigReconciliation(HomeAssistantContext con
 
     private async Task<int> Apply(HomeAssistantConfigSnapshot snapshot, IReadOnlyList<string> actions, HomeAssistantConfigReader reader, bool restart, CancellationToken ct)
     {
-        // The check has to pass before anything may restart the appliance: a configuration that is rejected but restarted into is an appliance that does not come back.
+        // WHY: The check has to pass before anything may restart the appliance: a configuration that is rejected but restarted into is an appliance that does not come back.
         if (!snapshot.Valid)
         {
             await context.Output.WriteLineAsync("Nothing was changed: Home Assistant reports an invalid configuration.".AsMemory(), ct).ConfigureAwait(false);

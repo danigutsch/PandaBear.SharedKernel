@@ -75,7 +75,7 @@ public sealed class ImageSanitizerRobustnessTests
             signature.CopyTo(file, 0);
             if (signature.Length == 4 && file.Length >= 12)
             {
-                // A RIFF header of type WEBP with the size of the file, so the chunk parser is reached.
+                // WHY: a RIFF header of type WEBP with the size of the file, so the chunk parser is reached.
                 BitConverter.GetBytes(file.Length - 8).CopyTo(file, 4);
                 "WEBP"u8.CopyTo(file.AsSpan(8));
             }

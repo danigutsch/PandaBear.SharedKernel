@@ -62,7 +62,7 @@ internal sealed record OwnedCoverageReport(Dictionary<string, Dictionary<int, Li
             throw new InvalidDataException("The source file " + pathWithoutOwner + " has no owning test project that reports its executable lines observed in another target.");
         }
 
-        // An empty class shell carries no executable line evidence for the source.
+        // WHY: An empty class shell carries no executable line evidence for the source.
         var reported = wholeRepository ? Files.Where(static item => item.Value.Count > 0).ToDictionary(StringComparer.Ordinal) : Files;
         var documents = wholeRepository ? SymbolDocumentIndex.Read(root, changes.Keys.Except(reported.Keys), symbolFiles) : null;
         var counted = new List<ChangedFileCoverage>();
@@ -144,7 +144,7 @@ internal sealed record OwnedCoverageReport(Dictionary<string, Dictionary<int, Li
                 hits.Add(number);
             }
 
-            // Targets can compile different code from the same source. Only owners supply covered counts.
+            // WHY: Targets can compile different code from the same source. Only owners supply covered counts.
             opportunities?[number] = Math.Max(opportunities.GetValueOrDefault(number), line.Branches);
         }
     }

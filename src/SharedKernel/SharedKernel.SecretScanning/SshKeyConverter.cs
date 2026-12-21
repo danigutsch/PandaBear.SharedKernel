@@ -90,7 +90,7 @@ public static class SshKeyConverter
         }
         catch (PlatformNotSupportedException)
         {
-            // Importing an ECDSA key throws this when the key names a curve the platform does not implement.
+            // WHY: Importing an ECDSA key throws this when the key names a curve the platform does not implement.
             return new SshKeyConversion(null, CurveProblem);
         }
     }
@@ -338,7 +338,7 @@ public static class SshKeyConverter
     {
         ECParameters parameters = ecdsa.ExportParameters(false);
 
-        // Inspection already turned away keys whose structure names no supported curve; the curve the platform reports is
+        // WHY: Inspection already turned away keys whose structure names no supported curve; the curve the platform reports is
         // checked as well. The OID is read null-safely because platforms differ in what they report for unnamed curves.
         string? curve = parameters.Curve.IsNamed ? SshCurveName(parameters.Curve.Oid?.Value) : null;
         if (curve is null)

@@ -194,7 +194,7 @@ internal sealed class IsolatedPodmanTestContext : IDisposable
         Signals.Add($"{arguments[1]} {pid}");
         if (!IgnoreSignals && _dnsServers.TryGetValue(pid, out var configuration))
         {
-            // aardvark-dns removes its PID file when a reload finds no configuration and exits; SIGTERM leaves it behind.
+            // WHY: aardvark-dns removes its PID file when a reload finds no configuration and exits; SIGTERM leaves it behind.
             if (arguments[1] == "HUP")
             {
                 File.Delete(Path.Combine(configuration, "aardvark.pid"));

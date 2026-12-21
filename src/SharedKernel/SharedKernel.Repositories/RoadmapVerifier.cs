@@ -666,7 +666,7 @@ public static class RoadmapVerifier
             }
         }
 
-        // Reverse reachability in decreasing postorder identifies strongly connected components.
+        // WHY: Reverse reachability in decreasing postorder identifies strongly connected components.
         visited.Clear();
         HashSet<string> cyclic = new(StringComparer.Ordinal);
         Stack<string> componentPending = new();

@@ -125,7 +125,7 @@ public static class GovernedConstantGuard
         {
             for (var namespaceLength = typePartsCount - 1; namespaceLength >= 0; namespaceLength--)
             {
-                // Catalog entries use a dot for nested types. Metadata names separate nested types with a plus.
+                // WHY: Catalog entries use a dot for nested types. Metadata names separate nested types with a plus.
                 var namespaceName = string.Join(".", parts, 0, namespaceLength);
                 var typeName = string.Join("+", parts, namespaceLength, typePartsCount - namespaceLength);
                 var metadataName = namespaceName.Length == 0 ? typeName : namespaceName + "." + typeName;

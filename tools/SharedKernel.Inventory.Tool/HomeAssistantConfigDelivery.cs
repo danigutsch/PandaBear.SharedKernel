@@ -10,7 +10,8 @@ internal sealed class HomeAssistantConfigDelivery(HomeAssistantContext context, 
     {
         var token = await context.Login(HomeAssistantRole.Administrator, ct).ConfigureAwait(false);
         var restarting = await Stage(snapshot, token, ct).ConfigureAwait(false);
-        // The restart is the appliance's own when it staged a trial. Otherwise only a request or a published address that disagrees with what is stored justifies one, because a restart drops every automation and websocket to prove that nothing changed.
+        // WHY: the restart is the appliance's own when it staged a trial.
+        // Otherwise only a request or a published address that disagrees with what is stored justifies one, because a restart drops every automation and websocket to prove that nothing changed.
         var disagrees = snapshot.IngressStatus is { } status && !HomeAssistantIngress.Trusted(status);
         if (!restarting && (restart || disagrees))
         {
@@ -51,7 +52,7 @@ internal sealed class HomeAssistantConfigDelivery(HomeAssistantContext context, 
     /// <exception cref="InvalidDataException">The appliance kept answering, so it is still running the configuration it had before, or it did not answer again.</exception>
     private async Task Settle(CancellationToken ct)
     {
-        // Proof that the restart began, taken before any verdict is read off the instance that is being replaced.
+        // WHY: proof that the restart began, taken before any verdict is read off the instance that is being replaced.
         if (!await reader.Ingress.Stopped(new Uri(context.Site.Origin, "/"), ct).ConfigureAwait(false))
         {
             throw new InvalidDataException("Home Assistant never stopped answering, so it did not restart.");
@@ -67,7 +68,7 @@ internal sealed class HomeAssistantConfigDelivery(HomeAssistantContext context, 
         var session = await HomeAssistantSession.Open(context.Site, token, HomeAssistantRole.Administrator, ct).ConfigureAwait(false);
         await using (session.ConfigureAwait(false))
         {
-            // Asked of the appliance rather than assumed from the earlier answer: promoting nothing is refused with an error.
+            // WHY: asked of the appliance rather than assumed from the earlier answer: promoting nothing is refused with an error.
             var store = await HomeAssistantHttpStore.Get(session, ct).ConfigureAwait(false);
             if (store.Pending is not null)
             {

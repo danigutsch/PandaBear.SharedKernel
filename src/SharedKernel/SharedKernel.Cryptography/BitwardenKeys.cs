@@ -18,7 +18,7 @@ public static class BitwardenKeys
     {
         ArgumentNullException.ThrowIfNull(email);
 
-        // The salt is the account address, which is not secret, so it is not wiped.
+        // WHY: The salt is the account address, which is not secret, so it is not wiped.
         var salt = Encoding.UTF8.GetBytes(CultureInfo.InvariantCulture.TextInfo.ToLower(email.Trim()));
         if (!kdf.Argon2id)
         {

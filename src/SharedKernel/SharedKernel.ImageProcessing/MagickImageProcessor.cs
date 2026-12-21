@@ -139,7 +139,7 @@ public static class MagickImageProcessor
 
     private static bool HasMultipleFrames(Stream content)
     {
-        // FrameCount bounds the ping to two frames; ResourceLimits.ListLength does not bound image sequences.
+        // WHY: FrameCount bounds the ping to two frames; ResourceLimits.ListLength does not bound image sequences.
         var settings = new MagickReadSettings { FrameCount = 2 };
         var position = content.Position;
         try
@@ -255,17 +255,17 @@ public static class MagickImageProcessor
 
     private static void ConfigureLosslessPng(MagickImage image)
     {
-        // ImageMagick reads PNG "quality" as zlib level and filter digits, not as fidelity, and a clone inherits the
+        // WHY: ImageMagick reads PNG "quality" as zlib level and filter digits, not as fidelity, and a clone inherits the
         // decoded source quality. Pin ImageMagick's own PNG default (zlib level 7, adaptive filtering) instead.
         image.Quality = DefaultPngCompressionQuality;
 
-        // Write alpha as 8-bit RGBA so semi-transparent pixels never go through a palette reduction.
+        // WHY: write alpha as 8-bit RGBA so semi-transparent pixels never go through a palette reduction.
         if (image.HasAlpha)
         {
             image.Format = MagickFormat.Png32;
         }
 
-        // Keep timestamps out of the output: "date" drops the date:* tEXt chunks and "time" drops tIME. This adds to
+        // WHY: keep timestamps out of the output: "date" drops the date:* tEXt chunks and "time" drops tIME. This adds to
         // the png:exclude-chunk list Strip() sets, so text, EXIF, and profile chunks stay excluded too.
         image.Settings.SetDefine(MagickFormat.Png, "exclude-chunks", "date,time");
     }

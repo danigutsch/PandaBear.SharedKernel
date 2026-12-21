@@ -12,7 +12,7 @@ public sealed class CandidateStagingFeedTests
         // Arrange
         using var scope = new CandidateStagingScope();
 
-        // The pin keeps its own formatting and evidence, which candidate.json must reproduce byte for byte.
+        // WHY: The pin keeps its own formatting and evidence, which candidate.json must reproduce byte for byte.
         scope.WritePin(Encoding.UTF8.GetString(scope.Pin).Replace("\n", "\r\n", StringComparison.Ordinal));
         var git = new CandidateGit();
         using var server = new FakeReleaseServer();

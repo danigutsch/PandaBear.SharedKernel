@@ -85,7 +85,7 @@ internal static class ForgejoProtectionPlanner
         var repo = wanted.Repository;
         if (!listed.TryGetValue(repo, out var facts))
         {
-            // Already a problem: a repository the listing lacks is not read, and positive evidence is never recorded for it.
+            // WHY: Already a problem: a repository the listing lacks is not read, and positive evidence is never recorded for it.
             return;
         }
 

@@ -136,7 +136,7 @@ public sealed class PostgreSqlTestDatabasePool : IAsyncDisposable
         {
             _disposed = true;
 
-            // A database name is registered only after the server connection string was resolved.
+            // WHY: A database name is registered only after the server connection string was resolved.
             if (_connectionString is not { } connectionString)
             {
                 return;
@@ -152,7 +152,7 @@ public sealed class PostgreSqlTestDatabasePool : IAsyncDisposable
                         await lease.DisposeAsync().ConfigureAwait(false);
                     }
 
-                    // A failed lease disposal remains registered, even when it was already attempted.
+                    // WHY: A failed lease disposal remains registered, even when it was already attempted.
                     if (_databases.ContainsKey(name))
                     {
                         await PostgreSqlTestDatabaseLease.DropDatabase(connectionString, name).ConfigureAwait(false);
@@ -205,7 +205,7 @@ public sealed class PostgreSqlTestDatabasePool : IAsyncDisposable
 
         var normalized = Normalize(serverConnectionString);
 
-        // Options that do not fit the server connection string fail before any database is registered.
+        // WHY: Options that do not fit the server connection string fail before any database is registered.
         _ = _leases?.ApplyTo(normalized);
         _connectionString = normalized;
         return _connectionString;

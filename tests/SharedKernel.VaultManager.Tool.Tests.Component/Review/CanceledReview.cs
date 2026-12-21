@@ -20,7 +20,7 @@ internal static class CanceledReview
         string? title = null;
         bool closed = false;
 
-        // A dialog runs its own loop inside the window's loop, so this handler runs again while the dialog is open.
+        // WHY: A dialog runs its own loop inside the window's loop, so this handler runs again while the dialog is open.
         app.Iteration += (_, _) =>
         {
             if (!pressed)
@@ -40,7 +40,7 @@ internal static class CanceledReview
             closed = dialog.StopRequested;
             if (!closed)
             {
-                // The cancellation left the dialog open. Close it and end the review after the next iteration, so the
+                // WHY: The cancellation left the dialog open. Close it and end the review after the next iteration, so the
                 // test fails instead of waiting forever.
                 app.RequestStop(dialog);
                 app.StopAfterFirstIteration = true;

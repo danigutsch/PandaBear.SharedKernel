@@ -30,7 +30,7 @@ internal static class TarReadbackMetadata
 
     private static bool HasLogicalSparseContent(PaxTarEntry entry)
     {
-        // .NET 10 exposes GNU sparse maps and their stored bytes as ordinary members. .NET 11 decodes 1.0 maps.
+        // WORKAROUND: .NET 10 exposes GNU sparse maps and their stored bytes as ordinary members. .NET 11 decodes 1.0 maps.
         var attributes = entry.ExtendedAttributes;
         return Environment.Version.Major >= 11 && attributes.TryGetValue("GNU.sparse.major", out var major) && major == "1" &&
             attributes.TryGetValue("GNU.sparse.minor", out var minor) && minor == "0" &&

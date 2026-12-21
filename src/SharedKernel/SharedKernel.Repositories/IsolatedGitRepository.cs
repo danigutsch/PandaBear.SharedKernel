@@ -56,7 +56,7 @@ public sealed partial class IsolatedGitRepository
         var reference = await Reference(branch, cancellationToken).ConfigureAwait(false);
         var answer = await _git.Ask(remote, "Git could not read the branches", ["ls-remote", "--refs", "--", remote.Address.AbsoluteUri, reference], cancellationToken).ConfigureAwait(false);
 
-        // The server matches the end of the name too, such as "other/refs/heads/main".
+        // WHY: The server matches the end of the name too, such as "other/refs/heads/main".
         return answer.Split('\n').Select(static line => line.Split('\t')).Where(line => line.Length == 2 && line[1] == reference).Select(static line => line[0]).FirstOrDefault();
     }
 
@@ -96,7 +96,7 @@ public sealed partial class IsolatedGitRepository
             RequireCommit(from);
         }
 
-        // Loading the target first checks it before any file changes.
+        // WHY: Loading the target first checks it before any file changes.
         await files.Load(to, cancellationToken).ConfigureAwait(false);
         if (from is not null)
         {
@@ -188,7 +188,7 @@ public sealed partial class IsolatedGitRepository
         RequireCommit(commit);
         var reference = await Reference(branch, cancellationToken).ConfigureAwait(false);
 
-        // The empty expectation after the colon means that the branch must not exist.
+        // WHY: The empty expectation after the colon means that the branch must not exist.
         await _git.Ask(remote, "Git could not push the branch", ["push", "--quiet", $"--force-with-lease={reference}:", "--", remote.Address.AbsoluteUri, $"{commit}:{reference}"], cancellationToken).ConfigureAwait(false);
     }
 

@@ -223,7 +223,7 @@ public static partial class StringSanitizer
 
         try
         {
-            // Well-formed text can still be refused, depending on the platform's Unicode data; that refusal is reported, not thrown.
+            // WHY: Well-formed text can still be refused, depending on the platform's Unicode data; that refusal is reported, not thrown.
             normalized = value.Normalize(NormalizationForm.FormC);
             return true;
         }

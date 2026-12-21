@@ -140,7 +140,7 @@ internal sealed class RepositoryTestScope : IDisposable
     /// <summary>Writes a validation plan in <paramref name="directory"/> under the root and returns its full path.</summary>
     public string WriteSelectionIn(string directory, string revision, params (string Slice, string[] Tests)[] slices)
     {
-        // The tool resolves the directory to a full path, which uses the platform separator.
+        // WHY: The tool resolves the directory to a full path, which uses the platform separator.
         var selection = Path.GetFullPath(Path.Combine(Root, directory));
         Directory.CreateDirectory(selection);
         var plan = new SelectionPlan(

@@ -44,7 +44,7 @@ internal static class VaultCommandLine
 
         var configuration = new ParserConfiguration
         {
-            // Response files are off. System.CommandLine would read "@bitwarden.json" as a response file and split the
+            // WHY: Response files are off. System.CommandLine would read "@bitwarden.json" as a response file and split the
             // export into arguments, and the errors about those arguments would print vault values. Every argument of
             // this tool is a file name or an option, and passwords are never arguments, so nothing needs one.
             ResponseFileTokenReplacer = null,
@@ -74,7 +74,7 @@ internal static class VaultCommandLine
             return await parseResult.InvokeAsync(configuration, ct).ConfigureAwait(false);
         }
 
-        // System.CommandLine's parse errors and typo corrections repeat the arguments verbatim, so an argument with an
+        // WHY: System.CommandLine's parse errors and typo corrections repeat the arguments verbatim, so an argument with an
         // escape sequence or a bidirectional override would reach the terminal. Everything else the tool prints goes
         // through PrintableText, so the error output does too; its text, exit code 1, and streams stay the default.
         // Disposing the printable writers writes a high surrogate still waiting for its low surrogate and flushes the

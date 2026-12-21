@@ -90,7 +90,7 @@ public sealed class CandidateStagingArchiveTests
         var written = File.GetLastWriteTimeUtc(Path.Combine(scope.Output, cached));
         using var server = FakeReleaseServer.For(scope);
 
-        // The archive holds other bytes for the cached package, which would fail verification if they were taken.
+        // WHY: The archive holds other bytes for the cached package, which would fail verification if they were taken.
         server.ServeArchive(new CandidateTar().File(cached, RandomNumberGenerator.GetBytes(4096)).File(missing, scope.Packages[missing]).Build());
 
         // Act

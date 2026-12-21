@@ -28,7 +28,7 @@ internal sealed class ForgeHttp(string operation, int maxResponseBytes, TimeProv
             using var response = await client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, requestCancellation.Token).ConfigureAwait(false);
             if (response.StatusCode != request.Expected && response.StatusCode != request.Handled)
             {
-                // Only the status code is reported; the response can echo request details.
+                // WHY: Only the status code is reported; the response can echo request details.
                 throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"{operation} failed with HTTP {(int)response.StatusCode}{request.FailureDetail}"));
             }
 
@@ -46,7 +46,7 @@ internal sealed class ForgeHttp(string operation, int maxResponseBytes, TimeProv
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException)
         {
-            // The transport message can carry request details, so it is never echoed.
+            // WHY: The transport message can carry request details, so it is never echoed.
             throw new InvalidOperationException($"{operation} request failed.");
         }
     }

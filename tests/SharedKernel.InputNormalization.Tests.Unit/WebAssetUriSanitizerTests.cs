@@ -72,7 +72,7 @@ public sealed class WebAssetUriSanitizerTests
     public void NormalizeRootRelativeOrHttps_rejects_a_lone_surrogate_instead_of_throwing()
     {
         // Arrange
-        // Lone surrogates are built in code: attribute arguments are stored as UTF-8 and would arrive as U+FFFD.
+        // WHY: Lone surrogates are built in code: attribute arguments are stored as UTF-8 and would arrive as U+FFFD.
         const int maxLength = 2048;
         string[] candidates = ["/images/\uD800.svg", "/images/\uDC00", "https://cdn.example.test/\uD83D"];
 

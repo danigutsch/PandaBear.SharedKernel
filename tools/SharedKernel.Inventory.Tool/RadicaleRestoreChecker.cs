@@ -16,7 +16,7 @@ internal static class RadicaleRestoreChecker
         var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
         if (!Directory.Exists(full))
         {
-            // `restic restore --include <path>` exits 0 having written nothing when the path or tag does not match the snapshot, so "the command succeeded"
+            // WHY: `restic restore --include <path>` exits 0 having written nothing when the path or tag does not match the snapshot, so "the command succeeded"
             // is not evidence that anything came back.
             result.Failures.Add("the restore directory does not exist - the restore produced nothing (a --include or --tag that matches no snapshot path exits 0)");
             return result;
@@ -41,7 +41,7 @@ internal static class RadicaleRestoreChecker
 
         if (!result.Uids.Contains(canaryUid))
         {
-            // Before any client has synced, an empty household calendar restores perfectly, so without the canary the drill would pass on a repository
+            // WHY: Before any client has synced, an empty household calendar restores perfectly, so without the canary the drill would pass on a repository
             // that carries no item data at all.
             result.Failures.Add($"{canaryUid}: the canary event is not in the restored tree. Either the snapshot predates the configuration lane planting it, or item data did not survive the round trip");
         }

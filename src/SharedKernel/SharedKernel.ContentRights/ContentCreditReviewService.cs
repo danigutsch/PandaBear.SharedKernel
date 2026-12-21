@@ -49,7 +49,7 @@ public sealed class ContentCreditReviewService(IContentCreditStore credits, ICon
         {
             if (isExpectedVersion is not null)
             {
-                // The administrator changed a credit that is not recorded, so no version of it can match.
+                // WHY: The administrator changed a credit that is not recorded, so no version of it can match.
                 return ContentCreditErrors.ChangedSinceRead().ConvertError<ContentCreditReview>();
             }
 

@@ -78,7 +78,7 @@ public static class RepositoryBaseline
 
         if (conflicts.Length + settingConflicts.Length > 0)
         {
-            // Nothing is written, so the previewed changes are not applied either.
+            // WHY: nothing is written, so the previewed changes are not applied either.
             return 1;
         }
 
@@ -173,7 +173,7 @@ public static class RepositoryBaseline
         }
         catch
         {
-            // Directories this apply created are removed again, deepest first and only when empty.
+            // WHY: directories this apply created are removed again, deepest first and only when empty.
             foreach (var directory in createdDirectories.AsEnumerable().Reverse())
             {
                 try

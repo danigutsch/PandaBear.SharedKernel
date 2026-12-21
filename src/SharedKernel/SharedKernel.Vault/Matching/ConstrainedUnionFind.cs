@@ -44,7 +44,7 @@ internal sealed class ConstrainedUnionFind(int count, IReadOnlyList<(int First, 
             }
         }
 
-        // The smaller root wins, so representatives do not depend on union order.
+        // WHY: The smaller root wins, so representatives do not depend on union order.
         if (firstRoot < secondRoot)
         {
             parents[secondRoot] = firstRoot;

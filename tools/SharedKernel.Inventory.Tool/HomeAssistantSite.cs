@@ -75,7 +75,7 @@ internal sealed record HomeAssistantSite(Uri Origin, string Username, string Nam
             BackupTarget = Section(root, "backupTarget", HomeAssistantBackupTargetSite.Read),
             Restore = Section(root, "restore", HomeAssistantRestoreSite.Read)
         };
-        // The drill must never write to the location that the archive came from: that would overwrite the archive with a copy of itself and prove nothing.
+        // WHY: The drill must never write to the location that the archive came from: that would overwrite the archive with a copy of itself and prove nothing.
         return site.Restore is not null && site.BackupTarget is not null && site.Restore.AgentId == "hassio." + site.BackupTarget.Name ? throw Invalid() : site;
     }
 

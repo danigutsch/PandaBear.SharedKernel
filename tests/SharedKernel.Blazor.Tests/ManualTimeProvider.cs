@@ -35,7 +35,7 @@ internal sealed class ManualTimeProvider() : FakeTimeProvider(new DateTimeOffset
                 return Task.CompletedTask;
             }
 
-            // Only a new timer raises the count, so CreateTimer completes the wait.
+            // WHY: Only a new timer raises the count, so CreateTimer completes the wait.
             var reached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             _counted.Add((count, reached));
             return reached.Task.WaitAsync(cancellationToken);

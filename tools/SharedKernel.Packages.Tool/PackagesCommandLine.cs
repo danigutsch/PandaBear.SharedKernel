@@ -48,7 +48,7 @@ internal static class PackagesCommandLine
 
         var root = new RootCommand("Compares the packages that .config/sharedkernel-packages.json declares per package manager with the installed packages, and refuses a package with more than one owner.");
 
-        // Consumer caller tests parse command lines with [diagram] without running them.
+        // WHY: Consumer caller tests parse command lines with [diagram] without running them.
         root.Directives.Add(new DiagramDirective());
         root.Subcommands.Add(plan);
         root.Subcommands.Add(ApplyCommand.Create(workingDirectory, host));

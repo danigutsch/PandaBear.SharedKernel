@@ -125,11 +125,11 @@ internal sealed partial class MoveDirectory : IDisposable
         }
         else if (OperatingSystem.IsMacOS())
         {
-            moved = MoveNative.RenameMac(Descriptor, name, target.Descriptor, newName, 4) == 0; // RENAME_EXCL
+            moved = MoveNative.RenameMac(Descriptor, name, target.Descriptor, newName, 4) == 0; // WHY: 4 is RENAME_EXCL.
         }
         else
         {
-            moved = Libc.renameat2(Descriptor, name, target.Descriptor, newName, 1) == 0; // RENAME_NOREPLACE
+            moved = Libc.renameat2(Descriptor, name, target.Descriptor, newName, 1) == 0; // WHY: 1 is RENAME_NOREPLACE.
         }
 
         GC.KeepAlive(this);

@@ -200,7 +200,7 @@ public sealed class CulturePathRedirectTests
         await using var app = await CulturePathRedirectTestApp.Start(Supported);
 
         // Act
-        // The cookie and Accept-Language name the other culture: the segment, not the visitor's preference, decides.
+        // WHY: The cookie and Accept-Language name the other culture: the segment, not the visitor's preference, decides.
         var context = await CulturePathRedirectTestApp.Send(
             app,
             method,

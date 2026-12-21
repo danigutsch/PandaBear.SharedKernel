@@ -76,7 +76,7 @@ internal static class ProjectScan
         var violations = Path.Combine(directory, "violations.json");
         File.Delete(violations);
         File.Delete(report);
-        // Each project releases its Roslyn compilation and metadata when measurement exits.
+        // WHY: Each project releases its Roslyn compilation and metadata when measurement exits.
         var start = new ProcessStartInfo("dotnet")
         {
             ArgumentList = { typeof(ProjectScan).Assembly.Location, project, framework, report }

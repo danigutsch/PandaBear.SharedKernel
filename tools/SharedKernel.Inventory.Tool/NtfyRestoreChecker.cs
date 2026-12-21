@@ -33,7 +33,7 @@ internal static class NtfyRestoreChecker
                 failures.Add($"{name}: password hash did not survive ({user.HashLength.ToString(CultureInfo.InvariantCulture)} chars) - the row is there and the login is not");
             }
 
-            // An admin reads every topic by role, so a missing grant row is correct for one; a device user is deny-all until user_access says otherwise.
+            // WHY: An admin reads every topic by role, so a missing grant row is correct for one; a device user is deny-all until user_access says otherwise.
             if (user.Role != "admin" && !snapshot.Grants.Contains((user.Id, topic)))
             {
                 failures.Add($"{name}: no read grant on topic {topic} - ntfy runs deny-all, so a row without the grant is silence");

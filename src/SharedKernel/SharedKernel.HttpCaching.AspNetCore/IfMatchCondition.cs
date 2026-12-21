@@ -36,7 +36,7 @@ public sealed class IfMatchCondition
     {
         condition = null;
 
-        // The strict parser rejects the whole header when any list element is malformed; the lenient one would silently drop it.
+        // WHY: The strict parser rejects the whole header when any list element is malformed; the lenient one would silently drop it.
         if (!EntityTagHeaderValue.TryParseStrictList(values, out var parsed) || parsed.Count == 0)
         {
             return false;
@@ -44,7 +44,7 @@ public sealed class IfMatchCondition
 
         if (parsed.Any(tag => tag.Equals(EntityTagHeaderValue.Any)))
         {
-            // RFC 9110 makes "*" an alternative to the list, never a member of it.
+            // WHY: RFC 9110 makes "*" an alternative to the list, never a member of it.
             if (parsed.Count != 1)
             {
                 return false;

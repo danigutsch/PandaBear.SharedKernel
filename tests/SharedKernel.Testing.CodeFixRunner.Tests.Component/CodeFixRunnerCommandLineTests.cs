@@ -493,7 +493,7 @@ public sealed class CodeFixRunnerCommandLineTests : IDisposable
             [targetPath],
             async (_, _, _) =>
             {
-                // A signal also stops the MSBuild build host, so loading fails with a connection error instead of a cancellation.
+                // WHY: a signal also stops the MSBuild build host, so loading fails with a connection error instead of a cancellation.
                 await cancellation.CancelAsync();
                 throw new IOException("Connection reset by peer");
             },
@@ -523,7 +523,7 @@ public sealed class CodeFixRunnerCommandLineTests : IDisposable
                 error,
                 async (workspace, targetPath, _) =>
                 {
-                    // A signal as loading ends also stops the MSBuild build host, which the workspace reports as a load
+                    // WHY: a signal as loading ends also stops the MSBuild build host, which the workspace reports as a load
                     // failure instead of throwing. The malformed project leaves such a failure before the token is canceled.
                     var project = await workspace.OpenProjectAsync(targetPath, cancellationToken: TestContext.Current.CancellationToken);
                     await cancellation.CancelAsync();

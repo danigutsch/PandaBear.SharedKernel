@@ -269,7 +269,7 @@ public sealed class MergeCommandTests : IDisposable
         string reports = Directory.CreateDirectory(Path.Combine(DirectoryPath, "reports")).FullName;
         string report = Path.Combine(reports, "report.md");
 
-        // The report directory disappears while the vault is written, after the checks that run before any work.
+        // WHY: the report directory disappears while the vault is written, after the checks that run before any work.
         var prompts = new TestPrompts(ExportPassword) { OnNewPassword = () => Directory.Delete(reports) };
 
         // Act

@@ -50,7 +50,7 @@ internal static class UploadReader
         long hint = StreamChunk;
         if (content.CanSeek)
         {
-            // One more than the remaining length, so the read that returns zero needs no larger buffer. The length is only a hint: a
+            // WHY: One more than the remaining length, so the read that returns zero needs no larger buffer. The length is only a hint: a
             // stream may report more than it holds, so it never sizes the buffer beyond MaxInitialCapacity; reads grow it from there.
             hint = Math.Max(content.Length - content.Position, 0) + 1;
         }

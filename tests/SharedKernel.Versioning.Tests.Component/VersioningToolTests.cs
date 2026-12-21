@@ -343,7 +343,7 @@ public static class VersioningToolTests
         using var temporaryDirectory = new TemporaryReleasePrepDirectory();
         await temporaryDirectory.WriteUnpackableSharedKernelProject(TestContext.Current.CancellationToken);
 
-        // An existing package version makes packing fail before it starts a process, which checks the token first.
+        // WHY: An existing package version makes packing fail before it starts a process, which checks the token first.
         var packageDirectory = Path.Combine(temporaryDirectory.OutputDirectory, "packages", "1.2.3-alpha.1");
         Directory.CreateDirectory(packageDirectory);
         await File.WriteAllBytesAsync(
@@ -838,7 +838,7 @@ public static class VersioningToolTests
         var root = repository.RootPath;
 
         // Act
-        // Parsing rejects such a range; the command still keeps Git from reading it as an option.
+        // WHY: Parsing rejects such a range; the command still keeps Git from reading it as an option.
         var action = async () => await new ReleaseHistory(new SystemProcessRunner(), PathExecutableResolver.Default).HasBreakingChangeMarker("--output=log.txt", root, TestContext.Current.CancellationToken);
 
         // Assert
@@ -880,7 +880,7 @@ public static class VersioningToolTests
         // Arrange
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
-        // Enumerating the arguments cancels the token after the run has checked it, so the start failure follows the
+        // WHY: Enumerating the arguments cancels the token after the run has checked it, so the start failure follows the
         // cancellation, as a process that the same Ctrl+C stops fails before the run observes the token.
         var arguments = Enumerable.Repeat("--version", 1).Select(argument =>
         {

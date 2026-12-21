@@ -31,7 +31,7 @@ internal sealed class HomeAssistantPodman(string executable, Func<ProcessStartIn
         }
         finally
         {
-            // A killed Podman client can leave conmon and its container alive. Cleanup needs a fresh cancellation budget.
+            // WHY: A killed Podman client can leave conmon and its container alive. Cleanup needs a fresh cancellation budget.
             cleaned = await Cleanup(ownership).ConfigureAwait(false);
         }
         return cleaned ? verdict : HomeAssistantValidators.Unavailable;

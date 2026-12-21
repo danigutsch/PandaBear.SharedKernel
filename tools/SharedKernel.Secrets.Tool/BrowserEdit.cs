@@ -73,7 +73,7 @@ internal static class BrowserEdit
             }
         }
 
-        // A self-contained executable carries its runtime beside or inside the executable itself.
+        // WHY: A self-contained executable carries its runtime beside or inside the executable itself.
         return (processPath, [BufferEditor.Switch]);
     }
 

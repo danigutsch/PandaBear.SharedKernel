@@ -83,14 +83,14 @@ internal static class DocumentationFiles
 
     private static IEnumerable<string> Requested(string root, string requested)
     {
-        // Symbolic links resolve before '..' applies, so the path is not normalized first.
+        // WHY: Symbolic links resolve before '..' applies, so the path is not normalized first.
         var path = RealPath.Resolve(Path.Combine(root, requested));
         if (Directory.Exists(path))
         {
             return Walk(path, static entry => entry.Name.EndsWith(".md", StringComparison.Ordinal));
         }
 
-        // A missing documentation file stays selected, so the scan reports that it cannot be read.
+        // WHY: a missing documentation file stays selected, so the scan reports that it cannot be read.
         return MarkdownLinkRules.Lower(MarkdownLinkRules.Suffix(path)) is ".md" or ".txt" ? [path] : [];
     }
 
@@ -103,7 +103,7 @@ internal static class DocumentationFiles
             return File.Exists(path) || Directory.Exists(path) ? [path] : [];
         }
 
-        // Only the directory before the first wildcard can hold a match.
+        // WHY: only the directory before the first wildcard can hold a match.
         var directory = pattern.LastIndexOf('/', wildcard, StringComparison.Ordinal);
         var start = directory < 0 ? root : Path.Combine(root, pattern[..directory]);
         return Directory.Exists(start)

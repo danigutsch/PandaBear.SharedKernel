@@ -23,7 +23,7 @@ internal static class K6StartInfo
     {
         var startInfo = new ProcessStartInfo(run.Executable) { UseShellExecute = false, WorkingDirectory = run.Root };
 
-        // k6 receives only the -e values, never the caller's environment and its credentials.
+        // WHY: k6 receives only the -e values, never the caller's environment and its credentials.
         startInfo.Environment.Clear();
         foreach (var name in PlatformVariables)
         {
@@ -33,7 +33,7 @@ internal static class K6StartInfo
             }
         }
 
-        // The secrets reach k6 as the only variables of its environment, and k6 hands them to the script because of
+        // WHY: The secrets reach k6 as the only variables of its environment, and k6 hands them to the script because of
         // --include-system-env-vars (see AddK6Arguments). No secret value is ever an argument.
         foreach (var secret in run.Secrets)
         {
@@ -62,7 +62,7 @@ internal static class K6StartInfo
             startInfo.ArgumentList.Add(argument);
         }
 
-        // Podman adds the host alias itself; Docker maps it to the host gateway on request.
+        // WHY: Podman adds the host alias itself; Docker maps it to the host gateway on request.
         if (container.Engine == "docker")
         {
             startInfo.ArgumentList.Add("--add-host");
@@ -76,7 +76,7 @@ internal static class K6StartInfo
         startInfo.ArgumentList.Add("--mount");
         startInfo.ArgumentList.Add("type=bind,source=" + MountSource(K6Library.Materialize()) + ",target=" + ContainerLibrary + ",readonly");
 
-        // The engine client reads the env file, so the argument list names the file and never holds a secret.
+        // WHY: The engine client reads the env file, so the argument list names the file and never holds a secret.
         if (secretFile is not null)
         {
             startInfo.ArgumentList.Add("--env-file");
@@ -117,7 +117,7 @@ internal static class K6StartInfo
         startInfo.ArgumentList.Add(summary);
         if (run.Secrets.Count > 0)
         {
-            // k6 reads the secrets from its process environment. Local k6 starts with only the platform variables and the
+            // WHY: k6 reads the secrets from its process environment. Local k6 starts with only the platform variables and the
             // secrets, and the container carries only its own variables and the secrets, so this exposes nothing else.
             startInfo.ArgumentList.Add("--include-system-env-vars");
         }

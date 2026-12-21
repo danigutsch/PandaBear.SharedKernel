@@ -14,7 +14,7 @@ public sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options) :
     {
         ArgumentNullException.ThrowIfNull(optionsBuilder);
 
-        // The test migration has no model snapshot, so the pending-model-changes check would reject it.
+        // WHY: The test migration has no model snapshot, so the pending-model-changes check would reject it.
         optionsBuilder.ConfigureWarnings(warnings => warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
     }
 

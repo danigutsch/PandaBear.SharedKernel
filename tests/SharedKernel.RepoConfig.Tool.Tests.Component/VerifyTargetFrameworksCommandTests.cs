@@ -205,7 +205,7 @@ public sealed class VerifyTargetFrameworksCommandTests
     public async Task Verify_target_frameworks_matches_a_platform_framework_to_its_lock_key_with_the_platform_version()
     {
         // Arrange
-        // NuGet writes the lock key of net11.0-windows with the default platform version, net11.0-windows7.0.
+        // WHY: NuGet writes the lock key of net11.0-windows with the default platform version, net11.0-windows7.0.
         using var repository = await TargetFrameworkTestRepository.Create(TargetFrameworkTestRepository.Files(
             ("src/Lib/Lib.csproj", TargetFrameworkTestRepository.Project("<TargetFrameworks>net11.0-windows;net11.0</TargetFrameworks>")),
             ("src/Lib/packages.lock.json", TargetFrameworkTestRepository.Lock("net11.0-windows7.0", "net11.0"))));

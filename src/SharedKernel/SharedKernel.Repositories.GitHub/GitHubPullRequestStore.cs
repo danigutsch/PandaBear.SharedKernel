@@ -23,7 +23,7 @@ public sealed class GitHubPullRequestStore(string repository, GitHubConnection c
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(head);
 
-        // The filter names the owner and the branch, so one page holds every match: a fork has another owner.
+        // WHY: The filter names the owner and the branch, so one page holds every match: a fork has another owner.
         var path = string.Create(
             CultureInfo.InvariantCulture,
             $"pulls?state=open&head={Uri.EscapeDataString(_api.Owner + ":" + head)}&sort=created&direction=asc&per_page={ForgeItems.PageSize}&page=1");

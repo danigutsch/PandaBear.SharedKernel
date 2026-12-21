@@ -55,7 +55,7 @@ public sealed class ModelProvider
         }
         catch (InvalidOperationException)
         {
-            // A text in the list cannot be read.
+            // WHY: A text in the list cannot be read.
             throw JsonReading.Invalid();
         }
     }

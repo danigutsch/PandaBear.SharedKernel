@@ -92,7 +92,7 @@ public static class SshKeyNormalizer
         {
             if (NamesSameKey(storedPublicKey, publicKey))
             {
-                // Keep the stored form, which may carry a comment.
+                // WHY: keep the stored form, which may carry a comment.
                 publicKey = storedPublicKey;
             }
             else

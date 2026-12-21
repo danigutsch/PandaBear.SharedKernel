@@ -37,7 +37,7 @@ internal static class PortableSymbols
         {
             using var stream = File.OpenRead(RepositoryPath.Parse(file).ResolveUnder(root));
 
-            // Windows PDBs carry no portable document table, so they are not evidence.
+            // WHY: Windows PDBs carry no portable document table, so they are not evidence.
             if (!IsPortable(stream))
             {
                 continue;
@@ -143,7 +143,7 @@ internal static class PortableSymbols
         }
         catch (BadImageFormatException)
         {
-            // An assembly that cannot be read marks nothing, so every sequence point of the symbols still counts.
+            // WHY: an assembly that cannot be read marks nothing, so every sequence point of the symbols still counts.
             generated.Clear();
         }
 

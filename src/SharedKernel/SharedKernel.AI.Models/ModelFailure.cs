@@ -23,7 +23,7 @@ internal static class ModelFailure
         {
             (ModelProviderKind.ZAi, "1113") => ModelProblem.PaymentRequired,
 
-            // Both answer with status 400 when they do not know a model.
+            // WHY: both answer with status 400 when they do not know a model.
             (ModelProviderKind.ZAi, "1211") or (ModelProviderKind.Cloudflare, "5007") => ModelProblem.NotOffered,
             _ => Problem(status),
         };
@@ -95,7 +95,7 @@ internal static class ModelFailure
             { Delta: { } delta } => now + delta,
             { Date: { } date } => date,
 
-            // This header can come with every answer, so it explains only a limit.
+            // WHY: this header can come with every answer, so it explains only a limit.
             _ => problem is ModelProblem.RateLimited ? ResetHeader(headers) : null,
         };
         var latest = now + LongestLimit;

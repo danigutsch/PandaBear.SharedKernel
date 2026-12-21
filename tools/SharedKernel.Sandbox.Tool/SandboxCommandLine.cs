@@ -29,7 +29,7 @@ internal static class SandboxCommandLine
             var error = parseResult.InvocationConfiguration.Error;
             try
             {
-                // A misspelled root would silently skip the denied-read check, which is the security-relevant one.
+                // WHY: a misspelled root would silently skip the denied-read check, which is the security-relevant one.
                 var root = rootOption.GetExistingDirectory(parseResult);
                 var configuration = await SandboxConfigurationFile.Read(root, cancellationToken).ConfigureAwait(false);
                 return await new SandboxDoctor(environment).Run(configuration, parseResult.InvocationConfiguration.Output, cancellationToken).ConfigureAwait(false);
@@ -43,7 +43,7 @@ internal static class SandboxCommandLine
 
         var rootCommand = new RootCommand("Probes what the current sandboxed environment allows and explains what that means for .NET tools.");
 
-        // Consumer caller tests parse command lines with [diagram] without running them.
+        // WHY: Consumer caller tests parse command lines with [diagram] without running them.
         rootCommand.Directives.Add(new DiagramDirective());
         rootCommand.Subcommands.Add(doctor);
         rootCommand.Subcommands.Add(SettingsCommand.Create(workingDirectory, environment, beforeSettingsCommit));

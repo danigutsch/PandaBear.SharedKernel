@@ -619,7 +619,7 @@ public sealed class RepositoryValidationTests
         {
             if (fileName == "dotnet" && arguments[0] == "build")
             {
-                // Ctrl+C also stops the child process, which can fail before the token is observed.
+                // WHY: Ctrl+C also stops the child process, which can fail before the token is observed.
                 await cancellation.CancelAsync();
                 throw new InvalidOperationException("Command failed (130): dotnet build");
             }

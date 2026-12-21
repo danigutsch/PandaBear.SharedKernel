@@ -125,7 +125,7 @@ public static class AtomicFile
                 }
                 else if (!OperatingSystem.IsWindows())
                 {
-                    // Unix File.Move can race between its existence check and rename.
+                    // WORKAROUND: Unix File.Move can race between its existence check and rename.
                     UnixHardLink.Create(destination, temporary);
                     return true;
                 }
@@ -168,13 +168,13 @@ public static class AtomicFile
         {
             try
             {
-                // Preserve replacement with a delete-sharing reader already open.
+                // WHY: Preserve replacement with a delete-sharing reader already open.
                 File.Replace(temporary, destination, destinationBackupFileName: null);
                 return;
             }
             catch (FileNotFoundException)
             {
-                // The destination did not exist or disappeared before replacement.
+                // WHY: The destination did not exist or disappeared before replacement.
                 ct.ThrowIfCancellationRequested();
             }
         }

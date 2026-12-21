@@ -185,7 +185,7 @@ public sealed class IsolatedPodmanQuiescenceTests
         var exiting = Task.Run(
             async () =>
             {
-                // The teardown's first timer is the poll delay of its wait for owned processes, which starts only after the wait
+                // WHY: The teardown's first timer is the poll delay of its wait for owned processes, which starts only after the wait
                 // found this process still running; the 30-second OwnedProcessWait bounds it.
                 await clock.FirstTimer.WaitAsync(TestContext.Current.CancellationToken);
                 context.RemoveProcess(OwnedPid);

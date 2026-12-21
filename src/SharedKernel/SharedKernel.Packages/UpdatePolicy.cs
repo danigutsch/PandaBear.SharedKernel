@@ -89,7 +89,7 @@ public static class UpdatePolicy
             return new UpdateDecision(UpdateDecisionKind.Allow, candidate, $"The candidate has been public for {Math.Max(age.Days, 0)} days; the minimum is {minimumAge}.");
         }
 
-        // From the release date, so a date in the future waits until the minimum age has passed after that date.
+        // WHY: Counted from the release date, so a date in the future waits until the minimum age has passed after that date.
         var days = (int)Math.Ceiling((candidate.ReleasedAt + minimumAge.Value - now).TotalDays);
         return new UpdateDecision(UpdateDecisionKind.Hold, candidate, $"The candidate is too new; it can be installed in {days} {(days == 1 ? "day" : "days")}.");
     }

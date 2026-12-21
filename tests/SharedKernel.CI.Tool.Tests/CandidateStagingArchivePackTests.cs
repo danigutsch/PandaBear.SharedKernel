@@ -12,7 +12,7 @@ public sealed class CandidateStagingArchivePackTests
         // Arrange
         using var scope = new CandidateStagingScope();
 
-        // A name longer than the 100 bytes of a classic tar header still has to round-trip.
+        // WHY: A name longer than the 100 bytes of a classic tar header still has to round-trip.
         var longName = "PandaBear.SharedKernel." + new string('A', 120) + "." + CandidateStagingScope.Version + ".nupkg";
         scope.AddListedPackage(longName);
         await File.WriteAllBytesAsync(Path.Combine(scope.Feed, "candidate.json"), scope.Pin, TestContext.Current.CancellationToken);
@@ -21,7 +21,7 @@ public sealed class CandidateStagingArchivePackTests
         var firstRun = await RepositoryToolInvocation.Run(
             scope.Base, ["pack-candidate-archive", "--candidate", scope.Feed], new ProcessLog().Run, TestContext.Current.CancellationToken);
 
-        // File times and an existing archive in the directory do not reach the archive.
+        // WHY: File times and an existing archive in the directory do not reach the archive.
         File.SetLastWriteTimeUtc(Path.Combine(scope.Feed, longName), new DateTime(2020, 5, 17, 0, 0, 0, DateTimeKind.Utc));
 
         // Act

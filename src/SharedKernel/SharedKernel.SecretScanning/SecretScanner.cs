@@ -206,7 +206,7 @@ public sealed class SecretScanner
 
                 if (!PatternRetry.TryRun(() => MatchWindow(rule, text, path, start, end), out var matched))
                 {
-                    // The window becomes a finding to review; the rule's later windows are still matched.
+                    // WHY: The window becomes a finding to review; the rule's later windows are still matched.
                     timedOut++;
                     findings.Add(TimeoutFinding(rule.Id, path, start, end - start, $"{rule.DisplayName} pattern timed out; review this text manually"));
                     continue;
@@ -762,7 +762,7 @@ public sealed class SecretScanner
         var index = new OverlapIndex();
         foreach (Hit finding in ordered)
         {
-            // Kept locations never overlap each other, so a kept finding with the same start and length as this one is
+            // WHY: Kept locations never overlap each other, so a kept finding with the same start and length as this one is
             // the only kept finding it overlaps.
             int overlap = index.FindOverlap(finding.Location);
             if (overlap < 0)
@@ -772,7 +772,7 @@ public sealed class SecretScanner
                 continue;
             }
 
-            // A catalog match that is exactly the value of a labeled line takes over the line and its label, so placing it
+            // WHY: A catalog match that is exactly the value of a labeled line takes over the line and its label, so placing it
             // removes the line and names the field after the label, which is never lost.
             Hit winner = kept[overlap];
             if (winner.Location.FirstLine is null && finding.Location.FirstLine is not null && finding.LabelLocation is not null

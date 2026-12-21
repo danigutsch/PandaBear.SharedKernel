@@ -54,7 +54,7 @@ internal static class CoverageGate
         string? failure = null;
         try
         {
-            // The value reaches git diff, so it cannot be an option. It is checked here, not while parsing, so a caller
+            // WHY: The value reaches git diff, so it cannot be an option. It is checked here, not while parsing, so a caller
             // test can parse a command line whose base is a shell variable.
             if (baseRevision is not null && !ProjectSelectionPlan.IsObjectId(baseRevision))
             {
@@ -70,7 +70,7 @@ internal static class CoverageGate
 
             await RequireCommittedTree(root, run, ct).ConfigureAwait(false);
 
-            // The symbols decide which uncovered files count as having no executable code, so they are checked first.
+            // WHY: The symbols decide which uncovered files count as having no executable code, so they are checked first.
             var symbolFiles = await SymbolEvidence.Verify(root, coverage, Path.GetFullPath(options.SymbolEvidencePath, root), revision, ct).ConfigureAwait(false);
             var wholeRepository = baseRevision is null;
             var changes = await SelectSources(root, baseRevision, coverage, run, ct).ConfigureAwait(false);
@@ -101,7 +101,7 @@ internal static class CoverageGate
         }
         finally
         {
-            // The evidence is written whether the check passes, fails, or is canceled, so the job can upload it.
+            // WHY: The evidence is written whether the check passes, fails, or is canceled, so the job can upload it.
             var evidence = new CoverageGateEvidence(passed, threshold, covered, total, revision, parents, baseRevision, configurationHash, files, incidental, failure);
             await evidence.Write(Path.GetFullPath(options.GateEvidencePath, root), root, measured).ConfigureAwait(false);
             if (options.DetailsPath is { } detailsOutput)

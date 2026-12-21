@@ -86,7 +86,7 @@ public static class GitHubSubissueLinker
             writeMayHaveSucceeded = true;
             using var response = await Send(client, request, operation.Token).ConfigureAwait(false);
             writeMayHaveSucceeded = response.StatusCode == HttpStatusCode.Created;
-            // A concurrent identical link may make GitHub return 422. Only a matching readback can make that successful.
+            // WHY: A concurrent identical link may make GitHub return 422. Only a matching readback can make that successful.
             if (response.StatusCode is not HttpStatusCode.Created and not HttpStatusCode.UnprocessableEntity)
             {
                 throw StatusFailure(response.StatusCode);
@@ -157,7 +157,7 @@ public static class GitHubSubissueLinker
         using var response = await Send(client, request, cancellationToken).ConfigureAwait(false);
         if (response.StatusCode == HttpStatusCode.NotFound)
         {
-            // The caller has already verified the child exists and is readable.
+            // WHY: The caller has already verified the child exists and is readable.
             return null;
         }
 

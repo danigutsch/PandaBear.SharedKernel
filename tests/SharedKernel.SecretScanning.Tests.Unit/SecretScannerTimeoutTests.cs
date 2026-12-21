@@ -74,7 +74,7 @@ public sealed class SecretScannerTimeoutTests
             Keywords = ["tok_"],
             Pattern = TestPatterns.Token(),
 
-            // The first check times out, as a match does when a pause of the process outlasts the match timeout.
+            // WHY: The first check times out, as a match does when a pause of the process outlasts the match timeout.
             Validator = _ => ++checks == 1 ? throw new RegexMatchTimeoutException() : true,
             Source = "test",
         };
@@ -95,7 +95,7 @@ public sealed class SecretScannerTimeoutTests
     public void The_remaining_windows_of_a_rule_become_one_finding_once_three_of_its_windows_time_out()
     {
         // Arrange
-        // Runs of "a" 10,000 characters apart give the rule five separate windows: each run's window starts 1024 characters
+        // WHY: Runs of "a" 10,000 characters apart give the rule five separate windows: each run's window starts 1024 characters
         // before it, and the last one ends with the text.
         const int Spacing = 10_000;
         string run = new('a', 4000);

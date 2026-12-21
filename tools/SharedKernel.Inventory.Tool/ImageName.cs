@@ -13,7 +13,7 @@ internal static partial class ImageName
         var digest = at < 0 ? string.Empty : reference[(at + 1)..];
         var colon = name.LastIndexOf(':', StringComparison.Ordinal);
 
-        // A colon before a slash belongs to a registry port, and with no colon at all the whole name is the repository.
+        // WHY: A colon before a slash belongs to a registry port, and with no colon at all the whole name is the repository.
         return colon < 0 || name.AsSpan(colon + 1).Contains('/') ? (name, string.Empty, digest) : (name[..colon], name[(colon + 1)..], digest);
     }
 

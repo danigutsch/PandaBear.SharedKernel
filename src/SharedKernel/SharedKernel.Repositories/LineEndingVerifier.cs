@@ -22,7 +22,7 @@ public static class LineEndingVerifier
         HashSet<string> reported = new(StringComparer.Ordinal);
         foreach (var record in records)
         {
-            // "i/<eol> w/<eol> attr/<attributes>\t<path>"; an unmerged path has a record for each stage.
+            // WHY: "i/<eol> w/<eol> attr/<attributes>\t<path>"; an unmerged path has a record for each stage.
             var separator = record.IndexOf('\t', StringComparison.Ordinal);
             var fields = separator < 0 ? [] : record[..separator].Split(' ', StringSplitOptions.RemoveEmptyEntries);
             if (fields.Length < 3 || !fields[0].StartsWith("i/", StringComparison.Ordinal) || !fields[1].StartsWith("w/", StringComparison.Ordinal))

@@ -29,7 +29,7 @@ internal static class VersioningToolProcess
         };
         if (umask is not null)
         {
-            // A process cannot change the mask of a child it starts directly, so a shell sets it and replaces itself with the tool.
+            // WORKAROUND: A process cannot change the mask of a child it starts directly, so a shell sets it and replaces itself with the tool.
             startInfo.ArgumentList.Add("-c");
             startInfo.ArgumentList.Add("umask \"$0\" && exec \"$@\"");
             startInfo.ArgumentList.Add(umask);

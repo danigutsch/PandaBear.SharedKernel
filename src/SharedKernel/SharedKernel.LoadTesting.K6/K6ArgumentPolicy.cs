@@ -21,7 +21,7 @@ internal static class K6ArgumentPolicy
         {
             var argument = arguments[index];
 
-            // k6 reads -eNAME=value, -e=NAME=value, and bundles such as -qo json as options, so a short option stands
+            // WHY: k6 reads -eNAME=value, -e=NAME=value, and bundles such as -qo json as options, so a short option stands
             // alone and the checks below see its value.
             if (argument.Length > 2 && argument[0] == '-' && char.IsAsciiLetter(argument[1]))
             {

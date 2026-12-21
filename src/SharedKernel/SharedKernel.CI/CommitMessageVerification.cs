@@ -36,7 +36,7 @@ internal static partial class CommitMessageVerification
     /// <exception cref="ArgumentException">The message has no header, or the header or a breaking-change footer is invalid.</exception>
     public static async Task VerifyFile(string messagePath, CancellationToken ct)
     {
-        // Git commits a byte order mark as part of the header, so decoding keeps it and the header check rejects it.
+        // WHY: Git commits a byte order mark as part of the header, so decoding keeps it and the header check rejects it.
         var message = Encoding.UTF8.GetString(await File.ReadAllBytesAsync(messagePath, ct).ConfigureAwait(false));
         var lines = message.Split(LineBreaks, StringSplitOptions.None)
             .Select(static line => line.TrimEnd())
@@ -49,14 +49,14 @@ internal static partial class CommitMessageVerification
             throw new ArgumentException("Commit message has no header.");
         }
 
-        // git commit --fixup and --squash put these prefixes before the subject of the commit they change, which must pass.
+        // WHY: git commit --fixup and --squash put these prefixes before the subject of the commit they change, which must pass.
         var header = lines[0];
         while (WithoutAutosquashPrefix(header) is { } subject)
         {
             header = subject;
         }
 
-        // Git writes these headers for merge commits and reverts; reverting a revert writes Reapply.
+        // WHY: Git writes these headers for merge commits and reverts; reverting a revert writes Reapply.
         if (header.StartsWith("Merge ", StringComparison.Ordinal)
             || header.StartsWith("Revert ", StringComparison.Ordinal)
             || header.StartsWith("Reapply ", StringComparison.Ordinal))

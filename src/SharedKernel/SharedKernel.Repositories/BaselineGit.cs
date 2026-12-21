@@ -42,7 +42,7 @@ internal static class BaselineGit
             var (code, output) = await Run(git, root, ["config", "--local", "--get-all", setting.Key], cancellationToken).ConfigureAwait(false);
             var status = code switch
             {
-                // Exit code 1 means the key is not set.
+                // WHY: Exit code 1 means the key is not set.
                 1 => BaselineStatus.Missing,
                 0 => output.TrimEnd('\n').Split('\n') is [var only] && only == setting.Value ? BaselineStatus.Current : BaselineStatus.Unmanaged,
                 _ => throw new InvalidOperationException($"git config could not read {setting.Key}."),

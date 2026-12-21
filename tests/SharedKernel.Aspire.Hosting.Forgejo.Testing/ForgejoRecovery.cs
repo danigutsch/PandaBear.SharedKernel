@@ -43,7 +43,7 @@ internal sealed class ForgejoRecovery : IAsyncDisposable
             throw new InvalidDataException("The Git blob changed after restarting Forgejo.");
         }
 
-        // Stop the only writer before capturing either half of the backup.
+        // WHY: Stop the only writer before capturing either half of the backup.
         await _runtime.Run(ct, "stop", Topology.Source);
         await _runtime.Run(ct, "exec", Topology.Pg, "sh", "-c", """export PGPASSWORD="$POSTGRES_PASSWORD"; exec "$@" """, "backup", "pg_dump", "--username=postgres", "--no-password", "--format=custom", "--file=/tmp/forgejo.dump", "forgejo_source_db");
         await _runtime.Run(ct, "run", "--rm", "--network", "none", "--user", "0", "--entrypoint", "tar",

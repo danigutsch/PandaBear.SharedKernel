@@ -29,7 +29,7 @@ internal sealed class DevcontainerTestWorkspace : IDisposable
         DockerPath = Path.Combine(_tools.Path, "docker");
         CliCallsPath = Path.Combine(_tools.Path, "cli-calls.txt");
         DockerCallsPath = Path.Combine(_tools.Path, "docker-calls.txt");
-        // The build copies the launcher before tests start. Parallel child processes can inherit writable descriptors
+        // WORKAROUND: The build copies the launcher before tests start. Parallel child processes can inherit writable descriptors
         // for the test scripts, which the shell reads as data.
         var launcher = Path.Combine(AppContext.BaseDirectory, "Fixtures", "run-fixture-script.sh");
         File.CreateSymbolicLink(DockerPath, launcher);

@@ -143,7 +143,7 @@ public sealed class K6RunTests
         var arguments = fake.Arguments();
         arguments[4].ShouldMatch(@"\Asharedkernel-k6-[0-9a-f]{32}\z");
 
-        // The helper library is extracted to a per-user, content-addressed directory, so its path is checked by shape and content.
+        // WHY: The helper library is extracted to a per-user, content-addressed directory, so its path is checked by shape and content.
         var library = arguments.Where(static argument => argument.EndsWith(",target=/k6lib,readonly", StringComparison.Ordinal)).ShouldHaveSingleItem();
         library.ShouldStartWith("type=bind,source=", StringComparison.Ordinal);
         File.Exists(Path.Combine(library["type=bind,source=".Length..^",target=/k6lib,readonly".Length], "auth.js")).ShouldBeTrue();

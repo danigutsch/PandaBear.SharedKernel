@@ -61,7 +61,7 @@ public sealed class HomeAssistantConfigApplyTests
         f.Appliance.Core.RestartCalls.ShouldBe(0);
         f.Appliance.Commands.ShouldNotContain("http/config/configure");
 
-        // Not even a requested restart gets past an appliance that rejects what it holds.
+        // WHY: Not even a requested restart gets past an appliance that rejects what it holds.
         var restart = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f), false, "--restart");
         restart.ExitCode.ShouldBe(2);
         f.Appliance.Core.RestartCalls.ShouldBe(0);

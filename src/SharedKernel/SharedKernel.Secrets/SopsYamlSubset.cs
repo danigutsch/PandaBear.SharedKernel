@@ -61,7 +61,7 @@ internal static class SopsYamlSubset
                 continue;
             }
 
-            // A comment inside the metadata is refused, so nothing in the block is left unexamined.
+            // WHY: A comment inside the metadata is refused, so nothing in the block is left unexamined.
             if (trimmed[0] == '#' && line[0] == ' ')
             {
                 return null;
@@ -154,7 +154,7 @@ internal static class SopsYamlSubset
             return TopLevel.Other;
         }
 
-        // Anything that reads as the metadata key must be spelled exactly 'sops:' with nothing after it.
+        // WHY: Anything that reads as the metadata key must be spelled exactly 'sops:' with nothing after it.
         return line.StartsWith("sops:", StringComparison.Ordinal) && value.Length == 0 ? TopLevel.Sops : TopLevel.Invalid;
     }
 

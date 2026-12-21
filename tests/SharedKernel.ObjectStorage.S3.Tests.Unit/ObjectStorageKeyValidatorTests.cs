@@ -51,7 +51,7 @@ public sealed class ObjectStorageKeyValidatorTests
     public void IsValidRelativeKey_rejects_malformed_surrogates()
     {
         // Arrange
-        // Lone surrogates are built in code: attribute arguments are stored as UTF-8 and would arrive as U+FFFD.
+        // WHY: Lone surrogates are built in code: attribute arguments are stored as UTF-8 and would arrive as U+FFFD.
         const int maxLength = 1024;
         string[] candidates = ["media/source\uD800.jpg", "media/source\uDC00.jpg", "media/source\uDE00\uD83D.jpg", "media/source\uD83D"];
 

@@ -168,7 +168,7 @@ public sealed partial class PostgreSqlJobScheduler
             return true;
         }
 
-        // A conflict on the global request ID can be decided by a concurrent job after the first statement's snapshot.
+        // WHY: a conflict on the global request ID can be decided by a concurrent job after the first statement's snapshot.
         await using var verify = CreateCommand(
             $"""
             SELECT EXISTS (

@@ -19,7 +19,7 @@ internal static class ReviewRun
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
 
-        // Signal handlers are process-wide, so test invocations leave Ctrl+C and SIGTERM to the test host.
+        // WHY: Signal handlers are process-wide, so test invocations leave Ctrl+C and SIGTERM to the test host.
         var configuration = new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null };
         int exitCode = await command.Parse(["review", .. args]).InvokeAsync(configuration, ct);
         return new CommandLineRun(exitCode, output.ToString(), error.ToString());

@@ -109,7 +109,7 @@ internal static class SiteFixtures
     /// <returns>The rendered outlet.</returns>
     public static IRenderedComponent<HeadOutlet> RenderHead(this BunitContext context, Action<ComponentParameterCollectionBuilder<PageHead>> configure)
     {
-        // HeadOutlet asks the browser for the existing title once; bUnit has no browser, so that call returns a default.
+        // WHY: HeadOutlet asks the browser for the existing title once; bUnit has no browser, so that call returns a default.
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         var outlet = context.Render<HeadOutlet>();
         context.Render(configure);

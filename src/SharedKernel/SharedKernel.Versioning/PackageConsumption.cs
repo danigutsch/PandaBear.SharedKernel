@@ -48,7 +48,7 @@ internal static class PackageConsumption
         }
         catch
         {
-            // Only a passing run keeps its workspace as evidence; a failed or canceled one holds a package cache per sample.
+            // WHY: Only a passing run keeps its workspace as evidence; a failed or canceled one holds a package cache per sample.
             await RemoveWorkspace(scratch, error).ConfigureAwait(false);
             throw;
         }

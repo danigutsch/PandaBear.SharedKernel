@@ -81,7 +81,7 @@ public sealed class CiMachineTests
             $"echo $$ > '{bashPath}'; exec sleep 60",
             $"Set-Content -LiteralPath '{powerShellPath}' -Value $PID; Start-Sleep -Seconds 60");
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        // Waiting for the shell does not guarantee that every Windows descendant has exited.
+        // WORKAROUND: Waiting for the shell does not guarantee that every Windows descendant has exited.
         // Keep its working directory outside the fixture; the PID file still proves the child started.
         var running = Machine.Run(fileName, arguments, Path.GetTempPath(), cancellation.Token);
         var processId = await ChildProcessId.Read(processIdPath, running, TestContext.Current.CancellationToken);
@@ -112,7 +112,7 @@ public sealed class CiMachineTests
         var processId = await ChildProcessId.Read(processIdPath, running, TestContext.Current.CancellationToken);
 
         // Act
-        // The timeout fires only after the child has reported its process ID, however long its shell took to start.
+        // WHY: The timeout fires only after the child has reported its process ID, however long its shell took to start.
         timeProvider.Advance(TimeSpan.FromMinutes(10));
         var action = async () => await running.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
         var exception = await action.ShouldThrow<TimeoutException>();

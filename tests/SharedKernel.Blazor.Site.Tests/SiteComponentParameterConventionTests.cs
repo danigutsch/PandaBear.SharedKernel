@@ -12,7 +12,7 @@ public sealed class SiteComponentParameterConventionTests
     public void Site_components_keep_HTML_global_attribute_names_available_for_forwarding()
     {
         // Arrange
-        // https://html.spec.whatwg.org/multipage/dom.html#global-attributes plus the ARIA role attribute.
+        // WHY: https://html.spec.whatwg.org/multipage/dom.html#global-attributes plus the ARIA role attribute.
         HashSet<string> globalAttributes = new(StringComparer.OrdinalIgnoreCase)
         {
             "accesskey", "autocapitalize", "autocorrect", "autofocus", "class", "contenteditable",
@@ -21,7 +21,7 @@ public sealed class SiteComponentParameterConventionTests
             "itemscope", "itemtype", "lang", "nonce", "part", "popover", "role", "slot", "spellcheck",
             "style", "tabindex", "title", "translate", "writingsuggestions",
         };
-        // These parameters supply the actual HTML attribute on the root or on the inline style element.
+        // WHY: These parameters supply the actual HTML attribute on the root or on the inline style element.
         HashSet<(Type? Component, string Name)> forwardedAttributes =
         [
             (typeof(SiteComponent), nameof(SiteComponent.Class)),

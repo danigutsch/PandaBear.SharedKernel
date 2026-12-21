@@ -72,7 +72,7 @@ public sealed class RealProgramsCommandLineTests
             recipients.Add(RealPrograms.RecipientFrom(keygen.Output));
         }
 
-        // The rule names A and B, but the file is really encrypted to X and B, with X's label rewritten to A.
+        // WHY: The rule names A and B, but the file is really encrypted to X and B, with X's label rewritten to A.
         var (x, a, b) = (recipients[0], recipients[1], recipients[2]);
         Directory.CreateDirectory(Path.Combine(repository.Path, ".config"));
         await File.WriteAllTextAsync(Path.Combine(repository.Path, ".config", "sharedkernel-secrets.json"), TestRecipients.Config(2, x, b), TestContext.Current.CancellationToken);
@@ -164,7 +164,7 @@ public sealed class RealProgramsCommandLineTests
         // Act
         var unchanged = await Run(root, runner, RealPrograms.Find, null, null, "verify", "--base", "HEAD");
 
-        // A top-level twin that an attacker controls: same relative name, labels the rule accepts, committed before the forgery.
+        // WHY: A top-level twin that an attacker controls: same relative name, labels the rule accepts, committed before the forgery.
         var file = Path.Combine(root, "secrets", "app.sops.yaml");
         var good = await File.ReadAllTextAsync(file, token);
         var forged = good.Replace(recipients[1], recipients[0], StringComparison.Ordinal);

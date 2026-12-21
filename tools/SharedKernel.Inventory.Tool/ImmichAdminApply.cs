@@ -24,7 +24,7 @@ internal static class ImmichAdminApply
 
         if (plan.NeedsConfigWrite)
         {
-            // Merged, never replaced: Immich rebuilds a whole section from a PUT, and the live sections carry keys that the declaration does not mention.
+            // WHY: Merged, never replaced: Immich rebuilds a whole section from a PUT, and the live sections carry keys that the declaration does not mention.
             var merged = ImmichSettingsDiff.Merge(state.Config, ImmichAdminPlan.Want(site));
             if (clientSecret is not null)
             {

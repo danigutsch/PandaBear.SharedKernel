@@ -115,7 +115,7 @@ public class ResultTransactionBehavior<TRequest, TResponse> : IPipelineBehavior<
                 return (response, true);
             }
 
-            // The command is already rejected: a caller that gives up now must not turn that into an exception that skips the hooks.
+            // WHY: The command is already rejected: a caller that gives up now must not turn that into an exception that skips the hooks.
             await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
             dbContext.ChangeTracker.Clear();
             return (response, false);

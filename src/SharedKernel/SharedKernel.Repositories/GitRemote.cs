@@ -25,7 +25,7 @@ public sealed class GitRemote
 
         Address = address;
 
-        // Both forges accept any name with a token as the password, and GitHub documents this one.
+        // WHY: Both forges accept any name with a token as the password, and GitHub documents this one.
         Authorization = token is null ? null : "Authorization: Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes("x-access-token:" + token));
     }
 

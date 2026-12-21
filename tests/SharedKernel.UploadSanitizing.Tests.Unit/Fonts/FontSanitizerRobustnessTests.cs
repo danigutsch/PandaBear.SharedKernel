@@ -80,7 +80,7 @@ public sealed class FontSanitizerRobustnessTests
         {
             if (index is >= 4 and < 8)
             {
-                continue; // The flavour: other accepted flavours exist.
+                continue; // WHY: Other accepted flavours exist, so the flavour is not mutated.
             }
 
             foreach (var value in MutationValues)
@@ -102,7 +102,7 @@ public sealed class FontSanitizerRobustnessTests
     /// <summary>Gets fonts whose declared offsets and lengths wrap around when added in 32 bits.</summary>
     public static TheoryData<string, byte[]> Overflowing => new()
     {
-        // 50 + 0xFFFFFFCE wraps to 0 in 32 bits, which a wrapping sum would accept as the end of the data.
+        // WHY: 50 + 0xFFFFFFCE wraps to 0 in 32 bits, which a wrapping sum would accept as the end of the data.
         { "a compressed size that wraps", Woff2Samples.Font(patch: bytes => Woff2Samples.Write(bytes, Woff2Samples.CompressedSizeOffset, 0xFFFFFFCE)) },
         { "the largest compressed size", Woff2Samples.Font(patch: bytes => Woff2Samples.Write(bytes, Woff2Samples.CompressedSizeOffset, uint.MaxValue)) },
         { "a metadata length that wraps", Woff2Samples.WithBlock(Woff2Samples.MetaOffset, 60, 0xFFFFFFC8) },

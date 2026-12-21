@@ -23,7 +23,7 @@ public sealed class SystemSandboxEnvironment : ISandboxEnvironment
                 return null;
             }
 
-            // Best effort: an unreadable account database only means that the check has one source fewer.
+            // WHY: best effort: an unreadable account database only means that the check has one source fewer.
             try
             {
                 foreach (var line in File.ReadLines("/etc/passwd"))
@@ -62,7 +62,7 @@ public sealed class SystemSandboxEnvironment : ISandboxEnvironment
     /// <inheritdoc />
     public (ProbeOutcome Outcome, string Detail) CreateUnixSocket()
     {
-        // What dotnet test and project-mode dotnet format do: create a socket, bind it to a path in the temporary folder, connect
+        // WHY: What dotnet test and project-mode dotnet format do: create a socket, bind it to a path in the temporary folder, connect
         // a second socket to it, and exchange a byte. A sandbox can refuse any one of these stages.
         var stage = "Creating";
         var path = Path.Combine(TempDirectory, "sk" + Guid.NewGuid().ToString("N")[..8]);
@@ -136,7 +136,7 @@ public sealed class SystemSandboxEnvironment : ISandboxEnvironment
         }
         catch (ArgumentException)
         {
-            // The socket path under the temporary folder is longer than the system allows (108 bytes on Linux, 104 on macOS).
+            // WHY: the socket path under the temporary folder is longer than the system allows (108 bytes on Linux, 104 on macOS).
             return (ProbeOutcome.Failed, "Creating a named pipe failed: the temporary folder path is too long for a socket path.");
         }
         catch (Exception exception) when (exception is IOException or SocketException or PlatformNotSupportedException)
@@ -208,7 +208,7 @@ public sealed class SystemSandboxEnvironment : ISandboxEnvironment
     /// <inheritdoc />
     public (ProbeOutcome Outcome, string Detail) ReadPath(string path)
     {
-        // Opening a FIFO blocks until a writer appears, and a synchronous read cannot be cancelled, so the read gets a limit.
+        // WHY: opening a FIFO blocks until a writer appears, and a synchronous read cannot be cancelled, so the read gets a limit.
         var read = Task.Run(() => ReadContent(path));
         return read.Wait(ReadLimit)
             ? read.Result
@@ -217,7 +217,7 @@ public sealed class SystemSandboxEnvironment : ISandboxEnvironment
 
     private static (ProbeOutcome Outcome, string Detail) ReadContent(string path)
     {
-        // A sandbox can hide a path behind an empty folder or an empty file, so opening or listing it proves nothing: only
+        // WHY: a sandbox can hide a path behind an empty folder or an empty file, so opening or listing it proves nothing: only
         // content that can be read counts as readable, and an empty result cannot be told apart from a path that holds nothing.
         const string Ambiguous = "Nothing could be read: the path is empty, hidden, or missing, and those cannot be told apart.";
         try
@@ -235,7 +235,7 @@ public sealed class SystemSandboxEnvironment : ISandboxEnvironment
         }
         catch (IOException)
         {
-            // A socket or another special file cannot be opened like a file, which says nothing about whether it is protected.
+            // WHY: a socket or another special file cannot be opened like a file, which says nothing about whether it is protected.
             return (ProbeOutcome.Skipped, "The path could not be opened as a file, such as a socket; it cannot be probed this way.");
         }
     }

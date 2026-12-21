@@ -82,7 +82,7 @@ public sealed class WebUrlTests
     public void Text_that_is_not_in_canonical_composed_form_is_rejected()
     {
         // Arrange
-        // "e" followed by a combining acute accent; the composed form is "é". Built in code so the source encoding cannot compose it.
+        // WHY: "e" followed by a combining acute accent; the composed form is "é". Built in code so the source encoding cannot compose it.
         var decomposed = "https://example.org/café";
 
         // Act
@@ -96,7 +96,7 @@ public sealed class WebUrlTests
     public void A_lone_surrogate_is_rejected_instead_of_throwing()
     {
         // Arrange
-        // Lone surrogates are built in code: attribute arguments are stored as UTF-8 and would arrive as U+FFFD.
+        // WHY: lone surrogates are built in code: attribute arguments are stored as UTF-8 and would arrive as U+FFFD.
         string[] inputs = ["https://example.org/\uD800", "https://example.org/\uDC00a", "https://\uD83Dexample.org/"];
 
         // Act

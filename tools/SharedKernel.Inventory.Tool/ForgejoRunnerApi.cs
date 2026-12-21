@@ -72,7 +72,7 @@ internal sealed class ForgejoRunnerApi(ForgejoApi api)
                 }
             }
 
-            // An empty page ends the list; so does a page of repositories already seen, which is what an instance that ignores page= answers.
+            // WHY: An empty page ends the list; so does a page of repositories already seen, which is what an instance that ignores page= answers.
             if (!added)
             {
                 return enabled;

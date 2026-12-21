@@ -16,7 +16,7 @@ internal sealed record RawChange(string OldMode, string OldObject, GitChangeKind
         var parts = text.Split('\0', StringSplitOptions.RemoveEmptyEntries);
         for (var index = 0; index + 1 < parts.Length; index += 2)
         {
-            // ":<old mode> <new mode> <old object> <new object> <status>"
+            // WHY: Git's raw diff format is ":<old mode> <new mode> <old object> <new object> <status>"
             var fields = parts[index].TrimStart(':').Split(' ');
             var kind = fields[4] switch { "A" => GitChangeKind.Added, "D" => GitChangeKind.Deleted, _ => GitChangeKind.Modified };
             yield return new RawChange(fields[0], fields[2], kind, GitPath.Require(parts[index + 1]));

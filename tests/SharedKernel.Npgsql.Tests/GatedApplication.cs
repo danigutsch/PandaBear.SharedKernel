@@ -84,7 +84,7 @@ internal sealed class GatedApplication(string folder, string name, int buildExit
         var build = OperatingSystem.IsWindows()
             ? new ExecutableResource(BuildResourceName, "powershell", Environment.CurrentDirectory)
             : new ExecutableResource(BuildResourceName, "sh", Environment.CurrentDirectory);
-        // Aspire names its build resources outside the rules for resource names, as this one.
+        // WHY: Aspire names its build resources outside the rules for resource names, as this one.
         build.Annotations.Add(NameValidationPolicyAnnotation.None);
         _ = OperatingSystem.IsWindows()
             ? builder.AddResource(build).WithArgs(

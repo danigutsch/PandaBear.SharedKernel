@@ -18,7 +18,7 @@ internal static partial class ChangedLines
     /// </exception>
     public static Dictionary<string, HashSet<int>> Parse(string patch, Func<string, bool> isIncluded)
     {
-        // Lines end only at '\n', so a carriage return inside a changed line cannot split it.
+        // WHY: lines end only at '\n', so a carriage return inside a changed line cannot split it.
         var lines = patch.Split('\n');
         if (lines[^1].Length == 0)
         {

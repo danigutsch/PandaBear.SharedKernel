@@ -42,7 +42,7 @@ public static class RepositoryFrameworks
                 throw new InvalidOperationException($"The property '{name}' in '{path}' is conditional; the repository's target framework must be set unconditionally.");
             }
 
-            // MSBuild builds TargetFramework when TargetFrameworks is empty, as a project that clears the list does.
+            // WHY: MSBuild builds TargetFramework when TargetFrameworks is empty, as a project that clears the list does.
             if (name == "TargetFrameworks" && matches[^1].Value.Trim().Length == 0)
             {
                 continue;

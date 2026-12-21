@@ -89,7 +89,7 @@ internal sealed class FakeGitHubReleasesApi : HttpMessageHandler
                 return Status(failure);
             }
 
-            // GitHub lists releases newest first; the deleted ones are gone.
+            // WHY: GitHub lists releases newest first; the deleted ones are gone.
             var items = _releases.Where(release => !Deleted.Contains(release.Id))
                 .Reverse()
                 .Skip((page - 1) * PageSize)

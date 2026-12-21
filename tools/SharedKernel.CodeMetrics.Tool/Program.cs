@@ -19,7 +19,7 @@ static string RoutineName(IMethodSymbol method)
     {
         if (parts[i].ToString() == "?" && parts[i - 1].Symbol is ITypeParameterSymbol { IsValueType: true })
         {
-            // T? is also the display spelling of a nullable reference parameter. These overloads can coexist.
+            // WHY: T? is also the display spelling of a nullable reference parameter. These overloads can coexist.
             return method.ToDisplayString(format.AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.ExpandNullable));
         }
     }
@@ -115,7 +115,7 @@ var source = new MeasuredSource(build);
 var errors = source.Errors();
 if (errors.Length > 0)
 {
-    // An unresolved symbol would lower the numbers without a trace.
+    // WHY: An unresolved symbol would lower the numbers without a trace.
     Console.Error.WriteLine($"The measured source of '{args[0]}' has {errors.Length} compiler errors:");
     foreach (var error in errors.Take(20))
     {

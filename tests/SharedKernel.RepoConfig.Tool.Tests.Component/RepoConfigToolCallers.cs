@@ -16,7 +16,7 @@ internal static partial class RepoConfigToolCallers
     /// <param name="root">The repository root that contains <c>.github/workflows</c>.</param>
     public static IEnumerable<RepoConfigToolCaller> Find(string root)
     {
-        // Documentation-only changes skip these tests, so only files whose changes run them are read.
+        // WHY: Documentation-only changes skip these tests, so only files whose changes run them are read.
         var workflows = Directory.EnumerateFiles(Path.Combine(root, ".github", "workflows"), "*.yml")
             .Concat(Directory.EnumerateFiles(Path.Combine(root, ".github", "workflows"), "*.yaml"))
             .Order(StringComparer.Ordinal);

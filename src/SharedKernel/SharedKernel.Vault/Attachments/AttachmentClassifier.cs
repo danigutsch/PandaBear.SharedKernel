@@ -70,7 +70,7 @@ internal static class AttachmentClassifier
             return AttachmentKind.Sqlite;
         }
 
-        // Berkeley DB B-tree magic at offset 12, in either byte order.
+        // WHY: Berkeley DB B-tree magic at offset 12, in either byte order.
         if (head.Length >= 16
             && (head[12..16].SequenceEqual((ReadOnlySpan<byte>)[0x00, 0x05, 0x31, 0x62])
                 || head[12..16].SequenceEqual((ReadOnlySpan<byte>)[0x62, 0x31, 0x05, 0x00])))
@@ -113,7 +113,7 @@ internal static class AttachmentClassifier
             return true;
         }
 
-        // A head cut from a longer file may end inside a multi-byte character.
+        // WHY: A head cut from a longer file may end inside a multi-byte character.
         for (int cut = 1; !complete && cut <= 3 && cut < head.Length; cut++)
         {
             if (Utf8.IsValid(head[..^cut]))

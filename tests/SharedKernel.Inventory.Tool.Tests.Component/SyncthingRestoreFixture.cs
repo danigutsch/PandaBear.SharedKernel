@@ -74,7 +74,7 @@ internal static class SyncthingRestoreFixture
         var der = Convert.FromBase64String(pem[PemEncoding.Find(pem).Base64Data]);
         var info = PrivateKeyInfo.GetInstance(der);
         var canonical = new PrivateKeyInfo(info.PrivateKeyAlgorithm, info.ParsePrivateKey()).GetEncoded();
-        // Both outer lengths are complete. Only the innermost child claims more bytes than are present.
+        // WHY: Both outer lengths are complete. Only the innermost child claims more bytes than are present.
         byte[] attributes = nestedValue ? [0xa0, 0x0c, 0x30, 0x0a, 0x06, 0x01, 0x2a, 0x31, 0x05, 0x30, 0x03, 0x04, 0x03, 0x00] : [0xa0, 0x05, 0x30, 0x03, 0x06, 0x03, 0x01];
         byte[] encoded = [0x30, (byte)(canonical[1] + attributes.Length), .. canonical.AsSpan(2), .. attributes];
         File.WriteAllText(path, PemEncoding.WriteString("PRIVATE KEY", encoded));

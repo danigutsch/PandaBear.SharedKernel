@@ -35,7 +35,7 @@ internal static class GherkinTestRepository
             {
                 repository.WriteText(path, content);
 
-                // A build output directory stays untracked, as a .gitignore entry keeps it.
+                // WHY: A build output directory stays untracked, as a .gitignore entry keeps it.
                 if (!path.Contains("/bin/", StringComparison.Ordinal))
                 {
                     await repository.Stage(path, TestContext.Current.CancellationToken);

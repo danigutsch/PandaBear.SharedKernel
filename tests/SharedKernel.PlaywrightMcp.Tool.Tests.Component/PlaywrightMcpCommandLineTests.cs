@@ -322,7 +322,7 @@ public sealed class PlaywrightMcpCommandLineTests
                     case 2:
                         return new ProcessOutput(0, "unix:///var/run/docker.sock", string.Empty);
                     default:
-                        // The same Ctrl+C stops the engine, which exits or fails before the runner observes the token.
+                        // WHY: the same Ctrl+C stops the engine, which exits or fails before the runner observes the token.
                         await cancellation.CancelAsync();
                         return engineFails
                             ? throw new IOException("The pipe is broken.")
@@ -365,7 +365,7 @@ public sealed class PlaywrightMcpCommandLineTests
                     case 2:
                         return new ProcessOutput(0, "unix:///var/run/docker.sock", string.Empty);
                     case 3:
-                        // The same Ctrl+C stops the runtime, which exits or fails before the runner observes the token.
+                        // WHY: the same Ctrl+C stops the runtime, which exits or fails before the runner observes the token.
                         await cancellation.CancelAsync();
                         return runtimeFails
                             ? throw new IOException("The pipe is broken.")
@@ -409,7 +409,7 @@ public sealed class PlaywrightMcpCommandLineTests
             {
                 invocation++;
 
-                // The same Ctrl+C stops the context check, which exits or fails before the runner observes the token.
+                // WHY: the same Ctrl+C stops the context check, which exits or fails before the runner observes the token.
                 await cancellation.CancelAsync();
                 return engineFails
                     ? throw new InvalidOperationException("Could not start docker.")

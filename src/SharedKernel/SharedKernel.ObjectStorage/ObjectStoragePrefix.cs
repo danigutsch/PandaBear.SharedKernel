@@ -32,7 +32,7 @@ public readonly record struct ObjectStoragePrefix
             return false;
         }
 
-        // The empty prefix has one representation, including default(ObjectStoragePrefix).
+        // WHY: The empty prefix has one representation, including default(ObjectStoragePrefix).
         prefix = value.Length == 0 ? default : new ObjectStoragePrefix(value);
         return true;
     }

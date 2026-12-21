@@ -74,7 +74,7 @@ public static class ProtobufIntegrationEventConsumerServiceCollectionExtensions
             services.Add(ToKeyedInner(existing));
         }
 
-        // The registration of this type only marks that the publisher is installed; the factory below is the real registration.
+        // WHY: The registration of this type only marks that the publisher is installed; the factory below is the real registration.
         services.AddSingleton(new ProtobufPublisherInstalled());
         services.AddScoped<IEventEnvelopePublisher>(provider => new ProtobufEventEnvelopePublisher(
             provider.GetRequiredService<IServiceScopeFactory>(),

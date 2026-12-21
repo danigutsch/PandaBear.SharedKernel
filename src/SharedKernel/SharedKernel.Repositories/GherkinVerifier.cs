@@ -130,7 +130,7 @@ public static class GherkinVerifier
             return (null, "Exceeds the 64 MiB feature file size limit.");
         }
 
-        // A byte order mark stays part of the first line, so that line is neither a keyword, a tag, nor a comment.
+        // WHY: A byte order mark stays part of the first line, so that line is neither a keyword, a tag, nor a comment.
         return Utf8.IsValid(content) ? (Encoding.UTF8.GetString(content), null) : (null, JsonVerifier.DescribeInvalidUtf8(content));
     }
 
@@ -142,7 +142,7 @@ public static class GherkinVerifier
     {
         List<(int Line, string Message)> issues = [];
 
-        // ponytail: only CRLF, CR, and LF end lines; also split on VT, FF, NEL, U+2028, and U+2029 if feature files hold them.
+        // WHY: ponytail: only CRLF, CR, and LF end lines; also split on VT, FF, NEL, U+2028, and U+2029 if feature files hold them.
         var content = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
         if (content.Length == 0)
         {
@@ -178,7 +178,7 @@ public static class GherkinVerifier
                 continue;
             }
 
-            // Text from the first '#' on is a comment, also inside a name.
+            // WHY: Text from the first '#' on is a comment, also inside a name.
             var comment = trimmed.IndexOf('#', StringComparison.Ordinal);
             var line = comment < 0 ? trimmed : trimmed[..comment].TrimEnd();
             if (raw.Contains('\t', StringComparison.Ordinal))

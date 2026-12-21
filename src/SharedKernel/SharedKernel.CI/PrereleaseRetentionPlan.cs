@@ -26,7 +26,7 @@ internal sealed record PrereleaseRetentionPlan(
         ArgumentNullException.ThrowIfNull(protectedVersions);
         var protectedTags = protectedVersions.Select(static version => "v" + version).ToHashSet(StringComparer.Ordinal);
 
-        // Only a published release marked prerelease can be deleted; a draft is never published, even when marked prerelease.
+        // WHY: only a published release marked prerelease can be deleted; a draft is never published, even when marked prerelease.
         RepositoryRelease[] prereleases = [.. releases
             .Where(static release => release is { Draft: false, Prerelease: true })
             .OrderByDescending(static release => release.CreatedAt)

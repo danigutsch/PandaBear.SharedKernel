@@ -30,7 +30,7 @@ public sealed class S3ObjectStore(
         await using var _ = content.ConfigureAwait(false);
         await bucket.Ensure(ct).ConfigureAwait(false);
 
-        // The client rewinds the stream before each attempt, and closes it by default.
+        // WHY: The client rewinds the stream before each attempt, and closes it by default.
         var putRequest = new PutObjectRequest
         {
             BucketName = options.Bucket,

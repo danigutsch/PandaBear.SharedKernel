@@ -31,7 +31,7 @@ public static class UnmatchedDecisions
 
     private static void AddGroupWarnings(List<string> warnings, IReadOnlyList<GroupDecision> decisions, PipelineResult result)
     {
-        // Field decisions apply to groups with more than one member; the merged item tells which fields its type has.
+        // WHY: Field decisions apply to groups with more than one member; the merged item tells which fields its type has.
         var merged = new Dictionary<string, (MatchGroup Group, VaultItem Item)>(StringComparer.Ordinal);
         for (int index = 0; index < result.Match.Groups.Count; index++)
         {

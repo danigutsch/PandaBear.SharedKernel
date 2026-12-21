@@ -139,7 +139,7 @@ internal sealed class EfIdempotencyRetentionStore<TContext>(TContext dbContext) 
 
             if (report is not null)
             {
-                // The report records the removed entries through the context, so the store opens its transaction on the
+                // WHY: The report records the removed entries through the context, so the store opens its transaction on the
                 // context, where those writes join it, as they would join a transaction of the caller.
                 var contextTransaction = await dbContext.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
                 await using (contextTransaction.ConfigureAwait(false))
@@ -238,7 +238,7 @@ internal sealed class EfIdempotencyRetentionStore<TContext>(TContext dbContext) 
             }
         }
 
-        // The report runs after every reader of the batch is closed, so it can use the connection, and before the commit.
+        // WHY: The report runs after every reader of the batch is closed, so it can use the connection, and before the commit.
         if (report is not null && removed.Count > 0)
         {
             await report(removed, ct).ConfigureAwait(false);

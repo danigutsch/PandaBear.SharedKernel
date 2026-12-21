@@ -42,7 +42,7 @@ internal static class K6Library
             var info = new FileInfo(path);
             if (info.LinkTarget is not null || !info.Exists || !File.ReadAllBytes(path).AsSpan().SequenceEqual(content))
             {
-                // Replace the path itself, so an existing link is removed instead of written through.
+                // WHY: Replace the path itself, so an existing link is removed instead of written through.
                 var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
                 File.WriteAllBytes(temporary, content);
                 File.Move(temporary, path, overwrite: true);

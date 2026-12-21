@@ -34,7 +34,7 @@ internal static partial class PodmanArguments
         {
             SandboxAccess.Isolated => ("none", "O"),
 
-            // Named, because the settings of the machine can make the network of the host the default. The gateway must not lead to its loopback.
+            // WHY: Named, because the settings of the machine can make the network of the host the default. The gateway must not lead to its loopback.
             SandboxAccess.Setup => ("pasta:--no-map-gw", "rw"),
             _ => throw new ArgumentException("The access is unknown.", nameof(command)),
         };

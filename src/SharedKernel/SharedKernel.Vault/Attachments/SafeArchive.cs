@@ -167,7 +167,7 @@ public sealed class SafeArchive : IDisposable
             throw new ArgumentException("Archive stream must be seekable.", nameof(stream));
         }
 
-        // ZipArchive loads the whole central directory up front; check the declared entry count first so a crafted
+        // WHY: ZipArchive loads the whole central directory up front; check the declared entry count first so a crafted
         // directory cannot exhaust memory. ZipArchive rejects archives whose directory disagrees with this count.
         int declared = ReadDeclaredEntryCount(stream);
         if (declared > budget.Limits.MaxEntries - budget.Entries)
@@ -206,7 +206,7 @@ public sealed class SafeArchive : IDisposable
             {
                 ushort count = BinaryPrimitives.ReadUInt16LittleEndian(tail.AsSpan(offset + 10, 2));
 
-                // Zip64 archives store the real count elsewhere; no vault export needs that many entries.
+                // WHY: Zip64 archives store the real count elsewhere; no vault export needs that many entries.
                 return count == Zip64EntryCountMarker ? int.MaxValue : count;
             }
         }
@@ -272,7 +272,7 @@ public sealed class SafeArchive : IDisposable
         long totalLimit = limits.MaxExpandedBytes - budget.ExpandedBytes;
         long limit = Math.Min(ratioLimit, totalLimit);
 
-        // Keep the whole entry only when it may be a nested archive; everything else streams through.
+        // WHY: keep the whole entry only when it may be a nested archive; everything else streams through.
         using Stream source = entry.Open();
         byte[] head = new byte[AttachmentClassifier.HeadLength];
         int headLength = source.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);

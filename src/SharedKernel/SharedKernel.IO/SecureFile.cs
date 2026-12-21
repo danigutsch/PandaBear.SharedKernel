@@ -105,7 +105,7 @@ public static class SecureFile
         }
         catch (Exception exception)
         {
-            // Whatever stopped the write, the temporary file it created must not outlive it.
+            // WHY: Whatever stopped the write, the temporary file it created must not outlive it.
             if (created)
             {
                 DeleteTemporary(temporaryPath, fullPath, exception, File.Delete, published: false);

@@ -70,7 +70,7 @@ public sealed class ForgejoLabelStoreTests
     public async Task Listing_without_paging_headers_reads_past_short_pages_until_an_empty_page()
     {
         // Arrange
-        // An instance with max_response_items 30, or a proxy that strips the headers, answers limit=50 with 30 labels.
+        // WHY: An instance with max_response_items 30, or a proxy that strips the headers, answers limit=50 with 30 labels.
         using var handler = new TestHttpMessageHandler();
         handler.EnqueueJson(HttpStatusCode.OK, LinkedPages.Labels(1, 30));
         handler.EnqueueJson(HttpStatusCode.OK, LinkedPages.Labels(31, 30));

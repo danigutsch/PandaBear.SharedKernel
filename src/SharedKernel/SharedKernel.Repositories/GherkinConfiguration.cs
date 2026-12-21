@@ -30,7 +30,7 @@ internal sealed record GherkinConfiguration(
     /// <exception cref="NotSupportedException">The pattern uses a construct that non-backtracking matching lacks.</exception>
     public static Regex CompileTagPattern(string pattern)
     {
-        // Parsing the pattern alone first rejects one such as "a)|(b" that would close the anchored group early.
+        // WHY: Parsing the pattern alone first rejects one such as "a)|(b" that would close the anchored group early.
         _ = new Regex(pattern, Options, MatchTimeout);
         return new Regex(@"\A(?:" + pattern + @")\z", Options, MatchTimeout);
     }
@@ -53,7 +53,7 @@ internal sealed record GherkinConfiguration(
 
         for (var index = 0; index < AllowedTagPatterns.Length; index++)
         {
-            // An empty pattern would allow only an empty tag, which a tag line never holds.
+            // WHY: An empty pattern would allow only an empty tag, which a tag line never holds.
             if (string.IsNullOrEmpty(AllowedTagPatterns[index]) || !Compiles(AllowedTagPatterns[index]))
             {
                 return Element("$.gherkin.allowedTagPatterns", index) + " must be a regular expression that RegexOptions.NonBacktracking supports.";

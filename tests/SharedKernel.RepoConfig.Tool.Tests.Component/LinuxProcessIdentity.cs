@@ -43,11 +43,11 @@ internal sealed record LinuxProcessIdentity(int ProcessId, ulong StartTime)
         }
         catch (IOException)
         {
-            // The process exited and its procfs entry is gone.
+            // WHY: the process exited and its procfs entry is gone.
             return null;
         }
 
-        // The command name can contain spaces and parentheses, so fields are counted after its closing parenthesis.
+        // WHY: the command name can contain spaces and parentheses, so fields are counted after its closing parenthesis.
         // The first of them is the state; the start time is the twentieth.
         var fields = stat[(stat.AsSpan().LastIndexOf(')') + 2)..].Split(' ', StringSplitOptions.RemoveEmptyEntries);
         return fields[0] is "Z" or "X"

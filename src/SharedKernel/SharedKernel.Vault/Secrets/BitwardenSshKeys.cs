@@ -36,7 +36,7 @@ internal static class BitwardenSshKeys
     /// <exception cref="InvalidOperationException">The inspected key can no longer be parsed as a PEM block.</exception>
     public static BitwardenSshKey Convert(string pem, string? suppliedPublicKey = null)
     {
-        // SshKeyConverter.Convert inspects the key itself; only a key that does not fit needs the inspection here.
+        // WHY: SshKeyConverter.Convert inspects the key itself; only a key that does not fit needs the inspection here.
         if (!BitwardenLimits.Fits(pem, BitwardenLimits.ValueEncryptedLength))
         {
             return new BitwardenSshKey(null, Inspect(pem).Problem);

@@ -17,7 +17,7 @@ public sealed class CandidateStagingReleaseTests
         Directory.CreateDirectory(scope.Output);
         await File.WriteAllBytesAsync(Path.Combine(scope.Output, cached), scope.Packages[cached], TestContext.Current.CancellationToken);
 
-        // Evidence fields of the published manifest legitimately differ from the pin.
+        // WHY: Evidence fields of the published manifest legitimately differ from the pin.
         var release = scope.CreatePin();
         release["windowsPackageConsumption"] = "passed";
         release["linuxPackageConsumption"] = "failed";
@@ -320,7 +320,7 @@ public sealed class CandidateStagingReleaseTests
             return FakeReleaseServer.Status(HttpStatusCode.OK);
         });
 
-        // Every timer fires at once, so the request timeout elapses while the server waits.
+        // WHY: Every timer fires at once, so the request timeout elapses while the server waits.
         var timeProvider = new ImmediateTimeProvider(TimeSpan.MaxValue);
 
         // Act
@@ -348,7 +348,7 @@ public sealed class CandidateStagingReleaseTests
         var target = Path.Combine(scope.Output, name);
         var concurrent = identical ? scope.Packages[name] : RandomNumberGenerator.GetBytes(4096);
 
-        // Another stager moves its copy into place while this one downloads.
+        // WHY: Another stager moves its copy into place while this one downloads.
         server.Set(FakeReleaseServer.AssetUrl(name), () =>
         {
             Directory.CreateDirectory(scope.Output);

@@ -29,7 +29,7 @@ internal sealed class TrackedEntries(ChangeTracker changeTracker)
             }
         }
 
-        // The row of a deleted entry is the one that was read, whatever its properties hold.
+        // WHY: The row of a deleted entry is the one that was read, whatever its properties hold.
         if (dependent.State is not EntityState.Deleted)
         {
             foreach (var principal in Find([.. references.Select(static reference => reference.CurrentValue)]))

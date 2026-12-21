@@ -117,7 +117,7 @@ internal sealed partial class LoadTestConfigurationFile(string relativePath, IRe
                 throw Invalid(secretPath + " repeats " + variable + ".");
             }
 
-            // The message names the path and the variable name, never the value: a value that is not a name may be the secret itself.
+            // WHY: The message names the path and the variable name, never the value: a value that is not a name may be the secret itself.
             if (!VariableName().IsMatch(source))
             {
                 throw Invalid(secretPath + " must name a host environment variable: letters, digits, and '_', not starting with a digit.");

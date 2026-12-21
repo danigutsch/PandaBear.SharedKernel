@@ -25,7 +25,7 @@ internal sealed class HomeAssistantRestoreVerification(HomeAssistantContext cont
         }
         catch (InvalidDataException ex)
         {
-            // Every message of this tool is a fixed sentence and never carries text from the appliance.
+            // WHY: every message of this tool is a fixed sentence and never carries text from the appliance.
             await context.Output.WriteLineAsync(ex.Message.AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }

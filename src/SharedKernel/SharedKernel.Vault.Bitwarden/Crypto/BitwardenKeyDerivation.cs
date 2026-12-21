@@ -15,7 +15,7 @@ internal static class BitwardenKeyDerivation
         kdf.Validate();
 
         byte[] passwordBytes = Encoding.UTF8.GetBytes(password);
-        // Bitwarden uses the UTF-8 bytes of the salt string as stored in the file; it is never base64-decoded.
+        // WHY: Bitwarden uses the UTF-8 bytes of the salt string as stored in the file; it is never base64-decoded.
         byte[] saltBytes = Encoding.UTF8.GetBytes(salt);
         byte[] masterKey = kdf.Type == KdfType.Argon2id
             ? DeriveArgon2id(passwordBytes, saltBytes, kdf)
@@ -25,7 +25,7 @@ internal static class BitwardenKeyDerivation
         {
             var encryptionKey = new byte[KeyLength];
             var macKey = new byte[KeyLength];
-            // Bitwarden stretches with HKDF-Expand only; the derived key is used directly as the PRK.
+            // WHY: Bitwarden stretches with HKDF-Expand only; the derived key is used directly as the PRK.
             HKDF.Expand(HashAlgorithmName.SHA256, masterKey, encryptionKey, "enc"u8);
             HKDF.Expand(HashAlgorithmName.SHA256, masterKey, macKey, "mac"u8);
             return new SymmetricKeys(encryptionKey, macKey);

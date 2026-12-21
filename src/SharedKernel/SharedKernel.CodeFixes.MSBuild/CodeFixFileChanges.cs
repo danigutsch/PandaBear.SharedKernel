@@ -73,7 +73,7 @@ internal static class CodeFixFileChanges
                 await UpdateProject(addition.Project, addition.Path, findMissingItem, undo, ct).ConfigureAwait(false);
             }
 
-            // Honor cancellation before replacing source. Complete an in-progress publication before observing it again.
+            // WHY: honor cancellation before replacing source. Complete an in-progress publication before observing it again.
             ct.ThrowIfCancellationRequested();
             foreach (var (path, (previous, text)) in updates)
             {

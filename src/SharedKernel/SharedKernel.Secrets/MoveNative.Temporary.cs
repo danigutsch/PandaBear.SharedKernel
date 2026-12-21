@@ -14,12 +14,12 @@ internal static unsafe partial class MoveNative
         int fd;
         if (OperatingSystem.IsMacOS())
         {
-            // This fixed-signature Darwin API supplies O_EXCL and 0600; no variadic open mode on Apple Silicon.
+            // WHY: This fixed-signature Darwin API supplies O_EXCL and 0600; no variadic open mode on Apple Silicon.
             Span<byte> template = stackalloc byte[".edit.XXXXXXXXXXXX.tmp\0"u8.Length];
             ".edit.XXXXXXXXXXXX.tmp\0"u8.CopyTo(template);
             fixed (byte* buffer = template)
             {
-                fd = MacTemporary(parent, buffer, 4, 0x01000000); // O_CLOEXEC
+                fd = MacTemporary(parent, buffer, 4, 0x01000000); // WHY: 0x01000000 is O_CLOEXEC.
             }
 
             name = Encoding.ASCII.GetString(template[..^1]);
@@ -27,7 +27,7 @@ internal static unsafe partial class MoveNative
         else
         {
             name = $".{RandomNumberGenerator.GetHexString(32)}.tmp";
-            fd = LinuxCreate(parent, name, 1 | 0x40 | 0x80 | 0x80000, 0x180); // O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC, 0600
+            fd = LinuxCreate(parent, name, 1 | 0x40 | 0x80 | 0x80000, 0x180); // WHY: the flags are O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC and the mode is 0600.
         }
 
         return fd >= 0 ? new SafeFileHandle(fd, ownsHandle: true) : throw new IOException("A private edit file could not be created.");
@@ -37,7 +37,7 @@ internal static unsafe partial class MoveNative
     /// <exception cref="IOException">The remaining entry could not be removed.</exception>
     public static void Remove(SafeFileHandle parent, string name)
     {
-        if (UnlinkAt(parent, name, 0) != 0 && Marshal.GetLastPInvokeError() != 2) // ENOENT
+        if (UnlinkAt(parent, name, 0) != 0 && Marshal.GetLastPInvokeError() != 2) // WHY: 2 is ENOENT.
         {
             throw new IOException($"A saved edit file could not be removed. Inspect {name} before retrying.");
         }

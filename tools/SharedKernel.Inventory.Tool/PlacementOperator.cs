@@ -77,7 +77,7 @@ internal static class PlacementOperator
             return null;
         }
 
-        // An explicit mode wins even when the declared one is broken: mid-rollback, the option that overrides it has to answer whatever state the line is in.
+        // WHY: An explicit mode wins even when the declared one is broken: mid-rollback, the option that overrides it has to answer whatever state the line is in.
         var resolved = PlacementModes.Parse(mode ?? declaration.Mode);
         if (resolved is null)
         {

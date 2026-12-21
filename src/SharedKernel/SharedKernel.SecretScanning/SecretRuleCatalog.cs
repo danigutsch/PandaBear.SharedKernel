@@ -27,7 +27,6 @@ internal static class SecretRuleCatalog
     {
         return
         [
-            // Keys and key files: multi-line structures found by header plus end marker.
             new()
             {
                 Id = "pem-private-key", DisplayName = "Private key", Kind = SecretKind.PrivateKey, Confidence = Confidence.High,
@@ -67,7 +66,6 @@ internal static class SecretRuleCatalog
                 Source = Betterleaks + "gcp-service-account",
             },
 
-            // Source control and package registries.
             new()
             {
                 Id = "github-token", DisplayName = "GitHub token", Kind = SecretKind.ApiToken, Confidence = Confidence.High,
@@ -115,7 +113,6 @@ internal static class SecretRuleCatalog
                 Keywords = ["oy2"], Pattern = SecretPatterns.NuGetApiKey(), Source = Betterleaks + "nuget-api-key",
             },
 
-            // Cloud providers.
             new()
             {
                 Id = "aws-access-key-id", DisplayName = "AWS access key ID", Kind = SecretKind.AccessKeyId, IsIdentifier = true,
@@ -172,7 +169,6 @@ internal static class SecretRuleCatalog
                 Keywords = ["cfut_", "cfat_"], Pattern = SecretPatterns.CloudflareApiToken(), Source = Betterleaks + "cloudflare-api-key.2",
             },
 
-            // SaaS and AI APIs.
             new()
             {
                 Id = "slack-bot-token", DisplayName = "Slack token", Kind = SecretKind.ApiToken,
@@ -257,7 +253,6 @@ internal static class SecretRuleCatalog
                 Source = Gitleaks + "shopify-access-token; " + Betterleaks + "shopify-custom-access-token, shopify-private-app-access-token, shopify-shared-secret",
             },
 
-            // Infrastructure and secrets tooling.
             new()
             {
                 Id = "tailscale-key", DisplayName = "Tailscale key", Kind = SecretKind.ApiToken,
@@ -315,10 +310,8 @@ internal static class SecretRuleCatalog
                 Source = "wg(8) configuration format (32-byte base64 keys)",
             },
 
-            // Credentials in URLs and connection strings, and assigned passwords.
             .. CredentialRules(),
 
-            // Other formats.
             new()
             {
                 Id = "jwt", DisplayName = "JWT", Kind = SecretKind.Jwt, Validator = JwtValidator.HasAlgorithmHeader,

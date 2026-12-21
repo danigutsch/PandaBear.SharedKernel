@@ -43,7 +43,7 @@ public sealed class PodmanSandbox(IExecutableResolver executables) : ICommandSan
         disk.CheckStart();
         try
         {
-            // Podman would write the names and addresses of this machine into the container.
+            // WHY: Podman would write the names and addresses of this machine into the container.
             await File.WriteAllTextAsync(hosts, $"127.0.0.1 localhost {PodmanArguments.HostName}\n::1 localhost\n", cancellationToken).ConfigureAwait(false);
             return await Run(start, name, command.Limits, disk, cancellationToken).ConfigureAwait(false);
         }
@@ -84,7 +84,7 @@ public sealed class PodmanSandbox(IExecutableResolver executables) : ICommandSan
         }
         finally
         {
-            // When the program was stopped, the container goes on until it is removed. A failed watch is reported after the removal.
+            // WHY: When the program was stopped, the container goes on until it is removed. A failed watch is reported after the removal.
             try
             {
                 await stop.CancelAsync().ConfigureAwait(false);
@@ -103,7 +103,7 @@ public sealed class PodmanSandbox(IExecutableResolver executables) : ICommandSan
         var state = await Execute(QueryTime, ["--remote=false", "inspect", "--type=container", "--format={{.State.Status}} {{.State.ExitCode}}", name], cancellationToken).ConfigureAwait(false);
         var end = state.StandardOutput.Trim();
 
-        // A container is "stopped" between its end and the cleanup, and "exited" afterwards.
+        // WHY: A container is "stopped" between its end and the cleanup, and "exited" afterwards.
         if (state.ExitCode != 0 || (end != string.Create(CultureInfo.InvariantCulture, $"exited {result.ExitCode}") && end != string.Create(CultureInfo.InvariantCulture, $"stopped {result.ExitCode}")))
         {
             throw new InvalidOperationException($"Podman did not run the command to its end (exit code {result.ExitCode}, container '{end}'): {result.Error.Text.Trim()}");

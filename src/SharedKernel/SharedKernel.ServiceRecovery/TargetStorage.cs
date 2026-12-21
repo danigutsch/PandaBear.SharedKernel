@@ -85,7 +85,7 @@ internal sealed class TargetStorage(RecoveryInstance target, string helper, stri
 
         foreach (var name in new[] { "config", "data" })
         {
-            // Derive progress from atomic renames, including a native rename whose acknowledgement was interrupted.
+            // WHY: Derive progress from atomic renames, including a native rename whose acknowledgement was interrupted.
             await Exec(ct, "sh", "-ec", """
                 if test -d "$1/original-$2"; then
                     if test -d "/site/$2"; then

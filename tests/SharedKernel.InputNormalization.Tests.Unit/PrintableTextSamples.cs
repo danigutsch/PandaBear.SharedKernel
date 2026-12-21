@@ -31,7 +31,7 @@ internal static class PrintableTextSamples
             return true;
         }
 
-        // The Default_Ignorable_Code_Point code points outside Cf, other than the variation selectors U+180B to U+180D,
+        // WHY: The Default_Ignorable_Code_Point code points outside Cf, other than the variation selectors U+180B to U+180D,
         // U+180F, U+FE00 to U+FE0F, and U+E0100 to U+E01EF.
         return codePoint is 0x034F or 0x115F or 0x1160 or 0x17B4 or 0x17B5 or 0x2065 or 0x3164 or 0xFFA0
             or (>= 0xFFF0 and <= 0xFFF8)

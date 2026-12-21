@@ -17,7 +17,7 @@ internal sealed class FakeHomeAssistantTransport(FakeHomeAssistantCore core) : D
         }
 
         var response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        // The process closes the connection on its way down, so the answer to the restart call may never arrive.
+        // WHY: The process closes the connection on its way down, so the answer to the restart call may never arrive.
         return core.ReplyLost && request.RequestUri.AbsolutePath.EndsWith("/restart", StringComparison.Ordinal) ? throw new HttpRequestException("The connection was closed.") : response;
     }
 }

@@ -97,7 +97,7 @@ internal static class PostgreSqlTestServer
         }
         catch (ArgumentException)
         {
-            // The parser's message may repeat a part of the value, so it is dropped rather than wrapped.
+            // WHY: The parser's message may repeat a part of the value, so it is dropped rather than wrapped.
             return false;
         }
     }

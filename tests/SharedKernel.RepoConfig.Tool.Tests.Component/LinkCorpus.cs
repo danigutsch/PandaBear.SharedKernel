@@ -125,14 +125,14 @@ internal static class LinkCorpus
         File.CreateSymbolicLink(Path.Combine(repository.RootPath, "docs", "outside-link.md"), "/nonexistent-sharedkernel-outside/x.md");
         await Git(repository, ["add", "-A", "--", ":(exclude).home"], cancellationToken);
 
-        // A CRLF blob in the index under eol=lf while the working tree holds LF.
+        // WHY: A CRLF blob in the index under eol=lf while the working tree holds LF.
         repository.WriteText("data/blob.txt", "blob\r\n");
         var hashed = await Git(repository, ["hash-object", "-w", "--no-filters", "data/blob.txt"], cancellationToken);
         var objectId = hashed.StandardOutput.Trim();
         await repository.SetIndexEntry("100644", objectId, "data/blob.txt", cancellationToken);
         repository.WriteText("data/blob.txt", "blob\n");
 
-        // A CRLF file only in the working tree, and a file deleted from the working tree but still in the index.
+        // WHY: A CRLF file only in the working tree, and a file deleted from the working tree but still in the index.
         repository.WriteText("docs/worktree.md", "# Worktree\n");
         await repository.Stage("docs/worktree.md", cancellationToken);
         repository.WriteText("docs/worktree.md", "# Worktree\r\n");

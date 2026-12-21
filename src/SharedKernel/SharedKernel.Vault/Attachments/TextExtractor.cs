@@ -34,7 +34,7 @@ public static class TextExtractor
             kept = kept[3..];
         }
 
-        // Invalid or cut multi-byte sequences become replacement characters instead of failing the whole file.
+        // WHY: Invalid or cut multi-byte sequences become replacement characters instead of failing the whole file.
         string decoded = Encoding.UTF8.GetString(kept);
         var builder = new StringBuilder(decoded.Length);
         int truncatedLines = 0;

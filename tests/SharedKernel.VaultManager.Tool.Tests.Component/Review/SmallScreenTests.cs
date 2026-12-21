@@ -59,7 +59,7 @@ public sealed class SmallScreenTests : IDisposable
         using var window = new ReviewWindow(workspace, new ReviewDialogs(app));
         SessionToken token = app.Begin(window).ShouldNotBeNull();
 
-        // A password dialog that opens anyway runs its own loop; closing it lets the test fail instead of waiting forever.
+        // WHY: A password dialog that opens anyway runs its own loop; closing it lets the test fail instead of waiting forever.
         app.Iteration += (_, _) => app.RequestStop(app.TopRunnable);
 
         // Act
@@ -117,7 +117,7 @@ public sealed class SmallScreenTests : IDisposable
         using var window = new ReviewWindow(workspace, new ReviewDialogs(app));
         SessionToken token = app.Begin(window).ShouldNotBeNull();
 
-        // A key list that opens anyway runs its own loop; closing it lets the test fail instead of waiting forever.
+        // WHY: A key list that opens anyway runs its own loop; closing it lets the test fail instead of waiting forever.
         app.Iteration += (_, _) => app.RequestStop(app.TopRunnable);
 
         // Act
