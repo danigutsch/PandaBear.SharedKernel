@@ -224,3 +224,16 @@ static SharedKernel.Repositories.GitHub.RoadmapGitHubPublication.operator !=(Sha
 static SharedKernel.Repositories.GitHub.RoadmapGitHubPublication.operator ==(SharedKernel.Repositories.GitHub.RoadmapGitHubPublication? left, SharedKernel.Repositories.GitHub.RoadmapGitHubPublication? right) -> bool
 static SharedKernel.Repositories.GitHub.RoadmapGitHubPublicationPreview.operator !=(SharedKernel.Repositories.GitHub.RoadmapGitHubPublicationPreview? left, SharedKernel.Repositories.GitHub.RoadmapGitHubPublicationPreview? right) -> bool
 static SharedKernel.Repositories.GitHub.RoadmapGitHubPublicationPreview.operator ==(SharedKernel.Repositories.GitHub.RoadmapGitHubPublicationPreview? left, SharedKernel.Repositories.GitHub.RoadmapGitHubPublicationPreview? right) -> bool
+SharedKernel.Repositories.GitHub.GitHubIssueStore
+SharedKernel.Repositories.GitHub.GitHubIssueStore.AddLabel(long number, string! label, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.GitHub.GitHubIssueStore.Comment(long number, string! body, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.GitHub.GitHubIssueStore.Find(long number, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryIssue?>!
+SharedKernel.Repositories.GitHub.GitHubIssueStore.GitHubIssueStore(string! repository, SharedKernel.Repositories.GitHub.GitHubConnection! connection) -> void
+SharedKernel.Repositories.GitHub.GitHubIssueStore.ListOpen(string! label, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryIssue!>!>!
+SharedKernel.Repositories.GitHub.GitHubIssueStore.RemoveLabel(long number, string! label, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.GitHub.GitHubIssueStore.Repository.get -> string!
+SharedKernel.Repositories.GitHub.GitHubPullRequestStore
+SharedKernel.Repositories.GitHub.GitHubPullRequestStore.CreateDraft(SharedKernel.Repositories.RepositoryPullRequestDraft! draft, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryPullRequest!>!
+SharedKernel.Repositories.GitHub.GitHubPullRequestStore.FindOpen(string! head, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryPullRequest?>!
+SharedKernel.Repositories.GitHub.GitHubPullRequestStore.GitHubPullRequestStore(string! repository, SharedKernel.Repositories.GitHub.GitHubConnection! connection) -> void
+SharedKernel.Repositories.GitHub.GitHubPullRequestStore.Repository.get -> string!

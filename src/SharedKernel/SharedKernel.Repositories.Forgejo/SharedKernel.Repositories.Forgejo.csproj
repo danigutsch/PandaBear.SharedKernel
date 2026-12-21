@@ -3,13 +3,21 @@
     <PropertyGroup>
         <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
         <PackageId>PandaBear.SharedKernel.Repositories.Forgejo</PackageId>
-        <Description>Forgejo provider for PandaBear.SharedKernel.Repositories: repository label sync through the Forgejo REST API.</Description>
+        <Description>Forgejo provider for PandaBear.SharedKernel.Repositories: label sync, issues and draft pull requests through the Forgejo REST API.</Description>
         <PackageTags>repository;forgejo;labels;shared-kernel;dotnet</PackageTags>
         <PackageReadmeFile>README.md</PackageReadmeFile>
     </PropertyGroup>
 
     <ItemGroup>
         <InternalsVisibleTo Include="SharedKernel.Repositories.Forgejo.Tests.Unit" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\SharedKernel.Repositories\ForgeApi\ForgeAnswer.cs" Link="ForgeApi\ForgeAnswer.cs" />
+        <Compile Include="..\SharedKernel.Repositories\ForgeApi\ForgeDrafts.cs" Link="ForgeApi\ForgeDrafts.cs" />
+        <Compile Include="..\SharedKernel.Repositories\ForgeApi\ForgeHttp.cs" Link="ForgeApi\ForgeHttp.cs" />
+        <Compile Include="..\SharedKernel.Repositories\ForgeApi\ForgeItems.cs" Link="ForgeApi\ForgeItems.cs" />
+        <Compile Include="..\SharedKernel.Repositories\ForgeApi\ForgeRequest.cs" Link="ForgeApi\ForgeRequest.cs" />
     </ItemGroup>
 
     <ItemGroup>

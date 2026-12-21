@@ -368,6 +368,20 @@
           "src/SharedKernel/SharedKernel.Repositories/TrackedCheckRunner.cs"
         ] },
         { "tests": "SharedKernel.CI.Tool.Tests", "covers": ["src/SharedKernel/SharedKernel.CI/*", "tools/SharedKernel.CodeMetrics.Tool/*"] },
+        { "tests": "SharedKernel.Repositories.Forgejo.Tests.Unit", "covers": [
+          "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeAnswer.cs",
+          "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeDrafts.cs",
+          "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeHttp.cs",
+          "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeItems.cs",
+          "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeRequest.cs"
+        ] },
+        { "tests": "SharedKernel.Repositories.GitHub.Tests.Unit", "covers": [
+          "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeAnswer.cs",
+          "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeDrafts.cs",
+          "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeHttp.cs",
+          "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeItems.cs",
+          "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeRequest.cs"
+        ] },
         { "tests": "SharedKernel.Results.SourceGenerator.Tests.Unit", "covers": ["src/SharedKernel/SharedKernel.Results/*"] },
         { "tests": "SharedKernel.Style.Analyzers.Tests.Unit", "covers": ["src/SharedKernel/SharedKernel.Testing.Roslyn/*", "src/SharedKernel/SharedKernel.CodeAnalysis/*"] },
         { "tests": "SharedKernel.Testing.Analyzers.Tests.Unit", "covers": ["src/SharedKernel/SharedKernel.Testing.CodeFixes/*"] },

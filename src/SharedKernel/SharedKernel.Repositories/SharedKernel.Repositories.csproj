@@ -3,10 +3,15 @@
     <PropertyGroup>
         <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
         <PackageId>PandaBear.SharedKernel.Repositories</PackageId>
-        <Description>Forge-neutral repository governance: reads the consumer configuration, plans and applies baseline files, starts new repositories, keeps the roadmap model, and verifies links, Gherkin, JSON, text encoding, line endings, action pins, Dependabot ignores, license exceptions, and security documents.</Description>
+        <Description>Forge-neutral repository governance: reads the consumer configuration, plans and applies baseline files, starts new repositories, keeps the roadmap model, defines the label, issue and pull request stores of a forge, checks webhook signatures, and verifies links, Gherkin, JSON, text encoding, line endings, action pins, Dependabot ignores, license exceptions, and security documents.</Description>
         <PackageTags>repository;governance;baseline;roadmap;verification;shared-kernel;dotnet</PackageTags>
         <PackageReadmeFile>README.md</PackageReadmeFile>
     </PropertyGroup>
+
+    <!-- The REST API code that the provider packages share; they compile it, this package does not. -->
+    <ItemGroup>
+        <Compile Remove="ForgeApi\**" />
+    </ItemGroup>
 
     <ItemGroup>
         <InternalsVisibleTo Include="SharedKernel.Repositories.Tests.Unit" />
