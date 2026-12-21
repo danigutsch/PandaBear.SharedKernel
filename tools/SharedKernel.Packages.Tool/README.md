@@ -154,6 +154,7 @@ manager.
 - `minimumReleaseAgeDays` is optional, a whole number from 0 to 3650, and read by `updates` only.
 - **One owner per package.** A name that appears under two managers, or twice under one, is an error that names the
   package and the managers, and nothing is run. The owner is the name: a pin does not make two declarations different.
+- `flatpak` covers the system installation only: an application installed for a user is reported as missing.
 - Versions are compared as text, exactly. apt names include an architecture, such as `libc6:amd64`, when a bare name is
   ambiguous. A Homebrew formula with more than one installed version is an error until `brew cleanup` removes the old
   ones; brew prints nothing when it has nothing installed, which reads as an empty list.

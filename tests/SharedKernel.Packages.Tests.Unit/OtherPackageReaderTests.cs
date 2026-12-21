@@ -104,7 +104,21 @@ public sealed class OtherPackageReaderTests
 
         // Assert
         packages.Select(static p => p.ToString()).ShouldBe(["io.podman_desktop.PodmanDesktop=stable", "org.telegram.desktop=6.1.4"]);
-        runner.Runs[^1].Arguments.ShouldBe(["list", "--app", "--columns=application,version,branch"]);
+        runner.Runs[^1].Arguments.ShouldBe(["list", "--system", "--app", "--columns=application,version,branch"]);
+    }
+
+    [Fact]
+    public async Task Flatpak_reads_only_the_system_installation_that_apply_installs_into()
+    {
+        // Arrange
+        var runner = ScriptedProcessRunner.Returning(new ProcessOutput(0, ""));
+        var reader = new FlatpakPackageReader(runner, Flatpak);
+
+        // Act
+        await reader.ListInstalled(TestContext.Current.CancellationToken);
+
+        // Assert
+        runner.Runs.ShouldHaveSingleItem().Arguments.ShouldContain("--system");
     }
 
     [Theory]

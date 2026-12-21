@@ -64,7 +64,7 @@ public sealed class PackageInventoryFixtureTests
         runs[0].Arguments.ShouldBe(["-W", @"-f=${binary:Package}\t${Version}\t${db:Status-Abbrev}\n"]);
         runs[1].Arguments.ShouldBe(["install", "--list"]);
         runs[2].Arguments.ShouldBe(["ls", "--global", "--depth=0", "--json"]);
-        runs[3].Arguments.ShouldBe(["list", "--app", "--columns=application,version,branch"]);
+        runs[3].Arguments.ShouldBe(["list", "--system", "--app", "--columns=application,version,branch"]);
         runs[4].Arguments.ShouldBe(["list"]);
         runs[5].Arguments.ShouldBe(["list", "--versions"]);
     }

@@ -69,12 +69,13 @@ var updates = await inventory.CheckUpdates(
   `DeclaredPackages.SetFor` returns that immutable set for a manager. The declaration also checks ownership across
   managers.
 - `IPackageReader` is the read contract. `AptPackageReader` (`dpkg-query`), `CargoPackageReader` (`cargo install --list`),
-  `NpmPackageReader` (`npm ls --global --json`), `FlatpakPackageReader` (`flatpak list --app`), `SnapPackageReader` (`snap list`), and
+  `NpmPackageReader` (`npm ls --global --json`), `FlatpakPackageReader` (`flatpak list --system --app`), `SnapPackageReader` (`snap list`), and
   `BrewPackageReader` (`brew list --versions`) run their tool through
   `IProcessRunner` from `PandaBear.SharedKernel.Processes`, from an absolute path, without a shell, and in the `C` locale. A tool that cannot run, runs too long, exits non-zero, or prints a line that cannot be read is an error result whose message
   carries the first line of the tool's error output, never an empty list. Cancellation still throws. A package listed twice is an
   error. apt reports held packages as installed and a partly installed package as an error to repair. A
-  Flatpak application without a version text is identified by its branch. The snap reader checks and skips the table
+  Flatpak application without a version text is identified by its branch. The Flatpak reader lists the system
+  installation only, which is where `SystemPackageInstaller` installs; a user installation is not read. The snap reader checks and skips the table
   header and lists base snaps such as `core24`. The brew reader treats a formula with more than one installed version as an
   error (run `brew cleanup`); empty brew output is an empty list.
 - Hosts pass `BoundedProcessRunner` from the Processes package: a two-minute limit and a limit of 8 Mi characters on each
