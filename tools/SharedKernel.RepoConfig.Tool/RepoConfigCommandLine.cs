@@ -54,9 +54,9 @@ internal static class RepoConfigCommandLine
             CreateInitCommand(environment, root),
             CreateVerifyCommand(environment, root),
             CreateTrackedCheckCommand(root),
-            CreateCommitSignatureCommand(root),
-            CreatePublicationGuardCommand(root),
-            CreateVerifyRetiredSignerCommand(),
+            TrustCommandLine.CreateCommitSignatureCommand(root),
+            TrustCommandLine.CreatePublicationGuardCommand(root),
+            TrustCommandLine.CreateVerifyRetiredSignerCommand(),
             CreateDiffCommand(environment, root),
             CreateSetCommand(environment, root),
             CreateGetCommand(environment, root),
@@ -106,59 +106,6 @@ internal static class RepoConfigCommandLine
         return command;
     }
 
-    private static Command CreateVerifyRetiredSignerCommand()
-    {
-        const string dateFormat = "yyyyMMdd";
-        Option<string> signers = new("--allowed-signers")
-        {
-            Required = true,
-            Description = "Fully qualified path of the OpenSSH allowed signers file to check.",
-            HelpName = "path",
-        };
-        Option<string> publicKey = new("--public-key")
-        {
-            Required = true,
-            Description = "Fully qualified path of the retired Ed25519 or SK-Ed25519 public key.",
-            HelpName = "path",
-        };
-        Option<DateOnly?> lostBefore = new("--lost-before")
-        {
-            Description = "The key was lost: every grant must end at UTC midnight of this date.",
-            HelpName = dateFormat,
-            CustomParser = static result =>
-            {
-                var value = result.Tokens is [var token] ? token.Value : string.Empty;
-                if (DateOnly.TryParseExact(value, dateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
-                {
-                    return date;
-                }
-
-                result.AddError($"--lost-before must be a date as {dateFormat}: {value}");
-                return null;
-            },
-        };
-        Option<bool> compromised = new("--compromised") { Description = "The key was compromised: it must have no grant." };
-        Command command = new("verify-retired-signer", "Verify that a lost or compromised SSH signing key is no longer trusted.")
-        {
-            signers, publicKey, lostBefore, compromised
-        };
-        command.Validators.Add(result =>
-        {
-            if ((result.GetResult(lostBefore) is null) == (result.GetResult(compromised) is null))
-            {
-                result.AddError("Specify exactly one of --lost-before and --compromised.");
-            }
-        });
-        SetGuardedAction(command, async (parseResult, output, error, ct) => await RetiredSignerVerifier.Run(
-            parseResult.GetRequiredValue(signers),
-            parseResult.GetRequiredValue(publicKey),
-            parseResult.GetValue(lostBefore),
-            output,
-            error,
-            ct).ConfigureAwait(false));
-        return command;
-    }
-
     private static Command CreateTrackedCheckCommand(RootOption root)
     {
         Option<string> configuration = new("--config")
@@ -174,39 +121,11 @@ internal static class RepoConfigCommandLine
         return command;
     }
 
-    private static Command CreateCommitSignatureCommand(RootOption root)
-    {
-        Option<string> baseRef = new("--base")
-        {
-            Required = true,
-            Description = "Protected base commit ID or ref containing the authorized SSH signers.",
-            HelpName = "ref",
-        };
-        Option<string> headRef = new("--head")
-        {
-            Required = true,
-            Description = "Actual submitted head commit ID or ref from the forge event.",
-            HelpName = "ref",
-        };
-        Command command = new("verify-commit-signatures", "Verify the SSH signatures of a change against the protected base.") { baseRef, headRef, root };
-        SetGuardedAction(command, async (parseResult, output, _, ct) => await CommitSignatureVerifier.Run(
-            root.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(baseRef), parseResult.GetRequiredValue(headRef), output, ct).ConfigureAwait(false));
-        return command;
-    }
-
     private static Command CreateDiffCommand(RepoConfigToolEnvironment environment, RootOption root)
     {
         Command command = new("diff", "Report drift between the roadmap files and the expected structure.") { root };
         SetGuardedAction(command, (parseResult, output, error, _) =>
             Task.FromResult(RepoConfigToolApplication.Diff(root.GetExistingDirectory(parseResult), output, error)));
-        return command;
-    }
-
-    private static Command CreatePublicationGuardCommand(RootOption root)
-    {
-        Command command = new("verify-publication", "Check a staged publication policy, paths and content.") { root };
-        SetGuardedAction(command, async (parseResult, output, error, ct) =>
-            await PublicationGuard.Run(root.GetExistingDirectory(parseResult), output, error, ct).ConfigureAwait(false));
         return command;
     }
 
@@ -1167,7 +1086,8 @@ internal static class RepoConfigCommandLine
         return command;
     }
 
-    private static void SetGuardedAction(Command command, Func<ParseResult, TextWriter, TextWriter, CancellationToken, Task<int>> action) =>
+    /// <summary>Sets the action, reporting its expected failures on the error writer.</summary>
+    internal static void SetGuardedAction(Command command, Func<ParseResult, TextWriter, TextWriter, CancellationToken, Task<int>> action) =>
         command.SetAction(async (parseResult, ct) =>
         {
             var output = parseResult.InvocationConfiguration.Output;
