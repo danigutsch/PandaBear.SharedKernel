@@ -135,3 +135,15 @@ static SharedKernel.Testing.Assertions.ShouldAssertionExtensions.ShouldThrowAssi
 static SharedKernel.Testing.Assertions.ShouldAssertionExtensions.ShouldThrowAssignableTo<T>(this System.Func<System.Threading.Tasks.Task!>! action, string! userMessage) -> System.Threading.Tasks.Task<T!>!
 static SharedKernel.Testing.Assertions.ShouldAssertionExtensions.ShouldThrowInner<T>(this System.Action! action) -> T!
 static SharedKernel.Testing.Assertions.ShouldAssertionExtensions.ShouldThrowInner<T>(this System.Action! action, string! userMessage) -> T!
+SharedKernel.Testing.Assertions.CommandRun
+SharedKernel.Testing.Assertions.CommandRun.CommandRun(int exitCode, string! output, string! error) -> void
+SharedKernel.Testing.Assertions.CommandRun.Error.get -> string!
+SharedKernel.Testing.Assertions.CommandRun.ExitCode.get -> int
+SharedKernel.Testing.Assertions.CommandRun.Output.get -> string!
+SharedKernel.Testing.Assertions.CommandRunShouldAssertionExtensions
+static SharedKernel.Testing.Assertions.CommandRunShouldAssertionExtensions.ShouldFail(this SharedKernel.Testing.Assertions.CommandRun! actual, int expectedExitCode, string! expectedError) -> SharedKernel.Testing.Assertions.CommandRun!
+static SharedKernel.Testing.Assertions.CommandRunShouldAssertionExtensions.ShouldFail(this SharedKernel.Testing.Assertions.CommandRun! actual, int expectedExitCode, string! expectedError, string! userMessage) -> SharedKernel.Testing.Assertions.CommandRun!
+static SharedKernel.Testing.Assertions.CommandRunShouldAssertionExtensions.ShouldSucceed(this SharedKernel.Testing.Assertions.CommandRun! actual) -> SharedKernel.Testing.Assertions.CommandRun!
+static SharedKernel.Testing.Assertions.CommandRunShouldAssertionExtensions.ShouldSucceed(this SharedKernel.Testing.Assertions.CommandRun! actual, string! userMessage) -> SharedKernel.Testing.Assertions.CommandRun!
+static SharedKernel.Testing.Assertions.CommandRunShouldAssertionExtensions.ShouldSucceedQuietly(this SharedKernel.Testing.Assertions.CommandRun! actual) -> SharedKernel.Testing.Assertions.CommandRun!
+static SharedKernel.Testing.Assertions.CommandRunShouldAssertionExtensions.ShouldSucceedQuietly(this SharedKernel.Testing.Assertions.CommandRun! actual, string! userMessage) -> SharedKernel.Testing.Assertions.CommandRun!
