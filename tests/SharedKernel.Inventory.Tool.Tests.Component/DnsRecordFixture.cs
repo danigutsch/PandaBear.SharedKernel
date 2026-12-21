@@ -130,12 +130,9 @@ internal sealed class DnsRecordFixture : IDisposable, IProcessRunner, IExecutabl
             args.AddRange(["--dns-server", "192.0.2.13", "--dns-port", "8053"]);
         }
 
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var result = await root.Parse([.. args]).InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null },
-            TestContext.Current.CancellationToken);
-        var report = output.ToString();
-        return (result, report.Length == 0 ? [] : JsonNode.Parse(report)!.AsObject(), error.ToString());
+        var run = await InventoryCommandHarness.Capture(root.Parse([.. args]));
+        var report = run.Output;
+        return (run.ExitCode, report.Length == 0 ? [] : JsonNode.Parse(report)!.AsObject(), run.Error);
     }
 
     /// <inheritdoc />

@@ -19,7 +19,7 @@ public sealed class MintStoreTests
         var result = await fixture.MintInto(store, "--store", Reference);
 
         // Assert
-        result.Exit.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("written to the site store", StringComparison.Ordinal);
         var token = fixture.Server.Tokens.ShouldHaveSingleItem().Key;
         var stored = await System.IO.File.ReadAllTextAsync(Path.Join(store.Root, "secrets/app.sops.yaml"), TestContext.Current.CancellationToken);
@@ -44,7 +44,7 @@ public sealed class MintStoreTests
         var result = await fixture.MintInto(store, "--store", Reference, "--output", fixture.Output);
 
         // Assert
-        result.Exit.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("written to the output file and the site store", StringComparison.Ordinal);
         var written = await System.IO.File.ReadAllTextAsync(fixture.Output, TestContext.Current.CancellationToken);
         var stored = await System.IO.File.ReadAllTextAsync(Path.Join(store.Root, "secrets/app.sops.yaml"), TestContext.Current.CancellationToken);
@@ -67,7 +67,7 @@ public sealed class MintStoreTests
         var result = await fixture.MintInto(store, destination);
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         var text = result.Output + result.Error;
         text.ShouldContain(malformed == "--output" ? "Give --output, --store or both." : "--store is '<file>#<key path>' with a file named '*.sops.yaml', '*.sops.yml' or '*.sops.json'.", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldBeEmpty();
@@ -93,7 +93,7 @@ public sealed class MintStoreTests
         var result = await fixture.MintInto(store, "--store", Reference);
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldNotBeEmpty();
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -108,7 +108,7 @@ public sealed class MintStoreTests
         var result = await fixture.MintWith("--store", Reference);
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("--store needs --credentials", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -130,7 +130,7 @@ public sealed class MintStoreTests
         var current = await System.IO.File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         current.ShouldBe("changed: by-someone-else\n");
         fixture.Server.Tokens.ShouldBeEmpty();
     }
@@ -152,7 +152,7 @@ public sealed class MintStoreTests
         var result = await fixture.MintInto(store, "--store", Reference);
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         fixture.Server.Tokens.ShouldBeEmpty();
     }
 
@@ -169,9 +169,9 @@ public sealed class MintStoreTests
         var uncustodied = await fixture.Run("token", "mint", "--site", site, "--user", "alice", "--store", Reference);
 
         // Assert
-        neither.Exit.ShouldBe(2);
+        neither.ExitCode.ShouldBe(2);
         neither.Error.ShouldContain("Give --output, --store or both.", StringComparison.Ordinal);
-        uncustodied.Exit.ShouldBe(2);
+        uncustodied.ExitCode.ShouldBe(2);
         uncustodied.Error.ShouldContain("--store needs --credentials", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldBeEmpty();
     }

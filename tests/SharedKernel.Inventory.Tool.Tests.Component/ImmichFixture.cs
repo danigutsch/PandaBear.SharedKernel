@@ -103,19 +103,16 @@ internal sealed class ImmichFixture : IDisposable
         var path = Path.Join(directory.Path, "private-immich.yml");
         await File.WriteAllBytesAsync(path, [.. (bom ? Encoding.UTF8.Preamble.ToArray() : []), .. Encoding.UTF8.GetBytes(declaration)], TestContext.Current.CancellationToken);
         var root = new RootCommand { ImmichCommandLine.Create(new ImmichAdminOperator(Open, Secret), new ImmichWindowOperator(Open, Secret), new ImmichImportOperator(Open, Secret)) };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancel, TestContext.Current.CancellationToken);
-        var result = await root.Parse(["immich", .. arguments.Select(argument => argument == "{site}" ? path : argument)]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, linked.Token);
-        var transcript = output.ToString() + error;
+        var run = await InventoryCommandHarness.Capture(root.Parse(["immich", .. arguments.Select(argument => argument == "{site}" ? path : argument)]), linked.Token);
+        var transcript = run.Output + run.Error;
         string[] secrets = [FakeImmich.Password, FakeImmich.ClientSecret, FakeImmich.ApiKey, "wrong-password", "private-immich", "literal", .. Server.IssuedTokens];
         foreach (var secret in secrets)
         {
             transcript.ShouldNotContain(secret, StringComparison.Ordinal);
         }
 
-        return (result, transcript);
+        return (run.ExitCode, transcript);
 
         string? Secret(string reference)
         {

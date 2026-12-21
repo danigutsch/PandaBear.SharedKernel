@@ -16,7 +16,7 @@ public sealed class AdminPasswordFailureTests
         var result = await fixture.Run("apply");
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldBe("The reference of the desired password is unset or empty.\n");
         fixture.Server.Requests.ShouldBeEmpty();
@@ -34,7 +34,7 @@ public sealed class AdminPasswordFailureTests
         var result = await fixture.Run("verify");
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldBe("UNPROVEN Technitium did not give a recognisable answer. Check the server and whether the password was changed before retrying.\n");
     }

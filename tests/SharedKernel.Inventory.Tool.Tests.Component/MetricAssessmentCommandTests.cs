@@ -27,20 +27,18 @@ public sealed class MetricAssessmentCommandTests
             native.EnqueueJson(HttpStatusCode.OK,
                 $$$"""{"status":"success","data":{"resultType":"vector","result":[{"metric":{"observation_signal":"queue_depth"},"value":[999,"{{{number}}}"]}]}}""");
         }
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
         var command = new RootCommand { MetricCommandLine.Create(() => native, new MetricTestClock()) };
         var parsed = command.Parse(["metrics", "assess", "--site", path, "--service", "timeseries"]);
 
         // Act
-        var exit = await parsed.InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
+        var run = await InventoryCommandHarness.Capture(parsed);
 
         // Assert
-        exit.ShouldBe(expected);
-        using var report = JsonDocument.Parse(output.ToString());
+        run.ExitCode.ShouldBe(expected);
+        using var report = JsonDocument.Parse(run.Output);
         report.RootElement.GetProperty("signals").GetProperty("queue_depth").GetString().ShouldBe(signal);
         report.RootElement.GetProperty("status").GetString().ShouldBe(status);
-        error.ToString().ShouldBeEmpty();
+        run.Error.ShouldBeEmpty();
         native.Requests.Count.ShouldBe(2);
     }
 
@@ -54,18 +52,16 @@ public sealed class MetricAssessmentCommandTests
         var start = source.IndexOf("    assessment:", StringComparison.Ordinal);
         var end = source.IndexOf("    httpNetwork", start, StringComparison.Ordinal);
         await File.WriteAllTextAsync(path, source.Remove(start, end - start), TestContext.Current.CancellationToken);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
         var command = new RootCommand { MetricCommandLine.Create(() => throw new InvalidOperationException()) };
         var parsed = command.Parse(["metrics", "assess", "--site", path, "--service", "timeseries"]);
 
         // Act
-        var exit = await parsed.InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
+        var run = await InventoryCommandHarness.Capture(parsed);
 
         // Assert
-        exit.ShouldBe(2);
-        output.ToString().ShouldBeEmpty();
-        error.ToString().ShouldContain("assessment policy", StringComparison.Ordinal);
+        run.ExitCode.ShouldBe(2);
+        run.Output.ShouldBeEmpty();
+        run.Error.ShouldContain("assessment policy", StringComparison.Ordinal);
     }
 
 }

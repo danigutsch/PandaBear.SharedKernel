@@ -47,14 +47,11 @@ internal sealed class RecordRunFixture : IDisposable
         var metrics = (Command)root.Subcommands.Single(command => command.Name == "metrics");
         metrics.Subcommands.Remove(metrics.Subcommands.Single(command => command.Name == "record-run"));
         RecordRunCommandLine.Add(metrics, null, null, operation);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var exit = await root.Parse(["metrics", "record-run", "--site", path, .. arguments]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var transcript = output.ToString() + error;
+        var run = await InventoryCommandHarness.Capture(root.Parse(["metrics", "record-run", "--site", path, .. arguments]));
+        var transcript = run.Output + run.Error;
         transcript.ShouldNotContain("metrics.example.test", StringComparison.Ordinal);
         transcript.ShouldNotContain("private store", StringComparison.Ordinal);
-        return (exit, output.ToString().Length == 0 ? null : JsonNode.Parse(output.ToString())!.AsObject(), error.ToString());
+        return (run.ExitCode, run.Output.Length == 0 ? null : JsonNode.Parse(run.Output)!.AsObject(), run.Error);
     }
 
     /// <summary>Removes the temporary directory and releases the transport.</summary>

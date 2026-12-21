@@ -21,10 +21,8 @@ public sealed class InventoryCommandTests
         var rendering = await Invoke("render", "--site", site, "--connection-network", "management");
 
         // Assert
-        validation.ExitCode.ShouldBe(0);
-        validation.Error.ShouldBe(string.Empty);
-        rendering.ExitCode.ShouldBe(0);
-        rendering.Error.ShouldBe(string.Empty);
+        validation.ShouldSucceedQuietly();
+        rendering.ShouldSucceedQuietly();
         using var document = JsonDocument.Parse(rendering.Output);
         document.RootElement.GetProperty("all").GetProperty("hosts").GetProperty("lab-node")
             .GetProperty("ansible_host").GetString().ShouldBe("192.0.2.41");
@@ -47,8 +45,7 @@ public sealed class InventoryCommandTests
         // Assert
         missing.ExitCode.ShouldBe(1);
         missing.Error.ShouldContain("secrets[0].path", StringComparison.Ordinal);
-        verified.ExitCode.ShouldBe(0);
-        verified.Error.ShouldBe(string.Empty);
+        verified.ShouldSucceedQuietly();
         verified.Output.ShouldBe(string.Empty);
     }
 
@@ -62,7 +59,7 @@ public sealed class InventoryCommandTests
         var listed = await Invoke("list-documents", "--site", site);
 
         // Assert
-        listed.ExitCode.ShouldBe(0);
+        listed.ShouldSucceed();
         listed.Output.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).ShouldBe([".chezmoidata/service.yaml", "group_vars/forge/service.yaml"]);
     }
 
@@ -78,8 +75,7 @@ public sealed class InventoryCommandTests
         var rendered = await Invoke("render", "--site", site, "--document", destination);
 
         // Assert
-        rendered.ExitCode.ShouldBe(0);
-        rendered.Error.ShouldBe(string.Empty);
+        rendered.ShouldSucceedQuietly();
         rendered.Output.ShouldBe(expected);
     }
 

@@ -30,7 +30,7 @@ public sealed class MetricsTokenVerdictTests
         var result = await fixture.Verify(token);
 
         // Assert
-        result.Exit.ShouldBe(0);
+        result.ShouldSucceed();
         result.Output.ShouldBe("OK The token reads metrics and is refused Settings and Administration.\n");
         result.Error.ShouldBe(string.Empty);
     }
@@ -68,7 +68,7 @@ public sealed class MetricsTokenVerdictTests
         var result = await fixture.Verify(token);
 
         // Assert
-        result.Exit.ShouldBe(1);
+        result.ExitCode.ShouldBe(1);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldBe(verdict);
     }
@@ -112,7 +112,7 @@ public sealed class MetricsTokenVerdictTests
         var result = await fixture.Mint(output: fixture.InDirectory("."));
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldBe("Supply a new output file in an existing directory; an existing file is never replaced.\n");
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -170,7 +170,7 @@ public sealed class MetricsTokenVerdictTests
         var result = await fixture.Verify("fixture-unknown");
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldNotBeEmpty();
     }
@@ -187,7 +187,7 @@ public sealed class MetricsTokenVerdictTests
         var result = await fixture.Raw(command, "--output", fixture.InDirectory("x.token"));
 
         // Assert
-        result.Exit.ShouldNotBe(0);
+        result.ExitCode.ShouldNotBe(0);
         result.Error.ShouldContain("--site", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -202,7 +202,7 @@ public sealed class MetricsTokenVerdictTests
         var result = await fixture.MintWith();
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("Give --output, --store or both.", StringComparison.Ordinal);
     }
 

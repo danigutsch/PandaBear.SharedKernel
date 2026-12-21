@@ -43,14 +43,11 @@ internal sealed class VaultwardenSmokeFixture : IDisposable
         }
 
         var root = new RootCommand { VaultwardenCommandLine.Create(real ? new VaultwardenSmokeOperator() : new VaultwardenSmokeOperator(Open)) };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var result = await root.Parse(["vaultwarden", "smoke", "--site", path, "--timeout", timeout]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var transcript = output.ToString() + error;
+        var run = await InventoryCommandHarness.Capture(root.Parse(["vaultwarden", "smoke", "--site", path, "--timeout", timeout]));
+        var transcript = run.Output + run.Error;
         transcript.ShouldNotContain(FakeVaultwarden.IssuedToken, StringComparison.Ordinal);
         transcript.ShouldNotContain("private-vaultwarden-smoke", StringComparison.Ordinal);
-        return (result, transcript);
+        return (run.ExitCode, transcript);
 
         HttpMessageHandler Open()
         {

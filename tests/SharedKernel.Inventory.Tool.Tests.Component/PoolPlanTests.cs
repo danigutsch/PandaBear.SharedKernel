@@ -14,8 +14,7 @@ public sealed class PoolPlanTests
         var result = await Run(Create());
 
         // Assert
-        result.ExitCode.ShouldBe(0);
-        result.Error.ShouldBe(string.Empty);
+        result.ShouldSucceedQuietly();
         result.Output.ShouldBe("""{"version":1,"pool":"archive","action":"create","reason":"no pool of this name exists and every declared disk is blank","topology":{"data":[{"type":"mirror","disks":[{"id":"bay-a","device":"sda","serial":"serial-a"},{"id":"bay-b","device":"sdb","serial":"serial-b"}]}],"cache":[],"log":[],"special":[],"dedup":[]}}""" + "\n");
     }
 
@@ -61,7 +60,7 @@ public sealed class PoolPlanTests
         var result = await Run(Imported());
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         var plan = JsonNode.Parse(result.Output)!;
         plan["action"]!.GetValue<string>().ShouldBe("none");
         plan["guid"]!.GetValue<string>().ShouldBe("18446744073709551614");
@@ -92,7 +91,7 @@ public sealed class PoolPlanTests
         var result = await Run(site);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         var plan = JsonNode.Parse(result.Output)!;
         plan["action"]!.GetValue<string>().ShouldBe("import");
         plan["guid"]!.GetValue<string>().ShouldBe("9187");
@@ -145,7 +144,7 @@ public sealed class PoolPlanTests
         var result = await RunStandardInput(Create().ToJsonString());
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         result.Output.ShouldContain("\"action\":\"create\"", StringComparison.Ordinal);
     }
 

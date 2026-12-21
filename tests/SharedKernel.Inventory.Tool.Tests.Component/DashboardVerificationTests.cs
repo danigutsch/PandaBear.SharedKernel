@@ -29,7 +29,7 @@ public sealed class DashboardVerificationTests
         var result = await MetricInspectionFixture.Invoke(native, ["dashboards"], Site);
 
         // Assert
-        result.Exit.ShouldBe(exit, result.Error);
+        result.ExitCode.ShouldBe(exit, result.Error);
         var diagnostic = result.Output + result.Error;
         diagnostic.ShouldContain(expected, StringComparison.Ordinal);
         native.Requests.Select(x => Uri.UnescapeDataString(x.PathAndQuery)).ShouldBe([
@@ -52,7 +52,7 @@ public sealed class DashboardVerificationTests
         var result = await MetricInspectionFixture.Invoke(native, ["dashboards"], Site);
 
         // Assert
-        result.Exit.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("1 of 3", StringComparison.Ordinal);
     }
 
@@ -71,7 +71,7 @@ public sealed class DashboardVerificationTests
         var result = await MetricInspectionFixture.Invoke(native, ["dashboards"], Site);
 
         // Assert
-        result.Exit.ShouldBe(exit);
+        result.ExitCode.ShouldBe(exit);
         result.Error.ShouldContain(message, StringComparison.Ordinal);
         native.Requests.Count.ShouldBe(count);
     }
@@ -100,7 +100,7 @@ public sealed class DashboardVerificationTests
         var result = await MetricInspectionFixture.Invoke(native, ["dashboards"], Site);
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("UNPROVEN", StringComparison.Ordinal);
         native.Requests.Count.ShouldBe(1);
     }
@@ -127,7 +127,7 @@ public sealed class DashboardVerificationTests
         var result = await MetricInspectionFixture.Invoke(native, ["dashboards", "--root", folder.Path], Site);
 
         // Assert
-        result.Exit.ShouldBe(exit);
+        result.ExitCode.ShouldBe(exit);
         result.Error.ShouldContain(diagnostic, StringComparison.Ordinal);
         if (board != "{")
         {
@@ -147,7 +147,7 @@ public sealed class DashboardVerificationTests
         var result = await MetricInspectionFixture.Invoke(native, ["dashboards"]);
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("Declare the provisioned dashboard", StringComparison.Ordinal);
         native.Requests.ShouldBeEmpty();
     }

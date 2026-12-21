@@ -238,15 +238,12 @@ public sealed class ImmichResponseTests
         var declaration = $"version: 1\nserver: http://127.0.0.1:{port}\nadmin:\n  email: ops@example.test\n  name: Site Admin\n  passwordRef: PATH\n";
         await File.WriteAllTextAsync(Path.Join(f.Root, "default.yml"), declaration, TestContext.Current.CancellationToken);
         var root = new System.CommandLine.RootCommand { ImmichCommandLine.Create() };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var result = await root.Parse(["immich", "admin", "plan", "--site", Path.Join(f.Root, "default.yml")]).InvokeAsync(
-            new System.CommandLine.InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
+        var run = await InventoryCommandHarness.Capture(root.Parse(["immich", "admin", "plan", "--site", Path.Join(f.Root, "default.yml")]));
 
         // Assert
-        result.ShouldBe(2);
-        error.ToString().ShouldContain("Immich did not confirm the declared state", StringComparison.Ordinal);
+        run.ExitCode.ShouldBe(2);
+        run.Error.ShouldContain("Immich did not confirm the declared state", StringComparison.Ordinal);
     }
 }

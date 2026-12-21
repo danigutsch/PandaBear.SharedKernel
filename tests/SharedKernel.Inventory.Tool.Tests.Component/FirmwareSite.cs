@@ -28,7 +28,7 @@ internal static class FirmwareSite
     /// <summary>Runs <c>firmware status</c>.</summary>
     /// <param name="document">The roster text.</param>
     /// <param name="args">More options.</param>
-    public static async Task<(int ExitCode, string Output, string Error)> Run(string document, params string[] args)
+    public static async Task<CommandRun> Run(string document, params string[] args)
     {
         using var directory = new TemporaryDirectory();
         var path = Path.Join(directory.Path, "roster.yml");
@@ -42,16 +42,13 @@ internal static class FirmwareSite
     /// <summary>Runs <c>firmware status</c> with a clock that reads the given moment.</summary>
     /// <param name="document">The roster text.</param>
     /// <param name="now">The moment of the clock.</param>
-    public static async Task<(int ExitCode, string Output, string Error)> RunAt(string document, DateTimeOffset now)
+    public static async Task<CommandRun> RunAt(string document, DateTimeOffset now)
     {
         using var directory = new TemporaryDirectory();
         var path = Path.Join(directory.Path, "roster.yml");
         await File.WriteAllTextAsync(path, document, TestContext.Current.CancellationToken);
         var root = new RootCommand { FirmwareCommandLine.Create(new FirmwareOperator(new FixedTimeProvider(now))) };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var exit = await root.Parse(["firmware", "status", "--site", path]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        return (exit, output.ToString(), error.ToString());
+        var run = await InventoryCommandHarness.Capture(root.Parse(["firmware", "status", "--site", path]));
+        return run;
     }
 }

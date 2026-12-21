@@ -41,7 +41,7 @@ internal sealed class ProtectedSiteRun : IDisposable
     private string Site => Path.Join(root.Path, "site.yaml");
 
     /// <summary>Runs the command, omitting one option or asking for help.</summary>
-    public async Task<(int Exit, string Output, string Error)> Invoke(string? omit = null, bool help = false)
+    public async Task<CommandRun> Invoke(string? omit = null, bool help = false)
     {
         var command = IdentityCommandLine.Create((_, _, _, _) =>
         {
@@ -86,10 +86,8 @@ internal sealed class ProtectedSiteRun : IDisposable
             }
         }
 
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var exit = await new RootCommand { command }.Parse(arguments).InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        return (exit, output.ToString(), error.ToString());
+        var run = await InventoryCommandHarness.Capture(new RootCommand { command }.Parse(arguments));
+        return run;
     }
 
     /// <summary>Removes the copied site.</summary>

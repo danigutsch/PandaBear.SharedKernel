@@ -13,7 +13,7 @@ public sealed class AdminPasswordVerdictTests
         var result = await fixture.Run("apply");
 
         // Assert
-        result.Exit.ShouldBe(0);
+        result.ShouldSucceed();
         result.Output.ShouldBe("OK The desired password already authenticates; nothing was changed.\n");
         result.Error.ShouldBe(string.Empty);
     }
@@ -28,7 +28,7 @@ public sealed class AdminPasswordVerdictTests
         var result = await fixture.Run("verify");
 
         // Assert
-        result.Exit.ShouldBe(0);
+        result.ShouldSucceed();
         result.Output.ShouldBe("OK The desired password authenticates.\n");
         result.Error.ShouldBe(string.Empty);
     }
@@ -43,7 +43,7 @@ public sealed class AdminPasswordVerdictTests
         var result = await fixture.Run("verify");
 
         // Assert
-        result.Exit.ShouldBe(1);
+        result.ExitCode.ShouldBe(1);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldBe("FAIL The desired password does not authenticate.\n");
         fixture.Server.Requests.Select(static request => request.Path).ShouldBe(["user/login"]);
@@ -59,7 +59,7 @@ public sealed class AdminPasswordVerdictTests
         var result = await fixture.Run("apply");
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldBe("REFUSED Neither the desired nor a previous password authenticates, so the live credential is unknown. Nothing was changed and no further value was tried.\n");
     }
@@ -128,7 +128,7 @@ public sealed class AdminPasswordVerdictTests
         var result = await fixture.Missing(verb);
 
         // Assert
-        result.Exit.ShouldNotBe(0);
+        result.ExitCode.ShouldNotBe(0);
         result.Error.ShouldContain("--site", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldBeEmpty();
     }

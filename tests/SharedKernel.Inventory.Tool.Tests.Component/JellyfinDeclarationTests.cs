@@ -124,11 +124,9 @@ public sealed class JellyfinDeclarationTests
         (await fixture.Run("plan", JellyfinFixture.Declaration + new string('#', 300_000))).ExitCode.ShouldBe(2);
         using var empty = new TemporaryDirectory();
         var root = new System.CommandLine.RootCommand { JellyfinCommandLine.Create() };
-        using var error = new InvariantStringWriter();
-        var code = await root.Parse(["jellyfin", "plan", "--site", Path.Join(empty.Path, "absent-jellyfin-site.yml")]).InvokeAsync(
-            new System.CommandLine.InvocationConfiguration { Output = new InvariantStringWriter(), Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        code.ShouldBe(2);
-        error.ToString().ShouldContain("Invalid Jellyfin site declaration.", StringComparison.Ordinal);
+        var run = await InventoryCommandHarness.Capture(root.Parse(["jellyfin", "plan", "--site", Path.Join(empty.Path, "absent-jellyfin-site.yml")]));
+        run.ExitCode.ShouldBe(2);
+        run.Error.ShouldContain("Invalid Jellyfin site declaration.", StringComparison.Ordinal);
         fixture.Transports.ShouldBe(0);
     }
 
@@ -221,14 +219,12 @@ public sealed class JellyfinDeclarationTests
         var path = Path.Join(directory.Path, "site.yml");
         await File.WriteAllTextAsync(path, JellyfinFixture.Declaration.Replace("ADMIN_REF", "JELLYFIN_TEST_REF_THAT_IS_NOT_SET", StringComparison.Ordinal), TestContext.Current.CancellationToken);
         var root = new System.CommandLine.RootCommand { JellyfinCommandLine.Create() };
-        using var error = new InvariantStringWriter();
 
         // Act
-        var code = await root.Parse(["jellyfin", "verify", "--site", path]).InvokeAsync(
-            new System.CommandLine.InvocationConfiguration { Output = new InvariantStringWriter(), Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
+        var run = await InventoryCommandHarness.Capture(root.Parse(["jellyfin", "verify", "--site", path]));
 
         // Assert
-        code.ShouldBe(2);
-        error.ToString().ShouldContain("JELLYFIN_TEST_REF_THAT_IS_NOT_SET is not set", StringComparison.Ordinal);
+        run.ExitCode.ShouldBe(2);
+        run.Error.ShouldContain("JELLYFIN_TEST_REF_THAT_IS_NOT_SET is not set", StringComparison.Ordinal);
     }
 }

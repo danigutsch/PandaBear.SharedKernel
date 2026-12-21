@@ -77,21 +77,21 @@ internal sealed class RadicaleTree : IDisposable
     /// <summary>Verifies the tree.</summary>
     /// <param name="canary">The canary UID.</param>
     /// <param name="expect">The expected collections.</param>
-    public async Task<(int ExitCode, string Output, string Error)> Verify(string canary = Canary, params string[] expect)
+    public async Task<CommandRun> Verify(string canary = Canary, params string[] expect)
         => await VerifyRoot(Root, canary, expect);
 
     /// <summary>Verifies the tree with declared link names.</summary>
     /// <param name="links">The declared link names.</param>
     /// <param name="canary">The canary UID.</param>
     /// <param name="expect">The expected collections.</param>
-    public async Task<(int ExitCode, string Output, string Error)> VerifyWithLinks(string[] links, string canary = Canary, params string[] expect)
+    public async Task<CommandRun> VerifyWithLinks(string[] links, string canary = Canary, params string[] expect)
         => await InventoryCommandHarness.Invoke(["radicale", "verify-restore", "--root", Root, "--canary-uid", canary, .. expect.SelectMany(static e => new[] { "--expect", e }), .. links.SelectMany(static l => new[] { "--link-name", l })]);
 
     /// <summary>Verifies another root with the same checks.</summary>
     /// <param name="root">The root.</param>
     /// <param name="canary">The canary UID.</param>
     /// <param name="expect">The expected collections.</param>
-    public async Task<(int ExitCode, string Output, string Error)> VerifyRoot(string root, string canary, params string[] expect)
+    public async Task<CommandRun> VerifyRoot(string root, string canary, params string[] expect)
     {
         var run = await InventoryCommandHarness.Invoke(["radicale", "verify-restore", "--root", root, "--canary-uid", canary, .. expect.SelectMany(static e => new[] { "--expect", e })]);
         run.Output.ShouldNotContain(directory.Path, StringComparison.Ordinal);

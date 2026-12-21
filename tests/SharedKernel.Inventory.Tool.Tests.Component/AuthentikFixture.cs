@@ -56,7 +56,7 @@ internal sealed class AuthentikFixture : IDisposable
     }
 
     /// <summary>Runs one command and returns its exit code, standard output and standard error apart; the transcript is checked for secrets.</summary>
-    public async Task<(int ExitCode, string Output, string Error)> RunStreams(string group, string verb, string declaration = Declaration, string? token = FakeAuthentik.Token,
+    public async Task<CommandRun> RunStreams(string group, string verb, string declaration = Declaration, string? token = FakeAuthentik.Token,
         string[]? extra = null, bool declared = true)
     {
         var path = PathOf("private-authentik.yml");
@@ -66,17 +66,14 @@ internal sealed class AuthentikFixture : IDisposable
         }
 
         var root = new RootCommand { AuthentikCommandLine.Create(new AuthentikAuditOperator(Open, Secret), new AuthentikBlueprintOperator(Open, Secret)) };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var result = await root.Parse(["authentik", group, verb, "--site", path, .. extra ?? []]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var transcript = output.ToString() + error;
+        var run = await InventoryCommandHarness.Capture(root.Parse(["authentik", group, verb, "--site", path, .. extra ?? []]));
+        var transcript = run.Output + run.Error;
         transcript.ShouldNotContain(FakeAuthentik.Token, StringComparison.Ordinal);
         transcript.ShouldNotContain("wrong-token", StringComparison.Ordinal);
         transcript.ShouldNotContain("private-authentik", StringComparison.Ordinal);
         transcript.ShouldNotContain(FakeAuthentik.ClientSecret, StringComparison.Ordinal);
         transcript.ShouldNotContain(FakeAuthentik.Context, StringComparison.Ordinal);
-        return (result, output.ToString(), error.ToString());
+        return run;
 
         string? Secret(string reference)
         {
@@ -98,22 +95,16 @@ internal sealed class AuthentikFixture : IDisposable
         using var source = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         Server.Before = source.Cancel;
         var root = new RootCommand { AuthentikCommandLine.Create(new AuthentikAuditOperator(() => new DelegateHttpMessageHandler(Server.Handle), static _ => FakeAuthentik.Token)) };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var result = await root.Parse(["authentik", "audit", "verify", "--site", PathOf("private-authentik.yml")]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, source.Token);
-        return (result, output.ToString() + error);
+        var run = await InventoryCommandHarness.Capture(root.Parse(["authentik", "audit", "verify", "--site", PathOf("private-authentik.yml")]), source.Token);
+        return (run.ExitCode, run.Output + run.Error);
     }
 
     /// <summary>Runs <c>audit verify</c> through the real defaults, which read the environment and open a real transport.</summary>
     public static async Task<(int ExitCode, string Output)> RunDefault(string declarationPath)
     {
         var root = new RootCommand { AuthentikCommandLine.Create() };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var result = await root.Parse(["authentik", "audit", "verify", "--site", declarationPath]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        return (result, output.ToString() + error);
+        var run = await InventoryCommandHarness.Capture(root.Parse(["authentik", "audit", "verify", "--site", declarationPath]));
+        return (run.ExitCode, run.Output + run.Error);
     }
 
     /// <summary>Removes the temporary declaration and exports.</summary>

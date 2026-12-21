@@ -58,22 +58,19 @@ internal sealed class AuthentikPeopleFixture : IDisposable
     }
 
     /// <summary>Runs one people verb and returns its exit code, standard output and standard error apart; the transcript is checked for secrets.</summary>
-    public async Task<(int ExitCode, string Output, string Error)> RunStreams(string verb, string declaration = Declaration, string[]? extra = null, string? token = FakePeopleAuthentik.Token, string? delegateToken = FakePeopleAuthentik.DelegateToken)
+    public async Task<CommandRun> RunStreams(string verb, string declaration = Declaration, string[]? extra = null, string? token = FakePeopleAuthentik.Token, string? delegateToken = FakePeopleAuthentik.DelegateToken)
     {
         var path = PathOf("private-authentik.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);
         var root = new RootCommand { AuthentikCommandLine.Create(openPeopleTransport: () => new DelegateHttpMessageHandler(Server.Handle), readPeopleSecret: Secret) };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var result = await root.Parse(["authentik", "people", verb, "--site", path, .. extra ?? []]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var transcript = output.ToString() + error;
+        var run = await InventoryCommandHarness.Capture(root.Parse(["authentik", "people", verb, "--site", path, .. extra ?? []]));
+        var transcript = run.Output + run.Error;
         transcript.ShouldNotContain(FakePeopleAuthentik.Token, StringComparison.Ordinal);
         transcript.ShouldNotContain("wrong-token", StringComparison.Ordinal);
         transcript.ShouldNotContain("private-authentik", StringComparison.Ordinal);
         transcript.ShouldNotContain("SECRET-RECOVERY-TOKEN", StringComparison.Ordinal);
         transcript.ShouldNotContain(FakePeopleAuthentik.Code, StringComparison.Ordinal);
-        return (result, output.ToString(), error.ToString());
+        return run;
 
         string? Secret(string reference)
         {

@@ -39,16 +39,13 @@ internal sealed class ImagesFixture : IDisposable
         var path = Path.Join(directory.Path, "private-images.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);
         var root = new RootCommand { ImagesCommandLine.Create(new ImagesOperator(Open)) };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var result = await root.Parse(["images", .. verb.Split(' '), "--site", path, "--timeout", Timeout, .. extra]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var transcript = output.ToString() + error;
+        var run = await InventoryCommandHarness.Capture(root.Parse(["images", .. verb.Split(' '), "--site", path, "--timeout", Timeout, .. extra]));
+        var transcript = run.Output + run.Error;
         transcript.ShouldNotContain("private-images", StringComparison.Ordinal);
         transcript.ShouldNotContain(directory.Path, StringComparison.Ordinal);
         transcript.ShouldNotContain(FakeRegistry.Token, StringComparison.Ordinal);
         transcript.ShouldNotContain(ImagesDeclarations.Secret, StringComparison.Ordinal);
-        return (result, transcript);
+        return (run.ExitCode, transcript);
 
         HttpMessageHandler Open()
         {

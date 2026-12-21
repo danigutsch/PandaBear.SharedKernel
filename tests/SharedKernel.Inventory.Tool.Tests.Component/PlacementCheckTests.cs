@@ -13,7 +13,7 @@ public sealed class PlacementCheckTests
         var run = await Run(Document(Row("zeta", "{pin: pool_data}") + Row("alpha-app", "{}"), $"[{Declares("zeta", "alpha")}, {Declares("alpha-app", "beta")}]"), "check");
 
         // Assert
-        run.ExitCode.ShouldBe(0, run.Error);
+        run.ShouldSucceed();
         run.Output.ShouldBe("ok   alpha-app: declared=beta advised=beta gate=default\nok   zeta: declared=alpha advised=alpha gate=pin:pool_data\n");
         run.Error.ShouldBeEmpty();
     }
@@ -61,7 +61,7 @@ public sealed class PlacementCheckTests
         var run = await Check("{}", "alpha", extra: ", movable: true");
 
         // Assert
-        run.ExitCode.ShouldBe(0, run.Error);
+        run.ShouldSucceed();
         run.Output.ShouldBe("MOVE svc: declared=alpha advised=beta gate=default\n");
     }
 
@@ -111,7 +111,7 @@ public sealed class PlacementCheckTests
         var run = await Check("{essential: true, pending_move: alpha}", "beta", mode);
 
         // Assert
-        run.ExitCode.ShouldBe(0, run.Error);
+        run.ShouldSucceed();
         run.Output.ShouldBe("MOVE svc: declared=beta advised=alpha gate=recoverability pending_move=alpha\n");
     }
 
@@ -140,7 +140,7 @@ public sealed class PlacementCheckTests
         var moving = await Check(facts, "beta", "unconstrained");
 
         // Assert
-        held.ExitCode.ShouldBe(0, held.Error);
+        held.ShouldSucceed();
         held.Output.ShouldStartWith("HOLD svc: declared=beta advised=beta gate=ram:household pending_move=alpha", StringComparison.Ordinal);
         moving.Output.ShouldStartWith("MOVE svc: declared=beta advised=alpha", StringComparison.Ordinal);
     }
@@ -285,7 +285,7 @@ public sealed class PlacementCheckTests
         var run = await Run("version: 1\nmode: constrained\n" + Hosts + "\nfacts: {}\n", "check", "--json");
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         run.Output.ShouldBe("[]\n");
     }
 }

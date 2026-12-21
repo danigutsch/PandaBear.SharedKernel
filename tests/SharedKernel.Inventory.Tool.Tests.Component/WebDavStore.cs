@@ -20,17 +20,14 @@ internal sealed class WebDavStore(string mutation = "", CancellationTokenSource?
     public IReadOnlyCollection<Uri> Remaining => files.Keys;
 
     /// <summary>Invokes the CLI with the fixture transport while keeping credential references separate from arguments.</summary>
-    public async Task<(int Exit, string Output, string Error)> Run(string[]? accounts = null, string collection = "https://store.example/dav/",
+    public async Task<CommandRun> Run(string[]? accounts = null, string collection = "https://store.example/dav/",
         double timeout = 5, CancellationToken? token = null)
     {
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
         var root = new RootCommand { WebDavCommandLine.Create(() => this, key => key == "UNREADABLE" ? null : "generated:token") };
         var parsed = root.Parse(["webdav", "verify", "--collection", collection, "--timeout", timeout.ToString(System.Globalization.CultureInfo.InvariantCulture),
             .. (accounts ?? ["--account", "test=FIRST"])]);
-        var exit = await parsed.InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null },
-            token ?? TestContext.Current.CancellationToken);
-        return (exit, output.ToString(), error.ToString());
+        var run = await InventoryCommandHarness.Capture(parsed, token ?? TestContext.Current.CancellationToken);
+        return run;
     }
 
     /// <inheritdoc />

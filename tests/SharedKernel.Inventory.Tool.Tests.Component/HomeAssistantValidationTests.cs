@@ -72,8 +72,6 @@ public sealed class HomeAssistantValidationTests
             return new(httpCode, Encoding.UTF8.GetBytes(httpOut), httpErr);
         });
         var command = new RootCommand { HomeAssistantCommandLine.Create(podman) };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
         List<string> args = ["home-assistant", "validate", "--image", Image, "--configuration", configuration, "--http-settings", http];
         if (selftest)
         {
@@ -81,15 +79,15 @@ public sealed class HomeAssistantValidationTests
         }
 
         // Act
-        var code = await command.Parse(args).InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, token);
+        var run = await InventoryCommandHarness.Capture(command.Parse(args), token);
 
         // Assert
-        code.ShouldBe(expected, error.ToString());
+        run.ExitCode.ShouldBe(expected, run.Error);
         seen.ShouldBe(["run", "rm", "run", "rm"]);
         owners.Distinct(StringComparer.Ordinal).Count().ShouldBe(2);
         Directory.Exists(snapshot).ShouldBeFalse();
-        output.ToString().ShouldContain("HTTP storage", StringComparison.Ordinal);
-        var report = output.ToString() + error;
+        run.Output.ShouldContain("HTTP storage", StringComparison.Ordinal);
+        var report = run.Output + run.Error;
         report.ShouldNotContain("synthetic-private", StringComparison.Ordinal);
     }
 }

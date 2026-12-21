@@ -100,28 +100,22 @@ internal sealed class AdblockFixture : IDisposable
             return Task.CompletedTask;
         });
         var root = new RootCommand { TechnitiumCommandLine.Create(operation) };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var exit = await root.Parse(["technitium", "adblock", verb, "--site", path]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var transcript = output.ToString() + error;
+        var run = await InventoryCommandHarness.Capture(root.Parse(["technitium", "adblock", verb, "--site", path]));
+        var transcript = run.Output + run.Error;
         foreach (var secret in new[] { FakeTechnitium.AdminPassword, FakeTechnitium.Session, "private-list-key", "private-adblock" })
         {
             transcript.ShouldNotContain(secret, StringComparison.Ordinal);
         }
 
-        return (exit, output.ToString().Length == 0 ? null : JsonNode.Parse(output.ToString())!.AsObject(), error.ToString());
+        return (run.ExitCode, run.Output.Length == 0 ? null : JsonNode.Parse(run.Output)!.AsObject(), run.Error);
     }
 
     /// <summary>Runs a command whose declaration file does not exist.</summary>
     public async Task<(int Exit, string Error)> RunMissing(string verb)
     {
         var root = new RootCommand { TechnitiumCommandLine.Create(new AdblockOperator(() => Server.Transport, _ => FakeTechnitium.AdminPassword)) };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var exit = await root.Parse(["technitium", "adblock", verb, "--site", Path.Join(directory.Path, "absent.yml")]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        return (exit, error.ToString());
+        var run = await InventoryCommandHarness.Capture(root.Parse(["technitium", "adblock", verb, "--site", Path.Join(directory.Path, "absent.yml")]));
+        return (run.ExitCode, run.Error);
     }
 
     /// <summary>Removes the temporary declaration and releases the transport.</summary>

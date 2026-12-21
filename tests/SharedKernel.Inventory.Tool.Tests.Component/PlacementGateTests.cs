@@ -29,7 +29,7 @@ public sealed class PlacementGateTests
         var run = await PlacementSite.Advise(facts, mode);
 
         // Assert
-        run.ExitCode.ShouldBe(0, run.Error);
+        run.ShouldSucceed();
         run.Output.ShouldBe($"svc: {host} ({mode}, gate {gate})\n");
     }
 
@@ -67,7 +67,7 @@ public sealed class PlacementGateTests
         var run = await PlacementSite.Advise("{household_facing: true, " + same[1..]);
 
         // Assert
-        run.ExitCode.ShouldBe(0, run.Error);
+        run.ShouldSucceed();
     }
 
     [Theory]
@@ -171,7 +171,7 @@ public sealed class PlacementGateTests
         var run = await PlacementSite.Run(PlacementSite.Document(PlacementSite.Row("svc", "{pin: igpu_transcode}"), mode: "mode: constrained"), "advise", "--service", "svc", "--json");
 
         // Assert
-        run.ExitCode.ShouldBe(0, run.Error);
+        run.ShouldSucceed();
         run.Output.ShouldBe("{\"service\":\"svc\",\"host\":\"beta\",\"gate\":\"ram:transcode\",\"mode\":\"constrained\"}\n");
     }
 }

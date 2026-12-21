@@ -29,7 +29,7 @@ public sealed class OpenCloudEdgeTests
         var result = await fixture.Run("token", "mint", "--site", path, "--user", "alice", "--output", fixture.InDirectory("bom.token"));
 
         // Assert
-        result.Exit.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
     }
 
     [Theory]
@@ -44,7 +44,7 @@ public sealed class OpenCloudEdgeTests
         var result = await fixture.Mint("alice", declaration: OpenCloudFixture.Declaration.Replace("expiry: 24h", "expiry: " + expiry, StringComparison.Ordinal));
 
         // Assert
-        result.Exit.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var post = fixture.Server.Requests.Where(request => request.Method == "POST").ShouldHaveSingleItem();
         post.Target.ShouldContain("expiry=" + expiry, StringComparison.Ordinal);
     }
@@ -74,7 +74,7 @@ public sealed class OpenCloudEdgeTests
         var result = await fixture.Mint("alice");
 
         // Assert
-        result.Exit.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var written = await File.ReadAllTextAsync(fixture.InDirectory("minted.token"), TestContext.Current.CancellationToken);
         written.ShouldBe("dateless-credential");
     }
@@ -92,7 +92,7 @@ public sealed class OpenCloudEdgeTests
         var result = await fixture.Revoke("alice");
 
         // Assert
-        result.Exit.ShouldBe(1);
+        result.ExitCode.ShouldBe(1);
         result.Error.ShouldContain("could not tell its own token", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldNotContain(request => request.Method == "DELETE");
     }
@@ -108,7 +108,7 @@ public sealed class OpenCloudEdgeTests
         var result = await fixture.Revoke("alice");
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("did not give an answer", StringComparison.Ordinal);
         result.Error.ShouldContain("INCOMPLETE", StringComparison.Ordinal);
     }
@@ -126,7 +126,7 @@ public sealed class OpenCloudEdgeTests
         var result = await fixture.Run("token", "revoke", "--site", await fixture.Write("token.yml", OpenCloudFixture.Declaration), "--user", user, "--timeout", timeout);
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         fixture.Switch.Steps.ShouldBeEmpty();
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -143,8 +143,8 @@ public sealed class OpenCloudEdgeTests
         var unset = await fixture.Revoke("alice");
 
         // Assert
-        broken.Exit.ShouldBe(2);
-        unset.Exit.ShouldBe(2);
+        broken.ExitCode.ShouldBe(2);
+        unset.ExitCode.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
     }
 
@@ -159,7 +159,7 @@ public sealed class OpenCloudEdgeTests
         var result = await fixture.Verify(fixture.Declaration());
 
         // Assert
-        result.Exit.ShouldBe(1);
+        result.ExitCode.ShouldBe(1);
         result.Error.ShouldContain("was named ''", StringComparison.Ordinal);
     }
 
@@ -176,7 +176,7 @@ public sealed class OpenCloudEdgeTests
         var result = await fixture.Verify(fixture.Declaration(token: path));
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("missing or unsafe", StringComparison.Ordinal);
     }
 
@@ -193,7 +193,7 @@ public sealed class OpenCloudEdgeTests
         var result = await fixture.Verify(fixture.Declaration(files: $"  - path: \"{path}\"\n    sha256: {new string('0', 64)}"));
 
         // Assert
-        result.Exit.ShouldBe(2);
+        result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("Invalid OpenCloud restore declaration", StringComparison.Ordinal);
     }
 
@@ -211,8 +211,8 @@ public sealed class OpenCloudEdgeTests
         var tooLong = await fixture.Verify(fixture.Declaration(files: long_));
 
         // Assert
-        tooMany.Exit.ShouldBe(2);
-        tooLong.Exit.ShouldBe(2);
+        tooMany.ExitCode.ShouldBe(2);
+        tooLong.ExitCode.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
     }
 

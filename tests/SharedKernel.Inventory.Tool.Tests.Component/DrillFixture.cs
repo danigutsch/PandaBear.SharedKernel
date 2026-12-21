@@ -56,7 +56,7 @@ internal sealed class DrillFixture : IDisposable
     public static string[] PlanArguments(string at, params string[] more) => ["plan", "--at", at, .. more];
 
     /// <summary>Runs one command and returns the exit code and both streams; a report gets a lookback of 12h unless it names one or <c>withoutWindow</c> is set.</summary>
-    public async Task<(int ExitCode, string Output, string Error)> Run(string[] arguments, string declaration = Declaration, bool missing = false, bool withoutWindow = false)
+    public async Task<CommandRun> Run(string[] arguments, string declaration = Declaration, bool missing = false, bool withoutWindow = false)
     {
         string[] given = arguments is ["report", ..] && !withoutWindow && !arguments.Contains("--window") ? [.. arguments, "--window", "12h"] : arguments;
         var path = Path.Join(directory.Path, "private-drill.yml");
@@ -66,14 +66,11 @@ internal sealed class DrillFixture : IDisposable
         }
 
         var root = new RootCommand { MetricCommandLine.Create(RealTransport ? null : () => handler, SystemClock ? null : new FixedLocalClock(Now)) };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var exit = await root.Parse(["metrics", "drill", .. given, "--site", path]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var transcript = output.ToString() + error;
+        var run = await InventoryCommandHarness.Capture(root.Parse(["metrics", "drill", .. given, "--site", path]));
+        var transcript = run.Output + run.Error;
         transcript.ShouldNotContain("private-drill", StringComparison.Ordinal);
         transcript.ShouldNotContain("metrics.example.test", StringComparison.Ordinal);
-        return (exit, output.ToString(), error.ToString());
+        return run;
     }
 
     /// <summary>Releases the transport and the temporary directory.</summary>

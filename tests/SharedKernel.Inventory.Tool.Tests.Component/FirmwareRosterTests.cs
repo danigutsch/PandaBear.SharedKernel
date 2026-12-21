@@ -108,7 +108,7 @@ public sealed class FirmwareRosterTests
         var run = await Run(Roster(device), "--today", Today);
 
         // Assert
-        run.ExitCode.ShouldBe(0, run.Error);
+        run.ShouldSucceed();
         run.Output.ShouldStartWith("ok       a: w - 1 [lane] read 2026-08-31 by human\n", StringComparison.Ordinal);
     }
 }

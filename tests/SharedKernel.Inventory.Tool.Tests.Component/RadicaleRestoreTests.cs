@@ -15,7 +15,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify(RadicaleTree.Canary, "shared/family");
 
         // Assert
-        run.ExitCode.ShouldBe(0, run.Error);
+        run.ShouldSucceed();
         run.Output.ShouldBe("OK 1 collection(s), 2 item(s), canary restore-canary present: shared/family\n");
         run.Error.ShouldBeEmpty();
     }
@@ -232,7 +232,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify(uid);
 
         // Assert
-        run.ExitCode.ShouldBe(0, run.Error);
+        run.ShouldSucceed();
     }
 
     [Fact]
@@ -246,7 +246,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify("part-onepart-two");
 
         // Assert
-        run.ExitCode.ShouldBe(0, run.Error);
+        run.ShouldSucceed();
     }
 
     [Fact]
@@ -263,7 +263,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify();
 
         // Assert
-        run.ExitCode.ShouldBe(0, run.Error);
+        run.ShouldSucceed();
         run.Output.ShouldContain("2 item(s)", StringComparison.Ordinal);
     }
 
@@ -301,7 +301,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.VerifyWithLinks(["family"], RadicaleTree.Canary, "shared/family");
 
         // Assert
-        run.ExitCode.ShouldBe(0, run.Error);
+        run.ShouldSucceed();
         run.Output.ShouldBe("OK 1 collection(s), 2 item(s), canary restore-canary present: shared/family\n");
         (await tree.Verify(RadicaleTree.Canary, "shared/family")).Error.ShouldBe("FAIL users/alice/family: is a symbolic link, which a restore is not followed through\n");
     }
@@ -369,7 +369,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify();
 
         // Assert
-        run.ExitCode.ShouldBe(0, run.Error);
+        run.ShouldSucceed();
         run.Output.ShouldBe("OK 1 collection(s), 1 item(s), canary restore-canary present: .\n");
     }
 

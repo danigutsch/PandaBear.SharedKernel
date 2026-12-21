@@ -75,19 +75,17 @@ public sealed class VaultwardenValueLimitTests
     {
         // Arrange
         var root = new RootCommand { VaultwardenCommandLine.Create() };
-        using var output = new InvariantStringWriter();
-        await root.Parse(["vaultwarden", "sync", verb, "--help"]).InvokeAsync(new InvocationConfiguration { Output = output }, TestContext.Current.CancellationToken);
 
         // Act
-        var help = output.ToString();
+        var run = await InventoryCommandHarness.Capture(root.Parse(["vaultwarden", "sync", verb, "--help"]));
 
         // Assert
-        help.ShouldContain(description, StringComparison.Ordinal);
-        help.ShouldContain("Private versioned vault declaration; secrets appear only as references.", StringComparison.Ordinal);
-        help.ShouldContain("Directory that holds the encrypted files; defaults to the declaration's directory.", StringComparison.Ordinal);
-        help.ShouldContain("Age identity file that decrypts the referenced values.", StringComparison.Ordinal);
-        help.ShouldContain("Site inventory whose recipient policy is checked before any value is read.", StringComparison.Ordinal);
-        help.ShouldContain("--site", StringComparison.Ordinal);
+        run.Output.ShouldContain(description, StringComparison.Ordinal);
+        run.Output.ShouldContain("Private versioned vault declaration; secrets appear only as references.", StringComparison.Ordinal);
+        run.Output.ShouldContain("Directory that holds the encrypted files; defaults to the declaration's directory.", StringComparison.Ordinal);
+        run.Output.ShouldContain("Age identity file that decrypts the referenced values.", StringComparison.Ordinal);
+        run.Output.ShouldContain("Site inventory whose recipient policy is checked before any value is read.", StringComparison.Ordinal);
+        run.Output.ShouldContain("--site", StringComparison.Ordinal);
     }
 
     [Fact]

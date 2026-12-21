@@ -72,12 +72,9 @@ public sealed class ImmichDeclarationTests
         // Act, Assert
         foreach (var arguments in new[] { new[] { "immich", "admin", "plan" }, ["immich", "photos", "verify-window", "--candidates", "c", "--reports", "r", "--out", "o"], ["immich", "photos", "import", "--source", f.Source] })
         {
-            using var output = new InvariantStringWriter();
-            using var error = new InvariantStringWriter();
-            var result = await root.Parse([.. arguments, "--site", Path.Join(f.Root, "absent.yml")]).InvokeAsync(
-                new System.CommandLine.InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-            result.ShouldBe(2);
-            error.ToString().ShouldContain("Invalid Immich site declaration.", StringComparison.Ordinal);
+            var run = await InventoryCommandHarness.Capture(root.Parse([.. arguments, "--site", Path.Join(f.Root, "absent.yml")]));
+            run.ExitCode.ShouldBe(2);
+            run.Error.ShouldContain("Invalid Immich site declaration.", StringComparison.Ordinal);
         }
     }
 }

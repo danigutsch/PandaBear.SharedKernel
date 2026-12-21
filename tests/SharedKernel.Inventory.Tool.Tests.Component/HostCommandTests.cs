@@ -42,7 +42,7 @@ public sealed class HostCommandTests
         var result = await site.Invoke(controller, verb);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         result.Output.Trim().ShouldBe("Docker 29.1 and Compose 2.40");
         var calls = controller.Runs.Select(run => run.Arguments[^1]).ToArray();
         calls[^2].ShouldContain("'/usr/bin/sudo' '-n' '--' '/usr/bin/docker' 'version'", StringComparison.Ordinal);

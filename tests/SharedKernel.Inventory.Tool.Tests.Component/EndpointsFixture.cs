@@ -44,14 +44,11 @@ internal sealed class EndpointsFixture : IDisposable
 
         var operation = new EndpointsOperator(Transport is null ? null : Open, new FixedTimeProvider(Now));
         var root = new RootCommand { EndpointsCommandLine.Create(operation) };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var result = await root.Parse(["endpoints", kind, "verify", "--site", path, "--timeout", timeout]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var transcript = output.ToString() + error;
+        var run = await InventoryCommandHarness.Capture(root.Parse(["endpoints", kind, "verify", "--site", path, "--timeout", timeout]));
+        var transcript = run.Output + run.Error;
         transcript.ShouldNotContain("private-endpoints", StringComparison.Ordinal);
         transcript.ShouldNotContain(directory.Path, StringComparison.Ordinal);
-        return (result, transcript);
+        return (run.ExitCode, transcript);
 
         HttpMessageHandler Open()
         {

@@ -11,7 +11,7 @@ internal static class SnapshotInputs
         => JsonNode.Parse("""{"id": 7, "dataset": "pool/data", "naming_schema": "auto-%Y%m%d", "recursive": false, "lifetime_value": 14, "lifetime_unit": "DAY", "enabled": true, "schedule": {"minute": "0", "hour": "3", "dom": "*", "month": "*", "dow": "*"}}""")!.ToJsonString();
 
     /// <summary>Runs <c>storage snapshots &lt;verb&gt;</c> on an input file.</summary>
-    public static async Task<(int ExitCode, string Output, string Error)> Run(string verb, string payload)
+    public static async Task<CommandRun> Run(string verb, string payload)
     {
         using var directory = new TemporaryDirectory();
         var path = Path.Join(directory.Path, "private-plan.json");

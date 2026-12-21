@@ -43,14 +43,11 @@ internal sealed class SecretsFixture : IDisposable
         }
 
         var root = new RootCommand { SecretsHygieneCommandLine.Create(new SecretsFilesOperator(Sops, Sops)) };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var result = await root.Parse(["secrets", .. verb.Split(' '), "--site", path]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var transcript = output.ToString() + error;
+        var run = await InventoryCommandHarness.Capture(root.Parse(["secrets", .. verb.Split(' '), "--site", path]));
+        var transcript = run.Output + run.Error;
         transcript.ShouldNotContain(Path.GetFileNameWithoutExtension(declarationPath), StringComparison.Ordinal);
         transcript.ShouldNotContain(directory.Path, StringComparison.Ordinal);
-        return (result, transcript);
+        return (run.ExitCode, transcript);
     }
 
     /// <summary>Removes the temporary files.</summary>

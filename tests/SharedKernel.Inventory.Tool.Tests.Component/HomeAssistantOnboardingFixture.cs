@@ -72,16 +72,13 @@ internal sealed class HomeAssistantOnboardingFixture : IDisposable
         });
         HomeAssistantOnboarding.AddCommands(parent, operation);
         var cli = new RootCommand { parent };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var result = await cli.Parse(["home-assistant", mode, "--site", path]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var transcript = output.ToString() + error;
+        var run = await InventoryCommandHarness.Capture(cli.Parse(["home-assistant", mode, "--site", path]));
+        var transcript = run.Output + run.Error;
         foreach (var value in new[] { "42.34567", "98.45678", "fixture-secret", "private", "access-", "refresh-" })
         {
             transcript.ShouldNotContain(value, StringComparison.Ordinal);
         }
-        return (result, transcript);
+        return (run.ExitCode, transcript);
     }
 
     /// <summary>Removes the temporary declaration and releases the transport.</summary>

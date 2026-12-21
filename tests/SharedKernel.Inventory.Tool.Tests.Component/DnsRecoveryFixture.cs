@@ -64,18 +64,16 @@ internal sealed class DnsRecoveryFixture : IDisposable
             args.Add("--ack");
         }
 
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var exit = await root.Parse([.. args]).InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var transcript = output.ToString() + error;
+        var run = await InventoryCommandHarness.Capture(root.Parse([.. args]));
+        var transcript = run.Output + run.Error;
         foreach (var secret in new[] { FakeTechnitium.AdminPassword, FakeTechnitium.Session, "private-recovery" })
         {
             transcript.ShouldNotContain(secret, StringComparison.Ordinal);
         }
 
-        var text = output.ToString();
+        var text = run.Output;
         var isReport = text.Length > 0 && text[0] == '{';
-        return (exit, isReport ? JsonNode.Parse(text)!.AsObject() : null, isReport ? error.ToString() : text + error);
+        return (run.ExitCode, isReport ? JsonNode.Parse(text)!.AsObject() : null, isReport ? run.Error : text + run.Error);
     }
 
     /// <summary>Removes the temporary declaration and releases the transport.</summary>

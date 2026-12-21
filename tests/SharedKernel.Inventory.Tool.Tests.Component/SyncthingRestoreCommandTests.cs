@@ -29,8 +29,7 @@ public sealed class SyncthingRestoreCommandTests
         var result = await SyncthingRestoreFixture.Invoke(root.Path, device, "photos", "Archive", "/sync/mail");
 
         // Assert
-        result.ExitCode.ShouldBe(0);
-        result.Error.ShouldBeEmpty();
+        result.ShouldSucceedQuietly();
         result.Output.Trim().ShouldBe("{\"folders\":3}");
         await SyncthingRestoreFixture.Refused(root.Path, device, "photos", "unrestored");
     }
@@ -68,7 +67,7 @@ public sealed class SyncthingRestoreCommandTests
         var verified = await SyncthingRestoreFixture.Invoke(root.Path, device, "photos");
 
         // Assert
-        verified.ExitCode.ShouldBe(0);
+        verified.ShouldSucceed();
         verified.Output.Trim().ShouldBe("{\"folders\":3}");
         _ = SyncthingRestoreFixture.WriteRsa(other.Path);
         File.Copy(Path.Join(other.Path, "key.pem"), Path.Join(root.Path, "key.pem"), true);
@@ -88,7 +87,7 @@ public sealed class SyncthingRestoreCommandTests
         var success = await SyncthingRestoreFixture.Invoke(root.Path, device, "photos");
 
         // Assert
-        success.ExitCode.ShouldBe(0);
+        success.ShouldSucceed();
         success.Output.Trim().ShouldBe("{\"folders\":3}");
         _ = SyncthingRestoreFixture.WriteEd25519(other.Path);
         var key = Path.Join(root.Path, "key.pem");

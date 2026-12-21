@@ -17,7 +17,7 @@ public sealed class AppConfigTests
         var plan = await AppConfigRunner.Run("plan", Desired, Current, Paths);
 
         // Assert
-        plan.ExitCode.ShouldBe(0);
+        plan.ShouldSucceed();
         var result = JsonNode.Parse(plan.Output)!;
         result["mode"]!.GetValue<string>().ShouldBe("paths");
         result["equal"]!.GetValue<bool>().ShouldBeTrue();
@@ -35,7 +35,7 @@ public sealed class AppConfigTests
         var plan = await AppConfigRunner.Run("plan", Desired, changed, Paths);
 
         // Assert
-        plan.ExitCode.ShouldBe(0);
+        plan.ShouldSucceed();
         JsonNode.Parse(plan.Output)!["differingPaths"]!.AsArray().Select(path => path!.GetValue<string>()).ToArray().ShouldBe(["network.web_port.host_ips"]);
         var verify = await AppConfigRunner.Run("verify", Desired, changed, Paths);
         verify.ExitCode.ShouldBe(1);
@@ -80,7 +80,7 @@ public sealed class AppConfigTests
         var plan = await AppConfigRunner.Run("plan", Desired, Current, null);
 
         // Assert
-        plan.ExitCode.ShouldBe(0);
+        plan.ShouldSucceed();
         JsonNode.Parse(plan.Output)!["mode"]!.GetValue<string>().ShouldBe("full");
         JsonNode.Parse(plan.Output)!["equal"]!.GetValue<bool>().ShouldBeFalse();
         (await AppConfigRunner.Run("verify", Desired, Current, null)).Error.ShouldContain("FAIL whole documents differ", StringComparison.Ordinal);

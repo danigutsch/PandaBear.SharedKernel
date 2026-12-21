@@ -176,7 +176,7 @@ internal static class SyncthingRestoreFixture
             new XElement("folder", new XAttribute("path", "/sync/mail"))).Save(Path.Join(path, "config.xml"));
 
     /// <summary>Invokes the operator command tree.</summary>
-    public static async Task<(int ExitCode, string Output, string Error)> Invoke(string directory, string device, params string[] folders) =>
+    public static async Task<CommandRun> Invoke(string directory, string device, params string[] folders) =>
         await InventoryCommandHarness.Invoke(["syncthing", "verify-restore", "--config-dir", directory, "--expect-device-id", device,
             .. folders.SelectMany(folder => new[] { "--expect-folder", folder })]);
 

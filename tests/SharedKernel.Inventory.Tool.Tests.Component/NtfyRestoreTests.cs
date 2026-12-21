@@ -17,7 +17,7 @@ public sealed class NtfyRestoreTests
         var run = await db.Verify();
 
         // Assert
-        run.ExitCode.ShouldBe(0, run.Error);
+        run.ShouldSucceed();
         run.Output.ShouldBe("OK 2 device user(s) restored with a read grant on alerts: phone, tablet (4 user(s) in the database)\n");
         db.Listing().ShouldBe(before);
     }
@@ -33,7 +33,7 @@ public sealed class NtfyRestoreTests
         var run = await db.Verify(server: "standby");
 
         // Assert
-        run.ExitCode.ShouldBe(0, run.Error);
+        run.ShouldSucceed();
         run.Output.ShouldContain("OK 1 device user(s)", StringComparison.Ordinal);
     }
 

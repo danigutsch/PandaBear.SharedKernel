@@ -1,4 +1,3 @@
-using System.CommandLine;
 using System.Text.Json.Nodes;
 using static SharedKernel.Inventory.Tool.Tests.Component.InventoryCommandHarness;
 
@@ -8,7 +7,7 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 internal static class PoolPlanRunner
 {
     /// <summary>Runs the command on an input file and checks that the output never names the file.</summary>
-    public static async Task<(int ExitCode, string Output, string Error)> Run(JsonObject site)
+    public static async Task<CommandRun> Run(JsonObject site)
     {
         ArgumentNullException.ThrowIfNull(site);
         using var directory = new TemporaryDirectory();
@@ -20,20 +19,17 @@ internal static class PoolPlanRunner
     }
 
     /// <summary>Runs the operator on text supplied through standard input.</summary>
-    public static async Task<(int ExitCode, string Output, string Error)> RunStandardInput(string text)
+    public static async Task<CommandRun> RunStandardInput(string text)
     {
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var exitCode = await PoolPlanOperator.Run(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null },
+        return await Capture(async io => await PoolPlanOperator.Run(
+            io,
             "-",
             TestContext.Current.CancellationToken,
-            () => new MemoryStream(System.Text.Encoding.UTF8.GetBytes(text)));
-        return (exitCode, output.ToString(), error.ToString());
+            () => new MemoryStream(System.Text.Encoding.UTF8.GetBytes(text))));
     }
 
     /// <summary>Runs the command on a file with exactly the supplied text.</summary>
-    public static async Task<(int ExitCode, string Output, string Error)> RunText(string text)
+    public static async Task<CommandRun> RunText(string text)
     {
         using var directory = new TemporaryDirectory();
         var path = Path.Join(directory.Path, "plan.json");

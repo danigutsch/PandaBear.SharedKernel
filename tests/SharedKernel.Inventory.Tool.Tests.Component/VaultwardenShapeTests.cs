@@ -113,17 +113,14 @@ public sealed class VaultwardenShapeTests
         using var f = new VaultwardenFixture();
         var path = Path.Join(f.Directory, "private-vault.yml");
         await File.WriteAllTextAsync(path, VaultwardenFixture.Declaration.Replace("https://vault.example.test", "http://127.0.0.1:1", StringComparison.Ordinal), TestContext.Current.CancellationToken);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var io = new System.CommandLine.InvocationConfiguration { Output = output, Error = error };
         var worker = new VaultwardenOperator(null, static _ => "master", (_, reference, _, _) => Task.FromResult(Results.Result.Ok(Secrets.SecretBytes.CopyOf(System.Text.Encoding.UTF8.GetBytes("value-of-" + reference)))));
 
         // Act
-        var exit = await worker.Run(io, "plan", new VaultwardenRequest(path, f.Directory, null, null), TestContext.Current.CancellationToken);
+        var run = await InventoryCommandHarness.Capture(async io => await worker.Run(io, "plan", new VaultwardenRequest(path, f.Directory, null, null), TestContext.Current.CancellationToken));
 
         // Assert
-        exit.ShouldBe(2);
-        error.ToString().ShouldBe("The server did not answer as expected (status 0); stopped without further changes.\n");
+        run.ExitCode.ShouldBe(2);
+        run.Error.ShouldBe("The server did not answer as expected (status 0); stopped without further changes.\n");
     }
 
     [Fact]
@@ -133,16 +130,13 @@ public sealed class VaultwardenShapeTests
         using var f = new VaultwardenFixture();
         var path = Path.Join(f.Directory, "private-vault.yml");
         await File.WriteAllTextAsync(path, VaultwardenFixture.Declaration, TestContext.Current.CancellationToken);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var io = new System.CommandLine.InvocationConfiguration { Output = output, Error = error };
 
         // Act
-        var exit = await new VaultwardenOperator(null, static _ => "master").Run(io, "plan", new VaultwardenRequest(path, f.Directory, null, null), TestContext.Current.CancellationToken);
+        var run = await InventoryCommandHarness.Capture(async io => await new VaultwardenOperator(null, static _ => "master").Run(io, "plan", new VaultwardenRequest(path, f.Directory, null, null), TestContext.Current.CancellationToken));
 
         // Assert
-        exit.ShouldBe(2);
-        error.ToString().ShouldBe("The value of item 'alpha token' could not be read from the encrypted store, is empty or is not UTF-8 text; nothing was sent.\n");
+        run.ExitCode.ShouldBe(2);
+        run.Error.ShouldBe("The value of item 'alpha token' could not be read from the encrypted store, is empty or is not UTF-8 text; nothing was sent.\n");
     }
 
     [Theory]

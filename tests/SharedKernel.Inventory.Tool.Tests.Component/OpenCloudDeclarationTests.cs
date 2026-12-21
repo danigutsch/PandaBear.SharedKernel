@@ -57,7 +57,7 @@ public sealed class OpenCloudDeclarationTests
         var result = await fixture.Mint("alice", declaration: OpenCloudFixture.Declaration.Replace("https://cloud.example.test/", "http://127.0.0.1:9200/", StringComparison.Ordinal));
 
         // Assert
-        result.Exit.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         fixture.Server.Requests.ShouldNotBeEmpty();
     }
 
@@ -73,8 +73,8 @@ public sealed class OpenCloudDeclarationTests
         var missing = await fixture.Run("token", "mint", "--site", fixture.InDirectory("absent.yml"), "--user", "alice", "--output", fixture.InDirectory("a.token"));
 
         // Assert
-        oversized.Exit.ShouldBe(2);
-        missing.Exit.ShouldBe(2);
+        oversized.ExitCode.ShouldBe(2);
+        missing.ExitCode.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
         fixture.Switch.Steps.ShouldBeEmpty();
     }

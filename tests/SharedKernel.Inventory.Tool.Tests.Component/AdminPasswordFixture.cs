@@ -42,7 +42,7 @@ internal sealed class AdminPasswordFixture(string live) : IDisposable
     };
 
     /// <summary>Runs one command and returns the exit code and both streams.</summary>
-    public async Task<(int Exit, string Output, string Error)> Run(string verb, string declaration = Declaration)
+    public async Task<CommandRun> Run(string verb, string declaration = Declaration)
     {
         var path = Path.Join(directory.Path, "private-password.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);
@@ -52,35 +52,29 @@ internal sealed class AdminPasswordFixture(string live) : IDisposable
             return Environment.GetValueOrDefault(reference);
         });
         var root = new RootCommand { TechnitiumCommandLine.Create(null, null, null, operation) };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var exit = await root.Parse(["technitium", "admin-password", verb, "--site", path]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        var transcript = output.ToString() + error + string.Join('\n', Server.Requests.Select(request => request.Url));
+        var run = await InventoryCommandHarness.Capture(root.Parse(["technitium", "admin-password", verb, "--site", path]));
+        var transcript = run.Output + run.Error + string.Join('\n', Server.Requests.Select(request => request.Url));
         foreach (var secret in new[] { Desired, Old, Older, "private-password", "private native text", "fixture-session" })
         {
             transcript.ShouldNotContain(secret, StringComparison.Ordinal);
         }
 
-        return (exit, output.ToString(), error.ToString());
+        return run;
     }
 
-    private async Task<(int Exit, string Output, string Error)> Raw(string[] arguments)
+    private async Task<CommandRun> Raw(string[] arguments)
     {
         var operation = new AdminPasswordOperator(() => Server.Transport, reference => Environment.GetValueOrDefault(reference));
         var root = new RootCommand { TechnitiumCommandLine.Create(null, null, null, operation) };
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var exit = await root.Parse(["technitium", "admin-password", .. arguments]).InvokeAsync(
-            new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
-        return (exit, output.ToString(), error.ToString());
+        var run = await InventoryCommandHarness.Capture(root.Parse(["technitium", "admin-password", .. arguments]));
+        return run;
     }
 
     /// <summary>Returns the help text of one command.</summary>
     public async Task<string> Help(string verb) => (await Raw([verb, "--help"])).Output;
 
     /// <summary>Runs one command without its site option.</summary>
-    public async Task<(int Exit, string Output, string Error)> Missing(string verb) => await Raw([verb]);
+    public async Task<CommandRun> Missing(string verb) => await Raw([verb]);
 
     /// <summary>Removes the temporary declaration and releases the transport.</summary>
     public void Dispose()
