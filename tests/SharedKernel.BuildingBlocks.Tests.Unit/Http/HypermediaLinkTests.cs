@@ -58,6 +58,8 @@ public sealed class HypermediaLinkTests
     {
         // Arrange
         var left = HypermediaLink.Create("self", "/x", "GET").Value;
+
+        // Act
         var right = HypermediaLink.Create("self", "/x", "GET").Value;
 
         // Assert

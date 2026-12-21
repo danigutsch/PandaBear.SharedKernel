@@ -8,7 +8,7 @@ public sealed class PublicationStatusTests
     [Fact]
     public void Draft_is_the_default_and_published_is_one_so_stored_values_keep_their_meaning()
     {
-        // Arrange & Act
+        // Act
         PublicationStatus status = default;
         var draft = (int)PublicationStatus.Draft;
         var published = (int)PublicationStatus.Published;

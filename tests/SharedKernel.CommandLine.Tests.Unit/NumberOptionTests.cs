@@ -133,7 +133,7 @@ public sealed class NumberOptionTests
         // Arrange
         Action construct = static () => _ = new NumberOption<double>("--timeout", null!);
 
-        // Act and assert
+        // Act, Assert
         construct.ShouldThrow<ArgumentNullException>().ParamName.ShouldBe("description");
     }
 }

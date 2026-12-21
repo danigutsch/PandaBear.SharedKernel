@@ -19,7 +19,7 @@ public sealed class AgeRecipientSetTests
     [Fact]
     public void A_subset_and_a_superset_are_not_equal()
     {
-        // Arrange
+        // Act
         var set = TestRecipients.Set(TestRecipients.First, TestRecipients.Second);
 
         // Assert
@@ -31,7 +31,7 @@ public sealed class AgeRecipientSetTests
     [Fact]
     public void Sets_that_share_their_first_recipient_but_differ_later_are_not_equal()
     {
-        // Arrange
+        // Act
         var secondAndThird = TestRecipients.Set(TestRecipients.Third, TestRecipients.Second);
 
         // Assert
@@ -70,7 +70,7 @@ public sealed class AgeRecipientSetTests
     [Fact]
     public void A_null_empty_duplicated_or_null_containing_input_is_rejected()
     {
-        // Arrange
+        // Act
         var first = TestRecipients.Recipient(TestRecipients.First);
 
         // Assert
@@ -83,7 +83,7 @@ public sealed class AgeRecipientSetTests
     [Fact]
     public void Contains_and_except_reject_null()
     {
-        // Arrange
+        // Act
         var set = TestRecipients.Set(TestRecipients.First);
 
         // Assert

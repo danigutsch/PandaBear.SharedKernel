@@ -18,18 +18,28 @@ public sealed class ArchiveMetricSamplesTests
     [InlineData("""{"resultType":"vector","result":[{"metric":{"key":"active"},"value":[12,"2"]},{"metric":{"key":"active"},"value":[12,"2"]}]}""")]
     public void Ambiguous_or_malformed_native_samples_cannot_prove_an_archive(string json)
     {
+        // Arrange
         using var data = JsonDocument.Parse(json);
+
+        // Act
         var result = ArchiveMetricSamples.Read(data.RootElement, "batch", "key", new HashSet<string>(StringComparer.Ordinal) { "active" });
+
+        // Assert
         result.IsFailure.ShouldBeTrue();
     }
 
     [Fact]
     public void Other_producers_and_absent_members_remain_distinguishable_from_a_required_value()
     {
+        // Arrange
         using var data = JsonDocument.Parse("""
             {"resultType":"vector","result":[{"metric":{"key":"active"},"value":[12,"0"]},{"metric":{"key":"disabled"},"value":[12,"nan"]}]}
             """);
+
+        // Act
         var result = ArchiveMetricSamples.Read(data.RootElement, "batch", "key", new HashSet<string>(StringComparer.Ordinal) { "active", "absent" });
+
+        // Assert
         result.IsSuccess.ShouldBeTrue();
         result.Value.Keys.ShouldBe(["active"]);
         result.Value["active"].ShouldBe(0);

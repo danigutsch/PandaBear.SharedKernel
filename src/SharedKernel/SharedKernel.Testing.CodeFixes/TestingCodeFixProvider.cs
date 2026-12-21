@@ -31,7 +31,7 @@ public sealed partial class TestingCodeFixProvider : CodeFixProvider
 
     /// <inheritdoc />
     public override ImmutableArray<string> FixableDiagnosticIds =>
-        [TestingDiagnosticIds.TestMethodWarningSuppression, TestingDiagnosticIds.XunitTestMethodNaming, TestingDiagnosticIds.XunitTestMethodRequiredTrait, TestingDiagnosticIds.XunitTestClassHelperMethod, TestingDiagnosticIds.XunitSerialCollectionJustification, TestingDiagnosticIds.XunitAssertionWrapper, TestingDiagnosticIds.XunitTraitConstantUsage, TestingDiagnosticIds.AssertionDelegateInlining, TestingDiagnosticIds.LinqSingleAssertion, TestingDiagnosticIds.ConditionalAssertion, TestingDiagnosticIds.AssertionUserMessageOverload, TestingDiagnosticIds.XunitTestScope, TestingDiagnosticIds.PlaywrightUrlWait, TestingDiagnosticIds.StringWriterNewLine];
+        [TestingDiagnosticIds.TestMethodWarningSuppression, TestingDiagnosticIds.XunitTestMethodNaming, TestingDiagnosticIds.XunitTestMethodRequiredTrait, TestingDiagnosticIds.XunitTestClassHelperMethod, TestingDiagnosticIds.XunitSerialCollectionJustification, TestingDiagnosticIds.XunitAssertionWrapper, TestingDiagnosticIds.XunitTraitConstantUsage, TestingDiagnosticIds.AssertionDelegateInlining, TestingDiagnosticIds.LinqSingleAssertion, TestingDiagnosticIds.ConditionalAssertion, TestingDiagnosticIds.AssertionUserMessageOverload, TestingDiagnosticIds.XunitTestScope, TestingDiagnosticIds.PlaywrightUrlWait, TestingDiagnosticIds.StringWriterNewLine, TestingDiagnosticIds.XunitActMarker];
 
     /// <inheritdoc />
     public override FixAllProvider GetFixAllProvider()
@@ -55,15 +55,8 @@ public sealed partial class TestingCodeFixProvider : CodeFixProvider
             return;
         }
 
-        if (string.Equals(diagnostic.Id, TestingDiagnosticIds.PlaywrightUrlWait, StringComparison.Ordinal))
+        if (await TryRegisterDocumentFix(context, document, diagnostic, syntaxRoot).ConfigureAwait(false))
         {
-            await RegisterPlaywrightUrlWaitFix(context, document, diagnostic, syntaxRoot).ConfigureAwait(false);
-            return;
-        }
-
-        if (string.Equals(diagnostic.Id, TestingDiagnosticIds.StringWriterNewLine, StringComparison.Ordinal))
-        {
-            await RegisterStringWriterNewLineFix(context, document, diagnostic, syntaxRoot).ConfigureAwait(false);
             return;
         }
 
@@ -947,5 +940,23 @@ public sealed partial class TestingCodeFixProvider : CodeFixProvider
         }
 
         return new string(lowercaseCharacters);
+    }
+
+    private static async Task<bool> TryRegisterDocumentFix(CodeFixContext context, Document document, Diagnostic diagnostic, SyntaxNode syntaxRoot)
+    {
+        switch (diagnostic.Id)
+        {
+            case TestingDiagnosticIds.XunitActMarker:
+                await RegisterActMarkerFix(context, document, diagnostic, syntaxRoot).ConfigureAwait(false);
+                return true;
+            case TestingDiagnosticIds.PlaywrightUrlWait:
+                await RegisterPlaywrightUrlWaitFix(context, document, diagnostic, syntaxRoot).ConfigureAwait(false);
+                return true;
+            case TestingDiagnosticIds.StringWriterNewLine:
+                await RegisterStringWriterNewLineFix(context, document, diagnostic, syntaxRoot).ConfigureAwait(false);
+                return true;
+            default:
+                return false;
+        }
     }
 }

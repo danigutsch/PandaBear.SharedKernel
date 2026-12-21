@@ -13,6 +13,9 @@ public sealed class SocketRefusalTests
     [InlineData("/home/me/.nuget/Pipelines/Sockets.Unofficial.dll: Permission denied", false)]
     [InlineData("Permission denied: /home/me/.nuget/Pipelines/Sockets.Unofficial.dll", false)]
     [InlineData("error CS0246: type not found", false)]
-    public void Socket_refusal_is_recognized_by_the_exception_or_by_permission_denied_next_to_a_socket(string output, bool refused) =>
+    public void Socket_refusal_is_recognized_by_the_exception_or_by_permission_denied_next_to_a_socket(string output, bool refused)
+    {
+        // Act, Assert
         SocketRefusal.IsRefused(output).ShouldBe(refused);
+    }
 }

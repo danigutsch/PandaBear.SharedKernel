@@ -112,7 +112,7 @@ public sealed class SiteScrimTests
     [Fact]
     public void The_theme_stylesheet_renders_the_scrim_tokens_as_percentages()
     {
-        // Arrange & Act
+        // Act
         var css = SiteThemeStylesheet.Render(SiteTheme.Default);
 
         // Assert
@@ -177,7 +177,7 @@ public sealed class SiteScrimTests
     [Fact]
     public void The_scrim_check_is_made_in_the_light_scheme_only()
     {
-        // Arrange & Act
+        // Act
         var contrast = SiteTheme.Default.Review().Contrast;
 
         // Assert

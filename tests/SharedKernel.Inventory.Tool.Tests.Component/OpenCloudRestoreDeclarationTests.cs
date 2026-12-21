@@ -21,10 +21,13 @@ public sealed class OpenCloudRestoreDeclarationTests
     [InlineData("version: 1\nserver: https://s.example.test/\naccount: admin\nappTokenFile: /x\nfiles: [{path: a, sha256: ABCDEF0000000000000000000000000000000000000000000000000000000000}]\n")]
     public async Task A_malformed_declaration_is_refused_without_a_request(string declaration)
     {
+        // Arrange
         using var fixture = new OpenCloudRestoreFixture();
 
+        // Act
         var result = await fixture.Verify(declaration);
 
+        // Assert
         result.Exit.ShouldBe(2);
         result.Error.ShouldContain("Invalid OpenCloud restore declaration", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldBeEmpty();
@@ -33,11 +36,15 @@ public sealed class OpenCloudRestoreDeclarationTests
     [Fact]
     public async Task A_missing_declaration_is_refused()
     {
+        // Arrange
         using var fixture = new OpenCloudRestoreFixture();
 
         var result = await fixture.Verify("version: 1\n", "--timeout", "30");
+
+        // Act
         var absent = await fixture.VerifyFile(fixture.InDirectory("absent.yml"));
 
+        // Assert
         result.Exit.ShouldBe(2);
         absent.Exit.ShouldBe(2);
     }

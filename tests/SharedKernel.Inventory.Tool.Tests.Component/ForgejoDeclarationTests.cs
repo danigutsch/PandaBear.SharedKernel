@@ -54,8 +54,13 @@ public sealed class ForgejoDeclarationTests
     [InlineData("repos:", "repos: !tagged")]
     public async Task Invalid_declarations_never_read_the_credential_or_start_the_transport(string source, string invalid)
     {
+        // Arrange
         using var fixture = new ForgejoFixture();
+
+        // Act
         var data = ForgejoFixture.Declaration.Replace(source, invalid, StringComparison.Ordinal);
+
+        // Assert
         data.ShouldNotBe(ForgejoFixture.Declaration);
         foreach (var group in new[] { "protection", "access" })
         {
@@ -72,11 +77,16 @@ public sealed class ForgejoDeclarationTests
     [InlineData("access")]
     public async Task A_command_needs_its_own_section(string group)
     {
+        // Arrange
         using var fixture = new ForgejoFixture();
         var declaration = ForgejoFixture.Declaration;
         var protectionAt = declaration.IndexOf("protection:", StringComparison.Ordinal);
+
+        // Act
         var accessAt = declaration.IndexOf("access:", StringComparison.Ordinal);
         var only = group == "protection" ? declaration[..accessAt] : declaration[..protectionAt] + declaration[accessAt..];
+
+        // Assert
         (await fixture.Run(group, "plan", only)).ExitCode.ShouldBe(0);
         var other = group == "protection" ? "access" : "protection";
         var result = await fixture.Run(other, "plan", only);
@@ -86,16 +96,26 @@ public sealed class ForgejoDeclarationTests
     [Fact]
     public async Task A_byte_order_mark_and_an_explicit_team_are_accepted()
     {
+        // Arrange
         using var fixture = new ForgejoFixture();
+
+        // Act
         var declaration = ForgejoFixture.Declaration.Replace("  organization: acme\n", "  organization: acme\n  team: Owners\n", StringComparison.Ordinal);
+
+        // Assert
         (await fixture.Run("access", "plan", declaration, bom: true)).ExitCode.ShouldBe(0);
     }
 
     [Fact]
     public async Task A_loopback_address_may_use_plain_HTTP_and_an_oversized_declaration_is_refused()
     {
+        // Arrange
         using var fixture = new ForgejoFixture();
+
+        // Act
         var local = ForgejoFixture.Declaration.Replace("https://forge.test", "http://127.0.0.1:3000", StringComparison.Ordinal);
+
+        // Assert
         (await fixture.Run("access", "plan", local)).ExitCode.ShouldBe(0);
         (await fixture.Run("access", "plan", ForgejoFixture.Declaration + new string('#', 300_000))).ExitCode.ShouldBe(2);
     }
@@ -103,7 +123,10 @@ public sealed class ForgejoDeclarationTests
     [Fact]
     public async Task A_missing_credential_stops_before_the_first_request()
     {
+        // Arrange
         using var fixture = new ForgejoFixture();
+
+        // Act, Assert
         (await fixture.Run("protection", "apply", token: null)).ExitCode.ShouldBe(2);
         (await fixture.Run("access", "apply", token: "  ")).ExitCode.ShouldBe(2);
         fixture.Forge.Requests.ShouldBeEmpty();
@@ -112,7 +135,10 @@ public sealed class ForgejoDeclarationTests
     [Fact]
     public async Task An_absent_or_undecodable_file_is_reported_without_its_path()
     {
+        // Act
         var result = await InventoryCommandHarness.Invoke("forgejo", "access", "plan", "--site", "/nonexistent/private-forge.yml");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Error.ShouldNotContain("private-forge", StringComparison.Ordinal);
     }

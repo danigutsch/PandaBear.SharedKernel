@@ -10,6 +10,7 @@ public sealed class InventoryCustodyTests
     [Fact]
     public async Task The_whole_command_tree_takes_the_options_and_a_command_that_references_nothing_decrypts_nothing()
     {
+        // Arrange
         using var store = new CustodyStore();
         store.Write("secrets/app.sops.yaml", "service:\n  token: fixture-current\n");
         store.Write("credentials.yml", Map);
@@ -17,9 +18,11 @@ public sealed class InventoryCustodyTests
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
 
+        // Act
         var code = await InventoryCommandLine.Create(store.Tools).Parse(["validate", "--site", site, "--credentials", Path.Join(store.Root, "credentials.yml"), "--credentials-identity", store.Identity])
             .InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
 
+        // Assert
         code.ShouldBe(0);
         store.Sops.Asked.ShouldBeEmpty();
     }

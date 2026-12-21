@@ -120,7 +120,7 @@ public sealed class SlugLenientTests
         // Arrange
         var create = () => { Slug.CreateLenient("tour", maxLength); };
 
-        // Act & Assert
+        // Act, Assert
         create.ShouldThrow<ArgumentOutOfRangeException>();
     }
 }

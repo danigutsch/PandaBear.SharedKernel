@@ -72,7 +72,7 @@ public sealed class AllowOnlyGetAndHeadTests
         var nullTypes = () => components.AllowOnlyGetAndHead(null!);
         var nullType = () => components.AllowOnlyGetAndHead(typeof(MethodsErrorPage), null!);
 
-        // Act & Assert
+        // Act, Assert
         withoutBuilder.ShouldThrow<ArgumentNullException>();
         nullTypes.ShouldThrow<ArgumentNullException>();
         nullType.ShouldThrow<ArgumentException>();

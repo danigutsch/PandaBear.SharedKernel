@@ -11,12 +11,17 @@ public sealed class JellyfinCredentialTests
     [InlineData("verify")]
     public async Task A_wrong_administrator_password_fails_and_changes_nothing(string verb)
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Converge();
         f.Server.Network["KnownProxies"] = new JsonArray();
         f.Secrets["ADMIN_REF"] = "wrong-secret";
         f.Secrets.Remove("PREVIOUS_REF");
+
+        // Act
         var result = await f.Run(verb);
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("refused the declared administrator credential", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
@@ -27,10 +32,13 @@ public sealed class JellyfinCredentialTests
     [Fact]
     public async Task The_retry_with_the_right_password_succeeds()
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Converge();
         f.Server.Network["KnownProxies"] = new JsonArray();
         f.Secrets["ADMIN_REF"] = "wrong-secret";
+
+        // Act, Assert
         (await f.Run("apply")).ExitCode.ShouldBe(2);
         f.Secrets["ADMIN_REF"] = JellyfinFixture.AdminPassword;
         var retry = await f.Run("apply");
@@ -41,10 +49,15 @@ public sealed class JellyfinCredentialTests
     [Fact]
     public async Task A_rotation_in_flight_is_reported_by_plan_and_verify_without_changing_the_password()
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Converge();
         f.Server.User("keeper").Password = JellyfinFixture.PreviousPassword;
+
+        // Act
         var plan = await f.Run("plan");
+
+        // Assert
         plan.ExitCode.ShouldBe(0);
         plan.Output.ShouldContain("PENDING administrator password: the server still holds the previous generation", StringComparison.Ordinal);
         (await f.Run("verify")).ExitCode.ShouldBe(1);
@@ -54,10 +67,15 @@ public sealed class JellyfinCredentialTests
     [Fact]
     public async Task Apply_moves_the_live_password_to_the_declared_generation_and_signs_in_with_it()
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Converge();
         f.Server.User("keeper").Password = JellyfinFixture.PreviousPassword;
+
+        // Act
         var result = await f.Run("apply");
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("CONVERGED administrator password moved to the declared generation", StringComparison.Ordinal);
         f.Server.User("keeper").Password.ShouldBe(JellyfinFixture.AdminPassword);
@@ -67,10 +85,15 @@ public sealed class JellyfinCredentialTests
     [Fact]
     public async Task A_password_that_matches_neither_generation_is_a_failure_never_a_reset()
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Converge();
         f.Server.User("keeper").Password = "something-else";
+
+        // Act
         var result = await f.Run("apply");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         f.Server.Writes.ShouldBeEmpty();
         f.Server.User("keeper").Password.ShouldBe("something-else");
@@ -79,11 +102,16 @@ public sealed class JellyfinCredentialTests
     [Fact]
     public async Task Without_a_previous_generation_the_first_refusal_is_final()
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Converge();
         f.Server.User("keeper").Password = JellyfinFixture.PreviousPassword;
         f.Secrets.Remove("PREVIOUS_REF");
+
+        // Act
         var result = await f.Run("apply");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         f.Server.Requests.Count(static request => request.Path == "/Users/AuthenticateByName").ShouldBe(1);
     }
@@ -91,10 +119,13 @@ public sealed class JellyfinCredentialTests
     [Fact]
     public async Task A_previous_generation_equal_to_the_declared_one_is_not_tried_twice()
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Converge();
         f.Server.User("keeper").Password = "something-else";
         f.Secrets["PREVIOUS_REF"] = JellyfinFixture.AdminPassword;
+
+        // Act, Assert
         (await f.Run("apply")).ExitCode.ShouldBe(2);
         f.Server.Requests.Count(static request => request.Path == "/Users/AuthenticateByName").ShouldBe(1);
     }
@@ -102,11 +133,16 @@ public sealed class JellyfinCredentialTests
     [Fact]
     public async Task A_rotation_whose_password_change_was_ignored_fails_the_sign_in_with_the_declared_password()
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Converge();
         f.Server.User("keeper").Password = JellyfinFixture.PreviousPassword;
         f.Server.IgnoreWrites = true;
+
+        // Act
         var result = await f.Run("apply");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("refused the declared administrator credential", StringComparison.Ordinal);
     }
@@ -114,9 +150,12 @@ public sealed class JellyfinCredentialTests
     [Fact]
     public async Task A_blank_previous_password_variable_counts_as_no_previous_generation()
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Converge();
         f.Secrets["PREVIOUS_REF"] = string.Empty;
+
+        // Act, Assert
         (await f.Run("verify")).ExitCode.ShouldBe(0);
     }
 }

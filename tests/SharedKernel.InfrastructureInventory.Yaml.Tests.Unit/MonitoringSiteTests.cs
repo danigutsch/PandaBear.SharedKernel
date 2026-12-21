@@ -24,7 +24,10 @@ public sealed class MonitoringSiteTests
     [Fact]
     public void Retains_the_native_endpoints_topic_and_header_policy()
     {
+        // Act
         var pair = InventoryYamlReader.Read(Document).ShouldBeSuccess().MonitoringPairs.ShouldHaveSingleItem();
+
+        // Assert
         pair.Id.ShouldBe("studio");
         pair.StatusIngress.Host.ShouldBe("status.example");
         pair.AuthorizationEndpoint.AbsolutePath.ShouldBe("/authorize/");
@@ -45,6 +48,7 @@ public sealed class MonitoringSiteTests
     [InlineData("forbiddenErrorHeaders: [Server]", "forbiddenErrorHeaders: [{name: Server}]")]
     public void Refuses_invalid_or_unrecognized_monitoring_fields(string original, string replacement)
     {
+        // Act, Assert
         InventoryYamlReader.Read(Document.Replace(original, replacement, StringComparison.Ordinal)).IsFailure.ShouldBeTrue();
     }
 }

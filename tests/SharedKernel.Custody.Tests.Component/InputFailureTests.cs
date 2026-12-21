@@ -9,6 +9,7 @@ public sealed class InputFailureTests
     [Fact]
     public void Reading_failures_are_handled_and_anything_else_is_not()
     {
+        // Act, Assert
         InputFailure.Handles(new FileNotFoundException()).ShouldBeTrue();
         InputFailure.Handles(new UnauthorizedAccessException()).ShouldBeTrue();
         InputFailure.Handles(new FormatException()).ShouldBeTrue();
@@ -21,6 +22,7 @@ public sealed class InputFailureTests
     [Fact]
     public void The_message_names_a_stated_reason_and_hides_any_other()
     {
+        // Act, Assert
         InputFailure.Message("thing", new FormatException("a stated reason")).ShouldBe("Invalid thing: a stated reason");
         InputFailure.Message("thing", new IOException("Could not find file '/private/place'.")).ShouldBe("Invalid thing.");
     }
@@ -32,6 +34,7 @@ public sealed class InputFailureTests
     [InlineData("missing", "Invalid thing: The file cannot be read.")]
     public async Task Only_a_stated_reason_is_shown_and_a_framework_message_that_may_name_a_path_is_not(string kind, string expected)
     {
+        // Arrange
         ArgumentNullException.ThrowIfNull(kind);
         Exception exception = kind switch
         {
@@ -42,7 +45,11 @@ public sealed class InputFailureTests
         };
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
+
+        // Act
         var code = await InputFailure.Report(new InvocationConfiguration { Output = output, Error = error }, "thing", exception, TestContext.Current.CancellationToken);
+
+        // Assert
         code.ShouldBe(2);
         error.ToString().Trim().ShouldBe(expected);
         output.ToString().ShouldBeEmpty();

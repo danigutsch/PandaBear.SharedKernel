@@ -128,13 +128,16 @@ public sealed class SecretFileMoveTests
     [Fact]
     public async Task A_destination_beyond_the_supported_path_length_refuses_before_mutation()
     {
+        // Arrange
         using var root = CreateRepository(null);
         const string file = "original.age";
         const string envelope = "age-encryption.org/v1\nfixture";
         WriteFile(root.Path, file, envelope);
 
+        // Act
         var result = await Engine(root.Path).MoveFile(file, new string('a', EncryptedFilePath.MaxLength) + ".age", TestContext.Current.CancellationToken);
 
+        // Assert
         result.IsFailure.ShouldBeTrue();
         var original = await ReadText(root.Path, file);
         original.ShouldBe(envelope);
@@ -143,6 +146,7 @@ public sealed class SecretFileMoveTests
     [Fact]
     public async Task Empty_encrypted_file_is_left_for_recovery_and_can_be_replaced_before_retry()
     {
+        // Arrange
         using var root = CreateRepository(null);
         const string file = "placeholder.age";
         const string destination = "new.age";
@@ -150,8 +154,10 @@ public sealed class SecretFileMoveTests
         var repository = Engine(root.Path);
         var token = TestContext.Current.CancellationToken;
 
+        // Act
         var refused = await repository.MoveFile(file, destination, token);
 
+        // Assert
         refused.IsFailure.ShouldBeTrue();
         new FileInfo(Path.Join(root.Path, file)).Length.ShouldBe(0);
         File.Exists(Path.Join(root.Path, destination)).ShouldBeFalse();
@@ -168,6 +174,7 @@ public sealed class SecretFileMoveTests
     [InlineData(true)]
     public async Task Malformed_or_oversized_sops_metadata_does_not_move_the_source(bool oversized)
     {
+        // Arrange
         using var root = CreateRepository(TestRecipients.Config(1, TestRecipients.First));
         const string source = "secrets/old.sops.json";
         const string target = "secrets/new.sops.json";
@@ -180,8 +187,11 @@ public sealed class SecretFileMoveTests
         }
 
         long size = new FileInfo(path).Length;
+
+        // Act
         var moved = await Engine(root.Path).MoveFile(source, target, TestContext.Current.CancellationToken);
 
+        // Assert
         moved.IsFailure.ShouldBeTrue();
         new FileInfo(path).Length.ShouldBe(size);
         File.Exists(Path.Join(root.Path, target)).ShouldBeFalse();

@@ -10,7 +10,7 @@ public sealed class SiteImageRulesTests : BunitContext
     [Fact]
     public void An_image_without_an_accessibility_decision_cannot_be_created()
     {
-        // Arrange & Act
+        // Act
         var create = () => ResponsiveImage.Create(Link("/a.jpg"), 10, 10, null!);
 
         // Assert
@@ -22,7 +22,7 @@ public sealed class SiteImageRulesTests : BunitContext
     [InlineData(" ")]
     public void A_blank_description_is_not_a_decision(string text)
     {
-        // Arrange & Act
+        // Act
         var describe = () => ImageAlternative.Describe(text);
 
         // Assert
@@ -32,7 +32,7 @@ public sealed class SiteImageRulesTests : BunitContext
     [Fact]
     public void Decorative_and_described_alternatives_carry_their_text()
     {
-        // Arrange & Act
+        // Act
         var decorative = ImageAlternative.Decorative();
         var described = ImageAlternative.Describe(" A lake ");
 
@@ -65,7 +65,7 @@ public sealed class SiteImageRulesTests : BunitContext
     [Fact]
     public void Decorative_image_renders_an_empty_alt()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Card>(parameters => parameters
             .Add(component => component.Heading, "Title")
             .Add(component => component.Image, Image("/a.jpg", ImageAlternative.Decorative())));
@@ -79,7 +79,7 @@ public sealed class SiteImageRulesTests : BunitContext
     [InlineData(10, -1, "height")]
     public void Non_positive_dimensions_are_rejected_because_they_would_not_reserve_space(int width, int height, string parameter)
     {
-        // Arrange & Act
+        // Act
         var create = () => ResponsiveImage.Create(Link("/a.jpg"), width, height, ImageAlternative.Describe("x"));
 
         // Assert
@@ -89,7 +89,7 @@ public sealed class SiteImageRulesTests : BunitContext
     [Fact]
     public void Components_without_an_image_render_none()
     {
-        // Arrange & Act
+        // Act
         var card = Render<Card>(parameters => parameters.Add(component => component.Heading, "Title"));
         var hero = Render<Hero>(parameters => parameters.Add(component => component.Heading, "Title"));
 

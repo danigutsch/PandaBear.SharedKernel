@@ -19,7 +19,10 @@ public sealed class GuestSyncthingTests
     [Fact]
     public async Task Declared_peer_has_its_own_storage_claim_and_both_independent_identity_references()
     {
+        // Act
         var service = Service;
+
+        // Assert
         ServiceGuest.Layout([service]).ShouldBe([service.Id, "syncthing", service.StorageRoot, "-"]);
         var selected = new List<string>();
         var opened = await ServicePasswords.Read([service], (reference, _) =>
@@ -40,6 +43,7 @@ public sealed class GuestSyncthingTests
     [InlineData("1000:1000", false, true, "reconcile service sync")]
     public async Task Effective_control_mismatch_or_runtime_privilege_and_mount_drift_can_repair_only_the_selected_peer(string user, bool exposedGui, bool wrongStorage, string expected)
     {
+        // Arrange
         var host = Host;
         var service = Service;
         var sockets = new Dictionary<string, object>(StringComparer.Ordinal)
@@ -68,8 +72,10 @@ public sealed class GuestSyncthingTests
         using var inputs = new ServiceInputs(Directory.CreateTempSubdirectory(), [], "reviewed",
             new Dictionary<string, string>(StringComparer.Ordinal) { [service.Id] = "sync-image" }, "credentials");
 
+        // Act
         var observed = await ServiceObservation.Read(host, observer, inputs, [service], TestContext.Current.CancellationToken);
 
+        // Assert
         var state = observed.ShouldBeSuccess();
         state.Changes.ShouldBe([expected]);
         state.Recreate.ShouldBe([service.Id]);

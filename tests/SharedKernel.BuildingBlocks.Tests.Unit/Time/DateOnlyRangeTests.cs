@@ -65,6 +65,8 @@ public sealed class DateOnlyRangeTests
     {
         // Arrange
         var first = DateOnlyRange.Create(new DateOnly(2027, 6, 7), new DateOnly(2027, 6, 9)).Value;
+
+        // Act
         var second = DateOnlyRange.Create(new DateOnly(2027, 6, 7), new DateOnly(2027, 6, 9)).Value;
 
         // Assert

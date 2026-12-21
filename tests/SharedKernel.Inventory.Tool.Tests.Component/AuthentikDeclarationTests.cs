@@ -47,8 +47,13 @@ public sealed class AuthentikDeclarationTests
     [InlineData("- custom/apps.yaml", "- custom/apps.yaml?x=1")]
     public async Task Invalid_declarations_never_read_the_credential_or_start_the_transport(string source, string invalid)
     {
+        // Arrange
         using var f = new AuthentikFixture();
+
+        // Act
         var data = AuthentikFixture.Declaration.Replace(source, invalid, StringComparison.Ordinal);
+
+        // Assert
         data.ShouldNotBe(AuthentikFixture.Declaration);
         foreach (var group in new[] { "audit", "blueprints" })
         {
@@ -63,20 +68,28 @@ public sealed class AuthentikDeclarationTests
     [Fact]
     public async Task A_byte_order_mark_and_a_custom_prefix_are_accepted()
     {
+        // Arrange
         using var f = new AuthentikFixture();
         var declaration = AuthentikFixture.Declaration.Replace("custom/", "lab/", StringComparison.Ordinal).Replace("lab/apps.yaml", "lab/team-a/some_file.yaml", StringComparison.Ordinal);
         await File.WriteAllBytesAsync(f.PathOf("private-authentik.yml"), [.. System.Text.Encoding.UTF8.GetPreamble(), .. System.Text.Encoding.UTF8.GetBytes(declaration)], TestContext.Current.CancellationToken);
         f.Server.AddBlueprint("lab/groups.yaml");
         f.Server.AddBlueprint("lab/team-a/some_file.yaml");
+
+        // Act, Assert
         (await f.Run("blueprints", "plan", declared: false)).ExitCode.ShouldBe(0);
     }
 
     [Fact]
     public async Task A_declaration_larger_than_the_limit_is_refused()
     {
+        // Arrange
         using var f = new AuthentikFixture();
         var huge = AuthentikFixture.Declaration + "\n# " + new string('x', 300_000);
+
+        // Act
         var result = await f.Run("audit", "verify", huge);
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("larger than 256 KiB", StringComparison.Ordinal);
         f.Transports.ShouldBe(0);

@@ -8,6 +8,7 @@ public sealed class GrafanaMetricDashboardTests
     [Fact]
     public void The_dashboard_window_scraper_and_declared_variables_resolve_at_token_boundaries()
     {
+        // Arrange
         const string board = """
             {"time":{"from":"now-7d"},"templating":{"list":[
                 {"name":"station","current":{"value":["east","west"]}},
@@ -16,7 +17,11 @@ public sealed class GrafanaMetricDashboardTests
                 {"name":"skipped","current":{"value":null}},{"name":"absent"}]},
              "panels":[{"panels":[{"panels":[{"title":"Supply","targets":[{},{"expr":"$metric ${station} $__range $__rate_interval $count $enabled $metric_extra $metric_extra ${missing}"}]}]}]}]}
             """;
+
+        // Act
         var parsed = GrafanaMetricDashboard.Read(Encoding.UTF8.GetBytes(board), "24h", TimeSpan.FromMilliseconds(125)).ShouldBeSuccess();
+
+        // Assert
         parsed.Window.ShouldBe("7d");
         var query = parsed.Queries.ShouldHaveSingleItem();
         query.Title.ShouldBe("Supply");
@@ -32,7 +37,10 @@ public sealed class GrafanaMetricDashboardTests
     [InlineData("""{"panels":[{"title":"Description"}]}""", false)]
     public void Absolute_and_omitted_pickers_use_the_declared_fallback(string board, bool target)
     {
+        // Act
         var parsed = GrafanaMetricDashboard.Read(Encoding.UTF8.GetBytes(board), "30d", TimeSpan.FromSeconds(15)).ShouldBeSuccess();
+
+        // Assert
         parsed.Window.ShouldBe("30d");
         parsed.Queries.Count.ShouldBe(target ? 1 : 0);
         if (target)
@@ -52,8 +60,11 @@ public sealed class GrafanaMetricDashboardTests
     [InlineData("""{"templating":{"list":[{"name":"a","current":{"value":1}},{"name":"a","current":{"value":2}}]}}""")]
     [InlineData("""{"panels":[{"targets":[{"expr":null}]}]}""")]
     [InlineData("""{"panels":{}}""")]
-    public void Malformed_files_do_not_prove_a_dashboard(string board) =>
+    public void Malformed_files_do_not_prove_a_dashboard(string board)
+    {
+        // Act, Assert
         GrafanaMetricDashboard.Read(Encoding.UTF8.GetBytes(board), "1h", TimeSpan.FromMinutes(1)).IsFailure.ShouldBeTrue();
+    }
 
     [Theory]
     [InlineData("0s", 10000)]
@@ -61,6 +72,9 @@ public sealed class GrafanaMetricDashboardTests
     [InlineData("delay", 10000)]
     [InlineData("1d", 0)]
     [InlineData("1d", 15)]
-    public void Invalid_site_windows_or_submillisecond_rates_cannot_be_applied(string window, long ticks) =>
+    public void Invalid_site_windows_or_submillisecond_rates_cannot_be_applied(string window, long ticks)
+    {
+        // Act, Assert
         GrafanaMetricDashboard.Read("{}"u8.ToArray(), window, TimeSpan.FromTicks(ticks)).IsFailure.ShouldBeTrue();
+    }
 }

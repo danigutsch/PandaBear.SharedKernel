@@ -34,8 +34,13 @@ public sealed class SmokeDeclarationTests
     [InlineData("breakGlass:", "unknown: 1\nbreakGlass:")]
     public async Task Invalid_authentik_declarations_never_read_a_credential_or_start_the_transport(string source, string invalid)
     {
+        // Arrange
         using var fixture = new AuthentikSmokeFixture();
+
+        // Act
         var data = AuthentikSmokeFixture.Declaration.Replace(source, invalid, StringComparison.Ordinal);
+
+        // Assert
         data.ShouldNotBe(AuthentikSmokeFixture.Declaration);
         var result = await fixture.Run(data);
         result.ExitCode.ShouldBe(2);
@@ -62,8 +67,13 @@ public sealed class SmokeDeclarationTests
     [InlineData("breakGlass:", "extra: 1\nbreakGlass:")]
     public async Task Invalid_forgejo_declarations_never_read_a_credential_or_start_the_transport(string source, string invalid)
     {
+        // Arrange
         using var fixture = new ForgejoSmokeFixture();
+
+        // Act
         var data = ForgejoSmokeFixture.Declaration.Replace(source, invalid, StringComparison.Ordinal);
+
+        // Assert
         data.ShouldNotBe(ForgejoSmokeFixture.Declaration);
         var result = await fixture.Run(data);
         result.ExitCode.ShouldBe(2);
@@ -76,8 +86,13 @@ public sealed class SmokeDeclarationTests
     [Fact]
     public async Task A_missing_file_and_an_oversized_file_are_refused_without_a_request()
     {
+        // Arrange
         using var fixture = new AuthentikSmokeFixture();
+
+        // Act
         var oversized = await fixture.Run("version: 1\n# " + new string('x', 300_000));
+
+        // Assert
         oversized.ExitCode.ShouldBe(2);
         oversized.Output.ShouldContain("larger than 256 KiB", StringComparison.Ordinal);
         fixture.Transports.ShouldBe(0);
@@ -86,8 +101,13 @@ public sealed class SmokeDeclarationTests
     [Fact]
     public async Task A_missing_declaration_is_refused_without_a_request_or_a_credential()
     {
+        // Arrange
         using var authentik = new AuthentikSmokeFixture();
+
+        // Act
         var first = await authentik.Run(missing: true);
+
+        // Assert
         first.ExitCode.ShouldBe(2);
         first.Output.ShouldContain("Invalid Authentik smoke declaration.", StringComparison.Ordinal);
         using var forgejo = new ForgejoSmokeFixture();
@@ -100,15 +120,23 @@ public sealed class SmokeDeclarationTests
     [Fact]
     public async Task A_declaration_with_a_byte_order_mark_is_read()
     {
+        // Arrange
         using var fixture = new ForgejoSmokeFixture();
+
+        // Act, Assert
         (await fixture.Run("\uFEFF" + ForgejoSmokeFixture.Declaration)).ExitCode.ShouldBe(0);
     }
 
     [Fact]
     public async Task The_real_transport_and_the_real_environment_report_a_refused_connection_as_no_answer_and_an_unset_variable_as_unproven()
     {
+        // Arrange
         using var authentik = new AuthentikSmokeFixture();
+
+        // Act
         var first = await authentik.Run(AuthentikSmokeFixture.Declaration.Replace("https://auth.test", "http://127.0.0.1:1", StringComparison.Ordinal), "2", real: true);
+
+        // Assert
         first.ExitCode.ShouldBe(2);
         first.Output.ShouldContain("FAIL http://127.0.0.1:1/-/health/live/: no answer within the deadline", StringComparison.Ordinal);
         first.Output.ShouldContain("UNPROVEN cannot resolve the default flow", StringComparison.Ordinal);

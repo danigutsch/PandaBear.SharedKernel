@@ -24,6 +24,7 @@ public sealed class TelemetryScrapeTests
     [InlineData(false)]
     public async Task Publishes_only_verified_site_files_and_native_credential_references(bool changeTarget)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var token = TestContext.Current.CancellationToken;
         var site = await File.ReadAllTextAsync(Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml"), token);
@@ -43,8 +44,10 @@ public sealed class TelemetryScrapeTests
         await File.WriteAllTextAsync(Path.Join(root.Path, "scrape.yml"), Config, token);
         await File.WriteAllTextAsync(Path.Join(root.Path, "sources.yml"), changeTarget ? "[]\n" : Targets, token);
 
+        // Act
         var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", output, "--site", file, "--site-host", "lab-opal"]);
 
+        // Assert
         exit.ShouldBe(changeTarget ? 1 : 0);
         if (!changeTarget)
         {

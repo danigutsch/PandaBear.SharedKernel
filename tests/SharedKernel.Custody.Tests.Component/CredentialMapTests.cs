@@ -6,12 +6,15 @@ public sealed class CredentialMapTests
     [Fact]
     public async Task Each_kind_of_source_is_read()
     {
+        // Arrange
         using var directory = new TemporaryDirectory();
         var path = Path.Join(directory.Path, "credentials.yml");
         await File.WriteAllTextAsync(path, "\uFEFFversion: 1\ncredentials:\n  FIXTURE_A:\n    secret: secrets/app.sops.yaml#a.b[0]\n  FIXTURE_B:\n    secret: secrets/app.sops.yaml#c\n    revision: HEAD~1\n    optional: true\n  FIXTURE_C:\n    env: FIXTURE_OTHER\n", TestContext.Current.CancellationToken);
 
+        // Act
         var map = await CredentialMap.Read(path, TestContext.Current.CancellationToken);
 
+        // Assert
         map.Sources.Keys.ShouldBe(["FIXTURE_A", "FIXTURE_B", "FIXTURE_C"]);
         map.Sources["FIXTURE_A"].Secret!.ToString().ShouldBe("secrets/app.sops.yaml#a.b[0]");
         map.Sources["FIXTURE_A"].Revision.ShouldBeNull();
@@ -24,12 +27,15 @@ public sealed class CredentialMapTests
     [Fact]
     public async Task A_policy_is_a_relative_path_of_the_site_declaration()
     {
+        // Arrange
         using var directory = new TemporaryDirectory();
         var path = Path.Join(directory.Path, "credentials.yml");
         await File.WriteAllTextAsync(path, "version: 1\npolicy: declarations/site.yml\n", TestContext.Current.CancellationToken);
 
+        // Act
         var map = await CredentialMap.Read(path, TestContext.Current.CancellationToken);
 
+        // Assert
         map.Policy.ToString().ShouldBe("declarations/site.yml");
         map.Sources.ShouldBeEmpty();
     }
@@ -37,10 +43,14 @@ public sealed class CredentialMapTests
     [Fact]
     public async Task A_document_without_credentials_is_valid_and_maps_nothing()
     {
+        // Arrange
         using var directory = new TemporaryDirectory();
         var path = Path.Join(directory.Path, "credentials.yml");
+
+        // Act
         await File.WriteAllTextAsync(path, "version: 1\n", TestContext.Current.CancellationToken);
 
+        // Assert
         (await CredentialMap.Read(path, TestContext.Current.CancellationToken)).Sources.ShouldBeEmpty();
     }
 
@@ -65,24 +75,30 @@ public sealed class CredentialMapTests
     [InlineData("version: 1\npolicy: /site.yml\n")]
     public async Task An_invalid_document_is_refused(string document)
     {
+        // Arrange
         using var directory = new TemporaryDirectory();
         var path = Path.Join(directory.Path, "credentials.yml");
         await File.WriteAllTextAsync(path, document, TestContext.Current.CancellationToken);
 
+        // Act
         Func<Task> read = async () => await CredentialMap.Read(path, TestContext.Current.CancellationToken);
 
+        // Assert
         await read.ShouldThrow<FormatException>();
     }
 
     [Fact]
     public async Task An_oversized_document_is_refused()
     {
+        // Arrange
         using var directory = new TemporaryDirectory();
         var path = Path.Join(directory.Path, "credentials.yml");
         await File.WriteAllTextAsync(path, "version: 1\n" + new string('#', 70_000), TestContext.Current.CancellationToken);
 
+        // Act
         Func<Task> read = async () => await CredentialMap.Read(path, TestContext.Current.CancellationToken);
 
+        // Assert
         await read.ShouldThrow<FormatException>();
     }
 
@@ -107,11 +123,15 @@ public sealed class CredentialMapTests
     [MemberData(nameof(Messages))]
     public async Task Each_kind_of_invalid_document_has_its_own_message(string document, string message)
     {
+        // Arrange
         using var directory = new TemporaryDirectory();
         var path = Path.Join(directory.Path, "credentials.yml");
         await File.WriteAllTextAsync(path, document, TestContext.Current.CancellationToken);
+
+        // Act
         Func<Task> read = async () => await CredentialMap.Read(path, TestContext.Current.CancellationToken);
 
+        // Assert
         (await read.ShouldThrow<FormatException>()).Message.ShouldStartWith(message, StringComparison.Ordinal);
     }
 
@@ -121,23 +141,31 @@ public sealed class CredentialMapTests
     [InlineData("feature_branch-2")]
     public async Task A_plain_revision_name_is_accepted(string revision)
     {
+        // Arrange
         using var directory = new TemporaryDirectory();
         var path = Path.Join(directory.Path, "credentials.yml");
+
+        // Act
         await File.WriteAllTextAsync(path, "version: 1\ncredentials:\n  A:\n    secret: a.sops.yaml#k\n    revision: '" + revision + "'\n", TestContext.Current.CancellationToken);
 
+        // Assert
         (await CredentialMap.Read(path, TestContext.Current.CancellationToken)).Sources["A"].Revision.ShouldBe(revision);
     }
 
     [Fact]
     public async Task A_revision_and_a_name_at_the_limit_are_accepted_and_an_oversized_document_is_refused()
     {
+        // Arrange
         using var directory = new TemporaryDirectory();
         var path = Path.Join(directory.Path, "credentials.yml");
         await File.WriteAllTextAsync(path, "version: 1\ncredentials:\n  " + new string('A', 128) + ":\n    secret: a.sops.yaml#k\n    revision: " + new string('a', 200) + "\n", TestContext.Current.CancellationToken);
         var map = await CredentialMap.Read(path, TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(path, "version: 1\n#" + new string('x', 70_000), TestContext.Current.CancellationToken);
+
+        // Act
         Func<Task> oversized = async () => await CredentialMap.Read(path, TestContext.Current.CancellationToken);
 
+        // Assert
         map.Sources.ShouldHaveSingleItem();
         (await oversized.ShouldThrow<FormatException>()).Message.ShouldBe("The credentials document is larger than 64 KiB.");
     }
@@ -145,17 +173,22 @@ public sealed class CredentialMapTests
     [Fact]
     public async Task A_document_that_is_not_valid_utf8_is_refused()
     {
+        // Arrange
         using var directory = new TemporaryDirectory();
         var path = Path.Join(directory.Path, "credentials.yml");
         await File.WriteAllBytesAsync(path, [.. "version: 1\n# "u8.ToArray(), 0xC3, 0x28, 0x0A], TestContext.Current.CancellationToken);
+
+        // Act
         Func<Task> read = async () => await CredentialMap.Read(path, TestContext.Current.CancellationToken);
 
+        // Assert
         (await read.ShouldThrow<FormatException>()).Message.ShouldBe("The credentials document is not valid UTF-8.");
     }
 
     [Fact]
     public async Task A_prefix_entry_keeps_its_revision_and_optional_flag_and_a_bare_star_is_not_a_prefix()
     {
+        // Arrange
         using var directory = new TemporaryDirectory();
         var path = Path.Join(directory.Path, "credentials.yml");
         await File.WriteAllTextAsync(path, "version: 1\ncredentials:\n  P_*:\n    secret: a.sops.yaml#p_{name}\n    revision: HEAD\n    optional: true\n", TestContext.Current.CancellationToken);
@@ -163,7 +196,10 @@ public sealed class CredentialMapTests
         await File.WriteAllTextAsync(path, "version: 1\ncredentials:\n  '*':\n    secret: a.sops.yaml#p_{name}\n", TestContext.Current.CancellationToken);
         Func<Task> bare = async () => await CredentialMap.Read(path, TestContext.Current.CancellationToken);
 
+        // Act
         var pattern = map.Patterns!["P_"];
+
+        // Assert
         pattern.Revision.ShouldBe("HEAD");
         pattern.Optional.ShouldBeTrue();
         await bare.ShouldThrow<FormatException>();
@@ -174,11 +210,13 @@ public sealed class CredentialMapTests
     [InlineData(128, false)]
     public async Task A_prefix_with_its_asterisk_is_at_most_128_characters(int letters, bool allowed)
     {
+        // Arrange
         using var directory = new TemporaryDirectory();
         var path = Path.Join(directory.Path, "credentials.yml");
         await File.WriteAllTextAsync(path, "version: 1\ncredentials:\n  " + new string('P', letters) + "*:\n    secret: a.sops.yaml#p_{name}\n", TestContext.Current.CancellationToken);
         Func<Task> read = async () => await CredentialMap.Read(path, TestContext.Current.CancellationToken);
 
+        // Act
         if (allowed)
         {
             await read();

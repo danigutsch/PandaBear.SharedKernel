@@ -186,7 +186,7 @@ public sealed class ThemeDocumentTests
     [Fact]
     public void Null_arguments_are_refused()
     {
-        // Arrange & Act & Assert
+        // Act, Assert
         Action fromTheme = () => ThemeDocument.From((SiteTheme)null!);
         fromTheme.ShouldThrow<ArgumentNullException>();
         Action fromModel = () => ThemeDocument.From((ThemeEditorModel)null!);

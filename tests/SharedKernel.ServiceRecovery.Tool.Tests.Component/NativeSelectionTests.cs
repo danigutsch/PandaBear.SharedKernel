@@ -15,13 +15,16 @@ public sealed class NativeSelectionTests
     [InlineData("abcdefabcdef", "site-a", "forge", """[{"Type":"bind","Destination":"/target","Source":"/other"}]""")]
     public async Task Refuses_an_unrelated_native_identity_or_mount(string id, string project, string service, string mounts)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var scenario = new ScriptedDocker(root.Path, id, project, service, mounts);
         var instance = scenario.Instance();
         var required = new Dictionary<string, string>(StringComparer.Ordinal) { ["/target"] = "/approved" };
 
+        // Act
         Func<Task> open = async () => await instance.Docker.Container("forge", required, TestContext.Current.CancellationToken);
 
+        // Assert
         await open.ShouldThrow<RecoveryException>();
         scenario.Requests.Any(request => request.Arguments.Contains("stop")).ShouldBeFalse();
     }
@@ -34,6 +37,7 @@ public sealed class NativeSelectionTests
     [InlineData("UPPER", "trusted", true)]
     public void Refuses_an_invalid_native_selector_or_unavailable_compose_artifact(string project, string context, bool exists)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var artifact = Path.Join(root.Path, "compose.yaml");
         if (exists)
@@ -44,7 +48,10 @@ public sealed class NativeSelectionTests
         var inventory = new Inventory([], [], []);
         Action select = () => RecoveryDeployment.Select(inventory, "host", "forge", project, artifact, context);
 
+        // Act
         var refusal = select.ShouldThrow<ArgumentException>();
+
+        // Assert
         refusal.Message.ShouldContain("stable project", StringComparison.Ordinal);
     }
 }

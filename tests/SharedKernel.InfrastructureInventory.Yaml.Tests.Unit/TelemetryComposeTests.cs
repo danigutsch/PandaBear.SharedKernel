@@ -54,8 +54,13 @@ public sealed class TelemetryComposeTests
     [InlineData("read_only: false", "read_only: true")]
     public async Task Validates_native_arguments_and_rejects_host_or_credential_drift(string before, string after)
     {
+        // Arrange
         var path = Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml");
+
+        // Act
         var result = await InventoryYamlReader.ReadFile(path, TestContext.Current.CancellationToken);
+
+        // Assert
         var site = result.ShouldBeSuccess();
 
         InventoryComposeInspector.Images(site, "lab-opal", Compose).IsSuccess.ShouldBeTrue();
@@ -65,8 +70,13 @@ public sealed class TelemetryComposeTests
     [Fact]
     public async Task Requires_both_reviewed_read_only_mounts_and_the_declared_runtime_substitution()
     {
+        // Arrange
         var path = Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml");
+
+        // Act
         var result = await InventoryYamlReader.ReadFile(path, TestContext.Current.CancellationToken);
+
+        // Assert
         var site = result.ShouldBeSuccess();
         var metrics = (VictoriaMetricsService)site.Services[0];
         var scrape = new MetricsScrapeConfiguration(new MetricsScrapeFile("scrape.yml", new string('a', 64)),

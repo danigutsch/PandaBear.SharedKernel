@@ -12,7 +12,7 @@ public sealed class SiteShapeStylesheetTests
     [InlineData(".site-language-switcher a")]
     public void Controls_take_the_control_radius(string selector)
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
 
         // Assert
@@ -24,7 +24,7 @@ public sealed class SiteShapeStylesheetTests
     [InlineData(".site-disclosure")]
     public void Cards_and_disclosures_take_the_surface_radius(string selector)
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
 
         // Assert
@@ -34,7 +34,7 @@ public sealed class SiteShapeStylesheetTests
     [Fact]
     public void Button_padding_is_computed_from_the_button_font_size_and_line_height()
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
         var button = SiteFiles.Rule(css, ".site-button");
 
@@ -49,7 +49,7 @@ public sealed class SiteShapeStylesheetTests
     [Fact]
     public void The_section_divider_is_drawn_from_the_divider_tokens()
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
         var divider = SiteFiles.Rule(css, ".site-divider");
 
@@ -62,7 +62,7 @@ public sealed class SiteShapeStylesheetTests
     [Fact]
     public void The_hero_rule_is_drawn_from_the_same_divider_tokens()
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
         var rule = SiteFiles.Rule(css, ".site-hero--divided .site-hero__eyebrow::after");
 

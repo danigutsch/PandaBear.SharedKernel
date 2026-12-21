@@ -9,7 +9,7 @@ public sealed class BrandRoleTests
     [Fact]
     public void The_default_brand_is_a_large_bold_heading_face_without_a_transform()
     {
-        // Arrange & Act
+        // Act
         var css = SiteThemeStylesheet.Render(SiteTheme.Default);
 
         // Assert
@@ -22,7 +22,7 @@ public sealed class BrandRoleTests
     [Fact]
     public void The_brand_role_is_named_brand_and_takes_a_colour_without_being_a_heading()
     {
-        // Arrange & Act
+        // Act
         var css = ThemeNames.Css(TypographyRole.Brand);
         var field = ThemeNames.Field(TypographyRole.Brand);
         var heading = ThemeNames.IsHeading(TypographyRole.Brand);
@@ -45,7 +45,7 @@ public sealed class BrandRoleTests
     [InlineData(TypographyRole.Nav, false)]
     public void Headings_card_titles_and_the_brand_take_a_colour(TypographyRole role, bool expected)
     {
-        // Arrange & Act
+        // Act
         var takesColor = ThemeNames.TakesColor(role);
 
         // Assert
@@ -69,7 +69,7 @@ public sealed class BrandRoleTests
     [Fact]
     public void The_preview_brand_falls_back_to_the_primary_colour_like_the_site_stylesheet()
     {
-        // Arrange & Act
+        // Act
         var css = SiteThemeStylesheet.RenderScoped(SiteTheme.Default, "preview-1");
 
         // Assert
@@ -124,7 +124,7 @@ public sealed class BrandRoleTests
     [InlineData("text-decoration: none")]
     public void The_stylesheet_gives_a_brand_link_the_role_with_fallbacks_and_no_underline(string declaration)
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
 
         // Assert
@@ -134,7 +134,7 @@ public sealed class BrandRoleTests
     [Fact]
     public void The_preview_brand_uses_the_brand_role()
     {
-        // Arrange & Act
+        // Act
         var css = SiteThemeStylesheet.RenderScoped(SiteTheme.Default, "preview-1");
 
         // Assert
@@ -145,7 +145,7 @@ public sealed class BrandRoleTests
     [Fact]
     public void The_editor_model_has_brand_fields()
     {
-        // Arrange & Act
+        // Act
         var model = ThemeEditorModel.FromTheme(SiteTheme.Default);
 
         // Assert

@@ -7,7 +7,7 @@ public sealed class ActionRowTests : BunitContext
     [Fact]
     public void An_action_row_is_a_plain_division_around_its_actions_in_order()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ActionRow>(parameters => parameters
             .AddChildContent("<a id=\"sign-up\" class=\"site-button site-button--primary\" href=\"/sign-up\">Sign up</a><a id=\"top\" href=\"#top\">Back to top</a>"));
 
@@ -22,7 +22,7 @@ public sealed class ActionRowTests : BunitContext
     [Fact]
     public void Extra_attributes_and_class_are_passed_to_the_row()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ActionRow>(parameters => parameters
             .Add(component => component.Class, "extra")
             .AddUnmatched("data-test", "x")
@@ -41,7 +41,7 @@ public sealed class ActionRowTests : BunitContext
     [InlineData(ActionRowJustification.Between, "site-action-row site-action-row--between")]
     public void The_justification_sets_a_class_and_keeps_the_actions_in_order(ActionRowJustification justification, string classes)
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ActionRow>(parameters => parameters
             .Add(component => component.Justification, justification)
             .Add(component => component.Class, "extra")
@@ -56,7 +56,7 @@ public sealed class ActionRowTests : BunitContext
     [Fact]
     public void An_undefined_justification_is_rejected()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<ActionRow>(parameters => parameters
             .Add(component => component.Justification, (ActionRowJustification)9)
             .AddChildContent("<a href=\"/\">Home</a>"));

@@ -7,6 +7,7 @@ public sealed class MovePublicationTests
     [LinuxFact]
     public void Independently_opened_parents_keep_their_identity_after_the_name_is_reused()
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         string parent = Path.Join(root.Path, "receipts");
         Directory.CreateDirectory(parent);
@@ -14,8 +15,11 @@ public sealed class MovePublicationTests
         using var sibling = MoveDirectory.Open(root.Path, "receipts/second.age");
         Directory.Move(parent, parent + ".retained");
         Directory.CreateDirectory(parent);
+
+        // Act
         using var replacement = MoveDirectory.Open(root.Path, "receipts/first.age");
 
+        // Assert
         original.IsSameDirectory(sibling).ShouldBeTrue();
         original.IsSameDirectory(replacement).ShouldBeFalse();
     }

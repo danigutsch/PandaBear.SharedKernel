@@ -6,8 +6,10 @@ public sealed class ForgejoKnownOverrideTests
     [Fact]
     public void A_valid_entry_keeps_its_repository_pull_reason_and_merge_time()
     {
+        // Act
         var entries = ForgejoKnownOverride.Read(SecretsDocValueSamples.Entry("- {repo: owner/name, pull: 7, reason: audited by hand, mergedAt: '2026-05-01T10:00:00Z'}"));
 
+        // Assert
         var entry = entries.ShouldHaveSingleItem();
         entry.Repository.ShouldBe("owner/name");
         entry.Pull.ShouldBe(7);
@@ -18,8 +20,10 @@ public sealed class ForgejoKnownOverrideTests
     [Fact]
     public void An_entry_without_a_merge_time_has_none()
     {
+        // Act
         var entries = ForgejoKnownOverride.Read(SecretsDocValueSamples.Entry("- {repo: owner/name, pull: 7, reason: audited by hand}"));
 
+        // Assert
         entries.ShouldHaveSingleItem().MergedAt.ShouldBeNull();
     }
 
@@ -31,16 +35,20 @@ public sealed class ForgejoKnownOverrideTests
     [InlineData("- {repo: owner/name, pull: 7, reason: r}\n- {repo: owner/name, pull: 7, reason: other}", "A known override is listed twice.")]
     public void An_invalid_list_is_refused_with_the_exact_message(string yaml, string message)
     {
+        // Act
         Action read = () => ForgejoKnownOverride.Read(SecretsDocValueSamples.Entry(yaml));
 
+        // Assert
         read.ShouldThrow<FormatException>().Message.ShouldBe(message);
     }
 
     [Fact]
     public void The_same_pull_in_two_repositories_is_not_a_duplicate()
     {
+        // Act
         var entries = ForgejoKnownOverride.Read(SecretsDocValueSamples.Entry("- {repo: owner/one, pull: 7, reason: r}\n- {repo: owner/two, pull: 7, reason: r}"));
 
+        // Assert
         entries.Count.ShouldBe(2);
     }
 }

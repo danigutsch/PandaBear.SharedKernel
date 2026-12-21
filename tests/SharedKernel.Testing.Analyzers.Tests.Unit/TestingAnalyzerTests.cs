@@ -19,6 +19,7 @@ public sealed class TestingAnalyzerTests
             TestingDiagnosticIds.XunitSerialCollectionJustification,
             TestingDiagnosticIds.XunitAssertionWrapper,
             TestingDiagnosticIds.XunitArrangeActAssertMarkers,
+            TestingDiagnosticIds.XunitActMarker,
             TestingDiagnosticIds.XunitTryFinallyCleanup,
             TestingDiagnosticIds.XunitTraitConstantUsage,
             TestingDiagnosticIds.AssertionDelegateInlining,

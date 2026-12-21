@@ -10,8 +10,11 @@ public sealed class JellyfinTransportTests
     [Fact]
     public async Task Every_request_carries_the_fields_the_server_parses_and_a_token_travels_in_the_authorization_header()
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Converge();
+
+        // Act, Assert
         (await f.Run("verify")).ExitCode.ShouldBe(0);
         f.Server.Requests.ShouldNotBeEmpty();
         foreach (var request in f.Server.Requests)
@@ -31,8 +34,13 @@ public sealed class JellyfinTransportTests
     [Fact]
     public async Task A_redirect_is_a_failure_and_is_never_followed()
     {
+        // Arrange
         using var f = new JellyfinFixture { Redirect = HttpStatusCode.Found };
+
+        // Act
         var result = await f.Run("apply");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("status 302", StringComparison.Ordinal);
         result.Output.ShouldNotContain("elsewhere", StringComparison.Ordinal);
@@ -45,11 +53,16 @@ public sealed class JellyfinTransportTests
     [InlineData(HttpStatusCode.BadRequest, "/Users/AuthenticateByName", "status 400")]
     public async Task An_unexpected_status_is_reported_with_its_number_and_stops_the_run(HttpStatusCode status, string path, string expected)
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Converge();
         f.Server.Fail = status;
         f.Server.FailPath = path;
+
+        // Act
         var result = await f.Run("verify");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain(expected, StringComparison.Ordinal);
     }
@@ -60,10 +73,15 @@ public sealed class JellyfinTransportTests
     [InlineData("{\"x\":")]
     public async Task An_answer_that_is_not_the_documented_shape_proves_nothing(string garbage)
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Converge();
         f.Server.Garbage = garbage;
+
+        // Act
         var result = await f.Run("verify");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldNotContain("OK ", StringComparison.Ordinal);
     }
@@ -71,10 +89,15 @@ public sealed class JellyfinTransportTests
     [Fact]
     public async Task A_sign_in_that_returns_no_token_is_a_failure()
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Converge();
         f.Server.OmitToken = true;
+
+        // Act
         var result = await f.Run("verify");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("returned no access token", StringComparison.Ordinal);
     }
@@ -82,15 +105,19 @@ public sealed class JellyfinTransportTests
     [Fact]
     public async Task A_users_answer_that_is_not_a_list_of_objects_is_malformed()
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Converge();
         f.Server.Garbage = "{\"Items\":[]}";
+
+        // Act, Assert
         (await f.Run("verify")).ExitCode.ShouldBe(2);
     }
 
     [Fact]
     public void A_session_never_prints_its_token()
     {
+        // Act, Assert
         new JellyfinSession("fixture-token-9", "id").ToString().ShouldNotContain("fixture-token", StringComparison.Ordinal);
     }
 
@@ -100,9 +127,14 @@ public sealed class JellyfinTransportTests
     [InlineData(typeof(InvalidOperationException))]
     public async Task A_connection_that_breaks_is_a_generic_failure_without_details(Type kind)
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Server.Crash = (Exception)Activator.CreateInstance(kind, "connection to secret-host broke")!;
+
+        // Act
         var result = await f.Run("apply");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ReplaceLineEndings("\n").ShouldBe("Jellyfin did not confirm the declared state.\n");
     }
@@ -110,6 +142,7 @@ public sealed class JellyfinTransportTests
     [Fact]
     public async Task A_cancelled_command_is_not_reported_as_a_server_failure()
     {
+        // Arrange
         using var f = new JellyfinFixture();
         using var directory = new TemporaryDirectory();
         var path = Path.Join(directory.Path, "site.yml");
@@ -118,8 +151,12 @@ public sealed class JellyfinTransportTests
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
         using var error = new InvariantStringWriter();
+
+        // Act
         var code = await root.Parse(["jellyfin", "plan", "--site", path]).InvokeAsync(
             new System.CommandLine.InvocationConfiguration { Output = new InvariantStringWriter(), Error = error, ProcessTerminationTimeout = null }, cancelled.Token);
+
+        // Assert
         code.ShouldNotBe(0);
         error.ToString().ShouldNotContain("did not confirm", StringComparison.Ordinal);
     }
@@ -127,9 +164,12 @@ public sealed class JellyfinTransportTests
     [Fact]
     public async Task An_oversized_or_empty_document_proves_nothing()
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Converge();
         f.Server.Garbage = new string('x', 5_000_000);
+
+        // Act, Assert
         (await f.Run("verify")).ExitCode.ShouldBe(2);
         f.Server.Garbage = string.Empty;
         (await f.Run("verify")).ExitCode.ShouldBe(2);
@@ -138,11 +178,16 @@ public sealed class JellyfinTransportTests
     [Fact]
     public async Task A_library_entry_without_locations_or_a_name_is_reported_not_trusted()
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Converge();
         f.Server.Garbage = """[{"CollectionType":"movies"},{"Name":"Films","CollectionType":"movies"}]""";
         f.Server.GarbagePath = "/Library/VirtualFolders";
+
+        // Act
         var result = await f.Run("plan");
+
+        // Assert
         result.ExitCode.ShouldBe(0);
         result.Output.ShouldContain("library Films: /media/Films is not one of its folders", StringComparison.Ordinal);
     }
@@ -150,6 +195,7 @@ public sealed class JellyfinTransportTests
     [Fact]
     public async Task A_user_without_a_name_is_never_taken_for_a_stranger()
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Converge();
         var listed = new JsonArray(
@@ -158,7 +204,11 @@ public sealed class JellyfinTransportTests
             f.Server.User("bob").ToJson());
         f.Server.Garbage = listed.ToJsonString();
         f.Server.GarbagePath = "/Users";
+
+        // Act
         var result = await f.Run("plan");
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ReplaceLineEndings("\n").ShouldBe("No changes.\n");
     }
@@ -166,9 +216,14 @@ public sealed class JellyfinTransportTests
     [Fact]
     public async Task A_failure_without_a_status_reports_status_zero()
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Server.Crash = new HttpRequestException("refused");
+
+        // Act
         var result = await f.Run("plan");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("(status 0)", StringComparison.Ordinal);
         result.Output.ShouldNotContain("refused", StringComparison.Ordinal);
@@ -177,6 +232,7 @@ public sealed class JellyfinTransportTests
     [Fact]
     public async Task An_unexpected_exception_type_is_not_swallowed()
     {
+        // Arrange
         using var f = new JellyfinFixture();
         f.Server.Crash = new NotSupportedException("bug");
         using var directory = new TemporaryDirectory();
@@ -184,8 +240,12 @@ public sealed class JellyfinTransportTests
         await File.WriteAllTextAsync(path, JellyfinFixture.Declaration, TestContext.Current.CancellationToken);
         var root = new System.CommandLine.RootCommand { JellyfinCommandLine.Create(new JellyfinOperator(() => new DelegateHttpMessageHandler(async (request, ct) => await f.Server.Handle(request, ct)), static _ => "x")) };
         using var error = new InvariantStringWriter();
+
+        // Act
         var code = await root.Parse(["jellyfin", "plan", "--site", path]).InvokeAsync(
             new System.CommandLine.InvocationConfiguration { Output = new InvariantStringWriter(), Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
+
+        // Assert
         code.ShouldNotBe(0);
         error.ToString().ShouldNotContain("did not confirm", StringComparison.Ordinal);
     }

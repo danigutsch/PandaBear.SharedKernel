@@ -10,11 +10,14 @@ public sealed class ForgejoRunnerVerifyOutputTests
     [Fact]
     public async Task A_correct_registration_prints_one_line_and_nothing_else()
     {
+        // Arrange
         using var f = new ForgejoFixture();
         ForgejoRunnerSteps.ServeDeclared(f);
 
+        // Act
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(OrganizationOnly));
 
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldBe("OK acme/ci: status idle, labels [docker], version v9.9.9, visible to 1 declared repositories\n");
     }
@@ -22,12 +25,15 @@ public sealed class ForgejoRunnerVerifyOutputTests
     [Fact]
     public async Task The_labels_of_a_registration_are_listed_sorted_in_the_ok_line()
     {
+        // Arrange
         using var f = new ForgejoFixture();
         f.Forge.Runners.AddRunner("org:acme", "ci", "idle", "zeta", "docker", "alpha");
         var declaration = OrganizationOnly.Replace("- docker", "- zeta\n        - docker\n        - alpha", StringComparison.Ordinal);
 
+        // Act
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(declaration));
 
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldBe("OK acme/ci: status idle, labels [alpha, docker, zeta], version v9.9.9, visible to 1 declared repositories\n");
     }
@@ -35,12 +41,15 @@ public sealed class ForgejoRunnerVerifyOutputTests
     [Fact]
     public async Task A_label_difference_is_printed_with_both_sets_sorted_and_the_missing_and_extra_labels_sorted()
     {
+        // Arrange
         using var f = new ForgejoFixture();
         f.Forge.Runners.AddRunner("org:acme", "ci", "idle", "zeta", "docker", "alpha", "alpha");
         var declaration = OrganizationOnly.Replace("- docker", "- gamma\n        - docker\n        - beta", StringComparison.Ordinal);
 
+        // Act
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(declaration));
 
+        // Assert
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldBe("FAIL acme/ci: offers labels [alpha, docker, zeta], the declaration has [beta, docker, gamma]; missing [beta, gamma], extra [alpha, zeta]. A missing label queues jobs forever; an extra one means the runner accepts work nobody reviewed.\n");
     }
@@ -48,6 +57,7 @@ public sealed class ForgejoRunnerVerifyOutputTests
     [Fact]
     public async Task Only_a_missing_label_or_only_an_extra_label_is_enough_to_fail()
     {
+        // Arrange
         using var f = new ForgejoFixture();
         f.Forge.Runners.AddRunner("org:acme", "ci", "idle", "docker", "extra");
         using var g = new ForgejoFixture();
@@ -55,8 +65,11 @@ public sealed class ForgejoRunnerVerifyOutputTests
         var declaration = OrganizationOnly.Replace("- docker", "- docker\n        - wanted", StringComparison.Ordinal);
 
         var extra = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(OrganizationOnly));
+
+        // Act
         var missing = await ForgejoRunnerSteps.Verify(g, ForgejoDeclarations.WithRunners(declaration));
 
+        // Assert
         extra.Output.ShouldContain("; missing [], extra [extra].", StringComparison.Ordinal);
         missing.Output.ShouldContain("; missing [wanted], extra [].", StringComparison.Ordinal);
         extra.ExitCode.ShouldBe(1);
@@ -66,13 +79,16 @@ public sealed class ForgejoRunnerVerifyOutputTests
     [Fact]
     public async Task A_missing_runner_lists_the_registered_names_sorted()
     {
+        // Arrange
         using var f = new ForgejoFixture();
         f.Forge.Runners.AddRunner("org:acme", "zz");
         f.Forge.Runners.AddRunner("org:acme", "aa");
         f.Forge.Runners.AddRunner("org:acme", "mm");
 
+        // Act
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(OrganizationOnly));
 
+        // Assert
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain("FAIL acme/ci: no runner with that name is registered. Registered there: aa, mm, zz. Until one is, every job queues rather than fails.\n", StringComparison.Ordinal);
     }
@@ -80,6 +96,7 @@ public sealed class ForgejoRunnerVerifyOutputTests
     [Fact]
     public async Task A_repository_that_sees_other_runners_lists_their_names_sorted()
     {
+        // Arrange
         using var f = new ForgejoFixture();
         f.Forge.Runners.AddRunner("org:acme", "ci", "idle", "docker");
         f.Forge.Runners.AddRunner("org:dave", "zz");
@@ -87,8 +104,10 @@ public sealed class ForgejoRunnerVerifyOutputTests
         f.Forge.Runners.Repositories["dave/notes"] = true;
         var declaration = OrganizationOnly.Replace("- acme/widgets", "- acme/widgets\n        - dave/notes", StringComparison.Ordinal);
 
+        // Act
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(declaration));
 
+        // Assert
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldBe("FAIL acme/ci: dave/notes sees no runner called ci (visible there: aa, zz). Each owner needs its own registration; an organization runner does not serve a user-owned repository, and its jobs would queue until they are cancelled.\n");
     }
@@ -130,10 +149,13 @@ public sealed class ForgejoRunnerVerifyOutputTests
     [Fact]
     public async Task Two_failing_registrations_fail_the_run()
     {
+        // Arrange
         using var f = new ForgejoFixture();
 
+        // Act
         var result = await ForgejoRunnerSteps.Verify(f);
 
+        // Assert
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain("FAIL acme/ci:", StringComparison.Ordinal);
         result.Output.ShouldContain("FAIL dave/personal:", StringComparison.Ordinal);
@@ -142,6 +164,7 @@ public sealed class ForgejoRunnerVerifyOutputTests
     [Fact]
     public async Task Repositories_without_a_registration_are_listed_sorted_without_regard_to_case_and_declared_ones_are_matched_without_regard_to_case()
     {
+        // Arrange
         using var f = new ForgejoFixture();
         ForgejoRunnerSteps.ServeDeclared(f);
         f.Forge.Runners.Repositories["ACME/Widgets"] = true;
@@ -150,8 +173,10 @@ public sealed class ForgejoRunnerVerifyOutputTests
         f.Forge.Runners.Repositories["gamma/z"] = true;
         f.Forge.Runners.Repositories["delta/off"] = false;
 
+        // Act
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(OrganizationOnly));
 
+        // Assert
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldBe("OK acme/ci: status idle, labels [docker], version v9.9.9, visible to 1 declared repositories\nFAIL Alpha/y, beta/x, gamma/z" + Undeclared + "\n");
     }

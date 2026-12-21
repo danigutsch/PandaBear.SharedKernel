@@ -46,6 +46,7 @@ public sealed class CommandActionTests
     [Fact]
     public async Task Work_that_keeps_running_after_cancellation_is_waited_for_less_than_the_process_termination_timeout()
     {
+        // Arrange
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         using var release = new ManualResetEventSlim();
         var time = new ManualTimeProvider();
@@ -60,7 +61,11 @@ public sealed class CommandActionTests
         });
 
         Task<CommandLineRun> invocation = CommandLineRun.Invoke(command, [], cancellation.Token);
+
+        // Act
         Task first = await Task.WhenAny(invocation, time.FirstTimer).WaitAsync(SafetyTimeout, TestContext.Current.CancellationToken);
+
+        // Assert
         first.ShouldBeSameAs(time.FirstTimer);
         TimeSpan stopTimeout = await time.FirstTimer;
         bool exitedBeforeTheTimeout = invocation.IsCompleted;

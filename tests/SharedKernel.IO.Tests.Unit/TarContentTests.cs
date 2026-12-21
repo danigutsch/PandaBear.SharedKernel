@@ -108,7 +108,7 @@ public sealed class TarContentTests : IDisposable
             await TarContent.CopyFile(archive, "tool", Stream.Null, 16, ct);
         };
 
-        // Act & Assert
+        // Act, Assert
         await copy.ShouldThrow<InvalidDataException>();
     }
 
@@ -388,7 +388,7 @@ public sealed class TarContentTests : IDisposable
         Func<Task> withoutSource = async () => await TarContent.CopyFile(null!, "tool", Stream.Null, 1, ct);
         Func<Task> negativeLimit = async () => await TarFixture.CopyFile("tool", -1, ct);
 
-        // Act & Assert
+        // Act, Assert
         await withoutArchive.ShouldThrow<ArgumentNullException>();
         await withoutDirectory.ShouldThrow<ArgumentException>();
         await withoutOptions.ShouldThrow<ArgumentNullException>();

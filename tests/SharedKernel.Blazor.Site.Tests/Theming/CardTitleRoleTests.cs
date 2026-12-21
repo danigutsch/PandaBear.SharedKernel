@@ -9,7 +9,7 @@ public sealed class CardTitleRoleTests
     [Fact]
     public void The_default_card_title_is_a_large_bold_heading_without_a_transform()
     {
-        // Arrange & Act
+        // Act
         var css = SiteThemeStylesheet.Render(SiteTheme.Default);
 
         // Assert
@@ -71,7 +71,7 @@ public sealed class CardTitleRoleTests
     [InlineData("font-style: var(--site-card-title-font-style, normal)")]
     public void The_stylesheet_gives_card_titles_the_role_with_fallbacks_of_their_own(string declaration)
     {
-        // Arrange & Act
+        // Act
         var css = File.ReadAllText(SiteFiles.StylesheetPath());
 
         // Assert
@@ -81,7 +81,7 @@ public sealed class CardTitleRoleTests
     [Fact]
     public void The_preview_card_title_uses_the_card_title_role()
     {
-        // Arrange & Act
+        // Act
         var css = SiteThemeStylesheet.RenderScoped(SiteTheme.Default, "preview-1");
 
         // Assert
@@ -92,7 +92,7 @@ public sealed class CardTitleRoleTests
     [Fact]
     public void The_editor_model_has_card_title_fields()
     {
-        // Arrange & Act
+        // Act
         var model = ThemeEditorModel.FromTheme(SiteTheme.Default);
 
         // Assert

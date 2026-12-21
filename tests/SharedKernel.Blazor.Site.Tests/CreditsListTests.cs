@@ -28,7 +28,7 @@ public sealed class CreditsListTests : BunitContext
     [Fact]
     public void Credits_are_a_list_with_an_explicit_role_of_title_author_license_and_changes()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<CreditsList>(parameters => parameters.Add(component => component.Items, [Full]));
 
         // Assert
@@ -49,7 +49,7 @@ public sealed class CreditsListTests : BunitContext
     [Fact]
     public void Without_a_title_or_an_author_address_the_author_links_to_the_source()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<CreditsList>(parameters => parameters.Add(component => component.Items, [Full with { Title = null, AuthorHref = null }]));
 
         // Assert
@@ -60,7 +60,7 @@ public sealed class CreditsListTests : BunitContext
     [Fact]
     public void A_bare_credit_has_no_thumbnail_links_or_changes()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<CreditsList>(parameters => parameters.Add(component => component.Items, [new CreditItem("Ana Lima", "All rights reserved")]));
 
         // Assert
@@ -93,7 +93,7 @@ public sealed class CreditsListTests : BunitContext
     [Fact]
     public void An_empty_list_renders_nothing()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<CreditsList>(parameters => parameters.Add(component => component.Items, []));
 
         // Assert
@@ -103,7 +103,7 @@ public sealed class CreditsListTests : BunitContext
     [Fact]
     public void Class_and_attributes_reach_the_list()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<CreditsList>(parameters => parameters
             .Add(component => component.Items, [Full])
             .Add(component => component.Class, "photo-credits")
@@ -119,7 +119,7 @@ public sealed class CreditsListTests : BunitContext
     [MemberData(nameof(InvalidItems))]
     public void An_invalid_credit_is_refused(CreditItem? item)
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<CreditsList>(parameters => parameters.Add(component => component.Items, [item!]));
 
         // Assert

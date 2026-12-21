@@ -191,7 +191,7 @@ public sealed class ServerSideTicketStoreTests
         // Arrange
         Action create = () => _context.CreateStore(options => options.KeyPrefix = prefix);
 
-        // Act & Assert
+        // Act, Assert
         create.ShouldThrow<OptionsValidationException>();
     }
 }

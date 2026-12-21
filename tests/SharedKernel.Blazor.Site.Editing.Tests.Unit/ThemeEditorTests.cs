@@ -382,7 +382,7 @@ public sealed class ThemeEditorTests : BunitContext
             .Add(value => value.Value, new EditContext(new object()))
             .AddChildContent<ThemeEditor>(editor => editor.Add(item => item.Model, DefaultModel()).Add(item => item.IdPrefix, " ")));
 
-        // Act & Assert
+        // Act, Assert
         withoutContext.ShouldThrow<InvalidOperationException>();
         withoutModel.ShouldThrow<ArgumentNullException>();
         withoutTexts.ShouldThrow<ArgumentNullException>();

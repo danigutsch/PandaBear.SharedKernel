@@ -15,7 +15,7 @@ public sealed class SearchFoldTests
     [InlineData("Москва", "%москва%")]
     public void The_contains_pattern_wraps_the_escaped_key_of_the_input(string input, string expected)
     {
-        // Arrange & Act
+        // Act
         var pattern = SearchFold.ContainsPattern(input);
 
         // Assert
@@ -31,7 +31,7 @@ public sealed class SearchFoldTests
     [InlineData("\U0001F600")]
     public void Input_without_a_letter_or_digit_has_no_pattern_so_it_matches_nothing(string? input)
     {
-        // Arrange & Act
+        // Act
         var pattern = SearchFold.ContainsPattern(input);
 
         // Assert

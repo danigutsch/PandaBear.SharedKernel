@@ -43,11 +43,14 @@ public sealed class SecretsBrowserWindowTests
     [Fact]
     public async Task Escape_closes_the_empty_browser()
     {
+        // Arrange
         using var directory = CreateRepository(null);
         var terminal = new BrowserSession();
 
+        // Act
         int status = await terminal.Run(MetadataRepository(directory.Path), cancel: false);
 
+        // Assert
         status.ShouldBe(ToolExitCodes.Success);
         terminal.Selected.ShouldBe("No encrypted files found.");
     }
@@ -55,11 +58,14 @@ public sealed class SecretsBrowserWindowTests
     [Fact]
     public async Task Cancellation_while_the_browser_is_open_propagates_to_the_caller()
     {
+        // Arrange
         using var directory = CreateRepository(null);
         var terminal = new BrowserSession();
 
+        // Act
         Func<Task> run = async () => await terminal.Run(MetadataRepository(directory.Path), cancel: true);
 
+        // Assert
         await run.ShouldThrow<OperationCanceledException>();
         terminal.Selected.ShouldBe("No encrypted files found.");
     }

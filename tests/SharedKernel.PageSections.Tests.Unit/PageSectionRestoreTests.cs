@@ -59,7 +59,7 @@ public sealed class PageSectionRestoreTests
     [Fact]
     public void Restoring_refuses_what_rendering_cannot_handle()
     {
-        // Act & Assert
+        // Act, Assert
         ShouldNotRestore(Text() with { Tone = (SectionTone)9 });
         ShouldNotRestore(Text() with { Level = (SectionLevel)9 });
         ShouldNotRestore(Text() with { ImageLayout = (SectionImageLayout)9 });

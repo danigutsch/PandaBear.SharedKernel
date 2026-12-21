@@ -10,7 +10,7 @@ public sealed class SiteShapeTests
     [Fact]
     public void The_default_shape_is_rounded_with_a_4rem_accent_divider_a_quarter_rem_thick()
     {
-        // Arrange & Act
+        // Act
         var shape = SiteTheme.Default.Shape;
 
         // Assert
@@ -85,7 +85,7 @@ public sealed class SiteShapeTests
     [InlineData("4", "0.123456", "dividerThickness")]
     public void A_shape_needs_a_positive_divider_with_at_most_four_decimals(string width, string thickness, string field)
     {
-        // Arrange & Act
+        // Act
         var result = SiteShape.Create(dividerWidth: ThemeFixtures.Rem(width), dividerThickness: ThemeFixtures.Rem(thickness));
 
         // Assert
@@ -96,7 +96,7 @@ public sealed class SiteShapeTests
     [Fact]
     public void An_undefined_control_shape_is_an_error_on_its_field()
     {
-        // Arrange & Act
+        // Act
         var result = SiteShape.Create((ControlShape)9);
 
         // Assert
@@ -110,7 +110,7 @@ public sealed class SiteShapeTests
     [InlineData((ThemeColorRole)40)]
     public void A_divider_takes_a_colour_drawn_on_the_page_only(ThemeColorRole color)
     {
-        // Arrange & Act
+        // Act
         var result = SiteShape.Create(dividerColor: color);
 
         // Assert
@@ -155,7 +155,7 @@ public sealed class SiteShapeTests
     [Fact]
     public void Themes_that_differ_only_in_shape_differ()
     {
-        // Arrange & Act
+        // Act
         var pill = SiteTheme.Create(SiteTheme.Default.Colors, SiteTheme.Default.Typography, shape: SiteShape.Create(ControlShape.Pill).ShouldBeSuccess()).ShouldBeSuccess();
 
         // Assert

@@ -18,7 +18,7 @@ public sealed class BrandingEventContractTests
     [Fact]
     public void Event_keeps_its_type_and_version()
     {
-        // Arrange & Act
+        // Act
         var identity = (BrandingSettingsChangedIntegrationEvent.EventType, BrandingSettingsChangedIntegrationEvent.EventVersion);
 
         // Assert
@@ -84,7 +84,7 @@ public sealed class BrandingEventContractTests
     [Fact]
     public void Published_type_info_describes_the_type_info_of_the_event()
     {
-        // Arrange & Act
+        // Act
         var typeInfo = BrandingEventJson.TypeInfo;
 
         // Assert

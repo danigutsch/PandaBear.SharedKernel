@@ -6,6 +6,7 @@ public sealed class RosterDeclarationTests
     [Fact]
     public async Task The_members_of_a_group_come_from_the_roster_as_the_people_command_reads_them()
     {
+        // Arrange
         using var store = new CustodyStore();
         RosterSite.Seed(store);
         var explicitSite = RosterSite.Declare(store, "explicit.yml", AuthentikPeopleFixture.Declaration);
@@ -14,8 +15,11 @@ public sealed class RosterDeclarationTests
         using var scope = (await store.Prepare()).Enter();
 
         var expected = await AuthentikSite.Read(explicitSite, TestContext.Current.CancellationToken);
+
+        // Act
         var actual = await AuthentikSite.Read(templated, TestContext.Current.CancellationToken);
 
+        // Assert
         RosterSpelling.Of(actual.People!.Members).ShouldBe(RosterSpelling.Of(expected.People!.Members));
         actual.People.AdminGroup.ShouldBe(expected.People!.AdminGroup);
         actual.People.Handoff.ShouldBe(expected.People.Handoff);
@@ -25,6 +29,7 @@ public sealed class RosterDeclarationTests
     [Fact]
     public async Task The_token_roster_is_the_members_of_a_group()
     {
+        // Arrange
         using var store = new CustodyStore();
         RosterSite.Seed(store);
         var templated = OpenCloudFixture.Declaration.Replace("roster: [alice, bob]",
@@ -32,14 +37,17 @@ public sealed class RosterDeclarationTests
         var path = RosterSite.Declare(store, "opencloud.yml", templated);
         using var scope = (await store.Prepare()).Enter();
 
+        // Act
         var site = await OpenCloudTokenSite.Read(path, TestContext.Current.CancellationToken);
 
+        // Assert
         site.Roster.ShouldBe(["alice", "bob"]);
     }
 
     [Fact]
     public async Task Accounts_come_from_a_per_service_flag()
     {
+        // Arrange
         using var store = new CustodyStore();
         RosterSite.Seed(store);
         var declaration = JellyfinFixture.Declaration.ReplaceLineEndings("\n");
@@ -50,8 +58,11 @@ public sealed class RosterDeclarationTests
         using var scope = (await store.Prepare()).Enter();
 
         var expected = await JellyfinSiteReader.Read(expectedPath, TestContext.Current.CancellationToken);
+
+        // Act
         var actual = await JellyfinSiteReader.Read(actualPath, TestContext.Current.CancellationToken);
 
+        // Assert
         original.ShouldContain("alice", StringComparison.Ordinal);
         actual.Roster!.Accounts.ShouldBe(expected.Roster!.Accounts);
     }
@@ -59,6 +70,7 @@ public sealed class RosterDeclarationTests
     [Fact]
     public async Task Devices_and_the_topics_they_may_read_follow_the_audience_rule_of_their_owner()
     {
+        // Arrange
         using var store = new CustodyStore();
         RosterSite.Seed(store);
         var explicitSite = RosterSite.Declare(store, "explicit.yml", NtfyFixture.Declaration);
@@ -68,14 +80,18 @@ public sealed class RosterDeclarationTests
         using var scope = (await store.Prepare()).Enter();
 
         var expected = await NtfyDeviceSite.Read(explicitSite, TestContext.Current.CancellationToken);
+
+        // Act
         var actual = await NtfyDeviceSite.Read(templated, TestContext.Current.CancellationToken);
 
+        // Assert
         RosterSpelling.Of(actual).ShouldBe(RosterSpelling.Of(expected));
     }
 
     [Fact]
     public async Task An_administrator_owner_adds_the_administrator_topics()
     {
+        // Arrange
         using var store = new CustodyStore();
         RosterSite.Seed(store);
         store.Write("devices.yaml", RosterSite.Devices.Replace("person: bob\n    servers: [primary, standby]", "person: alice\n    servers: [primary, standby]", StringComparison.Ordinal));
@@ -86,8 +102,10 @@ public sealed class RosterDeclarationTests
 
         var site = await NtfyDeviceSite.Read(path, TestContext.Current.CancellationToken);
 
+        // Act
         var spelled = RosterSpelling.Of(site);
 
+        // Assert
         spelled.ShouldStartWith("phone-one PHONE_ONE_REF primary/alerts,standby/alerts,primary/audit,standby/audit;", StringComparison.Ordinal);
         spelled.ShouldEndWith("tablet-two TABLET_TWO_REF primary/alerts", StringComparison.Ordinal);
     }
@@ -95,11 +113,14 @@ public sealed class RosterDeclarationTests
     [Fact]
     public async Task A_declaration_without_a_template_is_read_unchanged_and_needs_no_store()
     {
+        // Arrange
         using var store = new CustodyStore();
         var path = RosterSite.Declare(store, "plain.yml", NtfyFixture.Declaration);
 
+        // Act
         var site = await NtfyDeviceSite.Read(path, TestContext.Current.CancellationToken);
 
+        // Assert
         site.Devices.Count.ShouldBe(2);
         store.Sops.Asked.ShouldBeEmpty();
     }

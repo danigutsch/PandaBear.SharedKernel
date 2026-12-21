@@ -17,11 +17,16 @@ public sealed class MetricArchiveRosterFileTests
     public async Task A_single_optional_export_uses_its_original_flag_including_a_site_before_its_first_ceremony(
         string yaml, bool valid, int count)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var roster = new ArchiveMetricRoster("entries.yml", "enabled", null, null, null);
         var source = new ArchiveMetricSource("manual", "4w", 100, "age", "items", "later", roster);
         await File.WriteAllTextAsync(Path.Join(root.Path, "entries.yml"), yaml, new UTF8Encoding(true), TestContext.Current.CancellationToken);
+
+        // Act
         var result = await MetricArchiveRosterFile.Read(root.Path, source, TestContext.Current.CancellationToken);
+
+        // Assert
         result.IsSuccess.ShouldBe(valid);
         if (valid)
         {
@@ -38,11 +43,16 @@ public sealed class MetricArchiveRosterFileTests
     [InlineData("entries: [{name: north}]", false)]
     public async Task A_multi_archive_producer_requires_a_complete_and_distinct_roster(string yaml, bool valid)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var roster = new ArchiveMetricRoster("roster.yml", "entries", "name", "on", "archive");
         var source = new ArchiveMetricSource("scheduled", "2d", 100, "age", "items", null, roster);
         await File.WriteAllTextAsync(Path.Join(root.Path, "roster.yml"), yaml, TestContext.Current.CancellationToken);
+
+        // Act
         var result = await MetricArchiveRosterFile.Read(root.Path, source, TestContext.Current.CancellationToken);
+
+        // Assert
         result.IsSuccess.ShouldBe(valid);
         if (valid)
         {
@@ -55,12 +65,17 @@ public sealed class MetricArchiveRosterFileTests
     [InlineData(true)]
     public async Task The_reader_rejects_oversized_files_and_rosters_before_any_native_query(bool manyEntries)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var roster = new ArchiveMetricRoster("roster.yml", "entries", "name", "on", "archive");
         var source = new ArchiveMetricSource("scheduled", "2d", 100, "age", "items", null, roster);
         var body = manyEntries ? "entries:\n" + string.Concat(Enumerable.Repeat("  - {name: sample, on: false}\n", 1025)) : new string('x', 1024 * 1024 + 1);
         await File.WriteAllTextAsync(Path.Join(root.Path, "roster.yml"), body, TestContext.Current.CancellationToken);
+
+        // Act
         var result = await MetricArchiveRosterFile.Read(root.Path, source, TestContext.Current.CancellationToken);
+
+        // Assert
         result.IsFailure.ShouldBeTrue();
     }
 }

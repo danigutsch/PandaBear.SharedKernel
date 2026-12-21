@@ -23,8 +23,10 @@ public sealed class FirmwareRosterTests
     [InlineData("[a, b]", "devices[2]")]
     public async Task A_device_that_leaves_a_question_unanswered_is_refused_naming_its_position(string device, string reason)
     {
+        // Act
         var run = await Run(Roster(Device("ok", Reading("1")), device), "--today", Today);
 
+        // Assert
         run.ExitCode.ShouldBe(2);
         run.Output.ShouldBeEmpty();
         run.Error.ShouldStartWith("Invalid firmware roster: ", StringComparison.Ordinal);
@@ -42,8 +44,10 @@ public sealed class FirmwareRosterTests
     [InlineData("not: [a mapping")]
     public async Task A_roster_with_a_bad_root_is_refused(string document)
     {
+        // Act
         var run = await Run(document, "--today", Today);
 
+        // Assert
         run.ExitCode.ShouldBe(2);
         run.Output.ShouldBeEmpty();
         run.Error.ShouldStartWith("Invalid firmware roster", StringComparison.Ordinal);
@@ -56,8 +60,10 @@ public sealed class FirmwareRosterTests
     [InlineData("\"a\\u0001b\"")]
     public async Task A_reason_that_is_not_plain_prose_is_refused(string reason)
     {
+        // Act
         var run = await Run(Roster("{" + Good + ", neverReadBecause: " + reason + "}"), "--today", Today);
 
+        // Assert
         run.ExitCode.ShouldBe(2);
         run.Output.ShouldBeEmpty();
         run.Error.ShouldContain("A reason is a nonempty text", StringComparison.Ordinal);
@@ -66,9 +72,13 @@ public sealed class FirmwareRosterTests
     [Fact]
     public async Task A_reason_or_a_name_over_its_limit_is_refused()
     {
+        // Arrange
         var reason = await Run(Roster("{" + Good + ", neverReadBecause: " + new string('x', 4097) + "}"), "--today", Today);
+
+        // Act
         var name = await Run(Roster("{device: " + new string('d', 257) + ", what: w, updatePath: human, reader: x, neverReadBecause: r}"), "--today", Today);
 
+        // Assert
         reason.Error.ShouldContain("A reason is a nonempty text", StringComparison.Ordinal);
         name.Error.ShouldContain("at most 256 characters", StringComparison.Ordinal);
         name.Output.ShouldBeEmpty();
@@ -77,10 +87,13 @@ public sealed class FirmwareRosterTests
     [Fact]
     public async Task A_missing_file_is_refused_without_naming_its_path()
     {
+        // Arrange
         using var directory = new TemporaryDirectory();
 
+        // Act
         var run = await InventoryCommandHarness.Invoke("firmware", "status", "--site", Path.Join(directory.Path, "absent.yml"), "--today", Today);
 
+        // Assert
         run.ExitCode.ShouldBe(2);
         run.Error.ShouldBe("Invalid firmware roster.\n");
     }
@@ -88,10 +101,13 @@ public sealed class FirmwareRosterTests
     [Fact]
     public async Task The_fields_a_real_roster_carries_besides_the_ones_the_report_reads_are_accepted()
     {
+        // Arrange
         var device = "{device: a, what: w, updatePath: lane, reader: x, notes: \"folded\\n prose\", running: {version: \"1\", readOn: \"2026-08-31\", readBy: human, releaseDate: \"2025-06-16\"}, latestKnown: {version: \"1\", checkedOn: \"2026-08-31\"}}";
 
+        // Act
         var run = await Run(Roster(device), "--today", Today);
 
+        // Assert
         run.ExitCode.ShouldBe(0, run.Error);
         run.Output.ShouldStartWith("ok       a: w - 1 [lane] read 2026-08-31 by human\n", StringComparison.Ordinal);
     }

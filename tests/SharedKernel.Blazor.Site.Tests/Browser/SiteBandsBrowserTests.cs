@@ -97,7 +97,7 @@ public sealed class SiteBandsBrowserTests(ChromiumFixture chromium) : IClassFixt
     [InlineData(1280)]
     public async Task From_the_header_breakpoint_the_menu_shows_inline_without_a_toggle_and_one_navigation_landmark(int width)
     {
-        // Arrange & Act
+        // Act
         await using var page = await LayoutPage.Serve<BandsSample>(chromium.Browser, width);
 
         // Assert
@@ -205,7 +205,7 @@ public sealed class SiteBandsBrowserTests(ChromiumFixture chromium) : IClassFixt
     [InlineData(1280, false, nameof(HeaderPlacement.Above), "rgb(255, 255, 255)", "rgb(31, 41, 55)")]
     public async Task The_header_stays_above_the_page_on_a_phone_before_other_content_and_when_placed_above(int width, bool leadText, string placement, string background, string linkColor)
     {
-        // Arrange & Act
+        // Act
         await using var page = await LayoutPage.Serve<BandsSample>(chromium.Browser, width, new Dictionary<string, object?>
         {
             [nameof(BandsSample.LeadText)] = leadText,
@@ -249,7 +249,7 @@ public sealed class SiteBandsBrowserTests(ChromiumFixture chromium) : IClassFixt
     [InlineData(1280)]
     public async Task On_a_desktop_the_header_over_the_hero_is_exactly_the_header_height_and_sizes_the_logo(int width)
     {
-        // Arrange & Act
+        // Act
         await using var page = await LayoutPage.Serve<BandsSample>(chromium.Browser, width);
         await page.ShowLoaded(".site-header");
 
@@ -270,7 +270,7 @@ public sealed class SiteBandsBrowserTests(ChromiumFixture chromium) : IClassFixt
     [InlineData(375, nameof(CoverHeight.Landing), 320)]
     public async Task A_cover_hero_is_at_least_as_tall_as_its_cover_height(int width, string height, int minimum)
     {
-        // Arrange & Act
+        // Act
         await using var page = await LayoutPage.Serve<BandsSample>(chromium.Browser, width, new Dictionary<string, object?>
         {
             [nameof(BandsSample.CoverHeight)] = Enum.Parse<CoverHeight>(height),
@@ -320,7 +320,7 @@ public sealed class SiteBandsBrowserTests(ChromiumFixture chromium) : IClassFixt
     [InlineData(1280)]
     public async Task A_split_section_puts_its_media_beside_the_text_on_a_desktop_and_under_it_on_a_phone(int width)
     {
-        // Arrange & Act
+        // Act
         await using var page = await LayoutPage.Serve<BandsSample>(chromium.Browser, width);
         await page.ShowLoaded(".site-section .site-split");
 
@@ -347,7 +347,7 @@ public sealed class SiteBandsBrowserTests(ChromiumFixture chromium) : IClassFixt
     [InlineData(1280)]
     public async Task A_section_eyebrow_sits_above_its_title_in_the_primary_colour_and_on_primary_in_a_primary_band(int width)
     {
-        // Arrange & Act
+        // Act
         await using var page = await LayoutPage.Serve<BandsSample>(chromium.Browser, width);
 
         // Assert
@@ -435,7 +435,7 @@ public sealed class SiteBandsBrowserTests(ChromiumFixture chromium) : IClassFixt
     [InlineData(1280, nameof(CoverHeight.Landing))]
     public async Task A_cover_hero_without_a_photo_is_only_as_tall_as_its_content(int width, string height)
     {
-        // Arrange & Act
+        // Act
         await using var page = await LayoutPage.Serve<BandsSample>(chromium.Browser, width, new Dictionary<string, object?>
         {
             [nameof(BandsSample.HeroImage)] = false,
@@ -505,7 +505,7 @@ public sealed class SiteBandsBrowserTests(ChromiumFixture chromium) : IClassFixt
     [InlineData(1280, 56, 16)]
     public async Task The_floating_link_is_smaller_and_nearer_the_corner_on_a_phone(int width, double size, double inset)
     {
-        // Arrange & Act
+        // Act
         await using var page = await LayoutPage.Serve<BandsSample>(chromium.Browser, width);
 
         // Assert

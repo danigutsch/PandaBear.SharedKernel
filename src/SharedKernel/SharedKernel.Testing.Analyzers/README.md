@@ -40,6 +40,7 @@ test assertions. Do not apply it to regular production projects.
 | `SKTEST017` | Disabled; opt-in warning | Give every public `Should*` assertion an overload that takes `userMessage`. |
 | `SKTEST025` | Warning | Skip a test or data row only under a condition (`SkipUnless`/`SkipWhen`). |
 | `SKTEST026` | Warning | Wait for a condition instead of a fixed `Thread.Sleep` or `Task.Delay` in a test class. |
+| `SKTEST027` | Disabled; opt-in warning | Mark the Act phase of each xUnit test with `// Act` or `// Act, Assert`. |
 
 See [test assertion conventions](../../../docs/TEST_GUIDELINES.md) for migrations, exception-testing
 exemptions, and the supported code-fix boundaries.
@@ -483,3 +484,16 @@ There is no code fix: the replacement depends on what the test waits for.
 Production code, in a compilation without a test framework, is covered by
 [`SKSTYLE028`](../SharedKernel.Style.Analyzers/README.md#skstyle028), which requires a `TimeProvider` for every finite
 delay, poll intervals and timeouts included.
+
+## SKTEST027
+
+Each xUnit test method with a body marks what it exercises with a `// Act` line (a reason may follow as `// Act: …`), or `// Act, Assert` where one call does
+both. `// Arrange` stays optional. `SKTEST007` still checks the order of a complete marker set.
+
+The code fix is offered only where the phases cannot be read two ways: a body of one statement, or one declared result
+followed only by `Should*` assertions on it, in a body without other line comments.
+
+```ini
+[tests/**.cs]
+dotnet_diagnostic.SKTEST027.severity = warning
+```

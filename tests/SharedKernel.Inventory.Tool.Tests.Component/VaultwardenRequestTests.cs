@@ -6,7 +6,10 @@ public sealed class VaultwardenRequestTests
     [Fact]
     public async Task The_registration_requests_carry_exactly_the_documented_properties()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
+
+        // Act, Assert
         (await f.Run("apply")).ExitCode.ShouldBe(0);
         var prelogin = f.Server.Bodies.First(static item => item.Line == "POST identity/accounts/prelogin").Body;
         prelogin.ToJsonString().ShouldBe("""{"email":"sync@example.test"}""");
@@ -26,9 +29,14 @@ public sealed class VaultwardenRequestTests
     [Fact]
     public async Task A_password_based_account_announces_no_memory_or_parallelism()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
         var declaration = VaultwardenFixture.Declaration.Replace("kdf: {type: argon2id, iterations: 2, memoryMiB: 16, parallelism: 1}", "kdf: {type: pbkdf2, iterations: 600000}", StringComparison.Ordinal);
+
+        // Act
         var result = await f.Run("apply", declaration);
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         var finish = f.Server.Bodies.First(static item => item.Line == "POST identity/accounts/register/finish").Body;
         (finish["kdf"]!.GetValue<int>(), finish["kdfIterations"]!.GetValue<int>()).ShouldBe((0, 600000));
@@ -40,7 +48,10 @@ public sealed class VaultwardenRequestTests
     [Fact]
     public async Task The_organization_collection_and_item_requests_carry_exactly_the_documented_properties()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
+
+        // Act, Assert
         (await f.Run("apply")).ExitCode.ShouldBe(0);
         var organization = f.Server.Bodies.First(static item => item.Line == "POST api/organizations").Body;
         VaultwardenSites.Names(organization).ShouldBe("billingEmail,collectionName,key,keys,name,planType");
@@ -67,7 +78,10 @@ public sealed class VaultwardenRequestTests
     [Fact]
     public async Task An_update_sends_the_merged_item_to_the_admin_endpoint_with_the_account_as_encryptor()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
+
+        // Act, Assert
         (await f.Run("apply")).ExitCode.ShouldBe(0);
         await f.Run("apply", VaultwardenFixture.Declaration.Replace("username: svc", "username: svc2", StringComparison.Ordinal));
         var update = f.Server.Bodies.Where(static item => item.Line.StartsWith("PUT api/ciphers/", StringComparison.Ordinal) && item.Line.EndsWith("/admin", StringComparison.Ordinal)).ShouldHaveSingleItem().Body;
@@ -81,7 +95,10 @@ public sealed class VaultwardenRequestTests
     [InlineData("deviceId: my-device.01_x\n", "my-device.01_x")]
     public async Task Every_sign_in_names_the_declared_device_or_the_default(string line, string expected)
     {
+        // Arrange
         using var f = new VaultwardenFixture();
+
+        // Act, Assert
         (await f.Run("apply", line + VaultwardenFixture.Declaration)).ExitCode.ShouldBe(0);
         f.Server.DeviceIds.ShouldBe([expected]);
     }
@@ -89,8 +106,13 @@ public sealed class VaultwardenRequestTests
     [Fact]
     public async Task Every_request_goes_to_the_declared_origin_whatever_path_the_endpoint_ends_with()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
+
+        // Act
         var result = await f.Run("apply", VaultwardenFixture.Declaration.Replace("https://vault.example.test", "https://vault.example.test:8443/", StringComparison.Ordinal));
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         f.Server.Origins.ShouldBe(["https://vault.example.test:8443"]);
     }

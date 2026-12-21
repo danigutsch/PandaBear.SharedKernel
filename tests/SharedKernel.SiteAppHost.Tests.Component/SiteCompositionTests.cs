@@ -12,7 +12,10 @@ public sealed class SiteCompositionTests
     [Fact]
     public async Task Publishes_only_resources_placed_on_the_selected_host()
     {
+        // Act
         var alphaResult = await InventoryYamlReader.ReadFile(Path.Combine(AppContext.BaseDirectory, "Sites", "alpha.yaml"), TestContext.Current.CancellationToken);
+
+        // Assert
         var alpha = alphaResult.ShouldBeSuccess();
         var bravoResult = await InventoryYamlReader.ReadFile(Path.Combine(AppContext.BaseDirectory, "Sites", "bravo.yaml"), TestContext.Current.CancellationToken);
         var bravo = bravoResult.ShouldBeSuccess();
@@ -34,12 +37,16 @@ public sealed class SiteCompositionTests
     [Fact]
     public async Task A_local_forge_without_a_public_address_advertises_its_own_endpoint()
     {
+        // Arrange
         var path = Path.Combine(AppContext.BaseDirectory, "Sites", "bravo.yaml");
         var result = await InventoryYamlReader.ReadFile(path, TestContext.Current.CancellationToken);
+
         var builder = DistributedApplication.CreateBuilder([]);
 
+        // Act
         SiteComposition.Add(builder, result.ShouldBeSuccess(), "lab-jasper", disposable: true);
 
+        // Assert
         var forgejo = builder.Resources.OfType<ForgejoResource>().ShouldHaveSingleItem();
         var variables = new Dictionary<string, object>();
         var context = new EnvironmentCallbackContext(builder.ExecutionContext, forgejo, variables, TestContext.Current.CancellationToken);
@@ -56,8 +63,13 @@ public sealed class SiteCompositionTests
     [InlineData("bravo", "lab-jasper", "/var/lib/bravo", "198.51.100.72", 7282)]
     public async Task Composes_placement_and_storage_from_the_site(string lab, string host, string root, string address, int port)
     {
+        // Arrange
         var path = Path.Combine(AppContext.BaseDirectory, "Sites", lab + ".yaml");
+
+        // Act
         var result = await InventoryYamlReader.ReadFile(path, TestContext.Current.CancellationToken);
+
+        // Assert
         var inventory = result.ShouldBeSuccess();
         var builder = DistributedApplication.CreateBuilder([]);
 

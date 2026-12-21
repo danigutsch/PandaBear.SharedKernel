@@ -9,7 +9,7 @@ public sealed class SiteThemeHeaderTests
     [Fact]
     public void The_default_theme_has_a_2_5rem_brand_and_a_4_5rem_header()
     {
-        // Arrange & Act
+        // Act
         var theme = SiteTheme.Default;
 
         // Assert
@@ -114,7 +114,7 @@ public sealed class SiteThemeHeaderTests
     [InlineData("8.1")]
     public void A_brand_height_outside_1_5_to_8rem_is_an_error_on_its_field(string brand)
     {
-        // Arrange & Act
+        // Act
         var result = SiteTheme.Create(SiteTheme.Default.Colors, SiteTheme.Default.Typography, brandHeight: ThemeFixtures.Rem(brand));
 
         // Assert
@@ -126,7 +126,7 @@ public sealed class SiteThemeHeaderTests
     [InlineData("8")]
     public void A_brand_height_at_either_limit_is_allowed(string brand)
     {
-        // Arrange & Act
+        // Act
         var result = SiteTheme.Create(SiteTheme.Default.Colors, SiteTheme.Default.Typography, brandHeight: ThemeFixtures.Rem(brand));
 
         // Assert
@@ -139,7 +139,7 @@ public sealed class SiteThemeHeaderTests
     [InlineData("2.00001")]
     public void A_draft_needs_a_positive_brand_height_with_at_most_four_decimals(string brand)
     {
-        // Arrange & Act
+        // Act
         var result = SiteTheme.CreateDraft(SiteTheme.Default.Colors, SiteTheme.Default.Typography, brandHeight: ThemeFixtures.Rem(brand));
 
         // Assert
@@ -149,7 +149,7 @@ public sealed class SiteThemeHeaderTests
     [Fact]
     public void A_draft_keeps_a_brand_height_outside_the_rule_so_a_preview_can_show_it()
     {
-        // Arrange & Act
+        // Act
         var draft = SiteTheme.CreateDraft(SiteTheme.Default.Colors, SiteTheme.Default.Typography, brandHeight: 9m).ShouldBeSuccess();
 
         // Assert
@@ -160,7 +160,7 @@ public sealed class SiteThemeHeaderTests
     [Fact]
     public void Themes_that_differ_only_in_brand_height_differ()
     {
-        // Arrange & Act
+        // Act
         var taller = SiteTheme.Create(SiteTheme.Default.Colors, SiteTheme.Default.Typography, brandHeight: 3m).ShouldBeSuccess();
 
         // Assert

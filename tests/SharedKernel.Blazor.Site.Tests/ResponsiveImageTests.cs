@@ -9,7 +9,7 @@ public sealed class ResponsiveImageTests : BunitContext
     [Fact]
     public void A_single_source_image_renders_one_img_without_srcset_or_picture()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Card>(parameters => parameters
             .Add(component => component.Heading, "Title")
             .Add(component => component.Image, Image("/a.jpg")));
@@ -73,7 +73,7 @@ public sealed class ResponsiveImageTests : BunitContext
     [Fact]
     public void Typed_sources_render_a_picture_in_order_with_the_img_as_fallback()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Hero>(parameters => parameters
             .Add(component => component.Heading, "Title")
             .Add(component => component.Image, PictureImage()));
@@ -99,7 +99,7 @@ public sealed class ResponsiveImageTests : BunitContext
     [Fact]
     public void A_card_picture_loads_lazily_without_a_fetch_priority()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Card>(parameters => parameters
             .Add(component => component.Heading, "Title")
             .Add(component => component.Image, PictureImage()));
@@ -164,7 +164,7 @@ public sealed class ResponsiveImageTests : BunitContext
     [Fact]
     public void A_density_is_kept_as_written_to_three_decimals()
     {
-        // Arrange & Act
+        // Act
         var candidate = ImageCandidate.AtDensity(Link("/a@1.5x.jpg"), 1.4996m);
 
         // Assert
@@ -191,7 +191,7 @@ public sealed class ResponsiveImageTests : BunitContext
     [InlineData(-640)]
     public void A_width_descriptor_must_be_positive(int width)
     {
-        // Arrange & Act
+        // Act
         var create = () => ImageCandidate.AtWidth(Link("/a.jpg"), width);
 
         // Assert
@@ -204,7 +204,7 @@ public sealed class ResponsiveImageTests : BunitContext
     [InlineData("0.0004")]
     public void A_density_descriptor_must_be_positive(string density)
     {
-        // Arrange & Act
+        // Act
         var create = () => ImageCandidate.AtDensity(Link("/a.jpg"), decimal.Parse(density, System.Globalization.CultureInfo.InvariantCulture));
 
         // Assert
@@ -214,7 +214,7 @@ public sealed class ResponsiveImageTests : BunitContext
     [Fact]
     public void A_candidate_address_must_not_start_or_end_with_a_comma_that_would_split_the_srcset()
     {
-        // Arrange & Act
+        // Act
         var trailing = () => ImageCandidate.AtWidth(Link("/a.jpg,"), 640);
         var inner = ImageCandidate.AtWidth(Link("/w_640,h_480/a.jpg"), 640);
 
@@ -228,7 +228,7 @@ public sealed class ResponsiveImageTests : BunitContext
     [InlineData("100vw\n")]
     public void Sizes_must_be_a_single_line_of_text(string sizes)
     {
-        // Arrange & Act
+        // Act
         var create = () => ResponsiveImage.Create(Link("/a.jpg"), 10, 10, ImageAlternative.Decorative(), sizes);
 
         // Assert
@@ -238,7 +238,7 @@ public sealed class ResponsiveImageTests : BunitContext
     [Fact]
     public void Equal_inputs_make_equal_images()
     {
-        // Arrange & Act
+        // Act
         var first = PictureImage();
         var second = PictureImage();
         var other = Image("/p.jpg");

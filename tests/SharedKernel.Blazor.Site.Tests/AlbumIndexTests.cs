@@ -15,7 +15,7 @@ public sealed class AlbumIndexTests : BunitContext
     [Fact]
     public void Each_album_is_a_card_whose_heading_links_to_the_album()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<AlbumIndex>(parameters => parameters.Add(index => index.Albums, Albums));
 
         // Assert
@@ -32,7 +32,7 @@ public sealed class AlbumIndexTests : BunitContext
     [Fact]
     public void A_cover_carries_its_size_and_the_count_text_is_the_application_copy()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<AlbumIndex>(parameters => parameters.Add(index => index.Albums, Albums));
 
         // Assert
@@ -67,7 +67,7 @@ public sealed class AlbumIndexTests : BunitContext
     [Fact]
     public void Only_the_title_of_an_album_in_another_language_carries_lang()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<AlbumIndex>(parameters => parameters.Add(index => index.Albums, Albums));
 
         // Assert
@@ -82,7 +82,7 @@ public sealed class AlbumIndexTests : BunitContext
     [Fact]
     public void The_heading_level_and_extra_attributes_are_applied()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<AlbumIndex>(parameters => parameters
             .Add(index => index.Albums, Albums)
             .Add(index => index.HeadingLevel, 2)
@@ -99,7 +99,7 @@ public sealed class AlbumIndexTests : BunitContext
     [Fact]
     public void Nothing_is_rendered_without_albums()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<AlbumIndex>(parameters => parameters.Add(index => index.Albums, []));
 
         // Assert
@@ -113,7 +113,7 @@ public sealed class AlbumIndexTests : BunitContext
         var noAlbums = () => Render<AlbumIndex>(parameters => parameters.Add(index => index.Albums, null!));
         var nullAlbum = () => Render<AlbumIndex>(parameters => parameters.Add(index => index.Albums, [null!]));
 
-        // Act & Assert
+        // Act, Assert
         noAlbums.ShouldThrow<ArgumentNullException>();
         nullAlbum.ShouldThrow<ArgumentNullException>();
     }

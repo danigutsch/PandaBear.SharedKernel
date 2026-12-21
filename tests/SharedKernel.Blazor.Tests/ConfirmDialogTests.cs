@@ -9,7 +9,7 @@ public sealed class ConfirmDialogTests : BunitContext
     [Fact]
     public void Nothing_is_rendered_until_it_asks()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ConfirmDialog>();
 
         // Assert

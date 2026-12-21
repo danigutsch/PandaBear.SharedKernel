@@ -13,7 +13,7 @@ public sealed class SectionTests : BunitContext
     [Fact]
     public void Section_has_a_level_two_heading_intro_and_body_and_no_generated_ID()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Section>(parameters => parameters
             .Add(component => component.Heading, "Tours")
             .Add(component => component.Intro, "Pick one.")
@@ -31,7 +31,7 @@ public sealed class SectionTests : BunitContext
     [Fact]
     public void Section_markup_is_the_same_on_every_render_so_prerendering_and_the_circuit_agree()
     {
-        // Arrange & Act
+        // Act
         var first = Render<Section>(parameters => parameters.Add(component => component.Heading, "Tours"));
         var second = Render<Section>(parameters => parameters.Add(component => component.Heading, "Tours"));
 
@@ -42,7 +42,7 @@ public sealed class SectionTests : BunitContext
     [Fact]
     public void Without_an_eyebrow_the_heading_is_the_first_child_of_the_header()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Section>(parameters => parameters
             .Add(component => component.Heading, "Tours")
             .Add(component => component.HeadingId, "tours-heading")
@@ -60,7 +60,7 @@ public sealed class SectionTests : BunitContext
     [InlineData("\t\n")]
     public void A_missing_or_blank_eyebrow_leaves_the_markup_unchanged(string? eyebrow)
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Section>(parameters => parameters
             .Add(component => component.Eyebrow, eyebrow)
             .Add(component => component.Heading, "Tours")
@@ -79,7 +79,7 @@ public sealed class SectionTests : BunitContext
     [InlineData(3)]
     public void An_eyebrow_comes_before_the_heading_in_an_hgroup_that_opens_the_header(int level)
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Section>(parameters => parameters
             .Add(component => component.Eyebrow, "Adventure")
             .Add(component => component.Heading, "By Vespa through Italy")
@@ -104,7 +104,7 @@ public sealed class SectionTests : BunitContext
     [Fact]
     public void Eyebrow_text_is_encoded()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Section>(parameters => parameters
             .Add(component => component.Eyebrow, "<b>New</b> & safe")
             .Add(component => component.Heading, "Tours"));
@@ -117,7 +117,7 @@ public sealed class SectionTests : BunitContext
     [Fact]
     public void A_heading_ID_labels_the_section_by_its_heading()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Section>(parameters => parameters
             .Add(component => component.Heading, "Tours")
             .Add(component => component.HeadingId, "tours-heading"));
@@ -135,7 +135,7 @@ public sealed class SectionTests : BunitContext
     [InlineData("two\u2003words")]
     public void A_blank_or_spaced_heading_ID_is_rejected(string id)
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<Section>(parameters => parameters
             .Add(component => component.Heading, "Tours")
             .Add(component => component.HeadingId, id));
@@ -150,7 +150,7 @@ public sealed class SectionTests : BunitContext
     [InlineData(6)]
     public void Heading_level_is_configurable(int level)
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Section>(parameters => parameters
             .Add(component => component.Heading, "Tours")
             .Add(component => component.Level, level));
@@ -164,7 +164,7 @@ public sealed class SectionTests : BunitContext
     [InlineData(7)]
     public void Heading_level_outside_one_to_six_is_rejected(int level)
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<Section>(parameters => parameters
             .Add(component => component.Heading, "Tours")
             .Add(component => component.Level, level));
@@ -176,7 +176,7 @@ public sealed class SectionTests : BunitContext
     [Fact]
     public void Divider_is_decorative_and_can_be_switched_off()
     {
-        // Arrange & Act
+        // Act
         var with = Render<Section>(parameters => parameters.Add(component => component.Heading, "Tours"));
         var without = Render<Section>(parameters => parameters
             .Add(component => component.Heading, "Tours")
@@ -190,7 +190,7 @@ public sealed class SectionTests : BunitContext
     [Fact]
     public void Extra_attributes_and_class_are_passed_to_the_section()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Section>(parameters => parameters
             .Add(component => component.Heading, "Tours")
             .Add(component => component.Class, "extra")
@@ -206,7 +206,7 @@ public sealed class SectionTests : BunitContext
     [Fact]
     public void A_section_without_media_keeps_its_header_and_body_as_children()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Section>(parameters => parameters.Add(component => component.Heading, "Trips"));
 
         // Assert
@@ -218,7 +218,7 @@ public sealed class SectionTests : BunitContext
     [Fact]
     public void Media_splits_the_section_into_the_text_then_the_media_in_reading_order()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Section>(parameters => parameters
             .Add(component => component.Heading, "Past trips")
             .Add(component => component.Media, "<img id=\"photo\" src=\"/p.jpg\" alt=\"\">")
@@ -239,7 +239,7 @@ public sealed class SectionTests : BunitContext
     [Fact]
     public void An_eyebrow_in_a_split_section_stays_in_the_header_of_the_text_column()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Section>(parameters => parameters
             .Add(component => component.Eyebrow, "Journal")
             .Add(component => component.Heading, "Past trips")
@@ -260,7 +260,7 @@ public sealed class SectionTests : BunitContext
     [InlineData(SiteAlignment.Center, "site-section site-section--text-center extra")]
     public void The_text_alignment_inherits_by_default_and_otherwise_sets_a_class_before_the_extra_class(SiteAlignment? alignment, string classes)
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Section>(parameters => parameters
             .Add(component => component.Heading, "Tours")
             .Add(component => component.TextAlignment, alignment)
@@ -273,7 +273,7 @@ public sealed class SectionTests : BunitContext
     [Fact]
     public void An_undefined_text_alignment_is_rejected()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<Section>(parameters => parameters
             .Add(component => component.Heading, "Tours")
             .Add(component => component.TextAlignment, (SiteAlignment)5));

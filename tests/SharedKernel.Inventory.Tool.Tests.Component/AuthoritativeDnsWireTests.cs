@@ -18,7 +18,10 @@ public sealed class AuthoritativeDnsWireTests
     [InlineData(Header + Flags + Answer + Authority + Soa + Authority + Soa)]
     public void Ambiguous_native_messages_cannot_supply_a_positive_answer(string response)
     {
+        // Arrange
         var record = new AuthoritativeDnsRecord("node.test", new DnsAddressData("192.0.2.11"), 360, false, null);
+
+        // Act, Assert
         AuthoritativeDnsReadback.Matches(response, "test", record).ShouldBeFalse();
     }
 
@@ -37,7 +40,10 @@ public sealed class AuthoritativeDnsWireTests
     [InlineData("test. 360 CLASS1 TYPE2 \\# 22 00000000000100000002000000030000000400000005", false)]
     public void Disabled_owner_requires_one_well_formed_negative_zone_soa(string row, bool expected)
     {
+        // Arrange
         var record = new AuthoritativeDnsRecord("node.test", new DnsAddressData("192.0.2.11"), 360, true, null);
+
+        // Act, Assert
         AuthoritativeDnsReadback.Matches(Header + Flags + Authority + row, "test", record).ShouldBe(expected);
     }
 
@@ -50,9 +56,14 @@ public sealed class AuthoritativeDnsWireTests
     [InlineData("04C3A96161", false)]
     public void Txt_verifies_each_counted_utf8_string_in_the_wire_payload(string hex, bool expected)
     {
+        // Arrange
         var record = new AuthoritativeDnsRecord("node.test", new DnsTextData("éa"), 360, false, null);
         ArgumentNullException.ThrowIfNull(hex);
+
+        // Act
         var row = $";; ANSWER SECTION:\nnode.test. 360 CLASS1 TYPE16 \\# {hex.Length / 2} {hex}";
+
+        // Assert
         AuthoritativeDnsReadback.Matches(Header + Flags + row, "test", record).ShouldBe(expected);
     }
 
@@ -70,9 +81,14 @@ public sealed class AuthoritativeDnsWireTests
     [InlineData("nas.test", "000100021234036E6173047465737401", false)]
     public void Srv_verifies_fields_the_entire_target_and_the_root_terminator(string target, string hex, bool expected)
     {
+        // Arrange
         var record = new AuthoritativeDnsRecord("node.test", new DnsServiceData(1, 2, 0x1234, target), 360, false, null);
         ArgumentNullException.ThrowIfNull(hex);
+
+        // Act
         var row = $";; ANSWER SECTION:\nnode.test. 360 CLASS1 TYPE33 \\# {hex.Length / 2} {hex}";
+
+        // Assert
         AuthoritativeDnsReadback.Matches(Header + Flags + row, "test", record).ShouldBe(expected);
     }
 }

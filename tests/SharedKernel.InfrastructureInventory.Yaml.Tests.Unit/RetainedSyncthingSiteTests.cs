@@ -13,8 +13,10 @@ public sealed class RetainedSyncthingSiteTests
     [Fact]
     public void Reads_the_retained_native_peer_without_supplying_replacement_identity_material()
     {
+        // Act
         var service = InventoryYamlReader.Read(Site).ShouldBeSuccess().Services.ShouldHaveSingleItem();
 
+        // Assert
         service.Credentials.ShouldBeEmpty();
         service.StorageRoot.ShouldBe("/srv/amber/native");
     }
@@ -25,8 +27,11 @@ public sealed class RetainedSyncthingSiteTests
     [InlineData("retained/config.xml", "../config.xml")]
     [InlineData("receiveonly", "unknown")]
     [InlineData("18884", "22141")]
-    public void Refuses_unsafe_or_ambiguous_retained_declarations(string before, string after) =>
+    public void Refuses_unsafe_or_ambiguous_retained_declarations(string before, string after)
+    {
+        // Act, Assert
         InventoryYamlReader.Read(Site.Replace(before, after, StringComparison.Ordinal)).IsFailure.ShouldBeTrue();
+    }
 
     [Theory]
     [InlineData("original", true)]
@@ -56,6 +61,7 @@ public sealed class RetainedSyncthingSiteTests
     [InlineData("doctype", false)]
     public async Task Verifies_exact_private_review_bytes_and_native_policy_with_redacted_diagnostics(string change, bool valid)
     {
+        // Arrange
         using var scratch = new TemporaryDirectory();
         var ct = TestContext.Current.CancellationToken;
         var declared = (RetainedSyncthingService)InventoryYamlReader.Read(Site).ShouldBeSuccess().Services.ShouldHaveSingleItem();
@@ -101,7 +107,11 @@ public sealed class RetainedSyncthingSiteTests
         }
 
         var service = change == "wrong-digest" ? declared : declared with { ConfigSha256 = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(xml))) };
+
+        // Act
         var result = await RetainedSyncthingConfiguration.Verify(scratch.Path, service, ct);
+
+        // Assert
         result.IsSuccess.ShouldBe(valid);
         if (!valid)
         {

@@ -15,9 +15,14 @@ public sealed class RetainedSyncthingArtifactTests
     [InlineData("volumes/1/source", "\"/srv/different\"")]
     public async Task Requires_the_complete_approved_native_resource(string path, string? replacement)
     {
+        // Arrange
         var fixtures = Path.Join(AppContext.BaseDirectory, "Fixtures");
         var ct = TestContext.Current.CancellationToken;
+
+        // Act
         var parsed = await InventoryYamlReader.ReadFile(Path.Join(fixtures, "retained-syncthing.yaml"), ct);
+
+        // Assert
         var site = parsed.ShouldBeSuccess();
         var native = JsonNode.Parse(await File.ReadAllTextAsync(Path.Join(fixtures, "retained-syncthing-compose.json"), ct))!.AsObject();
         if (!string.IsNullOrEmpty(path))

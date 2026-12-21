@@ -7,7 +7,7 @@ public sealed class FromPriceTests : BunitContext
     [Fact]
     public void The_format_is_split_at_its_placeholder_around_the_amount_in_a_data_element()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<FromPrice>(parameters => parameters
             .Add(component => component.Format, "a partir de {0} por pessoa")
             .Add(component => component.AmountText, "1.234,50 €")
@@ -28,7 +28,7 @@ public sealed class FromPriceTests : BunitContext
     [InlineData("{0} and up", "300 € and up")]
     public void The_placeholder_may_open_close_or_be_the_whole_format(string format, string text)
     {
-        // Arrange & Act
+        // Act
         var cut = Render<FromPrice>(parameters => parameters
             .Add(component => component.Format, format)
             .Add(component => component.AmountText, "300 €")
@@ -41,7 +41,7 @@ public sealed class FromPriceTests : BunitContext
     [Fact]
     public void The_text_around_the_amount_is_encoded_and_not_formatted()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<FromPrice>(parameters => parameters
             .Add(component => component.Format, "<b>{1}</b> {0}")
             .Add(component => component.AmountText, "300 €")
@@ -55,7 +55,7 @@ public sealed class FromPriceTests : BunitContext
     [Fact]
     public void Class_and_attributes_reach_the_paragraph()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<FromPrice>(parameters => parameters
             .Add(component => component.Format, "from {0}")
             .Add(component => component.AmountText, "300 €")
@@ -78,7 +78,7 @@ public sealed class FromPriceTests : BunitContext
     [InlineData("from {0}}")]
     public void A_format_without_exactly_one_placeholder_is_refused(string format)
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<FromPrice>(parameters => parameters
             .Add(component => component.Format, format)
             .Add(component => component.AmountText, "300 €")
@@ -93,7 +93,7 @@ public sealed class FromPriceTests : BunitContext
     [InlineData(" ")]
     public void A_blank_amount_is_refused(string amount)
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<FromPrice>(parameters => parameters
             .Add(component => component.Format, "from {0}")
             .Add(component => component.AmountText, amount)

@@ -21,8 +21,10 @@ public sealed class InventoryYamlReaderTests
     [Fact]
     public void Reads_the_site_into_a_validated_inventory()
     {
+        // Act
         var inventory = InventoryYamlReader.Read(Document).ShouldBeSuccess();
 
+        // Assert
         inventory.Networks.ShouldHaveSingleItem().Id.ShouldBe("first-net");
         inventory.Roles.ShouldHaveSingleItem().RequiredHardwareFacts.ShouldBe(["board"]);
         var host = inventory.Hosts.ShouldHaveSingleItem();
@@ -49,22 +51,27 @@ public sealed class InventoryYamlReaderTests
     [InlineData("test α", "test α\", board: \"test β")]
     public void Rejects_unsupported_structure_and_invalid_references(string search, string replacement)
     {
+        // Act
         var invalid = Document.Replace(search, replacement, StringComparison.Ordinal);
 
+        // Assert
         InventoryYamlReader.Read(invalid).Status.ShouldBe(ResultStatus.Invalid);
     }
 
     [Fact]
     public void Rejects_a_second_document()
     {
+        // Act, Assert
         InventoryYamlReader.Read(Document + "\n---\n" + Document).Status.ShouldBe(ResultStatus.Invalid);
     }
 
     [Fact]
     public void Reports_a_syntax_error_without_echoing_input()
     {
+        // Act
         var result = InventoryYamlReader.Read("schemaVersion: [private-inventory-marker");
 
+        // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
         result.ErrorDetails!.Detail.ShouldNotContain("private-inventory-marker", StringComparison.Ordinal);
     }
@@ -72,24 +79,30 @@ public sealed class InventoryYamlReaderTests
     [Fact]
     public void Rejects_input_over_the_document_size_limit()
     {
+        // Act
         var oversized = "#" + new string('a', 1_048_576) + "\n" + Document;
 
+        // Assert
         InventoryYamlReader.Read(oversized).Status.ShouldBe(ResultStatus.Invalid);
     }
 
     [Fact]
     public void Rejects_deeply_nested_input()
     {
+        // Act
         var nested = new string('[', 80) + "value" + new string(']', 80);
 
+        // Assert
         InventoryYamlReader.Read(nested).Status.ShouldBe(ResultStatus.Invalid);
     }
 
     [Fact]
     public void Reads_explicit_empty_recipient_groups_and_secret_references()
     {
+        // Act
         var result = InventoryYamlReader.Read(Document + "\nrecipientGroups: []\nsecrets: []");
 
+        // Assert
         result.ShouldBeSuccess();
     }
 
@@ -101,8 +114,10 @@ public sealed class InventoryYamlReaderTests
     [InlineData("secrets: [{path: encrypted, recipientGroup: group, value: private-marker}]")]
     public void Rejects_invalid_recipient_declarations(string additionalFields)
     {
+        // Act
         var result = InventoryYamlReader.Read(Document + "\n" + additionalFields);
 
+        // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
         result.ErrorDetails!.Detail.ShouldNotContain("private-marker", StringComparison.Ordinal);
     }
@@ -110,6 +125,7 @@ public sealed class InventoryYamlReaderTests
     [Fact]
     public void Reads_the_site_access_and_address_projection_policy()
     {
+        // Arrange
         const string declarations = """
             recipientGroups:
               - id: example-access
@@ -120,8 +136,10 @@ public sealed class InventoryYamlReaderTests
             ansibleAddressVariables: {service_address: first-net}
             """;
 
+        // Act
         var inventory = InventoryYamlReader.Read(Document + "\n" + declarations).ShouldBeSuccess();
 
+        // Assert
         inventory.RecipientGroups.ShouldHaveSingleItem().Id.ShouldBe("example-access");
         inventory.Secrets.ShouldHaveSingleItem().ShouldBe(new InventorySecret("data.sops.yaml", "example-access"));
         inventory.AnsibleAddressVariables["service_address"].ShouldBe("first-net");

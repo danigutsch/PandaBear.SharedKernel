@@ -9,10 +9,13 @@ public sealed class GuestDatabaseCredentialsTests
     [Fact]
     public async Task The_standalone_database_is_targeted_with_its_role_database_and_declared_password()
     {
+        // Arrange
         var database = GuestDatabaseSamples.Database();
 
+        // Act
         var target = GuestDatabaseCredentials.From(database);
 
+        // Assert
         target.Id.ShouldBe(database.Id);
         target.Root.ShouldBe(database.StorageRoot);
         target.Database.ShouldBe(database.DatabaseName);
@@ -24,6 +27,7 @@ public sealed class GuestDatabaseCredentialsTests
     [Fact]
     public async Task A_running_database_is_probed_first_with_a_random_control_and_then_with_the_approved_password_and_the_copy_is_wiped()
     {
+        // Arrange
         var database = GuestDatabaseSamples.Database();
         using var passwords = await GuestDatabaseSamples.Passwords(database);
         var sent = new List<(ProcessStartInfo Command, byte[] Input)>();
@@ -34,8 +38,10 @@ public sealed class GuestDatabaseCredentialsTests
             return Task.FromResult(sent.Count == 1 ? Result.Error("control refused") : Result.Ok());
         });
 
+        // Act
         var result = await GuestDatabaseCredentials.Check(guest, passwords, [GuestDatabaseCredentials.From(database)], new Dictionary<string, string> { [database.Id] = "container-7" }, TestContext.Current.CancellationToken);
 
+        // Assert
         result.IsSuccess.ShouldBeTrue();
         sent.Count.ShouldBe(2);
         foreach (var (command, _) in sent)
@@ -56,6 +62,7 @@ public sealed class GuestDatabaseCredentialsTests
     [Fact]
     public async Task The_approved_password_reaches_the_probe_unchanged()
     {
+        // Arrange
         var database = GuestDatabaseSamples.Database();
         using var passwords = await GuestDatabaseSamples.Passwords(database);
         var seen = new List<string>();
@@ -75,6 +82,7 @@ public sealed class GuestDatabaseCredentialsTests
             return await guest.Send(command, input, token);
         });
 
+        // Act, Assert
         (await GuestDatabaseCredentials.Check(spy, passwords, [GuestDatabaseCredentials.From(database)], new Dictionary<string, string> { [database.Id] = "c" }, TestContext.Current.CancellationToken)).IsSuccess.ShouldBeTrue();
 
         passwordBytes.ShouldBe([GuestDatabaseSamples.Approved]);
@@ -83,6 +91,7 @@ public sealed class GuestDatabaseCredentialsTests
     [Fact]
     public async Task A_database_that_accepts_the_negative_control_is_refused_and_the_password_is_never_sent()
     {
+        // Arrange
         var database = GuestDatabaseSamples.Database();
         using var passwords = await GuestDatabaseSamples.Passwords(database);
         var sends = 0;
@@ -92,8 +101,10 @@ public sealed class GuestDatabaseCredentialsTests
             return Task.FromResult(Result.Ok());
         });
 
+        // Act
         var result = await GuestDatabaseCredentials.Check(guest, passwords, [GuestDatabaseCredentials.From(database)], new Dictionary<string, string> { [database.Id] = "c" }, TestContext.Current.CancellationToken);
 
+        // Assert
         result.TryGetError(out var error).ShouldBeTrue();
         error!.Detail.ShouldBe("The database accepted a negative authentication control. Its configured credential could not be verified.");
         sends.ShouldBe(1);
@@ -102,6 +113,7 @@ public sealed class GuestDatabaseCredentialsTests
     [Fact]
     public async Task A_database_that_refuses_the_approved_password_is_refused_and_the_copy_is_wiped()
     {
+        // Arrange
         var database = GuestDatabaseSamples.Database();
         using var passwords = await GuestDatabaseSamples.Passwords(database);
         byte[] last = [];
@@ -111,8 +123,10 @@ public sealed class GuestDatabaseCredentialsTests
             return Task.FromResult(Result.Error("denied"));
         });
 
+        // Act
         var result = await GuestDatabaseCredentials.Check(guest, passwords, [GuestDatabaseCredentials.From(database)], new Dictionary<string, string> { [database.Id] = "c" }, TestContext.Current.CancellationToken);
 
+        // Assert
         result.TryGetError(out var error).ShouldBeTrue();
         error!.Detail.ShouldBe("The approved credential could not authenticate against the existing database.");
         last.Length.ShouldBe(GuestDatabaseSamples.Approved.Length);
@@ -122,6 +136,7 @@ public sealed class GuestDatabaseCredentialsTests
     [Fact]
     public async Task A_database_that_is_not_running_must_have_an_empty_or_missing_directory()
     {
+        // Arrange
         var database = GuestDatabaseSamples.Database();
         using var passwords = await GuestDatabaseSamples.Passwords(database);
         var runs = new List<(string File, string[] Arguments)>();
@@ -132,8 +147,10 @@ public sealed class GuestDatabaseCredentialsTests
         });
         var guest = new ServiceGuest(observer, (_, _, _) => throw new InvalidOperationException("nothing is sent to an uninitialized database"));
 
+        // Act
         var result = await GuestDatabaseCredentials.Check(guest, passwords, [GuestDatabaseCredentials.From(database)], new Dictionary<string, string>(), TestContext.Current.CancellationToken);
 
+        // Assert
         result.IsSuccess.ShouldBeTrue();
         var run = runs.ShouldHaveSingleItem();
         run.File.ShouldBe("/bin/sh");
@@ -148,12 +165,15 @@ public sealed class GuestDatabaseCredentialsTests
     [InlineData(1, "x")]
     public async Task A_directory_that_has_content_or_cannot_be_read_is_an_initialized_database_that_must_be_reachable(int exit, string output)
     {
+        // Arrange
         var database = GuestDatabaseSamples.Database();
         using var passwords = await GuestDatabaseSamples.Passwords(database);
         var guest = new ServiceGuest(ScriptedProcessRunner.Answering(_ => new(exit, output)), (_, _, _) => throw new InvalidOperationException("nothing is sent"));
 
+        // Act
         var result = await GuestDatabaseCredentials.Check(guest, passwords, [GuestDatabaseCredentials.From(database)], new Dictionary<string, string>(), TestContext.Current.CancellationToken);
 
+        // Assert
         result.TryGetError(out var error).ShouldBeTrue();
         error!.Detail.ShouldBe("An initialized database must be available to authenticate changed credentials before any mutation.");
     }
@@ -161,6 +181,7 @@ public sealed class GuestDatabaseCredentialsTests
     [Fact]
     public async Task No_database_is_always_fine_and_the_first_failure_stops_the_walk()
     {
+        // Arrange
         var database = GuestDatabaseSamples.Database();
         using var passwords = await GuestDatabaseSamples.Passwords(database);
         var sends = 0;
@@ -170,6 +191,7 @@ public sealed class GuestDatabaseCredentialsTests
             return Task.FromResult(Result.Ok());
         });
 
+        // Act, Assert
         (await GuestDatabaseCredentials.Check(guest, passwords, [], new Dictionary<string, string>(), TestContext.Current.CancellationToken)).IsSuccess.ShouldBeTrue();
         (await GuestDatabaseCredentials.Check(guest, passwords, [GuestDatabaseCredentials.From(database), GuestDatabaseCredentials.From(database)], new Dictionary<string, string>(), TestContext.Current.CancellationToken)).IsFailure.ShouldBeTrue();
         sends.ShouldBe(0);

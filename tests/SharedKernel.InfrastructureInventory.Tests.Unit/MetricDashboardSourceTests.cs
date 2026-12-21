@@ -19,12 +19,15 @@ public sealed class MetricDashboardSourceTests
     public void Rejects_ambiguous_misplaced_or_incomplete_declarations(string dir, string window, string board, string title,
         string expression, string reason, bool reviewed, bool repeated, bool valid)
     {
+        // Arrange
         var panel = new MetricPanelExpectation(board, title, expression, reason);
         var store = new VictoriaMetricsService("store", "example-1", "/srv/store", 30)
         {
             Scrape = reviewed ? new MetricsScrapeConfiguration(new MetricsScrapeFile("scrape.yml", new string('a', 64)), [], []) : null,
             Dashboards = new MetricDashboardSource(dir, window, [panel], repeated ? [panel] : [])
         };
+
+        // Act, Assert
         InventoryValidator.Validate(InventoryFixture.WithServices(store)).IsSuccess.ShouldBe(valid);
     }
 }

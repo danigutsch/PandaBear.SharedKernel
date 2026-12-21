@@ -9,7 +9,7 @@ public sealed class ThemePreviewTests : BunitContext
     [Fact]
     public void The_draft_is_applied_through_a_style_block_scoped_to_the_preview_ID()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ThemePreview>(parameters => parameters
             .Add(component => component.Theme, SiteTheme.Default)
             .Add(component => component.ScopeId, "brand-preview"));
@@ -26,7 +26,7 @@ public sealed class ThemePreviewTests : BunitContext
     [Fact]
     public void The_sample_shows_headings_text_a_link_small_text_buttons_a_card_and_a_navigation_strip()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ThemePreview>(parameters => parameters.Add(component => component.Theme, SiteTheme.Default));
 
         // Assert
@@ -46,7 +46,7 @@ public sealed class ThemePreviewTests : BunitContext
     [Fact]
     public void The_sample_headings_are_styled_text_so_the_page_outline_keeps_only_the_hosts_headings()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ThemePreview>(parameters => parameters.Add(component => component.Theme, SiteTheme.Default));
 
         // Assert
@@ -75,7 +75,7 @@ public sealed class ThemePreviewTests : BunitContext
     [InlineData(ColorScheme.Dark, true, "dark", "narrow")]
     public void The_parent_owns_the_scheme_and_width_toggles(ColorScheme scheme, bool narrow, string theme, string width)
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ThemePreview>(parameters => parameters
             .Add(component => component.Theme, SiteTheme.Default)
             .Add(component => component.Scheme, scheme)
@@ -90,7 +90,7 @@ public sealed class ThemePreviewTests : BunitContext
     [Fact]
     public void Additional_attributes_cannot_replace_the_ID_theme_or_width_the_preview_owns()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ThemePreview>(parameters => parameters
             .Add(component => component.Theme, SiteTheme.Default)
             .Add(component => component.ScopeId, "brand-preview")
@@ -111,7 +111,7 @@ public sealed class ThemePreviewTests : BunitContext
     [Fact]
     public void Contrast_results_for_the_shown_scheme_are_written_as_text()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ThemePreview>(parameters => parameters
             .Add(component => component.Theme, SiteTheme.Default)
             .Add(component => component.Scheme, ColorScheme.Dark));
@@ -197,7 +197,7 @@ public sealed class ThemePreviewTests : BunitContext
     [Fact]
     public void Without_issues_no_issue_list_is_rendered()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ThemePreview>(parameters => parameters.Add(component => component.Theme, SiteTheme.Default));
 
         // Assert
@@ -240,7 +240,7 @@ public sealed class ThemePreviewTests : BunitContext
     [Fact]
     public void The_style_element_carries_the_nonce_so_a_strict_policy_admits_it()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ThemePreview>(parameters => parameters
             .Add(component => component.Theme, SiteTheme.Default)
             .Add(component => component.Nonce, "q0Ub+/Xy_-9w4M1Lr2kE8A=="));
@@ -270,7 +270,7 @@ public sealed class ThemePreviewTests : BunitContext
     [Fact]
     public void Without_a_nonce_the_style_element_has_no_nonce_attribute()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ThemePreview>(parameters => parameters.Add(component => component.Theme, SiteTheme.Default));
 
         // Assert
@@ -284,7 +284,7 @@ public sealed class ThemePreviewTests : BunitContext
     [InlineData("a=b")]
     public void A_nonce_that_is_not_a_base64_value_is_refused(string nonce)
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<ThemePreview>(parameters => parameters
             .Add(component => component.Theme, SiteTheme.Default)
             .Add(component => component.Nonce, nonce));
@@ -296,7 +296,7 @@ public sealed class ThemePreviewTests : BunitContext
     [Fact]
     public void Swatches_are_coloured_by_the_style_element_not_by_style_attributes_a_strict_policy_blocks()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ThemePreview>(parameters => parameters
             .Add(component => component.Theme, SiteTheme.Default)
             .Add(component => component.ScopeId, "brand-preview"));
@@ -314,7 +314,7 @@ public sealed class ThemePreviewTests : BunitContext
     [Fact]
     public void An_unsafe_scope_ID_is_refused()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<ThemePreview>(parameters => parameters
             .Add(component => component.Theme, SiteTheme.Default)
             .Add(component => component.ScopeId, "x\" onload=\"alert(1)"));

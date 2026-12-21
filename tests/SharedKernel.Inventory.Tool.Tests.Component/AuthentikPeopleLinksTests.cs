@@ -8,10 +8,15 @@ public sealed class AuthentikPeopleLinksTests
     [Fact]
     public async Task Links_are_minted_for_the_named_people_into_an_owner_only_file_and_never_printed()
     {
+        // Arrange
         using var f = new AuthentikPeopleFixture();
         f.SeedConverged();
         var path = f.PathOf("links.txt");
+
+        // Act
         var result = await f.Run("links", extra: ["--person", "bob", "--person", "alice", "--person", "bob", "--links-file", path]);
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("OK minted 2 set-password link(s)", StringComparison.Ordinal);
         var card = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
@@ -23,9 +28,14 @@ public sealed class AuthentikPeopleLinksTests
     [Fact]
     public async Task A_person_who_is_not_declared_is_refused_without_a_request_that_mints()
     {
+        // Arrange
         using var f = new AuthentikPeopleFixture();
         f.SeedConverged();
+
+        // Act
         var result = await f.Run("links", extra: ["--person", "root", "--links-file", f.PathOf("links.txt")]);
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("REFUSED not declared: root", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
@@ -34,8 +44,13 @@ public sealed class AuthentikPeopleLinksTests
     [Fact]
     public async Task A_declared_person_without_an_account_is_refused()
     {
+        // Arrange
         using var f = new AuthentikPeopleFixture();
+
+        // Act
         var result = await f.Run("links", extra: ["--person", "alice", "--links-file", f.PathOf("links.txt")]);
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("declared but not in Authentik, run apply first: alice", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
@@ -46,10 +61,15 @@ public sealed class AuthentikPeopleLinksTests
     [InlineData(HttpStatusCode.BadRequest)]
     public async Task A_missing_recovery_flow_fails_the_command(HttpStatusCode status)
     {
+        // Arrange
         using var f = new AuthentikPeopleFixture();
         f.SeedConverged();
         f.Server.MintStatus = status;
+
+        // Act
         var result = await f.Run("links", extra: ["--person", "alice", "--links-file", f.PathOf("links.txt")]);
+
+        // Assert
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("does the active brand have a recovery flow?", StringComparison.Ordinal);
     }
@@ -57,9 +77,14 @@ public sealed class AuthentikPeopleLinksTests
     [Fact]
     public async Task A_links_file_that_cannot_be_written_fails_the_command()
     {
+        // Arrange
         using var f = new AuthentikPeopleFixture();
         f.SeedConverged();
+
+        // Act
         var result = await f.Run("links", extra: ["--person", "alice", "--links-file", f.PathOf("missing-directory/links.txt")]);
+
+        // Assert
         result.ExitCode.ShouldBe(1);
     }
 

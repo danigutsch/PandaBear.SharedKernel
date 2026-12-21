@@ -10,6 +10,7 @@ public sealed class OriginSessionTests
     [Fact]
     public async Task Cookies_are_kept_sent_together_replaced_and_removed_when_cleared_or_malformed()
     {
+        // Arrange
         var seen = new List<CapturedRequest>();
         var answers = new Queue<string[]>([["a=1; Path=/", "b=2; Path=/"], ["a=3; Path=/"], ["b=; Path=/"], ["a=gone; Max-Age=0; Path=/"], ["bare"], []]);
         using var harness = new SmokeClientHarness(request =>
@@ -24,11 +25,14 @@ public sealed class OriginSessionTests
             return response;
         });
         var session = new OriginSession(harness.Client(TimeSpan.FromSeconds(5)), Origin);
+
+        // Act
         for (var request = 0; request < 6; request++)
         {
             await session.Get("/x", null, TestContext.Current.CancellationToken);
         }
 
+        // Assert
         seen.Select(static request => request.Header("Cookie")).ToArray().ShouldBe([null, "a=1; b=2", "a=3; b=2", "a=3", null, null]);
         session.Cookie("a").ShouldBeEmpty();
     }
@@ -36,6 +40,7 @@ public sealed class OriginSessionTests
     [Fact]
     public async Task A_get_asks_for_JSON_unless_the_caller_asked_for_something_else_and_a_JSON_post_carries_the_flow_token_and_the_jar()
     {
+        // Arrange
         var seen = new List<CapturedRequest>();
         using var harness = new SmokeClientHarness(async (request, ct) =>
         {
@@ -48,7 +53,11 @@ public sealed class OriginSessionTests
         await session.Get("/x", null, TestContext.Current.CancellationToken);
         await session.Get("/y", new Dictionary<string, string> { ["Accept"] = "text/html" }, TestContext.Current.CancellationToken);
         await session.PostJson("/z", """{"k":"v"}""", TestContext.Current.CancellationToken);
+
+        // Act
         await session.PostForm("/f", [new("a", "1"), new("b", "2 3")], null, TestContext.Current.CancellationToken);
+
+        // Assert
         seen.Select(static request => request.Header("Accept")).ToArray().ShouldBe(["application/json", "text/html", "application/json", null]);
         seen[2].Body.ShouldBe("""{"k":"v"}""");
         (seen[2].Header("X-authentik-CSRF"), seen[2].Header("Cookie"), seen[2].Header("Content-Type")).ShouldBe(("token-1", "authentik_csrf=token-1", "application/json; charset=utf-8"));
@@ -68,6 +77,7 @@ public sealed class OriginSessionTests
     [InlineData("//other.test/x", false)]
     public async Task A_request_is_sent_only_to_the_declared_origin(string target, bool allowed)
     {
+        // Arrange
         var count = 0;
         using var harness = new SmokeClientHarness(_ =>
         {
@@ -75,6 +85,8 @@ public sealed class OriginSessionTests
             return new HttpResponseMessage(HttpStatusCode.OK);
         });
         var session = new OriginSession(harness.Client(TimeSpan.FromSeconds(5)), Origin);
+
+        // Act
         if (allowed)
         {
             await session.Get(target, null, TestContext.Current.CancellationToken);
@@ -82,6 +94,7 @@ public sealed class OriginSessionTests
             return;
         }
 
+        // Assert
         await new Func<Task>(async () => await session.Get(target, null, TestContext.Current.CancellationToken)).ShouldThrow<RecoveryRefusal>();
         await new Func<Task>(async () => await session.PostJson(target, "{}", TestContext.Current.CancellationToken)).ShouldThrow<RecoveryRefusal>();
         await new Func<Task>(async () => await session.PostForm(target, [], null, TestContext.Current.CancellationToken)).ShouldThrow<RecoveryRefusal>();
@@ -91,8 +104,11 @@ public sealed class OriginSessionTests
     [Fact]
     public void A_target_may_name_another_origin_without_being_requested_and_is_recognised_as_not_own()
     {
+        // Arrange
         using var harness = new SmokeClientHarness(static _ => new HttpResponseMessage(HttpStatusCode.OK));
         var session = new OriginSession(harness.Client(TimeSpan.FromSeconds(5)), Origin);
+
+        // Act, Assert
         session.Target("https://app.test/callback?code=1").AbsoluteUri.ShouldBe("https://app.test/callback?code=1");
         session.Target("/local").AbsoluteUri.ShouldBe("https://auth.test/local");
         session.IsOwn(session.Target("https://app.test/callback")).ShouldBeFalse();

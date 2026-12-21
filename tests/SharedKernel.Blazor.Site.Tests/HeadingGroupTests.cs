@@ -27,7 +27,7 @@ public sealed class HeadingGroupTests : BunitContext
     [InlineData(" ", "\t\n")]
     public void Without_an_eyebrow_or_a_subtitle_the_heading_stands_alone(string? eyebrow, string? subtitle)
     {
-        // Arrange & Act
+        // Act
         var cut = Render(HeadingGroup.Render(HeadingGroupClasses.Hero, eyebrow, Title, subtitle));
 
         // Assert
@@ -41,7 +41,7 @@ public sealed class HeadingGroupTests : BunitContext
     [InlineData("StepList", "site-step-list__heading", "site-step-list__number", "site-step-list__subtitle")]
     public void An_eyebrow_and_a_subtitle_frame_the_heading_in_one_hgroup_named_after_its_component(string component, string group, string eyebrow, string subtitle)
     {
-        // Arrange & Act
+        // Act
         var cut = Render(HeadingGroup.Render(ClassesByComponent[component], "Adventure", Title, "Ten days"));
 
         // Assert
@@ -51,7 +51,7 @@ public sealed class HeadingGroupTests : BunitContext
     [Fact]
     public void An_eyebrow_alone_opens_the_group_before_the_heading()
     {
-        // Arrange & Act
+        // Act
         var cut = Render(HeadingGroup.Render(HeadingGroupClasses.Card, "Cycling", Title));
 
         // Assert
@@ -61,7 +61,7 @@ public sealed class HeadingGroupTests : BunitContext
     [Fact]
     public void A_subtitle_alone_follows_the_heading_in_the_group()
     {
-        // Arrange & Act
+        // Act
         var cut = Render(HeadingGroup.Render(HeadingGroupClasses.Hero, null, Title, "Since 2004"));
 
         // Assert
@@ -71,7 +71,7 @@ public sealed class HeadingGroupTests : BunitContext
     [Fact]
     public void The_eyebrow_and_the_subtitle_are_encoded()
     {
-        // Arrange & Act
+        // Act
         var cut = Render(HeadingGroup.Render(HeadingGroupClasses.Section, "<b>New</b>", Title, "a & b"));
 
         // Assert

@@ -16,6 +16,7 @@ public sealed class MetricAssessmentCommandTests
     [InlineData("binary, equal: 1", "1", "54", 2, "Unknown", "Unknown")]
     public async Task Reports_the_declared_policy_result_and_exit_status(string rule, string value, string time, int expected, string status, string signal)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var path = Path.Join(root.Path, "site.yaml");
         var source = await File.ReadAllTextAsync(Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml"), TestContext.Current.CancellationToken);
@@ -31,8 +32,10 @@ public sealed class MetricAssessmentCommandTests
         var command = new RootCommand { MetricCommandLine.Create(() => native, new MetricTestClock()) };
         var parsed = command.Parse(["metrics", "assess", "--site", path, "--service", "timeseries"]);
 
+        // Act
         var exit = await parsed.InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
 
+        // Assert
         exit.ShouldBe(expected);
         using var report = JsonDocument.Parse(output.ToString());
         report.RootElement.GetProperty("signals").GetProperty("queue_depth").GetString().ShouldBe(signal);
@@ -44,6 +47,7 @@ public sealed class MetricAssessmentCommandTests
     [Fact]
     public async Task Requires_a_site_policy_before_opening_a_transport()
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var path = Path.Join(root.Path, "site.yaml");
         var source = await File.ReadAllTextAsync(Path.Join(AppContext.BaseDirectory, "Sites", "telemetry.yaml"), TestContext.Current.CancellationToken);
@@ -55,8 +59,10 @@ public sealed class MetricAssessmentCommandTests
         var command = new RootCommand { MetricCommandLine.Create(() => throw new InvalidOperationException()) };
         var parsed = command.Parse(["metrics", "assess", "--site", path, "--service", "timeseries"]);
 
+        // Act
         var exit = await parsed.InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
 
+        // Assert
         exit.ShouldBe(2);
         output.ToString().ShouldBeEmpty();
         error.ToString().ShouldContain("assessment policy", StringComparison.Ordinal);

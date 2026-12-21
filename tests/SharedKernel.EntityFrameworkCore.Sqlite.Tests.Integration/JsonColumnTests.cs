@@ -130,7 +130,7 @@ public sealed class JsonColumnTests
         // Arrange
         Action map = () => JsonColumnPropertyBuilderExtensions.HasJsonConversion<string>(null!);
 
-        // Act & Assert
+        // Act, Assert
         map.ShouldThrow<ArgumentNullException>();
     }
 

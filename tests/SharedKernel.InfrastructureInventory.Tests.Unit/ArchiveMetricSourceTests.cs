@@ -22,18 +22,24 @@ public sealed class ArchiveMetricSourceTests
         string age, string count, string? pending, string file, string field, string? member, string? active, string? label,
         bool repeat, bool valid)
     {
+        // Arrange
         var roster = new ArchiveMetricRoster(file, field, member, active, label);
         var archive = new ArchiveMetricSource(name, step, limit, age, count, pending, roster);
         var store = new VictoriaMetricsService("store", "example-1", "/srv/store", 30) { ArchiveChecks = repeat ? [archive, archive] : [archive] };
+
+        // Act, Assert
         InventoryValidator.Validate(InventoryFixture.WithServices(store)).IsSuccess.ShouldBe(valid);
     }
 
     [Fact]
     public void The_site_cannot_schedule_an_unbounded_number_of_independent_archive_reads()
     {
+        // Arrange
         var roster = new ArchiveMetricRoster("entries.yml", "enabled", null, null, null);
         var sources = Enumerable.Range(1, 129).Select(i => new ArchiveMetricSource("producer-" + i, "2d", 100, "age", "count", null, roster)).ToArray();
         var store = new VictoriaMetricsService("store", "example-1", "/srv/store", 30) { ArchiveChecks = sources };
+
+        // Act, Assert
         InventoryValidator.Validate(InventoryFixture.WithServices(store)).IsFailure.ShouldBeTrue();
     }
 }

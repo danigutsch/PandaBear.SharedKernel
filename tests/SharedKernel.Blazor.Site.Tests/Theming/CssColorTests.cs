@@ -14,7 +14,7 @@ public sealed class CssColorTests
     [InlineData(" #000000 ", "#000000")]
     public void Six_and_three_digit_hex_colours_are_accepted_and_normalized_to_lower_case_six_digits(string input, string expected)
     {
-        // Arrange & Act
+        // Act
         var color = CssColor.Create(input).ShouldBeSuccess();
 
         // Assert
@@ -35,7 +35,7 @@ public sealed class CssColorTests
     [InlineData("#00 000")]
     public void Anything_but_a_hex_colour_is_invalid(string? input)
     {
-        // Arrange & Act
+        // Act
         var result = CssColor.Create(input);
 
         // Assert
@@ -45,7 +45,7 @@ public sealed class CssColorTests
     [Fact]
     public void Validation_errors_do_not_echo_the_input()
     {
-        // Arrange & Act
+        // Act
         var result = CssColor.Create("secret-value");
 
         // Assert
@@ -77,7 +77,7 @@ public sealed class CssColorTests
     [Fact]
     public void Relative_luminance_ranges_from_black_to_white()
     {
-        // Arrange & Act
+        // Act
         var black = CssColor.FromString("#000000").RelativeLuminance;
         var white = CssColor.FromString("#ffffff").RelativeLuminance;
 
@@ -89,7 +89,7 @@ public sealed class CssColorTests
     [Fact]
     public void From_string_throws_for_an_invalid_colour()
     {
-        // Arrange & Act
+        // Act
         var invalid = () => CssColor.FromString("blue");
 
         // Assert

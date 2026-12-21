@@ -19,7 +19,10 @@ public sealed class PaperlessRuntimeTests
     [InlineData("archive-other", "valid", false)]
     public async Task Native_roles_own_their_exact_storage_and_only_the_application_listens_on_the_host(string member, string scenario, bool valid)
     {
+        // Act
         var loaded = await InventoryYamlReader.ReadFile(Path.Join(AppContext.BaseDirectory, "Sites", "paperless.yaml"), TestContext.Current.CancellationToken);
+
+        // Assert
         var site = loaded.ShouldBeSuccess();
         var archive = site.Services.OfType<PaperlessService>().ShouldHaveSingleItem();
         var host = site.Hosts[0] with { Management = new(new("lan", 22, "owner", "pins", "KEY_FILE"), "filing", "/srv/stage", "/srv/state") };

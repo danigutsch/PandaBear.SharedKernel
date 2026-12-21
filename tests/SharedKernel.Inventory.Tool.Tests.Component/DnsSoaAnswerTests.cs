@@ -12,6 +12,7 @@ public sealed class DnsSoaAnswerTests
     [Fact]
     public void Reads_the_full_unsigned_serial_and_accepts_zero()
     {
+        // Act, Assert
         DnsSoaAnswer.Serial(Response, "LAB.test").ShouldBe(uint.MaxValue);
         DnsSoaAnswer.Serial(Response.Replace("FFFFFFFF", "00000000", StringComparison.Ordinal), "lab.test").ShouldBe(0u);
     }
@@ -36,7 +37,10 @@ public sealed class DnsSoaAnswerTests
     [InlineData("ANSWER SECTION:", "AUTHORITY SECTION:")]
     [InlineData("026E7300", "00000000")]
     public void Refuses_malformed_or_ambiguous_wire_evidence(string previous, string replacement)
-        => DnsSoaAnswer.Serial(Response.Replace(previous, replacement, StringComparison.Ordinal), "lab.test").ShouldBeNull();
+    {
+        // Act, Assert
+        DnsSoaAnswer.Serial(Response.Replace(previous, replacement, StringComparison.Ordinal), "lab.test").ShouldBeNull();
+    }
 
     [Theory]
     [InlineData(Header)]
@@ -44,5 +48,8 @@ public sealed class DnsSoaAnswerTests
     [InlineData(";; ANSWER SECTION:")]
     [InlineData(Record)]
     public void Refuses_additional_responses_and_duplicate_answers(string extra)
-        => DnsSoaAnswer.Serial(Response + "\n" + extra, "lab.test").ShouldBeNull();
+    {
+        // Act, Assert
+        DnsSoaAnswer.Serial(Response + "\n" + extra, "lab.test").ShouldBeNull();
+    }
 }

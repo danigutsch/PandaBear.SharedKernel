@@ -8,6 +8,7 @@ public sealed class CodeMetricsScanTests
     [Fact]
     public async Task Scan_checks_each_project_with_its_own_optional_allowance()
     {
+        // Arrange
         using var scope = new TemporaryDirectory();
         var ct = TestContext.Current.CancellationToken;
         var framework = FormattableString.Invariant($"net{Environment.Version.Major}.0");
@@ -24,7 +25,11 @@ public sealed class CodeMetricsScanTests
         await File.WriteAllLinesAsync(Path.Combine(scope.Path, "projects"),
             [Path.Combine("..", Path.GetFileName(scope.Path), projects[0]), projects[1]], ct);
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "targets"), """{"parameters":{"max":0}}""", ct);
+
+        // Act
         var first = await CodeMetricsProcess.RunTool(scope.Path, "scan", "projects", "targets", "baselines", "results");
+
+        // Assert
         first.ExitCode.ShouldBe(1, first.Error);
         foreach (var project in projects)
         {
@@ -48,13 +53,18 @@ public sealed class CodeMetricsScanTests
     [InlineData("""["net1.0"]""")]
     public async Task Scan_fails_if_a_framework_cannot_be_measured(string frameworks)
     {
+        // Arrange
         using var scope = new TemporaryDirectory();
         var ct = TestContext.Current.CancellationToken;
         Directory.CreateDirectory(Path.Combine(scope.Path, "obj"));
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "obj", "project.assets.json"),
             "{\"project\":{\"restore\":{\"originalTargetFrameworks\":" + frameworks + "}}}", ct);
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "projects"), "missing.csproj", ct);
+
+        // Act
         var result = await CodeMetricsProcess.RunTool(scope.Path, "scan", "projects", "targets", "baselines", "results");
+
+        // Assert
         result.ExitCode.ShouldBe(2, result.Error);
     }
 
@@ -65,8 +75,13 @@ public sealed class CodeMetricsScanTests
     [InlineData("baselines", "projects", "results/targets")]
     public async Task Scan_keeps_inputs_outside_results(string baselines, string inventory, string targets)
     {
+        // Arrange
         using var scope = new TemporaryDirectory();
+
+        // Act
         var result = await CodeMetricsProcess.RunTool(scope.Path, "scan", inventory, targets, baselines, "results");
+
+        // Assert
         result.ExitCode.ShouldBe(2, result.Error);
         result.Error.ShouldContain("separate input and output", StringComparison.Ordinal);
     }
@@ -78,9 +93,14 @@ public sealed class CodeMetricsScanTests
     [InlineData("not-a-project.txt")]
     public async Task Scan_rejects_an_invalid_project_inventory(string project)
     {
+        // Arrange
         using var scope = new TemporaryDirectory();
         await File.WriteAllTextAsync(Path.Combine(scope.Path, "projects"), project, TestContext.Current.CancellationToken);
+
+        // Act
         var result = await CodeMetricsProcess.RunTool(scope.Path, "scan", "projects", "targets", "baselines", "results");
+
+        // Assert
         result.ExitCode.ShouldBe(2, result.Error);
     }
 }

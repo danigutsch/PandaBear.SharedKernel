@@ -88,7 +88,7 @@ public sealed class StatusCodePagesExclusionTests
         var emptyPrefix = () => app.UseStatusCodePagesWithReExecuteExcept("/status/{0}", true, "/api", PathString.Empty);
         var rootPrefix = () => app.UseStatusCodePagesWithReExecuteExcept("/status/{0}", true, "/");
 
-        // Act & Assert
+        // Act, Assert
         withoutApp.ShouldThrow<ArgumentNullException>();
         blankPath.ShouldThrow<ArgumentException>();
         nullPrefixes.ShouldThrow<ArgumentNullException>();

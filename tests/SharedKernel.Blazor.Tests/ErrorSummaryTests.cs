@@ -10,7 +10,7 @@ public sealed class ErrorSummaryTests : BunitContext
     [Fact]
     public void Nothing_is_rendered_without_items()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ErrorSummary>(parameters => parameters
             .Add(component => component.Title, "There is a problem")
             .Add(component => component.Items, []));
@@ -22,7 +22,7 @@ public sealed class ErrorSummaryTests : BunitContext
     [Fact]
     public void Summary_is_a_labelled_focusable_region_with_links_to_the_fields()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ErrorSummary>(parameters => parameters
             .Add(component => component.Title, "There is a problem")
             .Add(component => component.Items, Items(("email", "Email is required."), ("name", "Name is required."))));
@@ -70,7 +70,7 @@ public sealed class ErrorSummaryTests : BunitContext
     [Fact]
     public void Hostile_text_is_encoded_and_bounded_and_the_link_target_is_exactly_escaped()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<ErrorSummary>(parameters => parameters
             .Add(component => component.Title, "There is a problem")
             .Add(component => component.Items, Items(("a b\"><script>", HostileText.Markup), ("x", HostileText.VeryLong(10_000)))));
@@ -108,7 +108,7 @@ public sealed class ErrorSummaryTests : BunitContext
         var noItems = () => this.RenderSummary("Title", null!);
         var noTarget = () => this.RenderSummary("Title", [new ErrorSummaryItem(null!, "message")]);
 
-        // Act & Assert
+        // Act, Assert
         noTitle.ShouldThrow<ArgumentNullException>();
         noItems.ShouldThrow<ArgumentNullException>();
         noTarget.ShouldThrow<ArgumentNullException>();

@@ -49,8 +49,13 @@ public sealed class JellyfinDeclarationTests
     [InlineData("network:", "network: {}\nunused:")]
     public async Task Invalid_declarations_never_read_a_credential_or_start_the_transport(string source, string invalid)
     {
+        // Arrange
         using var fixture = new JellyfinFixture();
+
+        // Act
         var data = JellyfinFixture.Declaration.Replace(source, invalid, StringComparison.Ordinal);
+
+        // Assert
         data.ShouldNotBe(JellyfinFixture.Declaration);
         foreach (var verb in new[] { "plan", "apply", "verify" })
         {
@@ -69,9 +74,14 @@ public sealed class JellyfinDeclarationTests
     [InlineData("path: /media/Films", "path: 'D:/Media/Films'")]
     public async Task A_folder_on_a_windows_server_is_a_valid_absolute_path(string source, string valid)
     {
+        // Arrange
         using var fixture = new JellyfinFixture();
         fixture.Converge();
+
+        // Act
         var result = await fixture.Run("plan", JellyfinFixture.Declaration.Replace(source, valid, StringComparison.Ordinal));
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("is not one of its folders", StringComparison.Ordinal);
     }
@@ -79,8 +89,13 @@ public sealed class JellyfinDeclarationTests
     [Fact]
     public async Task A_setting_value_longer_than_the_limit_is_refused()
     {
+        // Arrange
         using var fixture = new JellyfinFixture();
+
+        // Act
         var data = JellyfinFixture.Declaration.Replace("hardwareDecodingCodecs: [h264, hevc]", "qsvDevice: " + new string('d', 300), StringComparison.Ordinal);
+
+        // Assert
         (await fixture.Run("plan", data)).Output.ShouldContain("Invalid Jellyfin site declaration", StringComparison.Ordinal);
         fixture.Transports.ShouldBe(0);
     }
@@ -88,8 +103,13 @@ public sealed class JellyfinDeclarationTests
     [Fact]
     public async Task A_missing_required_section_is_refused()
     {
+        // Arrange
         using var fixture = new JellyfinFixture();
+
+        // Act
         var data = JellyfinFixture.Declaration[..JellyfinFixture.Declaration.IndexOf("wizard:", StringComparison.Ordinal)];
+
+        // Assert
         (await fixture.Run("plan", data)).ExitCode.ShouldBe(2);
         fixture.Transports.ShouldBe(0);
     }
@@ -97,7 +117,10 @@ public sealed class JellyfinDeclarationTests
     [Fact]
     public async Task An_oversized_or_missing_declaration_is_refused()
     {
+        // Arrange
         using var fixture = new JellyfinFixture();
+
+        // Act, Assert
         (await fixture.Run("plan", JellyfinFixture.Declaration + new string('#', 300_000))).ExitCode.ShouldBe(2);
         using var empty = new TemporaryDirectory();
         var root = new System.CommandLine.RootCommand { JellyfinCommandLine.Create() };
@@ -112,20 +135,30 @@ public sealed class JellyfinDeclarationTests
     [Fact]
     public async Task A_loopback_origin_may_skip_encryption_and_a_byte_order_mark_is_accepted()
     {
+        // Arrange
         using var fixture = new JellyfinFixture();
         fixture.Converge();
+
+        // Act
         var data = "﻿" + JellyfinFixture.Declaration.Replace("https://media.example.test", "http://127.0.0.1:8096", StringComparison.Ordinal);
+
+        // Assert
         (await fixture.Run("verify", data)).ExitCode.ShouldBe(0);
     }
 
     [Fact]
     public async Task A_minimal_declaration_with_no_optional_section_is_valid_and_leaves_everything_else_alone()
     {
+        // Arrange
         using var fixture = new JellyfinFixture();
         fixture.Converge();
         var data = JellyfinFixture.Declaration[..JellyfinFixture.Declaration.IndexOf("network:", StringComparison.Ordinal)].Replace("  previousPasswordRef: PREVIOUS_REF\n", string.Empty, StringComparison.Ordinal);
         fixture.Server.Network["EnableUPnP"] = true;
+
+        // Act
         var result = await fixture.Run("verify", data);
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         fixture.Server.Requests.Select(static request => request.Path).ShouldNotContain("/System/Configuration/network");
         fixture.Server.Requests.Select(static request => request.Path).ShouldNotContain("/Users");
@@ -135,9 +168,14 @@ public sealed class JellyfinDeclarationTests
     [Fact]
     public async Task A_missing_password_variable_stops_before_any_request()
     {
+        // Arrange
         using var fixture = new JellyfinFixture();
         fixture.Secrets.Remove("BOB_REF");
+
+        // Act
         var result = await fixture.Run("apply");
+
+        // Assert
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("BOB_REF is not set", StringComparison.Ordinal);
         fixture.Transports.ShouldBe(0);
@@ -147,6 +185,7 @@ public sealed class JellyfinDeclarationTests
     [Fact]
     public async Task Values_over_their_limits_are_refused_before_any_credential_is_read()
     {
+        // Arrange
         using var fixture = new JellyfinFixture();
         var cases = new[]
         {
@@ -160,6 +199,8 @@ public sealed class JellyfinDeclarationTests
             ("path: /media/Films", "path: /" + new string('p', 1030)),
             ("lockout: 5", "lockout: 5\n  extra: 1")
         };
+
+        // Act
         foreach (var (source, invalid) in cases)
         {
             var data = JellyfinFixture.Declaration.Replace(source, invalid, StringComparison.Ordinal);
@@ -167,6 +208,7 @@ public sealed class JellyfinDeclarationTests
             (await fixture.Run("plan", data)).Output.ShouldContain("Invalid Jellyfin site declaration", StringComparison.Ordinal);
         }
 
+        // Assert
         fixture.SecretReads.ShouldBe(0);
         fixture.Transports.ShouldBe(0);
     }
@@ -174,13 +216,18 @@ public sealed class JellyfinDeclarationTests
     [Fact]
     public async Task The_default_command_reads_the_passwords_from_the_process_environment()
     {
+        // Arrange
         using var directory = new TemporaryDirectory();
         var path = Path.Join(directory.Path, "site.yml");
         await File.WriteAllTextAsync(path, JellyfinFixture.Declaration.Replace("ADMIN_REF", "JELLYFIN_TEST_REF_THAT_IS_NOT_SET", StringComparison.Ordinal), TestContext.Current.CancellationToken);
         var root = new System.CommandLine.RootCommand { JellyfinCommandLine.Create() };
         using var error = new InvariantStringWriter();
+
+        // Act
         var code = await root.Parse(["jellyfin", "verify", "--site", path]).InvokeAsync(
             new System.CommandLine.InvocationConfiguration { Output = new InvariantStringWriter(), Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
+
+        // Assert
         code.ShouldBe(2);
         error.ToString().ShouldContain("JELLYFIN_TEST_REF_THAT_IS_NOT_SET is not set", StringComparison.Ordinal);
     }

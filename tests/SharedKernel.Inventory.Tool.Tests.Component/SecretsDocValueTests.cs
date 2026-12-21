@@ -23,7 +23,11 @@ public sealed class SecretsDocValueTests
     [InlineData("[]")]
     [InlineData("{}")]
     [InlineData("''")]
-    public void Plain_false_words_and_empty_values_are_not_truthy(string value) => SecretsDocValueSamples.Truthy(value).ShouldBeFalse();
+    public void Plain_false_words_and_empty_values_are_not_truthy(string value)
+    {
+        // Act, Assert
+        SecretsDocValueSamples.Truthy(value).ShouldBeFalse();
+    }
 
     [Theory]
     [InlineData("true")]
@@ -36,10 +40,18 @@ public sealed class SecretsDocValueTests
     [InlineData("value")]
     [InlineData("[a]")]
     [InlineData("{a: b}")]
-    public void Other_values_and_quoted_words_are_truthy(string value) => SecretsDocValueSamples.Truthy(value).ShouldBeTrue();
+    public void Other_values_and_quoted_words_are_truthy(string value)
+    {
+        // Act, Assert
+        SecretsDocValueSamples.Truthy(value).ShouldBeTrue();
+    }
 
     [Fact]
-    public void A_missing_value_is_not_truthy() => SecretsDocValue.IsTruthy(null).ShouldBeFalse();
+    public void A_missing_value_is_not_truthy()
+    {
+        // Act, Assert
+        SecretsDocValue.IsTruthy(null).ShouldBeFalse();
+    }
 
     [Theory]
     [InlineData("false", true)]
@@ -57,10 +69,18 @@ public sealed class SecretsDocValueTests
     [InlineData("true", false)]
     [InlineData("'false'", false)]
     [InlineData("[false]", false)]
-    public void Only_the_plain_boolean_false_words_are_false(string value, bool expected) => SecretsDocValueSamples.False(value).ShouldBe(expected);
+    public void Only_the_plain_boolean_false_words_are_false(string value, bool expected)
+    {
+        // Act, Assert
+        SecretsDocValueSamples.False(value).ShouldBe(expected);
+    }
 
     [Fact]
-    public void A_missing_value_is_not_false() => SecretsDocValue.IsFalse(null).ShouldBeFalse();
+    public void A_missing_value_is_not_false()
+    {
+        // Act, Assert
+        SecretsDocValue.IsFalse(null).ShouldBeFalse();
+    }
 
     [Theory]
     [InlineData("null", "")]
@@ -71,26 +91,38 @@ public sealed class SecretsDocValueTests
     [InlineData("'~'", "~")]
     [InlineData("text", "text")]
     [InlineData("false", "false")]
-    public void Text_reads_a_scalar_and_treats_only_plain_null_words_as_empty(string value, string expected) => SecretsDocValueSamples.Text(value).ShouldBe(expected);
+    public void Text_reads_a_scalar_and_treats_only_plain_null_words_as_empty(string value, string expected)
+    {
+        // Act, Assert
+        SecretsDocValueSamples.Text(value).ShouldBe(expected);
+    }
 
     [Fact]
-    public void A_missing_value_reads_as_empty() => SecretsDocValue.Text(null, "x").ShouldBe(string.Empty);
+    public void A_missing_value_reads_as_empty()
+    {
+        // Act, Assert
+        SecretsDocValue.Text(null, "x").ShouldBe(string.Empty);
+    }
 
     [Theory]
     [InlineData("[a]")]
     [InlineData("{a: b}")]
     public void A_collection_is_refused_naming_the_field(string value)
     {
+        // Act
         Action read = () => SecretsDocValueSamples.Text(value);
 
+        // Assert
         read.ShouldThrow<FormatException>().Message.ShouldBe("field is not a single value.");
     }
 
     [Fact]
     public void A_dotted_path_walks_nested_mappings_and_stops_at_anything_else()
     {
+        // Act
         var entry = SecretsDocValueSamples.Entry("a: {b: {c: deep}, s: scalar}");
 
+        // Assert
         SecretsDocValue.Find(entry, "a.b.c")!.Text.ShouldBe("deep");
         SecretsDocValue.Find(entry, "a.b.x").ShouldBeNull();
         SecretsDocValue.Find(entry, "a.s.c").ShouldBeNull();

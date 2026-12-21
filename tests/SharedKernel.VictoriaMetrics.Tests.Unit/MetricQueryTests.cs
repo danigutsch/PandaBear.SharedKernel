@@ -21,6 +21,7 @@ public sealed class MetricQueryTests
     [InlineData("counts", "/site/green/api/v1/status/tsdb?topN=4&focusLabel=job")]
     public async Task Each_operation_reads_its_own_route(string operation, string expected)
     {
+        // Arrange
         var query = operation switch
         {
             "instant" => MetricQuery.Instant("depth+1"),
@@ -35,7 +36,11 @@ public sealed class MetricQueryTests
         using var native = new TestHttpMessageHandler();
         native.Enqueue(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("""{"status":"success","data":[9]}""", Encoding.UTF8, "application/json") });
         using var client = new HttpClient(native);
+
+        // Act
         var result = await query.Read(client, Origin, TestContext.Current.CancellationToken);
+
+        // Assert
         result.ShouldBeSuccess()[0].GetInt32().ShouldBe(9);
         var request = native.Requests.ShouldHaveSingleItem();
         request.Method.ShouldBe(HttpMethod.Get);
@@ -55,10 +60,15 @@ public sealed class MetricQueryTests
     [InlineData("{\"status\":\"success\"}", 200, ResultStatus.Unavailable)]
     public async Task Failure_status_and_payload_remain_distinguishable_without_echoing_native_bodies(string payload, int http, ResultStatus expected)
     {
+        // Arrange
         using var native = new TestHttpMessageHandler();
         native.Enqueue(new HttpResponseMessage((HttpStatusCode)http) { Content = new StringContent(payload) });
         using var client = new HttpClient(native);
+
+        // Act
         var result = await MetricQuery.Series("depth").Read(client, Origin, TestContext.Current.CancellationToken);
+
+        // Assert
         result.Status.ShouldBe(expected);
         result.ErrorDetails!.Detail.ShouldNotContain("private-body", StringComparison.Ordinal);
     }
@@ -66,10 +76,15 @@ public sealed class MetricQueryTests
     [Fact]
     public async Task Bounded_payloads_and_dead_connections_return_unavailable()
     {
+        // Arrange
         using var native = new TestHttpMessageHandler();
         native.Enqueue(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(new byte[2 * 1024 * 1024 + 1]) });
         using var client = new HttpClient(native);
+
+        // Act
         var query = MetricQuery.Labels();
+
+        // Assert
         (await query.Read(client, Origin, TestContext.Current.CancellationToken)).Status.ShouldBe(ResultStatus.Unavailable);
         using var refused = new HttpClient(TestHttpMessageHandler.FromException(new HttpRequestException("private-body")));
         (await query.Read(refused, Origin, TestContext.Current.CancellationToken)).Status.ShouldBe(ResultStatus.Unavailable);
@@ -84,9 +99,14 @@ public sealed class MetricQueryTests
     [InlineData("https://store.example/#part")]
     public async Task Invalid_origin_and_ambiguous_label_segments_never_send_a_read(string address)
     {
+        // Arrange
         using var native = new TestHttpMessageHandler();
         using var client = new HttpClient(native);
+
+        // Act
         var result = await MetricQuery.Labels().Read(client, new Uri(address), TestContext.Current.CancellationToken);
+
+        // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
         Action create = () => MetricQuery.LabelValues("..");
         create.ShouldThrow<ArgumentException>();

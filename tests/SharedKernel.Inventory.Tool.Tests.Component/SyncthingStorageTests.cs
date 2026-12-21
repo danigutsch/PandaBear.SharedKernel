@@ -14,6 +14,7 @@ public sealed class SyncthingStorageTests
     [InlineData(false, "0:0", "755", false, false)]
     public async Task Storage_claim_requires_a_writable_service_owner_and_preserves_every_existing_file(bool claimed, string owner, string mode, bool populated, bool allowed)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var data = Path.Join(root.Path, "store");
         Directory.CreateDirectory(data);
@@ -35,9 +36,13 @@ public sealed class SyncthingStorageTests
             check_layout sync syncthing "$data"
             """;
         var command = ServiceGuest.Script(inspect, [root.Path, owner, claimed ? "syncthing:" + data : "-", mode]);
+
+        // Act
         var readback = await new BoundedProcessRunner().Capture(command, ReadOnlyMemory<byte>.Empty, 128, 128, token);
 
         var accepted = readback.ExitCode == 0;
+
+        // Assert
         accepted.ShouldBe(allowed);
         if (populated)
         {

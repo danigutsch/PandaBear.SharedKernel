@@ -15,16 +15,26 @@ public sealed class VaultwardenDeclarationVariantsTests
     [InlineData("uri: \"https://beta.example.test\"", "uri: \"HTTP://beta.example.test:8080/x?y=1\"")]
     public async Task An_accepted_spelling_is_planned(string from, string to)
     {
+        // Arrange
         using var f = new VaultwardenFixture();
+
+        // Act
         var result = await f.Run("plan", VaultwardenFixture.Declaration.Replace(from, to, StringComparison.Ordinal));
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
     }
 
     [Fact]
     public async Task A_declaration_that_starts_with_a_byte_order_mark_is_read()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
+
+        // Act
         var result = await f.Run("plan", "﻿" + VaultwardenFixture.Declaration);
+
+        // Assert
         result.ExitCode.ShouldBe(0, result.Output);
     }
 
@@ -39,8 +49,13 @@ public sealed class VaultwardenDeclarationVariantsTests
     [InlineData("passwordRef: MASTER_REF", "passwordRef: MASTER-REF")]
     public async Task A_malformed_spelling_is_refused_before_any_request(string from, string to)
     {
+        // Arrange
         using var f = new VaultwardenFixture();
+
+        // Act
         var result = await f.Run("plan", VaultwardenFixture.Declaration.Replace(from, to, StringComparison.Ordinal));
+
+        // Assert
         result.ExitCode.ShouldBe(2, result.Output);
         f.Server.Requests.ShouldBeEmpty();
         f.Transports.ShouldBe(0);
@@ -49,9 +64,14 @@ public sealed class VaultwardenDeclarationVariantsTests
     [Fact]
     public async Task A_declaration_without_items_is_refused()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
         var head = VaultwardenFixture.Declaration[..VaultwardenFixture.Declaration.IndexOf("items:", StringComparison.Ordinal)];
+
+        // Act
         var result = await f.Run("plan", head + "items: []\n");
+
+        // Assert
         result.ExitCode.ShouldBe(2, result.Output);
         f.Server.Requests.ShouldBeEmpty();
     }
@@ -59,8 +79,13 @@ public sealed class VaultwardenDeclarationVariantsTests
     [Fact]
     public async Task A_missing_declaration_file_is_refused()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
+
+        // Act
         var result = await f.Run("plan", "version: 1\n");
+
+        // Assert
         result.ExitCode.ShouldBe(2, result.Output);
     }
 }

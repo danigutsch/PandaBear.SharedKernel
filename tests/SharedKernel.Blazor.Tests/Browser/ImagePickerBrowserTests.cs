@@ -18,7 +18,7 @@ public sealed class ImagePickerBrowserTests(ChromiumFixture chromium) : IClassFi
         await using var host = await PickerHost.Start();
         var page = await chromium.Browser.OpenPicker(host, chosen: 3);
 
-        // Act & Assert
+        // Act, Assert
         await page.PickerButton("photos", "Remove Photo 0002").ClickAsync();
         await Assertions.Expect(page.Locator("#photos ol li")).ToHaveCountAsync(2);
         await Assertions.Expect(page.PickerButton("photos", "Remove Photo 0003")).ToBeFocusedAsync();

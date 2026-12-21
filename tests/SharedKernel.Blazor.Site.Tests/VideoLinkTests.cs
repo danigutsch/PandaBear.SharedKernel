@@ -9,7 +9,7 @@ public sealed class VideoLinkTests : BunitContext
     [Fact]
     public void A_video_link_is_one_link_with_the_poster_a_play_mark_the_title_and_the_hidden_site_hint()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderVideoLink();
 
         // Assert
@@ -52,7 +52,7 @@ public sealed class VideoLinkTests : BunitContext
     [Fact]
     public void The_accessible_name_is_the_title_then_the_site_hint()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderVideoLink();
 
         // Assert
@@ -65,7 +65,7 @@ public sealed class VideoLinkTests : BunitContext
     [InlineData("mailto:a@example.org")]
     public void A_video_address_that_is_not_absolute_https_is_rejected(string href)
     {
-        // Arrange & Act
+        // Act
         var render = () => this.RenderVideoLink(href: href);
 
         // Assert
@@ -75,7 +75,7 @@ public sealed class VideoLinkTests : BunitContext
     [Fact]
     public void A_described_poster_is_rejected_because_the_title_names_the_link()
     {
-        // Arrange & Act
+        // Act
         var render = () => this.RenderVideoLink(poster: Image("/poster.jpg", ImageAlternative.Describe("A glacier")));
 
         // Assert
@@ -112,7 +112,7 @@ public sealed class VideoLinkTests : BunitContext
     [InlineData("Patagonia", " ")]
     public void A_video_link_without_a_title_or_site_hint_is_rejected(string title, string hint)
     {
-        // Arrange & Act
+        // Act
         var render = () => this.RenderVideoLink(title: title, hint: hint);
 
         // Assert
@@ -122,7 +122,7 @@ public sealed class VideoLinkTests : BunitContext
     [Fact]
     public void Extra_attributes_and_class_are_passed_to_the_link()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<VideoLink>(parameters => parameters
             .Add(component => component.Href, Link("https://vimeo.com/1"))
             .Add(component => component.Heading, "Atacama")

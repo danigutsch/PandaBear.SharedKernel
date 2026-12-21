@@ -126,7 +126,7 @@ public sealed class DocumentParagraphTests
         };
         var render = () => DocumentRenderingHelper.RenderHtml(DocumentRenderingHelper.RequestWith(section));
 
-        // Act & Assert
+        // Act, Assert
         render.ShouldThrow<InvalidOperationException>();
     }
 
@@ -139,7 +139,7 @@ public sealed class DocumentParagraphTests
         var renderList = () => DocumentRenderingHelper.RenderHtml(DocumentRenderingHelper.RequestWith(missingList));
         var renderParagraph = () => DocumentRenderingHelper.RenderHtml(DocumentRenderingHelper.RequestWith(missingParagraph));
 
-        // Act & Assert
+        // Act, Assert
         renderList.ShouldThrow<ArgumentNullException>();
         renderParagraph.ShouldThrow<ArgumentNullException>();
     }
@@ -156,7 +156,7 @@ public sealed class DocumentParagraphTests
         };
         var render = () => DocumentRenderingHelper.RenderHtml(DocumentRenderingHelper.RequestWith(section));
 
-        // Act & Assert
+        // Act, Assert
         render.ShouldThrow<ArgumentException>();
     }
 
@@ -170,7 +170,7 @@ public sealed class DocumentParagraphTests
         };
         var render = () => DocumentRenderingHelper.RenderHtml(DocumentRenderingHelper.RequestWith(section));
 
-        // Act & Assert
+        // Act, Assert
         render.ShouldThrow<ArgumentNullException>();
     }
 

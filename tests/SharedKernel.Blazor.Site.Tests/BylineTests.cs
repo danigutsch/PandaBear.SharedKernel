@@ -9,7 +9,7 @@ public sealed class BylineTests : BunitContext
     [Fact]
     public void A_byline_shows_the_photo_then_the_name_then_the_job_title()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Byline>(parameters => parameters
             .Add(component => component.Name, "Carla Giurizatto")
             .Add(component => component.JobTitle, "Founder and Emotional Travel Designer")
@@ -49,7 +49,7 @@ public sealed class BylineTests : BunitContext
     [Fact]
     public void A_described_photo_keeps_its_alternative_text()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Byline>(parameters => parameters
             .Add(component => component.Name, "Carla")
             .Add(component => component.Photo, Image("/carla.jpg", ImageAlternative.Describe("Carla smiling in Lisbon"))));
@@ -64,7 +64,7 @@ public sealed class BylineTests : BunitContext
     [InlineData(" ")]
     public void Without_a_photo_or_job_title_only_the_name_is_shown(string? jobTitle)
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Byline>(parameters => parameters
             .Add(component => component.Name, "Carla")
             .Add(component => component.JobTitle, jobTitle));
@@ -80,7 +80,7 @@ public sealed class BylineTests : BunitContext
     [InlineData("  ")]
     public void A_byline_without_a_name_is_rejected(string name)
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<Byline>(parameters => parameters.Add(component => component.Name, name));
 
         // Assert
@@ -90,7 +90,7 @@ public sealed class BylineTests : BunitContext
     [Fact]
     public void Extra_attributes_and_class_are_passed_to_the_byline()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Byline>(parameters => parameters
             .Add(component => component.Name, "Carla")
             .Add(component => component.Class, "extra")

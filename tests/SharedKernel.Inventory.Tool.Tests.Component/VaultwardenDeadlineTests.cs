@@ -9,9 +9,14 @@ public sealed class VaultwardenDeadlineTests
     [InlineData("apply")]
     public async Task A_server_that_never_answers_ends_the_run_at_the_deadline_with_a_message(string verb)
     {
+        // Arrange
         using var f = new VaultwardenFixture { Hang = true, Deadline = TimeSpan.FromMilliseconds(300) };
         var started = System.Diagnostics.Stopwatch.StartNew();
+
+        // Act
         await f.Expect(verb, 2, "The server did not confirm the declared state.\n");
+
+        // Assert
         started.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(30));
         f.Server.Writes.ShouldBeEmpty();
     }
@@ -19,7 +24,10 @@ public sealed class VaultwardenDeadlineTests
     [Fact]
     public async Task The_transport_is_disposed_exactly_once()
     {
+        // Arrange
         using var f = new VaultwardenFixture();
+
+        // Act, Assert
         (await f.Run("apply")).ExitCode.ShouldBe(0);
         f.TransportDisposals.ShouldBe(f.Transports);
     }

@@ -22,7 +22,7 @@ public sealed class SecretBytesTests
     [Fact]
     public void The_bytes_are_readable_until_disposal()
     {
-        // Arrange
+        // Act
         using var secret = SecretBytes.CopyOf("hunter2"u8);
 
         // Assert

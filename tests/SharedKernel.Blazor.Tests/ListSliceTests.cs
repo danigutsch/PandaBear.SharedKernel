@@ -9,7 +9,7 @@ public sealed class ListSliceTests
     [Fact]
     public void A_slice_keeps_its_items_and_the_total_number_of_matches()
     {
-        // Arrange & Act
+        // Act
         var slice = new ListSlice<string>(["a", "b"], 12);
 
         // Assert
@@ -40,7 +40,7 @@ public sealed class ListSliceTests
         var smallTotal = () => new ListSlice<string>(["a", "b"], 1);
         var negativeTotal = () => new ListSlice<string>([], -1);
 
-        // Act & Assert
+        // Act, Assert
         noItems.ShouldThrow<ArgumentNullException>();
         smallTotal.ShouldThrow<ArgumentOutOfRangeException>();
         negativeTotal.ShouldThrow<ArgumentOutOfRangeException>();

@@ -15,13 +15,16 @@ public sealed class GeneratorRefusalTests
     [InlineData("inventory/group_vars/nas/portal-catalog.yml", "    slug: dns\n", "    slug: dns\n    password: placed-value\n", "catalog portal", "unknown field 'password'")]
     public async Task A_credential_looking_input_is_refused_and_never_echoed(string file, string old, string replacement, string command, string reason)
     {
+        // Arrange
         ArgumentNullException.ThrowIfNull(command);
         using var fixture = GeneratorFixture.For(AlphaSite.Create());
         fixture.Edit(file, old, replacement);
         var before = fixture.Snapshot();
 
+        // Act
         var run = await fixture.Run(GeneratorCommands.Words(command));
 
+        // Assert
         run.Exit.ShouldBe(2);
         run.Error.ShouldContain(reason, StringComparison.Ordinal);
         run.Transcript.ShouldNotContain(Secret, StringComparison.Ordinal);
@@ -94,13 +97,16 @@ public sealed class GeneratorRefusalTests
     [InlineData("inventory/group_vars/nas/technitium-dhcp.yml", "    dns_servers:", "    servers:", "catalog interface", "lacks 'dns_servers'")]
     public async Task An_invalid_declaration_or_catalog_is_refused_and_nothing_is_written(string file, string old, string replacement, string command, string reason)
     {
+        // Arrange
         ArgumentNullException.ThrowIfNull(command);
         using var fixture = GeneratorFixture.For(AlphaSite.Create());
         fixture.Edit(file, old, replacement);
         var before = fixture.Snapshot();
 
+        // Act
         var run = await fixture.Run(GeneratorCommands.Words(command));
 
+        // Assert
         run.Exit.ShouldBe(2);
         run.Error.ShouldContain(reason, StringComparison.Ordinal);
         fixture.Snapshot().ShouldBe(before);
@@ -109,11 +115,14 @@ public sealed class GeneratorRefusalTests
     [Fact]
     public async Task A_command_whose_section_is_not_declared_writes_nothing()
     {
+        // Arrange
         using var fixture = GeneratorFixture.For(BravoSite.Create());
         fixture.Write("site.yaml", "version: 1\n");
 
+        // Act
         var run = await fixture.Run("catalog", "portal");
 
+        // Assert
         run.Exit.ShouldBe(2);
         run.Error.ShouldContain("has no portal section", StringComparison.Ordinal);
     }
@@ -121,11 +130,14 @@ public sealed class GeneratorRefusalTests
     [Fact]
     public async Task A_missing_declaration_or_input_file_is_reported_without_its_path()
     {
+        // Arrange
         using var fixture = GeneratorFixture.For(BravoSite.Create());
         File.Delete(Path.Join(fixture.Directory, "inventory/group_vars/nas/portal-catalog.yml"));
 
+        // Act
         var run = await fixture.Run("catalog", "portal");
 
+        // Assert
         run.Exit.ShouldBe(2);
         run.Error.ShouldContain("The file does not exist.", StringComparison.Ordinal);
     }
@@ -133,13 +145,16 @@ public sealed class GeneratorRefusalTests
     [UnixFact]
     public async Task An_output_directory_that_is_a_symbolic_link_is_not_followed()
     {
+        // Arrange
         using var fixture = GeneratorFixture.For(BravoSite.Create());
         using var elsewhere = new TemporaryDirectory();
         Directory.CreateDirectory(Path.Join(fixture.Directory, "docs"));
         Directory.CreateSymbolicLink(Path.Join(fixture.Directory, "docs/architecture"), elsewhere.Path);
 
+        // Act
         var run = await fixture.Run("catalog", "clients");
 
+        // Assert
         run.Exit.ShouldBe(2);
         Directory.EnumerateFileSystemEntries(elsewhere.Path).ShouldBeEmpty();
     }
@@ -147,11 +162,14 @@ public sealed class GeneratorRefusalTests
     [Fact]
     public async Task An_oversized_declaration_is_refused()
     {
+        // Arrange
         using var fixture = GeneratorFixture.For(BravoSite.Create());
         fixture.Write("site.yaml", "version: 1\n# " + new string('x', 262_200) + "\n");
 
+        // Act
         var run = await fixture.Run("catalog", "portal");
 
+        // Assert
         run.Exit.ShouldBe(2);
         run.Error.ShouldContain("larger than 256 KiB", StringComparison.Ordinal);
     }

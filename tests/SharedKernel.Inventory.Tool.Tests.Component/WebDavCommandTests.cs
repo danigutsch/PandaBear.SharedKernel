@@ -6,8 +6,10 @@ public sealed class WebDavCommandTests
     [Fact]
     public async Task The_operator_can_select_a_collection_and_reference_each_accounts_token()
     {
+        // Act
         var (exit, output, error) = await InventoryCommandHarness.Invoke("webdav", "verify", "--help");
 
+        // Assert
         exit.ShouldBe(0, error);
         output.ShouldContain("--collection", StringComparison.Ordinal);
         output.ShouldContain("--account", StringComparison.Ordinal);
@@ -18,9 +20,13 @@ public sealed class WebDavCommandTests
     [InlineData("fallback")]
     public async Task Each_account_replaces_an_existing_object_and_leaves_the_store_empty(string scenario)
     {
+        // Arrange
         using var store = new WebDavStore(scenario);
+
+        // Act
         var (exit, output, error) = await store.Run(["--account", "first=ONE", "--account", "second=TWO"], "https://store.example:8443/other/path/");
 
+        // Assert
         exit.ShouldBe(0, error);
         store.Remaining.ShouldBeEmpty();
         output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length.ShouldBe(2);
@@ -53,9 +59,13 @@ public sealed class WebDavCommandTests
     [InlineData("ignored-delete", "Cleanup", 1)]
     public async Task Every_native_readback_and_cleanup_controls_the_exit(string scenario, string diagnostic, int remaining)
     {
+        // Arrange
         using var store = new WebDavStore(scenario);
+
+        // Act
         var (exit, _, error) = await store.Run();
 
+        // Assert
         exit.ShouldBe(1);
         error.ShouldContain(diagnostic, StringComparison.Ordinal);
         error.ShouldNotContain("generated:token", StringComparison.Ordinal);
@@ -66,9 +76,13 @@ public sealed class WebDavCommandTests
     [Fact]
     public async Task A_missing_credential_does_not_skip_the_other_accounts_readback()
     {
+        // Arrange
         using var store = new WebDavStore();
+
+        // Act
         var (exit, output, error) = await store.Run(["--account", "first=UNREADABLE", "--account", "second=SECOND"]);
 
+        // Assert
         exit.ShouldBe(1);
         output.ShouldContain("second", StringComparison.Ordinal);
         error.ShouldContain("first", StringComparison.Ordinal);
@@ -83,8 +97,13 @@ public sealed class WebDavCommandTests
     [InlineData("https://store.example/#part")]
     public async Task Invalid_collections_send_no_credential_or_traffic(string value)
     {
+        // Arrange
         using var store = new WebDavStore();
+
+        // Act
         var (exit, _, _) = await store.Run(collection: value);
+
+        // Assert
         exit.ShouldBe(2);
         store.Requests.ShouldBeEmpty();
     }
@@ -100,8 +119,13 @@ public sealed class WebDavCommandTests
     [InlineData("test=OTHER")]
     public async Task Invalid_or_duplicated_accounts_are_refused_before_any_request(string reference)
     {
+        // Arrange
         using var store = new WebDavStore();
+
+        // Act
         var (exit, _, _) = await store.Run(["--account", "test=REFERENCE", "--account", reference]);
+
+        // Assert
         exit.ShouldBe(2);
         store.Requests.ShouldBeEmpty();
     }
@@ -116,8 +140,13 @@ public sealed class WebDavCommandTests
     [InlineData(uint.MaxValue, 2)]
     public async Task Finite_fractional_deadlines_match_the_operator_contract(double seconds, int expected)
     {
+        // Arrange
         using var store = new WebDavStore();
+
+        // Act
         var (exit, _, _) = await store.Run(timeout: seconds);
+
+        // Assert
         exit.ShouldBe(expected);
         if (expected == 0)
         {
@@ -132,12 +161,16 @@ public sealed class WebDavCommandTests
     [Fact]
     public async Task Caller_cancellation_preserves_the_signal_and_verifies_cleanup_of_both_names()
     {
+        // Arrange
         using var caller = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         using var store = new WebDavStore(caller: caller);
         using var http = new HttpClient(store);
         var client = new WebDavClient(http, TimeSpan.FromSeconds(5), new System.Net.Http.Headers.AuthenticationHeaderValue("Basic", "Zml4dHVyZQ=="));
 
+        // Act
         Func<Task> read = async () => await WebDavReadback.Verify(client, new Uri("https://store.example/dav/"), caller.Token);
+
+        // Assert
         await read.ShouldThrowAssignableTo<OperationCanceledException>();
 
         store.Remaining.ShouldBeEmpty();

@@ -7,7 +7,7 @@ public sealed class DisclosureTests : BunitContext
     [Fact]
     public void Disclosure_is_a_native_details_with_a_summary_and_closed_by_default()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Disclosure>(parameters => parameters
             .Add(component => component.Summary, "Itinerary")
             .AddChildContent("<p id=\"body\">Day 1</p>"));
@@ -22,7 +22,7 @@ public sealed class DisclosureTests : BunitContext
     [Fact]
     public void Open_renders_the_open_attribute()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Disclosure>(parameters => parameters
             .Add(component => component.Summary, "Itinerary")
             .Add(component => component.Open, true));
@@ -34,7 +34,7 @@ public sealed class DisclosureTests : BunitContext
     [Fact]
     public void Extra_attributes_and_class_are_passed_to_the_details()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<Disclosure>(parameters => parameters
             .Add(component => component.Summary, "Itinerary")
             .Add(component => component.Class, "extra")

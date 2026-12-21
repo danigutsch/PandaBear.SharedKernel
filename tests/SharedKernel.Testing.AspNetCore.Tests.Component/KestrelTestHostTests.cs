@@ -47,6 +47,8 @@ public sealed class KestrelTestHostTests
     {
         // Arrange
         await using var first = KestrelTestHost.Start<Program>();
+
+        // Act
         await using var second = KestrelTestHost.Start<Program>();
 
         // Assert

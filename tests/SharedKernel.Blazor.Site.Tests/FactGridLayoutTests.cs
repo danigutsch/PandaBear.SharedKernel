@@ -18,7 +18,7 @@ public sealed class FactGridLayoutTests : BunitContext
     [Fact]
     public void The_grid_layout_is_the_default_and_keeps_the_balanced_column_class()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<FactGrid>(parameters => parameters.Add(component => component.Cards, CardFacts));
 
         // Assert
@@ -28,7 +28,7 @@ public sealed class FactGridLayoutTests : BunitContext
     [Fact]
     public void The_inline_layout_is_one_row_without_a_column_class()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<FactGrid>(parameters => parameters
             .Add(component => component.Cards, CardFacts)
             .Add(component => component.Layout, FactGridLayout.Inline));
@@ -40,7 +40,7 @@ public sealed class FactGridLayoutTests : BunitContext
     [Fact]
     public void The_inline_layout_keeps_the_same_terms_definitions_and_icons()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<FactGrid>(parameters => parameters
             .Add(component => component.Cards, [new FactCard("Duration", [new("8 days")], ClockIcon), CardFacts[1]])
             .Add(component => component.Layout, FactGridLayout.Inline));
@@ -55,7 +55,7 @@ public sealed class FactGridLayoutTests : BunitContext
     [Fact]
     public void An_empty_inline_grid_keeps_its_layout_class()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<FactGrid>(parameters => parameters
             .Add(component => component.Cards, [])
             .Add(component => component.Layout, FactGridLayout.Inline));
@@ -67,7 +67,7 @@ public sealed class FactGridLayoutTests : BunitContext
     [Fact]
     public void An_undefined_layout_is_refused()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<FactGrid>(parameters => parameters
             .Add(component => component.Cards, CardFacts)
             .Add(component => component.Layout, (FactGridLayout)9));

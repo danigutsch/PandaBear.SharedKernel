@@ -104,7 +104,7 @@ public sealed class AgeRecipientSshTests
     [Fact]
     public void An_rsa_key_must_be_two_well_formed_positive_integers()
     {
-        // Assert
+        // Act, Assert
         AgeRecipient.Create(SshKeyBlobs.Line("ssh-rsa", SshKeyBlobs.Blob("ssh-rsa", SshKeyBlobs.Str([1, 0, 1]), SshKeyBlobs.Str([0, 0x80, 0, 1])))).IsSuccess.ShouldBeTrue();
         AgeRecipient.Create(SshKeyBlobs.Line("ssh-rsa", SshKeyBlobs.Blob("ssh-rsa", SshKeyBlobs.Str([1, 0, 1])))).IsFailure.ShouldBeTrue();
         AgeRecipient.Create(SshKeyBlobs.Line("ssh-rsa", SshKeyBlobs.Blob("ssh-rsa", SshKeyBlobs.Str([1, 0, 1]), SshKeyBlobs.Str([0x80, 0, 1])))).IsFailure.ShouldBeTrue();

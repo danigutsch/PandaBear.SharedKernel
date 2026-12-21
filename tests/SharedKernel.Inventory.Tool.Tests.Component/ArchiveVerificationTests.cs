@@ -25,13 +25,17 @@ public sealed class ArchiveVerificationTests
     public async Task Required_sources_are_read_through_their_own_windows(string count, string? age,
         string? monthlyCount, string? unfinished, int expected, string message)
     {
+        // Arrange
         using var native = new TestHttpMessageHandler();
         foreach (var data in new[] { MetricInspectionFixture.ArchiveRow("60", "invoices"), MetricInspectionFixture.ArchiveRow(count, "invoices"), MetricInspectionFixture.ArchiveRow(age), MetricInspectionFixture.ArchiveRow(monthlyCount), MetricInspectionFixture.ArchiveRow(unfinished) })
         {
             native.Enqueue(MetricInspectionFixture.Reply(data));
         }
 
+        // Act
         var result = await MetricInspectionFixture.Invoke(native, ["archives"], Site);
+
+        // Assert
         result.Exit.ShouldBe(expected, result.Error);
         var diagnostic = result.Output + result.Error;
         diagnostic.ShouldContain(message, StringComparison.Ordinal);
@@ -44,6 +48,7 @@ public sealed class ArchiveVerificationTests
     [InlineData(false, 422, 1, "HTTP 422")]
     public async Task Store_and_query_failures_do_not_hide_a_separate_producer(bool ageRefused, int status, int exit, string message)
     {
+        // Arrange
         using var native = new TestHttpMessageHandler();
         foreach (var response in new[]
         {
@@ -55,7 +60,10 @@ public sealed class ArchiveVerificationTests
             native.Enqueue(response);
         }
 
+        // Act
         var result = await MetricInspectionFixture.Invoke(native, ["archives"], Site);
+
+        // Assert
         result.Exit.ShouldBe(exit);
         result.Error.ShouldContain(message, StringComparison.Ordinal);
         result.Output.ShouldContain("OK monthly: 3 archived items", StringComparison.Ordinal);
@@ -71,11 +79,16 @@ public sealed class ArchiveVerificationTests
     public async Task Missing_or_ambiguous_membership_never_uses_an_undeclared_archive(
         string monthly, string archives, int expected)
     {
+        // Arrange
         using var folder = new TemporaryDirectory();
         await File.WriteAllTextAsync(Path.Join(folder.Path, "sources.yaml"), $"archives: {archives}\nmonthly_export: {monthly}\n",
             TestContext.Current.CancellationToken);
         using var native = new TestHttpMessageHandler();
+
+        // Act
         var result = await MetricInspectionFixture.Invoke(native, ["archives", "--root", folder.Path], Site);
+
+        // Assert
         result.Exit.ShouldBe(expected, result.Error);
         var diagnostic = result.Output + result.Error;
         diagnostic.ShouldContain(expected == 0 ? "SKIP nightly" : "roster", StringComparison.Ordinal);
@@ -85,9 +98,14 @@ public sealed class ArchiveVerificationTests
     [Fact]
     public async Task An_absent_site_roster_is_an_actionable_configuration_failure()
     {
+        // Arrange
         using var folder = new TemporaryDirectory();
         using var native = new TestHttpMessageHandler();
+
+        // Act
         var unknown = await MetricInspectionFixture.Invoke(native, ["archives"]);
+
+        // Assert
         unknown.Exit.ShouldBe(2);
         unknown.Error.ShouldContain("declare at least one archive", StringComparison.Ordinal);
         var absent = await MetricInspectionFixture.Invoke(native, ["archives", "--root", folder.Path], Site);
@@ -102,6 +120,7 @@ public sealed class ArchiveVerificationTests
     [InlineData(true, 1)]
     public async Task Disabled_producers_do_not_require_a_metrics_listener(bool enabled, int expected)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var site = Path.Join(root.Path, "site.yaml");
         var text = await File.ReadAllTextAsync(Site, TestContext.Current.CancellationToken);
@@ -109,7 +128,11 @@ public sealed class ArchiveVerificationTests
         await File.WriteAllTextAsync(site, string.Join('\n', lines), TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(Path.Join(root.Path, "sources.yaml"), $"archives: []\nmonthly_export: {enabled}\n", TestContext.Current.CancellationToken);
         using var native = new TestHttpMessageHandler();
+
+        // Act
         var result = await MetricInspectionFixture.Invoke(native, ["archives"], site);
+
+        // Assert
         result.Exit.ShouldBe(expected, result.Error);
         native.Requests.ShouldBeEmpty();
     }

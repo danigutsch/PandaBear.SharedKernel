@@ -38,7 +38,7 @@ public sealed class SingleFileArchiveTests
         ArgumentNullException.ThrowIfNull(names);
         using var archive = SingleFileArchiveFixture.Create(zip, names.Split(',', StringSplitOptions.RemoveEmptyEntries));
 
-        // Act & Assert
+        // Act, Assert
         Func<Task> read = async () => await SingleFileArchiveFixture.Read(zip, archive, 6);
         await read.ShouldThrow<InvalidDataException>();
     }
@@ -51,7 +51,7 @@ public sealed class SingleFileArchiveTests
         // Arrange
         using var archive = SingleFileArchiveFixture.Create(zip, "tool");
 
-        // Act & Assert
+        // Act, Assert
         Func<Task> read = async () => await SingleFileArchiveFixture.Read(zip, archive, 5);
         await read.ShouldThrow<InvalidDataException>();
     }
@@ -62,7 +62,7 @@ public sealed class SingleFileArchiveTests
         // Arrange
         using var archive = TarFixture.Create(new TarEntrySpec("tool", Type: TarEntryType.SymbolicLink, LinkName: "target"));
 
-        // Act & Assert
+        // Act, Assert
         Func<Task> read = async () => await SingleFileArchiveFixture.Read(false, archive, 6);
         await read.ShouldThrow<InvalidDataException>();
     }
@@ -83,7 +83,7 @@ public sealed class SingleFileArchiveTests
 
         archive.Position = 0;
 
-        // Act & Assert
+        // Act, Assert
         Func<Task> read = async () => await SingleFileArchiveFixture.Read(true, archive, 6);
         await read.ShouldThrow<InvalidDataException>();
     }

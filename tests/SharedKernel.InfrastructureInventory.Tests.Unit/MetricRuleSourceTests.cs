@@ -11,8 +11,13 @@ public sealed class MetricRuleSourceTests
     [InlineData("native/rules", " ", false)]
     public void The_rule_source_must_stay_inside_the_site_and_select_a_real_evaluator(string directory, string query, bool expected)
     {
+        // Arrange
         var store = new VictoriaMetricsService("store", "example-1", "/srv/store", 30) { Rules = new MetricRuleSource(directory, query) };
+
+        // Act
         var site = InventoryFixture.WithServices(store);
+
+        // Assert
         InventoryValidator.Validate(site).IsSuccess.ShouldBe(expected);
     }
 }

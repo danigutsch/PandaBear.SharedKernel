@@ -55,7 +55,7 @@ public sealed class CodeFixRunnerProcessTests : IDisposable
         await canceled.CancelAsync();
         Func<Task> run = async () => await CodeFixRunnerProcess.Run(projectDirectory.Path, ["Sample.Tests.csproj"], canceled.Token);
 
-        // Act & Assert
+        // Act, Assert
         await run.ShouldThrowAssignableTo<OperationCanceledException>();
     }
 

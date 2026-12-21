@@ -13,6 +13,7 @@ public sealed class IdentityGuestTests
     [InlineData(true, true)]
     public async Task Starting_an_identity_placement_obeys_the_native_writer_profile(bool standby, bool existingWorker)
     {
+        // Arrange
         var site = ServiceArtifactFixture.Site();
         var database = site.Services.OfType<PostgresService>().ShouldHaveSingleItem();
         var identity = new AuthentikService("identity", database.Host, "/srv/test/identity", database.Id,
@@ -29,8 +30,11 @@ public sealed class IdentityGuestTests
             [identity.Id + "-worker"] = "authentik"
         };
         using var inputs = new ServiceInputs(Directory.CreateTempSubdirectory(), [], "digest", images, "credentials");
+
+        // Act
         var result = await ServiceObservation.Read(site.Hosts[0], observer, inputs, [database, identity], TestContext.Current.CancellationToken);
 
+        // Assert
         var observation = result.ShouldBeSuccess();
         observation.Changes.ShouldContain("start service " + database.Id);
         observation.ExtraMembers.ShouldBe(existingWorker);
@@ -45,6 +49,7 @@ public sealed class IdentityGuestTests
     [Fact]
     public async Task Healthy_writers_without_the_declared_OIDC_provider_do_not_verify()
     {
+        // Arrange
         var site = ServiceArtifactFixture.Site();
         var host = site.Hosts[0];
         var address = host.Addresses[0];
@@ -93,8 +98,10 @@ public sealed class IdentityGuestTests
         var images = new Dictionary<string, string>(StringComparer.Ordinal) { [identity.Id] = "authentik", [identity.Id + "-worker"] = "authentik" };
         using var inputs = new ServiceInputs(Directory.CreateTempSubdirectory(), [], "digest", images, "credentials");
 
+        // Act
         var result = await ServiceObservation.Read(host, observer, inputs, [identity], TestContext.Current.CancellationToken);
 
+        // Assert
         var observation = result.ShouldBeSuccess();
         observation.Changes.ShouldHaveSingleItem().ShouldBe("restore OIDC discovery for identity");
         observation.Recreate.ShouldBeEmpty();

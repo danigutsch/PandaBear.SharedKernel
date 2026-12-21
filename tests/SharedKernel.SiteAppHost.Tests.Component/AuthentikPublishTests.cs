@@ -14,8 +14,13 @@ public sealed class AuthentikPublishTests
     [InlineData(false)]
     public async Task Both_local_roles_share_storage_and_read_only_certificates(bool disposable)
     {
+        // Arrange
         var root = Path.Join(AppContext.BaseDirectory, "Sites");
+
+        // Act
         var loaded = await InventoryYamlReader.ReadFile(Path.Join(root, "authentik.yaml"), TestContext.Current.CancellationToken);
+
+        // Assert
         var site = loaded.ShouldBeSuccess();
         var identity = site.Services.OfType<AuthentikService>().ShouldHaveSingleItem();
         var reviewed = await AuthentikBlueprintFiles.Read(root, identity, TestContext.Current.CancellationToken);
@@ -45,6 +50,7 @@ public sealed class AuthentikPublishTests
     [Fact]
     public async Task Standby_requires_a_preseeded_replica_before_the_database_entrypoint_can_run()
     {
+        // Arrange
         using var output = new TemporaryDirectory();
         var original = Path.Join(AppContext.BaseDirectory, "Sites", "authentik.yaml");
         var site = Path.Join(output.Path, "standby.yaml");
@@ -54,8 +60,10 @@ public sealed class AuthentikPublishTests
         File.Copy(Path.Join(AppContext.BaseDirectory, "Sites", "authentik", "lab-identity.yaml"), Path.Join(directory.FullName, "lab-identity.yaml"));
         var result = Path.Join(output.Path, "published");
 
+        // Act
         var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", result, "--site", site, "--site-host", "lab-cedar"]);
 
+        // Assert
         exit.ShouldBe(0);
         var compose = await File.ReadAllTextAsync(Path.Join(result, "docker-compose.yaml"), TestContext.Current.CancellationToken);
         compose.ShouldContain("standby.signal", StringComparison.Ordinal);
@@ -72,6 +80,7 @@ public sealed class AuthentikPublishTests
     [Fact]
     public async Task Preserves_a_literal_dollar_in_the_declared_operator_email()
     {
+        // Arrange
         using var output = new TemporaryDirectory();
         var original = Path.Join(AppContext.BaseDirectory, "Sites", "authentik.yaml");
         var site = Path.Join(output.Path, "literal-email.yaml");
@@ -81,8 +90,10 @@ public sealed class AuthentikPublishTests
         File.Copy(Path.Join(AppContext.BaseDirectory, "Sites", "authentik", "lab-identity.yaml"), Path.Join(directory.FullName, "lab-identity.yaml"));
         var result = Path.Join(output.Path, "published");
 
+        // Act
         var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", result, "--site", site, "--site-host", "lab-cedar"]);
 
+        // Assert
         exit.ShouldBe(0);
         var compose = await File.ReadAllTextAsync(Path.Join(result, "docker-compose.yaml"), TestContext.Current.CancellationToken);
         compose.ShouldContain("ops$$ACCOUNT@example.test", StringComparison.Ordinal);
@@ -97,11 +108,14 @@ public sealed class AuthentikPublishTests
     [Fact]
     public async Task Publishes_the_reviewed_site_blueprint_for_both_identity_writers()
     {
+        // Arrange
         using var output = new TemporaryDirectory();
         var site = Path.Join(AppContext.BaseDirectory, "Sites", "authentik.yaml");
 
+        // Act
         var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", output.Path, "--site", site, "--site-host", "lab-cedar"]);
 
+        // Assert
         exit.ShouldBe(0);
         var compose = await File.ReadAllTextAsync(Path.Join(output.Path, "docker-compose.yaml"), TestContext.Current.CancellationToken);
         compose.ShouldContain("identity-worker:", StringComparison.Ordinal);

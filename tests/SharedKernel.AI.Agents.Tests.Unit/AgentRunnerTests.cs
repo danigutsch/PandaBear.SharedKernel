@@ -352,7 +352,7 @@ public sealed class AgentRunnerTests
             session.Assignment = session.Assignment with { Limits = limits };
             Func<Task> run = async () => await session.Run();
 
-            // Act and assert
+            // Act, Assert
             await run.ShouldThrow<ArgumentException>();
             session.Log.Entries.ShouldBeEmpty();
         }

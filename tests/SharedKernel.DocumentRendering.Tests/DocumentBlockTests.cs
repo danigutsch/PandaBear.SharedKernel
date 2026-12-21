@@ -79,7 +79,7 @@ public sealed class DocumentBlockTests
         var emptyList = DocumentRenderingHelper.RenderBlock(new DocumentList([], DocumentPrivacyClassification.Public));
         var nullBlock = DocumentRenderingHelper.RenderBlock(null!);
 
-        // Act & Assert
+        // Act, Assert
         unclassifiedParagraph.ShouldThrow<InvalidOperationException>();
         blankParagraph.ShouldThrow<ArgumentException>();
         unclassifiedList.ShouldThrow<InvalidOperationException>();
@@ -94,7 +94,7 @@ public sealed class DocumentBlockTests
         var section = new DocumentSection("S", []) { Blocks = null! };
         var render = () => DocumentRenderingHelper.RenderHtml(DocumentRenderingHelper.RequestWith(section));
 
-        // Act & Assert
+        // Act, Assert
         render.ShouldThrow<ArgumentNullException>();
     }
 

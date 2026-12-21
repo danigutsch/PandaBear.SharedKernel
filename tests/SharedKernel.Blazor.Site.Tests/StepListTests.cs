@@ -22,7 +22,7 @@ public sealed class StepListTests : BunitContext
     [Fact]
     public void A_step_list_is_an_ordered_list_with_an_explicit_list_role()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderSteps([StepRendering.Step("Arrival"), StepRendering.Step("Valley of the Moon")]);
 
         // Assert
@@ -36,7 +36,7 @@ public sealed class StepListTests : BunitContext
     [Fact]
     public void Each_step_opens_with_an_hgroup_of_its_number_from_the_position_then_its_title_heading()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderSteps([StepRendering.Step("Arrival"), StepRendering.Step("Valley of the Moon")]);
 
         // Assert
@@ -51,7 +51,7 @@ public sealed class StepListTests : BunitContext
     [Fact]
     public void A_step_holds_its_inline_facts_its_note_then_its_paragraphs_in_that_order()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderSteps([new StepItem("Arrival", ["Transfer to the hotel.", "Dinner together."], "Long drive", null, Facts)]);
 
         // Assert
@@ -71,7 +71,7 @@ public sealed class StepListTests : BunitContext
     [Fact]
     public void A_step_without_facts_or_note_renders_neither()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderSteps([new StepItem("Arrival", ["Transfer."], " ", null, [])]);
 
         // Assert
@@ -81,7 +81,7 @@ public sealed class StepListTests : BunitContext
     [Fact]
     public void A_step_with_an_image_puts_its_text_beside_the_image_in_a_split_that_starts_at_the_top()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderSteps([StepRendering.Step("Arrival", image: true)]);
 
         // Assert
@@ -95,7 +95,7 @@ public sealed class StepListTests : BunitContext
     [Fact]
     public void The_image_sides_alternate_from_image_to_image_so_the_photos_zigzag()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderSteps([StepRendering.Step("One", image: true), StepRendering.Step("Two"), StepRendering.Step("Three", image: true), StepRendering.Step("Four", image: true)]);
 
         // Assert
@@ -105,7 +105,7 @@ public sealed class StepListTests : BunitContext
     [Fact]
     public void Without_alternation_every_image_is_at_the_end()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderSteps([StepRendering.Step("One", image: true), StepRendering.Step("Two", image: true)], parameters => parameters.Add(component => component.Alternate, false));
 
         // Assert
@@ -115,7 +115,7 @@ public sealed class StepListTests : BunitContext
     [Fact]
     public void The_first_eager_count_images_load_eagerly_and_the_rest_lazily()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderSteps([StepRendering.Step("One", image: true), StepRendering.Step("Two"), StepRendering.Step("Three", image: true), StepRendering.Step("Four", image: true)], parameters => parameters.Add(component => component.EagerCount, 2));
 
         // Assert
@@ -125,7 +125,7 @@ public sealed class StepListTests : BunitContext
     [Fact]
     public void The_heading_level_and_the_heading_ID_format_reach_every_title()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderSteps([StepRendering.Step("Arrival"), StepRendering.Step("Valley")], parameters => parameters
             .Add(component => component.HeadingLevel, 4)
             .Add(component => component.HeadingIdFormat, "day-{0}"));
@@ -138,7 +138,7 @@ public sealed class StepListTests : BunitContext
     [Fact]
     public void The_number_is_formatted_with_the_current_culture()
     {
-        // Arrange & Act
+        // Act
         var numbers = Testing.CultureScope.Run(CultureInfo.GetCultureInfo("ar-SA"), () =>
             this.RenderSteps([StepRendering.Step("Arrival")], numberFormat: "{0:N0}")
                 .FindAll(".site-step-list__number").Select(number => number.TextContent).ToArray());
@@ -150,7 +150,7 @@ public sealed class StepListTests : BunitContext
     [Fact]
     public void Class_and_attributes_reach_the_list()
     {
-        // Arrange & Act
+        // Act
         var cut = this.RenderSteps([StepRendering.Step("Arrival")], parameters => parameters
             .Add(component => component.Class, "itinerary")
             .AddUnmatched("aria-labelledby", "itinerary-heading"));
@@ -168,7 +168,7 @@ public sealed class StepListTests : BunitContext
     [InlineData("Day {{0}}")]
     public void A_number_format_without_the_position_is_refused(string format)
     {
-        // Arrange & Act
+        // Act
         var render = () => this.RenderSteps([StepRendering.Step("Arrival")], numberFormat: format);
 
         // Assert
@@ -183,7 +183,7 @@ public sealed class StepListTests : BunitContext
     [InlineData("day-{{0}}")]
     public void A_heading_ID_format_that_gives_no_unique_ID_without_white_space_is_refused(string format)
     {
-        // Arrange & Act
+        // Act
         var render = () => this.RenderSteps([StepRendering.Step("Arrival")], parameters => parameters.Add(component => component.HeadingIdFormat, format));
 
         // Assert
@@ -195,7 +195,7 @@ public sealed class StepListTests : BunitContext
     [InlineData(7)]
     public void A_heading_level_outside_1_to_6_is_refused(int level)
     {
-        // Arrange & Act
+        // Act
         var render = () => this.RenderSteps([StepRendering.Step("Arrival")], parameters => parameters.Add(component => component.HeadingLevel, level));
 
         // Assert
@@ -205,7 +205,7 @@ public sealed class StepListTests : BunitContext
     [Fact]
     public void A_negative_eager_count_is_refused()
     {
-        // Arrange & Act
+        // Act
         var render = () => this.RenderSteps([StepRendering.Step("Arrival")], parameters => parameters.Add(component => component.EagerCount, -1));
 
         // Assert
@@ -216,7 +216,7 @@ public sealed class StepListTests : BunitContext
     [MemberData(nameof(InvalidSteps))]
     public void An_invalid_step_is_refused(StepItem? step)
     {
-        // Arrange & Act
+        // Act
         var render = () => this.RenderSteps([step!]);
 
         // Assert

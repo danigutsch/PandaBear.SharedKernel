@@ -12,12 +12,16 @@ public sealed class NumberOptionCultureTests
 {
     [Fact]
     public void The_tool_has_fractional_options_to_check()
-        => FractionalOptions.All().ShouldNotBeEmpty();
+    {
+        // Act, Assert
+        FractionalOptions.All().ShouldNotBeEmpty();
+    }
 
     [Theory]
     [MemberData(nameof(FractionalOptions.PathsInCultures), MemberType = typeof(FractionalOptions))]
     public void A_point_is_the_decimal_point_and_a_comma_is_refused(string path, string culture)
     {
+        // Arrange
         using var scope = new CultureScope(CultureInfo.GetCultureInfo(culture));
         var option = FractionalOptions.All().Where(entry => entry.Path == path).ShouldHaveSingleItem().Option;
         var root = new RootCommand { option };
@@ -25,8 +29,11 @@ public sealed class NumberOptionCultureTests
         var point = root.Parse([option.Name, "2.5"]);
         var comma = root.Parse([option.Name, "2,5"]);
         var grouped = root.Parse([option.Name, "1,000"]);
+
+        // Act
         var exponent = root.Parse([option.Name, "1e1"]);
 
+        // Assert
         point.Errors.ShouldBeEmpty();
         FractionalOptions.Read(point, option).ShouldBe(2.5);
         comma.Errors.ShouldNotBeEmpty();
@@ -39,11 +46,14 @@ public sealed class NumberOptionCultureTests
     [MemberData(nameof(FractionalOptions.PathsInCultures), MemberType = typeof(FractionalOptions))]
     public void Infinity_parses_in_every_culture_so_that_the_command_itself_refuses_it(string path, string culture)
     {
+        // Arrange
         using var scope = new CultureScope(CultureInfo.GetCultureInfo(culture));
         var option = FractionalOptions.All().Where(entry => entry.Path == path).ShouldHaveSingleItem().Option;
 
+        // Act
         var result = new RootCommand { option }.Parse([option.Name, "Infinity"]);
 
+        // Assert
         result.Errors.ShouldBeEmpty();
         double.IsPositiveInfinity(FractionalOptions.Read(result, option)).ShouldBeTrue();
     }

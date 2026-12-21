@@ -205,7 +205,7 @@ public sealed class QpdfNumberedDocumentNormalizerTests
     public async Task Normalize_numbered_rejects_invalid_page_lists_before_selecting_objects(
         string scenario, string invalidTrailer, string expectedError)
     {
-        // Act and assert
+        // Act, Assert
         await RejectsNumberedInput(GeneratedPdf, scenario, expectedError, TestContext.Current.CancellationToken, invalidTrailer);
     }
 
@@ -214,7 +214,7 @@ public sealed class QpdfNumberedDocumentNormalizerTests
     public async Task Normalize_numbered_rejects_inconsistent_selected_page_objects_before_rewriting(
         string scenario, string invalidObjects)
     {
-        // Act and assert
+        // Act, Assert
         await RejectsNumberedInput(
             GeneratedPdf, scenario, UnsupportedPageMetadata, TestContext.Current.CancellationToken, Trailer, invalidObjects);
     }

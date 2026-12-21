@@ -48,7 +48,7 @@ public sealed class ContactValueObjectTests
         var overlong = new string('a', 250) + "@example.com";
         var longLocal = new string('a', 65) + "@example.com";
 
-        // Act & Assert
+        // Act, Assert
         EmailAddress.Create(overlong).Status.ShouldBe(ResultStatus.Invalid);
         EmailAddress.Create(longLocal).Status.ShouldBe(ResultStatus.Invalid);
     }
@@ -58,6 +58,8 @@ public sealed class ContactValueObjectTests
     {
         // Arrange
         var first = EmailAddress.Create("Ana@Example.com").ShouldBeSuccess();
+
+        // Act
         var second = EmailAddress.Create("ana@example.COM").ShouldBeSuccess();
 
         // Assert

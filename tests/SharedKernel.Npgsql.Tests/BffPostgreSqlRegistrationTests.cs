@@ -125,7 +125,7 @@ public sealed class BffPostgreSqlRegistrationTests
     [Fact]
     public void The_advisory_lock_data_source_keeps_the_given_connection_settings()
     {
-        // Arrange & Act
+        // Act
         using var lockSource = PostgreSqlBffDataSources.CreateAdvisoryLock(Connection, "lock-source");
 
         // Assert

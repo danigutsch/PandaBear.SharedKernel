@@ -46,14 +46,14 @@ public sealed class ToolRunsTests
     [InlineData("/a\nb")]
     public void A_path_that_is_not_a_safe_absolute_path_is_refused_as_an_argument(string? path)
     {
-        // Assert
+        // Act, Assert
         ToolRuns.CheckFileArgument(path).ShouldNotBeNull();
     }
 
     [Fact]
     public void An_absolute_path_is_accepted_as_an_argument()
     {
-        // Assert
+        // Act, Assert
         ToolRuns.CheckFileArgument(Environment.ProcessPath).ShouldBeNull();
     }
 }

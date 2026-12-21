@@ -240,7 +240,7 @@ public sealed class InMemoryIdempotencyRetentionStoreTests
         var emptyPrefix = async () => await store.PurgeExpired(Now, ownerTrackedScopePrefix: "", NoOwners, batchSize: 1, ct);
         var blankScopePrefix = async () => await store.PurgeExpired(Now, ownerTrackedScopePrefix: null, NoOwners, batchSize: 1, ct, scopePrefix: " ");
 
-        // Act and Assert
+        // Act, Assert
         await emptyBatch.ShouldThrow<ArgumentOutOfRangeException>();
         await badOwner.ShouldThrow<ArgumentException>();
         await emptyPrefix.ShouldThrow<ArgumentException>();

@@ -15,6 +15,7 @@ public sealed class LinuxRegularFileTests : IDisposable
     [LinuxFact]
     public void The_held_file_preserves_its_data_across_replacement_of_the_name()
     {
+        // Arrange
         var path = Path.Join(directory.Path, "parcel");
         File.WriteAllBytes(path, [17, 22]);
         using var handle = LinuxRegularFile.OpenRead(path);
@@ -22,7 +23,10 @@ public sealed class LinuxRegularFileTests : IDisposable
         File.Move(path, path + ".old");
         File.WriteAllBytes(path, [51]);
 
+        // Act
         var originalStatus = LinuxFileEntry.ReadStatus(handle, LinuxFileEntry.Inode);
+
+        // Assert
         file.ReadByte().ShouldBe(17);
         file.ReadByte().ShouldBe(22);
         file.ReadByte().ShouldBe(-1);
@@ -37,11 +41,16 @@ public sealed class LinuxRegularFileTests : IDisposable
     [LinuxFact]
     public void A_private_file_needs_one_name_and_owner_only_access()
     {
+        // Arrange
         var path = Path.Join(directory.Path, "parcel");
         var alias = Path.Join(directory.Path, "another-name");
         File.WriteAllText(path, "synthetic input");
         File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.GroupRead);
+
+        // Act
         using var shared = LinuxRegularFile.OpenRead(path);
+
+        // Assert
         shared.IsInvalid.ShouldBeFalse();
         Record.Exception(() => LinuxRegularFile.OpenRead(path, requireOwnerOnly: true).Dispose()).ShouldBeOfType<IOException>();
         File.SetUnixFileMode(path, UnixFileMode.UserRead);
@@ -58,10 +67,15 @@ public sealed class LinuxRegularFileTests : IDisposable
     [LinuxFact]
     public void Nonregular_and_invalid_names_are_refused()
     {
+        // Arrange
         var path = Path.Join(directory.Path, "parcel");
         File.WriteAllText(path, "content");
         var alias = Path.Join(directory.Path, "parcel-link");
+
+        // Act
         File.CreateSymbolicLink(alias, path);
+
+        // Assert
         Record.Exception(() => LinuxRegularFile.OpenRead(alias).Dispose()).ShouldBeOfType<IOException>();
         Record.Exception(() => LinuxRegularFile.OpenRead(directory.Path).Dispose()).ShouldBeOfType<IOException>();
         Record.Exception(() => LinuxRegularFile.OpenRead("/dev/null").Dispose()).ShouldBeOfType<IOException>();
@@ -74,12 +88,14 @@ public sealed class LinuxRegularFileTests : IDisposable
     [LinuxFact]
     public void The_reader_requires_metadata_from_a_live_handle_and_checks_each_requested_field()
     {
+        // Arrange
         using var entry = LinuxFileEntry.OpenAt(-100, "/proc/self/status", directory: false, requireInode: true);
         using var invalid = new Microsoft.Win32.SafeHandles.SafeFileHandle(new IntPtr(-1), ownsHandle: false);
         const uint birthTime = 0x800;
         Action readMissingField = () => LinuxFileEntry.ReadStatus(entry, birthTime);
         Action readClosedDescriptor = () => LinuxFileEntry.ReadStatus(invalid, LinuxFileEntry.Inode);
 
+        // Act, Assert
         readMissingField.ShouldThrow<IOException>();
         readClosedDescriptor.ShouldThrow<IOException>();
     }
@@ -90,8 +106,11 @@ public sealed class LinuxRegularFileTests : IDisposable
     [InlineData(Architecture.Ppc64le, 0x8000, 0x4000)]
     public void Uses_the_native_open_flags_for_the_machine(Architecture architecture, int noFollow, int directoryOnly)
     {
+        // Arrange
         const int closeOnExec = 0x80000;
         const int nonBlockingNoControllingTerminal = 0x900;
+
+        // Act, Assert
         LinuxFileEntry.OpenFlags(architecture, directory: false).ShouldBe(noFollow | closeOnExec | nonBlockingNoControllingTerminal);
         LinuxFileEntry.OpenFlags(architecture, directory: true).ShouldBe(noFollow | closeOnExec | directoryOnly);
     }

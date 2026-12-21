@@ -11,6 +11,7 @@ public sealed class SmokeClientTests
     [Fact]
     public async Task A_get_sends_the_agent_and_every_extra_header_and_returns_the_status_location_body_and_headers()
     {
+        // Arrange
         HttpRequestMessage? seen = null;
         using var http = new SmokeClientHarness(request =>
         {
@@ -21,7 +22,11 @@ public sealed class SmokeClientTests
             response.Headers.TryAddWithoutValidation("Set-Cookie", "a=b; Path=/");
             return response;
         });
+
+        // Act
         var answer = await http.Client(TimeSpan.FromSeconds(5)).Get(Url, new Dictionary<string, string> { ["X-Extra"] = "extra-value" }, TestContext.Current.CancellationToken);
+
+        // Assert
         seen!.Headers.UserAgent.ToString().ShouldBe("agent-one/1");
         seen.Headers.GetValues("X-Extra").ShouldHaveSingleItem().ShouldBe("extra-value");
         seen.Method.ShouldBe(HttpMethod.Get);
@@ -38,6 +43,7 @@ public sealed class SmokeClientTests
     [Fact]
     public async Task A_propfind_asks_for_depth_zero_and_no_property_and_keeps_the_callers_own_headers()
     {
+        // Arrange
         HttpRequestMessage? seen = null;
         var body = string.Empty;
         using var http = new SmokeClientHarness(async (request, ct) =>
@@ -46,7 +52,11 @@ public sealed class SmokeClientTests
             body = await request.Content!.ReadAsStringAsync(ct);
             return new HttpResponseMessage(HttpStatusCode.MultiStatus);
         });
+
+        // Act
         var answer = await http.Client(TimeSpan.FromSeconds(5)).PropFind(Url, new Dictionary<string, string> { ["Authorization"] = "Basic abc" }, TestContext.Current.CancellationToken);
+
+        // Assert
         answer.Status.ShouldBe(207);
         seen!.Method.Method.ShouldBe("PROPFIND");
         seen.Headers.GetValues("Depth").ShouldHaveSingleItem().ShouldBe("0");
@@ -58,33 +68,46 @@ public sealed class SmokeClientTests
     [Fact]
     public async Task A_propfind_without_headers_still_sends_depth_zero()
     {
+        // Arrange
         HttpRequestMessage? seen = null;
         using var http = new SmokeClientHarness(request =>
         {
             seen = request;
             return new HttpResponseMessage(HttpStatusCode.OK);
         });
+
+        // Act
         await http.Client(TimeSpan.FromSeconds(5)).PropFind(Url, null, TestContext.Current.CancellationToken);
+
+        // Assert
         seen!.Headers.GetValues("Depth").ShouldHaveSingleItem().ShouldBe("0");
     }
 
     [Fact]
     public async Task A_cookie_that_is_cleared_is_reported_as_an_empty_value()
     {
+        // Arrange
         using var http = new SmokeClientHarness(static _ =>
         {
             var response = new HttpResponseMessage(HttpStatusCode.OK);
             response.Headers.TryAddWithoutValidation("Set-Cookie", "session=gone; Path=/; Max-Age=0");
             return response;
         });
+
+        // Act, Assert
         (await http.Client(TimeSpan.FromSeconds(5)).Get(Url, null, TestContext.Current.CancellationToken)).Cookies.ShouldHaveSingleItem().ShouldBe("session=");
     }
 
     [Fact]
     public async Task A_connection_failure_or_a_deadline_reads_as_no_answer_with_an_empty_body()
     {
+        // Arrange
         using var broken = new SmokeClientHarness(static _ => throw new HttpRequestException("refused"));
+
+        // Act
         var silent = await broken.Client(TimeSpan.FromSeconds(5)).Get(Url, null, TestContext.Current.CancellationToken);
+
+        // Assert
         (silent.Status, silent.Body, silent.Location, silent.Cookies.Count, silent.Raw).ShouldBe((0, string.Empty, null, 0, null));
         using var slow = new SmokeClientHarness(static async (_, ct) =>
         {
@@ -99,13 +122,18 @@ public sealed class SmokeClientTests
     [Fact]
     public async Task A_cancelled_caller_and_an_unexpected_failure_are_not_hidden()
     {
+        // Arrange
         using var slow = new SmokeClientHarness(static async (_, ct) =>
         {
             await Task.Delay(Timeout.Infinite, ct);
             return new HttpResponseMessage();
         });
         using var cancel = new CancellationTokenSource();
+
+        // Act
         await cancel.CancelAsync();
+
+        // Assert
         await new Func<Task>(async () => await slow.Client(TimeSpan.FromSeconds(5)).Get(Url, null, cancel.Token)).ShouldThrow<TaskCanceledException>();
         using var faulty = new SmokeClientHarness(static _ => throw new InvalidOperationException("bug"));
         await new Func<Task>(async () => await faulty.Client(TimeSpan.FromSeconds(5)).Get(Url, null, TestContext.Current.CancellationToken)).ShouldThrow<InvalidOperationException>();
@@ -114,8 +142,13 @@ public sealed class SmokeClientTests
     [Fact]
     public async Task A_body_over_the_limit_is_not_kept()
     {
+        // Arrange
         using var http = new SmokeClientHarness(static _ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(new byte[20]) });
+
+        // Act
         var answer = await http.Client(TimeSpan.FromSeconds(5), 10).Get(Url, null, TestContext.Current.CancellationToken);
+
+        // Assert
         (answer.Status, answer.Body, answer.Raw).ShouldBe((200, string.Empty, null));
     }
 }

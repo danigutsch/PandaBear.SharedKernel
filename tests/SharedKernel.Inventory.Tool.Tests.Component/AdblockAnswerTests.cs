@@ -12,8 +12,10 @@ public sealed class AdblockAnswerTests
     [InlineData("NoError", 2, "0.0.0.0,192.0.2.7", true, false)]
     public void Resolution_requires_noerror_and_an_answer_that_is_not_purely_the_sinkhole(string rcode, int count, string addresses, bool resolves, bool sinkhole)
     {
+        // Act
         var answer = new AdblockAnswer(rcode, count, string.IsNullOrEmpty(addresses) ? [] : addresses.Split(','));
 
+        // Assert
         answer.Resolves.ShouldBe(resolves);
         answer.SinkholeOnly.ShouldBe(sinkhole);
     }
@@ -31,8 +33,10 @@ public sealed class AdblockAnswerTests
     [InlineData("CustomAddress", "NoError", 1, "192.0.2.7", false)]
     public void A_blocked_shape_is_the_one_the_configured_type_produces(string type, string rcode, int count, string addresses, bool blocked)
     {
+        // Arrange
         var answer = new AdblockAnswer(rcode, count, string.IsNullOrEmpty(addresses) ? [] : addresses.Split(','));
 
+        // Act, Assert
         answer.LooksBlocked(type).ShouldBe(blocked);
     }
 }

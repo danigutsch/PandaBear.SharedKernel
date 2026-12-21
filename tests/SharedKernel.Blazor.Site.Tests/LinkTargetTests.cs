@@ -18,7 +18,7 @@ public sealed class LinkTargetTests
     [InlineData("tel:5511999990000")]
     public void Safe_links_are_accepted(string href)
     {
-        // Arrange & Act
+        // Act
         var result = LinkTarget.Create(href);
 
         // Assert
@@ -67,7 +67,7 @@ public sealed class LinkTargetTests
     [InlineData(null)]
     public void Unsafe_links_are_invalid(string? href)
     {
-        // Arrange & Act
+        // Act
         var result = LinkTarget.Create(href);
 
         // Assert
@@ -93,7 +93,7 @@ public sealed class LinkTargetTests
     [Fact]
     public void Validation_errors_do_not_echo_the_input()
     {
-        // Arrange & Act
+        // Act
         var result = LinkTarget.Create("javascript:secret");
 
         // Assert
@@ -103,7 +103,7 @@ public sealed class LinkTargetTests
     [Fact]
     public void From_string_throws_for_an_unsafe_link_and_keeps_a_safe_one()
     {
-        // Arrange & Act
+        // Act
         var unsafeLink = () => LinkTarget.FromString("javascript:alert(1)");
         var safe = LinkTarget.FromString("/tours");
 
@@ -150,7 +150,7 @@ public sealed class LinkTargetTests
     [Fact]
     public void An_HTTP_address_with_an_empty_user_information_is_invalid()
     {
-        // Arrange & Act
+        // Act
         var result = LinkTarget.Create("https://@example.org/");
 
         // Assert
@@ -160,7 +160,7 @@ public sealed class LinkTargetTests
     [Fact]
     public void An_absolute_address_keeps_its_original_case()
     {
-        // Arrange & Act
+        // Act
         var target = LinkTarget.FromString("HTTPS://Example.ORG/A");
 
         // Assert

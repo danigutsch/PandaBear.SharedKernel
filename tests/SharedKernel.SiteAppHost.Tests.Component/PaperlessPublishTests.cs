@@ -12,11 +12,14 @@ public sealed class PaperlessPublishTests
     [Fact]
     public async Task Publishes_separate_index_library_and_database_roots_without_export_credentials()
     {
+        // Arrange
         using var output = new TemporaryDirectory();
         var site = Path.Join(AppContext.BaseDirectory, "Sites", "paperless.yaml");
 
+        // Act
         var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", output.Path, "--site", site, "--site-host", "lab-grove"]);
 
+        // Assert
         exit.ShouldBe(0);
         var native = await File.ReadAllTextAsync(Path.Join(output.Path, "docker-compose.yaml"), TestContext.Current.CancellationToken);
         var source = await InventoryYamlReader.ReadFile(site, TestContext.Current.CancellationToken);
@@ -36,6 +39,7 @@ public sealed class PaperlessPublishTests
     [Fact]
     public async Task Approves_the_restored_archive_at_its_own_address_and_preserves_a_literal_operator_email()
     {
+        // Arrange
         var ct = TestContext.Current.CancellationToken;
         using var output = new TemporaryDirectory();
         var sample = await File.ReadAllTextAsync(Path.Join(AppContext.BaseDirectory, "Sites", "paperless.yaml"), ct);
@@ -46,7 +50,11 @@ public sealed class PaperlessPublishTests
             .Replace("registrar@example.test", "registrar$SLOT@example.test", StringComparison.Ordinal);
         var path = Path.Join(output.Path, "restored.yaml");
         await File.WriteAllTextAsync(path, restored, ct);
+
+        // Act
         var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", output.Path, "--site", path, "--site-host", "lab-elm"]);
+
+        // Assert
         exit.ShouldBe(0);
         var native = await File.ReadAllTextAsync(Path.Join(output.Path, "docker-compose.yaml"), ct);
         var site = InventoryYamlReader.Read(restored).ShouldBeSuccess();
@@ -65,12 +73,16 @@ public sealed class PaperlessPublishTests
     [Fact]
     public async Task Managed_publication_resolves_the_database_role_and_preserves_a_literal_owner_email()
     {
+        // Arrange
         using var output = new TemporaryDirectory();
         var site = Path.Join(output.Path, "site.yaml");
         var source = await File.ReadAllTextAsync(Path.Join(AppContext.BaseDirectory, "Sites", "paperless.yaml"), TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(site, source.Replace("registrar@example.test", "registrar$branch@example.test", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+
+        // Act
         var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", output.Path, "--site", site, "--site-host", "lab-grove"]);
 
+        // Assert
         exit.ShouldBe(0);
         var native = await File.ReadAllTextAsync(Path.Join(output.Path, "docker-compose.yaml"), TestContext.Current.CancellationToken);
         native.ShouldContain("POSTGRES_USER: \"paperless\"", StringComparison.Ordinal);
@@ -83,7 +95,10 @@ public sealed class PaperlessPublishTests
     [InlineData(false)]
     public async Task Local_persistent_resources_bind_the_expected_library_and_private_databases(bool disposable)
     {
+        // Act
         var loaded = await InventoryYamlReader.ReadFile(Path.Join(AppContext.BaseDirectory, "Sites", "paperless.yaml"), TestContext.Current.CancellationToken);
+
+        // Assert
         var site = loaded.ShouldBeSuccess();
         var declared = site.Services.OfType<PaperlessService>().ShouldHaveSingleItem();
         var archive = declared with { Settings = declared.Settings with { OcrLanguages = ["eng", "por"], OidcProviders = null } };

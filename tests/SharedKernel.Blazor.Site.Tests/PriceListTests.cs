@@ -15,7 +15,7 @@ public sealed class PriceListTests : BunitContext
     [Fact]
     public void A_price_list_is_a_description_list_of_rows_with_a_term_and_an_amount_in_a_data_element()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<PriceList>(parameters => parameters.Add(component => component.Items, Prices));
 
         // Assert
@@ -37,7 +37,7 @@ public sealed class PriceListTests : BunitContext
     [Fact]
     public void The_machine_value_is_written_with_the_invariant_culture_whatever_the_current_culture()
     {
-        // Arrange & Act
+        // Act
         var value = Testing.CultureScope.Run(CultureInfo.GetCultureInfo("pt-BR"), () =>
             Render<PriceList>(parameters => parameters.Add(component => component.Items, [new PriceItem("Base", "R$ 1.234,56", 1234.56m)])).Find("data").GetAttribute("value"));
 
@@ -48,7 +48,7 @@ public sealed class PriceListTests : BunitContext
     [Fact]
     public void An_amount_without_a_value_is_plain_text_without_a_data_element()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<PriceList>(parameters => parameters.Add(component => component.Items, [new PriceItem("Groups", "On request", null)]));
 
         // Assert
@@ -60,7 +60,7 @@ public sealed class PriceListTests : BunitContext
     [Fact]
     public void A_heading_ID_makes_the_list_and_its_conditions_a_group_named_by_that_heading()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<PriceList>(parameters => parameters
             .Add(component => component.Items, Prices)
             .Add(component => component.HeadingId, "prices")
@@ -77,7 +77,7 @@ public sealed class PriceListTests : BunitContext
     [Fact]
     public void Without_items_only_the_conditions_render()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<PriceList>(parameters => parameters
             .Add(component => component.Items, [])
             .Add(component => component.Conditions, "<p>Prices follow.</p>"));
@@ -90,7 +90,7 @@ public sealed class PriceListTests : BunitContext
     [Fact]
     public void Class_and_attributes_reach_the_root()
     {
-        // Arrange & Act
+        // Act
         var cut = Render<PriceList>(parameters => parameters
             .Add(component => component.Items, Prices)
             .Add(component => component.Class, "tour-prices")
@@ -109,7 +109,7 @@ public sealed class PriceListTests : BunitContext
     [InlineData("Base", " ")]
     public void An_item_with_a_blank_label_or_amount_is_refused(string label, string amount)
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<PriceList>(parameters => parameters.Add(component => component.Items, [new PriceItem(label, amount, 300m)]));
 
         // Assert
@@ -119,7 +119,7 @@ public sealed class PriceListTests : BunitContext
     [Fact]
     public void A_missing_item_is_refused()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<PriceList>(parameters => parameters.Add(component => component.Items, [null!]));
 
         // Assert
@@ -129,7 +129,7 @@ public sealed class PriceListTests : BunitContext
     [Fact]
     public void A_missing_list_is_refused()
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<PriceList>(parameters => parameters.Add(component => component.Items, null!));
 
         // Assert
@@ -141,7 +141,7 @@ public sealed class PriceListTests : BunitContext
     [InlineData("two words")]
     public void A_heading_ID_that_is_empty_or_holds_white_space_is_refused(string id)
     {
-        // Arrange & Act
+        // Act
         var render = () => Render<PriceList>(parameters => parameters
             .Add(component => component.Items, Prices)
             .Add(component => component.HeadingId, id));

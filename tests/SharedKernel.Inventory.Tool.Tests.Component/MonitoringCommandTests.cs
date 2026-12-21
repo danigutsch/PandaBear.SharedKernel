@@ -21,14 +21,17 @@ public sealed class MonitoringCommandTests
     [InlineData(8)]
     public async Task Each_native_response_controls_its_own_result_and_the_remaining_checks_still_run(int rejected)
     {
+        // Arrange
         using var native = new TestHttpMessageHandler();
         for (var index = 0; index < Names.Length; index++)
         {
             native.Enqueue(MonitoringCommandFixture.Reply(index, rejected == index, null));
         }
 
+        // Act
         var (exit, output, error) = await MonitoringCommandFixture.Invoke(native);
 
+        // Assert
         exit.ShouldBe(rejected < 0 ? 0 : 1, error);
         output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length.ShouldBe(rejected < 0 ? 9 : 8);
         if (rejected >= 0)
@@ -60,14 +63,17 @@ public sealed class MonitoringCommandTests
     [InlineData("FAIL", 6, "forbidden", "Server")]
     public async Task A_matching_status_still_requires_the_declared_application_evidence(string label, int failed, string change, string expected)
     {
+        // Arrange
         using var native = new TestHttpMessageHandler();
         for (var index = 0; index < Names.Length; index++)
         {
             native.Enqueue(MonitoringCommandFixture.Reply(index, false, index == failed ? change : null));
         }
 
+        // Act
         var (exit, _, error) = await MonitoringCommandFixture.Invoke(native);
 
+        // Assert
         exit.ShouldBe(label == "FAIL" ? 1 : 2);
         error.ShouldContain(label + " " + Names[failed], StringComparison.Ordinal);
         error.ShouldContain(expected, StringComparison.Ordinal);
@@ -80,8 +86,13 @@ public sealed class MonitoringCommandTests
     [InlineData("workshop", "NaN")]
     public async Task Invalid_pair_or_timeout_sends_no_requests(string pair, string timeout)
     {
+        // Arrange
         using var native = new TestHttpMessageHandler();
+
+        // Act
         var (exit, _, _) = await MonitoringCommandFixture.Invoke(native, pair, timeout);
+
+        // Assert
         exit.ShouldBe(2);
         native.Requests.ShouldBeEmpty();
     }
@@ -91,9 +102,14 @@ public sealed class MonitoringCommandTests
     [InlineData(true, "timed out")]
     public async Task Each_unavailable_application_reports_a_failure_without_disclosing_the_native_exception(bool timeout, string diagnostic)
     {
+        // Arrange
         Exception failure = timeout ? new TaskCanceledException("private-body") : new HttpRequestException("private-body");
         using var native = TestHttpMessageHandler.FromException(failure);
+
+        // Act
         var (exit, _, error) = await MonitoringCommandFixture.Invoke(native);
+
+        // Assert
         exit.ShouldBe(2);
         error.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length.ShouldBe(9);
         error.ShouldContain(diagnostic, StringComparison.Ordinal);
@@ -107,6 +123,7 @@ public sealed class MonitoringCommandTests
     [InlineData("loop", 1, 19)]
     public async Task Health_redirects_remain_bounded_and_on_the_selected_application(string scenario, int expected, int requests)
     {
+        // Arrange
         using var native = new TestHttpMessageHandler();
         native.Enqueue(MonitoringCommandFixture.Reply(0, false, null));
         var responses = scenario == "loop" ? 11 : 1;
@@ -125,8 +142,10 @@ public sealed class MonitoringCommandTests
             native.Enqueue(MonitoringCommandFixture.Reply(index, false, null));
         }
 
+        // Act
         var (exit, _, error) = await MonitoringCommandFixture.Invoke(native);
 
+        // Assert
         exit.ShouldBe(expected, error);
         native.Requests.Count.ShouldBe(requests);
         native.Requests.Any(static item => item.Message.RequestUri!.Host == "other.example").ShouldBeFalse();
@@ -135,13 +154,17 @@ public sealed class MonitoringCommandTests
     [Fact]
     public async Task Topic_verification_never_replays_a_publication_to_a_redirect_destination()
     {
+        // Arrange
         using var native = new TestHttpMessageHandler();
         for (var index = 0; index < Names.Length; index++)
         {
             native.Enqueue(index == 4 ? MonitoringCommandFixture.Redirect("local") : MonitoringCommandFixture.Reply(index, false, null));
         }
 
+        // Act
         var (exit, _, error) = await MonitoringCommandFixture.Invoke(native);
+
+        // Assert
         exit.ShouldBe(1);
         error.ShouldContain("primary-topic", StringComparison.Ordinal);
         native.Requests.Count.ShouldBe(9);

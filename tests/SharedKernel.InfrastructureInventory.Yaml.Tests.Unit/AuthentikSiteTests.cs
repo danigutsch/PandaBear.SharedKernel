@@ -8,10 +8,14 @@ public sealed class AuthentikSiteTests
     [Fact]
     public async Task Reads_the_identity_server_with_its_reviewed_blueprint_and_confidential_client()
     {
+        // Arrange
         var path = Path.Join(AppContext.BaseDirectory, "Sites", "authentik.yaml");
         var result = await InventoryYamlReader.ReadFile(path, TestContext.Current.CancellationToken);
 
+        // Act
         var service = result.ShouldBeSuccess().Services.OfType<AuthentikService>().ShouldHaveSingleItem();
+
+        // Assert
         service.Id.ShouldBe("identity");
         service.Identity.Applications.ShouldHaveSingleItem().ClientId.ShouldBe("notebook-client");
         var files = await AuthentikBlueprintFiles.Read(Path.GetDirectoryName(path)!, service, TestContext.Current.CancellationToken);
@@ -26,13 +30,17 @@ public sealed class AuthentikSiteTests
     [InlineData("default/flow-default-provider-invalidation.yaml")]
     public async Task Fresh_install_applies_required_native_blueprints_before_creating_the_operator(string dependency)
     {
+        // Arrange
         var root = Path.Join(AppContext.BaseDirectory, "Sites");
         var loaded = await InventoryYamlReader.ReadFile(Path.Join(root, "authentik.yaml"), TestContext.Current.CancellationToken);
         var service = loaded.ShouldBeSuccess().Services.OfType<AuthentikService>().ShouldHaveSingleItem();
         var reviewed = await AuthentikBlueprintFiles.Read(root, service, TestContext.Current.CancellationToken);
         var blueprint = reviewed.ShouldBeSuccess().Values.ShouldHaveSingleItem();
+
+        // Act
         var prerequisites = blueprint[..blueprint.IndexOf("model: authentik_core.group", StringComparison.Ordinal)];
 
+        // Assert
         prerequisites.ShouldContain("model: authentik_blueprints.metaapplyblueprint", StringComparison.Ordinal);
         prerequisites.ShouldContain("identifiers: {path: " + dependency + "}", StringComparison.Ordinal);
     }
@@ -43,6 +51,7 @@ public sealed class AuthentikSiteTests
     [InlineData("encoding")]
     public async Task Refuses_blueprints_with_unreviewed_content(string fault)
     {
+        // Arrange
         using var root = new TemporaryDirectory();
         var parsed = await InventoryYamlReader.ReadFile(Path.Join(AppContext.BaseDirectory, "Sites", "authentik.yaml"), TestContext.Current.CancellationToken);
         var service = parsed.ShouldBeSuccess().Services.OfType<AuthentikService>().ShouldHaveSingleItem();
@@ -54,8 +63,10 @@ public sealed class AuthentikSiteTests
             await File.WriteAllBytesAsync(Path.Join(root.Path, "reviewed.yaml"), bytes, TestContext.Current.CancellationToken);
         }
 
+        // Act
         var files = await AuthentikBlueprintFiles.Read(root.Path, altered, TestContext.Current.CancellationToken);
 
+        // Assert
         files.IsFailure.ShouldBeTrue();
     }
 
@@ -70,8 +81,10 @@ public sealed class AuthentikSiteTests
     [InlineData("adminUsername: operator-example\n", "")]
     public async Task Refuses_unknown_or_unusable_identity_inputs(string from, string to)
     {
+        // Act
         var site = await File.ReadAllTextAsync(Path.Join(AppContext.BaseDirectory, "Sites", "authentik.yaml"), TestContext.Current.CancellationToken);
 
+        // Assert
         InventoryYamlReader.Read(site.Replace(from, to, StringComparison.Ordinal)).IsFailure.ShouldBeTrue();
     }
 }
