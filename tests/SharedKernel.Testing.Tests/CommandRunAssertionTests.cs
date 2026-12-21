@@ -103,4 +103,48 @@ public sealed class CommandRunAssertionTests
         // Assert
         exception.ParamName.ShouldBe("expectedExitCode");
     }
+
+    [Fact]
+    public void Should_succeed_quietly_starts_its_failure_with_the_callers_reason()
+    {
+        // Arrange
+        var run = new CommandRun(0, string.Empty, "warning");
+        Action expectQuiet = () => run.ShouldSucceedQuietly("The command should not warn.");
+
+        // Act
+        var failure = expectQuiet.ShouldThrow<XunitException>();
+
+        // Assert
+        failure.Message.ShouldStartWith("The command should not warn.", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Should_fail_starts_its_failure_with_the_callers_reason()
+    {
+        // Arrange
+        var run = new CommandRun(0, string.Empty, string.Empty);
+        Action expectFailure = () => run.ShouldFail(1, "bad input", "The command should reject the input.");
+
+        // Act
+        var failure = expectFailure.ShouldThrow<XunitException>();
+
+        // Assert
+        failure.Message.ShouldStartWith("The command should reject the input.", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_command_run_requires_both_streams()
+    {
+        // Arrange
+        Action withoutOutput = () => _ = new CommandRun(0, null!, string.Empty);
+        Action withoutError = () => _ = new CommandRun(0, string.Empty, null!);
+
+        // Act
+        var missingOutput = withoutOutput.ShouldThrow<ArgumentNullException>();
+        var missingError = withoutError.ShouldThrow<ArgumentNullException>();
+
+        // Assert
+        missingOutput.ParamName.ShouldBe("output");
+        missingError.ParamName.ShouldBe("error");
+    }
 }
