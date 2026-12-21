@@ -128,21 +128,19 @@ public sealed class NewLanguageAndDevcontainerTests
         // Arrange
         using var workspace = new TemporaryRepoConfigWorkspace();
         const string edited = "{\n  \"image\": \"" + Image + "\",\n  \"remoteUser\": \"developer\"\n}\n";
+        using var commandLine = CommandLineScenario.OutsideRepository();
 
         // Act
         var creation = await Run(workspace, "--language", "nix", "--feature", "readme", "--feature", "devcontainer", "--devcontainer-image", Image, "--force");
         var seeded = workspace.ReadFile(DevcontainerPath);
         workspace.WriteFile(DevcontainerPath, edited);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var apply = await RepoConfigToolRunner.Run(["baseline", "apply", "--root", workspace.RootPath, "--force"], output, error,
-            Path.GetTempPath(), TestContext.Current.CancellationToken);
+        var apply = await commandLine.Run("baseline", "apply", "--root", workspace.RootPath, "--force");
 
         // Assert
         creation.ExitCode.ShouldBe(0, creation.Error);
         seeded.ShouldContain(Image, StringComparison.Ordinal);
         workspace.FileExists(".gitignore").ShouldBeFalse();
-        apply.ShouldBe(0, error.ToString());
+        apply.ExitCode.ShouldBe(0, apply.Error);
         workspace.ReadFile(DevcontainerPath).ShouldBe(edited);
     }
 

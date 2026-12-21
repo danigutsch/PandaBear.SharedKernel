@@ -8,44 +8,29 @@ public sealed class PodmanDnsPreflightCommandTests
     public async Task Help_lists_the_verify_podman_dns_command()
     {
         // Arrange
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var commandLine = CommandLineScenario.In(Environment.CurrentDirectory);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(
-            ["--help"],
-            output,
-            error,
-            Environment.CurrentDirectory,
-            TestContext.Current.CancellationToken);
+        var run = await commandLine.Run("--help");
 
         // Assert
-        exitCode.ShouldBe(0);
-        output.ToString().ShouldContain("verify-podman-dns", StringComparison.Ordinal);
-        error.ToString().ShouldBe(string.Empty);
+        run.ShouldSucceedQuietly();
+        run.Output.ShouldContain("verify-podman-dns", StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task Command_help_describes_the_verbosity_option()
     {
         // Arrange
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var commandLine = CommandLineScenario.In(Environment.CurrentDirectory);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(
-            ["verify-podman-dns", "--help"],
-            output,
-            error,
-            Environment.CurrentDirectory,
-            TestContext.Current.CancellationToken);
-        var outputText = output.ToString();
+        var run = await commandLine.Run("verify-podman-dns", "--help");
 
         // Assert
-        exitCode.ShouldBe(0);
-        outputText.ShouldContain("verify-podman-dns [options]", StringComparison.Ordinal);
-        outputText.ShouldContain("--verbosity <level>", StringComparison.Ordinal);
-        error.ToString().ShouldBe(string.Empty);
+        run.ShouldSucceedQuietly();
+        run.Output.ShouldContain("verify-podman-dns [options]", StringComparison.Ordinal);
+        run.Output.ShouldContain("--verbosity <level>", StringComparison.Ordinal);
     }
 
     [Fact]

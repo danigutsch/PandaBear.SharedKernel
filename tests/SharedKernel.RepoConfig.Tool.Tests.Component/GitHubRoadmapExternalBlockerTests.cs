@@ -10,12 +10,8 @@ public sealed class GitHubRoadmapExternalBlockerTests
     public async Task Reconcile_retains_qualified_external_blocker_without_colliding_with_local_number()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var init = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
-        init.ShouldBe(0);
-        GitHubRoadmapReconcileTestOperations.ConfigureEmptySeed(workspace);
+        using var repository = await RepoConfigScenario.Initialized();
+        GitHubRoadmapReconcileTestOperations.ConfigureEmptySeed(repository.Workspace);
         IReadOnlyList<GitHubRoadmapReconcileIssue> snapshot =
         [
             GitHubRoadmapSnapshotTestOperations.Issue(100, "Local work", "OPEN",
@@ -26,12 +22,11 @@ public sealed class GitHubRoadmapExternalBlockerTests
         using var client = new HttpClient(handler);
 
         // Act
-        var result = await RepoConfigToolRunner.Run(["github", "reconcile", "--force", "--root", workspace.RootPath], output, error, workspace.RootPath, client, TestContext.Current.CancellationToken);
+        var run = await repository.Run(client, "github", "reconcile", "--force");
 
         // Assert
-        error.ToString().ShouldBe(string.Empty);
-        result.ShouldBe(0);
-        var path = Directory.GetFiles(Path.Combine(workspace.RootPath, "roadmap", "reconciliation"), "open-issues-*.json").ShouldHaveSingleItem();
+        run.ShouldSucceedQuietly();
+        var path = Directory.GetFiles(Path.Combine(repository.RootPath, "roadmap", "reconciliation"), "open-issues-*.json").ShouldHaveSingleItem();
         using var manifest = JsonDocument.Parse(await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken));
         var edges = manifest.RootElement.GetProperty("externalBlockerEdges");
         edges.GetArrayLength().ShouldBe(1);

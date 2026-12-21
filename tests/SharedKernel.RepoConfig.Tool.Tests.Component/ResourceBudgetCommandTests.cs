@@ -10,18 +10,15 @@ public sealed class ResourceBudgetCommandTests
     public async Task Help_describes_the_opt_in_budget_command()
     {
         // Arrange
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var commandLine = CommandLineScenario.In(Environment.CurrentDirectory);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(
-            ["run-with-budget", "--help"], output, error, Environment.CurrentDirectory, TestContext.Current.CancellationToken);
+        var run = await commandLine.Run("run-with-budget", "--help");
 
         // Assert
-        exitCode.ShouldBe(0);
-        output.ToString().ShouldContain("--minimum-host-memory-mib", StringComparison.Ordinal);
-        output.ToString().ShouldContain("--minimum-cgroup-headroom-mib", StringComparison.Ordinal);
-        error.ToString().ShouldBeEmpty();
+        run.ShouldSucceedQuietly();
+        run.Output.ShouldContain("--minimum-host-memory-mib", StringComparison.Ordinal);
+        run.Output.ShouldContain("--minimum-cgroup-headroom-mib", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -65,8 +62,6 @@ public sealed class ResourceBudgetCommandTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         using var directory = new TemporaryDirectory();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
         var reportPath = Path.Combine(directory.Path, "budget.json");
         var marker = Path.Combine(directory.Path, "child-started");
         string[] arguments =
@@ -77,13 +72,13 @@ public sealed class ResourceBudgetCommandTests
             "--minimum-host-memory-mib", "1", "--minimum-scratch-mib", "1", "--sample-seconds", "1",
             "--", "/bin/sh", "-c", """printf 'unexpected' > "$1" """, "fixture", marker,
         ];
+        using var commandLine = CommandLineScenario.In(directory.Path);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(arguments, output, error, directory.Path, ct);
+        var run = await commandLine.Run(arguments);
 
         // Assert
-        exitCode.ShouldBe(1);
-        error.ToString().ShouldContain(option, StringComparison.Ordinal);
+        run.ShouldFail(1, option);
         File.Exists(reportPath).ShouldBeFalse();
         File.Exists(marker).ShouldBeFalse();
     }
@@ -94,8 +89,6 @@ public sealed class ResourceBudgetCommandTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         using var directory = new TemporaryDirectory();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
         var reportPath = Path.Combine(directory.Path, "budget.json");
         var scratch = Directory.CreateDirectory(Path.Combine(directory.Path, "scratch")).FullName;
         const string literal = "literal argument; with spaces";
@@ -106,13 +99,14 @@ public sealed class ResourceBudgetCommandTests
             "--", "/bin/sh", "-c", """[ . -ef "$2" ] && [ "$TMPDIR" = "$3" ] && [ "$1" = "literal argument; with spaces" ] && exit 37""",
             "fixture", literal, directory.Path, scratch,
         ];
+        using var commandLine = CommandLineScenario.In(directory.Path);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(arguments, output, error, directory.Path, ct);
+        var run = await commandLine.Run(arguments);
 
         // Assert
-        exitCode.ShouldBe(37);
-        error.ToString().ShouldBeEmpty();
+        run.ExitCode.ShouldBe(37);
+        run.Error.ShouldBeEmpty();
         var raw = await File.ReadAllTextAsync(reportPath, ct);
         raw.Length.ShouldBeLessThan(2048);
         raw.ShouldNotContain(literal, StringComparison.Ordinal);
@@ -129,8 +123,6 @@ public sealed class ResourceBudgetCommandTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         using var directory = new TemporaryDirectory();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
         var reportPath = Path.Combine(directory.Path, "budget.json");
         var marker = Path.Combine(directory.Path, "child-started");
         string[] arguments =
@@ -139,12 +131,13 @@ public sealed class ResourceBudgetCommandTests
             "--minimum-host-memory-mib", "8000000000000", "--minimum-scratch-mib", "1", "--sample-seconds", "1",
             "--", "/bin/sh", "-c", """printf 'unexpected' > "$1" """, "fixture", marker,
         ];
+        using var commandLine = CommandLineScenario.In(directory.Path);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(arguments, output, error, directory.Path, ct);
+        var run = await commandLine.Run(arguments);
 
         // Assert
-        exitCode.ShouldBe(125);
+        run.ExitCode.ShouldBe(125);
         File.Exists(marker).ShouldBeFalse();
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(reportPath, ct));
         report.RootElement.GetProperty("reason").GetString().ShouldBe("HostMemoryFloor");

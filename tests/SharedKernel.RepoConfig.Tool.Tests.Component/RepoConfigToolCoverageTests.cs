@@ -8,97 +8,64 @@ public sealed class RepoConfigToolCoverageTests
     public async Task Unknown_command_is_a_parse_error()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var directory = CommandLineScenario.InEmptyDirectory();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["unknown"], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
-        var errorText = error.ToString();
+        var run = await directory.Run("unknown");
 
         // Assert
-        exitCode.ShouldBe(1);
-        errorText.ShouldContain("Unrecognized command or argument 'unknown'.", StringComparison.Ordinal);
+        run.ShouldFail(1, "Unrecognized command or argument 'unknown'.");
     }
 
     [Fact]
     public async Task Init_reports_when_structure_already_exists()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var firstOutput = new InvariantStringWriter();
-        using var firstError = new InvariantStringWriter();
-        using var secondOutput = new InvariantStringWriter();
-        using var secondError = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], firstOutput, firstError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
+        using var repository = await RepoConfigScenario.Initialized();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], secondOutput, secondError, workspace.RootPath, TestContext.Current.CancellationToken);
-        var outputText = secondOutput.ToString();
+        var run = await repository.Run("init");
 
         // Assert
-        exitCode.ShouldBe(0);
-        outputText.ShouldContain("Repository roadmap structure is already initialized.", StringComparison.Ordinal);
+        run.ShouldSucceed();
+        run.Output.ShouldContain("Repository roadmap structure is already initialized.", StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task Diff_reports_valid_and_invalid_structure()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        using var validOutput = new InvariantStringWriter();
-        using var validError = new InvariantStringWriter();
-        using var invalidOutput = new InvariantStringWriter();
-        using var invalidError = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
+        using var repository = await RepoConfigScenario.Initialized();
 
         // Act
-        var validExitCode = await RepoConfigToolRunner.Run(["diff", "--root", workspace.RootPath], validOutput, validError, workspace.RootPath, TestContext.Current.CancellationToken);
-        workspace.DeleteFile("roadmap/config.json");
-        var invalidExitCode = await RepoConfigToolRunner.Run(["diff", "--root", workspace.RootPath], invalidOutput, invalidError, workspace.RootPath, TestContext.Current.CancellationToken);
+        var validRun = await repository.Run("diff");
+        repository.Workspace.DeleteFile("roadmap/config.json");
+        var invalidRun = await repository.Run("diff");
 
         // Assert
-        validExitCode.ShouldBe(0);
-        validOutput.ToString().ShouldContain("Repository config has no drift.", StringComparison.Ordinal);
-        invalidExitCode.ShouldBe(1);
-        invalidError.ToString().ShouldContain("Repository config drift:", StringComparison.Ordinal);
+        validRun.ShouldSucceed();
+        validRun.Output.ShouldContain("Repository config has no drift.", StringComparison.Ordinal);
+        invalidRun.ShouldFail(1, "Repository config drift:");
     }
 
     [Fact]
     public async Task Set_rejects_missing_extra_and_unsupported_arguments_without_writing()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        using var missingOutput = new InvariantStringWriter();
-        using var missingError = new InvariantStringWriter();
-        using var extraOutput = new InvariantStringWriter();
-        using var extraError = new InvariantStringWriter();
-        using var unsupportedOutput = new InvariantStringWriter();
-        using var unsupportedError = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
-        var configBefore = workspace.ReadFile("roadmap/config.json");
+        using var repository = await RepoConfigScenario.Initialized();
+        var configBefore = repository.Workspace.ReadFile("roadmap/config.json");
 
         // Act
-        var missingExitCode = await RepoConfigToolRunner.Run(["set", "--root", workspace.RootPath], missingOutput, missingError, workspace.RootPath, TestContext.Current.CancellationToken);
-        var extraExitCode = await RepoConfigToolRunner.Run(["set", "github.repository", "owner/repo", "extra", "--root", workspace.RootPath], extraOutput, extraError, workspace.RootPath, TestContext.Current.CancellationToken);
-        var unsupportedExitCode = await RepoConfigToolRunner.Run(["set", "unknown", "value", "--root", workspace.RootPath], unsupportedOutput, unsupportedError, workspace.RootPath, TestContext.Current.CancellationToken);
-        var configAfter = workspace.ReadFile("roadmap/config.json");
+        var missingRun = await repository.Run("set");
+        var extraRun = await repository.Run("set", "github.repository", "owner/repo", "extra");
+        var unsupportedRun = await repository.Run("set", "unknown", "value");
+        var configAfter = repository.Workspace.ReadFile("roadmap/config.json");
 
         // Assert
-        missingExitCode.ShouldBe(1);
-        missingError.ToString().ShouldContain("Required argument 'key' missing for command: 'set'.", StringComparison.Ordinal);
-        extraExitCode.ShouldBe(1);
-        extraError.ToString().ShouldContain("Unrecognized command or argument 'extra'.", StringComparison.Ordinal);
-        unsupportedExitCode.ShouldBe(1);
-        unsupportedError.ToString().ShouldContain("Argument 'unknown' not recognized.", StringComparison.Ordinal);
-        unsupportedError.ToString().ShouldContain("'github.repository'", StringComparison.Ordinal);
+        missingRun.ShouldFail(1, "Required argument 'key' missing for command: 'set'.");
+        extraRun.ShouldFail(1, "Unrecognized command or argument 'extra'.");
+        unsupportedRun.ShouldFail(1, "Argument 'unknown' not recognized.");
+        unsupportedRun.Error.ShouldContain("'github.repository'", StringComparison.Ordinal);
         configAfter.ShouldBe(configBefore);
     }
 
@@ -106,48 +73,40 @@ public sealed class RepoConfigToolCoverageTests
     public async Task Get_project_queries_cover_priority_taxonomy_and_blocker_views()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
-        var epicText = workspace.ReadFile("roadmap/items/RM-001-roadmap-gitops.json");
-        workspace.WriteFile("roadmap/items/RM-001-roadmap-gitops.json", epicText.Replace("\"blocks\": []", "\"blocks\": [\"RM-002\"]", StringComparison.Ordinal));
-        workspace.WriteFile("roadmap/items/RM-002-follow-up.json", RoadmapTestContent.BlockedIssueJson);
-        workspace.WriteFile("roadmap/items/RM-003-enabler.json", RoadmapTestContent.UnblockedEnablerJson);
-        workspace.WriteFile("roadmap/order.json", "{ \"items\": [\"RM-001\", \"RM-002\", \"RM-003\"] }");
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        using var nextIssueOutput = new InvariantStringWriter();
-        using var nextIssueError = new InvariantStringWriter();
+        using var repository = await RepoConfigScenario.Initialized();
+        var epicText = repository.Workspace.ReadFile("roadmap/items/RM-001-roadmap-gitops.json");
+        repository.Workspace.WriteFile("roadmap/items/RM-001-roadmap-gitops.json", epicText.Replace("\"blocks\": []", "\"blocks\": [\"RM-002\"]", StringComparison.Ordinal));
+        repository.Workspace.WriteFile("roadmap/items/RM-002-follow-up.json", RoadmapTestContent.BlockedIssueJson);
+        repository.Workspace.WriteFile("roadmap/items/RM-003-enabler.json", RoadmapTestContent.UnblockedEnablerJson);
+        repository.Workspace.WriteFile("roadmap/order.json", "{ \"items\": [\"RM-001\", \"RM-002\", \"RM-003\"] }");
 
         // Act
-        var nextPriority = await RepoConfigToolRunner.Run(["get", "next-priority", "--limit", "2", "--root", workspace.RootPath], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
-        var nextBlockers = await RepoConfigToolRunner.Run(["get", "next-blockers", "--root", workspace.RootPath], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
-        var nextEnablers = await RepoConfigToolRunner.Run(["get", "next-enablers", "--root", workspace.RootPath], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
-        var lowHangingFruit = await RepoConfigToolRunner.Run(["get", "low-hanging-fruit", "--root", workspace.RootPath], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
-        var pareto = await RepoConfigToolRunner.Run(["get", "pareto", "--limit", "1", "--root", workspace.RootPath], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
-        var blockingOverview = await RepoConfigToolRunner.Run(["get", "blocking-overview", "--root", workspace.RootPath], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
-        var tags = await RepoConfigToolRunner.Run(["get", "tags", "--root", workspace.RootPath], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
-        var labels = await RepoConfigToolRunner.Run(["get", "labels", "--root", workspace.RootPath], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
-        var byTag = await RepoConfigToolRunner.Run(["get", "by-tag", "enabler", "--root", workspace.RootPath], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
-        var byLabel = await RepoConfigToolRunner.Run(["get", "by-label", "area: tooling", "--root", workspace.RootPath], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
-        var nextIssue = await RepoConfigToolRunner.Run(["get", "next-unblocked", "--type", "issue", "--root", workspace.RootPath], nextIssueOutput, nextIssueError, workspace.RootPath, TestContext.Current.CancellationToken);
-        var outputText = output.ToString();
-        var nextIssueOutputText = nextIssueOutput.ToString();
+        var nextPriorityRun = await repository.Run("get", "next-priority", "--limit", "2");
+        var nextBlockersRun = await repository.Run("get", "next-blockers");
+        var nextEnablersRun = await repository.Run("get", "next-enablers");
+        var lowHangingFruitRun = await repository.Run("get", "low-hanging-fruit");
+        var paretoRun = await repository.Run("get", "pareto", "--limit", "1");
+        var blockingOverviewRun = await repository.Run("get", "blocking-overview");
+        var tagsRun = await repository.Run("get", "tags");
+        var labelsRun = await repository.Run("get", "labels");
+        var byTagRun = await repository.Run("get", "by-tag", "enabler");
+        var byLabelRun = await repository.Run("get", "by-label", "area: tooling");
+        var nextIssueRun = await repository.Run("get", "next-unblocked", "--type", "issue");
+        var outputText = string.Concat(nextPriorityRun.Output, nextBlockersRun.Output, nextEnablersRun.Output, lowHangingFruitRun.Output, paretoRun.Output, blockingOverviewRun.Output, tagsRun.Output, labelsRun.Output, byTagRun.Output, byLabelRun.Output);
+        var nextIssueOutputText = nextIssueRun.Output;
 
         // Assert
-        nextPriority.ShouldBe(0);
-        nextBlockers.ShouldBe(0);
-        nextEnablers.ShouldBe(0);
-        lowHangingFruit.ShouldBe(0);
-        pareto.ShouldBe(0);
-        blockingOverview.ShouldBe(0);
-        tags.ShouldBe(0);
-        labels.ShouldBe(0);
-        byTag.ShouldBe(0);
-        byLabel.ShouldBe(0);
-        nextIssue.ShouldBe(0);
+        nextPriorityRun.ShouldSucceed();
+        nextBlockersRun.ShouldSucceed();
+        nextEnablersRun.ShouldSucceed();
+        lowHangingFruitRun.ShouldSucceed();
+        paretoRun.ShouldSucceed();
+        blockingOverviewRun.ShouldSucceed();
+        tagsRun.ShouldSucceed();
+        labelsRun.ShouldSucceed();
+        byTagRun.ShouldSucceed();
+        byLabelRun.ShouldSucceed();
+        nextIssueRun.ShouldSucceed();
         outputText.ShouldContain("RM-001 | epic", StringComparison.Ordinal);
         outputText.ShouldContain("RM-003 | enabler", StringComparison.Ordinal);
         outputText.ShouldContain("RM-002 blocked by RM-001", StringComparison.Ordinal);
@@ -160,22 +119,21 @@ public sealed class RepoConfigToolCoverageTests
     public async Task Get_rejects_invalid_options_before_loading_config()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var repository = RepoConfigScenario.Uninitialized();
+        using var commandLine = CommandLineScenario.In(repository.RootPath);
 
         // Act
-        var missingType = await RepoConfigToolRunner.Run(["get", "next-priority", "--root", workspace.RootPath, "--type"], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
-        var invalidLimit = await RepoConfigToolRunner.Run(["get", "next-priority", "--limit", "none", "--root", workspace.RootPath], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
-        var zeroLimit = await RepoConfigToolRunner.Run(["get", "next-priority", "--limit", "0", "--root", workspace.RootPath], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
-        var unknownOption = await RepoConfigToolRunner.Run(["get", "next-priority", "--unknown", "--root", workspace.RootPath], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
-        var errorText = error.ToString();
+        var missingTypeRun = await commandLine.Run("get", "next-priority", "--root", repository.RootPath, "--type");
+        var invalidLimitRun = await repository.Run("get", "next-priority", "--limit", "none");
+        var zeroLimitRun = await repository.Run("get", "next-priority", "--limit", "0");
+        var unknownOptionRun = await repository.Run("get", "next-priority", "--unknown");
+        var errorText = string.Concat(missingTypeRun.Error, invalidLimitRun.Error, zeroLimitRun.Error, unknownOptionRun.Error);
 
         // Assert
-        missingType.ShouldBe(1);
-        invalidLimit.ShouldBe(1);
-        zeroLimit.ShouldBe(1);
-        unknownOption.ShouldBe(1);
+        missingTypeRun.ExitCode.ShouldBe(1);
+        invalidLimitRun.ExitCode.ShouldBe(1);
+        zeroLimitRun.ExitCode.ShouldBe(1);
+        unknownOptionRun.ExitCode.ShouldBe(1);
         errorText.ShouldContain("Required argument missing for option: '--type'.", StringComparison.Ordinal);
         errorText.ShouldContain("--limit must be a positive whole number: none", StringComparison.Ordinal);
         errorText.ShouldContain("--limit must be a positive whole number: 0", StringComparison.Ordinal);
@@ -187,47 +145,30 @@ public sealed class RepoConfigToolCoverageTests
     public async Task GitHub_sync_rejects_invalid_arguments_and_previews_empty_mappings()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        using var missingOutput = new InvariantStringWriter();
-        using var missingError = new InvariantStringWriter();
-        using var unknownOutput = new InvariantStringWriter();
-        using var unknownError = new InvariantStringWriter();
-        using var previewOutput = new InvariantStringWriter();
-        using var previewError = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
-        RoadmapConfigTestOperations.EnableGitHubSync(workspace);
+        using var repository = await RepoConfigScenario.Initialized();
+        RoadmapConfigTestOperations.EnableGitHubSync(repository.Workspace);
 
         // Act
-        var missingCommand = await RepoConfigToolRunner.Run(["github", "--root", workspace.RootPath], missingOutput, missingError, workspace.RootPath, TestContext.Current.CancellationToken);
-        var unknownOption = await RepoConfigToolRunner.Run(["github", "sync", "--unknown", "--root", workspace.RootPath], unknownOutput, unknownError, workspace.RootPath, TestContext.Current.CancellationToken);
-        var emptyMappings = await RepoConfigToolRunner.Run(["github", "sync", "--root", workspace.RootPath], previewOutput, previewError, workspace.RootPath, TestContext.Current.CancellationToken);
+        var missingCommandRun = await repository.Run("github");
+        var unknownOptionRun = await repository.Run("github", "sync", "--unknown");
+        var emptyMappingsRun = await repository.Run("github", "sync");
 
         // Assert
-        missingCommand.ShouldBe(1);
-        missingError.ToString().ShouldContain("Required command was not provided.", StringComparison.Ordinal);
-        unknownOption.ShouldBe(1);
-        unknownError.ToString().ShouldContain("Unrecognized command or argument '--unknown'.", StringComparison.Ordinal);
-        emptyMappings.ShouldBe(0);
-        previewOutput.ToString().ShouldContain("No roadmap items have GitHub issue mappings or explicit creation requests.", StringComparison.Ordinal);
-        previewError.ToString().ShouldBe(string.Empty);
+        missingCommandRun.ShouldFail(1, "Required command was not provided.");
+        unknownOptionRun.ShouldFail(1, "Unrecognized command or argument '--unknown'.");
+        emptyMappingsRun.ShouldSucceedQuietly();
+        emptyMappingsRun.Output.ShouldContain("No roadmap items have GitHub issue mappings or explicit creation requests.", StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task GitHub_roadmap_syncer_apply_propagates_HTTP_request_errors_for_application_boundary()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
-        RoadmapConfigTestOperations.EnableGitHubSync(workspace);
-        var itemText = workspace.ReadFile("roadmap/items/RM-001-roadmap-gitops.json");
-        workspace.WriteFile("roadmap/items/RM-001-roadmap-gitops.json", itemText.Replace("\"labels\": [", "\"integrations\": { \"github\": { \"issue\": 997 } },\n  \"labels\": [", StringComparison.Ordinal));
-        var project = RoadmapProject.Load(workspace.RootPath);
+        using var repository = await RepoConfigScenario.Initialized();
+        RoadmapConfigTestOperations.EnableGitHubSync(repository.Workspace);
+        var itemText = repository.Workspace.ReadFile("roadmap/items/RM-001-roadmap-gitops.json");
+        repository.Workspace.WriteFile("roadmap/items/RM-001-roadmap-gitops.json", itemText.Replace("\"labels\": [", "\"integrations\": { \"github\": { \"issue\": 997 } },\n  \"labels\": [", StringComparison.Ordinal));
+        var project = RoadmapProject.Load(repository.RootPath);
         using var handler = TestHttpMessageHandler.FromException(new HttpRequestException("network unavailable"));
         using var httpClient = new HttpClient(handler);
         using var connection = new GitHubConnection(httpClient);
@@ -245,88 +186,64 @@ public sealed class RepoConfigToolCoverageTests
     public async Task GitHub_sync_force_reports_safe_diagnostic_for_HTTP_request_errors()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
-        RoadmapConfigTestOperations.EnableGitHubSync(workspace);
-        var itemText = workspace.ReadFile("roadmap/items/RM-001-roadmap-gitops.json");
-        workspace.WriteFile("roadmap/items/RM-001-roadmap-gitops.json", itemText.Replace("\"labels\": [", "\"integrations\": { \"github\": { \"issue\": 997 } },\n  \"labels\": [", StringComparison.Ordinal));
+        using var repository = await RepoConfigScenario.Initialized();
+        RoadmapConfigTestOperations.EnableGitHubSync(repository.Workspace);
+        var itemText = repository.Workspace.ReadFile("roadmap/items/RM-001-roadmap-gitops.json");
+        repository.Workspace.WriteFile("roadmap/items/RM-001-roadmap-gitops.json", itemText.Replace("\"labels\": [", "\"integrations\": { \"github\": { \"issue\": 997 } },\n  \"labels\": [", StringComparison.Ordinal));
         using var handler = TestHttpMessageHandler.FromException(new HttpRequestException("ghp_transport_token"));
         using var httpClient = new HttpClient(handler);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["github", "sync", "--force", "--root", workspace.RootPath], output, error, workspace.RootPath, httpClient, TestContext.Current.CancellationToken);
-        var outputText = output.ToString();
-        var errorText = error.ToString();
+        var run = await repository.Run(httpClient, "github", "sync", "--force");
 
         // Assert
-        exitCode.ShouldBe(1);
-        outputText.ShouldBe(string.Empty);
-        errorText.ShouldBe("repo: GitHub sync request failed.\n");
-        errorText.ShouldNotContain("ghp_transport_token", StringComparison.Ordinal);
+        run.ExitCode.ShouldBe(1);
+        run.Output.ShouldBe(string.Empty);
+        run.Error.ShouldBe("repo: GitHub sync request failed.\n");
+        run.Error.ShouldNotContain("ghp_transport_token", StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task GitHub_sync_force_reports_safe_diagnostic_for_timeouts()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
-        RoadmapConfigTestOperations.EnableGitHubSync(workspace);
-        var itemText = workspace.ReadFile("roadmap/items/RM-001-roadmap-gitops.json");
-        workspace.WriteFile("roadmap/items/RM-001-roadmap-gitops.json", itemText.Replace("\"labels\": [", "\"integrations\": { \"github\": { \"issue\": 997 } },\n  \"labels\": [", StringComparison.Ordinal));
+        using var repository = await RepoConfigScenario.Initialized();
+        RoadmapConfigTestOperations.EnableGitHubSync(repository.Workspace);
+        var itemText = repository.Workspace.ReadFile("roadmap/items/RM-001-roadmap-gitops.json");
+        repository.Workspace.WriteFile("roadmap/items/RM-001-roadmap-gitops.json", itemText.Replace("\"labels\": [", "\"integrations\": { \"github\": { \"issue\": 997 } },\n  \"labels\": [", StringComparison.Ordinal));
         using var handler = TestHttpMessageHandler.FromException(new TimeoutException("GitHub sync timed out after 30 seconds."));
         using var httpClient = new HttpClient(handler);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["github", "sync", "--force", "--root", workspace.RootPath], output, error, workspace.RootPath, httpClient, TestContext.Current.CancellationToken);
-        var outputText = output.ToString();
-        var errorText = error.ToString();
+        var run = await repository.Run(httpClient, "github", "sync", "--force");
 
         // Assert
-        exitCode.ShouldBe(1);
-        outputText.ShouldBe(string.Empty);
-        errorText.ShouldBe("repo: GitHub sync timed out after 30 seconds.\n");
+        run.ExitCode.ShouldBe(1);
+        run.Output.ShouldBe(string.Empty);
+        run.Error.ShouldBe("repo: GitHub sync timed out after 30 seconds.\n");
     }
 
     [Fact]
     public async Task Verify_reports_config_and_item_policy_violations()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
-        workspace.WriteFile("roadmap/config.json", RoadmapTestContent.InvalidConfigJson);
-        workspace.WriteFile("roadmap/items/RM-001-roadmap-gitops.json", RoadmapTestContent.InvalidItemJson);
+        using var repository = await RepoConfigScenario.Initialized();
+        repository.Workspace.WriteFile("roadmap/config.json", RoadmapTestContent.InvalidConfigJson);
+        repository.Workspace.WriteFile("roadmap/items/RM-001-roadmap-gitops.json", RoadmapTestContent.InvalidItemJson);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["verify", "--root", workspace.RootPath], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
-        var errorText = error.ToString();
+        var run = await repository.Run("verify");
 
         // Assert
-        exitCode.ShouldBe(1);
-        errorText.ShouldContainInOrder(
+        run.ShouldFail(1, "id must start with RM-.");
+        run.Error.ShouldContainInOrder(
             "sourceOfTruth must be repository.",
             "allowed.statuses must contain at least one status.",
             "project.ordering must be order.",
             "integrations.github.enabled must be a Boolean.",
             "scoring.model must be RICE.");
-        errorText.ShouldContain("id must start with RM-.", StringComparison.Ordinal);
-        errorText.ShouldContain("Unknown roadmap type: mystery.", StringComparison.Ordinal);
-        errorText.ShouldContain("order must be 1 or greater.", StringComparison.Ordinal);
-        errorText.ShouldContain("blockedBy must be an array.", StringComparison.Ordinal);
+        run.Error.ShouldContain("Unknown roadmap type: mystery.", StringComparison.Ordinal);
+        run.Error.ShouldContain("order must be 1 or greater.", StringComparison.Ordinal);
+        run.Error.ShouldContain("blockedBy must be an array.", StringComparison.Ordinal);
     }
 }

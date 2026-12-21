@@ -235,23 +235,21 @@ public sealed class NewForgeProfileTests
             }
             """);
         string[] options = ["--forge", "github", "--ci-policy", Path.Combine(input.RootPath, PolicyPath)];
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var commandLine = CommandLineScenario.OutsideRepository();
 
         // Act
         var preview = await Run(workspace, options);
         var previewWroteWorkflow = workspace.FileExists(workflowPath);
         var creation = await Run(workspace, [.. options, "--force"]);
         workspace.WriteFile(workflowPath, edited);
-        var apply = await RepoConfigToolRunner.Run(["baseline", "apply", "--root", workspace.RootPath, "--force"],
-            output, error, Path.GetTempPath(), TestContext.Current.CancellationToken);
+        var apply = await commandLine.Run("baseline", "apply", "--root", workspace.RootPath, "--force");
 
         // Assert
         preview.ExitCode.ShouldBe(0, preview.Error);
         preview.Output.ShouldContain($"preview: would create {workflowPath}.", StringComparison.Ordinal);
         previewWroteWorkflow.ShouldBeFalse();
         creation.ExitCode.ShouldBe(0, creation.Error);
-        apply.ShouldBe(0, error.ToString());
+        apply.ExitCode.ShouldBe(0, apply.Error);
         workspace.ReadFile(workflowPath).ShouldBe(edited);
     }
 }

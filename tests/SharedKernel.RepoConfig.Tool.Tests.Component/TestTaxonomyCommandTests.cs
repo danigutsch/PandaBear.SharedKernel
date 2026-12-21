@@ -29,21 +29,17 @@ public sealed class TestTaxonomyCommandTests
     public async Task Accepts_an_explicit_canonical_suite_and_tracked_seam_register()
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        using var repository = await TestTaxonomyTestRepository.Create(TestTaxonomyTestRepository.CanonicalSuite, ct);
-        await TestTaxonomyTestRepository.StageProjectPolicy(repository, ProjectPolicy, ct);
+        using var repository = await TestTaxonomyScenario.WithSuite(TestTaxonomyTestRepository.CanonicalSuite);
+        await repository.StageProjectPolicy(ProjectPolicy);
         using var handler = new TestHttpMessageHandler();
         using var httpClient = new HttpClient(handler);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var result = await RepoConfigToolRunner.Run(["verify-test-taxonomy"], output, error, repository.RootPath, httpClient, ct);
+        var run = await repository.Run(httpClient, "verify-test-taxonomy");
 
         // Assert
-        result.ShouldBe(0);
-        output.ToString().ShouldContain("Test taxonomy is valid.", StringComparison.Ordinal);
-        error.ToString().ShouldBeEmpty();
+        run.ShouldSucceedQuietly();
+        run.Output.ShouldContain("Test taxonomy is valid.", StringComparison.Ordinal);
         handler.Requests.ShouldBeEmpty();
     }
 
@@ -51,24 +47,20 @@ public sealed class TestTaxonomyCommandTests
     public async Task Verifies_configured_project_membership_and_typed_fields_when_enabled()
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        using var repository = await TestTaxonomyTestRepository.Create(TestTaxonomyTestRepository.CanonicalSuite, ct);
-        await TestTaxonomyTestRepository.StageProjectPolicy(repository, ProjectPolicy, ct);
+        using var repository = await TestTaxonomyScenario.WithSuite(TestTaxonomyTestRepository.CanonicalSuite);
+        await repository.StageProjectPolicy(ProjectPolicy);
         using var handler = new TestHttpMessageHandler();
         GitHubProjectSyncTestOperations.EnqueueExistingProjectPreflight(
             handler, TextFieldResponse, TextValueResponse);
         using var httpClient = new HttpClient(handler);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var result = await RepoConfigToolRunner.Run(
-            ["verify-test-taxonomy", "--github-project"], output, error, repository.RootPath, httpClient, ct);
+        var run = await repository.Run(httpClient, "verify-test-taxonomy", "--github-project");
 
         // Assert
-        result.ShouldBe(0, error.ToString());
-        error.ToString().ShouldBeEmpty();
-        output.ToString().ShouldContain("GitHub Project taxonomy is valid.", StringComparison.Ordinal);
+        run.ExitCode.ShouldBe(0, run.Error);
+        run.Error.ShouldBeEmpty();
+        run.Output.ShouldContain("GitHub Project taxonomy is valid.", StringComparison.Ordinal);
         handler.Requests.Count.ShouldBe(5);
         handler.Requests.ShouldAllSatisfy(static request =>
         {
@@ -89,9 +81,8 @@ public sealed class TestTaxonomyCommandTests
     public async Task Requires_a_valid_numeric_or_select_field_value(string type, string value, string options, int expectedExit)
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        using var repository = await TestTaxonomyTestRepository.Create(TestTaxonomyTestRepository.CanonicalSuite, ct);
-        await TestTaxonomyTestRepository.StageProjectPolicy(repository, ProjectPolicy.Replace("TEXT", type, StringComparison.Ordinal), ct);
+        using var repository = await TestTaxonomyScenario.WithSuite(TestTaxonomyTestRepository.CanonicalSuite);
+        await repository.StageProjectPolicy(ProjectPolicy.Replace("TEXT", type, StringComparison.Ordinal));
         using var handler = new TestHttpMessageHandler();
         GitHubProjectSyncTestOperations.EnqueueExistingProjectPreflight(handler, $$"""
             { "data": { "node": { "fields": { "nodes": [
@@ -102,15 +93,12 @@ public sealed class TestTaxonomyCommandTests
             { "data": { "node": { "fieldValues": { "nodes": [{ {{value}}, "field": { "id": "coverage" } }] } } } }
             """);
         using var httpClient = new HttpClient(handler);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var result = await RepoConfigToolRunner.Run(
-            ["verify-test-taxonomy", "--github-project"], output, error, repository.RootPath, httpClient, ct);
+        var run = await repository.Run(httpClient, "verify-test-taxonomy", "--github-project");
 
         // Assert
-        result.ShouldBe(expectedExit, error.ToString());
+        run.ExitCode.ShouldBe(expectedExit, run.Error);
         handler.Requests.Count.ShouldBe(5);
     }
 
@@ -120,23 +108,20 @@ public sealed class TestTaxonomyCommandTests
     public async Task Reports_a_field_type_mismatch_in_strict_and_report_modes(bool report, int expectedExit)
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        using var repository = await TestTaxonomyTestRepository.Create(TestTaxonomyTestRepository.CanonicalSuite, ct);
-        await TestTaxonomyTestRepository.StageProjectPolicy(repository, ProjectPolicy, ct);
+        using var repository = await TestTaxonomyScenario.WithSuite(TestTaxonomyTestRepository.CanonicalSuite);
+        await repository.StageProjectPolicy(ProjectPolicy);
         using var handler = new TestHttpMessageHandler();
         handler.EnqueueJson(HttpStatusCode.OK, TargetResponse);
         handler.EnqueueJson(HttpStatusCode.OK, TextFieldResponse.Replace("\"TEXT\"", "\"NUMBER\"", StringComparison.Ordinal));
         using var httpClient = new HttpClient(handler);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
         string[] args = report ? ["verify-test-taxonomy", "--github-project", "--report"] : ["verify-test-taxonomy", "--github-project"];
 
         // Act
-        var result = await RepoConfigToolRunner.Run(args, output, error, repository.RootPath, httpClient, ct);
+        var run = await repository.Run(httpClient, args);
 
         // Assert
-        result.ShouldBe(expectedExit);
-        error.ToString().ShouldContain("Project field 'Coverage owner' must exist once with type TEXT.", StringComparison.Ordinal);
+        run.ExitCode.ShouldBe(expectedExit);
+        run.Error.ShouldContain("Project field 'Coverage owner' must exist once with type TEXT.", StringComparison.Ordinal);
         handler.Requests.Count.ShouldBe(2);
     }
 
@@ -146,9 +131,8 @@ public sealed class TestTaxonomyCommandTests
     public async Task Treats_equal_issue_numbers_in_separate_repositories_as_distinct(bool secondIssueIsMember, string diagnostic)
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        using var repository = await TestTaxonomyTestRepository.Create(TestTaxonomyTestRepository.CanonicalSuite, ct);
-        await TestTaxonomyTestRepository.StageProjectPolicy(repository, TestTaxonomyTestRepository.PolicyWithAdditionalIssue(ProjectPolicy, "owner/other"), ct);
+        using var repository = await TestTaxonomyScenario.WithSuite(TestTaxonomyTestRepository.CanonicalSuite);
+        await repository.StageProjectPolicy(TestTaxonomyTestRepository.PolicyWithAdditionalIssue(ProjectPolicy, "owner/other"));
         using var handler = new TestHttpMessageHandler();
         handler.EnqueueJson(HttpStatusCode.OK, TargetResponse);
         handler.EnqueueJson(HttpStatusCode.OK, TextFieldResponse);
@@ -173,18 +157,13 @@ public sealed class TestTaxonomyCommandTests
         }
 
         using var httpClient = new HttpClient(handler);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var result = await RepoConfigToolRunner.Run(
-            ["verify-test-taxonomy", "--github-project"], output, error, repository.RootPath, httpClient, ct);
+        var run = await repository.Run(httpClient, "verify-test-taxonomy", "--github-project");
 
         // Assert
-        result.ShouldBe(1);
-        var diagnostics = error.ToString();
-        diagnostics.ShouldContain($"owner/other#27 {diagnostic}", StringComparison.Ordinal);
-        diagnostics.ShouldNotContain("owner/repository#27", StringComparison.Ordinal);
+        run.ShouldFail(1, $"owner/other#27 {diagnostic}");
+        run.Error.ShouldNotContain("owner/repository#27", StringComparison.Ordinal);
         handler.Requests[2].Body.ShouldContain("\"repo\":\"repository\"", StringComparison.Ordinal);
         handler.Requests[4].Body.ShouldContain("\"after\":\"one\"", StringComparison.Ordinal);
         handler.Requests[6].Body.ShouldContain("\"repo\":\"other\"", StringComparison.Ordinal);
@@ -195,21 +174,16 @@ public sealed class TestTaxonomyCommandTests
     public async Task Rejects_duplicate_configured_issue_identity_before_a_remote_read()
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        using var repository = await TestTaxonomyTestRepository.Create(TestTaxonomyTestRepository.CanonicalSuite, ct);
-        await TestTaxonomyTestRepository.StageProjectPolicy(repository, TestTaxonomyTestRepository.PolicyWithAdditionalIssue(ProjectPolicy, "Owner/Repository"), ct);
+        using var repository = await TestTaxonomyScenario.WithSuite(TestTaxonomyTestRepository.CanonicalSuite);
+        await repository.StageProjectPolicy(TestTaxonomyTestRepository.PolicyWithAdditionalIssue(ProjectPolicy, "Owner/Repository"));
         using var handler = new TestHttpMessageHandler();
         using var httpClient = new HttpClient(handler);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var result = await RepoConfigToolRunner.Run(
-            ["verify-test-taxonomy", "--github-project", "--report"], output, error, repository.RootPath, httpClient, ct);
+        var run = await repository.Run(httpClient, "verify-test-taxonomy", "--github-project", "--report");
 
         // Assert
-        result.ShouldBe(1);
-        error.ToString().ShouldContain("contains a duplicate issue reference", StringComparison.Ordinal);
+        run.ShouldFail(1, "contains a duplicate issue reference");
         handler.Requests.ShouldBeEmpty();
     }
 
@@ -227,21 +201,16 @@ public sealed class TestTaxonomyCommandTests
     public async Task Rejects_malformed_project_policy_without_remote_reads(string original, string replacement, string diagnostic)
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        using var repository = await TestTaxonomyTestRepository.Create(TestTaxonomyTestRepository.CanonicalSuite, ct);
-        await TestTaxonomyTestRepository.StageProjectPolicy(repository, ProjectPolicy.Replace(original, replacement, StringComparison.Ordinal), ct);
+        using var repository = await TestTaxonomyScenario.WithSuite(TestTaxonomyTestRepository.CanonicalSuite);
+        await repository.StageProjectPolicy(ProjectPolicy.Replace(original, replacement, StringComparison.Ordinal));
         using var handler = new TestHttpMessageHandler();
         using var httpClient = new HttpClient(handler);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var result = await RepoConfigToolRunner.Run(
-            ["verify-test-taxonomy", "--github-project", "--report"], output, error, repository.RootPath, httpClient, ct);
+        var run = await repository.Run(httpClient, "verify-test-taxonomy", "--github-project", "--report");
 
         // Assert
-        result.ShouldBe(1);
-        error.ToString().ShouldContain(diagnostic, StringComparison.Ordinal);
+        run.ShouldFail(1, diagnostic);
         handler.Requests.ShouldBeEmpty();
     }
 
@@ -249,23 +218,18 @@ public sealed class TestTaxonomyCommandTests
     public async Task Rejects_different_references_that_resolve_to_the_same_issue()
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        using var repository = await TestTaxonomyTestRepository.Create(TestTaxonomyTestRepository.CanonicalSuite, ct);
-        await TestTaxonomyTestRepository.StageProjectPolicy(repository, TestTaxonomyTestRepository.PolicyWithAdditionalIssue(ProjectPolicy, "owner/other"), ct);
+        using var repository = await TestTaxonomyScenario.WithSuite(TestTaxonomyTestRepository.CanonicalSuite);
+        await repository.StageProjectPolicy(TestTaxonomyTestRepository.PolicyWithAdditionalIssue(ProjectPolicy, "owner/other"));
         using var handler = new TestHttpMessageHandler();
         GitHubProjectSyncTestOperations.EnqueueExistingProjectPreflight(handler, TextFieldResponse, TextValueResponse);
         handler.EnqueueJson(HttpStatusCode.OK, """{"data":{"repository":{"issue":{"id":"issue-id"}}}}""");
         using var httpClient = new HttpClient(handler);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var result = await RepoConfigToolRunner.Run(
-            ["verify-test-taxonomy", "--github-project"], output, error, repository.RootPath, httpClient, ct);
+        var run = await repository.Run(httpClient, "verify-test-taxonomy", "--github-project");
 
         // Assert
-        result.ShouldBe(1);
-        error.ToString().ShouldContain("owner/other#27 resolved to a duplicate Project issue identity.", StringComparison.Ordinal);
+        run.ShouldFail(1, "owner/other#27 resolved to a duplicate Project issue identity.");
         handler.Requests.Count.ShouldBe(6);
     }
 
@@ -275,24 +239,20 @@ public sealed class TestTaxonomyCommandTests
     public async Task Remote_transport_or_response_failure_stays_unverified_in_report_mode(bool transportFailure)
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        using var repository = await TestTaxonomyTestRepository.Create(TestTaxonomyTestRepository.CanonicalSuite, ct);
-        await TestTaxonomyTestRepository.StageProjectPolicy(repository, ProjectPolicy, ct);
+        using var repository = await TestTaxonomyScenario.WithSuite(TestTaxonomyTestRepository.CanonicalSuite);
+        await repository.StageProjectPolicy(ProjectPolicy);
         using var handler = transportFailure
             ? TestHttpMessageHandler.FromException(new HttpRequestException("private request detail"))
             : new TestHttpMessageHandler(HttpResponseFactory.Json("private response detail", HttpStatusCode.OK));
         using var httpClient = new HttpClient(handler);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var result = await RepoConfigToolRunner.Run(
-            ["verify-test-taxonomy", "--github-project", "--report"], output, error, repository.RootPath, httpClient, ct);
+        var run = await repository.Run(httpClient, "verify-test-taxonomy", "--github-project", "--report");
 
         // Assert
-        result.ShouldBe(1);
-        error.ToString().ShouldBe("repo: GitHub Project taxonomy metadata could not be read. Check the configured Project and read access.\n");
-        output.ToString().ShouldNotContain("GitHub Project taxonomy is valid.", StringComparison.Ordinal);
+        run.ExitCode.ShouldBe(1);
+        run.Error.ShouldBe("repo: GitHub Project taxonomy metadata could not be read. Check the configured Project and read access.\n");
+        run.Output.ShouldNotContain("GitHub Project taxonomy is valid.", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -302,9 +262,8 @@ public sealed class TestTaxonomyCommandTests
     public async Task Rejects_partial_remote_data_and_sanitizes_the_diagnostic(string errorType, string diagnostic)
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        using var repository = await TestTaxonomyTestRepository.Create(TestTaxonomyTestRepository.CanonicalSuite, ct);
-        await TestTaxonomyTestRepository.StageProjectPolicy(repository, ProjectPolicy, ct);
+        using var repository = await TestTaxonomyScenario.WithSuite(TestTaxonomyTestRepository.CanonicalSuite);
+        await repository.StageProjectPolicy(ProjectPolicy);
         using var handler = new TestHttpMessageHandler();
         handler.EnqueueJson(HttpStatusCode.OK, $$"""
             {
@@ -313,17 +272,14 @@ public sealed class TestTaxonomyCommandTests
             }
             """);
         using var httpClient = new HttpClient(handler);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var result = await RepoConfigToolRunner.Run(
-            ["verify-test-taxonomy", "--github-project", "--report"], output, error, repository.RootPath, httpClient, ct);
+        var run = await repository.Run(httpClient, "verify-test-taxonomy", "--github-project", "--report");
 
         // Assert
-        result.ShouldBe(1);
-        error.ToString().ShouldBe($"repo: {diagnostic}\n");
-        output.ToString().ShouldNotContain("GitHub Project taxonomy is valid.", StringComparison.Ordinal);
+        run.ExitCode.ShouldBe(1);
+        run.Error.ShouldBe($"repo: {diagnostic}\n");
+        run.Output.ShouldNotContain("GitHub Project taxonomy is valid.", StringComparison.Ordinal);
         handler.Requests.Count.ShouldBe(1);
     }
 
@@ -333,9 +289,8 @@ public sealed class TestTaxonomyCommandTests
     public async Task Stops_when_membership_has_a_missing_or_repeated_cursor(bool repeat)
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        using var repository = await TestTaxonomyTestRepository.Create(TestTaxonomyTestRepository.CanonicalSuite, ct);
-        await TestTaxonomyTestRepository.StageProjectPolicy(repository, ProjectPolicy, ct);
+        using var repository = await TestTaxonomyScenario.WithSuite(TestTaxonomyTestRepository.CanonicalSuite);
+        await repository.StageProjectPolicy(ProjectPolicy);
         using var handler = new TestHttpMessageHandler();
         handler.EnqueueJson(HttpStatusCode.OK, TargetResponse);
         handler.EnqueueJson(HttpStatusCode.OK, TextFieldResponse);
@@ -350,16 +305,12 @@ public sealed class TestTaxonomyCommandTests
         }
 
         using var httpClient = new HttpClient(handler);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var result = await RepoConfigToolRunner.Run(
-            ["verify-test-taxonomy", "--github-project"], output, error, repository.RootPath, httpClient, ct);
+        var run = await repository.Run(httpClient, "verify-test-taxonomy", "--github-project");
 
         // Assert
-        result.ShouldBe(1);
-        error.ToString().ShouldContain("GitHub Project item pagination did not advance.", StringComparison.Ordinal);
+        run.ShouldFail(1, "GitHub Project item pagination did not advance.");
         handler.Requests.Count.ShouldBe(repeat ? 5 : 4);
     }
 
@@ -369,9 +320,8 @@ public sealed class TestTaxonomyCommandTests
     public async Task Rejects_conflicting_remote_issue_and_item_identities(string secondItem, string secondIssue)
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        using var repository = await TestTaxonomyTestRepository.Create(TestTaxonomyTestRepository.CanonicalSuite, ct);
-        await TestTaxonomyTestRepository.StageProjectPolicy(repository, ProjectPolicy, ct);
+        using var repository = await TestTaxonomyScenario.WithSuite(TestTaxonomyTestRepository.CanonicalSuite);
+        await repository.StageProjectPolicy(ProjectPolicy);
         using var handler = new TestHttpMessageHandler();
         handler.EnqueueJson(HttpStatusCode.OK, TargetResponse);
         handler.EnqueueJson(HttpStatusCode.OK, TextFieldResponse);
@@ -383,16 +333,12 @@ public sealed class TestTaxonomyCommandTests
             ],"pageInfo":{"hasNextPage":false} } } } }
             """);
         using var httpClient = new HttpClient(handler);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var result = await RepoConfigToolRunner.Run(
-            ["verify-test-taxonomy", "--github-project"], output, error, repository.RootPath, httpClient, ct);
+        var run = await repository.Run(httpClient, "verify-test-taxonomy", "--github-project");
 
         // Assert
-        result.ShouldBe(1);
-        error.ToString().ShouldContain("GitHub Project returned conflicting issue and item identities.", StringComparison.Ordinal);
+        run.ShouldFail(1, "GitHub Project returned conflicting issue and item identities.");
         handler.Requests.Count.ShouldBe(4);
     }
 
@@ -425,41 +371,33 @@ public sealed class TestTaxonomyCommandTests
     public async Task Reports_unregistered_projects_even_when_their_names_look_canonical()
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        using var repository = await TestTaxonomyTestRepository.Create("", ct);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var repository = await TestTaxonomyScenario.WithSuite("");
 
         // Act
-        var result = await RepoConfigToolRunner.Run(["verify-test-taxonomy"], output, error, repository.RootPath, ct);
+        var run = await repository.Run("verify-test-taxonomy");
 
         // Assert
-        result.ShouldBe(1);
-        error.ToString().ShouldContain("tests/Widget.Tests.Unit/Widget.Tests.Unit.csproj: Declare this test project", StringComparison.Ordinal);
+        run.ShouldFail(1, "tests/Widget.Tests.Unit/Widget.Tests.Unit.csproj: Declare this test project");
     }
 
     [Fact]
     public async Task Reports_invalid_seam_and_unregistered_sut_and_absent_register()
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
         var entry = TestTaxonomyTestRepository.CanonicalSuite
             .Replace("src/Widget/Widget.csproj", "src/Missing/Missing.csproj", StringComparison.Ordinal)
             .Replace("\"Unit\"", "\"Behavior\"", StringComparison.Ordinal)
             .Replace("tests/SEAMS.md", "tests/Missing.md", StringComparison.Ordinal);
-        using var repository = await TestTaxonomyTestRepository.Create(entry, ct);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var repository = await TestTaxonomyScenario.WithSuite(entry);
 
         // Act
-        var result = await RepoConfigToolRunner.Run(["verify-test-taxonomy", "--report"], output, error, repository.RootPath, ct);
-        var diagnostics = error.ToString();
+        var run = await repository.Run("verify-test-taxonomy", "--report");
 
         // Assert
-        result.ShouldBe(0);
-        diagnostics.ShouldContain("test type 'Behavior' is unsupported", StringComparison.Ordinal);
-        diagnostics.ShouldContain("SUT 'src/Missing/Missing.csproj' is not registered", StringComparison.Ordinal);
-        diagnostics.ShouldContain("seam register 'tests/Missing.md' is not a tracked Markdown file", StringComparison.Ordinal);
+        run.ShouldSucceed();
+        run.Error.ShouldContain("test type 'Behavior' is unsupported", StringComparison.Ordinal);
+        run.Error.ShouldContain("SUT 'src/Missing/Missing.csproj' is not registered", StringComparison.Ordinal);
+        run.Error.ShouldContain("seam register 'tests/Missing.md' is not a tracked Markdown file", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -471,17 +409,13 @@ public sealed class TestTaxonomyCommandTests
     {
         // Arrange
         ArgumentNullException.ThrowIfNull(seams);
-        var ct = TestContext.Current.CancellationToken;
-        using var repository = await TestTaxonomyTestRepository.Create(TestTaxonomyTestRepository.Suite(projectName, reason, seams), ct, projectName);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var repository = await TestTaxonomyScenario.WithSuite(TestTaxonomyTestRepository.Suite(projectName, reason, seams), projectName);
 
         // Act
-        var result = await RepoConfigToolRunner.Run(["verify-test-taxonomy"], output, error, repository.RootPath, ct);
+        var run = await repository.Run("verify-test-taxonomy");
 
         // Assert
-        error.ToString().ShouldBe(string.Empty);
-        result.ShouldBe(0);
+        run.ShouldSucceedQuietly();
     }
 
     [Theory]
@@ -497,36 +431,28 @@ public sealed class TestTaxonomyCommandTests
     {
         // Arrange
         ArgumentNullException.ThrowIfNull(seams);
-        var ct = TestContext.Current.CancellationToken;
-        using var repository = await TestTaxonomyTestRepository.Create(TestTaxonomyTestRepository.Suite(projectName, reason, seams), ct, projectName);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var repository = await TestTaxonomyScenario.WithSuite(TestTaxonomyTestRepository.Suite(projectName, reason, seams), projectName);
 
         // Act
-        var result = await RepoConfigToolRunner.Run(["verify-test-taxonomy"], output, error, repository.RootPath, ct);
+        var run = await repository.Run("verify-test-taxonomy");
 
         // Assert
-        result.ShouldBe(1);
-        error.ToString().ShouldContain($"tests/{projectName}/{projectName}.csproj: ", StringComparison.Ordinal);
-        error.ToString().ShouldContain(diagnostic, StringComparison.Ordinal);
+        run.ShouldFail(1, $"tests/{projectName}/{projectName}.csproj: ");
+        run.Error.ShouldContain(diagnostic, StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task Fails_in_report_mode_when_a_suite_has_an_unknown_member()
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
         var suite = TestTaxonomyTestRepository.CanonicalSuite.Replace("\"seams\":", "\"retainedName\": \"Any reason.\", \"seams\":", StringComparison.Ordinal);
-        using var repository = await TestTaxonomyTestRepository.Create(suite, ct);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var repository = await TestTaxonomyScenario.WithSuite(suite);
 
         // Act
-        var result = await RepoConfigToolRunner.Run(["verify-test-taxonomy", "--report"], output, error, repository.RootPath, ct);
+        var run = await repository.Run("verify-test-taxonomy", "--report");
 
         // Assert
-        result.ShouldBe(1);
-        error.ToString().ShouldContain("'retainedName' could not be mapped", StringComparison.Ordinal);
+        run.ShouldFail(1, "'retainedName' could not be mapped");
     }
 
     [Fact]
@@ -534,20 +460,16 @@ public sealed class TestTaxonomyCommandTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        using var repository = await TestTaxonomyTestRepository.Create("", ct);
-        repository.WriteText("src/Other/Other.csproj", "<Project />");
-        await repository.Stage("src/Other/Other.csproj", ct);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var repository = await TestTaxonomyScenario.WithSuite("");
+        repository.Repository.WriteText("src/Other/Other.csproj", "<Project />");
+        await repository.Repository.Stage("src/Other/Other.csproj", ct);
 
         // Act
-        var result = await RepoConfigToolRunner.Run(["verify-test-taxonomy"], output, error, repository.RootPath, ct);
-        var diagnostics = error.ToString();
+        var run = await repository.Run("verify-test-taxonomy");
 
         // Assert
-        result.ShouldBe(1);
-        diagnostics.ShouldContain("src/Other/Other.csproj: Register this production SUT", StringComparison.Ordinal);
-        diagnostics.ShouldContain("src/Widget/Widget.csproj: Declare a suite for required test type 'Unit'.", StringComparison.Ordinal);
+        run.ShouldFail(1, "src/Other/Other.csproj: Register this production SUT");
+        run.Error.ShouldContain("src/Widget/Widget.csproj: Declare a suite for required test type 'Unit'.", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -557,15 +479,13 @@ public sealed class TestTaxonomyCommandTests
         var ct = TestContext.Current.CancellationToken;
         using var repository = new TemporaryGitRepository();
         await repository.Initialize(ct);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var commandLine = CommandLineScenario.In(repository.RootPath);
 
         // Act
-        var result = await RepoConfigToolRunner.Run(["verify-test-taxonomy", "--report"], output, error, repository.RootPath, ct);
+        var run = await commandLine.Run("verify-test-taxonomy", "--report");
 
         // Assert
-        result.ShouldBe(1);
-        error.ToString().ShouldContain("Track the repository test taxonomy", StringComparison.Ordinal);
+        run.ShouldFail(1, "Track the repository test taxonomy");
     }
 
     [Theory]
@@ -602,26 +522,23 @@ public sealed class TestTaxonomyCommandTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        using var repository = await TestTaxonomyTestRepository.Create(TestTaxonomyTestRepository.CanonicalSuite, ct);
+        using var repository = await TestTaxonomyScenario.WithSuite(TestTaxonomyTestRepository.CanonicalSuite);
         const string inventoryPath = ".config/test-taxonomy.json";
         var inventory = await File.ReadAllTextAsync(Path.Combine(repository.RootPath, inventoryPath), ct);
-        repository.WriteText(inventoryPath, inventory.Replace(original, replacement, StringComparison.Ordinal));
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        repository.Repository.WriteText(inventoryPath, inventory.Replace(original, replacement, StringComparison.Ordinal));
 
         // Act
-        var result = await RepoConfigToolRunner.Run(["verify-test-taxonomy", "--report"], output, error, repository.RootPath, ct);
+        var run = await repository.Run("verify-test-taxonomy", "--report");
 
         // Assert
-        result.ShouldBe(expected);
-        error.ToString().ShouldContain(diagnostic, StringComparison.Ordinal);
+        run.ExitCode.ShouldBe(expected);
+        run.Error.ShouldContain(diagnostic, StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task Duplicate_seams_need_a_single_declaration_and_a_valid_project_shape()
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
         var suite = TestTaxonomyTestRepository.CanonicalSuite.Replace(
             "\"seams\": [",
             """
@@ -629,17 +546,13 @@ public sealed class TestTaxonomyCommandTests
               {"sut":"src/Widget/Widget.csproj","type":"Unit","dependency":"in-process","capabilities":["duplicate"],"lane":"fast"},
             """,
             StringComparison.Ordinal);
-        using var repository = await TestTaxonomyTestRepository.Create(suite, ct);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var repository = await TestTaxonomyScenario.WithSuite(suite);
 
         // Act
-        var result = await RepoConfigToolRunner.Run(["verify-test-taxonomy"], output, error, repository.RootPath, ct);
+        var run = await repository.Run("verify-test-taxonomy");
 
         // Assert
-        result.ShouldBe(1);
-        var diagnostics = error.ToString();
-        diagnostics.ShouldContain("Merge duplicate seam declarations", StringComparison.Ordinal);
-        diagnostics.ShouldContain("Split the project by declared SUT and test type", StringComparison.Ordinal);
+        run.ShouldFail(1, "Merge duplicate seam declarations");
+        run.Error.ShouldContain("Split the project by declared SUT and test type", StringComparison.Ordinal);
     }
 }

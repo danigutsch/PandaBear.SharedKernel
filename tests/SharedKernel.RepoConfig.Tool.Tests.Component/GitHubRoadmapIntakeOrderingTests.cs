@@ -11,22 +11,16 @@ public sealed class GitHubRoadmapIntakeOrderingTests
     public async Task GitHub_import_rejects_order_exhaustion()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
-        var reviewedItem = workspace.ReadFile("roadmap/items/RM-001-roadmap-gitops.json")
+        using var repository = await RepoConfigScenario.Initialized();
+        var reviewedItem = repository.Workspace.ReadFile("roadmap/items/RM-001-roadmap-gitops.json")
             .Replace("\"order\": 10", $"\"order\": {int.MaxValue.ToString(CultureInfo.InvariantCulture)}", StringComparison.Ordinal);
-        workspace.WriteFile("roadmap/items/RM-001-roadmap-gitops.json", reviewedItem);
+        repository.Workspace.WriteFile("roadmap/items/RM-001-roadmap-gitops.json", reviewedItem);
         IReadOnlyList<GitHubRoadmapReconcileIssue> snapshot =
         [
             GitHubRoadmapSnapshotTestOperations.Issue(100, "Order overflow", "OPEN")
         ];
         GitHubRoadmapSnapshotTestOperations.Configure(
-            workspace,
+            repository.Workspace,
             """
             {
               "repository": "owner/repository",
@@ -63,32 +57,20 @@ public sealed class GitHubRoadmapIntakeOrderingTests
         using var httpClient = new HttpClient(handler);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["github", "import", "--force", "--root", workspace.RootPath], output, error, workspace.RootPath, httpClient, TestContext.Current.CancellationToken);
+        var run = await repository.Run(httpClient, "github", "import", "--force");
 
         // Assert
-        exitCode.ShouldBe(1);
-        output.ToString().ShouldBe(string.Empty);
-        error.ToString().ShouldContain("Roadmap order values are exhausted.", StringComparison.Ordinal);
-        workspace.FileExists("roadmap/items/RM-018-github-100.json").ShouldBe(false);
+        run.ShouldFail(1, "Roadmap order values are exhausted.");
+        run.Output.ShouldBe(string.Empty);
+        repository.Workspace.FileExists("roadmap/items/RM-018-github-100.json").ShouldBe(false);
     }
 
     [Fact]
     public async Task GitHub_import_places_a_new_blocker_before_an_existing_imported_item()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(
-            ["init", "--root", workspace.RootPath],
-            initOutput,
-            initError,
-            workspace.RootPath,
-            TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
-        GitHubRoadmapIntakeTestOperations.AddImportedOpenItem(workspace);
+        using var repository = await RepoConfigScenario.Initialized();
+        GitHubRoadmapIntakeTestOperations.AddImportedOpenItem(repository.Workspace);
         IReadOnlyList<GitHubRoadmapReconcileIssue> snapshot =
         [
             GitHubRoadmapSnapshotTestOperations.Issue(
@@ -103,7 +85,7 @@ public sealed class GitHubRoadmapIntakeOrderingTests
                 blocking: [GitHubRoadmapSnapshotTestOperations.Relation(100, "OPEN")])
         ];
         GitHubRoadmapSnapshotTestOperations.Configure(
-            workspace,
+            repository.Workspace,
             """
             {
               "repository": "owner/repository",
@@ -141,23 +123,16 @@ public sealed class GitHubRoadmapIntakeOrderingTests
         using var httpClient = new HttpClient(handler);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(
-            ["github", "import", "--force", "--root", workspace.RootPath],
-            output,
-            error,
-            workspace.RootPath,
-            httpClient,
-            TestContext.Current.CancellationToken);
-        using var blockerDocument = JsonDocument.Parse(workspace.ReadFile("roadmap/items/RM-040-github-101.json"));
-        using var blockedDocument = JsonDocument.Parse(workspace.ReadFile("roadmap/items/RM-018-github-100.json"));
-        using var orderDocument = JsonDocument.Parse(workspace.ReadFile("roadmap/order.json"));
+        var run = await repository.Run(httpClient, "github", "import", "--force");
+        using var blockerDocument = JsonDocument.Parse(repository.Workspace.ReadFile("roadmap/items/RM-040-github-101.json"));
+        using var blockedDocument = JsonDocument.Parse(repository.Workspace.ReadFile("roadmap/items/RM-018-github-100.json"));
+        using var orderDocument = JsonDocument.Parse(repository.Workspace.ReadFile("roadmap/order.json"));
         var blocker = blockerDocument.RootElement;
         var blocked = blockedDocument.RootElement;
         var orderedItems = orderDocument.RootElement.GetProperty("items").EnumerateArray().Select(item => item.GetString() ?? string.Empty).ToArray();
 
         // Assert
-        exitCode.ShouldBe(0);
-        error.ToString().ShouldBe(string.Empty);
+        run.ShouldSucceedQuietly();
         blocker.GetProperty("order").GetInt32().ShouldBe(11);
         blocker.GetProperty("blocks").EnumerateArray().Select(item => item.GetString() ?? string.Empty).ShouldBe(["RM-018"]);
         blocked.GetProperty("order").GetInt32().ShouldBe(12);

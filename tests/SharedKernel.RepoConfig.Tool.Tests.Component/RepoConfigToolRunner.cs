@@ -58,6 +58,23 @@ internal static class RepoConfigToolRunner
             new RepoConfigToolEnvironment(workingDirectory) { HttpClient = httpClient, GitRepository = gitRepository },
             ct);
 
+    /// <summary>Runs the command line with fresh writers and returns the exit code and the text it wrote.</summary>
+    /// <param name="args">The command-line arguments, passed as given.</param>
+    /// <param name="workingDirectory">The working directory the tool environment resolves paths against.</param>
+    /// <param name="httpClient">The HTTP client the tool uses, or <see langword="null"/> for the default.</param>
+    /// <param name="ct">The token that cancels the invocation.</param>
+    public static async Task<CommandRun> Capture(
+        IReadOnlyList<string> args,
+        string workingDirectory,
+        HttpClient? httpClient,
+        CancellationToken ct)
+    {
+        using var output = new InvariantStringWriter();
+        using var error = new InvariantStringWriter();
+        var exitCode = await Run(args, output, error, workingDirectory, httpClient, ct);
+        return new CommandRun(exitCode, output.ToString(), error.ToString());
+    }
+
     /// <summary>Parses and invokes the command line against <paramref name="environment"/> without installing process-wide signal handlers.</summary>
     /// <param name="args">The command-line arguments.</param>
     /// <param name="output">The writer that receives standard output.</param>

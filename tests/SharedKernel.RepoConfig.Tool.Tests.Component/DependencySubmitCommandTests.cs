@@ -17,26 +17,16 @@ public sealed class DependencySubmitCommandTests
     public async Task Submit_previews_the_snapshot_and_endpoint_without_a_request()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        workspace.WriteFile(SnapshotPath, Snapshot);
+        using var repository = DependencySubmitScenario.WithSnapshot(SnapshotPath, Snapshot);
         using var handler = new TestHttpMessageHandler();
         using var httpClient = new HttpClient(handler);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(
-            ["dependency", "submit", "--snapshot", SnapshotPath, "--repository", "owner/repository", "--root", workspace.RootPath],
-            output,
-            error,
-            Path.GetTempPath(),
-            httpClient,
-            TestContext.Current.CancellationToken);
+        var run = await repository.Run(httpClient, "dependency", "submit", "--snapshot", SnapshotPath, "--repository", "owner/repository");
 
         // Assert
-        exitCode.ShouldBe(0);
-        error.ToString().ShouldBe(string.Empty);
-        output.ToString().ShouldBe(
+        run.ShouldSucceedQuietly();
+        run.Output.ShouldBe(
             $"preview: dependency submission would send {SnapshotPath} ({Encoding.UTF8.GetByteCount(Snapshot).ToString(CultureInfo.InvariantCulture)} bytes) to {Endpoint}.\n",
             "The relative snapshot path resolves against --root, not the working directory.");
         handler.Requests.ShouldBeEmpty();
@@ -46,53 +36,34 @@ public sealed class DependencySubmitCommandTests
     public async Task Submit_preview_does_not_read_a_token()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        workspace.WriteFile(SnapshotPath, Snapshot);
+        using var repository = DependencySubmitScenario.WithSnapshot(SnapshotPath, Snapshot);
         using var ghToken = new EnvironmentVariableScope("GH_TOKEN", null);
         using var gitHubToken = new EnvironmentVariableScope("GITHUB_TOKEN", null);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(
-            ["dependency", "submit", "--snapshot", SnapshotPath, "--repository", "owner/repository", "--root", workspace.RootPath],
-            output,
-            error,
-            Path.GetTempPath(),
-            TestContext.Current.CancellationToken);
+        var run = await repository.Run("dependency", "submit", "--snapshot", SnapshotPath, "--repository", "owner/repository");
 
         // Assert
-        exitCode.ShouldBe(0);
-        error.ToString().ShouldBe(string.Empty);
-        output.ToString().ShouldStartWith("preview: dependency submission would send", StringComparison.Ordinal);
+        run.ShouldSucceedQuietly();
+        run.Output.ShouldStartWith("preview: dependency submission would send", StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task Submit_with_force_posts_the_exact_snapshot_bytes_to_the_repository_dependency_graph()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        workspace.WriteFile(SnapshotPath, Snapshot);
+        using var repository = DependencySubmitScenario.WithSnapshot(SnapshotPath, Snapshot);
         using var handler = new TestHttpMessageHandler();
         handler.EnqueueJson(HttpStatusCode.Created, """{"id":12345,"created_at":"2026-10-24T00:00:00Z","message":"Dependency results for the repo have been successfully updated.","result":"SUCCESS"}""");
         using var httpClient = new HttpClient(handler);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(
-            ["dependency", "submit", "--snapshot", SnapshotPath, "--repository", "owner/repository", "--force", "--root", workspace.RootPath],
-            output,
-            error,
-            Path.GetTempPath(),
-            httpClient,
-            TestContext.Current.CancellationToken);
+        var run = await repository.Run(httpClient, "dependency", "submit", "--snapshot", SnapshotPath, "--repository", "owner/repository", "--force");
         var request = handler.Requests.ShouldHaveSingleItem();
 
         // Assert
-        exitCode.ShouldBe(0);
-        error.ToString().ShouldBe(string.Empty);
-        output.ToString().ShouldBe("Dependency snapshot submitted to owner/repository: SUCCESS.\n");
+        run.ShouldSucceedQuietly();
+        run.Output.ShouldBe("Dependency snapshot submitted to owner/repository: SUCCESS.\n");
         request.Method.ShouldBe(HttpMethod.Post);
         request.Message.RequestUri.ShouldBe(new Uri(Endpoint));
         request.Message.Headers.GetValues("X-GitHub-Api-Version").ShouldBe(["2026-03-10"]);
@@ -104,25 +75,17 @@ public sealed class DependencySubmitCommandTests
     public async Task Submit_with_force_requires_a_token()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        workspace.WriteFile(SnapshotPath, Snapshot);
+        using var repository = DependencySubmitScenario.WithSnapshot(SnapshotPath, Snapshot);
         using var ghToken = new EnvironmentVariableScope("GH_TOKEN", null);
         using var gitHubToken = new EnvironmentVariableScope("GITHUB_TOKEN", null);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(
-            ["dependency", "submit", "--snapshot", SnapshotPath, "--repository", "owner/repository", "--force", "--root", workspace.RootPath],
-            output,
-            error,
-            Path.GetTempPath(),
-            TestContext.Current.CancellationToken);
+        var run = await repository.Run("dependency", "submit", "--snapshot", SnapshotPath, "--repository", "owner/repository", "--force");
 
         // Assert
-        exitCode.ShouldBe(1);
-        output.ToString().ShouldBe(string.Empty);
-        error.ToString().ShouldBe("repo: Set GH_TOKEN or GITHUB_TOKEN before running authenticated GitHub dependency submission.\n");
+        run.ExitCode.ShouldBe(1);
+        run.Output.ShouldBe(string.Empty);
+        run.Error.ShouldBe("repo: Set GH_TOKEN or GITHUB_TOKEN before running authenticated GitHub dependency submission.\n");
     }
 
     [Theory]
@@ -131,25 +94,16 @@ public sealed class DependencySubmitCommandTests
     public async Task Submit_rejects_a_repository_that_the_forge_does_not_allow_before_any_request(string repository)
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        workspace.WriteFile(SnapshotPath, Snapshot);
+        using var scenario = DependencySubmitScenario.WithSnapshot(SnapshotPath, Snapshot);
         using var handler = new TestHttpMessageHandler();
         using var httpClient = new HttpClient(handler);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(
-            ["dependency", "submit", "--snapshot", SnapshotPath, "--repository", repository, "--force", "--root", workspace.RootPath],
-            output,
-            error,
-            Path.GetTempPath(),
-            httpClient,
-            TestContext.Current.CancellationToken);
+        var run = await scenario.Run(httpClient, "dependency", "submit", "--snapshot", SnapshotPath, "--repository", repository, "--force");
 
         // Assert
-        exitCode.ShouldBe(1);
-        error.ToString().ShouldBe("repo: --repository must name a GitHub repository as owner/name.\n");
+        run.ExitCode.ShouldBe(1);
+        run.Error.ShouldBe("repo: --repository must name a GitHub repository as owner/name.\n");
         handler.Requests.ShouldBeEmpty();
     }
 
@@ -164,25 +118,15 @@ public sealed class DependencySubmitCommandTests
     public async Task Submit_rejects_a_repository_that_is_not_owner_and_name_as_a_parse_error(string repository)
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        workspace.WriteFile(SnapshotPath, Snapshot);
+        using var scenario = DependencySubmitScenario.WithSnapshot(SnapshotPath, Snapshot);
         using var handler = new TestHttpMessageHandler();
         using var httpClient = new HttpClient(handler);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(
-            ["dependency", "submit", "--snapshot", SnapshotPath, "--repository", repository, "--force", "--root", workspace.RootPath],
-            output,
-            error,
-            Path.GetTempPath(),
-            httpClient,
-            TestContext.Current.CancellationToken);
+        var run = await scenario.Run(httpClient, "dependency", "submit", "--snapshot", SnapshotPath, "--repository", repository, "--force");
 
         // Assert
-        exitCode.ShouldBe(1);
-        error.ToString().ShouldContain("--repository requires owner/name", StringComparison.Ordinal);
+        run.ShouldFail(1, "--repository requires owner/name");
         handler.Requests.ShouldBeEmpty();
     }
 
@@ -193,25 +137,16 @@ public sealed class DependencySubmitCommandTests
     public async Task Submit_requires_a_JSON_object_snapshot_before_any_request(string snapshot, string expectedError)
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        workspace.WriteFile(SnapshotPath, snapshot);
+        using var repository = DependencySubmitScenario.WithSnapshot(SnapshotPath, snapshot);
         using var handler = new TestHttpMessageHandler();
         using var httpClient = new HttpClient(handler);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(
-            ["dependency", "submit", "--snapshot", SnapshotPath, "--repository", "owner/repository", "--force", "--root", workspace.RootPath],
-            output,
-            error,
-            Path.GetTempPath(),
-            httpClient,
-            TestContext.Current.CancellationToken);
+        var run = await repository.Run(httpClient, "dependency", "submit", "--snapshot", SnapshotPath, "--repository", "owner/repository", "--force");
 
         // Assert
-        exitCode.ShouldBe(1);
-        error.ToString().ShouldStartWith(expectedError, StringComparison.Ordinal);
+        run.ExitCode.ShouldBe(1);
+        run.Error.ShouldStartWith(expectedError, StringComparison.Ordinal);
         handler.Requests.ShouldBeEmpty();
     }
 
@@ -219,24 +154,16 @@ public sealed class DependencySubmitCommandTests
     public async Task Submit_requires_the_snapshot_file()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
+        using var repository = DependencySubmitScenario.WithoutSnapshot();
         using var handler = new TestHttpMessageHandler();
         using var httpClient = new HttpClient(handler);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(
-            ["dependency", "submit", "--snapshot", SnapshotPath, "--repository", "owner/repository", "--force", "--root", workspace.RootPath],
-            output,
-            error,
-            Path.GetTempPath(),
-            httpClient,
-            TestContext.Current.CancellationToken);
+        var run = await repository.Run(httpClient, "dependency", "submit", "--snapshot", SnapshotPath, "--repository", "owner/repository", "--force");
 
         // Assert
-        exitCode.ShouldBe(1);
-        error.ToString().ShouldBe($"repo: {SnapshotPath} does not exist.\n");
+        run.ExitCode.ShouldBe(1);
+        run.Error.ShouldBe($"repo: {SnapshotPath} does not exist.\n");
         handler.Requests.ShouldBeEmpty();
     }
 
@@ -244,30 +171,21 @@ public sealed class DependencySubmitCommandTests
     public async Task Submit_rejects_a_snapshot_larger_than_the_snapshot_command_writes()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        workspace.WriteFile(SnapshotPath, Snapshot);
-        await using (var stream = File.Open(Path.Combine(workspace.RootPath, SnapshotPath), FileMode.Create))
+        using var repository = DependencySubmitScenario.WithSnapshot(SnapshotPath, Snapshot);
+        await using (var stream = File.Open(Path.Combine(repository.RootPath, SnapshotPath), FileMode.Create))
         {
             stream.SetLength((32 * 1024 * 1024) + 3);
         }
 
         using var handler = new TestHttpMessageHandler();
         using var httpClient = new HttpClient(handler);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(
-            ["dependency", "submit", "--snapshot", SnapshotPath, "--repository", "owner/repository", "--force", "--root", workspace.RootPath],
-            output,
-            error,
-            Path.GetTempPath(),
-            httpClient,
-            TestContext.Current.CancellationToken);
+        var run = await repository.Run(httpClient, "dependency", "submit", "--snapshot", SnapshotPath, "--repository", "owner/repository", "--force");
 
         // Assert
-        exitCode.ShouldBe(1);
-        error.ToString().ShouldBe($"repo: {SnapshotPath} exceeds the 32 MiB snapshot size limit.\n");
+        run.ExitCode.ShouldBe(1);
+        run.Error.ShouldBe($"repo: {SnapshotPath} exceeds the 32 MiB snapshot size limit.\n");
         handler.Requests.ShouldBeEmpty();
     }
 
@@ -278,108 +196,72 @@ public sealed class DependencySubmitCommandTests
     public async Task Submit_reports_a_rejected_request_without_untrusted_response_details(HttpStatusCode statusCode)
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        workspace.WriteFile(SnapshotPath, Snapshot);
+        using var repository = DependencySubmitScenario.WithSnapshot(SnapshotPath, Snapshot);
         using var handler = new TestHttpMessageHandler();
         handler.Enqueue(GitHubSyncTestResponseFactory.UntrustedError(statusCode));
         using var httpClient = new HttpClient(handler);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(
-            ["dependency", "submit", "--snapshot", SnapshotPath, "--repository", "owner/repository", "--force", "--root", workspace.RootPath],
-            output,
-            error,
-            Path.GetTempPath(),
-            httpClient,
-            TestContext.Current.CancellationToken);
+        var run = await repository.Run(httpClient, "dependency", "submit", "--snapshot", SnapshotPath, "--repository", "owner/repository", "--force");
 
         // Assert
-        exitCode.ShouldBe(1);
-        output.ToString().ShouldBe(string.Empty);
-        error.ToString().ShouldBe($"repo: GitHub dependency submission failed with HTTP {((int)statusCode).ToString(CultureInfo.InvariantCulture)}.\n");
+        run.ExitCode.ShouldBe(1);
+        run.Output.ShouldBe(string.Empty);
+        run.Error.ShouldBe($"repo: GitHub dependency submission failed with HTTP {((int)statusCode).ToString(CultureInfo.InvariantCulture)}.\n");
     }
 
     [Fact]
     public async Task Submit_fails_when_github_reports_the_snapshot_as_invalid()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        workspace.WriteFile(SnapshotPath, Snapshot);
+        using var repository = DependencySubmitScenario.WithSnapshot(SnapshotPath, Snapshot);
         using var handler = new TestHttpMessageHandler();
         handler.EnqueueJson(HttpStatusCode.Created, """{"id":12345,"created_at":"2026-10-24T00:00:00Z","message":"ghp_untrusted_message","result":"INVALID"}""");
         using var httpClient = new HttpClient(handler);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(
-            ["dependency", "submit", "--snapshot", SnapshotPath, "--repository", "owner/repository", "--force", "--root", workspace.RootPath],
-            output,
-            error,
-            Path.GetTempPath(),
-            httpClient,
-            TestContext.Current.CancellationToken);
+        var run = await repository.Run(httpClient, "dependency", "submit", "--snapshot", SnapshotPath, "--repository", "owner/repository", "--force");
 
         // Assert
-        exitCode.ShouldBe(1);
-        output.ToString().ShouldBe(string.Empty);
-        error.ToString().ShouldBe("repo: GitHub reported the dependency snapshot as invalid.\n");
+        run.ExitCode.ShouldBe(1);
+        run.Output.ShouldBe(string.Empty);
+        run.Error.ShouldBe("repo: GitHub reported the dependency snapshot as invalid.\n");
     }
 
     [Fact]
     public async Task Submit_reports_a_transport_failure_without_request_details()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        workspace.WriteFile(SnapshotPath, Snapshot);
+        using var repository = DependencySubmitScenario.WithSnapshot(SnapshotPath, Snapshot);
         using var handler = TestHttpMessageHandler.FromException(new HttpRequestException("ghp_transport_detail"));
         using var httpClient = new HttpClient(handler);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(
-            ["dependency", "submit", "--snapshot", SnapshotPath, "--repository", "owner/repository", "--force", "--root", workspace.RootPath],
-            output,
-            error,
-            Path.GetTempPath(),
-            httpClient,
-            TestContext.Current.CancellationToken);
+        var run = await repository.Run(httpClient, "dependency", "submit", "--snapshot", SnapshotPath, "--repository", "owner/repository", "--force");
 
         // Assert
-        exitCode.ShouldBe(1);
-        error.ToString().ShouldBe("repo: GitHub dependency submission request failed.\n");
+        run.ExitCode.ShouldBe(1);
+        run.Error.ShouldBe("repo: GitHub dependency submission request failed.\n");
     }
 
     [Fact]
     public async Task Submit_bounds_the_response_it_reads()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        workspace.WriteFile(SnapshotPath, Snapshot);
+        using var repository = DependencySubmitScenario.WithSnapshot(SnapshotPath, Snapshot);
         using var handler = new TestHttpMessageHandler();
         handler.Enqueue(new HttpResponseMessage(HttpStatusCode.Created)
         {
             Content = new ByteArrayContent(new byte[(1024 * 1024) + 1]),
         });
         using var httpClient = new HttpClient(handler);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(
-            ["dependency", "submit", "--snapshot", SnapshotPath, "--repository", "owner/repository", "--force", "--root", workspace.RootPath],
-            output,
-            error,
-            Path.GetTempPath(),
-            httpClient,
-            TestContext.Current.CancellationToken);
+        var run = await repository.Run(httpClient, "dependency", "submit", "--snapshot", SnapshotPath, "--repository", "owner/repository", "--force");
 
         // Assert
-        exitCode.ShouldBe(1);
-        error.ToString().ShouldBe("repo: GitHub dependency submission response exceeded the allowed size.\n");
+        run.ExitCode.ShouldBe(1);
+        run.Error.ShouldBe("repo: GitHub dependency submission response exceeded the allowed size.\n");
     }
 
     [Theory]
@@ -388,23 +270,14 @@ public sealed class DependencySubmitCommandTests
     public async Task Submit_rejects_a_blank_snapshot_path(string option, string value)
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        workspace.WriteFile(SnapshotPath, Snapshot);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var repository = DependencySubmitScenario.WithSnapshot(SnapshotPath, Snapshot);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(
-            ["dependency", "submit", option, value, "--repository", "owner/repository", "--root", workspace.RootPath],
-            output,
-            error,
-            Path.GetTempPath(),
-            TestContext.Current.CancellationToken);
+        var run = await repository.Run("dependency", "submit", option, value, "--repository", "owner/repository");
 
         // Assert
-        exitCode.ShouldBe(1);
-        error.ToString().ShouldContain("--snapshot requires a file path.", StringComparison.Ordinal);
-        output.ToString().ShouldNotContain("preview:", StringComparison.Ordinal);
+        run.ShouldFail(1, "--snapshot requires a file path.");
+        run.Output.ShouldNotContain("preview:", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -413,22 +286,13 @@ public sealed class DependencySubmitCommandTests
     public async Task Submit_requires_the_snapshot_and_the_repository(string option, string value)
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        workspace.WriteFile(SnapshotPath, Snapshot);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var repository = DependencySubmitScenario.WithSnapshot(SnapshotPath, Snapshot);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(
-            ["dependency", "submit", option, value, "--root", workspace.RootPath],
-            output,
-            error,
-            Path.GetTempPath(),
-            TestContext.Current.CancellationToken);
+        var run = await repository.Run("dependency", "submit", option, value);
 
         // Assert
-        exitCode.ShouldBe(1);
-        error.ToString().ShouldContain("is required.", StringComparison.Ordinal);
-        output.ToString().ShouldNotContain("preview:", StringComparison.Ordinal);
+        run.ShouldFail(1, "is required.");
+        run.Output.ShouldNotContain("preview:", StringComparison.Ordinal);
     }
 }

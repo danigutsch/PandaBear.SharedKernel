@@ -8,67 +8,59 @@ public sealed class RepoConfigCommandLineTests
     public async Task Root_help_lists_every_command()
     {
         // Arrange
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var commandLine = CommandLineScenario.OutsideRepository();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["--help"], output, error, Path.GetTempPath(), TestContext.Current.CancellationToken);
-        var outputText = output.ToString();
+        var run = await commandLine.Run("--help");
 
         // Assert
-        exitCode.ShouldBe(0);
-        error.ToString().ShouldBe(string.Empty);
-        outputText.ShouldContain("  init ", StringComparison.Ordinal);
-        outputText.ShouldContain("  verify ", StringComparison.Ordinal);
-        outputText.ShouldContain("  diff ", StringComparison.Ordinal);
-        outputText.ShouldContain("  set <key> <value> ", StringComparison.Ordinal);
-        outputText.ShouldContain("  get <query> ", StringComparison.Ordinal);
-        outputText.ShouldContain("  github ", StringComparison.Ordinal);
-        outputText.ShouldContain("  automation ", StringComparison.Ordinal);
-        outputText.ShouldContain("  verify-text-encoding ", StringComparison.Ordinal);
-        outputText.ShouldContain("  verify-podman-dns ", StringComparison.Ordinal);
-        outputText.ShouldContain("  verify-json ", StringComparison.Ordinal);
-        outputText.ShouldContain("  verify-line-endings ", StringComparison.Ordinal);
-        outputText.ShouldContain("  verify-links ", StringComparison.Ordinal);
-        outputText.ShouldContain("  verify-gherkin ", StringComparison.Ordinal);
-        outputText.ShouldContain("  verify-action-pins ", StringComparison.Ordinal);
-        outputText.ShouldContain("  verify-target-frameworks ", StringComparison.Ordinal);
-        outputText.ShouldContain("  verify-msbuild-overrides ", StringComparison.Ordinal);
-        outputText.ShouldContain("  verify-analyzer-policy ", StringComparison.Ordinal);
-        outputText.ShouldContain("  security ", StringComparison.Ordinal);
-        outputText.ShouldContain("  dependency ", StringComparison.Ordinal);
+        run.ShouldSucceedQuietly();
+        run.Output.ShouldContain("  init ", StringComparison.Ordinal);
+        run.Output.ShouldContain("  verify ", StringComparison.Ordinal);
+        run.Output.ShouldContain("  diff ", StringComparison.Ordinal);
+        run.Output.ShouldContain("  set <key> <value> ", StringComparison.Ordinal);
+        run.Output.ShouldContain("  get <query> ", StringComparison.Ordinal);
+        run.Output.ShouldContain("  github ", StringComparison.Ordinal);
+        run.Output.ShouldContain("  automation ", StringComparison.Ordinal);
+        run.Output.ShouldContain("  verify-text-encoding ", StringComparison.Ordinal);
+        run.Output.ShouldContain("  verify-podman-dns ", StringComparison.Ordinal);
+        run.Output.ShouldContain("  verify-json ", StringComparison.Ordinal);
+        run.Output.ShouldContain("  verify-line-endings ", StringComparison.Ordinal);
+        run.Output.ShouldContain("  verify-links ", StringComparison.Ordinal);
+        run.Output.ShouldContain("  verify-gherkin ", StringComparison.Ordinal);
+        run.Output.ShouldContain("  verify-action-pins ", StringComparison.Ordinal);
+        run.Output.ShouldContain("  verify-target-frameworks ", StringComparison.Ordinal);
+        run.Output.ShouldContain("  verify-msbuild-overrides ", StringComparison.Ordinal);
+        run.Output.ShouldContain("  verify-analyzer-policy ", StringComparison.Ordinal);
+        run.Output.ShouldContain("  security ", StringComparison.Ordinal);
+        run.Output.ShouldContain("  dependency ", StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task Missing_command_is_a_parse_error()
     {
         // Arrange
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var commandLine = CommandLineScenario.OutsideRepository();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run([], output, error, Path.GetTempPath(), TestContext.Current.CancellationToken);
+        var run = await commandLine.Run();
 
         // Assert
-        exitCode.ShouldBe(1);
-        error.ToString().ShouldContain("Required command was not provided.", StringComparison.Ordinal);
+        run.ShouldFail(1, "Required command was not provided.");
     }
 
     [Fact]
     public async Task Version_option_writes_the_version_to_standard_output()
     {
         // Arrange
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var commandLine = CommandLineScenario.OutsideRepository();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["--version"], output, error, Path.GetTempPath(), TestContext.Current.CancellationToken);
-        var outputText = output.ToString();
+        var run = await commandLine.Run("--version");
 
         // Assert
-        exitCode.ShouldBe(0);
-        outputText.Trim().ShouldNotBe(string.Empty);
-        error.ToString().ShouldBe(string.Empty);
+        run.ShouldSucceedQuietly();
+        run.Output.Trim().ShouldNotBe(string.Empty);
     }
 
     [Theory]
@@ -79,33 +71,27 @@ public sealed class RepoConfigCommandLineTests
     public async Task Command_groups_require_a_subcommand(string group)
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var directory = CommandLineScenario.InEmptyDirectory();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run([group], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
+        var run = await directory.Run(group);
 
         // Assert
-        exitCode.ShouldBe(1);
-        error.ToString().ShouldContain("Required command was not provided.", StringComparison.Ordinal);
+        run.ShouldFail(1, "Required command was not provided.");
     }
 
     [Fact]
     public async Task Root_option_defaults_to_the_working_directory()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var directory = CommandLineScenario.InEmptyDirectory();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["init"], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
+        var run = await directory.Run("init");
 
         // Assert
-        exitCode.ShouldBe(0);
-        error.ToString().ShouldBe(string.Empty);
-        workspace.FileExists("roadmap/config.json").ShouldBeTrue();
+        run.ShouldSucceedQuietly();
+        directory.FileExists("roadmap/config.json").ShouldBeTrue();
     }
 
     [Fact]
@@ -113,17 +99,15 @@ public sealed class RepoConfigCommandLineTests
     {
         // Arrange
         using var workspace = new TemporaryRepoConfigWorkspace();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
         var workingDirectory = Path.GetDirectoryName(workspace.RootPath).ShouldNotBeNull();
         var relativeRoot = Path.GetFileName(workspace.RootPath);
+        using var commandLine = CommandLineScenario.In(workingDirectory);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["init", "--root", relativeRoot], output, error, workingDirectory, TestContext.Current.CancellationToken);
+        var run = await commandLine.Run("init", "--root", relativeRoot);
 
         // Assert
-        exitCode.ShouldBe(0);
-        error.ToString().ShouldBe(string.Empty);
+        run.ShouldSucceedQuietly();
         workspace.FileExists("roadmap/config.json").ShouldBeTrue();
     }
 
@@ -131,27 +115,19 @@ public sealed class RepoConfigCommandLineTests
     public async Task Dot_root_verifies_the_working_directory()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        using var verifyOutput = new InvariantStringWriter();
-        using var verifyError = new InvariantStringWriter();
-        using var diffOutput = new InvariantStringWriter();
-        using var diffError = new InvariantStringWriter();
-        var initExitCode = await RepoConfigToolRunner.Run(["init", "--root", "."], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        initExitCode.ShouldBe(0);
+        using var directory = CommandLineScenario.InEmptyDirectory();
+        var initRun = await directory.Run("init", "--root", ".");
+        initRun.ShouldSucceed();
 
         // Act
-        var verifyExitCode = await RepoConfigToolRunner.Run(["verify", "--root", "."], verifyOutput, verifyError, workspace.RootPath, TestContext.Current.CancellationToken);
-        var diffExitCode = await RepoConfigToolRunner.Run(["diff", "--root", "."], diffOutput, diffError, workspace.RootPath, TestContext.Current.CancellationToken);
+        var verifyRun = await directory.Run("verify", "--root", ".");
+        var diffRun = await directory.Run("diff", "--root", ".");
 
         // Assert
-        verifyExitCode.ShouldBe(0);
-        verifyOutput.ToString().ShouldContain("Repository config is valid.", StringComparison.Ordinal);
-        verifyError.ToString().ShouldBe(string.Empty);
-        diffExitCode.ShouldBe(0);
-        diffOutput.ToString().ShouldContain("Repository config has no drift.", StringComparison.Ordinal);
-        diffError.ToString().ShouldBe(string.Empty);
+        verifyRun.ShouldSucceedQuietly();
+        verifyRun.Output.ShouldContain("Repository config is valid.", StringComparison.Ordinal);
+        diffRun.ShouldSucceedQuietly();
+        diffRun.Output.ShouldContain("Repository config has no drift.", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -210,53 +186,44 @@ public sealed class RepoConfigCommandLineTests
     public async Task Blank_root_option_is_a_parse_error(string root)
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var directory = CommandLineScenario.InEmptyDirectory();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["init", "--root", root], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
+        var run = await directory.Run("init", "--root", root);
 
         // Assert
-        exitCode.ShouldBe(1);
-        error.ToString().ShouldContain("--root requires a directory path.", StringComparison.Ordinal);
-        workspace.FileExists("roadmap/config.json").ShouldBeFalse();
+        run.ShouldFail(1, "--root requires a directory path.");
+        directory.FileExists("roadmap/config.json").ShouldBeFalse();
     }
 
     [Fact]
     public async Task Root_option_with_a_null_character_from_a_response_file_is_a_parse_error()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var responseFilePath = Path.Combine(workspace.RootPath, "arguments.rsp");
+        using var directory = CommandLineScenario.InEmptyDirectory();
+        var responseFilePath = Path.Combine(directory.WorkingDirectory, "arguments.rsp");
         await File.WriteAllLinesAsync(responseFilePath, ["init", "--root", "a\0b"], TestContext.Current.CancellationToken);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["@" + responseFilePath], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
+        var run = await directory.Run("@" + responseFilePath);
 
         // Assert
-        exitCode.ShouldBe(1);
-        error.ToString().ShouldContain("--root path contains a null character.", StringComparison.Ordinal);
-        workspace.FileExists("roadmap/config.json").ShouldBeFalse();
+        run.ShouldFail(1, "--root path contains a null character.");
+        directory.FileExists("roadmap/config.json").ShouldBeFalse();
     }
 
     [Fact]
     public async Task Root_option_without_a_value_is_a_parse_error()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var directory = CommandLineScenario.InEmptyDirectory();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["init", "--root"], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
+        var run = await directory.Run("init", "--root");
 
         // Assert
-        exitCode.ShouldBe(1);
-        error.ToString().ShouldContain("Required argument missing for option: '--root'.", StringComparison.Ordinal);
-        workspace.FileExists("roadmap/config.json").ShouldBeFalse();
+        run.ShouldFail(1, "Required argument missing for option: '--root'.");
+        directory.FileExists("roadmap/config.json").ShouldBeFalse();
     }
 
     [Theory]
@@ -266,33 +233,28 @@ public sealed class RepoConfigCommandLineTests
     public async Task A_root_that_is_not_a_directory_is_an_error(params string[] command)
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var directory = CommandLineScenario.InEmptyDirectory();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run([.. command, "--root", "missing"], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
+        var run = await directory.Run([.. command, "--root", "missing"]);
 
         // Assert
-        exitCode.ShouldBe(1);
-        error.ToString().ShouldBe("repo: --root is not an existing directory: " + Path.Combine(workspace.RootPath, "missing") + "\n");
+        run.ExitCode.ShouldBe(1);
+        run.Error.ShouldBe("repo: --root is not an existing directory: " + Path.Combine(directory.WorkingDirectory, "missing") + "\n");
     }
 
     [Fact]
     public async Task Init_creates_a_root_that_does_not_exist_yet()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var directory = CommandLineScenario.InEmptyDirectory();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["init", "--root", "new"], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
+        var run = await directory.Run("init", "--root", "new");
 
         // Assert
-        exitCode.ShouldBe(0);
-        error.ToString().ShouldBe(string.Empty);
-        workspace.FileExists("new/roadmap/config.json").ShouldBeTrue();
+        run.ShouldSucceedQuietly();
+        directory.FileExists("new/roadmap/config.json").ShouldBeTrue();
     }
 
     [Theory]
@@ -302,85 +264,72 @@ public sealed class RepoConfigCommandLineTests
     public async Task GitHub_command_help_describes_force_and_root(string command)
     {
         // Arrange
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var commandLine = CommandLineScenario.OutsideRepository();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["github", command, "--help"], output, error, Path.GetTempPath(), TestContext.Current.CancellationToken);
-        var outputText = output.ToString();
+        var run = await commandLine.Run("github", command, "--help");
 
         // Assert
-        exitCode.ShouldBe(0);
-        outputText.ShouldContain("--force", StringComparison.Ordinal);
-        outputText.ShouldContain("--root <path>", StringComparison.Ordinal);
-        error.ToString().ShouldBe(string.Empty);
+        run.ShouldSucceedQuietly();
+        run.Output.ShouldContain("--force", StringComparison.Ordinal);
+        run.Output.ShouldContain("--root <path>", StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task Publish_result_help_describes_force_and_root()
     {
         // Arrange
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var commandLine = CommandLineScenario.OutsideRepository();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["automation", "publish-result", "--help"], output, error, Path.GetTempPath(), TestContext.Current.CancellationToken);
-        var outputText = output.ToString();
+        var run = await commandLine.Run("automation", "publish-result", "--help");
 
         // Assert
-        exitCode.ShouldBe(0);
-        outputText.ShouldContain("Previews", StringComparison.Ordinal);
-        outputText.ShouldContain("--force", StringComparison.Ordinal);
-        outputText.ShouldContain("--root <path>", StringComparison.Ordinal);
-        error.ToString().ShouldBe(string.Empty);
+        run.ShouldSucceedQuietly();
+        run.Output.ShouldContain("Previews", StringComparison.Ordinal);
+        run.Output.ShouldContain("--force", StringComparison.Ordinal);
+        run.Output.ShouldContain("--root <path>", StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task Get_help_lists_every_query()
     {
         // Arrange
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var commandLine = CommandLineScenario.OutsideRepository();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["get", "--help"], output, error, Path.GetTempPath(), TestContext.Current.CancellationToken);
-        var outputText = output.ToString();
+        var run = await commandLine.Run("get", "--help");
 
         // Assert
-        exitCode.ShouldBe(0);
-        outputText.ShouldContain("next-priority", StringComparison.Ordinal);
-        outputText.ShouldContain("next-unblocked", StringComparison.Ordinal);
-        outputText.ShouldContain("next-work", StringComparison.Ordinal);
-        outputText.ShouldContain("next-blockers", StringComparison.Ordinal);
-        outputText.ShouldContain("next-enablers", StringComparison.Ordinal);
-        outputText.ShouldContain("low-hanging-fruit", StringComparison.Ordinal);
-        outputText.ShouldContain("pareto", StringComparison.Ordinal);
-        outputText.ShouldContain("blocking-overview", StringComparison.Ordinal);
-        outputText.ShouldContain("tags", StringComparison.Ordinal);
-        outputText.ShouldContain("labels", StringComparison.Ordinal);
-        outputText.ShouldContain("blockers-of", StringComparison.Ordinal);
-        outputText.ShouldContain("by-tag", StringComparison.Ordinal);
-        outputText.ShouldContain("by-label", StringComparison.Ordinal);
-        outputText.ShouldContain("--limit <limit>", StringComparison.Ordinal);
-        error.ToString().ShouldBe(string.Empty);
+        run.ShouldSucceedQuietly();
+        run.Output.ShouldContain("next-priority", StringComparison.Ordinal);
+        run.Output.ShouldContain("next-unblocked", StringComparison.Ordinal);
+        run.Output.ShouldContain("next-work", StringComparison.Ordinal);
+        run.Output.ShouldContain("next-blockers", StringComparison.Ordinal);
+        run.Output.ShouldContain("next-enablers", StringComparison.Ordinal);
+        run.Output.ShouldContain("low-hanging-fruit", StringComparison.Ordinal);
+        run.Output.ShouldContain("pareto", StringComparison.Ordinal);
+        run.Output.ShouldContain("blocking-overview", StringComparison.Ordinal);
+        run.Output.ShouldContain("tags", StringComparison.Ordinal);
+        run.Output.ShouldContain("labels", StringComparison.Ordinal);
+        run.Output.ShouldContain("blockers-of", StringComparison.Ordinal);
+        run.Output.ShouldContain("by-tag", StringComparison.Ordinal);
+        run.Output.ShouldContain("by-label", StringComparison.Ordinal);
+        run.Output.ShouldContain("--limit <limit>", StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task Get_rejects_an_unknown_query_before_loading_the_roadmap()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var directory = CommandLineScenario.InEmptyDirectory();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["get", "bogus"], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
-        var errorText = error.ToString();
+        var run = await directory.Run("get", "bogus");
 
         // Assert
-        exitCode.ShouldBe(1);
-        errorText.ShouldContain("Argument 'bogus' not recognized.", StringComparison.Ordinal);
-        errorText.ShouldNotContain("repo:", StringComparison.Ordinal);
+        run.ShouldFail(1, "Argument 'bogus' not recognized.");
+        run.Error.ShouldNotContain("repo:", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -392,35 +341,29 @@ public sealed class RepoConfigCommandLineTests
     public async Task Get_validates_the_query_value_before_loading_the_roadmap(string query, string? value, string expectedError)
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var directory = CommandLineScenario.InEmptyDirectory();
         string[] args = value is null ? ["get", query] : ["get", query, value];
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(args, output, error, workspace.RootPath, TestContext.Current.CancellationToken);
-        var errorText = error.ToString();
+        var run = await directory.Run(args);
 
         // Assert
-        exitCode.ShouldBe(1);
-        errorText.ShouldContain(expectedError, StringComparison.Ordinal);
-        errorText.ShouldNotContain("repo:", StringComparison.Ordinal);
+        run.ShouldFail(1, expectedError);
+        run.Error.ShouldNotContain("repo:", StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task Set_help_lists_the_supported_key()
     {
         // Arrange
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var commandLine = CommandLineScenario.OutsideRepository();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["set", "--help"], output, error, Path.GetTempPath(), TestContext.Current.CancellationToken);
+        var run = await commandLine.Run("set", "--help");
 
         // Assert
-        exitCode.ShouldBe(0);
-        output.ToString().ShouldContain("github.repository", StringComparison.Ordinal);
-        error.ToString().ShouldBe(string.Empty);
+        run.ShouldSucceedQuietly();
+        run.Output.ShouldContain("github.repository", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -449,34 +392,29 @@ public sealed class RepoConfigCommandLineTests
     public async Task Diagram_directive_parses_a_valid_command_line_without_running_it()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var repository = RepoConfigScenario.Uninitialized();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["[diagram]", "init", "--root", workspace.RootPath], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
+        var run = await repository.Run("[diagram]", "init");
 
         // Assert
-        exitCode.ShouldBe(0);
-        output.ToString().ShouldContain("[ init [ --root <", StringComparison.Ordinal);
-        error.ToString().ShouldBe(string.Empty);
-        workspace.FileExists("roadmap/config.json").ShouldBeFalse("The directive prints the parse diagram instead of running init.");
+        run.ShouldSucceedQuietly();
+        run.Output.ShouldContain("[ init [ --root <", StringComparison.Ordinal);
+        repository.Workspace.FileExists("roadmap/config.json").ShouldBeFalse("The directive prints the parse diagram instead of running init.");
     }
 
     [Fact]
     public async Task Diagram_directive_fails_a_misspelled_option_without_running_the_command()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var directory = CommandLineScenario.InEmptyDirectory();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["[diagram]", "init", "--rot", workspace.RootPath], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
+        var run = await directory.Run("[diagram]", "init", "--rot", directory.WorkingDirectory);
 
         // Assert
-        exitCode.ShouldBe(1);
-        output.ToString().ShouldContain("--rot", StringComparison.Ordinal);
-        workspace.FileExists("roadmap/config.json").ShouldBeFalse("A diagram never runs the command, even when parsing fails.");
+        run.ExitCode.ShouldBe(1);
+        run.Output.ShouldContain("--rot", StringComparison.Ordinal);
+        directory.FileExists("roadmap/config.json").ShouldBeFalse("A diagram never runs the command, even when parsing fails.");
     }
 }

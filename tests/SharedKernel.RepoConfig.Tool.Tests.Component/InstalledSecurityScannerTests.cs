@@ -26,19 +26,18 @@ public sealed class InstalledSecurityScannerTests
         workspace.WriteFile($"{repositoryDirectory}/.worktrees/ignored.fixture", "token = \"" + secret + "\"\n");
         workspace.WriteFile($"{repositoryDirectory}/fixture.txt", "token = \"" + secret + "\"\n");
         var root = Path.Combine(workspace.RootPath, repositoryDirectory);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var commandLine = CommandLineScenario.In(root);
 
         // Act
-        var detected = await RepoConfigToolRunner.Run(["security", "scan", "--root", root, "--output", "reports"], output, error, root, TestContext.Current.CancellationToken);
+        var detected = await commandLine.Run("security", "scan", "--root", root, "--output", "reports");
         var report = workspace.ReadFile($"{repositoryDirectory}/reports/gitleaks.sarif");
         workspace.WriteFile($"{repositoryDirectory}/fixture.txt", "Clean source.\n");
-        var clean = await RepoConfigToolRunner.Run(["security", "scan", "--root", root, "--output", "clean reports"], output, error, root, TestContext.Current.CancellationToken);
-        var console = output.ToString() + error.ToString();
+        var clean = await commandLine.Run("security", "scan", "--root", root, "--output", "clean reports");
+        var console = string.Concat(detected.Output, detected.Error, clean.Output, clean.Error);
 
         // Assert
-        detected.ShouldBe(1);
-        clean.ShouldBe(0);
+        detected.ExitCode.ShouldBe(1);
+        clean.ShouldSucceed();
         report.ShouldNotContain(secret, StringComparison.Ordinal);
         console.ShouldNotContain(secret, StringComparison.Ordinal);
         report.ShouldNotContain("ignored.fixture", StringComparison.Ordinal);

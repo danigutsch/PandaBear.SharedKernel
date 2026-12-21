@@ -5,7 +5,7 @@ namespace SharedKernel.RepoConfig.Tool.Tests.Component;
 /// act method that runs a command against it.
 /// </summary>
 /// <remarks>
-/// The scenario owns the temporary directory, the output writers and the initialization step, so a test states only
+/// The scenario owns the temporary directory and the initialization step, so a test states only
 /// what makes its case differ. It never asserts: the test asserts on the <see cref="CommandRun"/> that
 /// <see cref="Run(string[])"/> returns.
 /// </remarks>
@@ -26,14 +26,14 @@ internal sealed class RepoConfigScenario : IDisposable
     /// <summary>Creates an empty workspace on which <c>init</c> has not run.</summary>
     public static RepoConfigScenario Uninitialized() => new();
 
-    /// <summary>Creates a workspace on which <c>init</c> has run and succeeded.</summary>
+    /// <summary>Creates a workspace on which <c>init</c> has run and succeeded without writing to standard error.</summary>
     /// <exception cref="Xunit.Sdk.XunitException">Thrown when <c>init</c> fails, so the starting state is never silently wrong.</exception>
     public static async Task<RepoConfigScenario> Initialized()
     {
         var scenario = new RepoConfigScenario();
         try
         {
-            (await scenario.Run("init")).ShouldSucceed("The scenario's starting state needs a successful init.");
+            (await scenario.Run("init")).ShouldSucceedQuietly("The scenario's starting state needs a successful init.");
             return scenario;
         }
         catch
@@ -63,11 +63,8 @@ internal sealed class RepoConfigScenario : IDisposable
     /// <param name="args">The command-line arguments before <c>--root</c>.</param>
     public async Task<CommandRun> Run(HttpClient? httpClient, params string[] args)
     {
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
         string[] commandLine = [.. args, "--root", RootPath];
-        var exitCode = await RepoConfigToolRunner.Run(commandLine, output, error, RootPath, httpClient, TestContext.Current.CancellationToken);
-        return new CommandRun(exitCode, output.ToString(), error.ToString());
+        return await RepoConfigToolRunner.Capture(commandLine, RootPath, httpClient, TestContext.Current.CancellationToken);
     }
 
     /// <summary>Deletes the workspace.</summary>
