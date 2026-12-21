@@ -8,19 +8,16 @@ public sealed class SecurityBaselineCommandTests
     public async Task Baseline_accepts_repository_document_contracts()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        workspace.WriteFile(".config/security-baseline.json", """{"version":1,"documents":[{"path":"docs/security.md","requiredText":["Controls"]}]}""");
-        workspace.WriteFile("docs/security.md", "# Controls\nDocumented policy.");
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var repository = RepoConfigScenario.Uninitialized();
+        repository.Workspace.WriteFile(".config/security-baseline.json", """{"version":1,"documents":[{"path":"docs/security.md","requiredText":["Controls"]}]}""");
+        repository.Workspace.WriteFile("docs/security.md", "# Controls\nDocumented policy.");
 
         // Act
-        var result = await RepoConfigToolRunner.Run(["security", "baseline", "--root", workspace.RootPath], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
+        var resultRun = await repository.Run("security", "baseline");
 
         // Assert
-        result.ShouldBe(0);
-        output.ToString().ShouldContain("Security baseline is current.", StringComparison.Ordinal);
-        error.ToString().ShouldBe(string.Empty);
+        resultRun.ShouldSucceedQuietly();
+        resultRun.Output.ShouldContain("Security baseline is current.", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -32,73 +29,62 @@ public sealed class SecurityBaselineCommandTests
     public async Task Baseline_rejects_invalid_or_escaping_document_policy(string policy)
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        workspace.WriteFile(".config/security-baseline.json", policy);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var repository = RepoConfigScenario.Uninitialized();
+        repository.Workspace.WriteFile(".config/security-baseline.json", policy);
 
         // Act
-        var result = await RepoConfigToolRunner.Run(["security", "baseline", "--root", workspace.RootPath], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
+        var resultRun = await repository.Run("security", "baseline");
 
         // Assert
-        result.ShouldBe(2);
-        error.ToString().ShouldContain("security:", StringComparison.Ordinal);
+        resultRun.ShouldFail(2, "security:");
     }
 
     [Fact]
     public async Task Baseline_reports_missing_documents_without_printing_document_contents()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        workspace.WriteFile(".config/security-baseline.json", """{"version":1,"documents":[{"path":"docs/security.md","requiredText":[]}]}""");
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var repository = RepoConfigScenario.Uninitialized();
+        repository.Workspace.WriteFile(".config/security-baseline.json", """{"version":1,"documents":[{"path":"docs/security.md","requiredText":[]}]}""");
 
         // Act
-        var result = await RepoConfigToolRunner.Run(["security", "baseline", "--root", workspace.RootPath], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
+        var resultRun = await repository.Run("security", "baseline");
 
         // Assert
-        result.ShouldBe(1);
-        error.ToString().ShouldContain("docs/security.md", StringComparison.Ordinal);
+        resultRun.ShouldFail(1, "docs/security.md");
     }
 
     [Fact]
     public async Task Baseline_reports_missing_required_text()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        workspace.WriteFile(".config/security-baseline.json", """{"version":1,"documents":[{"path":"docs/security.md","requiredText":["#815"]}]}""");
-        workspace.WriteFile("docs/security.md", "# Policy\nprivate-document-value");
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var repository = RepoConfigScenario.Uninitialized();
+        repository.Workspace.WriteFile(".config/security-baseline.json", """{"version":1,"documents":[{"path":"docs/security.md","requiredText":["#815"]}]}""");
+        repository.Workspace.WriteFile("docs/security.md", "# Policy\nprivate-document-value");
 
         // Act
-        var result = await RepoConfigToolRunner.Run(["security", "baseline", "--root", workspace.RootPath], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
+        var resultRun = await repository.Run("security", "baseline");
 
         // Assert
-        result.ShouldBe(1);
-        error.ToString().ShouldContain("required text", StringComparison.Ordinal);
-        error.ToString().ShouldNotContain("private-document-value", StringComparison.Ordinal);
+        resultRun.ShouldFail(1, "required text");
+        resultRun.Error.ShouldNotContain("private-document-value", StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task Baseline_rejects_symbolic_links_outside_the_repository()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
+        using var repository = RepoConfigScenario.Uninitialized();
         using var outside = new TemporaryRepoConfigWorkspace();
-        workspace.WriteFile(".config/security-baseline.json", """{"version":1,"documents":[{"path":"docs/security.md","requiredText":[]}]}""");
+        repository.Workspace.WriteFile(".config/security-baseline.json", """{"version":1,"documents":[{"path":"docs/security.md","requiredText":[]}]}""");
         outside.WriteFile("security.md", "outside-private-value");
-        Directory.CreateSymbolicLink(Path.Combine(workspace.RootPath, "docs"), outside.RootPath);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        Directory.CreateSymbolicLink(Path.Combine(repository.RootPath, "docs"), outside.RootPath);
 
         // Act
-        var result = await RepoConfigToolRunner.Run(["security", "baseline", "--root", workspace.RootPath], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
+        var resultRun = await repository.Run("security", "baseline");
 
         // Assert
-        result.ShouldBe(2);
-        error.ToString().ShouldNotContain("outside-private-value", StringComparison.Ordinal);
+        resultRun.ExitCode.ShouldBe(2);
+        resultRun.Error.ShouldNotContain("outside-private-value", StringComparison.Ordinal);
     }
     [Theory]
     [InlineData("scan")]
@@ -113,16 +99,15 @@ public sealed class SecurityBaselineCommandTests
         using var workspace = new TemporaryRepoConfigWorkspace();
         workspace.WriteFile(".config/security-baseline.json", """{"version":1,"documents":[{"path":"docs/security.md","requiredText":[]}]}""");
         workspace.WriteFile("docs/security.md", "Policy");
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var commandLine = CommandLineScenario.In(workspace.RootPath);
 
         // Act
-        var result = await RepoConfigToolRunner.Run(["security", .. arguments], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
+        var run = await commandLine.Run(["security", .. arguments]);
 
         // Assert
-        result.ShouldBe(1);
-        error.ToString().ShouldNotBe(string.Empty);
-        output.ToString().ShouldNotContain("Security baseline is current.", StringComparison.Ordinal);
+        run.ExitCode.ShouldBe(1);
+        run.Error.ShouldNotBe(string.Empty);
+        run.Output.ShouldNotContain("Security baseline is current.", StringComparison.Ordinal);
         workspace.FileExists("reports/gitleaks.sarif").ShouldBeFalse();
     }
 }

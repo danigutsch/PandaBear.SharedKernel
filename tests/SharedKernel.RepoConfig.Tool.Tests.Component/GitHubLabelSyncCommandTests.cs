@@ -223,20 +223,14 @@ public sealed class GitHubLabelSyncCommandTests
         using var workspace = CreateWorkspace(Configuration);
         using var ghToken = new EnvironmentVariableScope("GH_TOKEN", null);
         using var githubToken = new EnvironmentVariableScope("GITHUB_TOKEN", null);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var commandLine = CommandLineScenario.OutsideRepository();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(
-            ["github", "sync-labels", "--repository", "owner/repository", "--root", workspace.RootPath],
-            output,
-            error,
-            Path.GetTempPath(),
-            TestContext.Current.CancellationToken);
+        var run = await commandLine.Run("github", "sync-labels", "--repository", "owner/repository", "--root", workspace.RootPath);
 
         // Assert
-        exitCode.ShouldBe(1);
-        error.ToString().ShouldBe("repo: Set GH_TOKEN or GITHUB_TOKEN before running authenticated GitHub label sync.\n");
+        run.ExitCode.ShouldBe(1);
+        run.Error.ShouldBe("repo: Set GH_TOKEN or GITHUB_TOKEN before running authenticated GitHub label sync.\n");
     }
 
     [Theory]

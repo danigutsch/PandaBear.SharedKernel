@@ -9,24 +9,15 @@ public sealed class RoadmapAutomationCommandTests
     public async Task Unknown_automation_command_is_a_syntax_error_without_ci_environment()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var commandLine = CommandLineScenario.InEmptyDirectory();
         using var repository = new EnvironmentVariableScope("GITHUB_REPOSITORY", null);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(
-            ["automation", "unknown", "--root", workspace.RootPath],
-            output,
-            error,
-            workspace.RootPath,
-            TestContext.Current.CancellationToken);
-        var errorText = error.ToString();
+        var run = await commandLine.Run("automation", "unknown", "--root", commandLine.WorkingDirectory);
 
         // Assert
-        exitCode.ShouldBe(1);
-        errorText.ShouldContain("Unrecognized command or argument 'unknown'.", StringComparison.Ordinal);
-        errorText.ShouldNotContain("GITHUB_REPOSITORY", StringComparison.Ordinal);
+        run.ShouldFail(1, "Unrecognized command or argument 'unknown'.");
+        run.Error.ShouldNotContain("GITHUB_REPOSITORY", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -39,23 +30,16 @@ public sealed class RoadmapAutomationCommandTests
     public async Task Automation_steps_with_a_relative_root_require_the_repository_variable(string step)
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var commandLine = CommandLineScenario.InEmptyDirectory();
         using var repository = new EnvironmentVariableScope("GITHUB_REPOSITORY", null);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(
-            ["automation", step, "--root", "."],
-            output,
-            error,
-            workspace.RootPath,
-            TestContext.Current.CancellationToken);
+        var run = await commandLine.Run("automation", step, "--root", ".");
 
         // Assert
-        exitCode.ShouldBe(1);
-        output.ToString().ShouldBe(string.Empty);
-        error.ToString().ShouldBe("repo: Roadmap automation requires GITHUB_REPOSITORY.\n");
+        run.ExitCode.ShouldBe(1);
+        run.Output.ShouldBe(string.Empty);
+        run.Error.ShouldBe("repo: Roadmap automation requires GITHUB_REPOSITORY.\n");
     }
 
     [Fact]

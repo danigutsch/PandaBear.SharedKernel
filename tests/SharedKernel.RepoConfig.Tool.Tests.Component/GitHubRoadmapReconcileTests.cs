@@ -11,14 +11,8 @@ public sealed class GitHubRoadmapReconcileTests
     public async Task GitHub_reconcile_rejects_a_missing_local_open_relation_target()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
-        GitHubRoadmapReconcileTestOperations.ConfigureEmptySeed(workspace);
+        using var repository = await RepoConfigScenario.Initialized();
+        GitHubRoadmapReconcileTestOperations.ConfigureEmptySeed(repository.Workspace);
         IReadOnlyList<GitHubRoadmapReconcileIssue> snapshot =
         [
             GitHubRoadmapSnapshotTestOperations.Issue(
@@ -32,26 +26,19 @@ public sealed class GitHubRoadmapReconcileTests
         using var httpClient = new HttpClient(handler);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["github", "reconcile", "--force", "--root", workspace.RootPath], output, error, workspace.RootPath, httpClient, TestContext.Current.CancellationToken);
+        var run = await repository.Run(httpClient, "github", "reconcile", "--force");
 
         // Assert
-        exitCode.ShouldBe(1);
-        output.ToString().ShouldBe(string.Empty);
-        error.ToString().ShouldContain("GitHub reconciliation local open relationship target is missing", StringComparison.Ordinal);
+        run.ShouldFail(1, "GitHub reconciliation local open relationship target is missing");
+        run.Output.ShouldBe(string.Empty);
     }
 
     [Fact]
     public async Task GitHub_reconcile_distinguishes_same_number_relations_from_different_repositories()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
-        GitHubRoadmapReconcileTestOperations.ConfigureEmptySeed(workspace);
+        using var repository = await RepoConfigScenario.Initialized();
+        GitHubRoadmapReconcileTestOperations.ConfigureEmptySeed(repository.Workspace);
         IReadOnlyList<GitHubRoadmapReconcileIssue> snapshot =
         [
             GitHubRoadmapSnapshotTestOperations.Issue(
@@ -74,28 +61,19 @@ public sealed class GitHubRoadmapReconcileTests
         using var httpClient = new HttpClient(handler);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["github", "reconcile", "--force", "--root", workspace.RootPath], output, error, workspace.RootPath, httpClient, TestContext.Current.CancellationToken);
+        var run = await repository.Run(httpClient, "github", "reconcile", "--force");
 
         // Assert
-        error.ToString().ShouldBe(string.Empty);
-        exitCode.ShouldBe(0);
+        run.ShouldSucceedQuietly();
     }
 
     [Fact]
     public async Task GitHub_reconcile_digest_excludes_seed_only_closed_issues()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        using var reconcileOutput = new InvariantStringWriter();
-        using var reconcileError = new InvariantStringWriter();
-        using var importOutput = new InvariantStringWriter();
-        using var importError = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
+        using var repository = await RepoConfigScenario.Initialized();
         GitHubRoadmapIntakeTestOperations.Configure(
-            workspace,
+            repository.Workspace,
             """
             {
               "repository": "owner/repository",
@@ -148,30 +126,22 @@ public sealed class GitHubRoadmapReconcileTests
         using var importClient = new HttpClient(importHandler);
 
         // Act
-        var reconcileExitCode = await RepoConfigToolRunner.Run(["github", "reconcile", "--force", "--root", workspace.RootPath], reconcileOutput, reconcileError, workspace.RootPath, reconcileClient, TestContext.Current.CancellationToken);
-        var importExitCode = await RepoConfigToolRunner.Run(["github", "import", "--root", workspace.RootPath], importOutput, importError, workspace.RootPath, importClient, TestContext.Current.CancellationToken);
+        var reconcileRun = await repository.Run(reconcileClient, "github", "reconcile", "--force");
+        var importRun = await repository.Run(importClient, "github", "import");
 
         // Assert
-        reconcileExitCode.ShouldBe(0);
-        reconcileError.ToString().ShouldBe(string.Empty);
-        importExitCode.ShouldBe(0);
-        importError.ToString().ShouldBe(string.Empty);
-        importOutput.ToString().ShouldContain("preview: GitHub import would add 1 open roadmap items.", StringComparison.Ordinal);
+        reconcileRun.ShouldSucceedQuietly();
+        importRun.ShouldSucceedQuietly();
+        importRun.Output.ShouldContain("preview: GitHub import would add 1 open roadmap items.", StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task GitHub_reconcile_preserves_qualified_cross_repository_blocker_metadata()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
+        using var repository = await RepoConfigScenario.Initialized();
         GitHubRoadmapIntakeTestOperations.Configure(
-            workspace,
+            repository.Workspace,
             """
             {
               "repository": "owner/repository",
@@ -218,12 +188,11 @@ public sealed class GitHubRoadmapReconcileTests
         using var httpClient = new HttpClient(handler);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["github", "reconcile", "--force", "--root", workspace.RootPath], output, error, workspace.RootPath, httpClient, TestContext.Current.CancellationToken);
+        var run = await repository.Run(httpClient, "github", "reconcile", "--force");
 
         // Assert
-        exitCode.ShouldBe(0);
-        error.ToString().ShouldBe(string.Empty);
-        using var manifest = JsonDocument.Parse(workspace.ReadFile("roadmap/reconciliation/open-issues-test.json"));
+        run.ShouldSucceedQuietly();
+        using var manifest = JsonDocument.Parse(repository.Workspace.ReadFile("roadmap/reconciliation/open-issues-test.json"));
         var externalEdges = manifest.RootElement.GetProperty("externalBlockerEdges").EnumerateArray().ToArray();
         externalEdges.Length.ShouldBe(1);
         var blockerRepository = externalEdges[0].GetProperty("blocker").GetProperty("repository").GetString();
@@ -242,16 +211,10 @@ public sealed class GitHubRoadmapReconcileTests
     public async Task GitHub_reconcile_force_rejects_a_manifest_changed_during_the_request()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
+        using var repository = await RepoConfigScenario.Initialized();
         IReadOnlyList<GitHubRoadmapReconcileIssue> snapshot = [];
         GitHubRoadmapSnapshotTestOperations.Configure(
-            workspace,
+            repository.Workspace,
             """
             {
               "repository": "owner/repository",
@@ -287,58 +250,44 @@ public sealed class GitHubRoadmapReconcileTests
             """,
             snapshot);
         const string manifestPath = "roadmap/reconciliation/open-issues-test.json";
-        var concurrentContent = workspace.ReadFile(manifestPath) + Environment.NewLine;
+        var concurrentContent = repository.Workspace.ReadFile(manifestPath) + Environment.NewLine;
         using var handler = new BeforeResponseHttpMessageHandler(
             () => GitHubRoadmapSnapshotTestOperations.CreateOpenIssuesResponse(snapshot),
-            () => workspace.WriteFile(manifestPath, concurrentContent));
+            () => repository.Workspace.WriteFile(manifestPath, concurrentContent));
         using var httpClient = new HttpClient(handler);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["github", "reconcile", "--force", "--root", workspace.RootPath], output, error, workspace.RootPath, httpClient, TestContext.Current.CancellationToken);
+        var run = await repository.Run(httpClient, "github", "reconcile", "--force");
 
         // Assert
-        exitCode.ShouldBe(1);
-        output.ToString().ShouldBe(string.Empty);
-        error.ToString().ShouldContain("changed after the write plan was created", StringComparison.Ordinal);
-        workspace.ReadFile(manifestPath).ShouldBe(concurrentContent);
+        run.ShouldFail(1, "changed after the write plan was created");
+        run.Output.ShouldBe(string.Empty);
+        repository.Workspace.ReadFile(manifestPath).ShouldBe(concurrentContent);
     }
 
     [Fact]
     public async Task GitHub_reconcile_reports_the_seed_manifest_inputs_when_missing()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
-        RoadmapConfigTestOperations.EnableGitHubSync(workspace);
+        using var repository = await RepoConfigScenario.Initialized();
+        RoadmapConfigTestOperations.EnableGitHubSync(repository.Workspace);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["github", "reconcile", "--root", workspace.RootPath], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
+        var run = await repository.Run("github", "reconcile");
 
         // Assert
-        exitCode.ShouldBe(1);
-        output.ToString().ShouldBe(string.Empty);
-        error.ToString().ShouldContain("GitHub reconciliation requires one seed manifest under roadmap/reconciliation/open-issues-*.json.", StringComparison.Ordinal);
-        error.ToString().ShouldContain("Required reviewed inputs: mechanicalPriorityOverride, directCanonicalPrimaries, and closedItemTransitions.", StringComparison.Ordinal);
+        run.ShouldFail(1, "GitHub reconciliation requires one seed manifest under roadmap/reconciliation/open-issues-*.json.");
+        run.Output.ShouldBe(string.Empty);
+        run.Error.ShouldContain("Required reviewed inputs: mechanicalPriorityOverride, directCanonicalPrimaries, and closedItemTransitions.", StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task GitHub_reconcile_treats_an_external_parent_as_needs_human_without_parent_chain_exit()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
+        using var repository = await RepoConfigScenario.Initialized();
         GitHubRoadmapIntakeTestOperations.Configure(
-            workspace,
+            repository.Workspace,
             """
             {
               "repository": "owner/repository",
@@ -407,14 +356,13 @@ public sealed class GitHubRoadmapReconcileTests
         using var httpClient = new HttpClient(handler);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["github", "reconcile", "--force", "--root", workspace.RootPath], output, error, workspace.RootPath, httpClient, TestContext.Current.CancellationToken);
-        using var manifest = JsonDocument.Parse(workspace.ReadFile("roadmap/reconciliation/open-issues-test.json"));
+        var run = await repository.Run(httpClient, "github", "reconcile", "--force");
+        using var manifest = JsonDocument.Parse(repository.Workspace.ReadFile("roadmap/reconciliation/open-issues-test.json"));
         var root = manifest.RootElement;
         var needsHuman = root.GetProperty("needsHuman").EnumerateArray().Select(issue => issue.GetInt32()).ToArray();
 
         // Assert
-        error.ToString().ShouldBe(string.Empty);
-        exitCode.ShouldBe(0);
+        run.ShouldSucceedQuietly();
         needsHuman.ShouldBe([100, 200]);
         root.GetProperty("childrenOfCanonicalPrimaries").GetArrayLength().ShouldBe(0);
     }
@@ -423,15 +371,9 @@ public sealed class GitHubRoadmapReconcileTests
     public async Task GitHub_reconcile_defaults_to_preview_and_requests_only_structural_metadata()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
+        using var repository = await RepoConfigScenario.Initialized();
         GitHubRoadmapIntakeTestOperations.Configure(
-            workspace,
+            repository.Workspace,
             """
             {
               "repository": "owner/repository",
@@ -467,7 +409,7 @@ public sealed class GitHubRoadmapReconcileTests
               }
             }
             """);
-        var stateBefore = GitHubRoadmapIntakeTestOperations.ReadRoadmapState(workspace);
+        var stateBefore = GitHubRoadmapIntakeTestOperations.ReadRoadmapState(repository.Workspace);
         using var handler = new TestHttpMessageHandler();
         handler.EnqueueJson(
             HttpStatusCode.OK,
@@ -500,16 +442,15 @@ public sealed class GitHubRoadmapReconcileTests
         using var httpClient = new HttpClient(handler);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["github", "reconcile", "--root", workspace.RootPath], output, error, workspace.RootPath, httpClient, TestContext.Current.CancellationToken);
-        var stateAfter = GitHubRoadmapIntakeTestOperations.ReadRoadmapState(workspace);
+        var run = await repository.Run(httpClient, "github", "reconcile");
+        var stateAfter = GitHubRoadmapIntakeTestOperations.ReadRoadmapState(repository.Workspace);
         var request = handler.Requests[0];
         var requestBody = request.Body.ShouldNotBeNull();
 
         // Assert
-        exitCode.ShouldBe(0);
-        output.ToString().ShouldBe(
+        run.ShouldSucceedQuietly();
+        run.Output.ShouldBe(
             $"preview: GitHub reconciliation would update {Path.Combine("roadmap", "reconciliation", "open-issues-test.json")}.\n");
-        error.ToString().ShouldBe(string.Empty);
         stateAfter.ShouldBe(stateBefore);
         request.Message.Method.ShouldBe(HttpMethod.Post);
         request.PathAndQuery.ShouldBe("/graphql");
@@ -533,17 +474,9 @@ public sealed class GitHubRoadmapReconcileTests
     public async Task GitHub_reconcile_force_derives_a_stable_manifest()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        using var firstOutput = new InvariantStringWriter();
-        using var firstError = new InvariantStringWriter();
-        using var secondOutput = new InvariantStringWriter();
-        using var secondError = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
+        using var repository = await RepoConfigScenario.Initialized();
         GitHubRoadmapIntakeTestOperations.Configure(
-            workspace,
+            repository.Workspace,
             """
             {
               "repository": "owner/repository",
@@ -611,8 +544,8 @@ public sealed class GitHubRoadmapReconcileTests
         using var firstHttpClient = new HttpClient(firstHandler);
 
         // Act
-        var firstExitCode = await RepoConfigToolRunner.Run(["github", "reconcile", "--force", "--root", workspace.RootPath], firstOutput, firstError, workspace.RootPath, firstHttpClient, TestContext.Current.CancellationToken);
-        var manifestAfterFirstApply = workspace.ReadFile("roadmap/reconciliation/open-issues-test.json");
+        var firstRun = await repository.Run(firstHttpClient, "github", "reconcile", "--force");
+        var manifestAfterFirstApply = repository.Workspace.ReadFile("roadmap/reconciliation/open-issues-test.json");
         using var manifestDocument = JsonDocument.Parse(manifestAfterFirstApply);
         using var secondHandler = new TestHttpMessageHandler();
         secondHandler.EnqueueJson(
@@ -644,24 +577,22 @@ public sealed class GitHubRoadmapReconcileTests
             """);
         secondHandler.Enqueue(GitHubRoadmapSnapshotTestOperations.CreateRepositoryCommitResponse());
         using var secondHttpClient = new HttpClient(secondHandler);
-        var secondExitCode = await RepoConfigToolRunner.Run(["github", "reconcile", "--force", "--root", workspace.RootPath], secondOutput, secondError, workspace.RootPath, secondHttpClient, TestContext.Current.CancellationToken);
-        var manifestAfterSecondApply = workspace.ReadFile("roadmap/reconciliation/open-issues-test.json");
+        var secondRun = await repository.Run(secondHttpClient, "github", "reconcile", "--force");
+        var manifestAfterSecondApply = repository.Workspace.ReadFile("roadmap/reconciliation/open-issues-test.json");
         var root = manifestDocument.RootElement;
         var structuralRoots = root.GetProperty("unmappedStructuralRoots").EnumerateArray().Select(issue => issue.GetInt32()).ToArray();
 
         // Assert
-        firstExitCode.ShouldBe(0);
-        firstOutput.ToString().ShouldBe(
+        firstRun.ShouldSucceedQuietly();
+        firstRun.Output.ShouldBe(
             $"reconcile: updated {Path.Combine("roadmap", "reconciliation", "open-issues-test.json")}.\n");
-        firstError.ToString().ShouldBe(string.Empty);
         root.GetProperty("repositoryCommit").GetString().ShouldBe("1111111111111111111111111111111111111111");
         structuralRoots.ShouldHaveSingleItem().ShouldBe(100);
         root.GetProperty("needsHuman").GetArrayLength().ShouldBe(0);
         root.GetProperty("integrity").GetProperty("expectedIssueCount").GetInt32().ShouldBe(1);
         root.GetProperty("integrity").GetProperty("expectedUnmappedStructuralRootCount").GetInt32().ShouldBe(1);
-        secondExitCode.ShouldBe(0);
-        secondOutput.ToString().ShouldContain("reconcile: reconciliation manifest already matches the GitHub snapshot.", StringComparison.Ordinal);
-        secondError.ToString().ShouldBe(string.Empty);
+        secondRun.ShouldSucceedQuietly();
+        secondRun.Output.ShouldContain("reconcile: reconciliation manifest already matches the GitHub snapshot.", StringComparison.Ordinal);
         manifestAfterSecondApply.ShouldBe(manifestAfterFirstApply);
     }
 }

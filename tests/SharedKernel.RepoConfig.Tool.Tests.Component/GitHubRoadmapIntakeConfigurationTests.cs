@@ -15,17 +15,13 @@ public sealed class GitHubRoadmapIntakeConfigurationTests
     public async Task Verify_rejects_an_unsafe_item_ID_prefix(string itemIdPrefix)
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
-        var config = workspace.ReadFile("roadmap/config.json")
+        using var repository = await RepoConfigScenario.Initialized();
+        var config = repository.Workspace.ReadFile("roadmap/config.json")
             .Replace("\"itemIdPrefix\": \"RM\"", $"\"itemIdPrefix\": \"{itemIdPrefix}\"", StringComparison.Ordinal);
-        workspace.WriteFile("roadmap/config.json", config);
+        repository.Workspace.WriteFile("roadmap/config.json", config);
 
         // Act
-        var issues = RoadmapVerifier.Verify(workspace.RootPath);
+        var issues = RoadmapVerifier.Verify(repository.RootPath);
         var messages = string.Join('\n', issues.Select(issue => issue.Message));
 
         // Assert
@@ -36,23 +32,17 @@ public sealed class GitHubRoadmapIntakeConfigurationTests
     public async Task GitHub_import_respects_disabled_integration()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
+        using var repository = await RepoConfigScenario.Initialized();
         using var handler = new TestHttpMessageHandler();
         using var httpClient = new HttpClient(handler);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["github", "import", "--root", workspace.RootPath], output, error, workspace.RootPath, httpClient, TestContext.Current.CancellationToken);
+        var run = await repository.Run(httpClient, "github", "import");
 
         // Assert
-        exitCode.ShouldBe(1);
-        output.ToString().ShouldBe(string.Empty);
-        error.ToString().ShouldBe("repo: GitHub import is disabled in roadmap/config.json.\n");
+        run.ExitCode.ShouldBe(1);
+        run.Output.ShouldBe(string.Empty);
+        run.Error.ShouldBe("repo: GitHub import is disabled in roadmap/config.json.\n");
         handler.Requests.ShouldBeEmpty();
     }
 
@@ -60,15 +50,9 @@ public sealed class GitHubRoadmapIntakeConfigurationTests
     public async Task GitHub_import_requires_the_intake_configuration()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
+        using var repository = await RepoConfigScenario.Initialized();
         GitHubRoadmapSnapshotTestOperations.Configure(
-            workspace,
+            repository.Workspace,
             """
             {
               "repository": "owner/repository",
@@ -100,19 +84,19 @@ public sealed class GitHubRoadmapIntakeConfigurationTests
             }
             """,
             []);
-        var config = JsonNode.Parse(workspace.ReadFile("roadmap/config.json"))!.AsObject();
+        var config = JsonNode.Parse(repository.Workspace.ReadFile("roadmap/config.json"))!.AsObject();
         config["integrations"]!["github"]!.AsObject().Remove("intake").ShouldBeTrue();
-        workspace.WriteFile("roadmap/config.json", config.ToJsonString());
+        repository.Workspace.WriteFile("roadmap/config.json", config.ToJsonString());
         using var handler = new TestHttpMessageHandler();
         using var httpClient = new HttpClient(handler);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["github", "import", "--root", workspace.RootPath], output, error, workspace.RootPath, httpClient, TestContext.Current.CancellationToken);
+        var run = await repository.Run(httpClient, "github", "import");
 
         // Assert
-        exitCode.ShouldBe(1);
-        output.ToString().ShouldBe(string.Empty);
-        error.ToString().ShouldBe("repo: roadmap/config.json must define integrations.github.intake before GitHub import.\n");
+        run.ExitCode.ShouldBe(1);
+        run.Output.ShouldBe(string.Empty);
+        run.Error.ShouldBe("repo: roadmap/config.json must define integrations.github.intake before GitHub import.\n");
         handler.Requests.ShouldBeEmpty();
     }
 
@@ -122,29 +106,23 @@ public sealed class GitHubRoadmapIntakeConfigurationTests
     public async Task GitHub_import_requires_exactly_one_reconciliation_manifest(int manifestCount, string expectedError)
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
-        RoadmapConfigTestOperations.EnableGitHubSync(workspace);
+        using var repository = await RepoConfigScenario.Initialized();
+        RoadmapConfigTestOperations.EnableGitHubSync(repository.Workspace);
         for (var index = 0; index < manifestCount; index++)
         {
-            workspace.WriteFile($"roadmap/reconciliation/open-issues-{index.ToString(CultureInfo.InvariantCulture)}.json", "{}");
+            repository.Workspace.WriteFile($"roadmap/reconciliation/open-issues-{index.ToString(CultureInfo.InvariantCulture)}.json", "{}");
         }
 
         using var handler = new TestHttpMessageHandler();
         using var httpClient = new HttpClient(handler);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["github", "import", "--root", workspace.RootPath], output, error, workspace.RootPath, httpClient, TestContext.Current.CancellationToken);
+        var run = await repository.Run(httpClient, "github", "import");
 
         // Assert
-        exitCode.ShouldBe(1);
-        output.ToString().ShouldBe(string.Empty);
-        error.ToString().ShouldBe($"repo: {expectedError}\n");
+        run.ExitCode.ShouldBe(1);
+        run.Output.ShouldBe(string.Empty);
+        run.Error.ShouldBe($"repo: {expectedError}\n");
         handler.Requests.ShouldBeEmpty();
     }
 
@@ -152,28 +130,22 @@ public sealed class GitHubRoadmapIntakeConfigurationTests
     public async Task GitHub_import_uses_configured_identity_scoring_theme_and_status_defaults()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
-        var config = workspace.ReadFile("roadmap/config.json")
+        using var repository = await RepoConfigScenario.Initialized();
+        var config = repository.Workspace.ReadFile("roadmap/config.json")
             .Replace("\"itemIdPrefix\": \"RM\"", "\"itemIdPrefix\": \"RD\"", StringComparison.Ordinal)
             .Replace("\"theme\": \"repo-operations\"", "\"theme\": \"custom-theme\"", StringComparison.Ordinal)
             .Replace("\"openStatus\": \"proposed\"", "\"openStatus\": \"ready\"", StringComparison.Ordinal)
             .Replace("\"closedStatus\": \"done\"", "\"closedStatus\": \"dropped\"", StringComparison.Ordinal);
-        workspace.WriteFile("roadmap/config.json", config);
-        var theme = workspace.ReadFile("roadmap/themes/repo-operations.json")
+        repository.Workspace.WriteFile("roadmap/config.json", config);
+        var theme = repository.Workspace.ReadFile("roadmap/themes/repo-operations.json")
             .Replace("\"id\": \"repo-operations\"", "\"id\": \"custom-theme\"", StringComparison.Ordinal);
-        workspace.WriteFile("roadmap/themes/repo-operations.json", theme);
-        var defaultItem = workspace.ReadFile("roadmap/items/RM-001-roadmap-gitops.json")
+        repository.Workspace.WriteFile("roadmap/themes/repo-operations.json", theme);
+        var defaultItem = repository.Workspace.ReadFile("roadmap/items/RM-001-roadmap-gitops.json")
             .Replace("\"id\": \"RM-001\"", "\"id\": \"RD-001\"", StringComparison.Ordinal)
             .Replace("\"theme\": \"repo-operations\"", "\"theme\": \"custom-theme\"", StringComparison.Ordinal);
-        workspace.DeleteFile("roadmap/items/RM-001-roadmap-gitops.json");
-        workspace.WriteFile("roadmap/items/RD-001-roadmap-gitops.json", defaultItem);
-        workspace.WriteFile(
+        repository.Workspace.DeleteFile("roadmap/items/RM-001-roadmap-gitops.json");
+        repository.Workspace.WriteFile("roadmap/items/RD-001-roadmap-gitops.json", defaultItem);
+        repository.Workspace.WriteFile(
             "roadmap/order.json",
             """
             {
@@ -196,7 +168,7 @@ public sealed class GitHubRoadmapIntakeConfigurationTests
                 blocking: [GitHubRoadmapSnapshotTestOperations.Relation(100, "OPEN")])
         ];
         GitHubRoadmapSnapshotTestOperations.Configure(
-            workspace,
+            repository.Workspace,
             """
             {
               "repository": "owner/repository",
@@ -235,15 +207,14 @@ public sealed class GitHubRoadmapIntakeConfigurationTests
         using var httpClient = new HttpClient(handler);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["github", "import", "--force", "--root", workspace.RootPath], output, error, workspace.RootPath, httpClient, TestContext.Current.CancellationToken);
-        using var openItem = JsonDocument.Parse(workspace.ReadFile("roadmap/items/RD-040-github-100.json"));
-        using var closedItem = JsonDocument.Parse(workspace.ReadFile("roadmap/items/RD-041-github-99.json"));
+        var run = await repository.Run(httpClient, "github", "import", "--force");
+        using var openItem = JsonDocument.Parse(repository.Workspace.ReadFile("roadmap/items/RD-040-github-100.json"));
+        using var closedItem = JsonDocument.Parse(repository.Workspace.ReadFile("roadmap/items/RD-041-github-99.json"));
         var openItemRoot = openItem.RootElement;
         var closedItemRoot = closedItem.RootElement;
 
         // Assert
-        exitCode.ShouldBe(0);
-        error.ToString().ShouldBe(string.Empty);
+        run.ShouldSucceedQuietly();
         openItemRoot.GetProperty("status").GetString().ShouldBe("ready");
         openItemRoot.GetProperty("theme").GetString().ShouldBe("custom-theme");
         openItemRoot.GetProperty("scoring").GetProperty("reach").GetDecimal().ShouldBe(2m);

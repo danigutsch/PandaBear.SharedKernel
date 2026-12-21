@@ -8,17 +8,13 @@ public sealed class RoadmapWriteInputSnapshotTests
     public async Task Digest_changes_when_a_repository_owned_input_changes()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
-        var first = RoadmapWriteInputSnapshot.Capture(workspace.RootPath);
-        var config = workspace.ReadFile("roadmap/config.json");
-        workspace.WriteFile("roadmap/config.json", config + Environment.NewLine);
+        using var repository = await RepoConfigScenario.Initialized();
+        var first = RoadmapWriteInputSnapshot.Capture(repository.RootPath);
+        var config = repository.Workspace.ReadFile("roadmap/config.json");
+        repository.Workspace.WriteFile("roadmap/config.json", config + Environment.NewLine);
 
         // Act
-        var second = RoadmapWriteInputSnapshot.Capture(workspace.RootPath);
+        var second = RoadmapWriteInputSnapshot.Capture(repository.RootPath);
 
         // Assert
         first.Digest.ShouldMatch("^[0-9a-f]{64}$");
@@ -30,14 +26,10 @@ public sealed class RoadmapWriteInputSnapshotTests
     public async Task Verify_reports_a_deleted_required_file_as_a_stale_plan()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
-        var snapshot = RoadmapWriteInputSnapshot.Capture(workspace.RootPath);
-        var deletedPath = Path.Combine(workspace.RootPath, "roadmap", "config.json");
-        workspace.DeleteFile("roadmap/config.json");
+        using var repository = await RepoConfigScenario.Initialized();
+        var snapshot = RoadmapWriteInputSnapshot.Capture(repository.RootPath);
+        var deletedPath = Path.Combine(repository.RootPath, "roadmap", "config.json");
+        repository.Workspace.DeleteFile("roadmap/config.json");
         Action verify = snapshot.Verify;
 
         // Act

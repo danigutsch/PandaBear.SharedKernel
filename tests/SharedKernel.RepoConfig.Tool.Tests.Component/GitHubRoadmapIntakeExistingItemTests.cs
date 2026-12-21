@@ -10,15 +10,9 @@ public sealed class GitHubRoadmapIntakeExistingItemTests
     public async Task GitHub_import_rejects_a_reopened_imported_item_without_explicit_review()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
-        GitHubRoadmapIntakeTestOperations.AddImportedOpenItem(workspace);
-        var closedItem = workspace.ReadFile("roadmap/items/RM-018-github-100.json")
+        using var repository = await RepoConfigScenario.Initialized();
+        GitHubRoadmapIntakeTestOperations.AddImportedOpenItem(repository.Workspace);
+        var closedItem = repository.Workspace.ReadFile("roadmap/items/RM-018-github-100.json")
             .Replace(
                 """
                   "status": "proposed",
@@ -30,8 +24,8 @@ public sealed class GitHubRoadmapIntakeExistingItemTests
                 """,
                 StringComparison.Ordinal)
             .Replace("  \"scoring\": { \"reach\": 1, \"impact\": 1, \"confidence\": 0.1, \"effort\": 3 },\n", string.Empty, StringComparison.Ordinal);
-        workspace.WriteFile("roadmap/items/RM-018-github-100.json", closedItem);
-        workspace.WriteFile(
+        repository.Workspace.WriteFile("roadmap/items/RM-018-github-100.json", closedItem);
+        repository.Workspace.WriteFile(
             "roadmap/order.json",
             """
             {
@@ -44,7 +38,7 @@ public sealed class GitHubRoadmapIntakeExistingItemTests
             GitHubRoadmapSnapshotTestOperations.Issue(100, "Reopened issue", "OPEN")
         ];
         GitHubRoadmapSnapshotTestOperations.Configure(
-            workspace,
+            repository.Workspace,
             """
             {
               "repository": "owner/repository",
@@ -76,19 +70,18 @@ public sealed class GitHubRoadmapIntakeExistingItemTests
             }
             """,
             snapshot);
-        var stateBefore = GitHubRoadmapIntakeTestOperations.ReadRoadmapState(workspace);
+        var stateBefore = GitHubRoadmapIntakeTestOperations.ReadRoadmapState(repository.Workspace);
         using var handler = new TestHttpMessageHandler();
         GitHubRoadmapSnapshotTestOperations.Enqueue(handler, snapshot);
         using var httpClient = new HttpClient(handler);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["github", "import", "--force", "--root", workspace.RootPath], output, error, workspace.RootPath, httpClient, TestContext.Current.CancellationToken);
-        var stateAfter = GitHubRoadmapIntakeTestOperations.ReadRoadmapState(workspace);
+        var run = await repository.Run(httpClient, "github", "import", "--force");
+        var stateAfter = GitHubRoadmapIntakeTestOperations.ReadRoadmapState(repository.Workspace);
 
         // Assert
-        exitCode.ShouldBe(1);
-        output.ToString().ShouldBe(string.Empty);
-        error.ToString().ShouldContain("GitHub open issue #100 maps to closed roadmap item RM-018; review the reopening before GitHub import.", StringComparison.Ordinal);
+        run.ShouldFail(1, "GitHub open issue #100 maps to closed roadmap item RM-018; review the reopening before GitHub import.");
+        run.Output.ShouldBe(string.Empty);
         stateAfter.ShouldBe(stateBefore);
     }
 
@@ -96,17 +89,11 @@ public sealed class GitHubRoadmapIntakeExistingItemTests
     public async Task GitHub_import_refreshes_existing_imported_snapshot_metadata()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var initOutput = new InvariantStringWriter();
-        using var initError = new InvariantStringWriter();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var actualResult = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], initOutput, initError, workspace.RootPath, TestContext.Current.CancellationToken);
-        actualResult.ShouldBe(0);
-        GitHubRoadmapIntakeTestOperations.AddImportedOpenItem(workspace);
-        var itemWithStaleStatus = workspace.ReadFile("roadmap/items/RM-018-github-100.json")
+        using var repository = await RepoConfigScenario.Initialized();
+        GitHubRoadmapIntakeTestOperations.AddImportedOpenItem(repository.Workspace);
+        var itemWithStaleStatus = repository.Workspace.ReadFile("roadmap/items/RM-018-github-100.json")
             .Replace("\"status\": \"proposed\"", "\"status\": \"ready\"", StringComparison.Ordinal);
-        workspace.WriteFile("roadmap/items/RM-018-github-100.json", itemWithStaleStatus);
+        repository.Workspace.WriteFile("roadmap/items/RM-018-github-100.json", itemWithStaleStatus);
         IReadOnlyList<GitHubRoadmapReconcileIssue> snapshot =
         [
             GitHubRoadmapSnapshotTestOperations.Issue(
@@ -116,7 +103,7 @@ public sealed class GitHubRoadmapIntakeExistingItemTests
                 labels: ["type: feature", "priority: high"])
         ];
         GitHubRoadmapSnapshotTestOperations.Configure(
-            workspace,
+            repository.Workspace,
             """
             {
               "repository": "owner/repository",
@@ -153,14 +140,13 @@ public sealed class GitHubRoadmapIntakeExistingItemTests
         using var httpClient = new HttpClient(handler);
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["github", "import", "--force", "--root", workspace.RootPath], output, error, workspace.RootPath, httpClient, TestContext.Current.CancellationToken);
-        using var item = JsonDocument.Parse(workspace.ReadFile("roadmap/items/RM-018-github-100.json"));
+        var run = await repository.Run(httpClient, "github", "import", "--force");
+        using var item = JsonDocument.Parse(repository.Workspace.ReadFile("roadmap/items/RM-018-github-100.json"));
         var root = item.RootElement;
         var labels = root.GetProperty("labels").EnumerateArray().Select(label => label.GetString() ?? string.Empty).ToArray();
 
         // Assert
-        exitCode.ShouldBe(0);
-        error.ToString().ShouldBe(string.Empty);
+        run.ShouldSucceedQuietly();
         root.GetProperty("title").GetString().ShouldBe("Updated imported issue");
         root.GetProperty("type").GetString().ShouldBe("feature");
         root.GetProperty("status").GetString().ShouldBe("proposed");

@@ -11,19 +11,17 @@ public sealed class RoadmapAutomationConfigTests
     public async Task Init_declares_the_automation_pull_request_body_in_the_config_and_its_schema()
     {
         // Arrange
-        using var workspace = new TemporaryRepoConfigWorkspace();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var repository = RepoConfigScenario.Uninitialized();
 
         // Act
-        var exitCode = await RepoConfigToolRunner.Run(["init", "--root", workspace.RootPath], output, error, workspace.RootPath, TestContext.Current.CancellationToken);
-        using var config = JsonDocument.Parse(workspace.ReadFile("roadmap/config.json"));
-        using var schema = JsonDocument.Parse(workspace.ReadFile("roadmap/schema/roadmap-config.schema.json"));
+        var run = await repository.Run("init");
+        using var config = JsonDocument.Parse(repository.Workspace.ReadFile("roadmap/config.json"));
+        using var schema = JsonDocument.Parse(repository.Workspace.ReadFile("roadmap/schema/roadmap-config.schema.json"));
         var properties = schema.RootElement.GetProperty("properties");
         var automation = properties.GetProperty("automation");
 
         // Assert
-        exitCode.ShouldBe(0);
+        run.ShouldSucceed();
         string.IsNullOrWhiteSpace(config.RootElement.GetProperty("automation").GetProperty("pullRequestBody").GetString()).ShouldBeFalse();
         automation.GetProperty("required").EnumerateArray().Select(value => value.GetString()).ShouldBe(["pullRequestBody"]);
         automation.GetProperty("additionalProperties").GetBoolean().ShouldBeFalse();

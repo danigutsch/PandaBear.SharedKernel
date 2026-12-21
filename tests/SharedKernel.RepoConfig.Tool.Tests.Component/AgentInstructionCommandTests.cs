@@ -83,17 +83,13 @@ public sealed class AgentInstructionCommandTests
     {
         // Arrange
         using var workspace = new TemporaryRepoConfigWorkspace();
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var commandLine = CommandLineScenario.OutsideRepository();
 
         // Act
-        var code = await RepoConfigToolRunner.Run(
-            ["seed-drift", "--root", Path.Combine(workspace.RootPath, "invalid name"), "--feature", "agents"],
-            output, error, Path.GetTempPath(), TestContext.Current.CancellationToken);
+        var run = await commandLine.Run("seed-drift", "--root", Path.Combine(workspace.RootPath, "invalid name"), "--feature", "agents");
 
         // Assert
-        code.ShouldBe(1);
-        error.ToString().ShouldContain("invalid --name", StringComparison.Ordinal);
+        run.ShouldFail(1, "invalid --name");
     }
 
     [Fact]
