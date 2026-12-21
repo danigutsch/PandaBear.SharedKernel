@@ -8,16 +8,18 @@ public sealed class ConvergenceRun
 {
     private readonly IConvergenceStep[] steps;
     private readonly string[] names;
+    private readonly int[][] requirements;
 
     /// <summary>Creates a run over the steps, in the order they are given. Each step's name is read once, here.</summary>
     /// <param name="steps">The steps. Their names must be non-blank and unique.</param>
     /// <exception cref="ArgumentNullException"><paramref name="steps"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">A step is <see langword="null"/>, a name is blank, or two steps share a name.</exception>
+    /// <exception cref="ArgumentException">A step is <see langword="null"/>, a name is blank, two steps share a name, or a step requires a name that is not an earlier step.</exception>
     public ConvergenceRun(IReadOnlyList<IConvergenceStep> steps)
     {
         ArgumentNullException.ThrowIfNull(steps);
         this.steps = new IConvergenceStep[steps.Count];
         names = new string[steps.Count];
+        requirements = new int[steps.Count][];
         var seen = new HashSet<string>(StringComparer.Ordinal);
         for (var index = 0; index < steps.Count; index++)
         {
@@ -36,13 +38,20 @@ public sealed class ConvergenceRun
             this.steps[index] = step;
             names[index] = name;
         }
+
+        for (var index = 0; index < this.steps.Length; index++)
+        {
+            requirements[index] = ResolveRequirements(this.steps, names, index);
+        }
     }
 
     /// <summary>Observes the steps in order and, when asked, applies what they plan.</summary>
     /// <remarks>
-    /// A preview never calls an apply action. An apply observes a step, applies its changes in order, observes it again and moves on only
-    /// when it is satisfied; a failed, unsupported or unauthorized change, a blocked step or a step that is still unsatisfied after its
-    /// changes stops the run. Nothing is retried.
+    /// A preview never calls an apply action. An apply observes a step, applies its changes in order and observes it again. A step ends
+    /// satisfied only when it was satisfied, or every change was applied and the second observation is satisfied. A step that does not
+    /// end satisfied (a failed, unsupported or unauthorized change, a blocked step, or one still unsatisfied after its changes) is not
+    /// retried; every later step that needs it, directly or through another step, is reported blocked without being observed, and steps
+    /// that do not need it still run. A preview treats pending changes as not holding back later steps; only a blocked step does.
     /// </remarks>
     /// <param name="apply">Applies the planned changes.</param>
     /// <param name="authorizeElevation">Approves elevation for a step name and change; without it every elevated change is denied.</param>
@@ -60,52 +69,99 @@ public sealed class ConvergenceRun
         List<StepReport> reports = [];
         var planned = 0;
         var blocked = false;
-        var stopped = false;
+        var unsatisfied = false;
+        var met = new bool[steps.Length];
         for (var index = 0; index < steps.Length; index++)
         {
             var step = steps[index];
             var name = names[index];
             cancellationToken.ThrowIfCancellationRequested();
+            var unmet = requirements[index].Where(required => !met[required]).Select(required => (int?)required).FirstOrDefault();
+            if (unmet is { } missing)
+            {
+                var reason = $"Requires '{names[missing]}', which did not end satisfied.";
+                reports.Add(new StepReport(name, StepObservation.Blocked(reason), [], null));
+                blocked = true;
+                unsatisfied = true;
+                continue;
+            }
+
             var observed = await Observe(step, name, cancellationToken).ConfigureAwait(false);
             planned += observed.PlannedChanges.Count;
             if (observed.Kind == ObservationKind.Blocked)
             {
                 reports.Add(new StepReport(name, observed, [], null));
                 blocked = true;
-                stopped = true;
-                break;
-            }
-
-            if (!apply || observed.Kind == ObservationKind.Satisfied)
-            {
-                reports.Add(new StepReport(name, observed, [], null));
+                unsatisfied = true;
                 continue;
             }
 
-            var executions = await Execute(name, observed, authorizeElevation, cancellationToken).ConfigureAwait(false);
-            if (executions.Any(static execution => execution.Outcome != ChangeOutcome.Applied))
+            if (!apply)
+            {
+                // A preview cannot know what applying would do, so pending changes do not hold back the steps that follow.
+                reports.Add(new StepReport(name, observed, [], null));
+                met[index] = true;
+                unsatisfied |= observed.Kind != ObservationKind.Satisfied;
+                continue;
+            }
+
+            if (observed.Kind == ObservationKind.Satisfied)
+            {
+                reports.Add(new StepReport(name, observed, [], null));
+                met[index] = true;
+                continue;
+            }
+
+            var executions = await Execute(name, observed, step.ChangesAreIndependent, authorizeElevation, cancellationToken).ConfigureAwait(false);
+            var allApplied = executions.Count == observed.PlannedChanges.Count && executions.All(static execution => execution.Outcome == ChangeOutcome.Applied);
+            if (!allApplied && !step.ChangesAreIndependent)
             {
                 reports.Add(new StepReport(name, observed, executions, null));
-                stopped = true;
-                break;
+                unsatisfied = true;
+                continue;
             }
 
             var remaining = await Observe(step, name, cancellationToken).ConfigureAwait(false);
             reports.Add(new StepReport(name, observed, executions, remaining));
-            if (remaining.Kind != ObservationKind.Satisfied)
+            if (allApplied && remaining.Kind == ObservationKind.Satisfied)
             {
-                blocked = remaining.Kind == ObservationKind.Blocked;
-                stopped = true;
-                break;
+                met[index] = true;
+                continue;
             }
+
+            blocked |= remaining.Kind == ObservationKind.Blocked;
+            unsatisfied = true;
         }
 
-        var complete = !stopped && (apply || planned == 0);
+        var complete = !unsatisfied && (apply || planned == 0);
         return new ConvergenceReport(apply, reports.AsReadOnly(), planned, blocked, complete);
     }
 
+    private static int[] ResolveRequirements(IConvergenceStep[] steps, string[] names, int index)
+    {
+        var declared = steps[index].Requires;
+        if (declared is null)
+        {
+            return index == 0 ? [] : [index - 1];
+        }
+
+        var resolved = new List<int>(declared.Count);
+        foreach (var required in declared)
+        {
+            var position = string.IsNullOrWhiteSpace(required) ? -1 : Array.IndexOf(names, required);
+            if (position < 0 || position >= index)
+            {
+                throw new ArgumentException($"Step '{names[index]}' requires '{required}', which is not an earlier step.", nameof(steps));
+            }
+
+            resolved.Add(position);
+        }
+
+        return [.. resolved];
+    }
+
     private static async Task<IReadOnlyList<ChangeExecution>> Execute(
-        string stepName, StepObservation observed, Func<string, PlannedChange, bool>? authorizeElevation, CancellationToken cancellationToken)
+        string stepName, StepObservation observed, bool independent, Func<string, PlannedChange, bool>? authorizeElevation, CancellationToken cancellationToken)
     {
         List<ChangeExecution> executions = [];
         foreach (var change in observed.PlannedChanges)
@@ -113,7 +169,7 @@ public sealed class ConvergenceRun
             cancellationToken.ThrowIfCancellationRequested();
             var execution = await ExecuteOne(stepName, change, authorizeElevation, cancellationToken).ConfigureAwait(false);
             executions.Add(execution);
-            if (execution.Outcome != ChangeOutcome.Applied)
+            if (execution.Outcome != ChangeOutcome.Applied && !independent)
             {
                 break;
             }
