@@ -52,6 +52,12 @@ its structural detectors, so a caller that maps rule identifiers to its own deci
 `ExpectsUsername`, whether it `IsBitwardenAccount` (whose recovery code it may hold), and `CatalogRulesOnly` to skip the
 structural detectors.
 
+## Text that others will see
+
+`SecretRedaction.Remove(text)` replaces each secret that a catalog rule finds with `[removed: rule]`, for a log, a record or a
+comment. It also finds private keys that are incomplete, have line numbers, or have written-out line breaks. A secret without a
+known form stays, such as a plain password, so do not rely on it for text that must not be shown.
+
 ## Keys and TOTP
 
 - `SshKeyConverter.Inspect` tells a key's format, algorithm, and whether it is encrypted, and `Convert` turns an OpenSSH,
