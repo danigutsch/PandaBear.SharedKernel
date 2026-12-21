@@ -35,11 +35,9 @@ public sealed class SecurityEventTelemetryTests
         await options.Events.AuthenticationFailed(context);
 
         // Assert
-        var measurement = fixture.Meters.Measurements.ShouldHaveSingleItem();
+        var measurement = fixture.Meters.ShouldHaveReported("authentication_failed", reason);
         measurement.Instrument.ShouldBe(AuthenticationTelemetry.EventsCounterName);
         measurement.Tags.Keys.ShouldBeEquivalentTo(AuthenticationTelemetry.EventTag, AuthenticationTelemetry.ReasonTag, AuthenticationTelemetry.SchemeTag);
-        measurement.Tags[AuthenticationTelemetry.EventTag].ShouldBe("authentication_failed");
-        measurement.Tags[AuthenticationTelemetry.ReasonTag].ShouldBe(reason);
         var record = fixture.Logger.Records.ShouldHaveSingleItem();
         record.EventId.Id.ShouldBe(AuthenticationTelemetry.AuthenticationEventId);
         record.Exception.ShouldBeNull("the exception object must not be attached to the log record");
@@ -58,9 +56,7 @@ public sealed class SecurityEventTelemetryTests
         await options.Events.Challenge(context);
 
         // Assert
-        var measurement = fixture.Meters.Measurements.ShouldHaveSingleItem();
-        measurement.Tags[AuthenticationTelemetry.EventTag].ShouldBe("challenge");
-        measurement.Tags[AuthenticationTelemetry.ReasonTag].ShouldBe("missing_token");
+        fixture.Meters.ShouldHaveReported("challenge", "missing_token");
         fixture.Logger.Records.ShouldHaveSingleItem().Level.ShouldBe(LogLevel.Information);
     }
 
@@ -81,8 +77,7 @@ public sealed class SecurityEventTelemetryTests
         await options.Events.Challenge(context);
 
         // Assert
-        var measurement = fixture.Meters.Measurements.ShouldHaveSingleItem();
-        measurement.Tags[AuthenticationTelemetry.ReasonTag].ShouldBe("token_expired");
+        fixture.Meters.ShouldHaveReported("challenge", "token_expired");
         fixture.ShouldLeakNothing(SecurityEventTestFixture.Token, SensitiveMessage, "alice@example.com");
     }
 
@@ -102,9 +97,7 @@ public sealed class SecurityEventTelemetryTests
         await options.Events.Forbidden(context);
 
         // Assert
-        var measurement = fixture.Meters.Measurements.ShouldHaveSingleItem();
-        measurement.Tags[AuthenticationTelemetry.EventTag].ShouldBe("forbidden");
-        measurement.Tags[AuthenticationTelemetry.ReasonTag].ShouldBe("insufficient_permission");
+        fixture.Meters.ShouldHaveReported("forbidden", "insufficient_permission");
         fixture.ShouldLeakNothing(SecurityEventTestFixture.Token, "secret-subject", "secret-permission");
     }
 

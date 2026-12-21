@@ -62,6 +62,6 @@ public sealed class PaperlessDeclarationTests
         }
 
         // Assert
-        InventoryValidator.Validate(site).IsSuccess.ShouldBe(allowed);
+        InventoryValidator.Validate(site).ShouldBeAcceptedWhen(allowed);
     }
 }

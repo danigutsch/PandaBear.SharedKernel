@@ -18,6 +18,7 @@ internal sealed class IsolatedPodmanCgroupFixture : IProcessRunner
     private const string Proc = "/fixture/proc";
     private const string Container = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     private readonly TaskCompletionSource<ProcessOutput> _child = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly List<(string FileName, string[] Arguments)> _managerCommands = [];
     private Task<ProcessOutput>? _runningChild;
 
     /// <summary>The resolved executable supplied to the synthetic systemd manager.</summary>
@@ -87,6 +88,21 @@ internal sealed class IsolatedPodmanCgroupFixture : IProcessRunner
     public async Task<IsolatedPodmanCgroupBudget> Resolve(CancellationToken ct, string slice = Slice) =>
         await IsolatedPodmanCgroupBudget.Resolve(new PodmanDnsHost(null, null, Proc, true, Systemd), slice, SystemctlExecutable, Read, ct);
 
+    /// <summary>Runs the fixture child under <paramref name="budget"/>, observing the private engine through the fixture.</summary>
+    public async Task<ProcessOutput> RunUnder(IsolatedPodmanCgroupBudget budget, TextWriter error, CancellationToken ct) =>
+        await budget.Run(Command, this, VerifyFiles, Query, error, ct);
+
+    /// <summary>Asserts that every user manager query asked <c>systemctl</c> to show the properties of the selected slice.</summary>
+    public void ShouldHaveShownTheSliceThroughTheUserManager()
+    {
+        _managerCommands.ShouldNotBeEmpty();
+        foreach (var (fileName, arguments) in _managerCommands)
+        {
+            fileName.ShouldBe(SystemctlExecutable);
+            arguments.ShouldBe(ExpectedManagerArguments);
+        }
+    }
+
     /// <summary>Records each configuration check requested by the wrapper.</summary>
     public void VerifyFiles() => VerifiedFiles++;
 
@@ -132,12 +148,21 @@ internal sealed class IsolatedPodmanCgroupFixture : IProcessRunner
         return _runningChild is { } running ? running : Task.CompletedTask;
     }
 
+    private static string[] ExpectedManagerArguments => ["--user", "show", "--property=Id,LoadState,ActiveState,ControlGroup", "--", Slice];
+
+    private bool IsExpectedManagerCommand(string fileName, IEnumerable<string> arguments) =>
+        fileName == SystemctlExecutable && arguments.SequenceEqual(ExpectedManagerArguments);
+
     private Task<PodmanCommandResult> Systemd(ProcessStartInfo startInfo, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        startInfo.FileName.ShouldBe(SystemctlExecutable);
-        startInfo.ArgumentList.ShouldBe(["--user", "show", "--property=Id,LoadState,ActiveState,ControlGroup", "--", Slice]);
         ManagerQueries++;
+        _managerCommands.Add((startInfo.FileName, [.. startInfo.ArgumentList]));
+        if (!IsExpectedManagerCommand(startInfo.FileName, startInfo.ArgumentList))
+        {
+            throw new InvalidOperationException($"Unexpected systemctl invocation: {startInfo.FileName} {string.Join(' ', startInfo.ArgumentList)}");
+        }
+
         return Task.FromResult(ManagerResult ?? new PodmanCommandResult(0,
             $"Id={Slice}\nLoadState=loaded\nActiveState=active\nControlGroup={Parent}\n", string.Empty));
     }

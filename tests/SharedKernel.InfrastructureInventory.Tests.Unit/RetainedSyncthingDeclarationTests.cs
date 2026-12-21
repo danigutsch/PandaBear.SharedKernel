@@ -60,7 +60,7 @@ public sealed class RetainedSyncthingDeclarationTests
         }
         else
         {
-            result.ValidationErrors().Keys.ShouldContain("services[0]." + field);
+            result.ShouldReportFields("services[0]." + field);
         }
     }
 
@@ -87,7 +87,7 @@ public sealed class RetainedSyncthingDeclarationTests
         var site = InventoryFixture.WithServices(Placement with { ContentTarget = "/" + directory + "/existing" });
 
         // Assert
-        InventoryValidator.Validate(site).ValidationErrors().Keys.ShouldContain("services[0].contentRoot");
+        InventoryValidator.Validate(site).ShouldReportFields("services[0].contentRoot");
     }
 
     [Fact]
@@ -107,11 +107,10 @@ public sealed class RetainedSyncthingDeclarationTests
         };
 
         // Act
-        var errors = InventoryValidator.Validate(InventoryFixture.WithServices(first, second)).ValidationErrors();
+        var result = InventoryValidator.Validate(InventoryFixture.WithServices(first, second));
 
         // Assert
-        errors.Keys.ShouldContain("services[0].contentRoot");
-        errors.Keys.ShouldContain("services[1].contentRoot");
+        result.ShouldReportFields("services[0].contentRoot", "services[1].contentRoot");
     }
 
     [Theory]

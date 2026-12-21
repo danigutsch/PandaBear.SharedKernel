@@ -22,7 +22,7 @@ public sealed class InventorySecretTests
         var result = InventoryValidator.Validate(inventory);
 
         // Assert
-        result.ValidationErrors().Keys.ShouldBe(["recipientGroups[0].admins"]);
+        result.ShouldReportOnlyFields("recipientGroups[0].admins");
     }
 
     [Fact]
@@ -35,7 +35,7 @@ public sealed class InventorySecretTests
         var result = InventoryValidator.Validate(inventory);
 
         // Assert
-        result.ValidationErrors().Keys.ShouldContain("recipientGroups[0].admins");
+        result.ShouldReportFields("recipientGroups[0].admins");
     }
 
     [Fact]
@@ -48,8 +48,7 @@ public sealed class InventorySecretTests
         var result = InventoryValidator.Validate(inventory);
 
         // Assert
-        result.ValidationErrors().Keys.ShouldContain("secrets[0].path");
-        result.ValidationErrors().Keys.ShouldContain("secrets[0].recipientGroup");
+        result.ShouldReportFields("secrets[0].path", "secrets[0].recipientGroup");
     }
 
     [Fact]
@@ -94,6 +93,6 @@ public sealed class InventorySecretTests
         var result = InventoryValidator.Validate(inventory);
 
         // Assert
-        result.ValidationErrors().Keys.ShouldBe(["secrets[1].path", "secrets[2].path"]);
+        result.ShouldReportOnlyFields("secrets[1].path", "secrets[2].path");
     }
 }

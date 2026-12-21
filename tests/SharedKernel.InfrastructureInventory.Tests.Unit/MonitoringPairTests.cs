@@ -53,6 +53,6 @@ public sealed class MonitoringPairTests
         var inventory = new Inventory([], [], []) { MonitoringPairs = scenario == "duplicate-pair" ? [pair, pair] : [pair] };
 
         // Act, Assert
-        InventoryValidator.Validate(inventory).IsSuccess.ShouldBe(valid);
+        InventoryValidator.Validate(inventory).ShouldBeAcceptedWhen(valid);
     }
 }

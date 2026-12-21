@@ -20,6 +20,18 @@ internal static class DocumentRenderingHelper
         new("pt-BR", "Contrato", [section], null);
 
     /// <summary>
+    /// Renders a request that holds only <paramref name="section"/> to HTML text.
+    /// </summary>
+    public static string RenderSection(DocumentSection section) => RenderHtml(RequestWith(section));
+
+    /// <summary>
+    /// Creates the one-section "Tour service contract" request that the branding tests start from.
+    /// </summary>
+    /// <param name="branding">The captured branding, or <see langword="null"/> for none.</param>
+    public static DocumentRenderRequest TourContract(DocumentBrandingSnapshot? branding) =>
+        new("en", "Tour service contract", [new DocumentSection("Travel", [new DocumentField("Dates", "2026-07-11", DocumentPrivacyClassification.Public)])], branding);
+
+    /// <summary>
     /// Creates an action that renders a section holding only <paramref name="block"/> as its blocks.
     /// </summary>
     public static Action RenderBlock(DocumentBlock block) =>

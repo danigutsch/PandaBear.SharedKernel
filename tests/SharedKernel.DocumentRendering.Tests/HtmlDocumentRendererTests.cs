@@ -16,7 +16,7 @@ public sealed class HtmlDocumentRendererTests
         var request = new DocumentRenderRequest("en", "Contract <title>", [new DocumentSection("Terms & conditions", [new DocumentField("Customer <name>", "A & B", DocumentPrivacyClassification.PersonalData)])], new DocumentBrandingSnapshot("B1", "Example <Company>", new Uri("/logo.svg?x=1&y=2", UriKind.Relative)));
 
         // Act
-        var html = Encoding.UTF8.GetString(new HtmlDocumentRenderer().Render(request));
+        var html = DocumentRenderingHelper.RenderHtml(request);
 
         // Assert
         html.ShouldContain("Contract &lt;title&gt;", StringComparison.Ordinal);
@@ -55,10 +55,10 @@ public sealed class HtmlDocumentRendererTests
     {
         // Arrange
         const string logo = "data:image/png;base64,iVBORw0KGgo=";
-        var request = new DocumentRenderRequest("en", "Tour service contract", [new DocumentSection("Travel", [new DocumentField("Dates", "2026-07-11", DocumentPrivacyClassification.Public)])], new DocumentBrandingSnapshot("B1", "Example Company", new Uri(logo, UriKind.Absolute)));
+        var request = DocumentRenderingHelper.TourContract(new DocumentBrandingSnapshot("B1", "Example Company", new Uri(logo, UriKind.Absolute)));
 
         // Act
-        var html = Encoding.UTF8.GetString(new HtmlDocumentRenderer().Render(request));
+        var html = DocumentRenderingHelper.RenderHtml(request);
 
         // Assert
         html.ShouldContain($"<img src=\"{logo}\"", StringComparison.Ordinal);
@@ -71,10 +71,10 @@ public sealed class HtmlDocumentRendererTests
     public void Render_excludes_non_raster_or_mismatched_data_URI_logos(string logo)
     {
         // Arrange
-        var request = new DocumentRenderRequest("en", "Tour service contract", [new DocumentSection("Travel", [new DocumentField("Dates", "2026-07-11", DocumentPrivacyClassification.Public)])], new DocumentBrandingSnapshot("B1", "Example Company", new Uri(logo, UriKind.Absolute)));
+        var request = DocumentRenderingHelper.TourContract(new DocumentBrandingSnapshot("B1", "Example Company", new Uri(logo, UriKind.Absolute)));
 
         // Act
-        var html = Encoding.UTF8.GetString(new HtmlDocumentRenderer().Render(request));
+        var html = DocumentRenderingHelper.RenderHtml(request);
 
         // Assert
         html.ShouldNotContain("<img", StringComparison.Ordinal);
@@ -84,10 +84,10 @@ public sealed class HtmlDocumentRendererTests
     public void Render_excludes_unsafe_logo_uris()
     {
         // Arrange
-        var request = new DocumentRenderRequest("en", "Tour service contract", [new DocumentSection("Travel", [new DocumentField("Dates", "2026-07-11", DocumentPrivacyClassification.Public)])], new DocumentBrandingSnapshot("B1", "Example Company", new Uri("http://example.test/logo.svg", UriKind.Absolute)));
+        var request = DocumentRenderingHelper.TourContract(new DocumentBrandingSnapshot("B1", "Example Company", new Uri("http://example.test/logo.svg", UriKind.Absolute)));
 
         // Act
-        var html = Encoding.UTF8.GetString(new HtmlDocumentRenderer().Render(request));
+        var html = DocumentRenderingHelper.RenderHtml(request);
 
         // Assert
         html.ShouldNotContain("<img", StringComparison.Ordinal);
@@ -98,10 +98,10 @@ public sealed class HtmlDocumentRendererTests
     public void Render_excludes_backslash_logo_paths()
     {
         // Arrange
-        var request = new DocumentRenderRequest("en", "Tour service contract", [new DocumentSection("Travel", [new DocumentField("Dates", "2026-07-11", DocumentPrivacyClassification.Public)])], new DocumentBrandingSnapshot("B1", "Example Company", new Uri("/\\evil.test/logo.svg", UriKind.Relative)));
+        var request = DocumentRenderingHelper.TourContract(new DocumentBrandingSnapshot("B1", "Example Company", new Uri("/\\evil.test/logo.svg", UriKind.Relative)));
 
         // Act
-        var html = Encoding.UTF8.GetString(new HtmlDocumentRenderer().Render(request));
+        var html = DocumentRenderingHelper.RenderHtml(request);
 
         // Assert
         html.ShouldNotContain("<img", StringComparison.Ordinal);
@@ -123,10 +123,10 @@ public sealed class HtmlDocumentRendererTests
             "Montserrat",
             "Inter",
             "Legal footer");
-        var request = new DocumentRenderRequest("en", "Tour service contract", [new DocumentSection("Travel", [new DocumentField("Dates", "2026-07-11", DocumentPrivacyClassification.Public)])], branding);
+        var request = DocumentRenderingHelper.TourContract(branding);
 
         // Act
-        var html = Encoding.UTF8.GetString(new HtmlDocumentRenderer().Render(request));
+        var html = DocumentRenderingHelper.RenderHtml(request);
 
         // Assert
         html.ShouldBeWellFormedHtmlDocument();
@@ -154,10 +154,10 @@ public sealed class HtmlDocumentRendererTests
             "Montserrat",
             "Inter",
             "Legal footer");
-        var request = new DocumentRenderRequest("en", "Tour service contract", [new DocumentSection("Travel", [new DocumentField("Dates", "2026-07-11", DocumentPrivacyClassification.Public)])], branding);
+        var request = DocumentRenderingHelper.TourContract(branding);
 
         // Act
-        var html = Encoding.UTF8.GetString(new HtmlDocumentRenderer().Render(request));
+        var html = DocumentRenderingHelper.RenderHtml(request);
 
         // Assert
         html.ShouldContain("--document-primary-color:#000000", StringComparison.Ordinal);
@@ -180,10 +180,10 @@ public sealed class HtmlDocumentRendererTests
             "Inter\n}body{background:url(https://evil.test/x)/*",
             "Inter/*comment*/",
             "Legal footer");
-        var request = new DocumentRenderRequest("en", "Tour service contract", [new DocumentSection("Travel", [new DocumentField("Dates", "2026-07-11", DocumentPrivacyClassification.Public)])], branding);
+        var request = DocumentRenderingHelper.TourContract(branding);
 
         // Act
-        var html = Encoding.UTF8.GetString(new HtmlDocumentRenderer().Render(request));
+        var html = DocumentRenderingHelper.RenderHtml(request);
 
         // Assert
         html.ShouldContain("--document-heading-font:system-ui, sans-serif", StringComparison.Ordinal);

@@ -19,15 +19,15 @@ public sealed class ConditionalRequestEndpointExtensionsTests
             group.MapPut("/item", () => TypedResults.Ok()).WithIfMatchPrecondition());
 
         // Act
-        var operation = document.Paths["/settings/item"].Operations.ShouldNotBeNull()[HttpMethod.Put];
+        var operation = document.OperationAt("/settings/item", HttpMethod.Put);
 
         // Assert
-        var header = operation.Parameters.ShouldNotBeNull().Where(parameter => parameter.Name == "If-Match").ShouldHaveSingleItem();
+        var header = operation.IfMatchHeader();
         header.In.ShouldBe(ParameterLocation.Header);
         header.Required.ShouldBeTrue();
         header.Description.ShouldBe(ConditionalRequestEndpointExtensions.IfMatchDescription);
-        operation.Responses.ShouldNotBeNull().Keys.Order(StringComparer.Ordinal).ToArray().ShouldBe(["200", "400", "412", "428"]);
-        operation.Responses["412"].Content.ShouldNotBeNull().Keys.ShouldContain("application/problem+json");
+        operation.ShouldDocumentOnlyStatuses("200", "400", "412", "428");
+        operation.Responses.ShouldNotBeNull()["412"].Content.ShouldNotBeNull().Keys.ShouldContain("application/problem+json");
     }
 
     [Fact]
@@ -38,14 +38,14 @@ public sealed class ConditionalRequestEndpointExtensionsTests
             group.MapPut("/item", () => TypedResults.Ok()).WithIfMatchPrecondition(required: false));
 
         // Act
-        var operation = document.Paths["/settings/item"].Operations.ShouldNotBeNull()[HttpMethod.Put];
+        var operation = document.OperationAt("/settings/item", HttpMethod.Put);
 
         // Assert
-        var header = operation.Parameters.ShouldNotBeNull().Where(parameter => parameter.Name == "If-Match").ShouldHaveSingleItem();
+        var header = operation.IfMatchHeader();
         header.In.ShouldBe(ParameterLocation.Header);
         header.Required.ShouldBeFalse();
         header.Description.ShouldBe(ConditionalRequestEndpointExtensions.OptionalIfMatchDescription);
-        operation.Responses.ShouldNotBeNull().Keys.Order(StringComparer.Ordinal).ToArray().ShouldBe(["200", "400", "412", "428"]);
+        operation.ShouldDocumentOnlyStatuses("200", "400", "412", "428");
     }
 
     [Fact]
@@ -56,10 +56,10 @@ public sealed class ConditionalRequestEndpointExtensionsTests
             group.MapDelete("/item", () => TypedResults.NoContent()).WithIfMatchPrecondition("The tag of the latest GET."));
 
         // Act
-        var operation = document.Paths["/settings/item"].Operations.ShouldNotBeNull()[HttpMethod.Delete];
+        var operation = document.OperationAt("/settings/item", HttpMethod.Delete);
 
         // Assert
-        operation.Parameters.ShouldNotBeNull().Where(parameter => parameter.Name == "If-Match").ShouldHaveSingleItem().Description.ShouldBe("The tag of the latest GET.");
+        operation.IfMatchHeader().Description.ShouldBe("The tag of the latest GET.");
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public sealed class ConditionalRequestEndpointExtensionsTests
             group.MapGet("/item", () => TypedResults.Ok("value")).WithEntityTagResponseHeader());
 
         // Act
-        var operation = document.Paths["/settings/item"].Operations.ShouldNotBeNull()[HttpMethod.Get];
+        var operation = document.OperationAt("/settings/item", HttpMethod.Get);
 
         // Assert
         var header = operation.Responses.ShouldNotBeNull()["200"].Headers.ShouldNotBeNull()["ETag"];

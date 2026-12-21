@@ -74,6 +74,6 @@ public sealed class AuthentikDeclarationTests
         };
 
         // Assert
-        InventoryValidator.Validate(site).IsSuccess.ShouldBe(valid);
+        InventoryValidator.Validate(site).ShouldBeAcceptedWhen(valid);
     }
 }

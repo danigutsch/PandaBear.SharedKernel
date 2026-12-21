@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 
 namespace SharedKernel.AspNetCore.Authentication.Tests.Component;
 
@@ -53,6 +54,43 @@ internal sealed class ApiAuthenticationTestHost : IAsyncDisposable
         var services = new ServiceCollection();
         services.AddApiBearerAuthentication(configuration, environment, audience, permissionsByRole);
         return new ApiAuthenticationTestHost(services.BuildServiceProvider());
+    }
+
+    /// <summary>The authority and issuer of the test identity provider.</summary>
+    public const string Authority = "https://identity.example.test/realms/example";
+
+    /// <summary>The audience that the admin API requires.</summary>
+    public const string AdminAudience = "admin-api";
+
+    /// <summary>Creates the host environment of this test project, in production unless a name is given.</summary>
+    /// <param name="environmentName">The environment name, or <see langword="null" /> to keep the default.</param>
+    public static TestHostEnvironment HostEnvironment(string? environmentName = null) =>
+        environmentName is null
+            ? new TestHostEnvironment("SharedKernel.AspNetCore.Authentication.Tests.Component")
+            : new TestHostEnvironment("SharedKernel.AspNetCore.Authentication.Tests.Component") { EnvironmentName = environmentName };
+
+    /// <summary>Builds the host of an admin API that trusts <see cref="Authority" /> and grants the given permissions.</summary>
+    /// <param name="permissionsByRole">The permissions granted to each role, or <see langword="null" /> for none.</param>
+    public static ApiAuthenticationTestHost ForAdminApi(IReadOnlyDictionary<string, IReadOnlyCollection<string>>? permissionsByRole = null) =>
+        ForAdminApi(ApiAuthenticationTestConfiguration.Create(Authority, Authority), HostEnvironment(), permissionsByRole);
+
+    /// <summary>Builds the host of an admin API from the given configuration and environment.</summary>
+    /// <param name="configuration">The configuration holding authority and issuer settings.</param>
+    /// <param name="environment">The host environment, or <see langword="null" /> for the test project's default.</param>
+    /// <param name="permissionsByRole">The permissions granted to each role, or <see langword="null" /> for none.</param>
+    public static ApiAuthenticationTestHost ForAdminApi(
+        IConfiguration configuration,
+        TestHostEnvironment? environment = null,
+        IReadOnlyDictionary<string, IReadOnlyCollection<string>>? permissionsByRole = null) =>
+        Create(configuration, environment ?? HostEnvironment(), AdminAudience, permissionsByRole ?? new Dictionary<string, IReadOnlyCollection<string>>());
+
+    /// <summary>Clones the bearer validation parameters and makes them trust <paramref name="signingKey" />.</summary>
+    /// <param name="signingKey">The key that signed the token under test.</param>
+    public TokenValidationParameters ParametersTrusting(SecurityKey signingKey)
+    {
+        var parameters = BearerOptions.TokenValidationParameters.Clone();
+        parameters.IssuerSigningKey = signingKey;
+        return parameters;
     }
 
     /// <summary>Builds a host through <c>AddApiSecurity</c> with bearer authentication registration turned off, so only authorization is configured.</summary>
