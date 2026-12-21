@@ -37,6 +37,32 @@ var site = builder.AddProject<Projects.Site>("site")
 The extension methods live in the `Aspire.Hosting` namespace, as Aspire hosting integrations and the other SharedKernel hosting packages
 do, so an AppHost finds them without a `using`. The pins live in `SharedKernel.Aspire.Hosting`.
 
+## Ephemeral and persistent state
+
+A local run starts clean by default. One AppHost setting keeps its state instead, and downloads are kept either way:
+
+```csharp
+var postgres = builder.AddPostgres("postgres")
+    .WithPersistentState(state => state.WithDataVolume());
+
+var models = builder.AddContainer("models", "ollama/ollama")
+    .WithCacheVolume("ollama-models", "/root/.ollama");
+```
+
+```sh
+aspire run -- --AppHost:Persistence=Persistent
+```
+
+| Storage | `Ephemeral` (default) | `Persistent` | Publish |
+| --- | --- | --- | --- |
+| `WithPersistentState` | Not configured | Configured | Configured |
+| `WithCacheVolume` | Kept | Kept | Kept |
+
+`KeepsState` gives the same answer to AppHost code that decides something else from it. Any other value of the setting stops the AppHost,
+because a guess could discard data. Volume names that Aspire generates contain a hash of the AppHost path, so each checkout has its own
+state, while a cache uses the exact name you give it and is shared. A database keeps the password it was created with: configure the
+password, for example in user secrets, before you keep its state.
+
 ## Decisions
 
 - **Secrets are parameters.** Following the Aspire rule to model API keys, tokens and passwords as secret AppHost parameters, not `.env`
