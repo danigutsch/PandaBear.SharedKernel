@@ -45,6 +45,7 @@ public sealed class StyleAnalyzerTests
             StyleDiagnosticIds.RuleExemptionReason,
             StyleDiagnosticIds.InternalsVisibleToNonTestAssembly,
             StyleDiagnosticIds.InlineComment,
+            StyleDiagnosticIds.InternalMemberOfInternalType,
         ];
 
         // Act

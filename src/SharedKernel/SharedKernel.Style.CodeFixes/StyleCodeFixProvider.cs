@@ -16,6 +16,7 @@ public sealed class StyleCodeFixProvider : CodeFixProvider
         StyleDiagnosticIds.AsyncSuffix,
         StyleDiagnosticIds.GuardedResultProjection,
         StyleDiagnosticIds.ElidedAwait,
+        StyleDiagnosticIds.InternalMemberOfInternalType,
     ]);
 
     private static readonly Dictionary<string, Func<CodeFixContext, Diagnostic, Task>> Fixes = new(StringComparer.Ordinal)
@@ -36,6 +37,7 @@ public sealed class StyleCodeFixProvider : CodeFixProvider
         [StyleDiagnosticIds.UnrestoredPragma] = RegisterUnrestoredPragmaFixes,
         [StyleDiagnosticIds.DynamicType] = StaticTypeForDynamicCodeFix.Register,
         [StyleDiagnosticIds.DelayWithoutTimeProvider] = PassTimeProviderCodeFix.Register,
+        [StyleDiagnosticIds.InternalMemberOfInternalType] = DeclarePublicCodeFix.Register,
     };
 
     /// <inheritdoc />
@@ -56,7 +58,8 @@ public sealed class StyleCodeFixProvider : CodeFixProvider
             StyleDiagnosticIds.ElidedAwait,
             StyleDiagnosticIds.UnrestoredPragma,
             StyleDiagnosticIds.DynamicType,
-            StyleDiagnosticIds.DelayWithoutTimeProvider
+            StyleDiagnosticIds.DelayWithoutTimeProvider,
+            StyleDiagnosticIds.InternalMemberOfInternalType
         ];
 
     /// <inheritdoc />
