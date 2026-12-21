@@ -17,30 +17,25 @@ public sealed class DocumentArtifactStoreTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var source = new ReleaseDocumentSource();
-        await using var scenario = new InMemoryDocumentArtifactScenario();
-        var lineage = await Generate(source, ct);
-        var revision = lineage.Revisions[0];
-        var created = await scenario.Run(async provider => await provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>().Create(lineage, ct));
-        var createdVersion = created.ShouldBeSuccess().Version;
-        Approve(lineage, revision);
+        await using var draft = await StoredDocumentDraft.Created(ct);
+        Approve(draft.Lineage, draft.Revision);
 
         // Act
-        var finalized = await scenario.Run(async provider =>
+        var finalized = await draft.Run(async provider =>
         {
             var finalizer = new DocumentFinalizer<string>(
-                Generator(source), new ReleaseDocumentRenderer(), provider.GetRequiredService<IDocumentArtifactStore>(), Options);
-            var sealedRevision = await finalizer.FinalizeRevision(lineage, revision.Id, revision.Review.Revision, Context(2), ct);
+                Generator(draft.Source), new ReleaseDocumentRenderer(), provider.GetRequiredService<IDocumentArtifactStore>(), Options);
+            var sealedRevision = await finalizer.FinalizeRevision(draft.Lineage, draft.Revision.Id, draft.Revision.Review.Revision, Context(2), ct);
             sealedRevision.ShouldBeSuccess();
             return await provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>()
-                .Save(lineage, createdVersion, ct);
+                .Save(draft.Lineage, draft.CreatedVersion, ct);
         });
-        var content = await scenario.Run(async provider =>
-            await provider.GetRequiredService<DocumentArtifactReader<DocumentWorkflowStorageTestContext>>().ReadFinalized(revision.Id, ct));
+        var content = await draft.Run(async provider =>
+            await provider.GetRequiredService<DocumentArtifactReader<DocumentWorkflowStorageTestContext>>().ReadFinalized(draft.Revision.Id, ct));
 
         // Assert
         finalized.ShouldBeSuccess();
-        lineage.GetRevision(revision.Id).ShouldNotBeNull().Artifact.ShouldNotBeNull().Reference.ShouldBe(revision.Id.ToString("N"));
+        draft.Lineage.GetRevision(draft.Revision.Id).ShouldNotBeNull().Artifact.ShouldNotBeNull().Reference.ShouldBe(draft.Revision.Id.ToString("N"));
         content.ShouldNotBeNull().ShouldBe("release ready"u8.ToArray());
     }
 
@@ -49,32 +44,27 @@ public sealed class DocumentArtifactStoreTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var source = new ReleaseDocumentSource();
-        await using var scenario = new InMemoryDocumentArtifactScenario();
-        var lineage = await Generate(source, ct);
-        var revision = lineage.Revisions[0];
-        var created = await scenario.Run(async provider => await provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>().Create(lineage, ct));
-        var createdVersion = created.ShouldBeSuccess().Version;
-        Approve(lineage, revision);
-        var approved = await scenario.Run(async provider => await provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>()
-            .Save(lineage, createdVersion, ct));
+        await using var draft = await StoredDocumentDraft.Created(ct);
+        Approve(draft.Lineage, draft.Revision);
+        var approved = await draft.Run(async provider => await provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>()
+            .Save(draft.Lineage, draft.CreatedVersion, ct));
         approved.ShouldBeSuccess();
 
         // Act
-        var second = await scenario.Run(async provider =>
+        var second = await draft.Run(async provider =>
         {
             var reader = provider.GetRequiredService<DocumentWorkflowReader<DocumentWorkflowStorageTestContext>>();
-            var firstLoad = await reader.Load(lineage.Id, ct);
-            var anotherLoad = await reader.Load(lineage.Id, ct);
+            var firstLoad = await reader.Load(draft.Lineage.Id, ct);
+            var anotherLoad = await reader.Load(draft.Lineage.Id, ct);
             var first = firstLoad.ShouldBeSuccess().Lineage;
             var another = anotherLoad.ShouldBeSuccess().Lineage;
             var finalizer = new DocumentFinalizer<string>(
-                Generator(source), new ReleaseDocumentRenderer(), provider.GetRequiredService<IDocumentArtifactStore>(), Options);
-            var staged = await finalizer.FinalizeRevision(first, revision.Id, revision.Review.Revision, Context(2), ct);
+                Generator(draft.Source), new ReleaseDocumentRenderer(), provider.GetRequiredService<IDocumentArtifactStore>(), Options);
+            var staged = await finalizer.FinalizeRevision(first, draft.Revision.Id, draft.Revision.Review.Revision, Context(2), ct);
             staged.ShouldBeSuccess();
-            return await finalizer.FinalizeRevision(another, revision.Id, revision.Review.Revision, Context(3), ct);
+            return await finalizer.FinalizeRevision(another, draft.Revision.Id, draft.Revision.Review.Revision, Context(3), ct);
         });
-        var absent = await scenario.Run(async provider =>
+        var absent = await draft.Run(async provider =>
             await provider.GetRequiredService<DocumentArtifactReader<DocumentWorkflowStorageTestContext>>().ReadFinalized(Guid.CreateVersion7(), ct));
 
         // Assert
@@ -89,33 +79,28 @@ public sealed class DocumentArtifactStoreTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var source = new ReleaseDocumentSource();
-        await using var scenario = new InMemoryDocumentArtifactScenario();
-        var lineage = await Generate(source, ct);
-        var revision = lineage.Revisions[0];
-        var created = await scenario.Run(async provider => await provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>().Create(lineage, ct));
-        var createdVersion = created.ShouldBeSuccess().Version;
-        Approve(lineage, revision);
-        var finalized = await scenario.Run(async provider =>
+        await using var draft = await StoredDocumentDraft.Created(ct);
+        Approve(draft.Lineage, draft.Revision);
+        var finalized = await draft.Run(async provider =>
         {
             var finalizer = new DocumentFinalizer<string>(
-                Generator(source), new ReleaseDocumentRenderer(), provider.GetRequiredService<IDocumentArtifactStore>(), Options);
-            var sealedRevision = await finalizer.FinalizeRevision(lineage, revision.Id, revision.Review.Revision, Context(2), ct);
+                Generator(draft.Source), new ReleaseDocumentRenderer(), provider.GetRequiredService<IDocumentArtifactStore>(), Options);
+            var sealedRevision = await finalizer.FinalizeRevision(draft.Lineage, draft.Revision.Id, draft.Revision.Review.Revision, Context(2), ct);
             sealedRevision.ShouldBeSuccess();
-            return await provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>().Save(lineage, createdVersion, ct);
+            return await provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>().Save(draft.Lineage, draft.CreatedVersion, ct);
         });
         finalized.ShouldBeSuccess();
-        await scenario.Run(async provider =>
+        await draft.Run(async provider =>
         {
             var context = provider.GetRequiredService<DocumentWorkflowStorageTestContext>();
-            var body = await context.Set<DocumentArtifactBodyRow>().SingleAsync(row => row.RevisionId == revision.Id, ct);
+            var body = await context.Set<DocumentArtifactBodyRow>().SingleAsync(row => row.RevisionId == draft.Revision.Id, ct);
             context.Entry(body).Property(row => row.Content).CurrentValue = System.Text.Encoding.UTF8.GetBytes(tampered);
             return await context.SaveChangesAsync(ct);
         });
 
         // Act
-        var content = await scenario.Run(async provider =>
-            await provider.GetRequiredService<DocumentArtifactReader<DocumentWorkflowStorageTestContext>>().ReadFinalized(revision.Id, ct));
+        var content = await draft.Run(async provider =>
+            await provider.GetRequiredService<DocumentArtifactReader<DocumentWorkflowStorageTestContext>>().ReadFinalized(draft.Revision.Id, ct));
 
         // Assert
         content.ShouldBeNull();
@@ -127,22 +112,18 @@ public sealed class DocumentArtifactStoreTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var content = "release ready"u8.ToArray();
-        await using var scenario = new InMemoryDocumentArtifactScenario();
-        var lineage = await Generate(new ReleaseDocumentSource(), ct);
-        var revision = lineage.Revisions[0];
-        var created = await scenario.Run(async provider => await provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>().Create(lineage, ct));
-        var createdVersion = created.ShouldBeSuccess().Version;
-        _ = Seal(lineage, revision, content);
+        await using var draft = await StoredDocumentDraft.Created(ct);
+        _ = Seal(draft.Lineage, draft.Revision, content);
 
         // Act
-        var saved = await scenario.Run(async provider =>
+        var saved = await draft.Run(async provider =>
         {
-            var handle = await provider.GetRequiredService<DocumentArtifactStore<DocumentWorkflowStorageTestContext>>().Write(revision.Id, content, ct);
-            handle.ShouldBeSuccess().ShouldBe(revision.Id.ToString("N"));
-            return await provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>().Save(lineage, createdVersion, ct);
+            var handle = await provider.GetRequiredService<DocumentArtifactStore<DocumentWorkflowStorageTestContext>>().Write(draft.Revision.Id, content, ct);
+            handle.ShouldBeSuccess().ShouldBe(draft.Revision.Id.ToString("N"));
+            return await provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>().Save(draft.Lineage, draft.CreatedVersion, ct);
         });
-        var read = await scenario.Run(async provider =>
-            await provider.GetRequiredService<DocumentArtifactReader<DocumentWorkflowStorageTestContext>>().ReadFinalized(revision.Id, ct));
+        var read = await draft.Run(async provider =>
+            await provider.GetRequiredService<DocumentArtifactReader<DocumentWorkflowStorageTestContext>>().ReadFinalized(draft.Revision.Id, ct));
 
         // Assert
         saved.ShouldBeSuccess();
@@ -154,26 +135,22 @@ public sealed class DocumentArtifactStoreTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var scenario = new InMemoryDocumentArtifactScenario();
-        var lineage = await Generate(new ReleaseDocumentSource(), ct);
-        var revision = lineage.Revisions[0];
-        var created = await scenario.Run(async provider => await provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>().Create(lineage, ct));
-        var createdVersion = created.ShouldBeSuccess().Version;
-        _ = Seal(lineage, revision, "release ready"u8.ToArray());
-        await scenario.Run(async provider =>
+        await using var draft = await StoredDocumentDraft.Created(ct);
+        _ = Seal(draft.Lineage, draft.Revision, "release ready"u8.ToArray());
+        await draft.Run(async provider =>
         {
             var store = provider.GetRequiredService<DocumentArtifactStore<DocumentWorkflowStorageTestContext>>();
-            var written = await store.Write(revision.Id, "release ready"u8.ToArray(), ct);
+            var written = await store.Write(draft.Revision.Id, "release ready"u8.ToArray(), ct);
             written.ShouldBeSuccess();
-            return await provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>().Save(lineage, createdVersion, ct);
+            return await provider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowStorageTestContext>>().Save(draft.Lineage, draft.CreatedVersion, ct);
         });
 
         // Act
-        var staged = await scenario.Run(async provider =>
+        var staged = await draft.Run(async provider =>
         {
             var store = provider.GetRequiredService<DocumentArtifactStore<DocumentWorkflowStorageTestContext>>();
-            var first = await store.Write(revision.Id, "release ready"u8.ToArray(), ct);
-            var second = await store.Write(revision.Id, "release ready"u8.ToArray(), ct);
+            var first = await store.Write(draft.Revision.Id, "release ready"u8.ToArray(), ct);
+            var second = await store.Write(draft.Revision.Id, "release ready"u8.ToArray(), ct);
             return (first, second);
         });
 

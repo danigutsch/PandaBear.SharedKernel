@@ -50,10 +50,7 @@ public sealed class NtfyDeclarationTests
         var result = await fixture.Run(data);
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid ntfy site declaration", StringComparison.Ordinal);
-        fixture.SecretReads.ShouldBe(0);
-        fixture.Transports.ShouldBe(0);
-        fixture.Primary.Requests.ShouldBeEmpty();
-        fixture.Standby.Requests.ShouldBeEmpty();
+        fixture.ShouldHaveTouchedNothing();
     }
 
     [Fact]

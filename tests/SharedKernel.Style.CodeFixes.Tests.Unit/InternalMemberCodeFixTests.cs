@@ -12,10 +12,10 @@ public sealed class InternalMemberCodeFixTests
     public async Task The_member_becomes_public(string member, string expected)
     {
         // Act
-        var text = await InternalMemberFixScenario.Fix(member);
+        var fix = await InternalMemberFixScenario.Fix(member);
 
         // Assert
-        text.ShouldContain(expected, StringComparison.Ordinal);
+        fix.ShouldBeResolvedAndContain(expected);
     }
 
     [Theory]

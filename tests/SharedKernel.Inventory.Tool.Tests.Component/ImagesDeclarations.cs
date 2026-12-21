@@ -6,6 +6,12 @@ internal static class ImagesDeclarations
     /// <summary>A value that sits in the <c>environment</c> of a compose file and must never reach a transcript.</summary>
     public const string Secret = "s3cr3t-value-for-the-database";
 
+    /// <summary>The repository of the synthetic web image.</summary>
+    public const string Web = "registry.example.test/team/web";
+
+    /// <summary>The compose file of the synthetic stack <c>app</c>, relative to the fixture directory.</summary>
+    public const string AppCompose = "compose/app/compose.yaml";
+
     /// <summary>Returns a digest made of one repeated hexadecimal digit.</summary>
     public static string Digest(char digit) => "sha256:" + new string(digit, 64);
 

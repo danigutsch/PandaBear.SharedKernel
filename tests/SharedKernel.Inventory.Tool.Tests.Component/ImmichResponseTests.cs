@@ -34,11 +34,11 @@ public sealed class ImmichResponseTests
     {
         // Arrange
         using var f = new ImmichFixture();
-        var path = ImmichWindowFiles.Uploaded(f, "a.jpg", "still-a");
+        var photo = ImmichPhoto.Uploaded(f);
         f.Server.BulkCheckAnswer = answer;
 
         // Act
-        var window = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [ImmichWindowFiles.Report(f.Root, "r.json", ImmichWindowFiles.Record(path, "id-a"))], Path.Join(f.Root, "v.txt"));
+        var window = await photo.Verify(f);
 
         // Assert
         window.ExitCode.ShouldBe(2);
@@ -75,11 +75,11 @@ public sealed class ImmichResponseTests
     {
         // Arrange
         using var f = new ImmichFixture();
-        var path = ImmichWindowFiles.Uploaded(f, "a.jpg", "still-a");
+        var photo = ImmichPhoto.Uploaded(f);
         f.Server.VerdictFor = id => new JsonObject { ["id"] = id, ["action"] = action, ["reason"] = reason, ["isTrashed"] = trashed };
 
         // Act
-        var result = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [ImmichWindowFiles.Report(f.Root, "r.json", ImmichWindowFiles.Record(path, "id-a"))], Path.Join(f.Root, "v.txt"));
+        var result = await photo.Verify(f);
 
         // Assert
         result.ExitCode.ShouldBe(1);
@@ -91,15 +91,14 @@ public sealed class ImmichResponseTests
     {
         // Arrange
         using var f = new ImmichFixture();
-        var path = ImmichWindowFiles.Uploaded(f, "a.jpg", "still-a");
-        var report = ImmichWindowFiles.Report(f.Root, "r.json", ImmichWindowFiles.Record(path, "id-a"));
+        var photo = ImmichPhoto.Uploaded(f);
         f.Server.VerdictFor = id => new JsonObject { ["id"] = id, ["action"] = "reject", ["reason"] = "duplicate" };
 
         // Act, Assert
-        var accepted = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [report], Path.Join(f.Root, "v.txt"));
+        var accepted = await photo.Verify(f);
         accepted.ExitCode.ShouldBe(0);
         f.Server.VerdictFor = id => new JsonObject { ["id"] = id, ["action"] = "reject", ["reason"] = "duplicate", ["isTrashed"] = "no" };
-        var malformed = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [report], Path.Join(f.Root, "w.txt"));
+        var malformed = await photo.Verify(f, "w.txt");
         malformed.ExitCode.ShouldBe(2);
         File.Exists(Path.Join(f.Root, "w.txt")).ShouldBeFalse();
     }
@@ -200,12 +199,12 @@ public sealed class ImmichResponseTests
     {
         // Arrange
         using var f = new ImmichFixture();
-        var path = ImmichWindowFiles.Uploaded(f, "a.jpg", "still-a");
+        var photo = ImmichPhoto.Uploaded(f);
         var output = Path.Join(f.Root, "v.txt");
         await File.WriteAllBytesAsync(output, new byte[16_777_217], TestContext.Current.CancellationToken);
 
         // Act
-        var result = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [ImmichWindowFiles.Report(f.Root, "r.json", ImmichWindowFiles.Record(path, "id-a"))], output);
+        var result = await photo.Verify(f);
 
         // Assert
         result.ExitCode.ShouldBe(2);

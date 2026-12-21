@@ -68,7 +68,7 @@ public sealed class TechnitiumHiddenZoneTests
 
         // Assert
         exit.ShouldBe(0, error);
-        report["plan"]!["missing_zones"]!.AsArray().Select(zone => (string?)zone!["zone"]).ShouldBe(["workshop.test"]);
+        report.ShouldPlanToCreateZones("workshop.test");
         f.Api.Requests.Select(r => r.PathAndQuery).ShouldBe(["/api/user/login", "/api/zones/list", "/api/zones/records/get", "/api/user/logout"]);
     }
 
@@ -88,7 +88,7 @@ public sealed class TechnitiumHiddenZoneTests
 
         // Assert
         exit.ShouldBe(0, error);
-        report["plan"]!["missing_zones"]!.AsArray().Select(zone => (string?)zone!["zone"]).ShouldBe(["workshop.test"]);
+        report.ShouldPlanToCreateZones("workshop.test");
     }
 
     [Theory]

@@ -22,6 +22,6 @@ internal static class PostgreSqlTableInsertLockTestsHelpers
     {
         await using var command = dataSource.CreateCommand($"SELECT count(*) FROM public.{table};");
         var count = await command.ExecuteScalarAsync(ct);
-        return (long)count.ShouldNotBeNull();
+        return (long)(count ?? throw new InvalidOperationException("The query returned no value."));
     }
 }

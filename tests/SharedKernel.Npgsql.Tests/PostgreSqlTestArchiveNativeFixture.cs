@@ -79,7 +79,7 @@ internal sealed class PostgreSqlTestArchiveNativeFixture
     {
         await using var command = database.CreateCommand("SELECT value FROM public.archive_recovery_marker;");
         var marker = await command.ExecuteScalarAsync(ct);
-        return (int)marker.ShouldNotBeNull();
+        return (int)(marker ?? throw new InvalidOperationException("The query returned no value."));
     }
 
     /// <summary>Gets the restored table's actual PostgreSQL owner.</summary>
@@ -88,7 +88,7 @@ internal sealed class PostgreSqlTestArchiveNativeFixture
         await using var command = database.CreateCommand(
             "SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid = to_regclass('public.lease_owned_table');");
         var owner = await command.ExecuteScalarAsync(ct);
-        return (string)owner.ShouldNotBeNull();
+        return (string)(owner ?? throw new InvalidOperationException("The query returned no value."));
     }
 
     private static string OwnedIdentifier(TemporaryPostgreSqlRole owner)

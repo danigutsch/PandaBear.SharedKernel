@@ -34,7 +34,10 @@ public sealed class ApplianceCertificateTrustHandshakeTests
         using var trust = await ApplianceTlsExercise.Open(directory, declared.AuthorityPem);
 
         // Act
-        await ApplianceTlsExercise.Refused(trust, server.Port);
+        var handshake = ApplianceTlsExercise.Handshake(trust, server.Port);
+
+        // Assert
+        await handshake.ShouldThrow<HttpRequestException>();
     }
 
     [Fact]
@@ -47,7 +50,10 @@ public sealed class ApplianceCertificateTrustHandshakeTests
         using var trust = await ApplianceTlsExercise.Open(directory, pki.AuthorityPem);
 
         // Act
-        await ApplianceTlsExercise.Refused(trust, server.Port);
+        var handshake = ApplianceTlsExercise.Handshake(trust, server.Port);
+
+        // Assert
+        await handshake.ShouldThrow<HttpRequestException>();
     }
 
     [Fact]
@@ -60,7 +66,10 @@ public sealed class ApplianceCertificateTrustHandshakeTests
         using var trust = await ApplianceTlsExercise.Open(directory, pki.AuthorityPem);
 
         // Act
-        await ApplianceTlsExercise.Refused(trust, server.Port);
+        var handshake = ApplianceTlsExercise.Handshake(trust, server.Port);
+
+        // Assert
+        await handshake.ShouldThrow<HttpRequestException>();
     }
 
     [Fact]
@@ -73,7 +82,10 @@ public sealed class ApplianceCertificateTrustHandshakeTests
         using var trust = await ApplianceTlsExercise.Open(directory, pki.AuthorityPem);
 
         // Act
-        await ApplianceTlsExercise.Refused(trust, server.Port);
+        var handshake = ApplianceTlsExercise.Handshake(trust, server.Port);
+
+        // Assert
+        await handshake.ShouldThrow<HttpRequestException>();
     }
 
     [Fact]

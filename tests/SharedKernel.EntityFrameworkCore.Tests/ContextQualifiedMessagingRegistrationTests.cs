@@ -252,8 +252,7 @@ public sealed class ContextQualifiedMessagingRegistrationTests
         state.PublishedAt.ShouldBeNull();
         state.Attempts.ShouldBe(1);
         state.LastError.ShouldContain("first transport unavailable", StringComparison.Ordinal);
-        state.ClaimedBy.ShouldBeNull();
-        state.ClaimedUntil.ShouldBeNull();
+        state.ShouldBeUnclaimed();
         publisher.DisposeCount.ShouldBe(1);
     }
 
@@ -273,11 +272,7 @@ public sealed class ContextQualifiedMessagingRegistrationTests
         // Assert
         _ = await publish.ShouldThrow<OperationCanceledException>();
         var state = await scenario.GetFirstOutboxState(TestContext.Current.CancellationToken);
-        state.PublishedAt.ShouldBeNull();
-        state.Attempts.ShouldBe(0);
-        state.LastError.ShouldBeNull();
-        state.ClaimedBy.ShouldBeNull();
-        state.ClaimedUntil.ShouldBeNull();
+        state.ShouldBeUntouched();
         publisher.DisposeCount.ShouldBe(1);
     }
 

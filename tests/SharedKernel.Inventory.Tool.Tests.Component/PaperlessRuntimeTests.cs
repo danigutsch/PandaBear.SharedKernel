@@ -1,6 +1,4 @@
 using System.Text.Json;
-using SharedKernel.InfrastructureInventory;
-using SharedKernel.InfrastructureInventory.Yaml;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
@@ -19,12 +17,8 @@ public sealed class PaperlessRuntimeTests
     [InlineData("archive-other", "valid", false)]
     public async Task Native_roles_own_their_exact_storage_and_only_the_application_listens_on_the_host(string member, string scenario, bool valid)
     {
-        // Act
-        var loaded = await InventoryYamlReader.ReadFile(Path.Join(AppContext.BaseDirectory, "Sites", "paperless.yaml"), TestContext.Current.CancellationToken);
-
-        // Assert
-        var site = loaded.ShouldBeSuccess();
-        var archive = site.Services.OfType<PaperlessService>().ShouldHaveSingleItem();
+        // Arrange
+        var (site, archive) = await PaperlessSample.Load();
         var host = site.Hosts[0] with { Management = new(new("lan", 22, "owner", "pins", "KEY_FILE"), "filing", "/srv/stage", "/srv/state") };
         (string Target, string Source, bool Writable)[] paths = member switch
         {
@@ -44,8 +38,10 @@ public sealed class PaperlessRuntimeTests
             ? """{"8000/tcp":[{"HostIp":"192.0.2.86","HostPort":"9420"}]}""" : "{}";
         var observer = ScriptedProcessRunner.Answering(_ => new(0, binds + "\n" + ports + "\n{\"filing_aspire\":{}}"));
 
+        // Act
         var matches = await ServiceRuntime.Matches(observer, host, DeployedService.From(archive), member, "native-container", TestContext.Current.CancellationToken);
 
+        // Assert
         matches.ShouldBe(valid);
     }
 }

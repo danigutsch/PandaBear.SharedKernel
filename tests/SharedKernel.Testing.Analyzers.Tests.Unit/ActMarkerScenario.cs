@@ -19,9 +19,7 @@ internal static class ActMarkerScenario
         var compilation = AnalyzerTestHarness.CreateCompilation(Source(member));
         compilation = compilation.WithOptions(compilation.Options.WithSpecificDiagnosticOptions(
             compilation.Options.SpecificDiagnosticOptions.SetItem(Id, ReportDiagnostic.Warn)));
-        compilation.GetDiagnostics(TestContext.Current.CancellationToken)
-            .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .ShouldBeEmpty();
+        ScenarioCompilation.ThrowIfBroken(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(compilation, AnalyzerConfigTextOptionsProvider.ForEveryFile(null));
         return [.. diagnostics.Where(static diagnostic => diagnostic.Id == Id)];
     }

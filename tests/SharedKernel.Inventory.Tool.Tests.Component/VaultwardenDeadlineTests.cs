@@ -25,11 +25,9 @@ public sealed class VaultwardenDeadlineTests
     public async Task The_transport_is_disposed_exactly_once()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applyRun = await f.Run("apply");
-        applyRun.ExitCode.ShouldBe(0);
         f.TransportDisposals.ShouldBe(f.Transports);
     }
 }

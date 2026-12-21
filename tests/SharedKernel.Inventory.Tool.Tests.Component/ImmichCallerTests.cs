@@ -114,12 +114,11 @@ public sealed class ImmichCallerTests
     {
         // Arrange
         using var f = new ImmichFixture();
-        var path = ImmichWindowFiles.Uploaded(f, "a.jpg", "still-a");
-        var report = ImmichWindowFiles.Report(f.Root, "r.json", ImmichWindowFiles.Record(path, "id-a"));
+        var photo = ImmichPhoto.Uploaded(f);
         f.Server.KeyOwnerIsAdmin = true;
 
         // Act
-        var result = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [report], Path.Join(f.Root, "v.txt"));
+        var result = await photo.Verify(f);
 
         // Assert
         result.ExitCode.ShouldBe(2);

@@ -42,9 +42,7 @@ internal static class DelayScenario
             [tree],
             [.. PlatformReferences.Value, .. references.Select(static assembly => MetadataReference.CreateFromFile(assembly.Location))],
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-        compilation.GetDiagnostics(TestContext.Current.CancellationToken)
-            .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .ShouldBeEmpty();
+        ScenarioCompilation.ThrowIfBroken(compilation, TestContext.Current.CancellationToken);
         var diagnostics = await AnalyzerRun.GetDiagnostics(compilation, new StyleAnalyzer(), cancellationToken: TestContext.Current.CancellationToken);
         return [.. diagnostics.Where(static diagnostic => diagnostic.Id == DiagnosticId)];
     }

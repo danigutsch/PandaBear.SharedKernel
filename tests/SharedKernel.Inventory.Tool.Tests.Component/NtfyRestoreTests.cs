@@ -9,8 +9,7 @@ public sealed class NtfyRestoreTests
     public async Task A_healthy_database_is_proven_names_the_declared_devices_and_leaves_the_directory_untouched()
     {
         // Arrange
-        using var db = new NtfyAuthFile();
-        db.Create(true, "phone", "tablet", "spare", "backup");
+        using var db = NtfyAuthFile.WithUsers("phone", "tablet", "spare", "backup");
         var before = db.Listing();
 
         // Act
@@ -26,8 +25,7 @@ public sealed class NtfyRestoreTests
     public async Task The_standby_server_expects_only_its_own_devices()
     {
         // Arrange
-        using var db = new NtfyAuthFile();
-        db.Create(true, "spare");
+        using var db = NtfyAuthFile.WithUsers("spare");
 
         // Act
         var run = await db.Verify(server: "standby");
@@ -41,8 +39,7 @@ public sealed class NtfyRestoreTests
     public async Task A_database_without_the_tombstone_column_is_read_as_having_no_tombstones()
     {
         // Arrange
-        using var db = new NtfyAuthFile();
-        db.Create(false, "phone", "tablet");
+        using var db = NtfyAuthFile.WithoutTombstoneColumn("phone", "tablet");
 
         // Act, Assert
         var verification = await db.Verify();
@@ -53,8 +50,7 @@ public sealed class NtfyRestoreTests
     public async Task A_missing_device_is_named_and_the_count_of_restored_users_is_given()
     {
         // Arrange
-        using var db = new NtfyAuthFile();
-        db.Create(true, "phone");
+        using var db = NtfyAuthFile.WithUsers("phone");
 
         // Act
         var run = await db.Verify();
@@ -68,8 +64,7 @@ public sealed class NtfyRestoreTests
     public async Task A_device_without_a_read_grant_on_the_topic_is_refused_but_an_admin_is_not()
     {
         // Arrange
-        using var db = new NtfyAuthFile();
-        db.Create(true, "phone");
+        using var db = NtfyAuthFile.WithUsers("phone");
         db.AddUser("tablet", NtfyAuthFile.Hash, "user", "other-topic");
 
         // Act
@@ -79,8 +74,7 @@ public sealed class NtfyRestoreTests
         run.ExitCode.ShouldBe(1);
         run.Error.ShouldBe("FAIL tablet: no read grant on topic alerts - ntfy runs deny-all, so a row without the grant is silence\n");
 
-        using var admin = new NtfyAuthFile();
-        admin.Create(true, "phone");
+        using var admin = NtfyAuthFile.WithUsers("phone");
         admin.AddUser("tablet", NtfyAuthFile.Hash, "admin", null);
         var verification = await admin.Verify();
         verification.ExitCode.ShouldBe(0);
@@ -90,8 +84,7 @@ public sealed class NtfyRestoreTests
     public async Task A_tombstoned_device_and_a_device_whose_hash_did_not_survive_are_refused()
     {
         // Arrange
-        using var db = new NtfyAuthFile();
-        db.Create(true, "phone");
+        using var db = NtfyAuthFile.WithUsers("phone");
         db.AddUser("tablet", string.Empty, "user", NtfyAuthFile.Topic);
         db.Tombstone("phone");
 
@@ -156,8 +149,7 @@ public sealed class NtfyRestoreTests
     public async Task A_database_that_opens_but_fails_its_integrity_check_is_refused()
     {
         // Arrange
-        using var db = new NtfyAuthFile();
-        db.Create(true, "phone", "tablet");
+        using var db = NtfyAuthFile.WithUsers("phone", "tablet");
         for (var index = 0; index < 300; index++)
         {
             db.AddUser("filler-" + index, NtfyAuthFile.Hash, "user", null);
@@ -199,8 +191,7 @@ public sealed class NtfyRestoreTests
     public async Task A_database_with_more_rows_than_the_bound_is_refused(int users, int grants)
     {
         // Arrange
-        using var db = new NtfyAuthFile();
-        db.Create(true, "phone", "tablet");
+        using var db = NtfyAuthFile.WithUsers("phone", "tablet");
         db.AddMany(users - 2, grants);
 
         // Act
@@ -215,8 +206,7 @@ public sealed class NtfyRestoreTests
     public void A_missing_native_library_is_a_refusal_and_never_a_crash()
     {
         // Arrange
-        using var db = new NtfyAuthFile();
-        db.Create(true, "phone");
+        using var db = NtfyAuthFile.WithUsers("phone");
 
         // Act
         var read = NtfyAuthDatabase.Read(db.Database, static () => throw new DllNotFoundException("e_sqlite3"));
@@ -230,8 +220,7 @@ public sealed class NtfyRestoreTests
     public async Task A_pending_write_ahead_log_makes_the_main_file_stale_and_is_refused_without_touching_it()
     {
         // Arrange
-        using var db = new NtfyAuthFile();
-        db.Create(true, "phone", "tablet");
+        using var db = NtfyAuthFile.WithUsers("phone", "tablet");
         await File.WriteAllBytesAsync(db.PathOf("auth.db-wal"), [1, 2, 3], TestContext.Current.CancellationToken);
         var before = db.Listing();
 
@@ -247,8 +236,7 @@ public sealed class NtfyRestoreTests
     public async Task An_empty_write_ahead_log_does_not_make_the_file_stale()
     {
         // Arrange
-        using var db = new NtfyAuthFile();
-        db.Create(true, "phone", "tablet");
+        using var db = NtfyAuthFile.WithUsers("phone", "tablet");
 
         // Act
         await File.WriteAllBytesAsync(db.PathOf("auth.db-wal"), [], TestContext.Current.CancellationToken);
@@ -263,8 +251,7 @@ public sealed class NtfyRestoreTests
     public async Task A_database_that_is_a_symbolic_link_is_not_followed()
     {
         // Arrange
-        using var db = new NtfyAuthFile();
-        db.Create(true, "phone", "tablet");
+        using var db = NtfyAuthFile.WithUsers("phone", "tablet");
         File.Move(db.Database, db.PathOf("real.db"));
         File.CreateSymbolicLink(db.Database, db.PathOf("real.db"));
 
@@ -279,8 +266,7 @@ public sealed class NtfyRestoreTests
     public async Task A_declaration_in_which_no_device_reads_the_topic_asserts_nothing_and_fails()
     {
         // Arrange
-        using var db = new NtfyAuthFile();
-        db.Create(true, "phone", "tablet");
+        using var db = NtfyAuthFile.WithUsers("phone", "tablet");
 
         // Act
         var run = await db.Verify(topic: "unknown-topic");
@@ -293,8 +279,7 @@ public sealed class NtfyRestoreTests
     public async Task An_invalid_declaration_is_refused_before_the_database_is_opened()
     {
         // Arrange
-        using var db = new NtfyAuthFile();
-        db.Create(true, "phone", "tablet");
+        using var db = NtfyAuthFile.WithUsers("phone", "tablet");
 
         // Act
         var run = await db.Verify(NtfyAuthFile.Declaration.Replace("version: 1", "version: 2", StringComparison.Ordinal));
@@ -308,8 +293,7 @@ public sealed class NtfyRestoreTests
     public async Task A_missing_declaration_is_refused_without_a_path_in_the_message()
     {
         // Arrange
-        using var db = new NtfyAuthFile();
-        db.Create(true, "phone");
+        using var db = NtfyAuthFile.WithUsers("phone");
 
         // Act
         var run = await InventoryCommandHarness.Invoke(["ntfy", "restore", "verify", "--site", db.PathOf("absent.yml"), "--database", db.Database, "--topic", "alerts"]);

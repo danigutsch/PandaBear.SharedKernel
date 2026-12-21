@@ -19,6 +19,24 @@ internal sealed class ImagesFixture : IDisposable
     /// <summary>Gets how many times the tool opened a transport.</summary>
     public int Transports { get; private set; }
 
+    /// <summary>Creates a fixture whose registry serves <c>web:1.2.3</c> and whose app compose file holds that tag without a digest.</summary>
+    public static ImagesFixture UnpinnedWebServed()
+    {
+        var fixture = new ImagesFixture();
+        fixture.Registry.Serve(ImagesDeclarations.Web, "1.2.3", ImagesDeclarations.Digest('a'));
+        fixture.Write(ImagesDeclarations.AppCompose, ImagesDeclarations.Compose($"web={ImagesDeclarations.Web}:1.2.3"));
+        return fixture;
+    }
+
+    /// <summary>Creates a fixture whose registry serves <c>web:1.2.3</c> and whose app compose file pins exactly the digest it serves.</summary>
+    public static ImagesFixture PinnedWebServed()
+    {
+        var fixture = new ImagesFixture();
+        fixture.Registry.Serve(ImagesDeclarations.Web, "1.2.3", ImagesDeclarations.Digest('a'));
+        fixture.Write(ImagesDeclarations.AppCompose, ImagesDeclarations.Compose($"web={ImagesDeclarations.Pinned("web", "1.2.3", 'a')}"));
+        return fixture;
+    }
+
     /// <summary>Writes a file next to the declaration.</summary>
     public void Write(string name, string content)
     {

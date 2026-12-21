@@ -64,9 +64,7 @@ public sealed class JellyfinDeclarationTests
             result.Output.ShouldContain("Invalid Jellyfin site declaration", StringComparison.Ordinal);
         }
 
-        fixture.SecretReads.ShouldBe(0);
-        fixture.Transports.ShouldBe(0);
-        fixture.Server.Requests.ShouldBeEmpty();
+        fixture.ShouldHaveTouchedNothing();
     }
 
     [Theory]
@@ -208,8 +206,7 @@ public sealed class JellyfinDeclarationTests
         }
 
         // Assert
-        fixture.SecretReads.ShouldBe(0);
-        fixture.Transports.ShouldBe(0);
+        fixture.ShouldHaveStartedNothing();
     }
 
     [Fact]

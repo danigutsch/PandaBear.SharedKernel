@@ -1,7 +1,5 @@
 using System.Net;
 using System.Text;
-using SharedKernel.InfrastructureInventory;
-using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.Results;
 using SharedKernel.Secrets;
 using SharedKernel.Testing.Http;
@@ -21,9 +19,7 @@ internal static class PaperlessCallerSetup
     /// <summary>Runs the readback for the declared reader and returns its outcome and the requests it made.</summary>
     public static async Task<(Result Outcome, List<string> Paths)> Check(string? settings, string? declaredUser = "archive-reader", bool settingsForbidden = false)
     {
-        var read = await InventoryYamlReader.ReadFile(Path.Join(AppContext.BaseDirectory, "Sites", "paperless.yaml"), TestContext.Current.CancellationToken);
-        var site = read.ShouldBeSuccess();
-        var archive = site.Services.OfType<PaperlessService>().ShouldHaveSingleItem();
+        var (site, archive) = await PaperlessSample.Load();
         archive = archive with { Library = archive.Library with { Readback = archive.Library.Readback with { Username = declaredUser } } };
         var paths = new List<string>();
         using var handler = new DelegateHttpMessageHandler(message =>

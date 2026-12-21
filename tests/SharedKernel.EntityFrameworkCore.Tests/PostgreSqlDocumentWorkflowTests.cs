@@ -164,9 +164,7 @@ public sealed class PostgreSqlDocumentWorkflowTests(PostgreSqlFixture fixture)
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
-        var lineage = await Generate(new ReleaseDocumentSource(), ct);
-        var created = await database.Run(async store => await store.Create(lineage, ct));
-        var version = created.ShouldBeSuccess().Version;
+        var (lineage, version) = await database.CreatedLineage(new ReleaseDocumentSource(), ct);
         await database.CorruptPayload(futureVersion, ct);
         lineage.BeginReview(lineage.Revisions[0].Id, Context(1)).ShouldBeSuccess();
 
@@ -274,9 +272,7 @@ public sealed class PostgreSqlDocumentWorkflowTests(PostgreSqlFixture fixture)
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
-        var lineage = await Generate(new ReleaseDocumentSource(), ct);
-        var created = await database.Run(async store => await store.Create(lineage, ct));
-        var version = created.ShouldBeSuccess().Version;
+        var (lineage, version) = await database.CreatedLineage(new ReleaseDocumentSource(), ct);
         var firstLoad = await database.Read(async reader => await reader.Load(lineage.Id, ct));
         var secondLoad = await database.Read(async reader => await reader.Load(lineage.Id, ct));
         var first = firstLoad.ShouldBeSuccess().Lineage;
@@ -304,9 +300,7 @@ public sealed class PostgreSqlDocumentWorkflowTests(PostgreSqlFixture fixture)
         var ct = TestContext.Current.CancellationToken;
         await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
         var source = new ReleaseDocumentSource();
-        var lineage = await Generate(source, ct);
-        var created = await database.Run(async store => await store.Create(lineage, ct));
-        var version = created.ShouldBeSuccess().Version;
+        var (lineage, version) = await database.CreatedLineage(source, ct);
         var firstLoad = await database.Read(async reader => await reader.Load(lineage.Id, ct));
         var secondLoad = await database.Read(async reader => await reader.Load(lineage.Id, ct));
         var first = firstLoad.ShouldBeSuccess().Lineage;
@@ -432,9 +426,7 @@ public sealed class PostgreSqlDocumentWorkflowTests(PostgreSqlFixture fixture)
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
-        var lineage = await Generate(new ReleaseDocumentSource(), ct);
-        var created = await database.Run(async store => await store.Create(lineage, ct));
-        var version = created.ShouldBeSuccess().Version;
+        var (lineage, version) = await database.CreatedLineage(new ReleaseDocumentSource(), ct);
         lineage.BeginReview(lineage.Revisions[0].Id, Context(1)).ShouldBeSuccess();
 
         // Act

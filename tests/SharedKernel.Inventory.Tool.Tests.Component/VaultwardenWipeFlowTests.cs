@@ -45,11 +45,9 @@ public sealed class VaultwardenWipeFlowTests
     public async Task Every_run_overwrites_the_keys_of_the_items_it_read_and_the_account_keys_it_opened(string verb, string variant, string expected)
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applyRun = await f.Run("apply");
-        applyRun.ExitCode.ShouldBe(0);
         using var organization = f.OrganizationKey();
         f.Rewrite = (path, body) =>
         {
@@ -71,11 +69,10 @@ public sealed class VaultwardenWipeFlowTests
             f.Stored["app.sops.yaml#vault.beta"] = "a-new-secret-value";
         }
 
-        var wipes = new List<(int Length, bool Zero)>();
-        using var watch = VaultwardenWipe.Watch(buffer => wipes.Add((buffer.Length, buffer.All(static b => b == 0))));
+        using var wipes = VaultwardenWipeLog.Start();
         var result = await f.Run(verb);
-        wipes.Any(static item => !item.Zero).ShouldBeFalse();
-        VaultwardenSites.Summary(wipes).ShouldBe(expected, result.Output);
+        wipes.ShouldHaveOnlyZeroedBuffers();
+        wipes.ShouldSummarize(expected, result.Output);
     }
 
     [Theory]
@@ -84,29 +81,24 @@ public sealed class VaultwardenWipeFlowTests
     public async Task A_refused_account_still_has_every_key_it_opened_overwritten(int role)
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applyRun = await f.Run("apply");
-        applyRun.ExitCode.ShouldBe(0);
         f.Server.OrganizationRole = role;
-        var wipes = new List<(int Length, bool Zero)>();
-        using var watch = VaultwardenWipe.Watch(buffer => wipes.Add((buffer.Length, buffer.All(static b => b == 0))));
+        using var wipes = VaultwardenWipeLog.Start();
         var planRun = await f.Run("plan");
         planRun.ExitCode.ShouldBe(1);
-        wipes.Any(static item => !item.Zero).ShouldBeFalse();
-        VaultwardenSites.Summary(wipes).ShouldBe("17x1,18x1,19x1,32x1,64x4,bigx1");
+        wipes.ShouldHaveOnlyZeroedBuffers();
+        wipes.ShouldSummarize("17x1,18x1,19x1,32x1,64x4,bigx1");
     }
 
     [Fact]
     public async Task Keys_that_do_not_open_with_the_derived_key_are_refused_and_the_account_key_is_overwritten()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applyRun = await f.Run("apply");
-        applyRun.ExitCode.ShouldBe(0);
         f.Rewrite = (path, body) =>
         {
             if (path == "identity/connect/token" && body is JsonObject answer)
@@ -116,13 +108,12 @@ public sealed class VaultwardenWipeFlowTests
 
             return body;
         };
-        var wipes = new List<(int Length, bool Zero)>();
-        using var watch = VaultwardenWipe.Watch(buffer => wipes.Add((buffer.Length, buffer.All(static b => b == 0))));
+        using var wipes = VaultwardenWipeLog.Start();
         var result = await f.Run("plan");
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe("The server did not confirm the declared state: The server's keys do not open with the derived key.\n");
-        wipes.Any(static item => !item.Zero).ShouldBeFalse();
-        VaultwardenSites.Summary(wipes).ShouldBe("17x1,18x1,19x1,32x1,64x2");
+        wipes.ShouldHaveOnlyZeroedBuffers();
+        wipes.ShouldSummarize("17x1,18x1,19x1,32x1,64x2");
     }
 
     [Theory]
@@ -131,11 +122,9 @@ public sealed class VaultwardenWipeFlowTests
     public async Task An_empty_account_key_is_refused_as_missing(string name)
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applyRun = await f.Run("apply");
-        applyRun.ExitCode.ShouldBe(0);
         f.Rewrite = (path, body) =>
         {
             if (path == "identity/connect/token" && body is JsonObject answer)

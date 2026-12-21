@@ -75,11 +75,9 @@ public sealed class VaultwardenSyncTests
     public async Task The_organization_key_is_wrapped_to_the_account_and_every_write_names_the_writing_account()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         f.Server.WrappedOrganizationKey!.ShouldStartWith("4.", StringComparison.Ordinal);
         foreach (var cipher in f.Server.Ciphers)
         {
@@ -92,11 +90,9 @@ public sealed class VaultwardenSyncTests
     public async Task A_second_apply_changes_nothing_and_verify_agrees()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         f.Server.Writes.Clear();
         var again = await f.Run("apply");
         again.ExitCode.ShouldBe(0, again.Output);
@@ -113,11 +109,9 @@ public sealed class VaultwardenSyncTests
     public async Task One_changed_value_changes_exactly_one_item_with_one_write()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         f.Server.Writes.Clear();
         f.Stored["app.sops.yaml#vault.beta"] = "beta-rotated-value";
         var plan = await f.Run("plan");
@@ -154,11 +148,9 @@ public sealed class VaultwardenSyncTests
     public async Task An_account_that_already_exists_signs_in_without_registering()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         f.Server.Writes.Clear();
         f.Server.OrganizationRole = 4;
         var declaration = VaultwardenFixture.Declaration.Replace("register: true", "register: false", StringComparison.Ordinal).Replace("create: true", "create: false", StringComparison.Ordinal);
@@ -172,11 +164,9 @@ public sealed class VaultwardenSyncTests
     public async Task A_collection_that_is_missing_is_created_when_the_organization_exists()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         var declaration = VaultwardenFixture.Declaration.Replace("collection: Shared", "collection: Second", StringComparison.Ordinal);
         var plan = await f.Run("plan", declaration);
         plan.Output.ShouldContain("PENDING collection 'Second': create", StringComparison.Ordinal);
@@ -190,11 +180,9 @@ public sealed class VaultwardenSyncTests
     public async Task Two_collections_with_the_declared_name_are_refused()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         f.Server.AddCollection(f.Server.CollectionNames.ToList().ShouldHaveSingleItem());
         var result = await f.Run("apply");
         result.ExitCode.ShouldBe(2);

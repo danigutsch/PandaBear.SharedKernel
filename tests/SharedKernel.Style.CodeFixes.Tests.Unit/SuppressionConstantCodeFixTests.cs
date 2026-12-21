@@ -1,7 +1,6 @@
 extern alias styleanalyzers;
 
 using Microsoft.CodeAnalysis;
-using StyleAnalyzer = styleanalyzers::SharedKernel.Style.Analyzers.StyleAnalyzer;
 
 namespace SharedKernel.Style.CodeFixes.Tests.Unit;
 
@@ -144,13 +143,10 @@ public sealed class SuppressionConstantCodeFixTests
         UnrestoredPragmaScenario.AddAnalyzer(workspace);
 
         // Act
-        var changed = await UnrestoredPragmaScenario.Apply(workspace, "Replace the pragma with [SuppressMessage] on the member");
+        var fix = await UnrestoredPragmaScenario.Apply(workspace, "Replace the pragma with [SuppressMessage] on the member");
 
         // Assert
-        changed.ShouldContain(
-            """[System.Diagnostics.CodeAnalysis.SuppressMessage(SharedKernel.CodeAnalysis.RuleCategories.Style, SharedKernel.CodeAnalysis.RuleIds.SKSTYLE014, Justification = "The audit stamp records the wall clock of the host.")]""",
-            StringComparison.Ordinal);
-        var remaining = await workspace.GetAnalyzerDiagnostics(new StyleAnalyzer());
-        remaining.ShouldNotContain(static item => item.Id == DiagnosticId);
+        fix.ShouldBeResolvedAndContain(
+            """[System.Diagnostics.CodeAnalysis.SuppressMessage(SharedKernel.CodeAnalysis.RuleCategories.Style, SharedKernel.CodeAnalysis.RuleIds.SKSTYLE014, Justification = "The audit stamp records the wall clock of the host.")]""");
     }
 }

@@ -53,7 +53,7 @@ internal static class PlaywrightFixedDelayTestSource
     {
         var playwright = AnalyzerTestHarness.CreateCompilation(PlaywrightSource, assemblyName: playwrightAssembly);
         using var image = new MemoryStream();
-        playwright.Emit(image, cancellationToken: TestContext.Current.CancellationToken).Success.ShouldBeTrue();
+        ScenarioCompilation.ThrowIfBroken(playwright.Emit(image, cancellationToken: TestContext.Current.CancellationToken).Diagnostics);
         var compilation = AnalyzerTestHarness.CreateCompilation($$"""
             using Microsoft.Playwright;
             using Page = Microsoft.Playwright.IPage;

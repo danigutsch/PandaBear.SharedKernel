@@ -24,11 +24,9 @@ public sealed class VaultwardenHostileServerTests
     public async Task A_malformed_answer_is_refused_and_nothing_is_written(string path, string shape, string message)
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         f.Rewrite = (requested, body) => requested.EndsWith(path, StringComparison.Ordinal) ? VaultwardenAnswers.Corrupt(shape, body) : body;
         var writes = f.Server.Writes.Count;
         var result = await f.Run("plan");
@@ -76,11 +74,9 @@ public sealed class VaultwardenHostileServerTests
     public async Task A_trashed_item_is_not_taken_for_the_declared_one()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         f.Rewrite = (requested, body) =>
         {
             if (requested == "api/ciphers/organization-details")

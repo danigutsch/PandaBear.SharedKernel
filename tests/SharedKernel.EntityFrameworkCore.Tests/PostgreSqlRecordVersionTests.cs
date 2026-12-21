@@ -56,21 +56,18 @@ public sealed class PostgreSqlRecordVersionTests(PostgreSqlFixture fixture) : IA
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var id = await FolderChanges.Seed(RecordVersionDbContext.Create(DataSource), ct);
-        await using var first = RecordVersionDbContext.Create(DataSource);
-        await using var second = RecordVersionDbContext.Create(DataSource);
-        var firstFolder = await first.Load(id, ct);
+        await using var scenario = await ContestedFolder.Seeded(DataSource, ct);
+        var firstFolder = await scenario.First.Load(scenario.Id, ct);
         firstFolder.Apply(change);
-        var secondFolder = await second.Load(id, ct);
+        var secondFolder = await scenario.Second.Load(scenario.Id, ct);
         secondFolder.Apply(FolderChange.DeclaredPart);
 
         // Act
-        var thrown = await OverlappingSaves.ExpectConflict(DataSource, first, second, Parser, ct);
+        var thrown = await OverlappingSaves.ExpectConflict(DataSource, scenario.First, scenario.Second, Parser, ct);
 
         // Assert
         thrown.InnerException.ShouldBeOfType<DbUpdateConcurrencyException>();
-        await using var reader = RecordVersionDbContext.Create(DataSource);
-        var storedVersion = await reader.ReadVersion(id, ct);
+        var storedVersion = await scenario.ReadStoredVersion(ct);
         storedVersion.ShouldBe(1);
     }
 
@@ -79,20 +76,18 @@ public sealed class PostgreSqlRecordVersionTests(PostgreSqlFixture fixture) : IA
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var id = await FolderChanges.Seed(RecordVersionDbContext.Create(DataSource), ct);
-        await using var first = RecordVersionDbContext.Create(DataSource);
-        await using var second = RecordVersionDbContext.Create(DataSource);
-        var firstFolder = await first.Load(id, ct);
+        await using var scenario = await ContestedFolder.Seeded(DataSource, ct);
+        var firstFolder = await scenario.First.Load(scenario.Id, ct);
         firstFolder.Apply(FolderChange.Part);
-        second.Entry(await second.Load(id, ct)).RequireUnchanged();
-        second.Add(new RecordVersionDbContext.Shelf());
+        scenario.Second.Entry(await scenario.Second.Load(scenario.Id, ct)).RequireUnchanged();
+        scenario.Second.Add(new RecordVersionDbContext.Shelf());
 
         // Act
-        _ = await OverlappingSaves.ExpectConflict(DataSource, first, second, Parser, ct);
+        _ = await OverlappingSaves.ExpectConflict(DataSource, scenario.First, scenario.Second, Parser, ct);
 
         // Assert
         await using var reader = RecordVersionDbContext.Create(DataSource);
-        var storedVersion = await reader.ReadVersion(id, ct);
+        var storedVersion = await reader.ReadVersion(scenario.Id, ct);
         storedVersion.ShouldBe(1);
         var shelves = await reader.Set<RecordVersionDbContext.Shelf>().CountAsync(ct);
         shelves.ShouldBe(0);
@@ -103,19 +98,16 @@ public sealed class PostgreSqlRecordVersionTests(PostgreSqlFixture fixture) : IA
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var id = await FolderChanges.Seed(RecordVersionDbContext.Create(DataSource), ct);
-        await using var first = RecordVersionDbContext.Create(DataSource);
-        await using var second = RecordVersionDbContext.Create(DataSource);
-        first.Entry(await first.Load(id, ct)).RequireUnchanged();
-        second.Entry(await second.Load(id, ct)).RequireUnchanged();
+        await using var scenario = await ContestedFolder.Seeded(DataSource, ct);
+        scenario.First.Entry(await scenario.First.Load(scenario.Id, ct)).RequireUnchanged();
+        scenario.Second.Entry(await scenario.Second.Load(scenario.Id, ct)).RequireUnchanged();
 
         // Act
-        await first.SaveChangesTranslatingConflicts(Parser, ct);
-        await second.SaveChangesTranslatingConflicts(Parser, ct);
+        await scenario.First.SaveChangesTranslatingConflicts(Parser, ct);
+        await scenario.Second.SaveChangesTranslatingConflicts(Parser, ct);
 
         // Assert
-        await using var reader = RecordVersionDbContext.Create(DataSource);
-        var storedVersion = await reader.ReadVersion(id, ct);
+        var storedVersion = await scenario.ReadStoredVersion(ct);
         storedVersion.ShouldBe(0);
     }
 
@@ -124,19 +116,16 @@ public sealed class PostgreSqlRecordVersionTests(PostgreSqlFixture fixture) : IA
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var id = await FolderChanges.Seed(RecordVersionDbContext.Create(DataSource), ct);
-        await using var first = RecordVersionDbContext.Create(DataSource);
-        await using var second = RecordVersionDbContext.Create(DataSource);
-        var firstFolder = await first.Load(id, ct);
+        await using var scenario = await ContestedFolder.Seeded(DataSource, ct);
+        var firstFolder = await scenario.First.Load(scenario.Id, ct);
         firstFolder.Apply(FolderChange.Root);
-        second.Remove(await second.Load(id, ct));
+        scenario.Second.Remove(await scenario.Second.Load(scenario.Id, ct));
 
         // Act
-        _ = await OverlappingSaves.ExpectConflict(DataSource, first, second, Parser, ct);
+        _ = await OverlappingSaves.ExpectConflict(DataSource, scenario.First, scenario.Second, Parser, ct);
 
         // Assert
-        await using var reader = RecordVersionDbContext.Create(DataSource);
-        var folders = await reader.Folders.CountAsync(ct);
+        var folders = await scenario.CountFolders(ct);
         folders.ShouldBe(1);
     }
 
@@ -147,19 +136,16 @@ public sealed class PostgreSqlRecordVersionTests(PostgreSqlFixture fixture) : IA
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var id = await FolderChanges.Seed(RecordVersionDbContext.Create(DataSource), ct);
-        await using var first = RecordVersionDbContext.Create(DataSource);
-        await using var second = RecordVersionDbContext.Create(DataSource);
-        first.Remove(await first.Load(id, ct));
-        var secondFolder = await second.Load(id, ct);
+        await using var scenario = await ContestedFolder.Seeded(DataSource, ct);
+        scenario.First.Remove(await scenario.First.Load(scenario.Id, ct));
+        var secondFolder = await scenario.Second.Load(scenario.Id, ct);
         secondFolder.Apply(change);
 
         // Act
-        _ = await OverlappingSaves.ExpectConflict(DataSource, first, second, Parser, ct);
+        _ = await OverlappingSaves.ExpectConflict(DataSource, scenario.First, scenario.Second, Parser, ct);
 
         // Assert
-        await using var reader = RecordVersionDbContext.Create(DataSource);
-        var folders = await reader.Folders.CountAsync(ct);
+        var folders = await scenario.CountFolders(ct);
         folders.ShouldBe(0);
     }
 
@@ -168,14 +154,12 @@ public sealed class PostgreSqlRecordVersionTests(PostgreSqlFixture fixture) : IA
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var id = await FolderChanges.Seed(RecordVersionDbContext.Create(DataSource), ct);
-        await using var first = RecordVersionDbContext.Create(DataSource);
-        await using var second = RecordVersionDbContext.Create(DataSource);
-        first.Remove(await first.Load(id, ct));
-        second.Add(new RecordVersionDbContext.Bookmark { FolderId = id });
+        await using var scenario = await ContestedFolder.Seeded(DataSource, ct);
+        scenario.First.Remove(await scenario.First.Load(scenario.Id, ct));
+        scenario.Second.Add(new RecordVersionDbContext.Bookmark { FolderId = scenario.Id });
 
         // Act
-        var thrown = await OverlappingSaves.ExpectConflict(DataSource, first, second, Parser, ct);
+        var thrown = await OverlappingSaves.ExpectConflict(DataSource, scenario.First, scenario.Second, Parser, ct);
 
         // Assert
         thrown.InnerException.ShouldBeOfType<DbUpdateException>().InnerException.ShouldBeOfType<PostgresException>()
@@ -187,20 +171,17 @@ public sealed class PostgreSqlRecordVersionTests(PostgreSqlFixture fixture) : IA
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var id = await FolderChanges.Seed(RecordVersionDbContext.Create(DataSource), ct);
-        await using var first = RecordVersionDbContext.Create(DataSource);
-        await using var second = RecordVersionDbContext.Create(DataSource);
-        first.Add(new RecordVersionDbContext.Bookmark { FolderId = id });
-        second.Remove(await second.Load(id, ct));
+        await using var scenario = await ContestedFolder.Seeded(DataSource, ct);
+        scenario.First.Add(new RecordVersionDbContext.Bookmark { FolderId = scenario.Id });
+        scenario.Second.Remove(await scenario.Second.Load(scenario.Id, ct));
 
         // Act
-        var thrown = await OverlappingSaves.ExpectConflict(DataSource, first, second, Parser, ct);
+        var thrown = await OverlappingSaves.ExpectConflict(DataSource, scenario.First, scenario.Second, Parser, ct);
 
         // Assert
         thrown.InnerException.ShouldBeOfType<DbUpdateException>().InnerException.ShouldBeOfType<PostgresException>()
             .ConstraintName.ShouldBe("FK_Bookmark_Folders_FolderId");
-        await using var reader = RecordVersionDbContext.Create(DataSource);
-        var folders = await reader.Folders.CountAsync(ct);
+        var folders = await scenario.CountFolders(ct);
         folders.ShouldBe(1);
     }
 

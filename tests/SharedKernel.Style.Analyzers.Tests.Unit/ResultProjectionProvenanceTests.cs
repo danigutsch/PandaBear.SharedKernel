@@ -34,10 +34,10 @@ public sealed class ResultProjectionProvenanceTests
             """;
 
         // Act
-        var diagnostics = await ResultProjectionAnalyzerScenario.Analyze(source);
+        var analysis = await ResultProjectionAnalyzerScenario.Analyze(source);
 
         // Assert
-        diagnostics.ShouldBeEmpty();
+        analysis.ShouldReportNothing();
     }
 
     [Fact]
@@ -64,10 +64,10 @@ public sealed class ResultProjectionProvenanceTests
             """;
 
         // Act
-        var diagnostics = await ResultProjectionAnalyzerScenario.Analyze(source);
+        var analysis = await ResultProjectionAnalyzerScenario.Analyze(source);
 
         // Assert
-        diagnostics.ShouldBeEmpty();
+        analysis.ShouldReportNothing();
     }
 
     [Fact]
@@ -90,10 +90,10 @@ public sealed class ResultProjectionProvenanceTests
             """;
 
         // Act
-        var diagnostics = await ResultProjectionAnalyzerScenario.Analyze(source);
+        var analysis = await ResultProjectionAnalyzerScenario.Analyze(source);
 
         // Assert
-        diagnostics.ShouldBeEmpty();
+        analysis.ShouldReportNothing();
     }
 
     [Theory]
@@ -120,10 +120,10 @@ public sealed class ResultProjectionProvenanceTests
             """;
 
         // Act
-        var diagnostics = await ResultProjectionAnalyzerScenario.Analyze(source);
+        var analysis = await ResultProjectionAnalyzerScenario.Analyze(source);
 
         // Assert
-        diagnostics.ShouldBeEmpty();
+        analysis.ShouldReportNothing();
     }
 
     [Fact]
@@ -150,10 +150,10 @@ public sealed class ResultProjectionProvenanceTests
             """;
 
         // Act
-        var diagnostics = await ResultProjectionAnalyzerScenario.Analyze(source, withResults: false);
+        var analysis = await ResultProjectionAnalyzerScenario.Analyze(source, withResults: false);
 
         // Assert
-        diagnostics.ShouldBeEmpty();
+        analysis.ShouldReportNothing();
     }
 
     [Theory]
@@ -195,9 +195,9 @@ public sealed class ResultProjectionProvenanceTests
             """;
 
         // Act
-        var diagnostics = await ResultProjectionAnalyzerScenario.Analyze(source);
+        var analysis = await ResultProjectionAnalyzerScenario.Analyze(source);
 
         // Assert
-        diagnostics.ShouldBeEmpty();
+        analysis.ShouldReportNothing();
     }
 }

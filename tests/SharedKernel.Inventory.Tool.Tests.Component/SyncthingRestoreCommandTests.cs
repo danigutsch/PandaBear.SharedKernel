@@ -14,7 +14,10 @@ public sealed class SyncthingRestoreCommandTests
         var device = SyncthingRestoreFixture.Write(other.Path);
 
         // Act
-        await SyncthingRestoreFixture.Refused(root.Path, device, "offline-witness");
+        var run = await SyncthingRestoreFixture.Invoke(root.Path, device, "offline-witness");
+
+        // Assert
+        run.ShouldBeRefusedWithRedactedDiagnostic();
     }
 
     [Fact]
@@ -31,7 +34,8 @@ public sealed class SyncthingRestoreCommandTests
         // Assert
         result.ShouldSucceedQuietly();
         result.Output.Trim().ShouldBe("{\"folders\":3}");
-        await SyncthingRestoreFixture.Refused(root.Path, device, "photos", "unrestored");
+        var refused = await SyncthingRestoreFixture.Invoke(root.Path, device, "photos", "unrestored");
+        refused.ShouldBeRefusedWithRedactedDiagnostic();
     }
 
     [Fact]
@@ -71,7 +75,8 @@ public sealed class SyncthingRestoreCommandTests
         verified.Output.Trim().ShouldBe("{\"folders\":3}");
         _ = SyncthingRestoreFixture.WriteRsa(other.Path);
         File.Copy(Path.Join(other.Path, "key.pem"), Path.Join(root.Path, "key.pem"), true);
-        await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
+        var refused = await SyncthingRestoreFixture.Invoke(root.Path, device, "photos");
+        refused.ShouldBeRefusedWithRedactedDiagnostic();
     }
 
     [Fact]
@@ -92,17 +97,22 @@ public sealed class SyncthingRestoreCommandTests
         _ = SyncthingRestoreFixture.WriteEd25519(other.Path);
         var key = Path.Join(root.Path, "key.pem");
         File.Copy(Path.Join(other.Path, "key.pem"), key, true);
-        await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
+        var refused = await SyncthingRestoreFixture.Invoke(root.Path, device, "photos");
+        refused.ShouldBeRefusedWithRedactedDiagnostic();
         _ = SyncthingRestoreFixture.Write(other.Path);
         File.Copy(Path.Join(other.Path, "key.pem"), key, true);
-        await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
+        var refused2 = await SyncthingRestoreFixture.Invoke(root.Path, device, "photos");
+        refused2.ShouldBeRefusedWithRedactedDiagnostic();
         using var stale = System.Security.Cryptography.ECDsa.Create();
         await File.WriteAllTextAsync(key, stale.ExportPkcs8PrivateKeyPem(), TestContext.Current.CancellationToken);
-        await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
+        var refused3 = await SyncthingRestoreFixture.Invoke(root.Path, device, "photos");
+        refused3.ShouldBeRefusedWithRedactedDiagnostic();
         SyncthingRestoreFixture.WriteShortSeed(key);
-        await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
+        var refused4 = await SyncthingRestoreFixture.Invoke(root.Path, device, "photos");
+        refused4.ShouldBeRefusedWithRedactedDiagnostic();
         await File.WriteAllTextAsync(key, System.Security.Cryptography.PemEncoding.WriteString("PRIVATE KEY", [1, 2]), TestContext.Current.CancellationToken);
-        await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
+        var refused5 = await SyncthingRestoreFixture.Invoke(root.Path, device, "photos");
+        refused5.ShouldBeRefusedWithRedactedDiagnostic();
     }
 
     [Fact]
@@ -115,7 +125,10 @@ public sealed class SyncthingRestoreCommandTests
         SyncthingRestoreFixture.WriteIndefiniteKey(root.Path);
 
         // Act
-        await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
+        var run = await SyncthingRestoreFixture.Invoke(root.Path, device, "photos");
+
+        // Assert
+        run.ShouldBeRefusedWithRedactedDiagnostic();
     }
 
     [Theory]
@@ -153,7 +166,10 @@ public sealed class SyncthingRestoreCommandTests
         SyncthingRestoreFixture.WriteBrokenAttributes(root.Path, nestedValue);
 
         // Act
-        await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
+        var run = await SyncthingRestoreFixture.Invoke(root.Path, device, "photos");
+
+        // Assert
+        run.ShouldBeRefusedWithRedactedDiagnostic();
     }
 
     [Theory]
@@ -216,7 +232,10 @@ public sealed class SyncthingRestoreCommandTests
         }
 
         // Act
-        await SyncthingRestoreFixture.Refused(root.Path, device, "photos");
+        var run = await SyncthingRestoreFixture.Invoke(root.Path, device, "photos");
+
+        // Assert
+        run.ShouldBeRefusedWithRedactedDiagnostic();
     }
 
     [UnixFact]
@@ -228,13 +247,17 @@ public sealed class SyncthingRestoreCommandTests
         var device = SyncthingRestoreFixture.Write(original);
         SyncthingRestoreFixture.WriteConfig(original, device);
         var linked = Directory.CreateSymbolicLink(Path.Join(root.Path, "linked"), Path.GetDirectoryName(original)!);
-        await SyncthingRestoreFixture.Refused(Path.Join(linked.FullName, "config"), device, "photos");
+        var refused = await SyncthingRestoreFixture.Invoke(Path.Join(linked.FullName, "config"), device, "photos");
+        refused.ShouldBeRefusedWithRedactedDiagnostic();
         var key = Path.Join(original, "key.pem");
         File.Move(key, key + ".retained");
         File.CreateSymbolicLink(key, key + ".retained");
 
         // Act
-        await SyncthingRestoreFixture.Refused(original, device, "photos");
+        var run = await SyncthingRestoreFixture.Invoke(original, device, "photos");
+
+        // Assert
+        run.ShouldBeRefusedWithRedactedDiagnostic();
     }
 
     [Fact]
@@ -254,6 +277,7 @@ public sealed class SyncthingRestoreCommandTests
         await canceled.ShouldThrowAssignableTo<OperationCanceledException>();
         var invalid = await SyncthingRestore.Verify(root.Path, device, [], TestContext.Current.CancellationToken);
         invalid.TryGetError(out _).ShouldBeTrue();
-        await SyncthingRestoreFixture.Refused(root.Path, device, " ");
+        var refused = await SyncthingRestoreFixture.Invoke(root.Path, device, " ");
+        refused.ShouldBeRefusedWithRedactedDiagnostic();
     }
 }

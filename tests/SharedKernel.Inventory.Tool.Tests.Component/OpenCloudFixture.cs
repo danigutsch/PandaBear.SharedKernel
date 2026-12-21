@@ -30,6 +30,15 @@ internal sealed class OpenCloudFixture : IDisposable
     /// <summary>Creates a fixture whose files live in a fresh directory.</summary>
     public OpenCloudFixture() => Switch = new(Server);
 
+    /// <summary>Creates a fixture whose service holds one token of the account.</summary>
+    /// <param name="user">The account that holds the token.</param>
+    public static OpenCloudFixture HoldingATokenOf(string user)
+    {
+        var fixture = new OpenCloudFixture();
+        fixture.Server.Issue(user);
+        return fixture;
+    }
+
     /// <summary>Gets the fake service.</summary>
     public FakeOpenCloud Server { get; } = new();
 

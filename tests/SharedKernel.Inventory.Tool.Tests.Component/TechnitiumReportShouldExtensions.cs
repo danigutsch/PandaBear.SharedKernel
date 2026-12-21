@@ -13,4 +13,13 @@ internal static class TechnitiumReportShouldExtensions
         result.Exit.ShouldBe(2);
         result.Error.ShouldContain(reason, StringComparison.Ordinal);
     }
+
+    /// <summary>Verifies that the plan in the report lists exactly the given zones as missing, in order.</summary>
+    /// <param name="report">The JSON report of a plan.</param>
+    /// <param name="zones">The names of the zones the plan creates.</param>
+    public static void ShouldPlanToCreateZones(this JsonObject report, params string[] zones)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        report["plan"]!["missing_zones"]!.AsArray().Select(zone => (string?)zone!["zone"]).ShouldBe(zones);
+    }
 }

@@ -95,9 +95,7 @@ internal static class ActivitySourceOwnerScenario
     /// <param name="compilation">The test assembly.</param>
     public static async Task<int> CountIdentityDiagnostics(CSharpCompilation compilation)
     {
-        compilation.GetDiagnostics(TestContext.Current.CancellationToken)
-            .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .ShouldBeEmpty();
+        ScenarioCompilation.ThrowIfBroken(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(
             compilation,
             new TestAnalyzerConfigOptionsProvider(ImmutableDictionary<string, string>.Empty)).ConfigureAwait(false);
@@ -111,7 +109,7 @@ internal static class ActivitySourceOwnerScenario
     {
         using var image = new MemoryStream();
         var result = library.Emit(image, cancellationToken: TestContext.Current.CancellationToken);
-        result.Diagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
+        ScenarioCompilation.ThrowIfBroken(result.Diagnostics);
         return MetadataReference.CreateFromImage(image.ToArray());
     }
 }

@@ -216,10 +216,11 @@ public sealed class PostgreSqlIntegrationEventTransportTests(PostgreSqlFixture f
 
         // Act
         var later = await Scenario.ConsumeWith(healthy, ct, timeProvider, maxConsumeAttempts: 1);
-        await Scenario.ReplayPoisoned("poisoned-first", timeProvider.GetUtcNow(), ct);
+        var replay = await Scenario.ReplayPoisoned("poisoned-first", timeProvider.GetUtcNow(), ct);
         var replayed = await Scenario.ConsumeWith(healthy, ct, timeProvider, maxConsumeAttempts: 1);
 
         // Assert
+        replay.ShouldHaveReleasedTheOnlyPoisonedMessage();
         (later, replayed).ShouldBe((1, 1));
         healthy.Published.Select(envelope => envelope.EventId).ShouldBe(["healthy-later", "poisoned-first"]);
         var message = await Scenario.GetMessage("poisoned-first", ct);

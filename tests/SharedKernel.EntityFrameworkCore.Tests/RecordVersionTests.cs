@@ -23,18 +23,15 @@ public sealed class RecordVersionTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var id = await FolderChanges.Seed(RecordVersionDbContext.Create(store), ct);
-        await using var context = RecordVersionDbContext.Create(store);
-        var folder = await context.Load(id, ct);
-        folder.Apply(change);
+        await using var scenario = await LoadedFolder.Seeded(store, ct);
+        scenario.Folder.Apply(change);
 
         // Act
-        await context.SaveChangesAsync(ct);
+        await scenario.Context.SaveChangesAsync(ct);
 
         // Assert
-        folder.Version.ShouldBe(1);
-        await using var reader = RecordVersionDbContext.Create(store);
-        var storedVersion = await reader.ReadVersion(id, ct);
+        scenario.Folder.Version.ShouldBe(1);
+        var storedVersion = await scenario.ReadStoredVersion(ct);
         storedVersion.ShouldBe(1);
     }
 
@@ -43,18 +40,16 @@ public sealed class RecordVersionTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var id = await FolderChanges.Seed(RecordVersionDbContext.Create(store), ct);
-        await using var context = RecordVersionDbContext.Create(store);
-        var folder = await context.Load(id, ct);
+        await using var scenario = await LoadedFolder.Seeded(store, ct);
 
         // Act
-        folder.Apply(FolderChange.Part);
-        await context.SaveChangesAsync(ct);
-        folder.Apply(FolderChange.OwnedInOtherTable);
-        await context.SaveChangesAsync(ct);
+        scenario.Folder.Apply(FolderChange.Part);
+        await scenario.Context.SaveChangesAsync(ct);
+        scenario.Folder.Apply(FolderChange.OwnedInOtherTable);
+        await scenario.Context.SaveChangesAsync(ct);
 
         // Assert
-        folder.Version.ShouldBe(2);
+        scenario.Folder.Version.ShouldBe(2);
     }
 
     [Fact]
@@ -62,16 +57,14 @@ public sealed class RecordVersionTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var id = await FolderChanges.Seed(RecordVersionDbContext.Create(store), ct);
-        await using var context = RecordVersionDbContext.Create(store);
-        var folder = await context.Load(id, ct);
-        folder.Apply(FolderChange.Part);
+        await using var scenario = await LoadedFolder.Seeded(store, ct);
+        scenario.Folder.Apply(FolderChange.Part);
 
         // Act
-        _ = SynchronousSave.Run(context);
+        _ = SynchronousSave.Run(scenario.Context);
 
         // Assert
-        folder.Version.ShouldBe(1);
+        scenario.Folder.Version.ShouldBe(1);
     }
 
     [Fact]
@@ -79,15 +72,13 @@ public sealed class RecordVersionTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var id = await FolderChanges.Seed(RecordVersionDbContext.Create(store), ct);
-        await using var context = RecordVersionDbContext.Create(store);
-        var folder = await context.Load(id, ct);
+        await using var scenario = await LoadedFolder.Seeded(store, ct);
 
         // Act
-        await context.SaveChangesAsync(ct);
+        await scenario.Context.SaveChangesAsync(ct);
 
         // Assert
-        folder.Version.ShouldBe(0);
+        scenario.Folder.Version.ShouldBe(0);
     }
 
     [Fact]
@@ -126,16 +117,14 @@ public sealed class RecordVersionTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var id = await FolderChanges.Seed(RecordVersionDbContext.Create(store), ct);
-        await using var context = RecordVersionDbContext.Create(store);
-        var folder = await context.Load(id, ct);
-        context.Remove(folder);
+        await using var scenario = await LoadedFolder.Seeded(store, ct);
+        scenario.Context.Remove(scenario.Folder);
 
         // Act
-        await context.SaveChangesAsync(ct);
+        await scenario.Context.SaveChangesAsync(ct);
 
         // Assert
-        folder.Version.ShouldBe(0);
+        scenario.Folder.Version.ShouldBe(0);
         await using var reader = RecordVersionDbContext.Create(store);
         var folders = await reader.Folders.CountAsync(ct);
         folders.ShouldBe(0);
@@ -166,16 +155,14 @@ public sealed class RecordVersionTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var id = await FolderChanges.Seed(RecordVersionDbContext.Create(store), ct);
-        await using var context = RecordVersionDbContext.Create(store);
-        var folder = await context.Load(id, ct);
+        await using var scenario = await LoadedFolder.Seeded(store, ct);
 
         // Act
-        folder.Attachments[0].FolderId = null;
-        await context.SaveChangesAsync(ct);
+        scenario.Folder.Attachments[0].FolderId = null;
+        await scenario.Context.SaveChangesAsync(ct);
 
         // Assert
-        folder.Version.ShouldBe(1);
+        scenario.Folder.Version.ShouldBe(1);
     }
 
     [Fact]
@@ -183,21 +170,19 @@ public sealed class RecordVersionTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var id = await FolderChanges.Seed(RecordVersionDbContext.Create(store), ct);
-        await using var context = RecordVersionDbContext.Create(store);
-        var folder = await context.Load(id, ct);
-        context.AddRange(
-            new RecordVersionDbContext.Bookmark { FolderId = id },
-            new RecordVersionDbContext.Summary { FolderId = id },
-            new RecordVersionDbContext.Remark { FolderId = id },
-            new RecordVersionDbContext.Extract { FolderId = id },
+        await using var scenario = await LoadedFolder.Seeded(store, ct);
+        scenario.Context.AddRange(
+            new RecordVersionDbContext.Bookmark { FolderId = scenario.Id },
+            new RecordVersionDbContext.Summary { FolderId = scenario.Id },
+            new RecordVersionDbContext.Remark { FolderId = scenario.Id },
+            new RecordVersionDbContext.Extract { FolderId = scenario.Id },
             new RecordVersionDbContext.Shelf());
 
         // Act
-        await context.SaveChangesAsync(ct);
+        await scenario.Context.SaveChangesAsync(ct);
 
         // Assert
-        folder.Version.ShouldBe(0);
+        scenario.Folder.Version.ShouldBe(0);
     }
 
     [Fact]
@@ -228,11 +213,9 @@ public sealed class RecordVersionTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var id = await FolderChanges.Seed(RecordVersionDbContext.Create(store), ct);
-        await using var context = RecordVersionDbContext.Create(store);
-        var folder = await context.Load(id, ct);
-        folder.Apply(FolderChange.Part);
-        var duplicate = context.Entry(new RecordVersionDbContext.Shelf());
+        await using var scenario = await LoadedFolder.Seeded(store, ct);
+        scenario.Folder.Apply(FolderChange.Part);
+        var duplicate = scenario.Context.Entry(new RecordVersionDbContext.Shelf());
         await using (var other = RecordVersionDbContext.Create(store))
         {
             other.Add(new RecordVersionDbContext.Shelf { Id = duplicate.Entity.Id });
@@ -240,15 +223,15 @@ public sealed class RecordVersionTests
         }
 
         duplicate.State = EntityState.Added;
-        var failing = async () => await context.SaveChangesAsync(ct);
+        var failing = async () => await scenario.Context.SaveChangesAsync(ct);
         _ = await failing.ShouldThrow<ArgumentException>();
         duplicate.State = EntityState.Detached;
 
         // Act
-        await context.SaveChangesAsync(ct);
+        await scenario.Context.SaveChangesAsync(ct);
 
         // Assert
-        folder.Version.ShouldBe(1);
+        scenario.Folder.Version.ShouldBe(1);
     }
 
     [Fact]
@@ -256,16 +239,14 @@ public sealed class RecordVersionTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var id = await FolderChanges.Seed(RecordVersionDbContext.Create(store), ct);
-        await using var context = RecordVersionDbContext.Create(store);
-        var folder = await context.Load(id, ct);
+        await using var scenario = await LoadedFolder.Seeded(store, ct);
 
         // Act
-        context.Entry(folder).RequireUnchanged();
-        await context.SaveChangesAsync(ct);
+        scenario.Context.Entry(scenario.Folder).RequireUnchanged();
+        await scenario.Context.SaveChangesAsync(ct);
 
         // Assert
-        folder.Version.ShouldBe(0);
+        scenario.Folder.Version.ShouldBe(0);
     }
 
     [Fact]
@@ -273,17 +254,15 @@ public sealed class RecordVersionTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var id = await FolderChanges.Seed(RecordVersionDbContext.Create(store), ct);
-        await using var context = RecordVersionDbContext.Create(store);
-        var folder = await context.Load(id, ct);
-        context.Entry(folder).RequireUnchanged();
-        folder.Apply(FolderChange.Part);
+        await using var scenario = await LoadedFolder.Seeded(store, ct);
+        scenario.Context.Entry(scenario.Folder).RequireUnchanged();
+        scenario.Folder.Apply(FolderChange.Part);
 
         // Act
-        await context.SaveChangesAsync(ct);
+        await scenario.Context.SaveChangesAsync(ct);
 
         // Assert
-        folder.Version.ShouldBe(1);
+        scenario.Folder.Version.ShouldBe(1);
     }
 
     [Fact]
@@ -291,22 +270,20 @@ public sealed class RecordVersionTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var id = await FolderChanges.Seed(RecordVersionDbContext.Create(store), ct);
-        await using var context = RecordVersionDbContext.Create(store);
-        var folder = await context.Load(id, ct);
+        await using var scenario = await LoadedFolder.Seeded(store, ct);
 
         // Act
-        context.Entry(folder).MarkRecordChanged();
-        await context.SaveChangesAsync(ct);
-        var alone = folder.Version;
-        context.Entry(folder).MarkRecordChanged();
-        context.Entry(folder).MarkRecordChanged();
-        folder.Apply(FolderChange.Several);
-        await context.SaveChangesAsync(ct);
+        scenario.Context.Entry(scenario.Folder).MarkRecordChanged();
+        await scenario.Context.SaveChangesAsync(ct);
+        var alone = scenario.Folder.Version;
+        scenario.Context.Entry(scenario.Folder).MarkRecordChanged();
+        scenario.Context.Entry(scenario.Folder).MarkRecordChanged();
+        scenario.Folder.Apply(FolderChange.Several);
+        await scenario.Context.SaveChangesAsync(ct);
 
         // Assert
         alone.ShouldBe(1);
-        folder.Version.ShouldBe(2);
+        scenario.Folder.Version.ShouldBe(2);
     }
 
     [Fact]

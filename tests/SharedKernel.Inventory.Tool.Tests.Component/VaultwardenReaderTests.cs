@@ -55,8 +55,7 @@ public sealed class VaultwardenReaderTests
         using var own = new BitwardenKey(Enumerable.Range(100, 64).Select(static i => (byte)i).ToArray());
         var wrapped = BitwardenEncString.Encrypt(own.Bytes, organization);
         var raw = (JsonObject)JsonNode.Parse($$$"""{"id":"i","type":2,"key":"{{{wrapped}}}","name":"{{{Encrypted("n", own)}}}","collectionIds":["c"]}""")!;
-        var wipes = new List<(int Length, bool Zero)>();
-        using var watch = VaultwardenWipe.Watch(buffer => wipes.Add((buffer.Length, buffer.All(static b => b == 0))));
+        using var wipes = VaultwardenWipeLog.Start();
 
         // Act
         var cipher = VaultwardenCipherReader.Read(raw, organization)!;
@@ -65,9 +64,9 @@ public sealed class VaultwardenReaderTests
         cipher.Name.ShouldBe("n");
         cipher.Key.ShouldNotBeSameAs(organization);
         cipher.Key.Bytes.ToArray().ShouldBe(own.Bytes.ToArray());
-        wipes.ShouldBe([(64, true)]);
+        wipes.ShouldHaveOverwritten((64, true));
         cipher.Wipe();
-        wipes.ShouldBe([(64, true), (64, true)]);
+        wipes.ShouldHaveOverwritten((64, true), (64, true));
         cipher.Key.Bytes.ToArray().Any(static b => b != 0).ShouldBeFalse();
         organization.Bytes.ToArray().Any(static b => b == 0).ShouldBeFalse();
     }
@@ -79,15 +78,14 @@ public sealed class VaultwardenReaderTests
         using var organization = Key();
         using var own = new BitwardenKey(Enumerable.Range(100, 64).Select(static i => (byte)i).ToArray());
         var wrapped = BitwardenEncString.Encrypt(own.Bytes, organization);
-        var wipes = new List<(int Length, bool Zero)>();
-        using var watch = VaultwardenWipe.Watch(buffer => wipes.Add((buffer.Length, buffer.All(static b => b == 0))));
+        using var wipes = VaultwardenWipeLog.Start();
 
         // Act
         var unreadableName = (JsonObject)JsonNode.Parse($$$"""{"id":"i","type":2,"key":"{{{wrapped}}}","name":"2.AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}""")!;
 
         // Assert
         VaultwardenCipherReader.Read(unreadableName, organization).ShouldBeNull();
-        wipes.ShouldBe([(64, true), (64, true)]);
+        wipes.ShouldHaveOverwritten((64, true), (64, true));
         VaultwardenCipherReader.Read((JsonObject)JsonNode.Parse("""{"id":"i","type":2,"key":"2.AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=","name":"x"}""")!, organization).ShouldBeNull();
         VaultwardenCipherReader.Read((JsonObject)JsonNode.Parse("""{"type":2,"name":"x"}""")!, organization).ShouldBeNull();
         VaultwardenCipherReader.Read((JsonObject)JsonNode.Parse($$$"""{"id":"i","type":2,"name":"{{{Encrypted("n", own)}}}"}""")!, organization).ShouldBeNull();

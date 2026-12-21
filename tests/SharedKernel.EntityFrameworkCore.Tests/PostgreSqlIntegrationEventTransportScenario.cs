@@ -208,15 +208,14 @@ internal sealed class PostgreSqlIntegrationEventTransportScenario : IAsyncDispos
     }
 
     /// <summary>
-    /// Checks that exactly one message is poisoned for the consumer, then releases the one with the given event id and requires that to succeed.
+    /// Counts the messages poisoned for the consumer, then releases the one with the given event id.
     /// </summary>
-    public async ValueTask ReplayPoisoned(string eventId, DateTimeOffset now, CancellationToken ct)
+    public async ValueTask<PoisonedReplay> ReplayPoisoned(string eventId, DateTimeOffset now, CancellationToken ct)
     {
         await using var dbContext = CreateDbContext();
         var poisonedCount = await IntegrationEventTransportPoison.CountPoisoned(dbContext, ConsumerName, ct);
-        poisonedCount.ShouldBe(1);
         var released = await IntegrationEventTransportPoison.ReleasePoisoned(dbContext, ConsumerName, eventId, now, ct);
-        released.ShouldBeTrue();
+        return new PoisonedReplay(poisonedCount, released);
     }
 
     private ServiceProvider CreateConsumerProvider(

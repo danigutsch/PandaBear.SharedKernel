@@ -26,15 +26,15 @@ public sealed class UnrestoredPragmaCodeFixTests
             """);
 
         // Act
-        var changed = await UnrestoredPragmaScenario.Apply(workspace, RestoreTitle);
+        var fix = await UnrestoredPragmaScenario.Apply(workspace, RestoreTitle);
 
         // Assert
-        changed.ShouldContain("""
+        fix.ShouldBeResolvedAndContain("""
                     #pragma warning disable CA1822 // The value is read through reflection by the host.
                     var second = first + 1;
                     #pragma warning restore CA1822
                     return second;
-            """, StringComparison.Ordinal);
+            """);
     }
 
     [Fact]
@@ -55,16 +55,16 @@ public sealed class UnrestoredPragmaCodeFixTests
             """);
 
         // Act
-        var changed = await UnrestoredPragmaScenario.Apply(workspace, RestoreTitle);
+        var fix = await UnrestoredPragmaScenario.Apply(workspace, RestoreTitle);
 
         // Assert
-        changed.ShouldContain("""
+        fix.ShouldBeResolvedAndContain("""
                     return 1;
                 }
             #pragma warning restore CA1822, CA1031
 
                 public int Other() => 2;
-            """, StringComparison.Ordinal);
+            """);
     }
 
     [Fact]
@@ -88,12 +88,12 @@ public sealed class UnrestoredPragmaCodeFixTests
             """);
 
         // Act
-        var partialText = await UnrestoredPragmaScenario.Apply(partial, RestoreTitle);
-        var bareText = await UnrestoredPragmaScenario.Apply(bare, RestoreTitle);
+        var partialFix = await UnrestoredPragmaScenario.Apply(partial, RestoreTitle);
+        var bareFix = await UnrestoredPragmaScenario.Apply(bare, RestoreTitle);
 
         // Assert
-        partialText.ShouldContain("public int Value() => 1;\n    #pragma warning restore CA1822\n", StringComparison.Ordinal);
-        bareText.ShouldContain("public int Value() => 1;\n    #pragma warning restore\n", StringComparison.Ordinal);
+        partialFix.ShouldBeResolvedAndContain("public int Value() => 1;\n    #pragma warning restore CA1822\n");
+        bareFix.ShouldBeResolvedAndContain("public int Value() => 1;\n    #pragma warning restore\n");
     }
 
     [Fact]
@@ -134,17 +134,17 @@ public sealed class UnrestoredPragmaCodeFixTests
         UnrestoredPragmaScenario.AddAnalyzer(workspace);
 
         // Act
-        var changed = await UnrestoredPragmaScenario.Apply(workspace, SuppressTitle);
+        var fix = await UnrestoredPragmaScenario.Apply(workspace, SuppressTitle);
 
         // Assert
-        changed.ShouldContain("""
+        fix.ShouldBeResolvedAndContain("""
                 /// <summary>Loads the value.</summary>
                 [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "SKSTYLE014", Justification = "The audit stamp records the \"wall clock\" of the host.")]
                 public Task<int> Load()
                 {
                     return Task.FromResult(1);
-            """, StringComparison.Ordinal);
-        changed.ShouldNotContain("#pragma", StringComparison.Ordinal);
+            """);
+        fix.Text.ShouldNotContain("#pragma", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -163,14 +163,14 @@ public sealed class UnrestoredPragmaCodeFixTests
         UnrestoredPragmaScenario.AddAnalyzer(workspace);
 
         // Act
-        var changed = await UnrestoredPragmaScenario.Apply(workspace, SuppressTitle);
+        var fix = await UnrestoredPragmaScenario.Apply(workspace, SuppressTitle);
 
         // Assert
-        changed.ShouldContain("""
+        fix.ShouldBeResolvedAndContain("""
                 [SuppressMessage("Style", "SKSTYLE001", Justification = "The names are fixed by the plug-in host.")]
                 [SuppressMessage("Style", "SKSTYLE002", Justification = "The names are fixed by the plug-in host.")]
                 public Task LoadAsync(CancellationToken token) => Task.CompletedTask;
-            """, StringComparison.Ordinal);
+            """);
     }
 
     [Theory]

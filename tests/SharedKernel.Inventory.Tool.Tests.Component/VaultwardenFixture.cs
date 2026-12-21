@@ -51,6 +51,21 @@ internal sealed class VaultwardenFixture : IDisposable
         Stored["app.sops.yaml#vault.beta"] = BetaValue;
     }
 
+    /// <summary>Creates a fixture whose server already holds everything the declaration asks for, because <c>apply</c> ran once and succeeded.</summary>
+    /// <exception cref="InvalidOperationException">The first <c>apply</c> did not exit with code 0, so the starting state was not reached.</exception>
+    public static async Task<VaultwardenFixture> Converged()
+    {
+        var fixture = new VaultwardenFixture();
+        var (exitCode, output) = await fixture.Run("apply");
+        if (exitCode != 0)
+        {
+            fixture.Dispose();
+            throw new InvalidOperationException($"The first apply exited with code {exitCode}: {output}");
+        }
+
+        return fixture;
+    }
+
     /// <summary>Gets the server.</summary>
     public FakeVaultwardenVault Server { get; } = new();
 

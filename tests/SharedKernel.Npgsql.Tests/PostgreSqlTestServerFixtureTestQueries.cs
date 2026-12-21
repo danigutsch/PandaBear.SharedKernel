@@ -9,7 +9,7 @@ internal static class PostgreSqlTestServerFixtureTestQueries
         await using var command = dataSource.CreateCommand(
             "SELECT pg_postmaster_start_time()::text || ':' || inet_server_port()::text;");
         var identity = await command.ExecuteScalarAsync(ct);
-        return (string)identity.ShouldNotBeNull();
+        return (string)(identity ?? throw new InvalidOperationException("The query returned no value."));
     }
 
     /// <summary>Creates public.lease_owned_table in the data source's database and inserts the given value.</summary>
@@ -27,6 +27,6 @@ internal static class PostgreSqlTestServerFixtureTestQueries
     {
         await using var command = dataSource.CreateCommand("SELECT value FROM public.lease_owned_table;");
         var value = await command.ExecuteScalarAsync(ct);
-        return (string)value.ShouldNotBeNull();
+        return (string)(value ?? throw new InvalidOperationException("The query returned no value."));
     }
 }
