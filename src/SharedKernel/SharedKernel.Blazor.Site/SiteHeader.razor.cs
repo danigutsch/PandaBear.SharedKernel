@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Components;
+using SharedKernel.CodeAnalysis;
 
 namespace SharedKernel.Blazor.Site;
 
@@ -78,7 +79,7 @@ public sealed partial class SiteHeader
         }
     }
 
-    [SuppressMessage("Usage", "CA2208:Instantiate argument exceptions correctly", Justification = "The invalid entry belongs to the Items parameter of the component.")]
+    [SuppressMessage(RuleCategories.Usage, RuleIds.CA2208, Justification = "The invalid entry belongs to the Items parameter of the component.")]
     private static void Validate(SiteNavItem item, bool allowChildren)
     {
         ArgumentNullException.ThrowIfNull(item, nameof(Items));

@@ -96,13 +96,18 @@ internal static partial class AnalyzerPolicyTextChecks
             }
         }
 
+        if (RuleIdsDeclaration().Match(text) is { Success: true } declaration)
+        {
+            issues.Add(new VerificationIssue(path, string.Create(CultureInfo.InvariantCulture, $"Line {LineOf(text, declaration)}: Declares its own RuleIds, so a suppression that names RuleIds.<rule> could hide a protected rule. Rename it.")));
+        }
+
         foreach (Match match in SuppressMessageCall().Matches(text))
         {
             var checkId = match.Groups["id"].Value.Trim();
-            var line = text.AsSpan(0, match.Index).Count('\n') + 1;
-            if (checkId.Length == 0 || checkId[0] != '"')
+            var line = LineOf(text, match);
+            if (checkId.Length == 0 || (checkId[0] != '"' && !RuleIdsConstant().IsMatch(checkId)))
             {
-                issues.Add(new VerificationIssue(path, string.Create(CultureInfo.InvariantCulture, $"Line {line}: SuppressMessage names its check ID with '{checkId}', which a reader cannot match against a protected rule. Use a string literal.")));
+                issues.Add(new VerificationIssue(path, string.Create(CultureInfo.InvariantCulture, $"Line {line}: SuppressMessage names its check ID with '{checkId}', which a reader cannot match against a protected rule. Use a constant of SharedKernel.CodeAnalysis.RuleIds or a string literal.")));
             }
             else if (policy.ProtectedRules.Any(rule => checkId.Contains(rule, StringComparison.OrdinalIgnoreCase)))
             {
@@ -110,6 +115,8 @@ internal static partial class AnalyzerPolicyTextChecks
             }
         }
     }
+
+    private static int LineOf(string text, Match match) => text.AsSpan(0, match.Index).Count('\n') + 1;
 
     private static async Task<string?> ReadText(string root, string path, List<VerificationIssue> issues, CancellationToken cancellationToken)
     {
@@ -142,4 +149,10 @@ internal static partial class AnalyzerPolicyTextChecks
 
     [GeneratedRegex(@"SuppressMessage(?:Attribute)?\s*\(\s*(?:""[^""]*""|[^,()]+)\s*,\s*(?<id>""[^""]*""|[^,)]+)", RegexOptions.CultureInvariant | RegexOptions.Singleline, matchTimeoutMilliseconds: 1000)]
     private static partial Regex SuppressMessageCall();
+
+    [GeneratedRegex(@"^(?:(?:global::)?SharedKernel\.CodeAnalysis\.)?RuleIds\.[A-Za-z]+[0-9]+$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex RuleIdsConstant();
+
+    [GeneratedRegex(@"\b(?:class|struct|record|interface|enum)\s+@?RuleIds\b|\busing\s+@?RuleIds\s*=", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex RuleIdsDeclaration();
 }

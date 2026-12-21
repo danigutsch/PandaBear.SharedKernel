@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using SharedKernel.CodeAnalysis;
 
 namespace SharedKernel.Testing.Http;
 
@@ -26,7 +27,7 @@ public sealed class GatedHttpMessageHandler(HttpMessageHandler innerHandler)
     private Func<HttpRequestMessage, bool>? _match;
 
     /// <summary>Initializes a new instance of the <see cref="GatedHttpMessageHandler" /> class whose released requests get HTTP 200 with no content.</summary>
-    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The delegating handler owns and disposes its inner handler.")]
+    [SuppressMessage(RuleCategories.Reliability, RuleIds.CA2000, Justification = "The delegating handler owns and disposes its inner handler.")]
     public GatedHttpMessageHandler()
         : this(new RecordingHttpMessageHandler())
     {

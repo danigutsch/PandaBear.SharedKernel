@@ -76,7 +76,7 @@ public sealed class OnDemandResource<T> : IAsyncDisposable
     /// <exception cref="InvalidOperationException">
     /// Thrown when the start delegate calls this method on the same instance from its synchronous part.
     /// </exception>
-    [RuleExemption("SKSTYLE021", "A keyed demand retries synchronous refusal of a released entry. Failures from the start delegate must stay on the returned task.")]
+    [RuleExemption(RuleIds.SKSTYLE021, "A keyed demand retries synchronous refusal of a released entry. Failures from the start delegate must stay on the returned task.")]
     public Task<T> Get(CancellationToken ct)
     {
         // Lock is recursive and nothing is published until the delegate returns, so a nested call would start again, forever.
@@ -182,7 +182,7 @@ public sealed class OnDemandResource<T> : IAsyncDisposable
         }
     }
 
-    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Disposal must release a started value before it reports any failure.")]
+    [SuppressMessage(RuleCategories.Design, RuleIds.CA1031, Justification = "Disposal must release a started value before it reports any failure.")]
     private async Task Release(Task<T> started)
     {
         List<Exception> failures = [];

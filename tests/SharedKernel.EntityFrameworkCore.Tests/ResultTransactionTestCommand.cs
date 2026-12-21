@@ -9,7 +9,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// Command whose declared lock names are supplied by the test.
 /// </summary>
 /// <param name="LockNames">The advisory lock names the command declares.</param>
-[RuleExemption("SKMED001", "This fixture invokes the transaction behavior directly.")]
+[RuleExemption(RuleIds.SKMED001, "This fixture invokes the transaction behavior directly.")]
 internal sealed record ResultTransactionTestCommand(IReadOnlyList<string> LockNames) : ICommand<Result>, ITransactionLockDeclaration
 {
     /// <summary>Gets a synthetic actor identifier that must stay out of diagnostics.</summary>

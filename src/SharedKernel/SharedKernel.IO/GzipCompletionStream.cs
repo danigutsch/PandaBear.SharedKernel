@@ -1,12 +1,13 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
+using SharedKernel.CodeAnalysis;
 
 namespace SharedKernel.IO;
 
 /// <summary>Appends a private, independently compressed member to prove the input ended on a gzip member boundary.</summary>
 internal sealed class GzipCompletionStream : ForwardReadStream
 {
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2213", Justification = "The verification caller owns the archive stream.")]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(RuleCategories.Usage, RuleIds.CA2213, Justification = "The verification caller owns the archive stream.")]
     private readonly Stream _archive;
     private readonly long _limit;
     private readonly byte[] _suffix;

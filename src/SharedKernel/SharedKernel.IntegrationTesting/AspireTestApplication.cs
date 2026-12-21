@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Console;
+using SharedKernel.CodeAnalysis;
 using SharedKernel.Testing;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -714,8 +715,8 @@ public sealed class AspireTestApplication : IAsyncDisposable
     }
 
     [SuppressMessage(
-        "Design",
-        "CA1031:Do not catch general exception types",
+        RuleCategories.Design,
+        RuleIds.CA1031,
         Justification = "Teardown must attempt every cleanup phase before reporting failures.")]
     private static async Task CaptureTeardownFailure(
         Func<Task> operation,

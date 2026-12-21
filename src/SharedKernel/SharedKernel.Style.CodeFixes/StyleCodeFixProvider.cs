@@ -12,12 +12,18 @@ namespace SharedKernel.Style.CodeFixes;
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(StyleCodeFixProvider))]
 public sealed class StyleCodeFixProvider : CodeFixProvider
 {
-    private static readonly AllowListedFixAll FixAll = new([
-        StyleDiagnosticIds.AsyncSuffix,
-        StyleDiagnosticIds.GuardedResultProjection,
-        StyleDiagnosticIds.ElidedAwait,
-        StyleDiagnosticIds.InternalMemberOfInternalType,
-    ]);
+    private static readonly AllowListedFixAll FixAll = new(
+        [
+            StyleDiagnosticIds.AsyncSuffix,
+            StyleDiagnosticIds.GuardedResultProjection,
+            StyleDiagnosticIds.ElidedAwait,
+            StyleDiagnosticIds.InternalMemberOfInternalType,
+            StyleDiagnosticIds.SuppressionLiteral,
+        ],
+        new Dictionary<string, FixAllProvider>(StringComparer.Ordinal)
+        {
+            [StyleDiagnosticIds.SuppressionLiteral] = new UseSuppressionConstantCodeFix(),
+        });
 
     private static readonly Dictionary<string, Func<CodeFixContext, Diagnostic, Task>> Fixes = new(StringComparer.Ordinal)
     {
@@ -38,6 +44,7 @@ public sealed class StyleCodeFixProvider : CodeFixProvider
         [StyleDiagnosticIds.DynamicType] = StaticTypeForDynamicCodeFix.Register,
         [StyleDiagnosticIds.DelayWithoutTimeProvider] = PassTimeProviderCodeFix.Register,
         [StyleDiagnosticIds.InternalMemberOfInternalType] = DeclarePublicCodeFix.Register,
+        [StyleDiagnosticIds.SuppressionLiteral] = UseSuppressionConstantCodeFix.Register,
     };
 
     /// <inheritdoc />
@@ -59,7 +66,8 @@ public sealed class StyleCodeFixProvider : CodeFixProvider
             StyleDiagnosticIds.UnrestoredPragma,
             StyleDiagnosticIds.DynamicType,
             StyleDiagnosticIds.DelayWithoutTimeProvider,
-            StyleDiagnosticIds.InternalMemberOfInternalType
+            StyleDiagnosticIds.InternalMemberOfInternalType,
+            StyleDiagnosticIds.SuppressionLiteral
         ];
 
     /// <inheritdoc />

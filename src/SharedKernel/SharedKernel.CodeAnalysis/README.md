@@ -4,9 +4,30 @@
 
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
-Attributes that SharedKernel analyzers and generators read from the code they check.
+Constants that name analyzer rules and their categories in suppressions, and attributes that SharedKernel analyzers and
+generators read from the code they check.
 
-## Purpose
+## Rule and category constants
+
+`RuleIds` names the rules of the .NET SDK (`CA`), the trimmer and Native AOT (`IL`), the public API analyzers (`RS`) and
+SharedKernel (`SK`). `RuleCategories` names their categories. Use them in suppressions and exemptions instead of string
+literals:
+
+```csharp
+using System.Diagnostics.CodeAnalysis;
+using SharedKernel.CodeAnalysis;
+
+[SuppressMessage(RuleCategories.Design, RuleIds.CA1031, Justification = "The host logs every exception it receives here.")]
+```
+
+Each rule constant is named after its value, so a search for `CA1031` still finds it, and its documentation is the title of the
+rule. The compiler checks the spelling; it ignores a misspelled category and silently suppresses nothing for a misspelled rule.
+`SKSTYLE033` in `PandaBear.SharedKernel.Style.Analyzers` reports the literals, and its code fix replaces them.
+
+The compiler copies constants into the code that uses them and leaves `SuppressMessage` out of the assembly, so a library that
+uses only the constants can reference this package with `PrivateAssets="all"` and adds no dependency for its consumers.
+
+## Rule exemptions
 
 `RuleExemptionAttribute` exempts one type or member, and the code declared inside it, from one SharedKernel rule. It names
 the rule and requires a reason, so the exception and its justification sit on the declaration a reviewer reads, and the
@@ -15,7 +36,7 @@ rule itself decides not to report it, instead of a suppression hiding a reported
 ```csharp
 using SharedKernel.CodeAnalysis;
 
-[RuleExemption("SKSTYLE021", "Callers rely on the synchronous ArgumentNullException before the upload starts.")]
+[RuleExemption(RuleIds.SKSTYLE021, "Callers rely on the synchronous ArgumentNullException before the upload starts.")]
 public Task Upload(Stream content, CancellationToken ct)
 {
     ArgumentNullException.ThrowIfNull(content);

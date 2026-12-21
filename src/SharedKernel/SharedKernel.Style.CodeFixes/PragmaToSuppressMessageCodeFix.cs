@@ -50,8 +50,9 @@ internal static class PragmaToSuppressMessageCodeFix
         var literal = SymbolDisplay.FormatLiteral(justification, quote: true);
         var indentation = PragmaWarningEdit.Indentation(text, first.SpanStart);
         var lineBreak = PragmaWarningEdit.LineBreak(directive);
+        var constants = SuppressionConstants.Find(model.Compilation);
         var attributes = string.Concat(codes.Select((code, index) =>
-            $"[{name}({SymbolDisplay.FormatLiteral(categories[index], quote: true)}, {SymbolDisplay.FormatLiteral(code, quote: true)}, Justification = {literal})]{lineBreak}{indentation}"));
+            $"[{name}({Reference(constants?.Category(categories[index]), categories[index])}, {Reference(constants?.Rule(code), code)}, Justification = {literal})]{lineBreak}{indentation}"));
         var updated = document.WithText(text.WithChanges(
             new TextChange(new TextSpan(first.SpanStart, 0), attributes),
             new TextChange(PragmaWarningEdit.LineOf(text, directive), string.Empty)));
@@ -78,4 +79,7 @@ internal static class PragmaToSuppressMessageCodeFix
         target.AncestorsAndSelf()
             .OfType<MemberDeclarationSyntax>()
             .FirstOrDefault(static member => member is not (BaseNamespaceDeclarationSyntax or GlobalStatementSyntax));
+
+    private static string Reference(string? constant, string value) =>
+        constant is null ? SymbolDisplay.FormatLiteral(value, quote: true) : SuppressionConstants.Qualify(constant);
 }

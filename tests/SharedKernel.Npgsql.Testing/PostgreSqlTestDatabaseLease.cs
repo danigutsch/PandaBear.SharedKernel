@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Npgsql;
+using SharedKernel.CodeAnalysis;
 
 namespace SharedKernel.Npgsql.Testing;
 
@@ -47,8 +48,8 @@ public sealed class PostgreSqlTestDatabaseLease : IAsyncDisposable
     /// lease's connection string, and with it every data source of the lease, uses <paramref name="pool"/> when one is given.
     /// </summary>
     [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
+        RuleCategories.Security,
+        RuleIds.CA2100,
         Justification = "The database name uses a fixed ASCII prefix and Guid.NewGuid().ToString(\"N\").")]
     internal static async Task<PostgreSqlTestDatabaseLease> Create(
         string serverConnectionString,
@@ -155,8 +156,8 @@ public sealed class PostgreSqlTestDatabaseLease : IAsyncDisposable
 
     /// <summary>Force-drops the named fixture-owned database through the given server connection string, rejecting names the fixture did not issue before connecting.</summary>
     [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
+        RuleCategories.Security,
+        RuleIds.CA2100,
         Justification = "The database name is issued only by this fixture from a fixed ASCII prefix and Guid.")]
     internal static async Task DropDatabase(string serverConnectionString, string databaseName)
     {

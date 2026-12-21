@@ -8,6 +8,7 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+        <ProjectReference Include="..\SharedKernel.CodeAnalysis\SharedKernel.CodeAnalysis.csproj" PrivateAssets="all" />
         <InternalsVisibleTo Include="SharedKernel.Aspire.Hosting.Tests.Component" />
         <None Include="README.md" Pack="true" PackagePath="\" />
     </ItemGroup>

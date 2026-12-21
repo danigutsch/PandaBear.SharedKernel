@@ -2,6 +2,7 @@ using SharedKernel.BuildingBlocks;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using SharedKernel.CodeAnalysis;
 using SharedKernel.Results;
 
 namespace SharedKernel.ContentRights;
@@ -27,8 +28,8 @@ public sealed class ContentAttribution
     }
 
     /// <summary>Gets the original source address as recorded, before URL canonicalization.</summary>
-    [SuppressMessage("Design", "CA1056:URI properties should not be strings",
-        Justification = "Preserves the supplied spelling alongside the validated WebUrl.")]
+    [SuppressMessage(RuleCategories.Design, RuleIds.CA1056,
+        Justification = SuppressionReasons.PreservesSuppliedSpelling)]
     public string? DeclaredOriginalSourceUrl { get; }
 
     /// <summary>Validates and records the supplied credit and rights declaration.</summary>

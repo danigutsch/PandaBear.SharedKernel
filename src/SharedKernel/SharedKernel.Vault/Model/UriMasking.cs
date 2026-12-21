@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using SharedKernel.CodeAnalysis;
 
 namespace SharedKernel.Vault.Model;
 
@@ -20,7 +21,7 @@ public static class UriMasking
     /// followed by the mask.
     /// </returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="uri"/> or <paramref name="mask"/> is <see langword="null"/>.</exception>
-    [SuppressMessage("Design", "CA1054:URI-like parameters should not be strings", Justification = "Vault addresses are stored text that System.Uri cannot always parse.")]
+    [SuppressMessage(RuleCategories.Design, RuleIds.CA1054, Justification = "Vault addresses are stored text that System.Uri cannot always parse.")]
     public static string Mask(string uri, string mask)
     {
         ArgumentNullException.ThrowIfNull(uri);

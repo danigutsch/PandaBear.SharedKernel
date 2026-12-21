@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using SharedKernel.CodeAnalysis;
 
 namespace SharedKernel.Testing;
 
@@ -27,7 +28,7 @@ public sealed class BlockingReadStream : Stream
 
     /// <summary>Initializes a stream without content whose first read blocks until it is released, cancelled or disposed.</summary>
     /// <param name="onReadStarted">An optional callback invoked once when the first read begins; an exception it throws propagates to the reader after <see cref="ReadStarted" /> completes.</param>
-    [SuppressMessage("API Design", "RS0027:Public API with optional parameter(s) should have the most parameters", Justification = "The shipped constructor keeps its optional callback; the content overload is additive.")]
+    [SuppressMessage(RuleCategories.ApiDesign, RuleIds.RS0027, Justification = "The shipped constructor keeps its optional callback; the content overload is additive.")]
     public BlockingReadStream(Action? onReadStarted = null)
     {
         _prefix = [];

@@ -29,6 +29,9 @@ namespace SharedKernel.AspNetCore.Authentication.Bff;
 public sealed partial class ServerSideTicketStore : ITicketStore
 {
     // The persisted purpose is a fixed string, not a type name, so renaming the type keeps stored tickets readable.
+    private const string ThrowsCacheFailure =
+        "The store's tests pin that a synchronous cache failure is thrown to the caller, not returned as a faulted task.";
+
     private const string ProtectorPurpose = "SharedKernel.AspNetCore.Authentication.Bff.ServerSideTicketStore.v1";
 
     private readonly IDistributedCache _cache;
@@ -236,7 +239,7 @@ public sealed partial class ServerSideTicketStore : ITicketStore
     }
 
     /// <inheritdoc />
-    [RuleExemption("SKSTYLE021", "The store's tests pin that a synchronous cache failure is thrown to the caller, not returned as a faulted task.")]
+    [RuleExemption(RuleIds.SKSTYLE021, ThrowsCacheFailure)]
     public Task RemoveAsync(string key, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
@@ -244,7 +247,7 @@ public sealed partial class ServerSideTicketStore : ITicketStore
         return RemoveFromCache(key, cancellationToken);
     }
 
-    [RuleExemption("SKSTYLE021", "The store's tests pin that a synchronous cache failure is thrown to the caller, not returned as a faulted task.")]
+    [RuleExemption(RuleIds.SKSTYLE021, ThrowsCacheFailure)]
     private Task RemoveFromCache(string key, CancellationToken cancellationToken)
     {
         Task removal;

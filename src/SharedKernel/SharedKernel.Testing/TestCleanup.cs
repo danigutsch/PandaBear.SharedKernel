@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.ExceptionServices;
+using SharedKernel.CodeAnalysis;
 
 namespace SharedKernel.Testing;
 
@@ -42,8 +43,8 @@ public static class TestCleanup
     }
 
     [SuppressMessage(
-        "Design",
-        "CA1031:Do not catch general exception types",
+        RuleCategories.Design,
+        RuleIds.CA1031,
         Justification = "Cleanup must attempt every action and report all failures without losing the operation failure.")]
     private static async Task RunCore(Exception? operationFailure, Func<ValueTask>[] cleanupActions)
     {

@@ -454,7 +454,7 @@ message: the rule reads the constructors of a derived attribute declared in the 
 when one assigns `SkipUnless` or `SkipWhen`. A derived attribute from a referenced assembly hides its constructor body, so
 a `Skip` on it is trusted and not reported. There is no code fix:
 only a person can name the condition. Fix or delete the test, or name the condition. When a test must stay unconditionally
-skipped, justify it with `[SuppressMessage("Testing", "SKTEST025", Justification = "...")]` on the method, which `SKSTYLE024`
+skipped, justify it with `[SuppressMessage(RuleCategories.Testing, RuleIds.SKTEST025, Justification = "...")]` on the method, which `SKSTYLE024`
 checks.
 
 ## SKTEST026

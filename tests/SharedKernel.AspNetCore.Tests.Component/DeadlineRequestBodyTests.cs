@@ -1,5 +1,7 @@
 // Adapted from ViajantesTurismo under its MIT license. See LICENSE.ViajantesTurismo.txt.
 
+using SharedKernel.CodeAnalysis;
+
 namespace SharedKernel.AspNetCore.Tests.Component;
 
 /// <summary>Verifies the read view links cancellation and retains ownership with the caller.</summary>
@@ -79,8 +81,8 @@ public sealed class DeadlineRequestBodyTests
     }
 
     [Fact]
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1835", Justification = "The test exercises the array-based ReadAsync overload.")]
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2022", Justification = "No bytes are expected from this read.")]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(RuleCategories.Performance, RuleIds.CA1835, Justification = "The test exercises the array-based ReadAsync overload.")]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(RuleCategories.Reliability, RuleIds.CA2022, Justification = "No bytes are expected from this read.")]
     public async Task A_read_into_an_array_segment_observes_the_request_token()
     {
         // Arrange

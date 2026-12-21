@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using SharedKernel.CodeAnalysis;
 using SharedKernel.Terminal.Gui;
 using Terminal.Gui.Input;
 using Terminal.Gui.Text;
@@ -10,7 +11,7 @@ using Terminal.Gui.Views;
 namespace SharedKernel.Packages.Tool;
 
 /// <summary>Displays package and update details and allows confirmed edits to the selected manager.</summary>
-[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "Window.Dispose disposes the subviews.")]
+[SuppressMessage(RuleCategories.Usage, RuleIds.CA2213, Justification = "Window.Dispose disposes the subviews.")]
 internal sealed class PackageReviewWindow : Window
 {
     private readonly PackageReviewSession _session;

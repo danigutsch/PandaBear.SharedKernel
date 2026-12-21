@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.Globalization;
+using SharedKernel.CodeAnalysis;
 using SharedKernel.Terminal.Gui;
 using SharedKernel.Vault.Matching;
 using SharedKernel.Vault.Merge;
@@ -19,7 +20,7 @@ namespace SharedKernel.VaultManager.Tool.Review;
 /// on the right. The window only shows the state of a <see cref="ReviewSession"/> and forwards keys to it; every key is
 /// listed in <see cref="ReviewKeys"/>. Messages hold names, keys, field paths, and counts, never values.
 /// </summary>
-[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The fields are subviews, which View.Dispose disposes with the window.")]
+[SuppressMessage(RuleCategories.Usage, RuleIds.CA2213, Justification = "The fields are subviews, which View.Dispose disposes with the window.")]
 internal sealed class ReviewWindow : Window
 {
     private const int MemberColumn = 2;

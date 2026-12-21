@@ -17,6 +17,7 @@
     <ItemGroup>
         <!-- The pinned PostgreSQL image of the database server. -->
         <ProjectReference Include="..\SharedKernel.Aspire.Hosting\SharedKernel.Aspire.Hosting.csproj" />
+        <ProjectReference Include="..\SharedKernel.CodeAnalysis\SharedKernel.CodeAnalysis.csproj" PrivateAssets="all" />
     </ItemGroup>
 
     <ItemGroup>

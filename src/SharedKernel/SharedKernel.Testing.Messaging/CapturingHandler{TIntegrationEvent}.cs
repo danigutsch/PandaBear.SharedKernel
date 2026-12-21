@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using SharedKernel.CodeAnalysis;
 using SharedKernel.Messaging.IntegrationEvents;
 
 namespace SharedKernel.Testing.Messaging;
@@ -16,7 +17,7 @@ public class CapturingHandler<TIntegrationEvent> : IIntegrationEventHandler<TInt
     /// <summary>
     /// Gets the handled events in delivery order.
     /// </summary>
-    [SuppressMessage("Design", "CA1000:Do not declare static members on generic types", Justification = "The container creates handlers by type, so the record is shared per closed event type.")]
+    [SuppressMessage(RuleCategories.Design, RuleIds.CA1000, Justification = "The container creates handlers by type, so the record is shared per closed event type.")]
     public static IList<TIntegrationEvent> Handled => HandledEvents;
 
     /// <inheritdoc />

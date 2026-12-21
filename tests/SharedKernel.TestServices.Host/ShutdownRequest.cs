@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
+using SharedKernel.CodeAnalysis;
 
 namespace SharedKernel.TestServices.Host;
 
@@ -10,7 +11,7 @@ namespace SharedKernel.TestServices.Host;
 /// signal ends the process at once, because that stop is stuck or too slow; DCP removes the container of a host that it
 /// monitored.
 /// </summary>
-[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "A source without a timer holds no unmanaged resource, and the input watcher may still request a stop after disposal.")]
+[SuppressMessage(RuleCategories.Usage, RuleIds.CA2213, Justification = "A source without a timer holds no unmanaged resource, and the input watcher may still request a stop after disposal.")]
 internal sealed class ShutdownRequest : IDisposable
 {
     /// <summary>Gets the signals after which the host stops the server and exits normally, instead of being killed with the container still running.</summary>

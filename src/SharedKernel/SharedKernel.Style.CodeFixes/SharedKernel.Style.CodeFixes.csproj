@@ -32,6 +32,7 @@
         <Compile Include="..\SharedKernel.Style.Analyzers\TaskTypes.cs" Link="TaskTypes.cs" />
         <Compile Include="..\SharedKernel.Style.Analyzers\JustificationPolicy.cs" Link="JustificationPolicy.cs" />
         <Compile Include="..\SharedKernel.Style.Analyzers\PragmaWarningScope.cs" Link="PragmaWarningScope.cs" />
+        <Compile Include="..\SharedKernel.Style.Analyzers\SuppressionConstants.cs" Link="SuppressionConstants.cs" />
     </ItemGroup>
 
     <ItemGroup>

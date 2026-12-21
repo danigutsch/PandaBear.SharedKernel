@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using SharedKernel.CodeAnalysis;
 using SharedKernel.Terminal.Gui;
 using Terminal.Gui.Input;
 using Terminal.Gui.Views;
@@ -6,7 +7,7 @@ using Terminal.Gui.Views;
 namespace SharedKernel.Secrets.Tool;
 
 /// <summary>Moves the selected ciphertext when the operator submits a new repository-relative path.</summary>
-[SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "The dialog disposes its subviews.")]
+[SuppressMessage(RuleCategories.Usage, RuleIds.CA2213, Justification = "The dialog disposes its subviews.")]
 internal sealed class SecretFileMoveDialog : Dialog<string>
 {
     private readonly SecretsRepository repository;

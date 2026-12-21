@@ -52,6 +52,8 @@ for the files it matches.
 | `SKSTYLE030` | Warning | Grant `InternalsVisibleTo` only to test assemblies. |
 | `SKSTYLE031` | Disabled; opt-in warning | Do not write a `//` or `/* */` comment inside a body unless it starts with `WHY:` or `WORKAROUND:` and gives the reason. |
 | `SKSTYLE032` | Disabled; opt-in warning | Declare the members of a type other assemblies cannot see `public`, not `internal`. |
+| `SKSTYLE033` | Warning | Name the rule and category of a suppression or exemption through constants, such as `RuleIds.CA1031`. |
+| `SKSTYLE034` | Warning | Declare a justification that several suppressions of a project repeat once, as a constant. |
 
 ## Configuration
 
@@ -78,6 +80,9 @@ dotnet_diagnostic.SKSTYLE028.severity = warning
 dotnet_diagnostic.SKSTYLE029.severity = warning
 dotnet_diagnostic.SKSTYLE030.severity = warning
 dotnet_diagnostic.SKSTYLE031.severity = warning
+dotnet_diagnostic.SKSTYLE032.severity = warning
+dotnet_diagnostic.SKSTYLE033.severity = warning
+dotnet_diagnostic.SKSTYLE034.severity = warning
 sharedkernel_style_allow_async_suffix_overrides = true
 sharedkernel_style_allow_async_suffix_interface_implementations = true
 sharedkernel_style_require_async_expression_lambdas = false
@@ -194,7 +199,7 @@ over a safely limited in-memory buffer can still be reported. Retain the existin
 and add a narrow standard suppression with evidence of its enforced bound, for example:
 
 ```csharp
-[System.Diagnostics.CodeAnalysis.SuppressMessage("IO", "SKSTYLE011",
+[SuppressMessage(RuleCategories.InputOutput, RuleIds.SKSTYLE011,
     Justification = "The input was copied with an enforced byte limit before this reader was created.")]
 ```
 
@@ -507,7 +512,7 @@ asynchronous work only with a rule exemption on that member, from the `PandaBear
 also covers the local functions and lambdas declared inside the member, and on a type it covers the type's members:
 
 ```csharp
-[RuleExemption("SKSTYLE021", "Callers rely on the synchronous ArgumentNullException before the upload starts.")]
+[RuleExemption(RuleIds.SKSTYLE021, "Callers rely on the synchronous ArgumentNullException before the upload starts.")]
 ```
 
 The rule ignores an exemption whose reason is empty or white space, and [SKSTYLE029](#skstyle029) reports it.
@@ -555,7 +560,7 @@ offered when the namespace already holds a type with the new name. Fix All is no
 
 ## Justification rules
 
-`SKSTYLE023` to `SKSTYLE026` and `SKSTYLE029` make every deliberate exception explain itself in the code, where a reviewer
+`SKSTYLE023` to `SKSTYLE026`, `SKSTYLE029`, `SKSTYLE033` and `SKSTYLE034` make every deliberate exception explain itself in the code, where a reviewer
 sees it. They share one placeholder list: a justification that equals an entry, ignoring case, white space, and a trailing `.`, `:`, or
 `!`, explains nothing and is reported. The default list is `<Pending>`, `Pending`, `TODO`, `TBD`, `FIXME`, `HACK`, `N/A`,
 `NA`, `None`, `Justification`, `Ignore`, `Ignored`, and `...`. Setting the key replaces the whole list; entries are
@@ -570,7 +575,7 @@ sharedkernel_style_empty_catch_comment_min_length = 10
 Prefer recognizing a legitimate case in the analyzer over a suppression. When a SharedKernel rule reports a pattern that is
 correct by design, change the rule so it recognizes that pattern structurally, and keep suppressions for the cases that
 cannot be told apart from a mistake by their shape. For SharedKernel's own rules that read it, mark such a declaration with
-`[RuleExemption("<rule>", "<reason>")]` from `PandaBear.SharedKernel.CodeAnalysis` instead of a suppression; see
+`[RuleExemption(RuleIds.<rule>, "<reason>")]` from `PandaBear.SharedKernel.CodeAnalysis` instead of a suppression; see
 [SKSTYLE029](#skstyle029).
 
 ### Code fixes
@@ -583,6 +588,8 @@ cannot be told apart from a mistake by their shape. For SharedKernel's own rules
 | `SKSTYLE026` | Add the matching restore; or replace the pragma with `[SuppressMessage]` on its member | See [SKSTYLE026](#skstyle026). |
 | `SKSTYLE027` | Declare a `dynamic` local with its static type | See [SKSTYLE027](#skstyle027). |
 | `SKSTYLE029` | None | Only a person knows why a declaration is exempt; inserted text would be a placeholder. |
+| `SKSTYLE033` | Use the constant and import its namespace, with Fix All | See [SKSTYLE033](#skstyle033). |
+| `SKSTYLE034` | None | Only a person can name the shared reason and decide where it belongs. |
 
 ## SKSTYLE023
 
@@ -615,7 +622,7 @@ or by a `using` alias in the same file, and then confirms the type through the s
 `global using` in another file is not followed.
 
 Use a suppression only when the analyzer cannot tell the legitimate case from a mistake. `SKTEST025` relies on this rule:
-a deliberate unconditional test skip is justified by a `[SuppressMessage("Testing", "SKTEST025", Justification = "...")]`
+a deliberate unconditional test skip is justified by a `[SuppressMessage(RuleCategories.Testing, RuleIds.SKTEST025, Justification = "...")]`
 on the test method.
 
 ## SKSTYLE025
@@ -648,7 +655,8 @@ directive was written for:
   `[SuppressMessage("<category>", "<id>", Justification = "<the pragma's comment>")]` per code on the enclosing type member.
   It is offered only when every code of the directive is still disabled, the directive has a comment that `SKSTYLE025`
   accepts, the codes are analyzer diagnostics (a compiler `CS` warning cannot be suppressed by an attribute), and an
-  analyzer loaded in the project declares each code, which supplies the category. The attribute uses the short name when
+  analyzer loaded in the project declares each code, which supplies the category. A category or code that
+  [SKSTYLE033](#skstyle033) has a constant for is written as that constant. The attribute uses the short name when
   `System.Diagnostics.CodeAnalysis` is imported.
 
 No fix converts a `SuppressMessage` back to a pragma: no diagnostic reports a justified attribute, and the code-fix packages
@@ -662,7 +670,7 @@ type or member, and the code declared inside it, from one SharedKernel rule:
 ```csharp
 using SharedKernel.CodeAnalysis;
 
-[RuleExemption("SKSTYLE021", "The double must throw synchronously to model a cache that fails before it returns a task.")]
+[RuleExemption(RuleIds.SKSTYLE021, "The double must throw synchronously to model a cache that fails before it returns a task.")]
 public Task RemoveAsync(string key, CancellationToken token) => ...;
 ```
 
@@ -680,6 +688,36 @@ exemptions (such as `CA1031` or `SKSTYLE009`, which would ignore it), or whose r
 placeholder from the shared list. The rule identifier is compared without regard to case or surrounding white space, and
 constants are read through their values. Prefer changing a rule so it recognizes a legitimate shape; an exemption is for
 the cases that only a reason can justify.
+
+## SKSTYLE033
+
+The category and rule of a `SuppressMessage` or `UnconditionalSuppressMessage`, and the rule of a `RuleExemption`, must be
+constants. The compiler never checks these strings: it ignores a misspelled category, and a misspelled rule suppresses nothing.
+
+```csharp
+[SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "...")]  // reported twice
+[SuppressMessage(RuleCategories.Design, RuleIds.CA1031, Justification = "...")]                     // compliant
+```
+
+`RuleCategories` and `RuleIds` come from the `PandaBear.SharedKernel.CodeAnalysis` package; any other constant is accepted too.
+A project without the package gets the same report, which names the package. With the package, a rule that `RuleIds` does not
+declare, such as one from a third-party analyzer, may stay a literal. Concatenated and interpolated strings are not checked.
+
+The code fix replaces the literal with the constant that has its value and adds the `using` directive. It is not offered when no
+constant has the value, as for a category that does not exist. Fix All applies it to a document, project or solution, and so does:
+
+```sh
+dotnet format analyzers --diagnostics SKSTYLE033 --severity warn
+```
+
+## SKSTYLE034
+
+A justification that more than one suppression or exemption of a project repeats as a string literal must be one constant, so
+its copies cannot drift apart. Texts are compared without surrounding white space. Each literal is reported, at the end of the
+compilation. A missing, empty or placeholder text is left to `SKSTYLE024` and `SKSTYLE029`.
+
+Put a reason that one type shares in a private constant, and one that several types share in an internal class. A justification
+must still say why this code is an exception: do not collect generic phrases to make suppressions easier to write.
 
 ## SKSTYLE030
 

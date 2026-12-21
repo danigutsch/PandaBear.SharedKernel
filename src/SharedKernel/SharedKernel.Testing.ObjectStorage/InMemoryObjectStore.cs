@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Runtime.InteropServices;
+using SharedKernel.CodeAnalysis;
 using SharedKernel.ObjectStorage;
 
 namespace SharedKernel.Testing.ObjectStorage;
@@ -16,6 +17,8 @@ namespace SharedKernel.Testing.ObjectStorage;
 /// </remarks>
 public sealed class InMemoryObjectStore : IObjectStore
 {
+    private const string ReturnsEveryException = "Every exception is returned through the faulted task.";
+
     private static readonly TimeSpan MaxUploadLifetime = TimeSpan.FromDays(7);
     private static readonly ReadOnlyDictionary<string, string> NoMetadata = ReadOnlyDictionary<string, string>.Empty;
 
@@ -431,7 +434,7 @@ public sealed class InMemoryObjectStore : IObjectStore
     }).ConfigureAwait(false);
 
     // Faults the returned task instead of throwing, as the asynchronous S3 provider does.
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Every exception is returned through the faulted task.")]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(RuleCategories.Design, RuleIds.CA1031, Justification = ReturnsEveryException)]
     private static ValueTask<T> Complete<T>(Func<T> operation)
     {
         try
@@ -449,7 +452,7 @@ public sealed class InMemoryObjectStore : IObjectStore
     }
 
     // Faults the returned task instead of throwing, as the asynchronous S3 provider does.
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Every exception is returned through the faulted task.")]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(RuleCategories.Design, RuleIds.CA1031, Justification = ReturnsEveryException)]
     private static ValueTask Complete(Action operation)
     {
         try

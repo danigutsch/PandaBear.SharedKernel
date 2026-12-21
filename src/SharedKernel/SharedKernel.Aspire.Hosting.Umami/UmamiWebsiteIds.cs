@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using SharedKernel.CodeAnalysis;
 
 namespace Aspire.Hosting;
 
@@ -29,7 +30,7 @@ internal static class UmamiWebsiteIds
     /// <param name="namespaceId">The namespace id.</param>
     /// <param name="name">The name.</param>
     /// <returns>The UUID.</returns>
-    [SuppressMessage("Security", "CA5350:Do Not Use Weak Cryptographic Algorithms", Justification = "RFC 9562 defines version 5 over SHA-1; the hash names an id and protects nothing.")]
+    [SuppressMessage(RuleCategories.Security, RuleIds.CA5350, Justification = "RFC 9562 defines version 5 over SHA-1; the hash names an id and protects nothing.")]
     public static Guid NameBased(Guid namespaceId, string name)
     {
         var input = new byte[16 + Encoding.UTF8.GetByteCount(name)];

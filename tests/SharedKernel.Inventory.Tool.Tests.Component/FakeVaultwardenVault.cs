@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Web;
+using SharedKernel.CodeAnalysis;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
@@ -115,7 +116,7 @@ internal sealed class FakeVaultwardenVault
         return Route(request, path, text);
     }
 
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The caller owns every response that this test double returns.")]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(RuleCategories.Reliability, RuleIds.CA2000, Justification = "The caller owns every response that this test double returns.")]
     private HttpResponseMessage Route(HttpRequestMessage request, string path, string text)
     {
         var authorized = request.Headers.Authorization is { Scheme: "Bearer", Parameter: "fixture-token" };

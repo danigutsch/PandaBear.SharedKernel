@@ -2,6 +2,7 @@ using System.Data.Common;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using SharedKernel.CodeAnalysis;
 
 namespace SharedKernel.Idempotency.EntityFrameworkCore;
 
@@ -284,8 +285,8 @@ internal sealed class EfIdempotencyRetentionStore<TContext>(TContext dbContext) 
     }
 
     [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
+        RuleCategories.Security,
+        RuleIds.CA2100,
         Justification = "The statements use quoted mapped identifiers and fixed comparison operators; every caller value travels as a parameter.")]
     private DbCommand CreateCommand(string commandText, DbTransaction transaction, PurgeParameters parameters)
     {

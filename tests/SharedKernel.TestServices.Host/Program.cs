@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Aspire.Hosting.Testing;
+using SharedKernel.CodeAnalysis;
 using SharedKernel.IntegrationTesting;
 
 namespace SharedKernel.TestServices.Host;
@@ -21,8 +22,8 @@ internal static class Program
     // ends the process at once. Aspire's own startup timeout cancels the start with no stop requested, so it reaches the
     // generic catch below as a cancellation; name the timeout there if that message ever hides a cause.
     [SuppressMessage(
-        "Design",
-        "CA1031:Do not catch general exception types",
+        RuleCategories.Design,
+        RuleIds.CA1031,
         Justification = "The host reports every failure on standard error and exits 1; an unhandled exception would only end the process without stopping the container first.")]
     private static async Task<int> Main(string[] args)
     {

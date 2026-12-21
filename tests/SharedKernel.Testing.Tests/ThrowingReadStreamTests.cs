@@ -1,3 +1,5 @@
+using SharedKernel.CodeAnalysis;
+
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the stream that serves a prefix and then throws a chosen exception.</summary>
@@ -96,8 +98,8 @@ public sealed class ThrowingReadStreamTests
     }
 
     [Fact]
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1835", Justification = "The test exercises the array-based ReadAsync overload.")]
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2022", Justification = "No bytes are expected from this read.")]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(RuleCategories.Performance, RuleIds.CA1835, Justification = "The test exercises the array-based ReadAsync overload.")]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(RuleCategories.Reliability, RuleIds.CA2022, Justification = "No bytes are expected from this read.")]
     public static async Task Throwing_read_stream_serves_the_prefix_into_an_array_segment_then_throws()
     {
         // Arrange

@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.ExceptionServices;
+using SharedKernel.CodeAnalysis;
 
 namespace SharedKernel.Npgsql.Testing;
 
@@ -8,8 +9,8 @@ internal static class PostgreSqlTestCleanup
 {
     /// <summary>Runs every cleanup action in order after an optional operation failure, then rethrows a single failure as is or several wrapped in an AggregateException with the operation failure first.</summary>
     [SuppressMessage(
-        "Design",
-        "CA1031:Do not catch general exception types",
+        RuleCategories.Design,
+        RuleIds.CA1031,
         Justification = "Cleanup must attempt every action and report all failures without losing the operation failure.")]
     public static async Task Run(
         Exception? operationFailure,

@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using SharedKernel.CodeAnalysis;
 
 namespace SharedKernel.EntityFrameworkCore.Tests;
 
@@ -11,9 +12,9 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraits.CommandTransactionScopeCapability)]
 [SuppressMessage(
-    "Usage",
-    "CA2213:Disposable fields should be disposed",
-    Justification = "DisposeAsync passes the data source to the independent aggregate cleanup helper.")]
+    RuleCategories.Usage,
+    RuleIds.CA2213,
+    Justification = SuppressionReasons.DisposeUsesCleanupHelper)]
 public sealed class EfCoreCommandTransactionScopeTests(PostgreSqlFixture fixture) : IAsyncLifetime
 {
     private PostgreSqlTestDatabaseLease? database;

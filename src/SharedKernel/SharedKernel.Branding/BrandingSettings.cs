@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using SharedKernel.CodeAnalysis;
 using SharedKernel.InputNormalization;
 using SharedKernel.Results;
 
@@ -69,7 +70,7 @@ public sealed class BrandingSettings
     /// <summary>
     /// Gets the optional sanitized logo URI.
     /// </summary>
-    [SuppressMessage("Design", "CA1056:URI-like properties should not be strings", Justification = "Branding settings support root-relative paths and absolute HTTPS URIs.")]
+    [SuppressMessage(RuleCategories.Design, RuleIds.CA1056, Justification = "Branding settings support root-relative paths and absolute HTTPS URIs.")]
     public string? LogoUri { get; }
 
     /// <summary>

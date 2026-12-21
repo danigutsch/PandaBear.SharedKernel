@@ -24,6 +24,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.BuildingBlocks\SharedKernel.BuildingBlocks.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.CodeAnalysis\SharedKernel.CodeAnalysis.csproj" PrivateAssets="all" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Processes\SharedKernel.Processes.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Terminal.Gui\SharedKernel.Terminal.Gui.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Vault.Bitwarden\SharedKernel.Vault.Bitwarden.csproj" />

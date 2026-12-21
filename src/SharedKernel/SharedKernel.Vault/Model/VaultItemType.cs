@@ -1,9 +1,10 @@
 using System.Diagnostics.CodeAnalysis;
+using SharedKernel.CodeAnalysis;
 
 namespace SharedKernel.Vault.Model;
 
 /// <summary>Vault item kinds, numbered like Bitwarden cipher types 1 to 5.</summary>
-[SuppressMessage("Design", "CA1008:Enums should have zero value", Justification = "Values mirror Bitwarden cipher types, which start at 1.")]
+[SuppressMessage(RuleCategories.Design, RuleIds.CA1008, Justification = "Values mirror Bitwarden cipher types, which start at 1.")]
 public enum VaultItemType
 {
     /// <summary>Website or service credentials.</summary>

@@ -13,4 +13,8 @@
         <None Include="README.md" Pack="true" PackagePath="\" />
         <None Include="../../../LICENSE.ViajantesTurismo.txt" Pack="true" PackagePath="licenses/" />
     </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.CodeAnalysis\SharedKernel.CodeAnalysis.csproj" PrivateAssets="all" />
+    </ItemGroup>
+
 </Project>

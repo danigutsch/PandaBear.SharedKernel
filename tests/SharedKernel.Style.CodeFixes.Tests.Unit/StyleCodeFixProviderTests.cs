@@ -1732,7 +1732,8 @@ public sealed class StyleCodeFixProviderTests
                 Analyzers.StyleDiagnosticIds.UnrestoredPragma,
                 Analyzers.StyleDiagnosticIds.DynamicType,
                 Analyzers.StyleDiagnosticIds.DelayWithoutTimeProvider,
-                Analyzers.StyleDiagnosticIds.InternalMemberOfInternalType
+                Analyzers.StyleDiagnosticIds.InternalMemberOfInternalType,
+                Analyzers.StyleDiagnosticIds.SuppressionLiteral
             ]);
     }
 
@@ -2010,7 +2011,8 @@ public sealed class StyleCodeFixProviderTests
                 Analyzers.StyleDiagnosticIds.AsyncSuffix,
                 Analyzers.StyleDiagnosticIds.GuardedResultProjection,
                 Analyzers.StyleDiagnosticIds.ElidedAwait,
-                Analyzers.StyleDiagnosticIds.InternalMemberOfInternalType
+                Analyzers.StyleDiagnosticIds.InternalMemberOfInternalType,
+                Analyzers.StyleDiagnosticIds.SuppressionLiteral
             ]);
     }
 
