@@ -81,7 +81,7 @@ public static class RetiredSignerVerifier
         var (algorithm, encoded) = AllowedSignersSyntax.ParsePublicKey(publicLine);
         var selected = Convert.FromBase64String(encoded);
 
-        // OpenSSH validates the key wire formats and option lists in one pass.
+        // WHY: OpenSSH validates the key wire formats and option lists in one pass.
         // A fixed validation principal selects every record irrespective of its original pattern.
         var validation = new StringBuilder().Append("check ").Append(algorithm).Append(' ').Append(encoded).Append('\n');
         var matches = 0;

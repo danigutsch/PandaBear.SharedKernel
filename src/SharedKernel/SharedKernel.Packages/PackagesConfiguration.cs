@@ -115,7 +115,7 @@ public sealed class PackagesConfiguration
 
         var lean = (document.AptWithoutRecommends ?? []).Select(static (entry, index) =>
         {
-            // RespectNullableAnnotations does not cover array elements.
+            // WHY: RespectNullableAnnotations does not cover array elements.
             var name = PackageName.Create(entry);
             return name.IsSuccess
                 ? name.Value
