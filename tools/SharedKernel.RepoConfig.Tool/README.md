@@ -631,7 +631,8 @@ content the configuration produces. The tool names no forge, owner, or host; the
   `@@name@@` is an error. Nothing is executed or included.
 - `files` is a nonempty array. Each entry has a `path` (repository-relative, no `.git` directory at any depth, no segment that
   contains `~` or ends in `.` or a space, not a JSON file, unique ignoring case) and exactly one of `profile` or `source`. `profile` is an embedded generic file: `gitattributes`,
-  `editorconfig`, `gitignore`, `readme`, `pull-request-template`, `issue-form-bug`, or `issue-form-feature`.
+  `editorconfig`, `gitignore`, `readme`, `pull-request-template`, `issue-form-bug`, `issue-form-feature`,
+  or `issue-form-agent-task`.
   `source` is a repository-relative template file of at most 1 MiB that supplies the content, as for `CODEOWNERS`
   and CI workflow wrappers. `overwriteExisting` (default `false`) allows replacing an existing file that is
   unmanaged or edited by hand.
@@ -644,7 +645,7 @@ Embedded profiles, all generic: `gitattributes` (LF policy, CRLF for `.cmd` and 
 and explicit merge resolution for `packages.lock.json` and `packages.*.lock.json` at any depth while retaining LF text diffs),
 `editorconfig` (UTF-8, LF, final newline, indentation), `gitignore` (environment files, logs, temporary files, OS
 and IDE folders), `readme` (skeleton using the two variables), `pull-request-template`, `issue-form-bug`,
-`issue-form-feature` (YAML issue forms that GitHub and Forgejo read), `pre-commit-diff-check` (staged whitespace),
+`issue-form-feature`, `issue-form-agent-task` (YAML issue forms that GitHub and Forgejo read), `pre-commit-diff-check` (staged whitespace),
 `pre-push-diff-check` (pushed tip whitespace), `commit-msg-conventional` (Conventional Commits), and the
 .NET SDK bootstrap scripts `sdk-bootstrap` (shell) and `sdk-bootstrap-powershell` (PowerShell; see
 [Verifying the pinned .NET SDK](#verifying-the-pinned-net-sdk)).
@@ -696,6 +697,7 @@ chosen language and features, writes the files and the configuration in one roll
 | `--forge <kind>` | Selects `github` or `forgejo` pull request templates and issue forms. |
 | `--ci-policy <path>` | Caller-owned JSON policy for the selected forge's pull request workflow. Requires `--forge`. |
 | `--tool-manifest-source <path>` | Caller-owned native local tool manifest, required with `tool-manifest`. Relative paths start at the invocation directory. |
+| `--agent-image <image>` | Container image, pinned by a SHA-256 digest, in which coding agents run the commands of the repository. Required with `agent-work`. |
 | `--nuget-local-feed <path>` | Directory relative to the generated repository for the optional local source in `nuget-config`. |
 | `--nuget-local-package <pattern>` | Exact package ID or prefix ending in `*` to map to that feed. Repeat for multiple patterns. |
 | `--force` | Writes instead of previewing. |
@@ -766,6 +768,20 @@ pull requests, which receive a read-only token and no secrets. Repository owners
 under their own permissions policy. [GitHub workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) ·
 [Forgejo workflow security](https://forgejo.org/docs/latest/user/actions/reference/)
 
+### Work by coding agents
+
+Add `--with agent-work` when coding agents should take issues of the repository to a draft pull request:
+
+```sh
+dotnet repo new --root ./example --language dotnet --sdk-version 11.0.101 --with agent-work --agent-image mcr.microsoft.com/dotnet/sdk@sha256:<digest> --forge github --force
+```
+
+- `.config/sharedkernel-agents.json` says how to restore, test and check a change. It expects the tests below `tests` and lock files for
+  the packages, which `build-props` switches on. It is written once, so change it to fit. The image is yours to choose and to renew.
+- The labels that show where an issue stands are in `.config/sharedkernel-repo.json`. `github sync-labels` creates them.
+- With `--forge`, the form `agent-task.yml` asks for a goal and acceptance criteria, which an agent needs. It sets no label, so nothing
+  starts until a person adds `agent: ready`.
+
 ### Comparing write-once files
 
 ```bash
@@ -773,7 +789,7 @@ dotnet repo seed-drift --root ./example --feature agents --feature global-json -
 ```
 
 Repeat `--feature` to choose from `agents`, `global-json`, `nuget-config`, `build-props`, `central-packages`, `tool-manifest`, `check-runner`,
-`publication-guard`, and `signature-verifier`. Pass the expected `--sdk-version` for `global-json` and
+`publication-guard`, `signature-verifier`, and `agent-work`. Pass the expected `--sdk-version` for `global-json` and
 `build-props`. Use `--name` when the name for `AGENTS.md` differs from the
 directory name. The check compares UTF-8 files up to 1 MiB, ignoring CRLF versus LF and a leading UTF-8 byte order mark.
 It reports `current`, `different`, or `missing` with each selected path and returns 1 for differences, missing files,

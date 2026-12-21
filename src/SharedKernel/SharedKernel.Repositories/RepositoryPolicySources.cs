@@ -22,6 +22,9 @@ public sealed record RepositoryPolicySources(
     /// <summary>Gets the path to the native local .NET tool manifest supplied for the tool-manifest feature.</summary>
     public string? ToolManifestSource { get; init; }
 
+    /// <summary>Gets the container image, pinned by digest, in which agents run the commands of the repository. The agent-work feature needs it.</summary>
+    public string? AgentImage { get; init; }
+
     /// <summary>Gets the repository-relative local NuGet feed to add to the nuget-config seed.</summary>
     public string? NuGetLocalFeed { get; init; }
 
