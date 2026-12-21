@@ -76,6 +76,52 @@ SKTEST016 keeps explicitly named SUT construction out of a complete explicit AAA
 automatic move/inference fix. SKSTYLE014 requires TimeProvider for wall-clock reads and SKSTYLE028 for production
 delays; pass controlled providers for time-dependent assertions rather than depending on elapsed real time.
 
+## Scenario objects
+
+A test reads as one sentence when each phase says what it does and none says how. Move the mechanics out of the test
+body into a scenario object that sits beside the tests of one area, and keep the three phases visible:
+
+```csharp
+// Arrange
+using var repository = RepoConfigScenario.Initialized();
+repository.Config.Replace("\"sourceOfTruth\": \"projection\"", "\"sourceOfTruth\": \"manual\"");
+
+// Act
+var run = await repository.Run("verify");
+
+// Assert
+run.ShouldFail(1, "integrations.github.sourceOfTruth must be projection.");
+```
+
+- **Arrange** is a scenario object with named starting states (`Initialized()`, `WithRoadmap()`) and small, named
+  mutations. It owns the temporary workspace, the writers, the fakes and their cleanup. A test states only what makes
+  its case differ from the starting state. Do not hide the difference in the scenario: if the test is about a manual
+  source of truth, the test says `manual`.
+- **Act** stays in the test and names the operation under test (`repository.Run("verify")`), never an object that
+  performs the act and the assertions together. One act, one named result.
+- **Assert** is a `Should*` method on that result type or on the domain type, such as `ShouldFail(exitCode, message)`.
+  A custom assertion states the expectation in the caller's words and puts the state that explains a failure into its
+  message. Write one when the same three-line check appears in a second test; do not write one for a single use.
+
+Where each part lives:
+
+| Part | Lives in | Examples |
+| --- | --- | --- |
+| Generic result and assertions for command-line tools | `SharedKernel.Testing.Assertions` | `CommandRun`, `ShouldSucceed`, `ShouldFail` |
+| Generic lifetimes and fakes | `SharedKernel.Testing` | `TemporaryDirectory`, `InvariantStringWriter` |
+| Scenario object for one component | The test project that uses it, next to its tests | `RepoConfigScenario` |
+| Domain `Should*` for one component | The same test project, in a `*ShouldExtensions` file | `ShouldHaveInitializedRoadmap` |
+
+Promote a helper to a shared package only when a second, unrelated test project needs it unchanged.
+
+A scenario object is not a `*.Tests.Scenarios` project: that name marks a test type that exercises several components end
+to end (see [Test types and project names](#test-types-and-project-names)). A scenario object is a class, not a test
+type, and belongs to any test project.
+
+Do not make a scenario object configurable through flags that the tests set and the scenario interprets; a record such as
+a `LicenseScenario` that describes a repository's state is a description, not a scenario object, and is fine as an
+argument to one. Do not let a scenario object assert, and do not let a `Should*` method perform the act.
+
 ## Conditional tests
 
 A test that needs something the host may lack, such as Linux, a browser, symbolic links or an installed program, skips
