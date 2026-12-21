@@ -33,6 +33,31 @@ public static class RepositoryLabelSync
         var configuration = await ConsumerConfigurationFile.Read(rootPath, cancellationToken).ConfigureAwait(false);
         var labels = configuration.Labels
             ?? throw new InvalidOperationException($"{ConsumerConfigurationFile.RelativePath} has no labels section.");
+        await Run(labels, store, force, output, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Compares <paramref name="labels"/> with the labels of <paramref name="store"/>, then writes a preview line for each
+    /// change, or with <paramref name="force"/> creates and updates the labels, and ends with a summary line.
+    /// </summary>
+    /// <param name="labels">The labels that the repository should have, each name once ignoring case.</param>
+    /// <param name="store">The labels of the repository on its forge.</param>
+    /// <param name="force">Whether to write the changes instead of previewing them.</param>
+    /// <param name="output">The writer that receives the progress and summary lines.</param>
+    /// <param name="cancellationToken">The token that cancels the operation.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="labels"/>, <paramref name="store"/> or <paramref name="output"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">The store fails.</exception>
+    public static async Task Run(
+        IReadOnlyList<RepositoryLabel> labels,
+        IRepositoryLabelStore store,
+        bool force,
+        TextWriter output,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(labels);
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(output);
+
         Dictionary<string, RepositoryLabel> remote = new(StringComparer.OrdinalIgnoreCase);
         foreach (var label in await store.List(cancellationToken).ConfigureAwait(false))
         {
@@ -47,8 +72,7 @@ public static class RepositoryLabelSync
                 continue;
             }
 
-            var create = current is null;
-            if (create)
+            if (current is null)
             {
                 created++;
             }
@@ -57,17 +81,7 @@ public static class RepositoryLabelSync
                 updated++;
             }
 
-            if (!force)
-            {
-                await output.WriteLineAsync($"preview: would {(create ? "create" : "update")} label {label.Name}.".AsMemory(), cancellationToken).ConfigureAwait(false);
-                continue;
-            }
-
-            await (create
-                ? store.Create(label, cancellationToken)
-                : store.Update(current!.Name, label, cancellationToken))
-                .ConfigureAwait(false);
-            await output.WriteLineAsync($"{(create ? "Created" : "Updated")} label {label.Name}.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await Apply(label, current, store, force, output, cancellationToken).ConfigureAwait(false);
         }
 
         var unchanged = labels.Count - created - updated;
@@ -77,6 +91,28 @@ public static class RepositoryLabelSync
                 ? string.Create(CultureInfo.InvariantCulture, $"{repository}: {created} created, {updated} updated, and {unchanged} unchanged labels.")
                 : string.Create(CultureInfo.InvariantCulture, $"preview: {repository} would get {created} created, {updated} updated, and {unchanged} unchanged labels; --force writes them.")).AsMemory(),
             cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Creates a label, or updates the current one, or previews that.</summary>
+    private static async Task Apply(
+        RepositoryLabel label,
+        RepositoryLabel? current,
+        IRepositoryLabelStore store,
+        bool force,
+        TextWriter output,
+        CancellationToken cancellationToken)
+    {
+        if (!force)
+        {
+            await output.WriteLineAsync($"preview: would {(current is null ? "create" : "update")} label {label.Name}.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        await (current is null
+            ? store.Create(label, cancellationToken)
+            : store.Update(current.Name, label, cancellationToken))
+            .ConfigureAwait(false);
+        await output.WriteLineAsync($"{(current is null ? "Created" : "Updated")} label {label.Name}.".AsMemory(), cancellationToken).ConfigureAwait(false);
     }
 
     // Forges store colors in lowercase and an absent description as empty.
