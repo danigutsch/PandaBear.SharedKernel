@@ -73,8 +73,7 @@ public static class CandidateSourceLinkTests
                 "--tool-package", CandidateSourceLinkTestFeed.ToolPackageId, "--output", report], ct);
 
         // Assert
-        result.ExitCode.ShouldBe(2, result.Error);
-        result.Error.ShouldContain("duplicate assembly or symbol member paths", StringComparison.Ordinal);
+        result.ShouldFail(2, "duplicate assembly or symbol member paths");
         File.Exists(report).ShouldBeFalse();
         runner.Processes.ShouldBeEmpty();
     }
@@ -98,7 +97,7 @@ public static class CandidateSourceLinkTests
                 "--source-url-pattern", pattern, "--tool-package", CandidateSourceLinkTestFeed.ToolPackageId, "--output", report], ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         runner.Processes.ShouldBeEmpty();
         var evidence = JsonNode.Parse(await File.ReadAllTextAsync(report, ct)).ShouldNotBeNull();
         evidence["sourceUrlPatternSha256"]!.GetValue<string>().ShouldBe(expectedPatternHash);

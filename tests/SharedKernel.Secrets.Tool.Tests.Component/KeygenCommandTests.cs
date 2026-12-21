@@ -15,10 +15,10 @@ public sealed class KeygenCommandTests
         var path = Path.Combine(directory.Path, "id.txt");
 
         // Act
-        var run = await Run(directory.Path, runner, ResolveAll, null, null, "keygen", "--output", path);
+        var run = await Run(directory.Path, runner, "keygen", "--output", path);
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         run.Output.ShouldContain("Preview: would create the age identity file", StringComparison.Ordinal);
         run.Output.ShouldContain("--force", StringComparison.Ordinal);
         runner.Requests.ShouldBeEmpty();
@@ -33,10 +33,10 @@ public sealed class KeygenCommandTests
         var runner = ScriptedToolRunner.Succeeding(string.Empty, $"Public key: {TestRecipients.First}\n");
 
         // Act
-        var run = await Run(directory.Path, runner, ResolveAll, null, null, "keygen", "-o", "id.txt", "--force");
+        var run = await Run(directory.Path, runner, "keygen", "-o", "id.txt", "--force");
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         run.Output.ShouldContain($"Public recipient: {TestRecipients.First}", StringComparison.Ordinal);
         run.Error.ShouldBe(string.Empty);
         var request = runner.Requests.ShouldHaveSingleItem();
@@ -54,13 +54,12 @@ public sealed class KeygenCommandTests
         var runner = ScriptedToolRunner.Unused();
 
         // Act
-        var preview = await Run(directory.Path, runner, ResolveAll, null, null, "keygen", "--output", path);
-        var forced = await Run(directory.Path, runner, ResolveAll, null, null, "keygen", "--output", path, "--force");
+        var preview = await Run(directory.Path, runner, "keygen", "--output", path);
+        var forced = await Run(directory.Path, runner, "keygen", "--output", path, "--force");
 
         // Assert
         preview.ExitCode.ShouldBe(2);
-        forced.ExitCode.ShouldBe(2);
-        forced.Error.ShouldContain("never overwritten", StringComparison.Ordinal);
+        forced.ShouldFail(2, "never overwritten");
         runner.Requests.ShouldBeEmpty();
     }
 
@@ -74,8 +73,7 @@ public sealed class KeygenCommandTests
         var run = await Run(directory.Path, ScriptedToolRunner.Unused(), ResolveNone, null, null, "keygen", "--output", "id.txt", "--force");
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("age was not found on PATH.", StringComparison.Ordinal);
+        run.ShouldFail(2, "age was not found on PATH.");
     }
 
     [Fact]
@@ -85,11 +83,10 @@ public sealed class KeygenCommandTests
         using var directory = new TemporaryDirectory();
 
         // Act
-        var run = await Run(directory.Path, ScriptedToolRunner.Failing(1, "age-keygen: error: boom"), ResolveAll, null, null, "keygen", "--output", "id.txt", "--force");
+        var run = await Run(directory.Path, ScriptedToolRunner.Failing(1, "age-keygen: error: boom"), "keygen", "--output", "id.txt", "--force");
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("age-keygen exited with code 1: age-keygen: error: boom", StringComparison.Ordinal);
+        run.ShouldFail(2, "age-keygen exited with code 1: age-keygen: error: boom");
     }
 
     [Fact]
@@ -102,8 +99,7 @@ public sealed class KeygenCommandTests
         var run = await Run(directory.Path, "keygen");
 
         // Assert
-        run.ExitCode.ShouldBe(1);
-        run.Error.ShouldContain("--output", StringComparison.Ordinal);
+        run.ShouldFail(1, "--output");
     }
 
     [Fact]
@@ -114,11 +110,10 @@ public sealed class KeygenCommandTests
         const string key = FakeKeys.Secret;
 
         // Act
-        var run = await Run(directory.Path, ScriptedToolRunner.Unused(), ResolveAll, null, null, "keygen", "--output", key, "--force");
+        var run = await Run(directory.Path, ScriptedToolRunner.Unused(), "keygen", "--output", key, "--force");
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("never the key itself", StringComparison.Ordinal);
+        run.ShouldFail(2, "never the key itself");
         run.Error.ShouldNotContain("QQQQ", StringComparison.Ordinal);
     }
 }

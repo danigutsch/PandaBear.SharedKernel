@@ -139,7 +139,7 @@ internal sealed partial class ConsumerVerificationScope : IDisposable
         WriteFile(".config/sharedkernel-repo.json", """{ "version": 1, "lockExemptProjects": ["src/Library/Library.csproj"] }""");
 
     /// <summary>Asserts that preflight failed with <paramref name="diagnostic"/> before running the child command.</summary>
-    public void AssertRejected(CommandLineInvocation result, string diagnostic)
+    public void AssertRejected(CommandRun result, string diagnostic)
     {
         result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain(diagnostic, StringComparison.Ordinal);
@@ -166,11 +166,11 @@ internal sealed partial class ConsumerVerificationScope : IDisposable
     /// <summary>
     /// Runs the verify-consumer command for the candidate and repository with the given options and command.
     /// </summary>
-    public async Task<CommandLineInvocation> Verify(string[] command, CancellationToken ct, params string[] options) =>
+    public async Task<CommandRun> Verify(string[] command, CancellationToken ct, params string[] options) =>
         await VersioningCommandLineRunner.Invoke(["verify-consumer", "--candidate", Manifest, "--repo-root", Root, .. options, "--", .. command], ct);
 
     /// <summary>Runs the verifier with an explicitly named consumer recipe.</summary>
-    public async Task<CommandLineInvocation> VerifyRecipe(string recipe, CancellationToken ct, params string[] options) =>
+    public async Task<CommandRun> VerifyRecipe(string recipe, CancellationToken ct, params string[] options) =>
         await VersioningCommandLineRunner.Invoke(["verify-consumer", "--candidate", Manifest, "--repo-root", Root, "--recipe", recipe, .. options], ct);
 
     /// <summary>

@@ -27,7 +27,7 @@ public sealed class PasswordPromptsTests
         var result = await CommandLineRun.Invoke(command, [], TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         prompts.FilePasswordPrompts.ShouldBe(["Password for a\uFFFD[2J\uFFFDb.json"]);
         prompts.NewPasswordPrompts.ShouldBe(["Password for a\uFFFD[2J\uFFFDb.json"]);
     }

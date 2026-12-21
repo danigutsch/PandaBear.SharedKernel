@@ -83,7 +83,7 @@ public sealed class PipelineCancellationTests : IDisposable
     {
         // Arrange
         string input = Write(DirectoryPath, "bitwarden.json", BitwardenJson(BitwardenLogin("bw-1", "Example", "alice", Password, "https://example.com")));
-        var loaded = new TestPrompts(ExportPassword).Environment().CreatePipeline().Load([input], TestContext.Current.CancellationToken);
+        var loaded = TestPrompts.UnattendedPipeline().Load([input], TestContext.Current.CancellationToken);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
 

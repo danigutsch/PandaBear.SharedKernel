@@ -16,10 +16,10 @@ public sealed class SecretFileMoveDialogTests
     public void The_destination_is_published_only_after_an_explicit_move(bool confirm)
     {
         // Arrange
-        using var repository = CreateRepository(null);
-        WriteFile(repository.Path, "first.age", "age-encryption.org/v1\nsynthetic envelope");
+        using var repository = SecretsToolScenario.Unconfigured();
+        repository.Write("first.age", "age-encryption.org/v1\nsynthetic envelope");
         using IApplication app = HeadlessTerminal.Start();
-        using var dialog = new SecretFileMoveDialog(Engine(repository.Path), "first.age", TestContext.Current.CancellationToken);
+        using var dialog = new SecretFileMoveDialog(Engine(repository.Root), "first.age", TestContext.Current.CancellationToken);
         SessionToken token = app.Begin(dialog).ShouldNotBeNull();
 
         // Act
@@ -34,19 +34,19 @@ public sealed class SecretFileMoveDialogTests
 
         // Assert
         dialog.Result.ShouldBe(confirm ? "second.age" : null);
-        File.Exists(Path.Join(repository.Path, "first.age")).ShouldBe(!confirm);
-        File.Exists(Path.Join(repository.Path, "second.age")).ShouldBe(confirm);
+        File.Exists(Path.Join(repository.Root, "first.age")).ShouldBe(!confirm);
+        File.Exists(Path.Join(repository.Root, "second.age")).ShouldBe(confirm);
     }
 
     [Fact]
     public void An_occupied_destination_displays_the_refusal_and_keeps_both_files()
     {
         // Arrange
-        using var repository = CreateRepository(null);
-        WriteFile(repository.Path, "first.age", "age-encryption.org/v1\nsynthetic envelope");
-        WriteFile(repository.Path, "already.age", "destination");
+        using var repository = SecretsToolScenario.Unconfigured();
+        repository.Write("first.age", "age-encryption.org/v1\nsynthetic envelope");
+        repository.Write("already.age", "destination");
         using IApplication app = HeadlessTerminal.Start();
-        using var dialog = new SecretFileMoveDialog(Engine(repository.Path), "first.age", TestContext.Current.CancellationToken);
+        using var dialog = new SecretFileMoveDialog(Engine(repository.Root), "first.age", TestContext.Current.CancellationToken);
         SessionToken token = app.Begin(dialog).ShouldNotBeNull();
 
         // Act
@@ -60,7 +60,7 @@ public sealed class SecretFileMoveDialogTests
         stopped.ShouldBeFalse();
         dialog.Problem.ShouldContain("already exists", StringComparison.Ordinal);
         dialog.Result.ShouldBeNull();
-        File.ReadAllText(Path.Join(repository.Path, "already.age")).ShouldBe("destination");
-        File.Exists(Path.Join(repository.Path, "first.age")).ShouldBeTrue();
+        File.ReadAllText(Path.Join(repository.Root, "already.age")).ShouldBe("destination");
+        File.Exists(Path.Join(repository.Root, "first.age")).ShouldBeTrue();
     }
 }

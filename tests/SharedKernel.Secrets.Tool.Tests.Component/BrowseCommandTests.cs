@@ -12,13 +12,13 @@ public sealed class BrowseCommandTests
     public async Task Redirected_browse_prints_public_metadata_for_each_candidate_without_decrypting()
     {
         // Arrange
-        using var repository = CreateRepository(TestRecipients.Config(1, TestRecipients.First));
-        WriteFile(repository.Path, "archives/sample.age", "synthetic ciphertext");
-        WriteFile(repository.Path, "secrets/app.sops.yaml", TestRecipients.Yaml([TestRecipients.Second]));
-        WriteFile(repository.Path, "notes.txt", "ordinary text");
+        using var repository = SecretsToolScenario.WithOneRecipient();
+        repository.Write("archives/sample.age", "synthetic ciphertext");
+        repository.Write("secrets/app.sops.yaml", TestRecipients.Yaml([TestRecipients.Second]));
+        repository.Write("notes.txt", "ordinary text");
 
         // Act
-        ToolRun run = await Run(repository.Path, "browse", "--root", repository.Path);
+        ToolRun run = await repository.Run("browse");
 
         // Assert
         run.ExitCode.ShouldBe(ToolExitCodes.Success);
@@ -37,12 +37,12 @@ public sealed class BrowseCommandTests
     public async Task Redirected_browse_reports_a_failed_inspection_and_keeps_listing()
     {
         // Arrange
-        using var repository = CreateRepository(TestRecipients.Config(1, TestRecipients.First));
-        WriteFile(repository.Path, "secrets/broken.sops.yaml", "synthetic invalid file");
-        WriteFile(repository.Path, "secrets/valid.sops.json", TestRecipients.Json([TestRecipients.First]));
+        using var repository = SecretsToolScenario.WithOneRecipient();
+        repository.Write("secrets/broken.sops.yaml", "synthetic invalid file");
+        repository.Write("secrets/valid.sops.json", TestRecipients.Json([TestRecipients.First]));
 
         // Act
-        ToolRun run = await Run(repository.Path, "browse");
+        ToolRun run = await Run(repository.Root, "browse");
 
         // Assert
         run.ExitCode.ShouldBe(ToolExitCodes.NoResult);
@@ -56,10 +56,10 @@ public sealed class BrowseCommandTests
     public async Task Redirected_browse_reports_an_empty_repository()
     {
         // Arrange
-        using var repository = CreateRepository(null);
+        using var repository = SecretsToolScenario.Unconfigured();
 
         // Act
-        ToolRun run = await Run(repository.Path, "browse");
+        ToolRun run = await Run(repository.Root, "browse");
 
         // Assert
         run.ExitCode.ShouldBe(ToolExitCodes.Success);
@@ -70,11 +70,11 @@ public sealed class BrowseCommandTests
     public async Task Encrypted_file_without_a_matching_rule_still_shows_its_reported_labels()
     {
         // Arrange
-        using var repository = CreateRepository(TestRecipients.Config(1, TestRecipients.First));
-        WriteFile(repository.Path, "elsewhere/holder.sops.json", TestRecipients.Json([TestRecipients.Second]));
+        using var repository = SecretsToolScenario.WithOneRecipient();
+        repository.Write("elsewhere/holder.sops.json", TestRecipients.Json([TestRecipients.Second]));
 
         // Act
-        ToolRun run = await Run(repository.Path, "browse");
+        ToolRun run = await Run(repository.Root, "browse");
 
         // Assert
         run.ExitCode.ShouldBe(ToolExitCodes.Success);

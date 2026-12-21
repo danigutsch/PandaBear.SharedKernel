@@ -18,12 +18,10 @@ public static class CandidateEvidenceMergeTests
         var output = Path.Combine(temporary.Root, "merged.json");
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["merge-evidence", "--candidate", candidate, "--evidence", linux, windows, "--output", output],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("merge-evidence", "--candidate", candidate, "--evidence", linux, windows, "--output", output);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var merged = JsonNode.Parse(await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken))!.AsObject();
         merged["linuxPackageConsumption"]!.GetValue<string>().ShouldBe("passed");
         merged["linuxNativeAot"]!.GetValue<string>().ShouldBe("passed");
@@ -46,12 +44,10 @@ public static class CandidateEvidenceMergeTests
         var output = Path.Combine(temporary.Root, "merged.json");
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["merge-evidence", "--candidate", candidate, "--evidence", linux, "--output", output],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("merge-evidence", "--candidate", candidate, "--evidence", linux, "--output", output);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var merged = JsonNode.Parse(await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken))!.AsObject();
         merged["linuxPackageConsumptionFrameworks"]!.ToJsonString().ShouldBe("[\"net10.0\",\"net11.0\"]");
     }
@@ -69,13 +65,10 @@ public static class CandidateEvidenceMergeTests
         var output = Path.Combine(temporary.Root, "merged.json");
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["merge-evidence", "--candidate", candidate, "--evidence", other, "--output", output],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("merge-evidence", "--candidate", candidate, "--evidence", other, "--output", output);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("libraryRevision", StringComparison.Ordinal);
+        result.ShouldFail(2, "libraryRevision");
         File.Exists(output).ShouldBeFalse();
     }
 
@@ -89,13 +82,10 @@ public static class CandidateEvidenceMergeTests
         var output = Path.Combine(temporary.Root, "merged.json");
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["merge-evidence", "--candidate", candidate, "--evidence", failed, "--output", output],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("merge-evidence", "--candidate", candidate, "--evidence", failed, "--output", output);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("linuxNativeAot", StringComparison.Ordinal);
+        result.ShouldFail(2, "linuxNativeAot");
         File.Exists(output).ShouldBeFalse();
     }
 }

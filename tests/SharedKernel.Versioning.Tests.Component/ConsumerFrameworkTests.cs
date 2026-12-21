@@ -47,34 +47,30 @@ public static class ConsumerFrameworkTests
     public static async Task Invalid_frameworks_are_parse_errors(string framework, params string[] args)
     {
         // Act
-        var result = await VersioningCommandLineRunner.Invoke([.. args, "--framework", framework], TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run([.. args, "--framework", framework]);
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("Option '--framework' expects a target framework such as net10.0", StringComparison.Ordinal);
+        result.ShouldFail(1, "Option '--framework' expects a target framework such as net10.0");
     }
 
     [Fact]
     public static async Task A_framework_option_without_a_value_is_a_parse_error()
     {
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(["validate-candidate", "--framework"], TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("validate-candidate", "--framework");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("Required argument missing for option: '--framework'.", StringComparison.Ordinal);
+        result.ShouldFail(1, "Required argument missing for option: '--framework'.");
     }
 
     [Fact]
     public static async Task Duplicate_frameworks_are_a_parse_error()
     {
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["validate-candidate", "--framework", "net10.0", "--framework", "net10.0"], TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("validate-candidate", "--framework", "net10.0", "--framework", "net10.0");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("Option '--framework' lists 'net10.0' more than once.", StringComparison.Ordinal);
+        result.ShouldFail(1, "Option '--framework' lists 'net10.0' more than once.");
     }
 
     [Fact]
@@ -99,13 +95,11 @@ public static class ConsumerFrameworkTests
         await temporary.WriteConsumptionSamples("Consumed sample", TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root, "--framework", "net10.0"],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root, "--framework", "net10.0");
         using var evidence = new EvidenceWorkspaces(result);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Error.ShouldContain("net10.0", StringComparison.Ordinal);
         var recorded = CandidateManifest.Load(manifest).Evidence;
         var platform = OperatingSystem.IsWindows() ? "windows" : "linux";
@@ -121,13 +115,11 @@ public static class ConsumerFrameworkTests
         await temporary.WriteConsumptionSamples("Consumed sample", TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root);
         using var evidence = new EvidenceWorkspaces(result);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var recorded = CandidateManifest.Load(manifest).Evidence;
         var platform = OperatingSystem.IsWindows() ? "windows" : "linux";
         recorded[platform + "PackageConsumptionFrameworks"]!.AsArray().Select(static x => x!.GetValue<string>()).ShouldBe([TestTargetFramework.Moniker]);
@@ -143,9 +135,7 @@ public static class ConsumerFrameworkTests
         await File.WriteAllTextAsync(Path.Combine(temporary.Root, "Directory.Build.props"), "<Project />", TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root);
 
         // Assert
         result.ExitCode.ShouldNotBe(0);
@@ -161,13 +151,10 @@ public static class ConsumerFrameworkTests
         await temporary.WriteConsumptionSamples("Consumed sample", TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root, "--framework", "net10.0", "--framework", "net99.0"],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root, "--framework", "net10.0", "--framework", "net99.0");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("Package consumption failed for net99.0", StringComparison.Ordinal);
+        result.ShouldFail(2, "Package consumption failed for net99.0");
         var recorded = CandidateManifest.Load(manifest).Evidence;
         var platform = OperatingSystem.IsWindows() ? "windows" : "linux";
         recorded[platform + "PackageConsumption"]!.GetValue<string>().ShouldBe("failed");
@@ -183,9 +170,7 @@ public static class ConsumerFrameworkTests
         await temporary.WriteConsumptionSamples("Consumed sample", TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root, "--framework", "net99.0"],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root, "--framework", "net99.0");
         using var evidence = new EvidenceWorkspaces(result);
 
         // Assert

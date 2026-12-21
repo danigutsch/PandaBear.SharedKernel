@@ -13,23 +13,23 @@ public sealed class RealCiphertextMoveTests
     public async Task Real_encryption_then_move_preserves_the_bytes_mode_and_decryption(bool sops)
     {
         // Arrange
-        using var repository = CreateRepository(null);
+        using var repository = SecretsToolScenario.Unconfigured();
         var token = TestContext.Current.CancellationToken;
         var runner = new SystemToolRunner();
-        string key = Path.Join(repository.Path, "fixture.key");
-        var keygen = await Run(repository.Path, runner, RealPrograms.Find, null, null, "keygen", "--output", key, "--force");
+        string key = Path.Join(repository.Root, "fixture.key");
+        var keygen = await repository.RunInstalled(runner, "keygen", "--output", key, "--force");
         string recipient = RealPrograms.RecipientFrom(keygen.Output);
         byte[] content = Encoding.UTF8.GetBytes("message: private-fixture\n");
         string original = sops ? "secrets/first.sops.yaml" : "first.age";
         string target = sops ? "secrets/folder/second.sops.yml" : "folder/second.age";
-        string originalPath = Path.Join(repository.Path, original);
-        string targetPath = Path.Join(repository.Path, target);
+        string originalPath = Path.Join(repository.Root, original);
+        string targetPath = Path.Join(repository.Root, target);
         Directory.CreateDirectory(Path.GetDirectoryName(targetPath)!);
         if (sops)
         {
-            WriteFile(repository.Path, SecretsConfigurationFile.RelativePath, TestRecipients.Config(1, recipient));
-            var encrypt = await Run(repository.Path, runner, RealPrograms.Find, content, null, "encrypt", original, "--force");
-            encrypt.ExitCode.ShouldBe(0);
+            repository.Write(SecretsConfigurationFile.RelativePath, TestRecipients.Config(1, recipient));
+            var encrypt = await repository.RunInstalledWithInput(runner, content, "encrypt", original, "--force");
+            encrypt.ShouldSucceed();
         }
         else
         {
@@ -45,7 +45,7 @@ public sealed class RealCiphertextMoveTests
         byte[] before = await File.ReadAllBytesAsync(originalPath, token);
 
         // Act
-        var moved = await Engine(repository.Path).MoveFile(original, target, token);
+        var moved = await Engine(repository.Root).MoveFile(original, target, token);
 
         // Assert
         moved.IsSuccess.ShouldBeTrue(moved.ErrorDetails?.Detail);
@@ -59,8 +59,8 @@ public sealed class RealCiphertextMoveTests
 
         if (sops)
         {
-            var recovered = await Run(repository.Path, runner, RealPrograms.Find, null, null, "decrypt", target, "--identity", key);
-            recovered.ExitCode.ShouldBe(0);
+            var recovered = await repository.RunInstalled(runner, "decrypt", target, "--identity", key);
+            recovered.ShouldSucceed();
             recovered.Plaintext.ShouldBe(content);
         }
         else

@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace SharedKernel.Versioning.Tests.Component;
 
 /// <summary>Deletes the package consumption evidence workspaces that an invocation names in its output or errors.</summary>
-internal sealed partial class EvidenceWorkspaces(CommandLineInvocation invocation) : IDisposable
+internal sealed partial class EvidenceWorkspaces(CommandRun invocation) : IDisposable
 {
     /// <summary>Gets the full path of each evidence workspace that the invocation's output or error text names.</summary>
     public IReadOnlyList<string> Paths { get; } = WorkspaceName().Matches(invocation.Output)

@@ -63,7 +63,7 @@ public sealed class CommandSecrecyTests : IDisposable
 
         // Assert
         pendingMerge.ExitCode.ShouldBe(3);
-        merge.ExitCode.ShouldBe(0);
+        merge.ShouldSucceed();
         pendingDecisions.ShouldContain("\"Pending\"", StringComparison.Ordinal);
         pendingReport.ShouldContain("## Decisions needed", StringComparison.Ordinal);
         string[] texts =
@@ -145,7 +145,7 @@ public sealed class CommandSecrecyTests : IDisposable
         ];
 
         // Act
-        var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), args, TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(args);
 
         // Assert
         run.ExitCode.ShouldBe(3);

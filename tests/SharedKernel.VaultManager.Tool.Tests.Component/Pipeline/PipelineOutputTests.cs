@@ -52,7 +52,7 @@ public sealed class PipelineOutputTests : IDisposable
         // Arrange
         string input = Write(DirectoryPath, "bitwarden.json", BitwardenJson(BitwardenLogin("bw-1", "Example", "alice", Password, "https://example.com")));
         string output = Path.Combine(DirectoryPath, "merged.json");
-        var pipeline = new TestPrompts(ExportPassword).Environment().CreatePipeline();
+        var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
         var result = pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(output, Plaintext: true) });
@@ -96,7 +96,7 @@ public sealed class PipelineOutputTests : IDisposable
             File.SetUnixFileMode(output, OwnerOnly | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
         }
 
-        var pipeline = new TestPrompts(ExportPassword).Environment().CreatePipeline();
+        var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
         var result = pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(output, Plaintext: true, Force: true) });
@@ -116,7 +116,7 @@ public sealed class PipelineOutputTests : IDisposable
         // Arrange
         string json = BitwardenJson(BitwardenLogin("bw-1", "Example", "alice", Password, "https://example.com"));
         string input = Write(DirectoryPath, "bitwarden.json", json);
-        var pipeline = new TestPrompts(ExportPassword).Environment().CreatePipeline();
+        var pipeline = TestPrompts.UnattendedPipeline();
 
         var action = () => pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(input, Plaintext: true, Force: true) });
 
@@ -136,7 +136,7 @@ public sealed class PipelineOutputTests : IDisposable
         string input = Write(exports, "bitwarden.json", json);
         string alias = Path.Combine(DirectoryPath, "alias");
         Directory.CreateSymbolicLink(alias, exports);
-        var pipeline = new TestPrompts(ExportPassword).Environment().CreatePipeline();
+        var pipeline = TestPrompts.UnattendedPipeline();
 
         var action = () => pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(Path.Combine(alias, "bitwarden.json"), Plaintext: true, Force: true) });
 
@@ -160,7 +160,7 @@ public sealed class PipelineOutputTests : IDisposable
         Directory.CreateSymbolicLink(Path.Combine(links, "nested"), nested);
         string alias = Path.Combine(links, "alias");
         Directory.CreateSymbolicLink(alias, Path.Join(links, "nested", "..", "exports"));
-        var pipeline = new TestPrompts(ExportPassword).Environment().CreatePipeline();
+        var pipeline = TestPrompts.UnattendedPipeline();
 
         var action = () => pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(Path.Combine(alias, "bitwarden.json"), Plaintext: true, Force: true) });
 
@@ -179,7 +179,7 @@ public sealed class PipelineOutputTests : IDisposable
         string json = BitwardenJson(BitwardenLogin("bw-1", "Example", "alice", Password, "https://example.com"));
         string input = Write(DirectoryPath, "bitwarden.json", json);
         string variant = Path.Combine(DirectoryPath, "Bitwarden.JSON");
-        var pipeline = new TestPrompts(ExportPassword).Environment().CreatePipeline();
+        var pipeline = TestPrompts.UnattendedPipeline();
 
         var action = () => pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(variant, Plaintext: true, Force: true) });
 
@@ -282,7 +282,7 @@ public sealed class PipelineOutputTests : IDisposable
             File.SetUnixFileMode(input, UnixFileMode.None);
         }
 
-        var pipeline = new TestPrompts(ExportPassword).Environment().CreatePipeline();
+        var pipeline = TestPrompts.UnattendedPipeline();
 
         var action = () => pipeline.Run(new PipelineRequest([input]));
 
@@ -306,7 +306,7 @@ public sealed class PipelineOutputTests : IDisposable
         }
 
         string output = Path.Combine(locked, "merged.json");
-        var pipeline = new TestPrompts(ExportPassword).Environment().CreatePipeline();
+        var pipeline = TestPrompts.UnattendedPipeline();
 
         var action = () => pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(output, Plaintext: true) });
 
@@ -331,7 +331,7 @@ public sealed class PipelineOutputTests : IDisposable
         }
 
         string output = Path.Combine(locked, "merged.json");
-        var pipeline = new TestPrompts(ExportPassword).Environment().CreatePipeline();
+        var pipeline = TestPrompts.UnattendedPipeline();
 
         var action = () => pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(output, Plaintext: true) });
 
@@ -398,7 +398,7 @@ public sealed class PipelineOutputTests : IDisposable
         string keeper = Write(DirectoryPath, "keeper.json", KeeperJson(
             KeeperLogin("rec-github", "GitHub", "alice", url: "https://github.com", notes: PipelineSecrets.RecoveryNotes(codes, "Gh-notes-Passw0rd!"))));
         string output = Path.Combine(DirectoryPath, "merged.json");
-        var pipeline = new TestPrompts(ExportPassword).Environment().CreatePipeline();
+        var pipeline = TestPrompts.UnattendedPipeline();
         var findings = pipeline.Run(new PipelineRequest([keeper])).Findings.ShouldHaveSingleItem();
         var proposed = findings.Findings.ShouldHaveSingleItem(finding => !finding.IsPreAccepted);
         var decisions = PipelineDecisions.Findings(findings.OriginKey, new FindingChoice(proposed.Id, FindingDecision.Rejected));
@@ -409,7 +409,7 @@ public sealed class PipelineOutputTests : IDisposable
         // Assert
         result.PendingFindings.ShouldBeEmpty();
         result.OutputWritten.ShouldBeTrue();
-        var item = BitwardenJsonReader.Read(File.ReadAllText(output), "merged.json").Items.ShouldHaveSingleItem();
+        var item = MergedExport.ShouldHaveSingleItem(output);
         item.Fields.ShouldHaveSingleItem().Name.ShouldBe("Recovery codes");
     }
 

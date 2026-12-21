@@ -7,15 +7,14 @@ namespace SharedKernel.Secrets.Tool.Tests.Component;
 public sealed class EditCommandTests
 {
     private const string File = "secrets/app.sops.yaml";
-    private static readonly string Config = TestRecipients.Config(1, TestRecipients.First);
 
     [SharedMemoryFact]
     public async Task Edit_saves_the_new_version_and_removes_the_private_directory()
     {
         // Arrange
         using var memory = MemoryRoot.Create();
-        using var repository = CreateRepository(Config);
-        WriteFile(repository.Path, File, TestRecipients.Yaml([TestRecipients.First]));
+        using var repository = SecretsToolScenario.WithOneRecipient();
+        repository.Write(File, TestRecipients.Yaml([TestRecipients.First]));
         var edited = TestRecipients.Yaml([TestRecipients.First], dataLines: "added: " + TestRecipients.Encrypted + "\n");
         var runner = ScriptedToolRunner.Unused();
         string? privateDirectory = null;
@@ -28,12 +27,12 @@ public sealed class EditCommandTests
         var variables = MemoryRoot.Variables(memory.Path);
 
         // Act
-        var run = await RunInTerminal(repository.Path, runner, variables, "edit", File);
+        var run = await RunInTerminal(repository.Root, runner, variables, "edit", File);
 
         // Assert
-        run.ExitCode.ShouldBe(0, run.Error);
+        run.ShouldSucceed();
         run.Output.ShouldBe($"{File}: saved.\n");
-        var saved = await ReadText(repository.Path, File);
+        var saved = await repository.Read(File);
         saved.ShouldBe(edited);
         var request = runner.Requests.ShouldHaveSingleItem();
         request.Environment["EDITOR"].ShouldBe("'/fake/vim' '-n'");
@@ -48,19 +47,19 @@ public sealed class EditCommandTests
     {
         // Arrange
         using var memory = MemoryRoot.Create();
-        using var repository = CreateRepository(Config);
+        using var repository = SecretsToolScenario.WithOneRecipient();
         var original = TestRecipients.Yaml([TestRecipients.First]);
-        WriteFile(repository.Path, File, original);
+        repository.Write(File, original);
         var runner = ScriptedToolRunner.Unused();
         runner.Attached = static _ => 200;
 
         // Act
-        var run = await RunInTerminal(repository.Path, runner, MemoryRoot.Variables(memory.Path), "edit", File);
+        var run = await RunInTerminal(repository.Root, runner, MemoryRoot.Variables(memory.Path), "edit", File);
 
         // Assert
-        run.ExitCode.ShouldBe(0, run.Error);
+        run.ShouldSucceed();
         run.Output.ShouldBe($"{File}: unchanged.\n");
-        var kept = await ReadText(repository.Path, File);
+        var kept = await repository.Read(File);
         kept.ShouldBe(original);
         Directory.EnumerateFileSystemEntries(memory.Path).ShouldBeEmpty();
     }
@@ -69,31 +68,29 @@ public sealed class EditCommandTests
     public async Task Edit_without_a_terminal_is_refused()
     {
         // Arrange
-        using var repository = CreateRepository(Config);
-        WriteFile(repository.Path, File, TestRecipients.Yaml([TestRecipients.First]));
+        using var repository = SecretsToolScenario.WithOneRecipient();
+        repository.Write(File, TestRecipients.Yaml([TestRecipients.First]));
 
         // Act
-        var run = await Run(repository.Path, ScriptedToolRunner.Unused(), ResolveAll, null, MemoryRoot.Variables("/dev/shm"), "edit", File);
+        var run = await Run(repository.Root, ScriptedToolRunner.Unused(), ResolveAll, null, MemoryRoot.Variables("/dev/shm"), "edit", File);
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("edit needs a terminal", StringComparison.Ordinal);
+        run.ShouldFail(2, "edit needs a terminal");
     }
 
     [Fact]
     public async Task Edit_without_an_editor_is_refused()
     {
         // Arrange
-        using var repository = CreateRepository(Config);
-        WriteFile(repository.Path, File, TestRecipients.Yaml([TestRecipients.First]));
+        using var repository = SecretsToolScenario.WithOneRecipient();
+        repository.Write(File, TestRecipients.Yaml([TestRecipients.First]));
         var variables = new Dictionary<string, string> { ["SOPS_AGE_KEY_FILE"] = "/keys/id.txt" };
 
         // Act
-        var run = await RunInTerminal(repository.Path, ScriptedToolRunner.Unused(), variables, "edit", File);
+        var run = await RunInTerminal(repository.Root, ScriptedToolRunner.Unused(), variables, "edit", File);
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("No editor: set VISUAL or EDITOR.", StringComparison.Ordinal);
+        run.ShouldFail(2, "No editor: set VISUAL or EDITOR.");
     }
 
     [Fact(SkipType = typeof(FileSystemProbes), SkipUnless = nameof(FileSystemProbes.IsTestOutputOnDisk), Skip = FileSystemProbes.TestOutputNotOnDiskReason)]
@@ -101,16 +98,15 @@ public sealed class EditCommandTests
     {
         // Arrange
         var disk = MemoryRoot.Disk;
-        using var repository = CreateRepository(Config);
-        WriteFile(repository.Path, File, TestRecipients.Yaml([TestRecipients.First]));
+        using var repository = SecretsToolScenario.WithOneRecipient();
+        repository.Write(File, TestRecipients.Yaml([TestRecipients.First]));
         var runner = ScriptedToolRunner.Unused();
 
         // Act
-        var run = await RunInTerminal(repository.Path, runner, MemoryRoot.Variables(disk), "edit", File);
+        var run = await RunInTerminal(repository.Root, runner, MemoryRoot.Variables(disk), "edit", File);
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("is not on a memory-backed file system", StringComparison.Ordinal);
+        run.ShouldFail(2, "is not on a memory-backed file system");
         runner.Requests.ShouldBeEmpty();
     }
 
@@ -118,16 +114,15 @@ public sealed class EditCommandTests
     public async Task A_file_whose_recipients_differ_from_its_rule_must_be_updated_first()
     {
         // Arrange
-        using var repository = CreateRepository(Config);
-        WriteFile(repository.Path, File, TestRecipients.Yaml([TestRecipients.Second]));
+        using var repository = SecretsToolScenario.WithOneRecipient();
+        repository.Write(File, TestRecipients.Yaml([TestRecipients.Second]));
         var runner = ScriptedToolRunner.Unused();
 
         // Act
-        var run = await RunInTerminal(repository.Path, runner, MemoryRoot.Variables("/dev/shm"), "edit", File);
+        var run = await RunInTerminal(repository.Root, runner, MemoryRoot.Variables("/dev/shm"), "edit", File);
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain($"run 'recipients update {File}' first", StringComparison.Ordinal);
+        run.ShouldFail(2, $"run 'recipients update {File}' first");
         runner.Requests.ShouldBeEmpty();
     }
 }

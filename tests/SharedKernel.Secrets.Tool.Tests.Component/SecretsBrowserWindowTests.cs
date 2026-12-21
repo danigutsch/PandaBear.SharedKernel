@@ -16,10 +16,10 @@ public sealed class SecretsBrowserWindowTests
     public void Arrow_keys_show_the_selected_files_rule_and_recipients_with_content_masked()
     {
         // Arrange
-        using var repository = CreateRepository(TestRecipients.Config(1, TestRecipients.First));
-        WriteFile(repository.Path, "archives/sample.age", "synthetic ciphertext");
-        WriteFile(repository.Path, "secrets/app.sops.yaml", TestRecipients.Yaml([TestRecipients.First]));
-        var engine = MetadataRepository(repository.Path);
+        using var repository = SecretsToolScenario.WithOneRecipient();
+        repository.Write("archives/sample.age", "synthetic ciphertext");
+        repository.Write("secrets/app.sops.yaml", TestRecipients.Yaml([TestRecipients.First]));
+        var engine = MetadataRepository(repository.Root);
         var cancellationToken = TestContext.Current.CancellationToken;
         using IApplication app = HeadlessTerminal.Start();
         using var window = new SecretsBrowserWindow(engine, engine.BrowseFiles(cancellationToken), null, "Select an encrypted file.", cancellationToken);
@@ -44,11 +44,11 @@ public sealed class SecretsBrowserWindowTests
     public async Task Escape_closes_the_empty_browser()
     {
         // Arrange
-        using var directory = CreateRepository(null);
+        using var directory = SecretsToolScenario.Unconfigured();
         var terminal = new BrowserSession();
 
         // Act
-        int status = await terminal.Run(MetadataRepository(directory.Path), cancel: false);
+        int status = await terminal.Run(MetadataRepository(directory.Root), cancel: false);
 
         // Assert
         status.ShouldBe(ToolExitCodes.Success);
@@ -59,11 +59,11 @@ public sealed class SecretsBrowserWindowTests
     public async Task Cancellation_while_the_browser_is_open_propagates_to_the_caller()
     {
         // Arrange
-        using var directory = CreateRepository(null);
+        using var directory = SecretsToolScenario.Unconfigured();
         var terminal = new BrowserSession();
 
         // Act
-        Func<Task> run = async () => await terminal.Run(MetadataRepository(directory.Path), cancel: true);
+        Func<Task> run = async () => await terminal.Run(MetadataRepository(directory.Root), cancel: true);
 
         // Assert
         await run.ShouldThrow<OperationCanceledException>();

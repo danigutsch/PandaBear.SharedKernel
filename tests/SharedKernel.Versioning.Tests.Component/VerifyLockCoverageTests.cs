@@ -16,10 +16,10 @@ public static class VerifyLockCoverageTests
         await InventoryFiles.WriteLock(workspace.Root, "tests/Locked.Tests", "Shared.Package@1.0.0");
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(["verify-lock-coverage", "--repo-root", workspace.Root], TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("verify-lock-coverage", "--repo-root", workspace.Root);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("2 project(s), 1 lock-exempt", StringComparison.Ordinal);
     }
 
@@ -34,10 +34,10 @@ public static class VerifyLockCoverageTests
         await InventoryFiles.WriteProject(workspace.Root, ".local/tool-source/src/Downloaded", "<Project Sdk=\"Microsoft.NET.Sdk\" />");
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(["verify-lock-coverage", "--repo-root", workspace.Root], TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("verify-lock-coverage", "--repo-root", workspace.Root);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("1 project(s), 0 lock-exempt", StringComparison.Ordinal);
     }
 
@@ -53,11 +53,10 @@ public static class VerifyLockCoverageTests
         await InventoryFiles.WriteLock(workspace.Root, "tests/Locked.Tests", "Covered.Package@1.0.0", "Drifted.Package@2.0.0");
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(["verify-lock-coverage", "--repo-root", workspace.Root], TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("verify-lock-coverage", "--repo-root", workspace.Root);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("src/Exempt/Exempt.csproj: resolves Drifted.Package@3.0.0", StringComparison.Ordinal);
+        result.ShouldFail(2, "src/Exempt/Exempt.csproj: resolves Drifted.Package@3.0.0");
         result.Error.ShouldNotContain("Covered.Package@1.0.0", StringComparison.Ordinal);
         result.Error.ShouldContain("lockExemptProjects", StringComparison.Ordinal);
     }
@@ -71,11 +70,10 @@ public static class VerifyLockCoverageTests
         await InventoryFiles.WriteExemptProject(workspace.Root, "src/Exempt");
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(["verify-lock-coverage", "--repo-root", workspace.Root], TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("verify-lock-coverage", "--repo-root", workspace.Root);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("dotnet restore", StringComparison.Ordinal);
+        result.ShouldFail(2, "dotnet restore");
         result.Error.ShouldContain("src/Exempt/Exempt.csproj", StringComparison.Ordinal);
     }
 

@@ -38,7 +38,7 @@ public sealed class PrintableOutputTests : IDisposable
         string markdown = await File.ReadAllTextAsync(report, ct);
 
         // Assert
-        inspect.ExitCode.ShouldBe(0);
+        inspect.ShouldSucceed();
         merge.ExitCode.ShouldBe(3);
         markdown.ShouldContainInOrder("## Decisions needed", "` (" + PrintableName + ")");
         string[] texts = [inspect.Output, merge.Error, markdown];
@@ -67,7 +67,7 @@ public sealed class PrintableOutputTests : IDisposable
         var run = await ReviewRun.Invoke(new TestPrompts(ExportPassword).Environment(), terminal, [.. CliInputs.ConflictingLoginsAndMissingAttachment(DirectoryPath, Name), "-o", Path.Combine(DirectoryPath, "merged.json"), "--plaintext"], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         run.Output.ShouldContain("  " + PrintableName + ": photo.png, not included in keeper.zip", StringComparison.Ordinal);
         string[] texts = [run.Output, run.Error];
         texts.ShouldAllSatisfy(text =>
@@ -90,7 +90,7 @@ public sealed class PrintableOutputTests : IDisposable
         var run = await ReviewRun.Invoke(new TestPrompts(ExportPassword).Environment(), new FakeTerminal(), [.. inputs, "--decisions", decisionsPath], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         run.Error.ShouldBe("Warning: decisions for group 0000\uFFFD[2J \uFFFD \uFFFD0000 match no merged group and are ignored.\n", StringComparer.Ordinal);
     }
 
@@ -115,7 +115,7 @@ public sealed class PrintableOutputTests : IDisposable
         var run = await ReviewRun.Invoke(new TestPrompts(ExportPassword).Environment(), terminal, [.. inputs, "--decisions", decisionsPath, "-o", output, "--plaintext"], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         run.Output.ShouldContain("Saved the decisions to " + Path.Combine(DirectoryPath, "decisions\uFFFD \uFFFD.json") + ".\n", StringComparison.Ordinal);
         run.Output.ShouldContain("Wrote the merged vault to " + Path.Combine(DirectoryPath, "merged\uFFFD \uFFFD.json") + " as unencrypted JSON.", StringComparison.Ordinal);
         Unprintable.ShouldAllSatisfy(character => run.Output.ShouldNotContain(character));

@@ -1,5 +1,4 @@
 using SharedKernel.Testing;
-using SharedKernel.VaultManager.Tool.Tests.Component.Pipeline;
 using static SharedKernel.VaultManager.Tool.Tests.Component.Pipeline.PipelineInputs;
 
 namespace SharedKernel.VaultManager.Tool.Tests.Component.Cli;
@@ -7,7 +6,6 @@ namespace SharedKernel.VaultManager.Tool.Tests.Component.Cli;
 /// <summary>Tests the scan command's summary output, report file handling, and refusal to overwrite inputs.</summary>
 public sealed class ScanCommandTests : IDisposable
 {
-    private const string ExportPassword = "fixture export password";
     private const UnixFileMode OwnerOnly = UnixFileMode.UserRead | UnixFileMode.UserWrite;
     private readonly TemporaryDirectory temporaryDirectory = new();
 
@@ -24,11 +22,10 @@ public sealed class ScanCommandTests : IDisposable
         string bitwarden = Write(DirectoryPath, "bitwarden.json", BitwardenJson(BitwardenLogin("bw-mail", "Mail", "bob", "short", "https://mail.example.com")));
 
         // Act
-        var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["scan", keeper, bitwarden], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run("scan", keeper, bitwarden);
 
         // Assert
-        run.ExitCode.ShouldBe(0);
-        run.Error.ShouldBeEmpty();
+        run.ShouldSucceedQuietly();
         run.Output.ShouldBe("""
             Items after merging duplicates: 2
             Secret findings: 2
@@ -51,10 +48,10 @@ public sealed class ScanCommandTests : IDisposable
         string zip = Write(DirectoryPath, "bitwarden.zip", TwoBanksZip());
 
         // Act
-        var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["scan", zip], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run("scan", zip);
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         run.Output.ShouldEndWith("\nAttachments to upload after the import: 2\n", StringComparison.Ordinal);
     }
 
@@ -70,10 +67,10 @@ public sealed class ScanCommandTests : IDisposable
         }
 
         // Act
-        var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["scan", keeper, "--report", report], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run("scan", keeper, "--report", report);
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         run.Output.ShouldEndWith("Report: " + report + "\n", StringComparison.Ordinal);
         string markdown = await File.ReadAllTextAsync(report, TestContext.Current.CancellationToken);
         markdown.ShouldStartWith("# Vault report\n", StringComparison.Ordinal);
@@ -93,7 +90,7 @@ public sealed class ScanCommandTests : IDisposable
         string decisions = Write(DirectoryPath, "decisions.json", "{\"version\":2,\"groups\":[]}");
 
         // Act
-        var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["scan", keeper, "--report", decisions], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run("scan", keeper, "--report", decisions);
 
         // Assert
         run.ExitCode.ShouldBe(2);
@@ -111,11 +108,10 @@ public sealed class ScanCommandTests : IDisposable
         string before = await File.ReadAllTextAsync(keeper, TestContext.Current.CancellationToken);
 
         // Act
-        var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["scan", keeper, "--report", keeper], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run("scan", keeper, "--report", keeper);
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("may be the same file as an input", StringComparison.Ordinal);
+        run.ShouldFail(2, "may be the same file as an input");
         string after = await File.ReadAllTextAsync(keeper, TestContext.Current.CancellationToken);
         after.ShouldBe(before);
     }
@@ -128,7 +124,7 @@ public sealed class ScanCommandTests : IDisposable
         string report = Path.Combine(DirectoryPath, "BITWARDEN.json");
 
         // Act
-        var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["scan", bitwarden, "--report", report], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run("scan", bitwarden, "--report", report);
 
         // Assert
         run.ExitCode.ShouldBe(2);
@@ -147,7 +143,7 @@ public sealed class ScanCommandTests : IDisposable
         string before = await File.ReadAllTextAsync(keeper, TestContext.Current.CancellationToken);
 
         // Act
-        var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["scan", keeper, "--report", Path.Combine(alias, "keeper.json")], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run("scan", keeper, "--report", Path.Combine(alias, "keeper.json"));
 
         // Assert
         run.ExitCode.ShouldBe(2);
@@ -165,7 +161,7 @@ public sealed class ScanCommandTests : IDisposable
         string report = Path.Combine(DirectoryPath, "missing", "report.md");
 
         // Act
-        var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["scan", keeper, "--report", report], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run("scan", keeper, "--report", report);
 
         // Assert
         run.ExitCode.ShouldBe(2);

@@ -11,12 +11,12 @@ public sealed class ReviewedParentTests
     {
         // Arrange
         string original = TestRecipients.Config(1, TestRecipients.First);
-        using var root = CreateRepository(original);
-        string policy = Path.Join(root.Path, SecretsConfigurationFile.RelativePath);
+        using var root = SecretsToolScenario.Configured(original);
+        string policy = Path.Join(root.Root, SecretsConfigurationFile.RelativePath);
         string retained = policy + ".moving";
         var token = TestContext.Current.CancellationToken;
         await File.WriteAllTextAsync(retained, "previous edit", token);
-        var repository = MetadataRepository(root.Path);
+        var repository = MetadataRepository(root.Root);
         var mode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead;
         if (!OperatingSystem.IsWindows())
         {
@@ -34,7 +34,7 @@ public sealed class ReviewedParentTests
         unchanged.ShouldBe(original);
         Directory.EnumerateFiles(Path.GetDirectoryName(policy)!).Count().ShouldBe(2);
 
-        File.Move(retained, Path.Join(root.Path, "recovered"));
+        File.Move(retained, Path.Join(root.Root, "recovered"));
         var repeat = await repository.EditCreationRules(text => text + "\n", token);
         repeat.IsSuccess.ShouldBeTrue();
         string saved = await File.ReadAllTextAsync(policy, token);
@@ -51,14 +51,14 @@ public sealed class ReviewedParentTests
     {
         // Arrange
         string original = TestRecipients.Config(1, TestRecipients.First);
-        using var root = CreateRepository(original);
+        using var root = SecretsToolScenario.Configured(original);
         string name = Path.GetFileName(SecretsConfigurationFile.RelativePath);
-        string checkout = Path.Join(root.Path, ".config");
-        string prior = Path.Join(root.Path, "previous-config");
+        string checkout = Path.Join(root.Root, ".config");
+        string prior = Path.Join(root.Root, "previous-config");
         var token = TestContext.Current.CancellationToken;
 
         // Act
-        var result = await MetadataRepository(root.Path).EditCreationRules(current =>
+        var result = await MetadataRepository(root.Root).EditCreationRules(current =>
         {
             if (OperatingSystem.IsWindows())
             {

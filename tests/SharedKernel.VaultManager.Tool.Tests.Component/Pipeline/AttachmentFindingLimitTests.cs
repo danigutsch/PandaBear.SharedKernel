@@ -9,7 +9,6 @@ namespace SharedKernel.VaultManager.Tool.Tests.Component.Pipeline;
 /// <summary>Tests the cap on findings that <see cref="VaultPipeline"/> lists for one attachment.</summary>
 public sealed class AttachmentFindingLimitTests : IDisposable
 {
-    private const string ExportPassword = "fixture export password";
     private readonly TemporaryDirectory temporaryDirectory = new();
 
     private string DirectoryPath => temporaryDirectory.Path;
@@ -25,7 +24,7 @@ public sealed class AttachmentFindingLimitTests : IDisposable
         string zip = Write(DirectoryPath, "keeper.zip", CommanderZip(
             KeeperJson(KeeperFileRecord("rec-files", "Door codes", "file-codes", "door-codes.txt")),
             ("files/file-codes", text)));
-        var loaded = new TestPrompts(ExportPassword).Environment().CreatePipeline().Load([zip], TestContext.Current.CancellationToken);
+        var loaded = TestPrompts.UnattendedPipeline().Load([zip], TestContext.Current.CancellationToken);
 
         // Act
         var scanned = await Task.Run(() => VaultPipeline.Scan(loaded, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);

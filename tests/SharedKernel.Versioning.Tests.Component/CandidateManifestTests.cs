@@ -97,13 +97,10 @@ public static class CandidateManifestTests
         }
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["consume-candidate", "--candidate-directory", temporary.Root],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("consume-candidate", "--candidate-directory", temporary.Root);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("exactly one candidate.json", StringComparison.Ordinal);
+        result.ShouldFail(2, "exactly one candidate.json");
     }
 
     [Fact]
@@ -114,9 +111,7 @@ public static class CandidateManifestTests
         var missing = Path.Combine(temporary.Root, "missing");
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["consume-candidate", "--candidate-directory", missing],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("consume-candidate", "--candidate-directory", missing);
 
         // Assert
         result.ExitCode.ShouldBe(2);
@@ -136,11 +131,10 @@ public static class CandidateManifestTests
             : ["--candidate", manifest, "--candidate-directory", temporary.Root];
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(["consume-candidate", .. options], TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run(["consume-candidate", .. options]);
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("cannot be combined", StringComparison.Ordinal);
+        result.ShouldFail(1, "cannot be combined");
     }
 
     [Fact]
@@ -153,13 +147,10 @@ public static class CandidateManifestTests
         await File.AppendAllTextAsync(Directory.GetFiles(temporary.PackageDirectory, "*.nupkg").ShouldHaveSingleItem(), "changed", TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["consume-candidate", "--candidate-directory", temporary.Root],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("consume-candidate", "--candidate-directory", temporary.Root);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("Candidate package changed", StringComparison.Ordinal);
+        result.ShouldFail(2, "Candidate package changed");
         var retained = await File.ReadAllTextAsync(manifest, TestContext.Current.CancellationToken);
         retained.ShouldBe(original);
     }
@@ -200,9 +191,7 @@ public static class CandidateManifestTests
         var platform = OperatingSystem.IsWindows() ? "windowsPackageConsumption" : "linuxPackageConsumption";
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root);
 
         // Assert
         result.ExitCode.ShouldBe(2);

@@ -60,7 +60,7 @@ public sealed class CommandActionTests
             return ToolExitCodes.Success;
         });
 
-        Task<CommandLineRun> invocation = CommandLineRun.Invoke(command, [], cancellation.Token);
+        Task<CommandRun> invocation = CommandLineRun.Invoke(command, [], cancellation.Token);
 
         // Act
         Task first = await Task.WhenAny(invocation, time.FirstTimer).WaitAsync(SafetyTimeout, TestContext.Current.CancellationToken);
