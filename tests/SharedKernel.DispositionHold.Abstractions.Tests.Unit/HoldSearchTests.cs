@@ -12,7 +12,7 @@ public sealed class HoldSearchTests
         var active = HoldTestData.Place(reviewDueAt: Now);
         var overdue = HoldTestData.Place(reviewDueAt: Now.AddTicks(-1));
         var released = HoldTestData.Released(HoldTestData.Place(reviewDueAt: Now.AddDays(30)), Now.AddDays(-1));
-        var search = new HoldSearch(HoldReviewState.Active, null, null, Now);
+        var search = HoldSearches.InReviewState(HoldReviewState.Active, Now);
 
         // Act
         var result = search.Apply(new[] { active, overdue, released }.AsQueryable()).ToList();
@@ -28,7 +28,7 @@ public sealed class HoldSearchTests
         var active = HoldTestData.Place(reviewDueAt: Now);
         var overdue = HoldTestData.Place(reviewDueAt: Now.AddTicks(-1));
         var released = HoldTestData.Released(HoldTestData.Place(reviewDueAt: Now.AddDays(-30)), Now.AddDays(-1));
-        var search = new HoldSearch(HoldReviewState.OverdueReview, null, null, Now);
+        var search = HoldSearches.InReviewState(HoldReviewState.OverdueReview, Now);
 
         // Act
         var result = search.Apply(new[] { active, overdue, released }.AsQueryable()).ToList();
@@ -43,7 +43,7 @@ public sealed class HoldSearchTests
         // Arrange
         var open = HoldTestData.Place();
         var released = HoldTestData.Released(HoldTestData.Place(), Now.AddDays(-1));
-        var search = new HoldSearch(HoldReviewState.Released, null, null, Now);
+        var search = HoldSearches.InReviewState(HoldReviewState.Released, Now);
 
         // Act
         var result = search.Apply(new[] { open, released }.AsQueryable()).ToList();
@@ -58,7 +58,7 @@ public sealed class HoldSearchTests
         // Arrange
         var open = HoldTestData.Place();
         var released = HoldTestData.Released(HoldTestData.Place(), Now.AddDays(-1));
-        var search = new HoldSearch(null, null, null, Now);
+        var search = HoldSearches.Unfiltered(Now);
 
         // Act
         var result = search.Apply(new[] { open, released }.AsQueryable()).ToList();
@@ -73,7 +73,7 @@ public sealed class HoldSearchTests
         // Arrange
         var claim = HoldTestData.Place(basis: HoldBasis.LegalClaim);
         var inquiry = HoldTestData.Place(basis: HoldBasis.RegulatoryInquiry);
-        var search = new HoldSearch(null, HoldBasis.RegulatoryInquiry, null, Now);
+        var search = HoldSearches.WithBasis(HoldBasis.RegulatoryInquiry, Now);
 
         // Act
         var result = search.Apply(new[] { claim, inquiry }.AsQueryable()).ToList();
@@ -89,7 +89,7 @@ public sealed class HoldSearchTests
         var early = HoldTestData.Released(HoldTestData.Place(), Now.AddDays(-10));
         var boundary = HoldTestData.Released(HoldTestData.Place(), Now.AddDays(-5));
         var open = HoldTestData.Place();
-        var search = new HoldSearch(null, null, Now.AddDays(-5), Now);
+        var search = HoldSearches.ReleasedSince(Now.AddDays(-5), Now);
 
         // Act
         var result = search.Apply(new[] { early, boundary, open }.AsQueryable()).ToList();
@@ -104,7 +104,7 @@ public sealed class HoldSearchTests
         // Arrange
         var first = HoldTestData.Place(scope: DispositionScope.From("document", "doc-1"));
         var second = HoldTestData.Place(scope: DispositionScope.From("document", "doc-2"));
-        var search = new HoldSearch(null, null, null, Now) { Scope = DispositionScope.From("document", "doc-2") };
+        var search = HoldSearches.Unfiltered(Now) with { Scope = DispositionScope.From("document", "doc-2") };
 
         // Act
         var result = search.Apply(new[] { first, second }.AsQueryable()).ToList();
@@ -120,7 +120,7 @@ public sealed class HoldSearchTests
         var restraining = HoldTestData.Place();
         var expired = HoldTestData.Place(expiresAt: new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero));
         var released = HoldTestData.Released(HoldTestData.Place(), Now.AddDays(-1));
-        var search = new HoldSearch(null, null, null, Now) { RestrainingOnly = true };
+        var search = HoldSearches.Unfiltered(Now) with { RestrainingOnly = true };
 
         // Act
         var result = search.Apply(new[] { restraining, expired, released }.AsQueryable()).ToList();
@@ -135,7 +135,7 @@ public sealed class HoldSearchTests
         // Arrange
         var low = HoldTestData.Place(id: new Guid("00000000-0000-0000-0000-000000000001"));
         var high = HoldTestData.Place(id: new Guid("00000000-0000-0000-0000-000000000002"));
-        var search = new HoldSearch(null, null, null, Now);
+        var search = HoldSearches.Unfiltered(Now);
 
         // Act
         var result = search.Apply(new[] { high, low }.AsQueryable()).ToList();
@@ -148,7 +148,7 @@ public sealed class HoldSearchTests
     public void Apply_rejects_a_missing_query()
     {
         // Arrange
-        var search = new HoldSearch(null, null, null, Now);
+        var search = HoldSearches.Unfiltered(Now);
         Func<object> apply = () => search.Apply(null!);
 
         // Act

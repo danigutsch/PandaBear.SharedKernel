@@ -37,8 +37,7 @@ public sealed class RecoveryAuthentikOidcTests
         var result = await f.Run("authentik");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain($"FAIL app-one authorization did not redirect (HTTP {status})", StringComparison.Ordinal);
+        result.ShouldFailVerificationReporting($"FAIL app-one authorization did not redirect (HTTP {status})");
     }
 
     [Theory]
@@ -110,8 +109,7 @@ public sealed class RecoveryAuthentikOidcTests
         var result = await f.Run("authentik");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain(Consent, StringComparison.Ordinal);
+        result.ShouldFailVerificationReporting(Consent);
     }
 
     [Fact]

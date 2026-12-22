@@ -41,10 +41,7 @@ public sealed class ImageCreditAttributionTests
 
         // Assert
         credit.Parties.ShouldBe([new ContentCreditParty(imageCredit.Author, ContentCreditRole.Creator)]);
-        credit.License.Kind.ShouldBe(ContentLicenseKind.Unknown);
-        credit.License.DeclaredTerms.ShouldBe(imageCredit.License.Code);
-        credit.License.DeclaredTermsUrl.ShouldBe(terms);
-        credit.License.CanonicalTermsUrl.ShouldBeNull();
+        credit.License.ShouldBeUnresolved(imageCredit.License.Code, terms);
         credit.ModificationNotice.ShouldBeNull();
     }
 
@@ -125,10 +122,7 @@ public sealed class ImageCreditAttributionTests
         var credit = ContentAttribution.FromImageCreditWithKnownTerms(imageCredit).ShouldBeSuccess().ToPublicCredit();
 
         // Assert
-        credit.License.Kind.ShouldBe(ContentLicenseKind.Unknown);
-        credit.License.DeclaredTerms.ShouldBe(code);
-        credit.License.DeclaredTermsUrl.ShouldBe(terms);
-        credit.License.CanonicalTermsUrl.ShouldBeNull();
+        credit.License.ShouldBeUnresolved(code, terms);
     }
 
     [Fact]
@@ -141,7 +135,7 @@ public sealed class ImageCreditAttributionTests
         var result = ContentAttribution.FromImageCreditWithKnownTerms(imageCredit);
 
         // Assert
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().ContainsKey("termsUrl").ShouldBeTrue();
+        result.ErrorDetails.ShouldReportValidationFor("termsUrl");
     }
 
     [Theory]
@@ -157,7 +151,7 @@ public sealed class ImageCreditAttributionTests
         var result = ContentAttribution.FromImageCredit(imageCredit, ContentLicenseKind.Unknown, notice);
 
         // Assert
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().ContainsKey("modificationNotice").ShouldBeTrue();
+        result.ErrorDetails.ShouldReportValidationFor("modificationNotice");
     }
 
     [Fact]
@@ -171,7 +165,7 @@ public sealed class ImageCreditAttributionTests
         var result = ContentAttribution.FromImageCredit(imageCredit, ContentLicenseKind.CcBy);
 
         // Assert
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().ContainsKey("termsUrl").ShouldBeTrue();
+        result.ErrorDetails.ShouldReportValidationFor("termsUrl");
     }
 
     [Fact]
@@ -185,7 +179,7 @@ public sealed class ImageCreditAttributionTests
         var result = ContentAttribution.FromImageCredit(imageCredit, ContentLicenseKind.Unknown);
 
         // Assert
-        result.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().ContainsKey("originalSourceUrl").ShouldBeTrue();
+        result.ErrorDetails.ShouldReportValidationFor("originalSourceUrl");
     }
 
     [Fact]

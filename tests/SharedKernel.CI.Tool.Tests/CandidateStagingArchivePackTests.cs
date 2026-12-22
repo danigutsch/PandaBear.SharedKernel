@@ -32,8 +32,8 @@ public sealed class CandidateStagingArchivePackTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        firstRun.ExitCode.ShouldBe(0, firstRun.Error);
-        result.ExitCode.ShouldBe(0, result.Error);
+        firstRun.ShouldSucceed();
+        result.ShouldSucceed();
         var firstBytes = await File.ReadAllBytesAsync(first, TestContext.Current.CancellationToken);
         var secondBytes = await File.ReadAllBytesAsync(second, TestContext.Current.CancellationToken);
         secondBytes.ShouldBe(firstBytes, "The same candidate gives the same archive, byte for byte.");
@@ -75,7 +75,7 @@ public sealed class CandidateStagingArchivePackTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         server.Addresses.ShouldBe(
             [
                 FakeReleaseServer.ReleaseUrl("candidate.json"),
@@ -123,8 +123,7 @@ public sealed class CandidateStagingArchivePackTests
             scope.Base, ["pack-candidate-archive", "--candidate", scope.Feed], new ProcessLog().Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(expectedError, StringComparison.Ordinal);
+        result.ShouldFail(2, expectedError);
         Directory.GetFiles(scope.Feed, "*.tar*").ShouldBeEmpty();
     }
 }

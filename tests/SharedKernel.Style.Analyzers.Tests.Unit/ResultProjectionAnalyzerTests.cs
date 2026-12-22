@@ -32,10 +32,10 @@ public sealed class ResultProjectionAnalyzerTests
             """;
 
         // Act
-        var diagnostics = await ResultProjectionAnalyzerScenario.Analyze(source);
+        var analysis = await ResultProjectionAnalyzerScenario.Analyze(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem();
+        var diagnostic = analysis.ShouldReportOne();
         var text = await diagnostic.Location.SourceTree.ShouldNotBeNull().GetTextAsync(TestContext.Current.CancellationToken);
         text.ToString(diagnostic.Location.SourceSpan).ShouldBe("if");
     }
@@ -84,10 +84,10 @@ public sealed class ResultProjectionAnalyzerTests
         }
 
         // Act
-        var diagnostics = await ResultProjectionAnalyzerScenario.Analyze(source);
+        var analysis = await ResultProjectionAnalyzerScenario.Analyze(source);
 
         // Assert
-        diagnostics.ShouldBeEmpty();
+        analysis.ShouldReportNothing();
     }
 
     [Fact]
@@ -111,10 +111,10 @@ public sealed class ResultProjectionAnalyzerTests
             """;
 
         // Act
-        var diagnostics = await ResultProjectionAnalyzerScenario.Analyze(source);
+        var analysis = await ResultProjectionAnalyzerScenario.Analyze(source);
 
         // Assert
-        diagnostics.ShouldBeEmpty();
+        analysis.ShouldReportNothing();
     }
 
     [Fact]
@@ -136,10 +136,10 @@ public sealed class ResultProjectionAnalyzerTests
             """;
 
         // Act
-        var diagnostics = await ResultProjectionAnalyzerScenario.Analyze(source);
+        var analysis = await ResultProjectionAnalyzerScenario.Analyze(source);
 
         // Assert
-        diagnostics.ShouldBeEmpty();
+        analysis.ShouldReportNothing();
     }
 
     [Theory]
@@ -181,10 +181,10 @@ public sealed class ResultProjectionAnalyzerTests
             """;
 
         // Act
-        var diagnostics = await ResultProjectionAnalyzerScenario.Analyze(source);
+        var analysis = await ResultProjectionAnalyzerScenario.Analyze(source);
 
         // Assert
-        diagnostics.Length.ShouldBe(expectedReport ? 1 : 0);
+        analysis.ShouldReportCount(expectedReport ? 1 : 0);
     }
 
     [Fact]
@@ -212,10 +212,10 @@ public sealed class ResultProjectionAnalyzerTests
             """;
 
         // Act
-        var diagnostics = await ResultProjectionAnalyzerScenario.Analyze(source);
+        var analysis = await ResultProjectionAnalyzerScenario.Analyze(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem();
+        analysis.ShouldReportOne();
     }
 
     [Fact]

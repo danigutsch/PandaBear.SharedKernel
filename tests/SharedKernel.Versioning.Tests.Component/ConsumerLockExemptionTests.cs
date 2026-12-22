@@ -29,7 +29,7 @@ public sealed class ConsumerLockExemptionTests
         var result = await scope.Verify(ConsumerVerificationScope.Probe(), ct, options);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Error.ShouldContain(revision, StringComparison.Ordinal);
         result.Error.ShouldContain(ConsumerVerificationScope.Package, StringComparison.Ordinal);
         scope.Evidence["consumerCompatibility"]!.GetValue<string>().ShouldBe("passed");
@@ -144,7 +144,7 @@ public sealed class ConsumerLockExemptionTests
         var result = await scope.Verify(ConsumerVerificationScope.Probe(), ct, "--solution", Path.Combine(scope.Root, "LockBearing.slnx"));
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         scope.Evidence["consumerCompatibility"]!.GetValue<string>().ShouldBe("passed");
     }
 }

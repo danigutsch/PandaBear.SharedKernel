@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Time.Testing;
 using SharedKernel.Idempotency;
 using SharedKernel.Idempotency.EntityFrameworkCore;
 using SharedKernel.Messaging.IntegrationEvents;
@@ -21,110 +20,86 @@ public sealed class IdempotentIntegrationHandlerTests
     public async Task Handle_runs_the_handler_once_and_skips_and_records_the_redelivery()
     {
         // Arrange
-        using var telemetry = new HandlingTelemetryCapture();
-        await using var dbContext = ConsumerIdempotencyTestServices.Create();
-        var inner = new CountingIntegrationEventHandler();
-        var recorder = new RecordingDuplicateRecorder();
-        var time = new FakeTimeProvider(new DateTimeOffset(2026, 6, 22, 12, 0, 0, TimeSpan.Zero));
-        var handler = IdempotentIntegrationHandlerTestFactory.Create(inner, dbContext, recorder, time, telemetry);
-        var integrationEvent = new ConsumerTestIntegrationEvent(EventId, time.GetUtcNow(), Guid.NewGuid(), "c", "n");
+        await using var scenario = IdempotentHandlerScenario.ForUndeliveredEvent(EventId);
         var ct = TestContext.Current.CancellationToken;
 
         // Act
-        await handler.Handle(integrationEvent, ct);
-        time.Advance(TimeSpan.FromMinutes(1));
-        await handler.Handle(integrationEvent, ct);
+        await scenario.Handler.Handle(scenario.Event, ct);
+        scenario.Time.Advance(TimeSpan.FromMinutes(1));
+        await scenario.Handler.Handle(scenario.Event, ct);
 
         // Assert
-        inner.Handled.ShouldBe(1);
-        var duplicate = recorder.Recorded.ShouldHaveSingleItem();
+        scenario.Inner.Handled.ShouldBe(1);
+        var duplicate = scenario.Recorder.Recorded.ShouldHaveSingleItem();
         duplicate.Scope.ShouldBe(IdempotencyScope.From("orders.integration-event.test.created.v1"));
         duplicate.EventId.ShouldBe(EventId);
-        duplicate.ObservedAt.ShouldBe(time.GetUtcNow());
-        var store = new EfIdempotencyStore<ConsumerIdempotencyDbContext>(dbContext);
-        var stored = await store.Get(new IdempotencyOperation(duplicate.Scope, IdempotencyKey.From(EventId.ToString("N"))), ct);
+        duplicate.ObservedAt.ShouldBe(scenario.Time.GetUtcNow());
+        var stored = await scenario.Store.Get(new IdempotencyOperation(duplicate.Scope, IdempotencyKey.From(EventId.ToString("N"))), ct);
         var entry = stored.ShouldNotBeNull();
         entry.State.ShouldBe(IdempotencyEntryState.Completed);
         entry.ResultFingerprint.ShouldBe(EventId.ToString("N"));
-        telemetry.Outcomes(IntegrationEventHandlingTelemetry.MetricIntegrationEvent).ShouldBe(["success", "skipped"]);
-        telemetry.Activities.Select(a => a.GetTagItem(IntegrationEventHandlingTelemetry.TagIdempotencyOutcome)).ShouldBe(["completed", "skipped"]);
-        telemetry.Activities.Select(a => a.GetTagItem(IntegrationEventHandlingTelemetry.TagBoundedContext)).ShouldBe(["ctx", "ctx"]);
-        telemetry.Activities.Select(a => a.GetTagItem(IntegrationEventHandlingTelemetry.TagIntegrationEventType)).ShouldBe(["test.created", "test.created"]);
-        telemetry.Activities.Select(a => a.GetTagItem(IntegrationEventHandlingTelemetry.TagIntegrationEventVersion)).ShouldBe([1, 1]);
+        scenario.Telemetry.Outcomes(IntegrationEventHandlingTelemetry.MetricIntegrationEvent).ShouldBe(["success", "skipped"]);
+        scenario.Telemetry.Activities.Select(a => a.GetTagItem(IntegrationEventHandlingTelemetry.TagIdempotencyOutcome)).ShouldBe(["completed", "skipped"]);
+        scenario.Telemetry.Activities.Select(a => a.GetTagItem(IntegrationEventHandlingTelemetry.TagBoundedContext)).ShouldBe(["ctx", "ctx"]);
+        scenario.Telemetry.Activities.Select(a => a.GetTagItem(IntegrationEventHandlingTelemetry.TagIntegrationEventType)).ShouldBe(["test.created", "test.created"]);
+        scenario.Telemetry.Activities.Select(a => a.GetTagItem(IntegrationEventHandlingTelemetry.TagIntegrationEventVersion)).ShouldBe([1, 1]);
     }
 
     [Fact]
     public async Task Handle_leaves_a_failed_delivery_open_so_the_next_delivery_runs_again()
     {
         // Arrange
-        using var telemetry = new HandlingTelemetryCapture();
-        await using var dbContext = ConsumerIdempotencyTestServices.Create();
-        var inner = new CountingIntegrationEventHandler { FailWith = new InvalidOperationException("boom") };
-        var recorder = new RecordingDuplicateRecorder();
-        var time = new FakeTimeProvider(new DateTimeOffset(2026, 6, 22, 12, 0, 0, TimeSpan.Zero));
-        var handler = IdempotentIntegrationHandlerTestFactory.Create(inner, dbContext, recorder, time, telemetry);
-        var integrationEvent = new ConsumerTestIntegrationEvent(EventId, time.GetUtcNow(), Guid.NewGuid(), "c", "n");
+        await using var scenario = IdempotentHandlerScenario.ForUndeliveredEvent(EventId);
+        scenario.Inner.FailWith = new InvalidOperationException("boom");
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> failing = async () => await handler.Handle(integrationEvent, ct);
+        Func<Task> failing = async () => await scenario.Handler.Handle(scenario.Event, ct);
 
         // Act
         await failing.ShouldThrow<InvalidOperationException>();
-        inner.FailWith = null;
-        await handler.Handle(integrationEvent, ct);
+        scenario.Inner.FailWith = null;
+        await scenario.Handler.Handle(scenario.Event, ct);
 
         // Assert
-        inner.Handled.ShouldBe(1);
-        recorder.Recorded.ShouldBeEmpty("the failed first delivery never completed, so the second one is not a duplicate");
-        telemetry.Outcomes(IntegrationEventHandlingTelemetry.MetricIntegrationEvent).ShouldBe(["error", "success"]);
-        telemetry.Activities[0].GetTagItem("error.type").ShouldBe(nameof(InvalidOperationException));
+        scenario.Inner.Handled.ShouldBe(1);
+        scenario.Recorder.Recorded.ShouldBeEmpty("the failed first delivery never completed, so the second one is not a duplicate");
+        scenario.Telemetry.Outcomes(IntegrationEventHandlingTelemetry.MetricIntegrationEvent).ShouldBe(["error", "success"]);
+        scenario.Telemetry.Activities[0].GetTagItem("error.type").ShouldBe(nameof(InvalidOperationException));
     }
 
     [Fact]
     public async Task Handle_counts_a_duplicate_whose_observation_could_not_be_recorded_and_still_skips_it()
     {
         // Arrange
-        using var telemetry = new HandlingTelemetryCapture();
-        await using var dbContext = ConsumerIdempotencyTestServices.Create();
-        var inner = new CountingIntegrationEventHandler();
-        var recorder = new RecordingDuplicateRecorder();
-        var time = new FakeTimeProvider(new DateTimeOffset(2026, 6, 22, 12, 0, 0, TimeSpan.Zero));
-        var handler = IdempotentIntegrationHandlerTestFactory.Create(inner, dbContext, recorder, time, telemetry);
-        var integrationEvent = new ConsumerTestIntegrationEvent(EventId, time.GetUtcNow(), Guid.NewGuid(), "c", "n");
+        await using var scenario = IdempotentHandlerScenario.ForUndeliveredEvent(EventId);
         var ct = TestContext.Current.CancellationToken;
-        await handler.Handle(integrationEvent, ct);
-        recorder.FailWith = new TimeoutException("database busy");
+        await scenario.Handler.Handle(scenario.Event, ct);
+        scenario.Recorder.FailWith = new TimeoutException("database busy");
 
         // Act
-        await handler.Handle(integrationEvent, ct);
+        await scenario.Handler.Handle(scenario.Event, ct);
 
         // Assert
-        inner.Handled.ShouldBe(1);
-        telemetry.Outcomes(IntegrationEventHandlingTelemetry.MetricIdempotencyOperation).ShouldContain("duplicate_observation_failed");
-        telemetry.Outcomes(IntegrationEventHandlingTelemetry.MetricIntegrationEvent).ShouldBe(["success", "skipped"]);
+        scenario.Inner.Handled.ShouldBe(1);
+        scenario.Telemetry.Outcomes(IntegrationEventHandlingTelemetry.MetricIdempotencyOperation).ShouldContain("duplicate_observation_failed");
+        scenario.Telemetry.Outcomes(IntegrationEventHandlingTelemetry.MetricIntegrationEvent).ShouldBe(["success", "skipped"]);
     }
 
     [Fact]
     public async Task Handle_takes_over_an_entry_that_an_earlier_attempt_started_but_never_completed()
     {
         // Arrange
-        using var telemetry = new HandlingTelemetryCapture();
-        await using var dbContext = ConsumerIdempotencyTestServices.Create();
-        var inner = new CountingIntegrationEventHandler();
-        var time = new FakeTimeProvider(new DateTimeOffset(2026, 6, 22, 12, 0, 0, TimeSpan.Zero));
-        var handler = IdempotentIntegrationHandlerTestFactory.Create(inner, dbContext, new RecordingDuplicateRecorder(), time, telemetry);
-        var integrationEvent = new ConsumerTestIntegrationEvent(EventId, time.GetUtcNow(), Guid.NewGuid(), "c", "n");
+        await using var scenario = IdempotentHandlerScenario.ForUndeliveredEvent(EventId);
         var ct = TestContext.Current.CancellationToken;
-        var store = new EfIdempotencyStore<ConsumerIdempotencyDbContext>(dbContext);
         var operation = new IdempotencyOperation(
             IdempotencyScope.From("orders.integration-event.test.created.v1"), IdempotencyKey.From(EventId.ToString("N")));
-        _ = await store.TryStart(operation, time.GetUtcNow(), TimeSpan.Zero, ct);
+        _ = await scenario.Store.TryStart(operation, scenario.Time.GetUtcNow(), TimeSpan.Zero, ct);
 
         // Act
-        await handler.Handle(integrationEvent, ct);
+        await scenario.Handler.Handle(scenario.Event, ct);
 
         // Assert
-        inner.Handled.ShouldBe(1);
-        telemetry.Outcomes(IntegrationEventHandlingTelemetry.MetricIntegrationEvent).ShouldBe(["success"]);
+        scenario.Inner.Handled.ShouldBe(1);
+        scenario.Telemetry.Outcomes(IntegrationEventHandlingTelemetry.MetricIntegrationEvent).ShouldBe(["success"]);
     }
 
     [Fact]

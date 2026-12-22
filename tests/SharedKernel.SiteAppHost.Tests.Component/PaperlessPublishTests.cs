@@ -2,7 +2,6 @@ using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using SharedKernel.InfrastructureInventory;
 using SharedKernel.InfrastructureInventory.Yaml;
-using SharedKernel.Testing;
 
 namespace SharedKernel.SiteAppHost.Tests.Component;
 
@@ -13,15 +12,14 @@ public sealed class PaperlessPublishTests
     public async Task Publishes_separate_index_library_and_database_roots_without_export_credentials()
     {
         // Arrange
-        using var output = new TemporaryDirectory();
-        var site = Path.Join(AppContext.BaseDirectory, "Sites", "paperless.yaml");
+        using var scenario = new SitePublishScenario();
+        var site = SitePublishScenario.Sample("paperless.yaml");
 
         // Act
-        var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", output.Path, "--site", site, "--site-host", "lab-grove"]);
+        var run = await scenario.Publish(site, "lab-grove");
 
         // Assert
-        exit.ShouldBe(0);
-        var native = await File.ReadAllTextAsync(Path.Join(output.Path, "docker-compose.yaml"), TestContext.Current.CancellationToken);
+        var native = await run.ShouldHavePublished(TestContext.Current.CancellationToken);
         var source = await InventoryYamlReader.ReadFile(site, TestContext.Current.CancellationToken);
         var inventory = source.ShouldBeSuccess();
         var result = InventoryComposeInspector.Images(inventory, "lab-grove", native);
@@ -41,22 +39,20 @@ public sealed class PaperlessPublishTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        using var output = new TemporaryDirectory();
+        using var scenario = new SitePublishScenario();
         var sample = await File.ReadAllTextAsync(Path.Join(AppContext.BaseDirectory, "Sites", "paperless.yaml"), ct);
         var restored = sample.Replace("lab-grove", "lab-elm", StringComparison.Ordinal)
             .Replace("192.0.2.86", "198.51.100.87", StringComparison.Ordinal).Replace("9420", "9531", StringComparison.Ordinal)
             .Replace("/srv/grove/filing", "/srv/elm/restored", StringComparison.Ordinal)
             .Replace("/mnt/grove-library/filing", "/media/elm-archive", StringComparison.Ordinal)
             .Replace("registrar@example.test", "registrar$SLOT@example.test", StringComparison.Ordinal);
-        var path = Path.Join(output.Path, "restored.yaml");
-        await File.WriteAllTextAsync(path, restored, ct);
+        var path = await scenario.WriteSite("restored.yaml", restored, ct);
 
         // Act
-        var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", output.Path, "--site", path, "--site-host", "lab-elm"]);
+        var run = await scenario.Publish(path, "lab-elm");
 
         // Assert
-        exit.ShouldBe(0);
-        var native = await File.ReadAllTextAsync(Path.Join(output.Path, "docker-compose.yaml"), ct);
+        var native = await run.ShouldHavePublished(ct);
         var site = InventoryYamlReader.Read(restored).ShouldBeSuccess();
         var original = InventoryYamlReader.Read(sample).ShouldBeSuccess();
 
@@ -74,17 +70,15 @@ public sealed class PaperlessPublishTests
     public async Task Managed_publication_resolves_the_database_role_and_preserves_a_literal_owner_email()
     {
         // Arrange
-        using var output = new TemporaryDirectory();
-        var site = Path.Join(output.Path, "site.yaml");
-        var source = await File.ReadAllTextAsync(Path.Join(AppContext.BaseDirectory, "Sites", "paperless.yaml"), TestContext.Current.CancellationToken);
-        await File.WriteAllTextAsync(site, source.Replace("registrar@example.test", "registrar$branch@example.test", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+        using var scenario = new SitePublishScenario();
+        var source = await File.ReadAllTextAsync(SitePublishScenario.Sample("paperless.yaml"), TestContext.Current.CancellationToken);
+        var site = await scenario.WriteSite("site.yaml", source.Replace("registrar@example.test", "registrar$branch@example.test", StringComparison.Ordinal), TestContext.Current.CancellationToken);
 
         // Act
-        var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", output.Path, "--site", site, "--site-host", "lab-grove"]);
+        var run = await scenario.Publish(site, "lab-grove");
 
         // Assert
-        exit.ShouldBe(0);
-        var native = await File.ReadAllTextAsync(Path.Join(output.Path, "docker-compose.yaml"), TestContext.Current.CancellationToken);
+        var native = await run.ShouldHavePublished(TestContext.Current.CancellationToken);
         native.ShouldContain("POSTGRES_USER: \"paperless\"", StringComparison.Ordinal);
         native.ShouldContain("PAPERLESS_DBUSER: \"paperless\"", StringComparison.Ordinal);
         native.ShouldContain("registrar$$branch@example.test", StringComparison.Ordinal);

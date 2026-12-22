@@ -17,16 +17,15 @@ internal static class AwaitMemberAccessFixScenario
         return [.. await workspace.GetCodeActions(new StyleCodeFixProvider(), diagnostic)];
     }
 
-    /// <summary>Applies the single fix, checks that the result compiles without errors, and returns the document text.</summary>
+    /// <summary>Applies the single fix and returns the document with the compiler diagnostics it left behind.</summary>
     /// <param name="statements">The statements of an async method.</param>
-    public static async Task<string> Fix(string statements)
+    public static async Task<FixedDocument> Fix(string statements)
     {
         var (workspace, diagnostic) = await Create(statements);
         var actions = await workspace.GetCodeActions(new StyleCodeFixProvider(), diagnostic);
         await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
         var compilerDiagnostics = await workspace.GetCompilationDiagnostics();
-        compilerDiagnostics.Where(static candidate => candidate.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
-        return await workspace.GetDocumentText();
+        return new FixedDocument(await workspace.GetDocumentText(), compilerDiagnostics, DiagnosticSeverity.Error, []);
     }
 
     private static async Task<(CodeFixWorkspace Workspace, Diagnostic Diagnostic)> Create(string statements)

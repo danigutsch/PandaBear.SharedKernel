@@ -42,8 +42,7 @@ public sealed class CandidateStagingCheckTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(expectedError, StringComparison.Ordinal);
+        result.ShouldFail(2, expectedError);
         result.Error.ShouldNotContain("\u001B", StringComparison.Ordinal);
         git.Calls.ShouldBeEmpty();
         server.Requests.ShouldBeEmpty();
@@ -66,11 +65,10 @@ public sealed class CandidateStagingCheckTests
             scope.Base, scope.Arguments(), new ProcessLog().Run, CandidateStagingTestServices.Offline(git), TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(Path.Combine(scope.Root, "global.json") + " has sdk.version 10.0.402 and sdk.rollForward disable", StringComparison.Ordinal);
+        result.ShouldFail(2, Path.Combine(scope.Root, "global.json") + " has sdk.version 10.0.402 and sdk.rollForward disable");
         result.Error.ShouldContain(Path.Combine(scope.LibraryRoot, "global.json") + " has " + expectedLibraryValues, StringComparison.Ordinal);
         git.Calls.ShouldBeEmpty();
-        Directory.Exists(scope.Output).ShouldBeFalse();
+        scope.ShouldHaveNoOutput();
     }
 
     [Fact]
@@ -86,8 +84,7 @@ public sealed class CandidateStagingCheckTests
             scope.Base, scope.Arguments(), new ProcessLog().Run, CandidateStagingTestServices.Offline(git), TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(Path.Combine(scope.Root, "global.json"), StringComparison.Ordinal);
+        result.ShouldFail(2, Path.Combine(scope.Root, "global.json"));
         git.Calls.ShouldBeEmpty();
     }
 
@@ -110,10 +107,9 @@ public sealed class CandidateStagingCheckTests
             scope.Base, scope.Arguments(), new ProcessLog().Run, CandidateStagingTestServices.Offline(git), TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(expectedError, StringComparison.Ordinal);
+        result.ShouldFail(2, expectedError);
         git.Calls.Count.ShouldBe(expectedGitCalls, "Each check runs only after the previous one passed.");
-        Directory.Exists(scope.Output).ShouldBeFalse();
+        scope.ShouldHaveNoOutput();
     }
 
     [Fact]
@@ -128,11 +124,10 @@ public sealed class CandidateStagingCheckTests
             scope.Base, scope.Arguments(), new ProcessLog().Run, CandidateStagingTestServices.Offline(git), TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("has uncommitted changes", StringComparison.Ordinal);
+        result.ShouldFail(2, "has uncommitted changes");
         result.Error.ShouldContain(" M src/Changed.cs", StringComparison.Ordinal);
         result.Error.ShouldContain("?? untracked\\u001B[2J.txt", StringComparison.Ordinal);
-        Directory.Exists(scope.Output).ShouldBeFalse();
+        scope.ShouldHaveNoOutput();
     }
 
     [Theory]

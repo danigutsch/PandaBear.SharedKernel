@@ -9,7 +9,7 @@ namespace SharedKernel.CI.Tool.Tests;
 internal static class RepositoryToolInvocation
 {
     /// <summary>Invokes <paramref name="args"/> with <paramref name="run"/> as the process runner and offline staging services.</summary>
-    public static async Task<RepositoryToolResult> Run(
+    public static async Task<CommandRun> Run(
         string workingDirectory,
         IReadOnlyList<string> args,
         Func<string, string[], string, CancellationToken, Task<string>> run,
@@ -17,7 +17,7 @@ internal static class RepositoryToolInvocation
         await Run(workingDirectory, args, run, CandidateStagingTestServices.Offline(new CandidateGit()), ct);
 
     /// <summary>Invokes <paramref name="args"/> with <paramref name="run"/> as the process runner and <paramref name="staging"/> as the stage-candidate services.</summary>
-    public static async Task<RepositoryToolResult> Run(
+    public static async Task<CommandRun> Run(
         string workingDirectory,
         IReadOnlyList<string> args,
         Func<string, string[], string, CancellationToken, Task<string>> run,
@@ -43,7 +43,7 @@ internal static class RepositoryToolInvocation
     /// Invokes with <paramref name="processes"/> as the process runner, so it records the environment of each process, and with
     /// <paramref name="startService"/> as the start of the service processes of a slice.
     /// </summary>
-    public static async Task<RepositoryToolResult> Run(
+    public static async Task<CommandRun> Run(
         string workingDirectory,
         IReadOnlyList<string> args,
         ProcessLog processes,
@@ -52,7 +52,7 @@ internal static class RepositoryToolInvocation
         await Invoke(RepositoryCommandLine.Create(workingDirectory, Services(processes.Machine(startService: startService))), args, ct);
 
     /// <summary>Invokes <paramref name="args"/> with <paramref name="pruning"/> as the prune-prereleases services, and no process runner.</summary>
-    public static async Task<RepositoryToolResult> RunPruning(IReadOnlyList<string> args, PrereleasePruningServices pruning, CancellationToken ct)
+    public static async Task<CommandRun> RunPruning(IReadOnlyList<string> args, PrereleasePruningServices pruning, CancellationToken ct)
     {
         var machine = new CiMachine(
             new ScriptedProcessRunner(static (_, _, _) => Task.FromException<ProcessOutput>(new InvalidOperationException("prune-prereleases starts no process."))),
@@ -76,7 +76,7 @@ internal static class RepositoryToolInvocation
         static () => throw new InvalidOperationException("Only prune-prereleases calls the API."),
         static _ => null);
 
-    private static async Task<RepositoryToolResult> Invoke(RootCommand command, IReadOnlyList<string> args, CancellationToken ct)
+    private static async Task<CommandRun> Invoke(RootCommand command, IReadOnlyList<string> args, CancellationToken ct)
     {
         // WHY: Help wraps at the width of the terminal running the tests; unwrapped help keeps assertions independent of it.
         var help = (HelpAction)command.Options.OfType<HelpOption>().First().Action!;
@@ -88,6 +88,6 @@ internal static class RepositoryToolInvocation
         // WHY: Signal handlers are process-wide, so test invocations leave Ctrl+C and SIGTERM to the test host.
         var configuration = new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null };
         var exitCode = await command.Parse(args).InvokeAsync(configuration, ct);
-        return new RepositoryToolResult(exitCode, output.ToString(), error.ToString());
+        return new CommandRun(exitCode, output.ToString(), error.ToString());
     }
 }

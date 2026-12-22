@@ -19,7 +19,7 @@ public sealed class GrafanaCommandLineTests
         var run = DocumentationCommandLineRun.Invoke(workspace.RootPath, ["grafana", "check", "--dashboards", "dashboards"]);
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         run.Output.ShouldContain("1 dashboard(s) follow the contract.", StringComparison.Ordinal);
     }
 
@@ -34,8 +34,7 @@ public sealed class GrafanaCommandLineTests
         var run = DocumentationCommandLineRun.Invoke(workspace.RootPath, ["grafana", "check", "--dashboards", "dashboards"]);
 
         // Assert
-        run.ExitCode.ShouldBe(1);
-        run.Error.ShouldContain("- venue-doors: uid differs from the file name", StringComparison.Ordinal);
+        run.ShouldFail(1, "- venue-doors: uid differs from the file name");
     }
 
     [Fact]
@@ -49,8 +48,7 @@ public sealed class GrafanaCommandLineTests
         var run = DocumentationCommandLineRun.Invoke(workspace.RootPath, ["grafana", "check", "--dashboards", "dashboards"]);
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("No dashboard files were found.", StringComparison.Ordinal);
+        run.ShouldFail(2, "No dashboard files were found.");
     }
 
     [Fact]
@@ -64,8 +62,7 @@ public sealed class GrafanaCommandLineTests
         var run = DocumentationCommandLineRun.Invoke(workspace.RootPath, ["grafana", "check", "--dashboards", "dashboards"]);
 
         // Assert
-        run.ExitCode.ShouldBe(1);
-        run.Error.ShouldContain("Dashboard check failed:", StringComparison.Ordinal);
+        run.ShouldFail(1, "Dashboard check failed:");
     }
 
     [Fact]
@@ -78,8 +75,7 @@ public sealed class GrafanaCommandLineTests
         var run = DocumentationCommandLineRun.Invoke(workspace.RootPath, ["grafana", "verify", "--url", "not a url"]);
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("--url must be an absolute http or https address.", StringComparison.Ordinal);
+        run.ShouldFail(2, "--url must be an absolute http or https address.");
     }
 
     [Fact]
@@ -92,8 +88,7 @@ public sealed class GrafanaCommandLineTests
         var run = DocumentationCommandLineRun.Invoke(workspace.RootPath, ["grafana", "verify", "--url", "ftp://grafana.example"]);
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("--url must be an absolute http or https address.", StringComparison.Ordinal);
+        run.ShouldFail(2, "--url must be an absolute http or https address.");
     }
 
     [Fact]
@@ -108,8 +103,7 @@ public sealed class GrafanaCommandLineTests
             workspace.RootPath, ["grafana", "verify", "--url", "http://127.0.0.1:1", "--dashboards", "dashboards"]);
 
         // Assert
-        run.ExitCode.ShouldBe(1);
-        run.Error.ShouldContain("Dashboard verification failed:", StringComparison.Ordinal);
+        run.ShouldFail(1, "Dashboard verification failed:");
     }
 
     [Fact]
@@ -124,26 +118,23 @@ public sealed class GrafanaCommandLineTests
             workspace.RootPath, ["grafana", "verify", "--url", "http://127.0.0.1:1", "--dashboards", "dashboards"]);
 
         // Assert
-        run.ExitCode.ShouldBe(1);
-        run.Error.ShouldContain("Dashboard verification failed:", StringComparison.Ordinal);
+        run.ShouldFail(1, "Dashboard verification failed:");
     }
 
     [Fact]
     public async Task Verifier_runs_each_target_through_the_datasource_proxy_and_judges_series()
     {
         // Arrange
-        using var grafana = new FakeGrafana(provisioned: true, series: 0);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var verifier = new GrafanaQueryVerifier(grafana.Client, FakeGrafana.Address, 1_000_000, output, error);
+        using var scenario = new GrafanaVerifierScenario();
+        var grafana = scenario.Provisioned(series: 0);
 
         // Act
-        var failures = await verifier.Verify(null, new Dictionary<string, JsonDocument>(), TestContext.Current.CancellationToken);
+        var failures = await scenario.Verify(grafana, dashboardUid: null);
 
         // Assert
         failures.ShouldBe(["venue-rooms/Open rooms"]);
         grafana.Requests.ShouldContain(request => request.Contains("/api/datasources/proxy/uid/Prometheus/api/v1/query?query=", StringComparison.Ordinal));
-        output.ToString().ShouldContain("FAIL venue-rooms/Open rooms", StringComparison.Ordinal);
+        scenario.Output.ToString().ShouldContain("FAIL venue-rooms/Open rooms", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -153,13 +144,11 @@ public sealed class GrafanaCommandLineTests
     public async Task Verifier_resolves_the_grafana_time_variables_before_it_queries_prometheus(string expression, string expectedRange)
     {
         // Arrange
-        using var grafana = new FakeGrafana(provisioned: true, series: 1, expression: expression);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var verifier = new GrafanaQueryVerifier(grafana.Client, FakeGrafana.Address, 1_000_000, output, error);
+        using var scenario = new GrafanaVerifierScenario();
+        var grafana = scenario.Provisioned(series: 1, expression: expression);
 
         // Act
-        await verifier.Verify(null, new Dictionary<string, JsonDocument>(), TestContext.Current.CancellationToken);
+        await scenario.Verify(grafana, dashboardUid: null);
 
         // Assert
         var queries = grafana.Requests
@@ -175,69 +164,60 @@ public sealed class GrafanaCommandLineTests
     public async Task Verifier_accepts_idle_panels_without_series_and_passes_with_series()
     {
         // Arrange
-        using var idle = new FakeGrafana(provisioned: true, series: 0, mode: "idle-ok");
-        using var busy = new FakeGrafana(provisioned: true, series: 3);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var scenario = new GrafanaVerifierScenario();
+        var idle = scenario.Provisioned(series: 0, mode: "idle-ok");
+        var busy = scenario.Provisioned(series: 3);
 
         // Act
-        var idleFailures = await new GrafanaQueryVerifier(idle.Client, FakeGrafana.Address, 1_000_000, output, error)
-            .Verify("venue-rooms", new Dictionary<string, JsonDocument>(), TestContext.Current.CancellationToken);
-        var busyFailures = await new GrafanaQueryVerifier(busy.Client, FakeGrafana.Address, 1_000_000, output, error)
-            .Verify("venue-rooms", new Dictionary<string, JsonDocument>(), TestContext.Current.CancellationToken);
+        var idleFailures = await scenario.Verify(idle, "venue-rooms");
+        var busyFailures = await scenario.Verify(busy, "venue-rooms");
 
         // Assert
         idleFailures.ShouldBeEmpty();
         busyFailures.ShouldBeEmpty();
-        output.ToString().ShouldContain("All panel queries verified.", StringComparison.Ordinal);
+        scenario.Output.ToString().ShouldContain("All panel queries verified.", StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task Verifier_fails_a_dashboard_that_is_not_file_provisioned()
     {
         // Arrange
-        using var grafana = new FakeGrafana(provisioned: false, series: 1);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var verifier = new GrafanaQueryVerifier(grafana.Client, FakeGrafana.Address, 1_000_000, output, error);
+        using var scenario = new GrafanaVerifierScenario();
+        var grafana = scenario.Unprovisioned(series: 1);
 
         // Act
-        var failures = await verifier.Verify("venue-rooms", new Dictionary<string, JsonDocument>(), TestContext.Current.CancellationToken);
+        var failures = await scenario.Verify(grafana, "venue-rooms");
 
         // Assert
         failures.ShouldBe(["venue-rooms"]);
-        error.ToString().ShouldContain("requires a file-provisioned dashboard", StringComparison.Ordinal);
+        scenario.Error.ToString().ShouldContain("requires a file-provisioned dashboard", StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task Verifier_fails_when_the_live_targets_differ_from_the_checked_in_file()
     {
         // Arrange
-        using var grafana = new FakeGrafana(provisioned: true, series: 1);
+        using var scenario = new GrafanaVerifierScenario();
+        var grafana = scenario.Provisioned(series: 1);
         using var checkedIn = JsonDocument.Parse(VenueDashboard.Json.Replace("venue_rooms_open", "venue_rooms_closed", StringComparison.Ordinal));
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var verifier = new GrafanaQueryVerifier(grafana.Client, FakeGrafana.Address, 1_000_000, output, error);
 
         // Act
-        var failures = await verifier.Verify("venue-rooms", new Dictionary<string, JsonDocument> { ["venue-rooms"] = checkedIn }, TestContext.Current.CancellationToken);
+        var failures = await scenario.Verify(grafana, "venue-rooms", new Dictionary<string, JsonDocument> { ["venue-rooms"] = checkedIn });
 
         // Assert
         failures.ShouldBe(["venue-rooms"]);
-        error.ToString().ShouldContain("differ from the checked-in dashboard", StringComparison.Ordinal);
+        scenario.Error.ToString().ShouldContain("differ from the checked-in dashboard", StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task Verifier_lists_the_provisioned_dashboards_when_no_uid_is_given()
     {
         // Arrange
-        using var grafana = new FakeGrafana(provisioned: true, series: 1);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
-        var verifier = new GrafanaQueryVerifier(grafana.Client, FakeGrafana.Address, 1_000_000, output, error);
+        using var scenario = new GrafanaVerifierScenario();
+        var grafana = scenario.Provisioned(series: 1);
 
         // Act
-        var failures = await verifier.Verify(null, new Dictionary<string, JsonDocument>(), TestContext.Current.CancellationToken);
+        var failures = await scenario.Verify(grafana, dashboardUid: null);
 
         // Assert
         failures.ShouldBeEmpty();
@@ -248,19 +228,15 @@ public sealed class GrafanaCommandLineTests
     public async Task Verifier_checks_loki_and_tempo_targets_and_reports_a_failing_datasource()
     {
         // Arrange
-        using var grafana = new FakeGrafana(provisioned: true, series: 1, datasourceType: "loki");
-        using var tempo = new FakeGrafana(provisioned: true, series: 1, datasourceType: "tempo");
-        using var broken = new FakeGrafana(provisioned: true, series: 1, failQueries: true);
-        using var output = new InvariantStringWriter();
-        using var error = new InvariantStringWriter();
+        using var scenario = new GrafanaVerifierScenario();
+        var grafana = scenario.Provisioned(series: 1, datasourceType: "loki");
+        var tempo = scenario.Provisioned(series: 1, datasourceType: "tempo");
+        var broken = scenario.Provisioned(series: 1, failQueries: true);
 
         // Act
-        var lokiFailures = await new GrafanaQueryVerifier(grafana.Client, FakeGrafana.Address, 1_000_000, output, error)
-            .Verify("venue-rooms", new Dictionary<string, JsonDocument>(), TestContext.Current.CancellationToken);
-        var tempoFailures = await new GrafanaQueryVerifier(tempo.Client, FakeGrafana.Address, 1_000_000, output, error)
-            .Verify("venue-rooms", new Dictionary<string, JsonDocument>(), TestContext.Current.CancellationToken);
-        var brokenFailures = await new GrafanaQueryVerifier(broken.Client, FakeGrafana.Address, 1_000_000, output, error)
-            .Verify("venue-rooms", new Dictionary<string, JsonDocument>(), TestContext.Current.CancellationToken);
+        var lokiFailures = await scenario.Verify(grafana, "venue-rooms");
+        var tempoFailures = await scenario.Verify(tempo, "venue-rooms");
+        var brokenFailures = await scenario.Verify(broken, "venue-rooms");
 
         // Assert
         lokiFailures.ShouldBeEmpty();
@@ -268,7 +244,7 @@ public sealed class GrafanaCommandLineTests
         brokenFailures.ShouldBe(["venue-rooms/Open rooms"]);
         grafana.Requests.ShouldContain(request => request.Contains("/loki/api/v1/query_range", StringComparison.Ordinal));
         tempo.Requests.ShouldContain(request => request.Contains("/api/search?q=", StringComparison.Ordinal));
-        error.ToString().ShouldContain("HTTP 500", StringComparison.Ordinal);
+        scenario.Error.ToString().ShouldContain("HTTP 500", StringComparison.Ordinal);
     }
 
     [Fact]

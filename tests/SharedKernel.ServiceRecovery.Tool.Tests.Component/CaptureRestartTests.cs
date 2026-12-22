@@ -12,10 +12,9 @@ public sealed class CaptureRestartTests
     public async Task Resuming_an_unsealed_capture_reclaims_sensitive_files_and_preserves_a_running_writer(string running)
     {
         // Arrange
-        using var root = new TemporaryDirectory();
         string[] results = running == "true" ? ["t", running, "CONTAINER ID", "", ""] : ["t", running, "", "CONTAINER ID", "", ""];
-        var runtime = new ScriptedDocker(root.Path, results);
-        var journal = new CaptureJournal(runtime.Instance(), Path.Join(root.Path, "test.age"), false, Guid.NewGuid().ToString("N"), "");
+        using var runtime = new ScriptedDocker(results);
+        var journal = new CaptureJournal(runtime.Instance(), Path.Join(runtime.Root, "test.age"), false, Guid.NewGuid().ToString("N"), "");
         var ct = TestContext.Current.CancellationToken;
         await File.WriteAllTextAsync(journal.Pending, "partial", ct);
 
@@ -32,9 +31,8 @@ public sealed class CaptureRestartTests
     public async Task A_changed_database_connection_policy_prevents_unsealed_recovery()
     {
         // Arrange
-        using var root = new TemporaryDirectory();
-        var runtime = new ScriptedDocker(root.Path, "f");
-        var journal = new CaptureJournal(runtime.Instance(), Path.Join(root.Path, "test.age"), false, Guid.NewGuid().ToString("N"), "");
+        using var runtime = new ScriptedDocker("f");
+        var journal = new CaptureJournal(runtime.Instance(), Path.Join(runtime.Root, "test.age"), false, Guid.NewGuid().ToString("N"), "");
 
         // Act
         Func<Task> resume = async () => await journal.ResumeUnsealed(TestContext.Current.CancellationToken);
@@ -54,12 +52,12 @@ public sealed class CaptureRestartTests
     public async Task Reopens_only_the_original_archive_and_fencing_intent(string output, string mode, string recordedDigest, bool accepted)
     {
         // Arrange
-        using var root = new TemporaryDirectory();
-        var path = Path.Join(root.Path, "recovery.age");
+        using var runtime = new ScriptedDocker();
+        var path = Path.Join(runtime.Root, "recovery.age");
         var operation = Guid.NewGuid().ToString("N");
         var key = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(output == "correct" ? path : "unrelated")));
         var digest = recordedDigest switch { "digest" => new string('a', 64), "nonhex" => new string('g', 64), _ => recordedDigest };
-        var runtime = new ScriptedDocker(root.Path, "t", $"{operation}:{key}:{mode}:{digest}");
+        runtime.Respond("t", $"{operation}:{key}:{mode}:{digest}");
         var target = runtime.Instance();
 
         // Act
@@ -84,11 +82,10 @@ public sealed class CaptureRestartTests
     public async Task A_published_backup_retry_resumes_a_stopped_writer_without_overwriting_its_ciphertext()
     {
         // Arrange
-        using var root = new TemporaryDirectory();
         var ct = TestContext.Current.CancellationToken;
-        var path = Path.Join(root.Path, "already-published.age");
+        using var runtime = new ScriptedDocker("false", "", "");
+        var path = Path.Join(runtime.Root, "already-published.age");
         await File.WriteAllBytesAsync(path, [1, 2, 3], ct);
-        var runtime = new ScriptedDocker(root.Path, "false", "", "");
         var journal = new CaptureJournal(runtime.Instance(), path, false, Guid.NewGuid().ToString("N"), await RecoveryFence.Digest(path, ct));
 
         await journal.Publish(ct);

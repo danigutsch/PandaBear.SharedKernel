@@ -31,7 +31,7 @@ public sealed class ReviewCommandTests : IDisposable
         var prompts = new TestPrompts(ExportPassword, FilePassword) { IsInteractive = false };
 
         // Act
-        var run = await CommandLineRun.Invoke(prompts.Environment(), ["review", .. inputs], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(prompts.Environment(), ["review", .. inputs]);
 
         // Assert
         run.ExitCode.ShouldBe(2);
@@ -53,8 +53,7 @@ public sealed class ReviewCommandTests : IDisposable
         var run = await ReviewRun.Invoke(prompts.Environment(), terminal, [CliInputs.ProtectedBitwarden(DirectoryPath, FilePassword)], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("--decisions <file>", StringComparison.Ordinal);
+        run.ShouldFail(2, "--decisions <file>");
         prompts.FilePasswordPrompts.ShouldBeEmpty();
         terminal.Sessions.ShouldBeEmpty();
     }
@@ -66,13 +65,13 @@ public sealed class ReviewCommandTests : IDisposable
         var environment = new TestPrompts(ExportPassword).Environment();
 
         // Act
-        var root = await CommandLineRun.Invoke(environment, ["--help"], TestContext.Current.CancellationToken);
-        var review = await CommandLineRun.Invoke(environment, ["review", "--help"], TestContext.Current.CancellationToken);
+        var root = await CommandLineRun.Run(environment, "--help");
+        var review = await CommandLineRun.Run(environment, "review", "--help");
 
         // Assert
-        root.ExitCode.ShouldBe(0);
+        root.ShouldSucceed();
         root.Output.ShouldContain("review", StringComparison.Ordinal);
-        review.ExitCode.ShouldBe(0);
+        review.ShouldSucceed();
         string[] options = ["<inputs>...", "--decisions <file>", "-o, --output <file>", "--plaintext", "--force"];
         options.ShouldAllSatisfy(option => review.Output.ShouldContain(option, StringComparison.Ordinal));
         review.Error.ShouldBeEmpty();
@@ -114,8 +113,7 @@ public sealed class ReviewCommandTests : IDisposable
         var run = await ReviewRun.Invoke(new TestPrompts(ExportPassword).Environment(), terminal, [.. CliInputs.ConflictingLogins(DirectoryPath), option], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(1);
-        run.Error.ShouldContain("--output", StringComparison.Ordinal);
+        run.ShouldFail(1, "--output");
         terminal.Sessions.ShouldBeEmpty();
     }
 
@@ -131,8 +129,7 @@ public sealed class ReviewCommandTests : IDisposable
         var run = await ReviewRun.Invoke(prompts.Environment(), terminal, [input, "--output", input, "--force"], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("may be the same file as an input file", StringComparison.Ordinal);
+        run.ShouldFail(2, "may be the same file as an input file");
         prompts.FilePasswordPrompts.ShouldBeEmpty();
         terminal.Sessions.ShouldBeEmpty();
     }
@@ -151,8 +148,7 @@ public sealed class ReviewCommandTests : IDisposable
         var run = await ReviewRun.Invoke(prompts.Environment(), terminal, [input, "--output", output], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("--force", StringComparison.Ordinal);
+        run.ShouldFail(2, "--force");
         prompts.FilePasswordPrompts.ShouldBeEmpty();
         terminal.Sessions.ShouldBeEmpty();
     }
@@ -185,7 +181,7 @@ public sealed class ReviewCommandTests : IDisposable
         var run = await ReviewRun.Invoke(prompts.Environment(), terminal, [CliInputs.ProtectedBitwarden(DirectoryPath, FilePassword)], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         terminal.PromptsBeforeRun.ShouldBe([1]);
         prompts.FilePasswordPrompts.ShouldBe(["Password for protected.json"]);
         prompts.NewPasswordPrompts.ShouldBeEmpty();
@@ -202,8 +198,7 @@ public sealed class ReviewCommandTests : IDisposable
         var run = await ReviewRun.Invoke(new TestPrompts(ExportPassword, "fixture wrong password").Environment(), terminal, [CliInputs.ProtectedBitwarden(DirectoryPath, FilePassword)], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("The password is wrong", StringComparison.Ordinal);
+        run.ShouldFail(2, "The password is wrong");
         run.Error.ShouldNotContain("fixture wrong password", StringComparison.Ordinal);
         terminal.Sessions.ShouldBeEmpty();
     }
@@ -231,7 +226,7 @@ public sealed class ReviewCommandTests : IDisposable
         await ReviewRun.Invoke(environment, second, [.. inputs, "--decisions", decisionsPath], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         run.Output.ShouldContain("Saved the decisions to " + decisionsPath, StringComparison.Ordinal);
         var reopened = second.Sessions.ShouldHaveSingleItem();
         reopened.Session.Pending.IsEmpty.ShouldBeTrue();
@@ -258,7 +253,7 @@ public sealed class ReviewCommandTests : IDisposable
         var run = await ReviewRun.Invoke(new TestPrompts(ExportPassword).Environment(), terminal, [.. inputs, "-o", output, "--plaintext"], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         run.Output.ShouldContain("Wrote the merged vault to " + output + " as unencrypted JSON.", StringComparison.Ordinal);
         run.Output.ShouldNotContain(CliInputs.BitwardenPassword, StringComparison.Ordinal);
         FormatDetector.Detect(output).ShouldBe(VaultFileFormat.BitwardenJson);
@@ -285,9 +280,9 @@ public sealed class ReviewCommandTests : IDisposable
         var written = await ReviewRun.Invoke(environment, writes, [input, "-o", output, "--plaintext"], TestContext.Current.CancellationToken);
 
         // Assert
-        quit.ExitCode.ShouldBe(0);
+        quit.ShouldSucceed();
         quit.Output.ShouldEndWith("Attachments to upload after the import: 2\n", StringComparison.Ordinal);
-        written.ExitCode.ShouldBe(0);
+        written.ShouldSucceed();
         written.Output.ShouldEndWith(
             """
             Attachments to upload after the import: 2
@@ -317,7 +312,7 @@ public sealed class ReviewCommandTests : IDisposable
         var run = await ReviewRun.Invoke(new TestPrompts(ExportPassword).Environment(), terminal, [zip, "-o", output, "--plaintext"], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         run.Output.ShouldEndWith(
             """
             Attachments to upload after the import: 2
@@ -370,7 +365,7 @@ public sealed class ReviewCommandTests : IDisposable
         var run = await ReviewRun.Invoke(new TestPrompts(ExportPassword).Environment(), terminal, [.. inputs, "-o", output, "--plaintext"], TestContext.Current.CancellationToken);
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         run.Error.ShouldContain("Warning: \"Example\": password history beyond 5 entries moved to hidden fields.\n", StringComparison.Ordinal);
         run.Error.ShouldContain("Warning: \"Long\": " + accepted.ShouldNotBeNull() + ": value exceeds the Bitwarden field budget; left in place\n", StringComparison.Ordinal);
         run.Error.ShouldNotContain(huge, StringComparison.Ordinal);

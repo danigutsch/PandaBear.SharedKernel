@@ -110,8 +110,7 @@ public sealed class IntegrationEventTransportMessageTests
         message.LastConsumeAttemptAt.ShouldBe(attemptedAt);
         message.NextConsumeAttemptAt.ShouldBe(nextAttemptAt);
         message.LastConsumeError.ShouldNotBeNull().Length.ShouldBe(IntegrationEventTransportMessage.LastConsumeErrorMaxLength);
-        message.ClaimedBy.ShouldBeNull();
-        message.ClaimedUntil.ShouldBeNull();
+        message.ShouldBeUnclaimed();
     }
 
     [Fact]
@@ -138,8 +137,7 @@ public sealed class IntegrationEventTransportMessageTests
         message.NextConsumeAttemptAt.ShouldBe(nextAttemptAt);
         message.PoisonedAt.ShouldBeNull();
         message.ProcessedAt.ShouldBeNull();
-        message.ClaimedBy.ShouldBeNull();
-        message.ClaimedUntil.ShouldBeNull();
+        message.ShouldBeUnclaimed();
     }
 
     [Fact]
@@ -206,7 +204,6 @@ public sealed class IntegrationEventTransportMessageTests
         message.LastConsumeAttemptAt.ShouldBe(processedAt);
         message.NextConsumeAttemptAt.ShouldBeNull();
         message.LastConsumeError.ShouldBeNull();
-        message.ClaimedBy.ShouldBeNull();
-        message.ClaimedUntil.ShouldBeNull();
+        message.ShouldBeUnclaimed();
     }
 }

@@ -1,7 +1,6 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using SharedKernel.InfrastructureInventory.Yaml;
-using SharedKernel.Testing;
 
 namespace SharedKernel.SiteAppHost.Tests.Component;
 
@@ -12,15 +11,14 @@ public sealed class SyncthingPublishTests
     public async Task Publishes_only_the_transfer_listener_and_sites_declared_shares()
     {
         // Arrange
-        using var output = new TemporaryDirectory();
-        var site = Path.Join(AppContext.BaseDirectory, "Sites", "syncthing.yaml");
+        using var scenario = new SitePublishScenario();
+        var site = SitePublishScenario.Sample("syncthing.yaml");
 
         // Act
-        var exit = await AppHost.Run(["--operation", "publish", "--step", "publish", "--output-path", output.Path, "--site", site, "--site-host", "amber"]);
+        var run = await scenario.Publish(site, "amber");
 
         // Assert
-        exit.ShouldBe(0);
-        var compose = await File.ReadAllTextAsync(Path.Join(output.Path, "docker-compose.yaml"), TestContext.Current.CancellationToken);
+        var compose = await run.ShouldHavePublished(TestContext.Current.CancellationToken);
         compose.ShouldContain("docker.io/syncthing/syncthing@sha256:2b71da7c0d0a91a6ae5285ad079226fecc0a365d08b27720e1f7037b018f7546", StringComparison.Ordinal);
         compose.ShouldContain("192.0.2.41:22141:22000", StringComparison.Ordinal);
         compose.ShouldNotContain(":8384:8384", StringComparison.Ordinal);

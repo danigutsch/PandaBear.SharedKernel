@@ -56,7 +56,7 @@ public sealed class DocumentParagraphTests
         };
 
         // Act
-        var html = DocumentRenderingHelper.RenderHtml(DocumentRenderingHelper.RequestWith(section));
+        var html = DocumentRenderingHelper.RenderSection(section);
 
         // Assert
         html.ShouldContain("<section><h2>Cl&#225;usulas</h2><p>Primeira</p><p>Segunda</p><dl><dt>Valor</dt><dd>R$ 100,00</dd></dl></section>", StringComparison.Ordinal);
@@ -72,7 +72,7 @@ public sealed class DocumentParagraphTests
         };
 
         // Act
-        var html = DocumentRenderingHelper.RenderHtml(DocumentRenderingHelper.RequestWith(section));
+        var html = DocumentRenderingHelper.RenderSection(section);
 
         // Assert
         html.ShouldContain("<section><h2>Cl&#225;usulas</h2><p>Texto</p></section>", StringComparison.Ordinal);
@@ -89,7 +89,7 @@ public sealed class DocumentParagraphTests
         };
 
         // Act
-        var html = DocumentRenderingHelper.RenderHtml(DocumentRenderingHelper.RequestWith(section));
+        var html = DocumentRenderingHelper.RenderSection(section);
 
         // Assert
         html.ShouldContain("<p>Cl&#225;usula 1&#170;: pagamento at&#233; 45 dias &lt;b&gt;&quot;A&quot; &amp; &#39;B&#39;&lt;/b&gt;</p>", StringComparison.Ordinal);

@@ -24,9 +24,10 @@ public sealed class OfferingPriceTests
         };
 
         // Act
-        var offering = Valid(definition);
+        var offeringResult = Create(definition);
 
         // Assert
+        var offering = offeringResult.ShouldBeSuccess();
         offering.Prices.Select(line => (line.Kind, line.Amount.Amount)).ShouldBe(
         [
             (TourPriceKind.PerPersonDoubleRoom, 2890m),
@@ -48,9 +49,10 @@ public sealed class OfferingPriceTests
 
         // Act
         var offering = Offering.Create(definition, rules, new ImageLibrary()).ShouldBeSuccess();
-        var withoutBase = Valid(Tour() with { Prices = [new(TourPriceKind.SingleRoomSupplement, 650m)] });
+        var withoutBaseResult = Create(Tour() with { Prices = [new(TourPriceKind.SingleRoomSupplement, 650m)] });
 
         // Assert
+        var withoutBase = withoutBaseResult.ShouldBeSuccess();
         offering.FromPrice.ShouldBe(Money.Restore(2490m, Currency.Eur));
         withoutBase.FromPrice.ShouldBeNull();
     }
@@ -59,9 +61,10 @@ public sealed class OfferingPriceTests
     public void A_kind_that_does_not_repeat_appears_once()
     {
         // Act
-        var error = Refused(Tour() with { Prices = [new(TourPriceKind.BikeRental, 100m), new(TourPriceKind.BikeRental, 120m)] });
+        var errorResult = Create(Tour() with { Prices = [new(TourPriceKind.BikeRental, 100m), new(TourPriceKind.BikeRental, 120m)] });
 
         // Assert
+        var error = errorResult.ShouldBeRefused();
         Fields(error).ShouldBe([OfferingFields.PriceKind(1)]);
         error.ShouldHaveValidationError("prices[1].kind", "This price kind can appear only once.");
     }
@@ -74,9 +77,10 @@ public sealed class OfferingPriceTests
 
         // Act
         var outside = Offering.Create(Tour() with { Prices = [new(TourPriceKind.BikeRental, 100m)] }, rules, new ImageLibrary());
-        var undefined = Refused(Tour() with { Prices = [new((TourPriceKind)42, 100m)] });
+        var undefinedResult = Create(Tour() with { Prices = [new((TourPriceKind)42, 100m)] });
 
         // Assert
+        var undefined = undefinedResult.ShouldBeRefused();
         outside.ErrorDetails.ShouldHaveValidationError(OfferingFields.PriceKind(0), "The price kind is not supported.");
         undefined.ShouldHaveValidationError(OfferingFields.PriceKind(0), "The price kind is not supported.");
     }
@@ -89,9 +93,10 @@ public sealed class OfferingPriceTests
     public void An_amount_must_be_positive_money_up_to_the_maximum(string amount, string message)
     {
         // Act
-        var error = Refused(Tour() with { Prices = [new(TourPriceKind.PerPersonDoubleRoom, decimal.Parse(amount, System.Globalization.CultureInfo.InvariantCulture))] });
+        var errorResult = Create(Tour() with { Prices = [new(TourPriceKind.PerPersonDoubleRoom, decimal.Parse(amount, System.Globalization.CultureInfo.InvariantCulture))] });
 
         // Assert
+        var error = errorResult.ShouldBeRefused();
         error.ShouldHaveValidationError("prices[0].amount", message);
     }
 
@@ -99,9 +104,10 @@ public sealed class OfferingPriceTests
     public void More_prices_than_the_maximum_are_refused()
     {
         // Act
-        var error = Refused(Tour() with { Prices = [.. Enumerable.Repeat(new PriceLineDefinition<TourPriceKind>(TourPriceKind.Other, 10m), 7)] });
+        var errorResult = Create(Tour() with { Prices = [.. Enumerable.Repeat(new PriceLineDefinition<TourPriceKind>(TourPriceKind.Other, 10m), 7)] });
 
         // Assert
+        var error = errorResult.ShouldBeRefused();
         error.ShouldHaveValidationError(OfferingFields.Prices, "There cannot be more than 6 prices.");
     }
 
@@ -109,12 +115,16 @@ public sealed class OfferingPriceTests
     public void Prices_and_a_group_condition_need_a_currency_and_a_given_currency_must_be_valid()
     {
         // Act
-        var prices = Refused(Tour() with { Currency = null });
-        var group = Refused(Tour() with { Currency = " ", Prices = [], GroupCondition = new(8, 150m, 45) });
-        var unknown = Refused(Tour() with { Currency = "XYZ" });
-        var none = Valid(Tour() with { Currency = null, Prices = [] });
+        var pricesResult = Create(Tour() with { Currency = null });
+        var groupResult = Create(Tour() with { Currency = " ", Prices = [], GroupCondition = new(8, 150m, 45) });
+        var unknownResult = Create(Tour() with { Currency = "XYZ" });
+        var noneResult = Create(Tour() with { Currency = null, Prices = [] });
 
         // Assert
+        var prices = pricesResult.ShouldBeRefused();
+        var group = groupResult.ShouldBeRefused();
+        var unknown = unknownResult.ShouldBeRefused();
+        var none = noneResult.ShouldBeSuccess();
         prices.ShouldHaveValidationError(OfferingFields.Currency, "Currency is required with prices or a group condition.");
         group.ShouldHaveValidationError(OfferingFields.Currency, "Currency is required with prices or a group condition.");
         unknown.ShouldHaveValidationError(OfferingFields.Currency, "Currency is not a valid ISO 4217 currency code.");
@@ -127,9 +137,10 @@ public sealed class OfferingPriceTests
     public void A_currency_without_prices_is_kept()
     {
         // Act
-        var offering = Valid(Tour() with { Currency = "brl", Prices = [] });
+        var offeringResult = Create(Tour() with { Currency = "brl", Prices = [] });
 
         // Assert
+        var offering = offeringResult.ShouldBeSuccess();
         offering.Currency.ShouldBe(Currency.Brl);
     }
 
@@ -143,9 +154,10 @@ public sealed class OfferingPriceTests
         };
 
         // Act
-        var offering = Valid(definition);
+        var offeringResult = Create(definition);
 
         // Assert
+        var offering = offeringResult.ShouldBeSuccess();
         offering.Translations[0].PriceLabels.ShouldBe(["Barco no Reno", "Museu"]);
     }
 
@@ -156,10 +168,12 @@ public sealed class OfferingPriceTests
         var prices = new PriceLineDefinition<TourPriceKind>[] { new(TourPriceKind.PerPersonDoubleRoom, 2890m), new(TourPriceKind.Other, 90m) };
 
         // Act
-        var lacking = Valid(Tour(Translation() with { PriceLabels = [] }) with { Prices = prices });
-        var extra = Refused(Tour(Translation() with { PriceLabels = ["Barco", "Museu"] }) with { Prices = prices });
+        var lackingResult = Create(Tour(Translation() with { PriceLabels = [] }) with { Prices = prices });
+        var extraResult = Create(Tour(Translation() with { PriceLabels = ["Barco", "Museu"] }) with { Prices = prices });
 
         // Assert
+        var lacking = lackingResult.ShouldBeSuccess();
+        var extra = extraResult.ShouldBeRefused();
         lacking.Translations[0].PriceLabels.ShouldBeEmpty();
         extra.ShouldHaveValidationError(OfferingFields.Of(Portuguese, OfferingFields.PriceLabels), "There are more price labels than prices that need one.");
     }
@@ -172,10 +186,12 @@ public sealed class OfferingPriceTests
         var prices = new PriceLineDefinition<TourPriceKind>[] { new(TourPriceKind.PerPersonDoubleRoom, 2890m), new(TourPriceKind.Other, 90m) };
 
         // Act
-        var error = Refused(Tour(Translation(status: PublicationStatus.Published)) with { Prices = prices }, images);
-        var published = Valid(Tour(Translation(status: PublicationStatus.Published) with { PriceLabels = ["Barco"] }) with { Prices = prices }, images);
+        var errorResult = Create(Tour(Translation(status: PublicationStatus.Published)) with { Prices = prices }, images);
+        var publishedResult = Create(Tour(Translation(status: PublicationStatus.Published) with { PriceLabels = ["Barco"] }) with { Prices = prices }, images);
 
         // Assert
+        var error = errorResult.ShouldBeRefused();
+        var published = publishedResult.ShouldBeSuccess();
         error.ShouldHaveValidationError(OfferingFields.Of(Portuguese, OfferingFields.PriceLabels), "Every price of a kind that needs a label needs one in this language before publishing.");
         published.IsPublishedIn(Portuguese).ShouldBeTrue();
     }
@@ -185,10 +201,7 @@ public sealed class OfferingPriceTests
     {
         // Arrange
         var images = new ImageLibrary();
-        var rules = new TourRules(
-            Cultures,
-            [new(TourPriceKind.PerPersonDoubleRoom, IsBase: true), new(TourPriceKind.BikeRental, NeedsLabel: true), new(TourPriceKind.Other, Repeatable: true, NeedsLabel: true)],
-            Metrics);
+        var rules = RulesWithLabelledPrices;
         var definition = Tour(Translation(status: PublicationStatus.Published) with { PriceLabels = ["Barco", "Jantar"], StepTexts = null }) with
         {
             Prices = [new(TourPriceKind.Other, 90m), new(TourPriceKind.PerPersonDoubleRoom, 2890m), new(TourPriceKind.BikeRental, 50m)],
@@ -216,10 +229,7 @@ public sealed class OfferingPriceTests
     public void A_missing_label_keeps_its_place_after_sorting_and_blocks_publishing()
     {
         // Arrange
-        var rules = new TourRules(
-            Cultures,
-            [new(TourPriceKind.PerPersonDoubleRoom, IsBase: true), new(TourPriceKind.BikeRental, NeedsLabel: true), new(TourPriceKind.Other, Repeatable: true, NeedsLabel: true)],
-            Metrics);
+        var rules = RulesWithLabelledPrices;
         var prices = new PriceLineDefinition<TourPriceKind>[] { new(TourPriceKind.Other, 90m), new(TourPriceKind.BikeRental, 50m) };
         var draft = Tour(Translation() with { PriceLabels = ["Barco"] }) with { Prices = prices, Steps = [], Translations = [Translation() with { PriceLabels = ["Barco"], StepTexts = null }] };
 
@@ -242,10 +252,12 @@ public sealed class OfferingPriceTests
         var prices = new PriceLineDefinition<TourPriceKind>[] { new(TourPriceKind.Other, 90m), new(TourPriceKind.Other, 40m) };
 
         // Act
-        var blank = Valid(Tour(Translation() with { PriceLabels = [" ", "Museu"] }) with { Prices = prices });
-        var tooLong = Refused(Tour(Translation() with { PriceLabels = [new string('x', 41)] }) with { Prices = prices });
+        var blankResult = Create(Tour(Translation() with { PriceLabels = [" ", "Museu"] }) with { Prices = prices });
+        var tooLongResult = Create(Tour(Translation() with { PriceLabels = [new string('x', 41)] }) with { Prices = prices });
 
         // Assert
+        var blank = blankResult.ShouldBeSuccess();
+        var tooLong = tooLongResult.ShouldBeRefused();
         blank.Translations[0].PriceLabels.ShouldBe([null, "Museu"]);
         tooLong.ShouldHaveValidationError(OfferingFields.Of(Portuguese, OfferingFields.PriceLabels), "Price labels: each label must be at most 40 characters.");
     }

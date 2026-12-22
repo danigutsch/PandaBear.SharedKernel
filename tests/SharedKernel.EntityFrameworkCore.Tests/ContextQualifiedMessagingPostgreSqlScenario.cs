@@ -312,13 +312,13 @@ internal sealed class ContextQualifiedMessagingPostgreSqlScenario : IAsyncDispos
     /// <summary>
     /// Reads the single second-context outbox message's published time, attempts, last attempt time and claim owner and expiry.
     /// </summary>
-    public async ValueTask<(DateTimeOffset? PublishedAt, int Attempts, DateTimeOffset? LastAttemptAt, string? ClaimedBy, DateTimeOffset? ClaimedUntil)> GetSecondOutboxState(CancellationToken ct)
+    public async ValueTask<OutboxClaimState> GetSecondOutboxState(CancellationToken ct)
     {
         await using var scope = provider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<SecondMessagingDbContext>();
         var message = await dbContext.Set<IntegrationEventOutboxMessage>().SingleAsync(ct);
 
-        return (
+        return new OutboxClaimState(
             message.PublishedAt,
             message.PublishAttempts,
             message.LastPublishAttemptAt,
@@ -329,7 +329,7 @@ internal sealed class ContextQualifiedMessagingPostgreSqlScenario : IAsyncDispos
     /// <summary>
     /// Reads the processed time, attempts, last attempt time and claim owner and expiry of the second-context transport message with the given event id.
     /// </summary>
-    public async ValueTask<(DateTimeOffset? ProcessedAt, int Attempts, DateTimeOffset? LastAttemptAt, string? ClaimedBy, DateTimeOffset? ClaimedUntil)> GetSecondTransportState(
+    public async ValueTask<TransportClaimState> GetSecondTransportState(
         string eventId,
         CancellationToken ct)
     {
@@ -338,7 +338,7 @@ internal sealed class ContextQualifiedMessagingPostgreSqlScenario : IAsyncDispos
         var message = await dbContext.Set<IntegrationEventTransportMessage>()
             .SingleAsync(candidate => candidate.EventId == eventId, ct);
 
-        return (
+        return new TransportClaimState(
             message.ProcessedAt,
             message.ConsumeAttempts,
             message.LastConsumeAttemptAt,

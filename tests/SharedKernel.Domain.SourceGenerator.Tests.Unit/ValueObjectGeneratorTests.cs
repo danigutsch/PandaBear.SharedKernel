@@ -19,22 +19,25 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(runResult, "Demo.TourCode.ValueObject.g.cs");
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        runResult.Diagnostics.ShouldBeEmpty();
-        generatedSource.ShouldContain("public readonly partial record struct TourCode", StringComparison.Ordinal);
-        generatedSource.ShouldContain("private readonly string? __valueObjectValue;", StringComparison.Ordinal);
-        generatedSource.ShouldContain("public string Value", StringComparison.Ordinal);
-        generatedSource.ShouldContain("get => __valueObjectValue ?? throw new global::System.InvalidOperationException", StringComparison.Ordinal);
-        generatedSource.ShouldContain("__valueObjectValue = value;", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("public string Value { get; }", StringComparison.Ordinal);
-        generatedSource.ShouldContain("public static TourCode Create(string value)", StringComparison.Ordinal);
-        generatedSource.ShouldContain("public static bool TryCreate(string value, out TourCode result)", StringComparison.Ordinal);
-        generatedSource.ShouldContain("public static bool TryParse(string? text, global::System.IFormatProvider? provider, out TourCode result)", StringComparison.Ordinal);
-        generatedSource.ShouldContain("static partial void ValidateValue(string value, ref bool isValid);", StringComparison.Ordinal);
-        generatedSource.ShouldContain("if (isValid)", StringComparison.Ordinal);
+        generation.ShouldReportNothing();
+        generation.ShouldGenerateIn(
+            "Demo.TourCode.ValueObject.g.cs",
+            "public readonly partial record struct TourCode",
+            "private readonly string? __valueObjectValue;",
+            "public string Value",
+            "get => __valueObjectValue ?? throw new global::System.InvalidOperationException",
+            "__valueObjectValue = value;",
+            "public static TourCode Create(string value)",
+            "public static bool TryCreate(string value, out TourCode result)",
+            "public static bool TryParse(string? text, global::System.IFormatProvider? provider, out TourCode result)",
+            "static partial void ValidateValue(string value, ref bool isValid);",
+            "if (isValid)");
+        generation.ShouldNotGenerateIn(
+            "Demo.TourCode.ValueObject.g.cs",
+            "public string Value { get; }");
     }
 
     [Fact]
@@ -59,15 +62,11 @@ public sealed class ValueObjectGeneratorTests
             .WithGeneralDiagnosticOption(ReportDiagnostic.Error));
 
         // Act
-        var outputCompilation = GeneratorTestHarness.RunValueObjectGeneratorAndUpdateCompilation(compilation, out var runResult);
-        var errorIds = outputCompilation.GetDiagnostics(TestContext.Current.CancellationToken)
-            .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .Select(static diagnostic => diagnostic.Id)
-            .ToArray();
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        runResult.Diagnostics.ShouldBeEmpty();
-        errorIds.ShouldBeEmpty("The authored string validation hook must compile with nullable warnings treated as errors.");
+        generation.ShouldReportNothing();
+        generation.ShouldCompile("The authored string validation hook must compile with nullable warnings treated as errors.");
     }
 
     [Fact]
@@ -83,19 +82,20 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(runResult, "Demo.TourCode.Json.g.cs");
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        runResult.Diagnostics.ShouldBeEmpty();
-        generatedSource.ShouldContain("public sealed class JsonConverter : global::System.Text.Json.Serialization.JsonConverter<TourCode>", StringComparison.Ordinal);
-        generatedSource.ShouldContain("public override TourCode Read(ref global::System.Text.Json.Utf8JsonReader reader", StringComparison.Ordinal);
-        generatedSource.ShouldContain("public override void Write(global::System.Text.Json.Utf8JsonWriter writer, TourCode value", StringComparison.Ordinal);
-        generatedSource.ShouldContain("reader.TokenType != global::System.Text.Json.JsonTokenType.String", StringComparison.Ordinal);
-        generatedSource.ShouldContain("TourCode.TryCreate(value, out var parsedValue)", StringComparison.Ordinal);
-        generatedSource.ShouldContain("value.__valueObjectValue is null || !TourCode.TryCreate(value.__valueObjectValue, out _)", StringComparison.Ordinal);
-        generatedSource.ShouldContain("writer.WriteStringValue(value.__valueObjectValue);", StringComparison.Ordinal);
-        generatedSource.ShouldContain("throw new global::System.Text.Json.JsonException", StringComparison.Ordinal);
+        generation.ShouldReportNothing();
+        generation.ShouldGenerateIn(
+            "Demo.TourCode.Json.g.cs",
+            "public sealed class JsonConverter : global::System.Text.Json.Serialization.JsonConverter<TourCode>",
+            "public override TourCode Read(ref global::System.Text.Json.Utf8JsonReader reader",
+            "public override void Write(global::System.Text.Json.Utf8JsonWriter writer, TourCode value",
+            "reader.TokenType != global::System.Text.Json.JsonTokenType.String",
+            "TourCode.TryCreate(value, out var parsedValue)",
+            "value.__valueObjectValue is null || !TourCode.TryCreate(value.__valueObjectValue, out _)",
+            "writer.WriteStringValue(value.__valueObjectValue);",
+            "throw new global::System.Text.Json.JsonException");
     }
 
     [Fact]
@@ -120,26 +120,30 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var guidSource = GeneratorTestHarness.GetGeneratedSource(runResult, "Demo.TourId.Json.g.cs");
-        var intSource = GeneratorTestHarness.GetGeneratedSource(runResult, "Demo.TourCount.Json.g.cs");
-        var decimalSource = GeneratorTestHarness.GetGeneratedSource(runResult, "Demo.TourPrice.Json.g.cs");
-        var dateOnlySource = GeneratorTestHarness.GetGeneratedSource(runResult, "Demo.DepartureDate.Json.g.cs");
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        runResult.Diagnostics.ShouldBeEmpty();
-        guidSource.ShouldContain("reader.TokenType == global::System.Text.Json.JsonTokenType.String", StringComparison.Ordinal);
-        guidSource.ShouldContain("reader.TryGetGuid(out var value) && TourId.TryCreate(value, out var parsedValue)", StringComparison.Ordinal);
-        guidSource.ShouldContain("if (!TourId.TryCreate(value.Value, out _))", StringComparison.Ordinal);
-        intSource.ShouldContain("reader.TokenType == global::System.Text.Json.JsonTokenType.Number", StringComparison.Ordinal);
-        intSource.ShouldContain("reader.TryGetInt32(out var value) && TourCount.TryCreate(value, out var parsedValue)", StringComparison.Ordinal);
-        intSource.ShouldContain("if (!TourCount.TryCreate(value.Value, out _))", StringComparison.Ordinal);
-        decimalSource.ShouldContain("reader.TokenType == global::System.Text.Json.JsonTokenType.Number", StringComparison.Ordinal);
-        decimalSource.ShouldContain("reader.TryGetDecimal(out var value) && TourPrice.TryCreate(value, out var parsedValue)", StringComparison.Ordinal);
-        decimalSource.ShouldContain("if (!TourPrice.TryCreate(value.Value, out _))", StringComparison.Ordinal);
-        dateOnlySource.ShouldContain("reader.TokenType != global::System.Text.Json.JsonTokenType.String", StringComparison.Ordinal);
-        dateOnlySource.ShouldContain("DepartureDate.TryCreate(parsed, out var parsedValue)", StringComparison.Ordinal);
-        dateOnlySource.ShouldContain("if (!DepartureDate.TryCreate(value.Value, out _))", StringComparison.Ordinal);
+        generation.ShouldReportNothing();
+        generation.ShouldGenerateIn(
+            "Demo.TourId.Json.g.cs",
+            "reader.TokenType == global::System.Text.Json.JsonTokenType.String",
+            "reader.TryGetGuid(out var value) && TourId.TryCreate(value, out var parsedValue)",
+            "if (!TourId.TryCreate(value.Value, out _))");
+        generation.ShouldGenerateIn(
+            "Demo.TourCount.Json.g.cs",
+            "reader.TokenType == global::System.Text.Json.JsonTokenType.Number",
+            "reader.TryGetInt32(out var value) && TourCount.TryCreate(value, out var parsedValue)",
+            "if (!TourCount.TryCreate(value.Value, out _))");
+        generation.ShouldGenerateIn(
+            "Demo.TourPrice.Json.g.cs",
+            "reader.TokenType == global::System.Text.Json.JsonTokenType.Number",
+            "reader.TryGetDecimal(out var value) && TourPrice.TryCreate(value, out var parsedValue)",
+            "if (!TourPrice.TryCreate(value.Value, out _))");
+        generation.ShouldGenerateIn(
+            "Demo.DepartureDate.Json.g.cs",
+            "reader.TokenType != global::System.Text.Json.JsonTokenType.String",
+            "DepartureDate.TryCreate(parsed, out var parsedValue)",
+            "if (!DepartureDate.TryCreate(value.Value, out _))");
     }
 
     [Fact]
@@ -184,16 +188,17 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(runResult, "Demo.TourCode.EfCore.g.cs");
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        runResult.Diagnostics.ShouldBeEmpty();
-        generatedSource.ShouldContain("public sealed class EfCoreValueConverter", StringComparison.Ordinal);
-        generatedSource.ShouldContain("global::Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<TourCode, string>", StringComparison.Ordinal);
-        generatedSource.ShouldContain("static class TourCodeEfCoreConfigurationExtensions", StringComparison.Ordinal);
-        generatedSource.ShouldContain("HasValueObjectConversion(this global::Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TourCode> propertyBuilder", StringComparison.Ordinal);
-        generatedSource.ShouldContain("return propertyBuilder.HasConversion(new TourCode.EfCoreValueConverter(mappingHints));", StringComparison.Ordinal);
+        generation.ShouldReportNothing();
+        generation.ShouldGenerateIn(
+            "Demo.TourCode.EfCore.g.cs",
+            "public sealed class EfCoreValueConverter",
+            "global::Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<TourCode, string>",
+            "static class TourCodeEfCoreConfigurationExtensions",
+            "HasValueObjectConversion(this global::Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TourCode> propertyBuilder",
+            "return propertyBuilder.HasConversion(new TourCode.EfCoreValueConverter(mappingHints));");
     }
 
     [Fact]
@@ -240,16 +245,19 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var valueObjectSource = GeneratorTestHarness.GetGeneratedSource(runResult, "Demo.TourCode.ValueObject.g.cs");
-        var jsonSource = GeneratorTestHarness.GetGeneratedSource(runResult, "Demo.TourCode.Json.g.cs");
-        var efCoreSource = GeneratorTestHarness.GetGeneratedSource(runResult, "Demo.TourCode.EfCore.g.cs");
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        runResult.Diagnostics.ShouldBeEmpty();
-        valueObjectSource.ShouldContain("public static TourCode Parse(string text", StringComparison.Ordinal);
-        jsonSource.ShouldContain("public sealed class JsonConverter", StringComparison.Ordinal);
-        efCoreSource.ShouldContain("public sealed class EfCoreValueConverter", StringComparison.Ordinal);
+        generation.ShouldReportNothing();
+        generation.ShouldGenerateIn(
+            "Demo.TourCode.ValueObject.g.cs",
+            "public static TourCode Parse(string text");
+        generation.ShouldGenerateIn(
+            "Demo.TourCode.Json.g.cs",
+            "public sealed class JsonConverter");
+        generation.ShouldGenerateIn(
+            "Demo.TourCode.EfCore.g.cs",
+            "public sealed class EfCoreValueConverter");
     }
 
     [Fact]
@@ -267,13 +275,14 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var valueObjectSource = GeneratorTestHarness.GetGeneratedSource(runResult, "Demo.TourCode.ValueObject.g.cs");
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        runResult.Diagnostics.ShouldBeEmpty();
-        runResult.Results.Single().GeneratedSources.ShouldHaveSingleItem();
-        valueObjectSource.Contains("public static TourCode Parse(string text", StringComparison.Ordinal).ShouldBe(false);
+        generation.ShouldReportNothing();
+        generation.ShouldGenerateSingleSource();
+        generation.ShouldNotGenerateIn(
+            "Demo.TourCode.ValueObject.g.cs",
+            "public static TourCode Parse(string text");
     }
 
     [Fact]
@@ -289,12 +298,10 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var diagnostic = runResult.Diagnostics.ShouldHaveSingleItem();
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        diagnostic.Id.ShouldBe("SKMDL017");
-        diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
+        generation.ShouldReportOnlyError("SKMDL017");
     }
 
     [Fact]
@@ -310,24 +317,28 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(runResult, "Demo.ContractVersion.ValueObject.g.cs");
-        var jsonSource = GeneratorTestHarness.GetGeneratedSource(runResult, "Demo.ContractVersion.Json.g.cs");
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        runResult.Diagnostics.ShouldBeEmpty();
-        generatedSource.ShouldContain("public readonly partial record struct ContractVersion : global::System.IComparable<ContractVersion>", StringComparison.Ordinal);
-        generatedSource.ShouldContain("public readonly string ToRouteSegment()", StringComparison.Ordinal);
-        generatedSource.ShouldContain("return \"v\" + Value.ToString(global::System.Globalization.CultureInfo.InvariantCulture);", StringComparison.Ordinal);
-        generatedSource.ShouldContain("var normalized = global::System.MemoryExtensions.AsSpan(text);", StringComparison.Ordinal);
-        generatedSource.ShouldContain("global::System.MemoryExtensions.StartsWith", StringComparison.Ordinal);
-        generatedSource.ShouldContain("normalized = normalized.Slice(1);", StringComparison.Ordinal);
-        generatedSource.ShouldContain("var isValid = value > 0;", StringComparison.Ordinal);
-        generatedSource.Contains("Substring(1)", StringComparison.Ordinal).ShouldBe(false);
-        jsonSource.ShouldContain("reader.TryGetInt32(out var value) && ContractVersion.TryCreate(value, out var parsedNumber)", StringComparison.Ordinal);
-        jsonSource.ShouldContain("reader.TokenType != global::System.Text.Json.JsonTokenType.String", StringComparison.Ordinal);
-        jsonSource.ShouldContain("throw new global::System.Text.Json.JsonException", StringComparison.Ordinal);
-        jsonSource.ShouldContain("writer.WriteStringValue(value.ToRouteSegment());", StringComparison.Ordinal);
+        generation.ShouldReportNothing();
+        generation.ShouldGenerateIn(
+            "Demo.ContractVersion.ValueObject.g.cs",
+            "public readonly partial record struct ContractVersion : global::System.IComparable<ContractVersion>",
+            "public readonly string ToRouteSegment()",
+            "return \"v\" + Value.ToString(global::System.Globalization.CultureInfo.InvariantCulture);",
+            "var normalized = global::System.MemoryExtensions.AsSpan(text);",
+            "global::System.MemoryExtensions.StartsWith",
+            "normalized = normalized.Slice(1);",
+            "var isValid = value > 0;");
+        generation.ShouldNotGenerateIn(
+            "Demo.ContractVersion.ValueObject.g.cs",
+            "Substring(1)");
+        generation.ShouldGenerateIn(
+            "Demo.ContractVersion.Json.g.cs",
+            "reader.TryGetInt32(out var value) && ContractVersion.TryCreate(value, out var parsedNumber)",
+            "reader.TokenType != global::System.Text.Json.JsonTokenType.String",
+            "throw new global::System.Text.Json.JsonException",
+            "writer.WriteStringValue(value.ToRouteSegment());");
     }
 
     [Fact]
@@ -349,16 +360,19 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var intSource = GeneratorTestHarness.GetGeneratedSource(runResult, "Demo.TourCount.ValueObject.g.cs");
-        var decimalSource = GeneratorTestHarness.GetGeneratedSource(runResult, "Demo.TourPrice.ValueObject.g.cs");
-        var dateOnlySource = GeneratorTestHarness.GetGeneratedSource(runResult, "Demo.DepartureDate.ValueObject.g.cs");
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        runResult.Diagnostics.ShouldBeEmpty();
-        intSource.ShouldContain("provider ?? global::System.Globalization.CultureInfo.InvariantCulture", StringComparison.Ordinal);
-        decimalSource.ShouldContain("provider ?? global::System.Globalization.CultureInfo.InvariantCulture", StringComparison.Ordinal);
-        dateOnlySource.ShouldContain("provider ?? global::System.Globalization.CultureInfo.InvariantCulture", StringComparison.Ordinal);
+        generation.ShouldReportNothing();
+        generation.ShouldGenerateIn(
+            "Demo.TourCount.ValueObject.g.cs",
+            "provider ?? global::System.Globalization.CultureInfo.InvariantCulture");
+        generation.ShouldGenerateIn(
+            "Demo.TourPrice.ValueObject.g.cs",
+            "provider ?? global::System.Globalization.CultureInfo.InvariantCulture");
+        generation.ShouldGenerateIn(
+            "Demo.DepartureDate.ValueObject.g.cs",
+            "provider ?? global::System.Globalization.CultureInfo.InvariantCulture");
     }
 
     [Fact]
@@ -374,12 +388,10 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var diagnostic = runResult.Diagnostics.ShouldHaveSingleItem();
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        diagnostic.Id.ShouldBe("SKMDL010");
-        diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
+        generation.ShouldReportOnlyError("SKMDL010");
     }
 
     [Fact]
@@ -395,12 +407,10 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var diagnostic = runResult.Diagnostics.ShouldHaveSingleItem();
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        diagnostic.Id.ShouldBe("SKMDL011");
-        diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
+        generation.ShouldReportOnlyError("SKMDL011");
     }
 
     [Fact]
@@ -416,12 +426,10 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var diagnostic = runResult.Diagnostics.ShouldHaveSingleItem();
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        diagnostic.Id.ShouldBe("SKMDL012");
-        diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
+        generation.ShouldReportOnlyError("SKMDL012");
     }
 
     [Fact]
@@ -440,12 +448,10 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var diagnostic = runResult.Diagnostics.ShouldHaveSingleItem();
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        diagnostic.Id.ShouldBe("SKMDL013");
-        diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
+        generation.ShouldReportOnlyError("SKMDL013");
     }
 
     [Fact]
@@ -461,12 +467,10 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var diagnostic = runResult.Diagnostics.ShouldHaveSingleItem();
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        diagnostic.Id.ShouldBe("SKMDL014");
-        diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
+        generation.ShouldReportOnlyError("SKMDL014");
     }
 
     [Fact]
@@ -482,12 +486,10 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var diagnostic = runResult.Diagnostics.ShouldHaveSingleItem();
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        diagnostic.Id.ShouldBe("SKMDL015");
-        diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
+        generation.ShouldReportOnlyError("SKMDL015");
     }
 
     [Fact]
@@ -503,12 +505,10 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var diagnostic = runResult.Diagnostics.ShouldHaveSingleItem();
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        diagnostic.Id.ShouldBe("SKMDL018");
-        diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
+        generation.ShouldReportOnlyError("SKMDL018");
     }
 
     [Fact]
@@ -532,12 +532,10 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var diagnostic = runResult.Diagnostics.ShouldHaveSingleItem();
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        diagnostic.Id.ShouldBe("SKMDL019");
-        diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
+        generation.ShouldReportOnlyError("SKMDL019");
     }
 
     [Fact]
@@ -556,13 +554,10 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var diagnostic = runResult.Diagnostics.ShouldHaveSingleItem();
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        diagnostic.Id.ShouldBe("SKMDL020");
-        diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
-        diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("Value", StringComparison.Ordinal);
+        generation.ShouldReportOnlyError("SKMDL020", "Value");
     }
 
     [Fact]
@@ -584,13 +579,10 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var diagnostic = runResult.Diagnostics.ShouldHaveSingleItem();
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        diagnostic.Id.ShouldBe("SKMDL020");
-        diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
-        diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("ValidateValue", StringComparison.Ordinal);
+        generation.ShouldReportOnlyError("SKMDL020", "ValidateValue");
     }
 
     [Fact]
@@ -609,13 +601,10 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var diagnostic = runResult.Diagnostics.ShouldHaveSingleItem();
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        diagnostic.Id.ShouldBe("SKMDL020");
-        diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
-        diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("ValidateValue", StringComparison.Ordinal);
+        generation.ShouldReportOnlyError("SKMDL020", "ValidateValue");
     }
 
     [Fact]
@@ -637,13 +626,10 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var diagnostic = runResult.Diagnostics.ShouldHaveSingleItem();
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        diagnostic.Id.ShouldBe("SKMDL020");
-        diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
-        diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("ValidateValue", StringComparison.Ordinal);
+        generation.ShouldReportOnlyError("SKMDL020", "ValidateValue");
     }
 
     [Fact]
@@ -667,13 +653,10 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var diagnostic = runResult.Diagnostics.ShouldHaveSingleItem();
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        diagnostic.Id.ShouldBe("SKMDL020");
-        diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
-        diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("ValidateValue", StringComparison.Ordinal);
+        generation.ShouldReportOnlyError("SKMDL020", "ValidateValue");
     }
 
     [Fact]
@@ -696,13 +679,13 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var generatedSources = runResult.Results.Single().GeneratedSources;
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        runResult.Diagnostics.ShouldBeEmpty();
-        generatedSources.ShouldContain(source => string.Equals(source.HintName, "First.TourCode.ValueObject.g.cs", StringComparison.Ordinal));
-        generatedSources.ShouldContain(source => string.Equals(source.HintName, "Second.TourCode.ValueObject.g.cs", StringComparison.Ordinal));
+        generation.ShouldReportNothing();
+        generation.ShouldGenerateFiles(
+            "First.TourCode.ValueObject.g.cs",
+            "Second.TourCode.ValueObject.g.cs");
     }
 
     [Fact]
@@ -725,13 +708,13 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var generatedSources = runResult.Results.Single().GeneratedSources;
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        runResult.Diagnostics.ShouldBeEmpty();
-        generatedSources.ShouldContain(source => string.Equals(source.HintName, "Demo.Tour_Code.ValueObject.g.cs", StringComparison.Ordinal));
-        generatedSources.ShouldContain(source => string.Equals(source.HintName, "Demo.Tour.Code.ValueObject.g.cs", StringComparison.Ordinal));
+        generation.ShouldReportNothing();
+        generation.ShouldGenerateFiles(
+            "Demo.Tour_Code.ValueObject.g.cs",
+            "Demo.Tour.Code.ValueObject.g.cs");
     }
 
     [Fact]
@@ -750,12 +733,11 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var generatedSources = runResult.Results.Single().GeneratedSources;
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        runResult.Diagnostics.ShouldBeEmpty();
-        generatedSources.ShouldHaveSingleItem();
+        generation.ShouldReportNothing();
+        generation.ShouldGenerateSingleSource();
     }
 
     [Fact]
@@ -774,12 +756,10 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var diagnostic = runResult.Diagnostics.ShouldHaveSingleItem();
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        diagnostic.Id.ShouldBe("SKMDL021");
-        diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
+        generation.ShouldReportOnlyError("SKMDL021");
     }
 
     [Fact]
@@ -796,12 +776,10 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var diagnostic = runResult.Diagnostics.ShouldHaveSingleItem();
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        diagnostic.Id.ShouldBe("SKMDL021");
-        diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
+        generation.ShouldReportOnlyError("SKMDL021");
     }
 
     [Fact]
@@ -818,12 +796,11 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var generatedSources = runResult.Results.Single().GeneratedSources;
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        runResult.Diagnostics.ShouldBeEmpty();
-        generatedSources.ShouldHaveSingleItem();
+        generation.ShouldReportNothing();
+        generation.ShouldGenerateSingleSource();
     }
 
     [Fact]
@@ -848,18 +825,22 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunValueObjectGeneratorDriver(compilation);
-        var nonEmptySource = GeneratorTestHarness.GetGeneratedSource(runResult, "Demo.TourName.ValueObject.g.cs");
-        var slugSource = GeneratorTestHarness.GetGeneratedSource(runResult, "Demo.TourSlug.ValueObject.g.cs");
-        var idSource = GeneratorTestHarness.GetGeneratedSource(runResult, "Demo.TourId.ValueObject.g.cs");
-        var isoCodeSource = GeneratorTestHarness.GetGeneratedSource(runResult, "Demo.CountryCode.ValueObject.g.cs");
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        runResult.Diagnostics.ShouldBeEmpty();
-        nonEmptySource.ShouldContain("var isValid = !string.IsNullOrWhiteSpace(value);", StringComparison.Ordinal);
-        slugSource.ShouldContain("private static bool IsSlug(string value)", StringComparison.Ordinal);
-        idSource.ShouldContain("var isValid = value != global::System.Guid.Empty;", StringComparison.Ordinal);
-        isoCodeSource.ShouldContain("private static bool IsIsoCode(string value)", StringComparison.Ordinal);
+        generation.ShouldReportNothing();
+        generation.ShouldGenerateIn(
+            "Demo.TourName.ValueObject.g.cs",
+            "var isValid = !string.IsNullOrWhiteSpace(value);");
+        generation.ShouldGenerateIn(
+            "Demo.TourSlug.ValueObject.g.cs",
+            "private static bool IsSlug(string value)");
+        generation.ShouldGenerateIn(
+            "Demo.TourId.ValueObject.g.cs",
+            "var isValid = value != global::System.Guid.Empty;");
+        generation.ShouldGenerateIn(
+            "Demo.CountryCode.ValueObject.g.cs",
+            "private static bool IsIsoCode(string value)");
     }
 
     [Fact]
@@ -932,13 +913,10 @@ public sealed class ValueObjectGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var outputCompilation = GeneratorTestHarness.RunValueObjectGeneratorAndUpdateCompilation(compilation, out var runResult);
-        var errors = outputCompilation.GetDiagnostics(TestContext.Current.CancellationToken)
-            .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .ToArray();
+        var generation = GeneratorTestHarness.RunValueObjectGenerator(compilation);
 
         // Assert
-        runResult.Diagnostics.ShouldBeEmpty();
-        errors.ShouldBeEmpty();
+        generation.ShouldReportNothing();
+        generation.ShouldCompile();
     }
 }

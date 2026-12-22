@@ -1,7 +1,5 @@
 using System.Net;
 using System.Text;
-using SharedKernel.InfrastructureInventory;
-using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.Secrets;
 using SharedKernel.Testing.Http;
 
@@ -24,8 +22,7 @@ public sealed class PaperlessReadbackTests
     public async Task Verifies_the_private_original_and_bounds_each_response(string fault, bool accepted)
     {
         // Arrange
-        var result = await InventoryYamlReader.ReadFile(Path.Join(AppContext.BaseDirectory, "Sites", "paperless.yaml"), TestContext.Current.CancellationToken);
-        var archive = result.ShouldBeSuccess().Services.OfType<PaperlessService>().ShouldHaveSingleItem();
+        var (_, archive) = await PaperlessSample.Load();
         var visits = 0;
         using var handler = new DelegateHttpMessageHandler(message =>
         {

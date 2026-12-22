@@ -179,13 +179,4 @@ internal static class SyncthingRestoreFixture
     public static async Task<CommandRun> Invoke(string directory, string device, params string[] folders) =>
         await InventoryCommandHarness.Invoke(["syncthing", "verify-restore", "--config-dir", directory, "--expect-device-id", device,
             .. folders.SelectMany(folder => new[] { "--expect-folder", folder })]);
-
-    /// <summary>Requires a refusal with a redacted diagnostic.</summary>
-    public static async Task Refused(string directory, string device, params string[] folders)
-    {
-        var result = await Invoke(directory, device, folders);
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldBeEmpty();
-        result.Error.Trim().ShouldBe("The restored Syncthing files do not establish the declared device and folders.");
-    }
 }

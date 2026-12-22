@@ -76,11 +76,9 @@ public sealed class RealSopsTests
     public async Task Files_written_by_real_sops_read_with_no_concerns_and_a_foreign_label_is_caught()
     {
         // Arrange
-        using var directory = new TemporaryDirectory();
         var token = TestContext.Current.CancellationToken;
-        var (_, recipientA) = await RealTools.NewKey(directory.Path, "a.txt", token);
-        var (_, recipientB) = await RealTools.NewKey(directory.Path, "b.txt", token);
-        var sops = RealTools.Sops();
+        using var scenario = await RealSopsScenario.WithTwoKeys(token);
+        var (recipientA, recipientB, sops) = (scenario.RecipientA, scenario.RecipientB, scenario.Sops);
         var encrypted = await sops.Encrypt(SopsFormat.Yaml, AgeRecipientSet.Create([recipientA]).ShouldBeSuccess(), "a: 1\nb:\n  - x\n  - c: y\nd_unencrypted: z\ne: null\nf: \"\"\n"u8.ToArray(), token);
         var text = encrypted.ShouldBeSuccess();
         var forged = text.Replace(recipientA.Value, recipientB.Value, StringComparison.Ordinal);
@@ -99,13 +97,10 @@ public sealed class RealSopsTests
     public async Task A_real_trial_tells_a_wrong_identity_from_a_broken_run()
     {
         // Arrange
-        using var directory = new TemporaryDirectory();
         var token = TestContext.Current.CancellationToken;
-        var (identityA, recipientA) = await RealTools.NewKey(directory.Path, "a.txt", token);
-        var (identityB, _) = await RealTools.NewKey(directory.Path, "b.txt", token);
-        var sops = RealTools.Sops();
-        var file = Path.Combine(directory.Path, "app.sops.yaml");
-        await RealTools.EncryptToFile(sops, file, AgeRecipientSet.Create([recipientA]).ShouldBeSuccess(), "k: v\n", token);
+        using var scenario = await RealSopsScenario.WithTwoKeys(token);
+        var (identityA, identityB, sops, directory) = (scenario.IdentityA, scenario.IdentityB, scenario.Sops, scenario.Directory);
+        var file = await scenario.EncryptedToA("app.sops.yaml", "k: v\n", token);
         var text = await File.ReadAllTextAsync(file, token);
         var tampered = Path.Combine(directory.Path, "mac.sops.yaml");
         await File.WriteAllTextAsync(tampered, text.Replace("    mac: ENC[AES256_GCM,data:", "    mac: ENC[AES256_GCM,data:X", StringComparison.Ordinal), token);
@@ -139,16 +134,12 @@ public sealed class RealSopsTests
     public async Task Sops_decryption_with_the_wrong_identity_fails_without_plaintext_in_the_message()
     {
         // Arrange
-        using var directory = new TemporaryDirectory();
         var token = TestContext.Current.CancellationToken;
-        var (_, recipientA) = await RealTools.NewKey(directory.Path, "a.txt", token);
-        var (identityB, _) = await RealTools.NewKey(directory.Path, "b.txt", token);
-        var sops = RealTools.Sops();
-        var file = Path.Combine(directory.Path, "app.sops.yaml");
-        await RealTools.EncryptToFile(sops, file, AgeRecipientSet.Create([recipientA]).ShouldBeSuccess(), "token: needle-value\n", token);
+        using var scenario = await RealSopsScenario.WithTwoKeys(token);
+        var file = await scenario.EncryptedToA("app.sops.yaml", "token: needle-value\n", token);
 
         // Act
-        var result = await sops.Decrypt(file, identityB, token);
+        var result = await scenario.Sops.Decrypt(file, scenario.IdentityB, token);
 
         // Assert
         result.ErrorDetails.ShouldNotBeNull().Detail.ShouldNotContain("needle-value", StringComparison.Ordinal);
@@ -158,13 +149,10 @@ public sealed class RealSopsTests
     public async Task UpdateKeys_with_real_sops_keeps_the_data_key_and_lets_the_added_recipient_decrypt()
     {
         // Arrange
-        using var directory = new TemporaryDirectory();
         var token = TestContext.Current.CancellationToken;
-        var (identityA, recipientA) = await RealTools.NewKey(directory.Path, "a.txt", token);
-        var (identityB, recipientB) = await RealTools.NewKey(directory.Path, "b.txt", token);
-        var sops = RealTools.Sops();
-        var file = Path.Combine(directory.Path, "app.sops.yaml");
-        await RealTools.EncryptToFile(sops, file, AgeRecipientSet.Create([recipientA]).ShouldBeSuccess(), "db:\n  password: hunter2\n", token);
+        using var scenario = await RealSopsScenario.WithTwoKeys(token);
+        var (identityA, identityB, recipientA, recipientB, sops) = (scenario.IdentityA, scenario.IdentityB, scenario.RecipientA, scenario.RecipientB, scenario.Sops);
+        var file = await scenario.EncryptedToA("app.sops.yaml", "db:\n  password: hunter2\n", token);
         var original = await File.ReadAllTextAsync(file, token);
 
         // Act
@@ -186,12 +174,10 @@ public sealed class RealSopsTests
     public async Task Rotate_with_real_sops_replaces_the_data_key_and_locks_out_the_removed_recipient()
     {
         // Arrange
-        using var directory = new TemporaryDirectory();
         var token = TestContext.Current.CancellationToken;
-        var (identityA, recipientA) = await RealTools.NewKey(directory.Path, "a.txt", token);
-        var (identityB, recipientB) = await RealTools.NewKey(directory.Path, "b.txt", token);
-        var sops = RealTools.Sops();
-        var file = Path.Combine(directory.Path, "app.sops.json");
+        using var scenario = await RealSopsScenario.WithTwoKeys(token);
+        var (identityA, identityB, recipientA, recipientB, sops) = (scenario.IdentityA, scenario.IdentityB, scenario.RecipientA, scenario.RecipientB, scenario.Sops);
+        var file = Path.Combine(scenario.Directory.Path, "app.sops.json");
         var encrypted = await sops.Encrypt(SopsFormat.Json, AgeRecipientSet.Create([recipientA, recipientB]).ShouldBeSuccess(), "{\"token\":\"hunter2\"}"u8.ToArray(), token);
         var original = encrypted.ShouldBeSuccess();
         await File.WriteAllTextAsync(file, original, token);

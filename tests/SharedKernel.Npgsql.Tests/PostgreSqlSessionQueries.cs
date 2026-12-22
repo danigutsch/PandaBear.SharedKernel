@@ -8,8 +8,11 @@ internal static class PostgreSqlSessionQueries
     {
         await using var command = dataSource.CreateCommand("SELECT current_database(), current_user;");
         await using var reader = await command.ExecuteReaderAsync(ct);
-        var hasRow = await reader.ReadAsync(ct);
-        hasRow.ShouldBeTrue("the session query returns exactly one row");
+        if (!await reader.ReadAsync(ct))
+        {
+            throw new InvalidOperationException("The session query returned no row.");
+        }
+
         return (reader.GetString(0), reader.GetString(1));
     }
 
@@ -26,6 +29,6 @@ internal static class PostgreSqlSessionQueries
         await using var command = dataSource.CreateCommand("SELECT count(*) FROM pg_stat_activity WHERE datname = @database;");
         command.Parameters.AddWithValue("database", databaseName);
         var count = await command.ExecuteScalarAsync(ct);
-        return (long)count.ShouldNotBeNull();
+        return (long)(count ?? throw new InvalidOperationException("The query returned no value."));
     }
 }

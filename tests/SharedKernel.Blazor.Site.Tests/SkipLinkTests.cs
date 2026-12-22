@@ -33,8 +33,7 @@ public sealed class SkipLinkTests : BunitContext
         var link = cut.Find("a");
         link.GetAttribute("href").ShouldBe("/#content");
         BunitElementAssertions.HasClass(link.ClassList, "site-skip-link");
-        BunitElementAssertions.HasClass(link.ClassList, "extra");
-        link.GetAttribute("data-test").ShouldBe("x");
+        link.ShouldCarryExtraClassAndAttribute();
     }
 
     [Fact]

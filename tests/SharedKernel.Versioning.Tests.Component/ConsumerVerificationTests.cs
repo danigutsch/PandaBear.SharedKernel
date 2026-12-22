@@ -17,7 +17,7 @@ public sealed class ConsumerVerificationTests
         var result = await scope.Verify(ConsumerVerificationScope.Probe("; echo \"cli=$DOTNET_CLI_HOME\""), ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldBe("Consumer compatibility: passed. Evidence: " + scope.EvidencePath + "\n");
         result.Error.ShouldContain(ConsumerVerificationScope.Package, StringComparison.Ordinal);
         result.Error.ShouldContain(revision, StringComparison.Ordinal);
@@ -51,8 +51,7 @@ public sealed class ConsumerVerificationTests
         var result = await scope.Verify(ConsumerVerificationScope.Probe(), ct);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("Error: Compatibility requires committed library and consumer revisions", StringComparison.Ordinal);
+        result.ShouldFail(2, "Error: Compatibility requires committed library and consumer revisions");
         result.Error.ShouldNotContain("packages=", StringComparison.Ordinal);
         var evidence = scope.Evidence;
         evidence["consumerCompatibility"]!.GetValue<string>().ShouldBe("pending");
@@ -90,8 +89,7 @@ public sealed class ConsumerVerificationTests
         var result = await scope.Verify(ConsumerVerificationScope.Probe("; exit 3"), ct);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("Error: Command failed (3): git -c alias.probe=", StringComparison.Ordinal);
+        result.ShouldFail(2, "Error: Command failed (3): git -c alias.probe=");
         Directory.Exists(ConsumerVerificationScope.ScratchDirectory(result.Error)).ShouldBeFalse();
         var evidence = scope.Evidence;
         evidence["consumerCompatibility"]!.GetValue<string>().ShouldBe("failed");
@@ -164,7 +162,7 @@ public sealed class ConsumerVerificationTests
         var result = await scope.Verify(ConsumerVerificationScope.Probe(), ct, "--solution", Path.Combine(scope.Root, "Consumer.slnx"));
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
     }
 
     [Theory]

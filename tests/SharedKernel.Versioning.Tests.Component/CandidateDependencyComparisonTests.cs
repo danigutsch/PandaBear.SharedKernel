@@ -51,8 +51,8 @@ public static class CandidateDependencyComparisonTests
             [Command, "--baseline", earlier, "--candidate", newer, "--output", secondReport], ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
-        repeat.ExitCode.ShouldBe(0, repeat.Error);
+        result.ShouldSucceed();
+        repeat.ShouldSucceed();
         runner.Processes.ShouldBeEmpty();
         var text = await File.ReadAllTextAsync(report, ct);
         text.ShouldBe(await File.ReadAllTextAsync(secondReport, ct));
@@ -93,8 +93,7 @@ public static class CandidateDependencyComparisonTests
         var report = Path.Combine(candidate.DirectoryPath, "dependency-comparison.json");
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            [Command, "--baseline", earlier, "--candidate", newer, "--output", report], ct);
+        var result = await VersioningCommandLineRunner.Run(Command, "--baseline", earlier, "--candidate", newer, "--output", report);
 
         // Assert
         result.ExitCode.ShouldBe(3, result.Error);
@@ -153,8 +152,7 @@ public static class CandidateDependencyComparisonTests
         var report = Path.Combine(candidate.DirectoryPath, "dependency-comparison.json");
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            [Command, "--baseline", earlier, "--candidate", newer, "--output", report], ct);
+        var result = await VersioningCommandLineRunner.Run(Command, "--baseline", earlier, "--candidate", newer, "--output", report);
 
         // Assert
         result.ExitCode.ShouldBe(3, result.Error);
@@ -194,8 +192,7 @@ public static class CandidateDependencyComparisonTests
         var report = Path.Combine(candidate.DirectoryPath, "dependency-comparison.json");
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            [Command, "--baseline", earlier, "--candidate", newer, "--output", report], ct);
+        var result = await VersioningCommandLineRunner.Run(Command, "--baseline", earlier, "--candidate", newer, "--output", report);
 
         // Assert
         result.ExitCode.ShouldBe(3, result.Error);
@@ -247,8 +244,7 @@ public static class CandidateDependencyComparisonTests
         var report = Path.Combine(candidate.DirectoryPath, "dependency-comparison.json");
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            [Command, "--baseline", earlier, "--candidate", newer, "--output", report], ct);
+        var result = await VersioningCommandLineRunner.Run(Command, "--baseline", earlier, "--candidate", newer, "--output", report);
 
         // Assert
         result.ExitCode.ShouldBe(3, result.Error);
@@ -286,12 +282,10 @@ public static class CandidateDependencyComparisonTests
         var report = Path.Combine(candidate.DirectoryPath, "dependency-comparison.json");
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            [Command, "--baseline", earlier, "--candidate", newer, "--output", report], ct);
+        var result = await VersioningCommandLineRunner.Run(Command, "--baseline", earlier, "--candidate", newer, "--output", report);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("Candidate package changed", StringComparison.Ordinal);
+        result.ShouldFail(2, "Candidate package changed");
         File.Exists(report).ShouldBeFalse();
     }
 
@@ -317,12 +311,10 @@ public static class CandidateDependencyComparisonTests
         var report = Path.Combine(candidate.DirectoryPath, "dependency-comparison.json");
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            [Command, "--baseline", earlier, "--candidate", newer, "--output", report], ct);
+        var result = await VersioningCommandLineRunner.Run(Command, "--baseline", earlier, "--candidate", newer, "--output", report);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(manifest, StringComparison.Ordinal);
+        result.ShouldFail(2, manifest);
         result.Error.ShouldContain(error, StringComparison.Ordinal);
         File.Exists(report).ShouldBeFalse();
     }
@@ -344,12 +336,10 @@ public static class CandidateDependencyComparisonTests
         var report = Path.Combine(candidate.DirectoryPath, "dependency-comparison.json");
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            [Command, "--baseline", earlier, "--candidate", newer, "--output", report], ct);
+        var result = await VersioningCommandLineRunner.Run(Command, "--baseline", earlier, "--candidate", newer, "--output", report);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(error, StringComparison.Ordinal);
+        result.ShouldFail(2, error);
         File.Exists(report).ShouldBeFalse();
     }
 
@@ -367,13 +357,11 @@ public static class CandidateDependencyComparisonTests
         await File.WriteAllTextAsync(report, priorEvidence, ct);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            [Command, "--baseline", earlier, "--candidate", newer, "--output", report], ct);
+        var result = await VersioningCommandLineRunner.Run(Command, "--baseline", earlier, "--candidate", newer, "--output", report);
         var retainedEvidence = await File.ReadAllTextAsync(report, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("report path already exists", StringComparison.Ordinal);
+        result.ShouldFail(2, "report path already exists");
         retainedEvidence.ShouldBe(priorEvidence);
     }
 }

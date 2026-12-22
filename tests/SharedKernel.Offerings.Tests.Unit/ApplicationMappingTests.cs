@@ -108,8 +108,9 @@ public sealed class ApplicationMappingTests
             ],
         };
 
+        var offering = OfferingFixtures.ValidOffering(definition);
+
         // Act
-        var offering = OfferingFixtures.Valid(definition);
         var portuguese = offering.PublishedIn(OfferingFixtures.Portuguese, OfferingFixtures.Cultures).ShouldNotBeNull();
         var english = offering.PublishedIn(ContentCulture.Restore("en-GB"), OfferingFixtures.Cultures).ShouldNotBeNull();
 

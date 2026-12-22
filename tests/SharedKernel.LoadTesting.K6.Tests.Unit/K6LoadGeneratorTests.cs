@@ -112,8 +112,7 @@ public sealed class K6LoadGeneratorTests
         var exception = await Record.ExceptionAsync(async () => await new K6LoadGenerator(runner).Run(run, TestContext.Current.CancellationToken));
 
         // Assert
-        exception.ShouldBeOfType<InvalidOperationException>().Message
-            .ShouldBe("The secret APP_CLIENT_SECRET contains a line break or a null character, which a container env file cannot carry.");
+        exception.ShouldBeRefusedWith("The secret APP_CLIENT_SECRET contains a line break or a null character, which a container env file cannot carry.");
         runner.Runs.ShouldBeEmpty();
     }
 
@@ -201,8 +200,7 @@ public sealed class K6LoadGeneratorTests
         var exception = await Record.ExceptionAsync(async () => await new K6LoadGenerator(runner).Run(workspace.Run(new LoadTestContainer("podman", Image), "/usr/bin/podman"), TestContext.Current.CancellationToken));
 
         // Assert
-        exception.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe(
-            "k6 exited 0 but wrote no k6-summary.json in the results directory of the run. The container user must be able to write the results directory.");
+        exception.ShouldBeRefusedWith("k6 exited 0 but wrote no k6-summary.json in the results directory of the run. The container user must be able to write the results directory.");
     }
 
     [Fact]

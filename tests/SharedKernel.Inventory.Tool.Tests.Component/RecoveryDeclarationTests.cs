@@ -108,8 +108,7 @@ public sealed partial class RecoveryDeclarationTests
         var result = await f.Run(service, declaration);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Invalid recovery declaration: " + message, StringComparison.Ordinal);
+        result.ShouldBeRefusedReporting("Invalid recovery declaration: " + message);
         (f.SecretReads, f.Transports).ShouldBe((0, 0));
     }
 

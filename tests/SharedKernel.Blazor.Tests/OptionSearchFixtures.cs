@@ -24,4 +24,15 @@ internal static class OptionSearchFixtures
         await state.Start(Xunit.TestContext.Current.CancellationToken);
         return state;
     }
+
+    /// <summary>Creates a search that records each query it is asked and always finds the same options.</summary>
+    /// <param name="queries">Receives the queries, in order.</param>
+    /// <param name="options">The options to find.</param>
+    /// <returns>The search.</returns>
+    public static Func<string, int, CancellationToken, Task<ListSlice<string>>> Recording(List<string> queries, params string[] options) =>
+        (query, _, _) =>
+        {
+            queries.Add(query);
+            return Task.FromResult(new ListSlice<string>(options, options.Length));
+        };
 }

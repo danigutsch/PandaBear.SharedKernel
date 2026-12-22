@@ -7,11 +7,9 @@ public sealed class VaultwardenMergeTests
     public async Task An_undeclared_item_is_reported_and_left_untouched_and_nothing_is_ever_deleted()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         var stranger = f.Seed("someone else's login", 1);
         var before = stranger.ToJsonString();
         f.Stored["app.sops.yaml#vault.beta"] = "beta-rotated-value";
@@ -28,11 +26,9 @@ public sealed class VaultwardenMergeTests
     public async Task An_update_keeps_what_a_person_added_to_the_item()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         f.Server.Remove(static item => item["type"]!.GetValue<int>() == 1);
         var person = f.Seed("beta login", 1, "old-value", extras: true);
         var result = await f.Run("apply");
@@ -53,11 +49,9 @@ public sealed class VaultwardenMergeTests
     public async Task A_note_update_keeps_other_custom_fields_and_replaces_only_the_declared_one()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         f.Server.Remove(static item => item["type"]!.GetValue<int>() == 2);
         f.Seed("alpha token", 2, extras: true);
         var reapplied = await f.Run("apply");
@@ -73,11 +67,9 @@ public sealed class VaultwardenMergeTests
     public async Task A_type_change_moves_the_old_item_to_the_trash_and_creates_the_new_one()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         f.Server.Remove(static item => item["type"]!.GetValue<int>() == 1);
         var old = f.Seed("beta login", 2);
         var plan = await f.Run("plan");
@@ -119,11 +111,9 @@ public sealed class VaultwardenMergeTests
     public async Task Two_items_with_the_declared_name_are_refused_because_none_can_be_chosen()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         f.Seed("beta login", 1);
         f.Server.Writes.Clear();
         var result = await f.Run("apply");
@@ -136,11 +126,9 @@ public sealed class VaultwardenMergeTests
     public async Task An_item_in_the_trash_or_another_collection_is_not_the_declared_item()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         var other = f.Seed("beta login", 1);
         other["collectionIds"] = new System.Text.Json.Nodes.JsonArray(Guid.NewGuid().ToString());
         var trashed = f.Seed("beta login", 1);
@@ -153,11 +141,9 @@ public sealed class VaultwardenMergeTests
     public async Task An_item_the_organization_key_cannot_open_is_ignored_rather_than_reported()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         var foreign = f.Seed("foreign", 1);
         foreign["name"] = "2.AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
         var result = await f.Run("verify");

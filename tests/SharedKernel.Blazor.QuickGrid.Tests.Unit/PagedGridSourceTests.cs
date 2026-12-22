@@ -82,15 +82,11 @@ public sealed class PagedGridSourceTests : BunitContext
     public async Task A_second_request_for_the_prefetched_page_reads_the_backend_again()
     {
         // Arrange
-        var source = _api.CreateSource();
-        await source.Prefetch(Xunit.TestContext.Current.CancellationToken);
-        var cut = Render<GridHost>(parameters => parameters.Add(host => host.Source, source));
-        cut.WaitForState(() => cut.FindAll("tbody tr").Count == PagedGridApi.PageSize);
-        var grid = cut.FindComponent<QuickGrid<Row>>().Instance;
+        var rendered = await RenderedGrid.Prefetched(this, _api);
 
         // Act
-        await cut.InvokeAsync(async () => await grid.RefreshDataAsync());
-        cut.WaitForState(() => _api.Requests.Count == 2);
+        await rendered.Cut.InvokeAsync(async () => await rendered.Grid.RefreshDataAsync());
+        rendered.Cut.WaitForState(() => _api.Requests.Count == 2);
 
         // Assert
         _api.Requests.Count.ShouldBe(2);
@@ -119,16 +115,11 @@ public sealed class PagedGridSourceTests : BunitContext
     public async Task A_request_in_another_order_after_the_prefetch_reads_the_backend()
     {
         // Arrange
-        var source = _api.CreateSource();
-        await source.Prefetch(Xunit.TestContext.Current.CancellationToken);
-        var cut = Render<GridHost>(parameters => parameters.Add(host => host.Source, source));
-        cut.WaitForState(() => cut.FindAll("tbody tr").Count == PagedGridApi.PageSize);
-        var grid = cut.FindComponent<QuickGrid<Row>>().Instance;
-        var name = cut.FindComponents<PropertyColumn<Row, string>>()[0].Instance;
+        var rendered = await RenderedGrid.Prefetched(this, _api);
 
         // Act
-        await cut.InvokeAsync(async () => await grid.SortByColumnAsync(name, SortDirection.Descending));
-        cut.WaitForState(() => _api.Requests.Count == 2);
+        await rendered.Cut.InvokeAsync(async () => await rendered.Grid.SortByColumnAsync(rendered.NameColumn, SortDirection.Descending));
+        rendered.Cut.WaitForState(() => _api.Requests.Count == 2);
 
         // Assert
         _api.Requests[1].Descending.ShouldBeTrue();
@@ -172,43 +163,30 @@ public sealed class PagedGridSourceTests : BunitContext
     public async Task Another_page_is_fetched_by_its_number()
     {
         // Arrange
-        var source = _api.CreateSource();
-        await source.Prefetch(Xunit.TestContext.Current.CancellationToken);
-        var cut = Render<GridHost>(parameters => parameters.Add(host => host.Source, source));
-        cut.WaitForState(() => cut.FindAll("tbody tr").Count == PagedGridApi.PageSize);
+        var rendered = await RenderedGrid.Prefetched(this, _api);
 
         // Act
-        await cut.InvokeAsync(async () => await source.Pagination.SetCurrentPageIndexAsync(1));
-        cut.WaitForState(() => _api.Requests.Count == 2);
+        await rendered.Cut.InvokeAsync(async () => await rendered.Source.Pagination.SetCurrentPageIndexAsync(1));
+        rendered.Cut.WaitForState(() => _api.Requests.Count == 2);
 
         // Assert
-        _api.Requests[1].PageNumber.ShouldBe(2);
-        _api.Requests[1].Sort.ShouldBe(RowSort.Name);
-        _api.Requests[1].Descending.ShouldBeFalse();
+        _api.Requests[1].ShouldAskFor(2, RowSort.Name, descending: false);
     }
 
     [Fact]
     public async Task Sorting_by_a_column_asks_for_its_key_and_the_first_page_again()
     {
         // Arrange
-        var source = _api.CreateSource();
-        await source.Prefetch(Xunit.TestContext.Current.CancellationToken);
-        var cut = Render<GridHost>(parameters => parameters.Add(host => host.Source, source));
-        cut.WaitForState(() => cut.FindAll("tbody tr").Count == PagedGridApi.PageSize);
-
-        var grid = cut.FindComponent<QuickGrid<Row>>().Instance;
-        var city = cut.FindComponents<PropertyColumn<Row, string>>()[1].Instance;
+        var rendered = await RenderedGrid.Prefetched(this, _api);
 
         // Act
-        await cut.InvokeAsync(async () => await grid.SortByColumnAsync(city, SortDirection.Ascending));
-        cut.WaitForState(() => _api.Requests.Count == 2);
-        await cut.InvokeAsync(async () => await grid.SortByColumnAsync(city, SortDirection.Descending));
-        cut.WaitForState(() => _api.Requests.Count == 3);
+        await rendered.Cut.InvokeAsync(async () => await rendered.Grid.SortByColumnAsync(rendered.CityColumn, SortDirection.Ascending));
+        rendered.Cut.WaitForState(() => _api.Requests.Count == 2);
+        await rendered.Cut.InvokeAsync(async () => await rendered.Grid.SortByColumnAsync(rendered.CityColumn, SortDirection.Descending));
+        rendered.Cut.WaitForState(() => _api.Requests.Count == 3);
 
         // Assert
-        _api.Requests[1].PageNumber.ShouldBe(1);
-        _api.Requests[1].Sort.ShouldBe(RowSort.City);
-        _api.Requests[1].Descending.ShouldBeFalse();
+        _api.Requests[1].ShouldAskFor(1, RowSort.City, descending: false);
         _api.Requests[2].Sort.ShouldBe(RowSort.City);
         _api.Requests[2].Descending.ShouldBeTrue();
     }
@@ -217,18 +195,15 @@ public sealed class PagedGridSourceTests : BunitContext
     public async Task A_fetch_that_changes_the_total_asks_the_page_to_render_again()
     {
         // Arrange
-        var source = _api.CreateSource();
-        await source.Prefetch(Xunit.TestContext.Current.CancellationToken);
-        var cut = Render<GridHost>(parameters => parameters.Add(host => host.Source, source));
-        cut.WaitForState(() => cut.FindAll("tbody tr").Count == PagedGridApi.PageSize);
+        var rendered = await RenderedGrid.Prefetched(this, _api);
         _api.Total = 3;
 
         // Act
-        await cut.InvokeAsync(async () => await source.Pagination.SetCurrentPageIndexAsync(1));
-        cut.WaitForState(() => _api.Changes > 0);
+        await rendered.Cut.InvokeAsync(async () => await rendered.Source.Pagination.SetCurrentPageIndexAsync(1));
+        rendered.Cut.WaitForState(() => _api.Changes > 0);
 
         // Assert
-        source.Total.ShouldBe(3);
+        rendered.Source.Total.ShouldBe(3);
         _api.Changes.ShouldBe(1);
     }
 
@@ -236,19 +211,16 @@ public sealed class PagedGridSourceTests : BunitContext
     public async Task A_refetch_that_leaves_the_total_and_the_error_as_they_were_does_not_ask_the_page_to_render_again()
     {
         // Arrange
-        var source = _api.CreateSource();
-        await source.Prefetch(Xunit.TestContext.Current.CancellationToken);
-        var cut = Render<GridHost>(parameters => parameters.Add(host => host.Source, source));
-        cut.WaitForState(() => cut.FindAll("tbody tr").Count == PagedGridApi.PageSize);
+        var rendered = await RenderedGrid.Prefetched(this, _api);
 
         // Act
-        await cut.InvokeAsync(async () => await source.Pagination.SetCurrentPageIndexAsync(1));
-        cut.WaitForState(() => _api.Requests.Count == 2);
-        await cut.InvokeAsync(async () => await source.Pagination.SetCurrentPageIndexAsync(2));
-        cut.WaitForState(() => _api.Requests.Count == 3);
+        await rendered.Cut.InvokeAsync(async () => await rendered.Source.Pagination.SetCurrentPageIndexAsync(1));
+        rendered.Cut.WaitForState(() => _api.Requests.Count == 2);
+        await rendered.Cut.InvokeAsync(async () => await rendered.Source.Pagination.SetCurrentPageIndexAsync(2));
+        rendered.Cut.WaitForState(() => _api.Requests.Count == 3);
 
         // Assert
-        source.Total.ShouldBe(5);
+        rendered.Source.Total.ShouldBe(5);
         _api.Changes.ShouldBe(0);
     }
 
@@ -256,24 +228,21 @@ public sealed class PagedGridSourceTests : BunitContext
     public async Task An_error_that_appears_or_clears_asks_the_page_to_render_again()
     {
         // Arrange
-        var source = _api.CreateSource();
-        await source.Prefetch(Xunit.TestContext.Current.CancellationToken);
-        var cut = Render<GridHost>(parameters => parameters.Add(host => host.Source, source));
-        cut.WaitForState(() => cut.FindAll("tbody tr").Count == PagedGridApi.PageSize);
+        var rendered = await RenderedGrid.Prefetched(this, _api);
         _api.Failure = HttpOutcomeKind.Forbidden;
 
         // Act
-        await cut.InvokeAsync(async () => await source.Pagination.SetCurrentPageIndexAsync(1));
-        cut.WaitForState(() => _api.Changes == 1);
-        var appeared = source.ErrorMessage;
+        await rendered.Cut.InvokeAsync(async () => await rendered.Source.Pagination.SetCurrentPageIndexAsync(1));
+        rendered.Cut.WaitForState(() => _api.Changes == 1);
+        var appeared = rendered.Source.ErrorMessage;
         _api.Failure = HttpOutcomeKind.Succeeded;
-        await cut.InvokeAsync(async () => await source.Pagination.SetCurrentPageIndexAsync(0));
-        cut.WaitForState(() => _api.Changes == 2);
+        await rendered.Cut.InvokeAsync(async () => await rendered.Source.Pagination.SetCurrentPageIndexAsync(0));
+        rendered.Cut.WaitForState(() => _api.Changes == 2);
 
         // Assert
         appeared.ShouldBe("Not allowed.");
-        source.ErrorMessage.ShouldBeNull();
-        source.Total.ShouldBe(5);
+        rendered.Source.ErrorMessage.ShouldBeNull();
+        rendered.Source.Total.ShouldBe(5);
     }
 
     [Fact]
@@ -287,8 +256,7 @@ public sealed class PagedGridSourceTests : BunitContext
         await source.Prefetch(Xunit.TestContext.Current.CancellationToken);
 
         // Assert
-        source.ErrorMessage.ShouldBe("Not allowed.");
-        source.Total.ShouldBe(0);
+        source.ShouldShowFailure("Not allowed.");
         source.HasMultiplePages.ShouldBeFalse();
     }
 
@@ -335,27 +303,22 @@ public sealed class PagedGridSourceTests : BunitContext
 
         // Assert
         _api.Reported.ShouldBe([failure]);
-        source.ErrorMessage.ShouldBe("Could not load.");
-        source.Total.ShouldBe(0);
+        source.ShouldShowFailure("Could not load.");
     }
 
     [Fact]
     public async Task An_exception_of_a_later_page_gives_the_grid_an_empty_page_and_asks_the_page_to_render_again()
     {
         // Arrange
-        var source = _api.CreateSource();
-        await source.Prefetch(Xunit.TestContext.Current.CancellationToken);
-        var cut = Render<GridHost>(parameters => parameters.Add(host => host.Source, source));
-        cut.WaitForState(() => cut.FindAll("tbody tr").Count == PagedGridApi.PageSize);
+        var rendered = await RenderedGrid.Prefetched(this, _api);
         _api.Throws = new InvalidOperationException("boom");
 
         // Act
-        await cut.InvokeAsync(async () => await source.Pagination.SetCurrentPageIndexAsync(1));
-        cut.WaitForState(() => _api.Reported.Count > 0);
+        await rendered.Cut.InvokeAsync(async () => await rendered.Source.Pagination.SetCurrentPageIndexAsync(1));
+        rendered.Cut.WaitForState(() => _api.Reported.Count > 0);
 
         // Assert
-        source.ErrorMessage.ShouldBe("Could not load.");
-        source.Total.ShouldBe(0);
+        rendered.Source.ShouldShowFailure("Could not load.");
         _api.Changes.ShouldBeInRange(1, 2);
     }
 
@@ -380,15 +343,12 @@ public sealed class PagedGridSourceTests : BunitContext
     public async Task Data_that_a_later_fetch_stores_next_to_its_page_reaches_the_page_through_the_render_request()
     {
         // Arrange
-        var source = _api.CreateSource();
-        await source.Prefetch(Xunit.TestContext.Current.CancellationToken);
-        var cut = Render<GridHost>(parameters => parameters.Add(host => host.Source, source));
-        cut.WaitForState(() => cut.FindAll("tbody tr").Count == PagedGridApi.PageSize);
+        var rendered = await RenderedGrid.Prefetched(this, _api);
         _api.Total = 4;
 
         // Act
-        await cut.InvokeAsync(async () => await source.Pagination.SetCurrentPageIndexAsync(1));
-        cut.WaitForState(() => _api.Changes > 0);
+        await rendered.Cut.InvokeAsync(async () => await rendered.Source.Pagination.SetCurrentPageIndexAsync(1));
+        rendered.Cut.WaitForState(() => _api.Changes > 0);
 
         // Assert
         _api.Summary.ShouldBe(40);

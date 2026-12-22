@@ -40,7 +40,7 @@ public sealed class RequestSizeLimitAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, enabledDiagnostics: Enabled);
 
         // Assert
-        diagnostics.ShouldContain(candidate => candidate.Id == IODiagnosticIds.MissingRequestSizeLimit);
+        diagnostics.ShouldReport(IODiagnosticIds.MissingRequestSizeLimit);
     }
 
     [Theory]
@@ -68,7 +68,7 @@ public sealed class RequestSizeLimitAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, enabledDiagnostics: Enabled);
 
         // Assert
-        diagnostics.ShouldNotContain(candidate => candidate.Id == IODiagnosticIds.MissingRequestSizeLimit);
+        diagnostics.ShouldNotReport(IODiagnosticIds.MissingRequestSizeLimit);
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public sealed class RequestSizeLimitAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, enabledDiagnostics: Enabled);
 
         // Assert
-        diagnostics.ShouldNotContain(candidate => candidate.Id == IODiagnosticIds.MissingRequestSizeLimit);
+        diagnostics.ShouldNotReport(IODiagnosticIds.MissingRequestSizeLimit);
     }
 
     [Theory]
@@ -122,7 +122,7 @@ public sealed class RequestSizeLimitAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, enabledDiagnostics: Enabled);
 
         // Assert
-        diagnostics.ShouldContain(candidate => candidate.Id == IODiagnosticIds.MissingRequestSizeLimit);
+        diagnostics.ShouldReport(IODiagnosticIds.MissingRequestSizeLimit);
     }
 
     [Theory]
@@ -156,7 +156,7 @@ public sealed class RequestSizeLimitAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, enabledDiagnostics: Enabled);
 
         // Assert
-        diagnostics.ShouldNotContain(candidate => candidate.Id == IODiagnosticIds.MissingRequestSizeLimit);
+        diagnostics.ShouldNotReport(IODiagnosticIds.MissingRequestSizeLimit);
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public sealed class RequestSizeLimitAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(candidate => candidate.Id == IODiagnosticIds.MissingRequestSizeLimit);
+        diagnostics.ShouldNotReport(IODiagnosticIds.MissingRequestSizeLimit);
     }
 
     [Fact]
@@ -197,6 +197,6 @@ public sealed class RequestSizeLimitAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, enabledDiagnostics: Enabled);
 
         // Assert
-        diagnostics.ShouldNotContain(candidate => candidate.Id == IODiagnosticIds.MissingRequestSizeLimit);
+        diagnostics.ShouldNotReport(IODiagnosticIds.MissingRequestSizeLimit);
     }
 }

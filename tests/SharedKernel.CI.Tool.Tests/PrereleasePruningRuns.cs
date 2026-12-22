@@ -11,7 +11,7 @@ internal static class PrereleasePruningRuns
         new(() => api, name => name == "GITHUB_TOKEN" ? token : null);
 
     /// <summary>Runs <c>prune-prereleases --repository</c> for the fake's repository with <paramref name="options"/>.</summary>
-    public static async Task<RepositoryToolResult> Run(FakeGitHubReleasesApi api, string[] options, string? token = Token) =>
+    public static async Task<CommandRun> Run(FakeGitHubReleasesApi api, string[] options, string? token = Token) =>
         await RepositoryToolInvocation.RunPruning(
             ["prune-prereleases", "--repository", FakeGitHubReleasesApi.Repository, .. options],
             Services(api, token),

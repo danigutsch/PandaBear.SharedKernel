@@ -23,11 +23,10 @@ public sealed class InspectCommandTests : IDisposable
         string bitwarden = CliInputs.BitwardenWithFolder(DirectoryPath);
 
         // Act
-        var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["inspect", zip, bitwarden], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run("inspect", zip, bitwarden);
 
         // Assert
-        run.ExitCode.ShouldBe(0);
-        run.Error.ShouldBeEmpty();
+        run.ShouldSucceedQuietly();
         run.Output.ShouldBe("""
             keeper.zip
               Format: Keeper Commander zip
@@ -68,10 +67,10 @@ public sealed class InspectCommandTests : IDisposable
         string input = PipelineInputs.Write(DirectoryPath, "bitwarden.json", """{"encrypted":false,"folders":[{"id":"f","name":"Archive/Old"}],"items":[]}""");
 
         // Act
-        var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["inspect", input], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run("inspect", input);
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         run.Output.ShouldContain("  Folders: 1\n    Archive/Old\n  Folders without items: 1\n", StringComparison.Ordinal);
     }
 
@@ -83,10 +82,10 @@ public sealed class InspectCommandTests : IDisposable
         var prompts = new TestPrompts(ExportPassword, FilePassword);
 
         // Act
-        var run = await CommandLineRun.Invoke(prompts.Environment(), ["inspect", input], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(prompts.Environment(), "inspect", input);
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         run.Output.ShouldContain("Format: Bitwarden password-protected JSON", StringComparison.Ordinal);
         prompts.FilePasswordPrompts.ShouldBe(["Password for protected.json"]);
     }
@@ -99,7 +98,7 @@ public sealed class InspectCommandTests : IDisposable
         string missing = Path.Combine(DirectoryPath, "missing.json");
 
         // Act
-        var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["inspect", missing, bitwarden], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run("inspect", missing, bitwarden);
 
         // Assert
         run.ExitCode.ShouldBe(2);
@@ -115,7 +114,7 @@ public sealed class InspectCommandTests : IDisposable
         string export = CliInputs.BitwardenWithFolder(DirectoryPath);
 
         // Act
-        var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["inspect", "@" + export], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run("inspect", "@" + export);
 
         // Assert
         run.ExitCode.ShouldBe(2);
@@ -133,10 +132,10 @@ public sealed class InspectCommandTests : IDisposable
         string bitwarden = CliInputs.BitwardenWithFolder(DirectoryPath, folder);
 
         // Act
-        var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["inspect", bitwarden], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run("inspect", bitwarden);
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         run.Output.ShouldContain("\n    Work\uFFFD[2J\uFFFD31m\uFFFD\uFFFDend\n", StringComparison.Ordinal);
         char[] controls = [(char)0x1B, (char)0x9B, (char)0x7F, (char)0x07];
         controls.ShouldAllSatisfy(control => run.Output.ShouldNotContain(control));
@@ -151,7 +150,7 @@ public sealed class InspectCommandTests : IDisposable
         string input = PipelineInputs.Write(DirectoryPath, name, content);
 
         // Act
-        var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["inspect", input], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run("inspect", input);
 
         // Assert
         run.ExitCode.ShouldBe(2);

@@ -43,6 +43,24 @@ internal sealed class NtfyAuthFile : IDisposable
     /// <summary>Gets the path of the declaration.</summary>
     public string Site => Path.Join(directory.Path, "ntfy.yml");
 
+    /// <summary>Creates a restored database whose <c>user</c> table has the <c>deleted</c> column and holds the users, each with a read grant on <see cref="Topic"/>.</summary>
+    /// <param name="names">The user names.</param>
+    public static NtfyAuthFile WithUsers(params string[] names)
+    {
+        var file = new NtfyAuthFile();
+        file.Create(true, names);
+        return file;
+    }
+
+    /// <summary>Creates a restored database from before ntfy kept tombstones: its <c>user</c> table has no <c>deleted</c> column.</summary>
+    /// <param name="names">The user names.</param>
+    public static NtfyAuthFile WithoutTombstoneColumn(params string[] names)
+    {
+        var file = new NtfyAuthFile();
+        file.Create(false, names);
+        return file;
+    }
+
     /// <summary>Creates the database with ntfy's tables and the given users, each with a read grant on <see cref="Topic"/>.</summary>
     /// <param name="withTombstones">Whether the <c>user</c> table has the <c>deleted</c> column.</param>
     /// <param name="names">The user names.</param>

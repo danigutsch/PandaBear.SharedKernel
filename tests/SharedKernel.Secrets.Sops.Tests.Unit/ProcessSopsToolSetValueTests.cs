@@ -58,48 +58,48 @@ public sealed class ProcessSopsToolSetValueTests
     public async Task SetValue_reports_a_failed_run_in_one_line_without_the_value()
     {
         // Arrange
-        var runner = FakeToolRunner.Failing(1, "unknown flag: --value-stdin\n");
-        var reference = SecretRef.Create("app.sops.yaml#token").ShouldBeSuccess();
+        var scenario = SopsSetValueScenario.Failing(1, "unknown flag: --value-stdin\n");
 
         // Act
-        var result = await new ProcessSopsTool(new VersionAnsweringRunner(runner), Sops).SetValue(Encoding.UTF8.GetBytes(SopsSamples.Yaml([TestRecipients.First])), SopsFormat.Yaml, Identity, reference, "fixture-value"u8.ToArray(), TestContext.Current.CancellationToken);
+        var result = await scenario.Tool.SetValue(scenario.Document, SopsFormat.Yaml, Identity, scenario.Reference, "fixture-value"u8.ToArray(), TestContext.Current.CancellationToken);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
         result.ErrorDetails!.Detail.ShouldNotContain("fixture-value", StringComparison.Ordinal);
         result.ErrorDetails.Detail.ShouldContain("unknown flag", StringComparison.Ordinal);
+
     }
 
     [Fact]
     public async Task SetValue_zeroes_the_standard_input_that_held_the_value_when_it_returns()
     {
         // Arrange
-        var runner = FakeToolRunner.Succeeding();
-        var reference = SecretRef.Create("app.sops.yaml#token").ShouldBeSuccess();
+        var scenario = SopsSetValueScenario.Succeeding();
 
         // Act
-        var result = await new ProcessSopsTool(new VersionAnsweringRunner(runner), Sops).SetValue(Encoding.UTF8.GetBytes(SopsSamples.Yaml([TestRecipients.First])), SopsFormat.Yaml, Identity, reference, "fixture-value"u8.ToArray(), TestContext.Current.CancellationToken);
+        var result = await scenario.Tool.SetValue(scenario.Document, SopsFormat.Yaml, Identity, scenario.Reference, "fixture-value"u8.ToArray(), TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var input = runner.Requests.ShouldHaveSingleItem().StandardInput.ToArray();
+        var input = scenario.Runner.Requests.ShouldHaveSingleItem().StandardInput.ToArray();
         input.ShouldNotBeEmpty();
         input.All(static b => b == 0).ShouldBeTrue();
+
     }
 
     [Fact]
     public async Task SetValue_refuses_a_value_that_is_not_text_without_starting_sops()
     {
         // Arrange
-        var runner = FakeToolRunner.Succeeding();
-        var reference = SecretRef.Create("app.sops.yaml#token").ShouldBeSuccess();
+        var scenario = SopsSetValueScenario.Succeeding();
 
         // Act
-        var result = await new ProcessSopsTool(new VersionAnsweringRunner(runner), Sops).SetValue(Encoding.UTF8.GetBytes(SopsSamples.Yaml([TestRecipients.First])), SopsFormat.Yaml, Identity, reference, new byte[] { 0xFF, 0xFE }, TestContext.Current.CancellationToken);
+        var result = await scenario.Tool.SetValue(scenario.Document, SopsFormat.Yaml, Identity, scenario.Reference, new byte[] { 0xFF, 0xFE }, TestContext.Current.CancellationToken);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        runner.Requests.ShouldBeEmpty();
+        scenario.Runner.Requests.ShouldBeEmpty();
+
     }
 
     [Fact]
@@ -161,16 +161,16 @@ public sealed class ProcessSopsToolSetValueTests
     public async Task SetValue_refuses_a_sops_that_is_older_than_3_11_or_does_not_say_its_version_and_changes_nothing(string version)
     {
         // Arrange
-        var runner = FakeToolRunner.Succeeding();
-        var reference = SecretRef.Create("app.sops.yaml#token").ShouldBeSuccess();
+        var scenario = SopsSetValueScenario.ReportingVersion(version);
 
         // Act
-        var result = await new ProcessSopsTool(new VersionAnsweringRunner(runner, version), Sops).SetValue(Encoding.UTF8.GetBytes(SopsSamples.Yaml([TestRecipients.First])), SopsFormat.Yaml, Identity, reference, "x"u8.ToArray(), TestContext.Current.CancellationToken);
+        var result = await scenario.Tool.SetValue(scenario.Document, SopsFormat.Yaml, Identity, scenario.Reference, "x"u8.ToArray(), TestContext.Current.CancellationToken);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
         result.ErrorDetails!.Detail.ShouldBe("Setting a value needs sops 3.11.0 or newer, the first release whose set reads a value from standard input.");
-        runner.Requests.ShouldBeEmpty();
+        scenario.Runner.Requests.ShouldBeEmpty();
+
     }
 
     [Fact]

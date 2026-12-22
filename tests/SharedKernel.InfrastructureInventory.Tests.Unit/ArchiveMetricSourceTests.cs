@@ -28,7 +28,7 @@ public sealed class ArchiveMetricSourceTests
         var store = new VictoriaMetricsService("store", "example-1", "/srv/store", 30) { ArchiveChecks = repeat ? [archive, archive] : [archive] };
 
         // Act, Assert
-        InventoryValidator.Validate(InventoryFixture.WithServices(store)).IsSuccess.ShouldBe(valid);
+        InventoryValidator.Validate(InventoryFixture.WithServices(store)).ShouldBeAcceptedWhen(valid);
     }
 
     [Fact]

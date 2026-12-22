@@ -12,8 +12,7 @@ public sealed class AdblockEdgeTests
     public async Task A_transport_fault_fails_closed_and_still_closes_the_session(string path)
     {
         // Arrange
-        using var fixture = new AdblockFixture();
-        fixture.Converge();
+        using var fixture = AdblockFixture.Converged();
         fixture.Server.Faults.Add(path);
 
         // Act
@@ -29,8 +28,7 @@ public sealed class AdblockEdgeTests
     public async Task Sparse_answers_are_read_as_not_resolving()
     {
         // Arrange
-        using var fixture = new AdblockFixture();
-        fixture.Converge();
+        using var fixture = AdblockFixture.Converged();
         fixture.Server.Overrides["dnsClient/resolve"] = (HttpStatusCode.OK,
             """{"status":"ok","response":{"result":{"Answer":[null,{"Type":"A"},{"RDATA":{"IPAddress":""}}]}}}""");
 
@@ -81,8 +79,7 @@ public sealed class AdblockEdgeTests
     public async Task An_unparseable_live_URL_is_reported_without_its_text()
     {
         // Arrange
-        using var fixture = new AdblockFixture();
-        fixture.Converge();
+        using var fixture = AdblockFixture.Converged();
         fixture.Server.Urls.Add("::private-not-a-url::");
 
         // Act
@@ -112,8 +109,7 @@ public sealed class AdblockEdgeTests
     public async Task A_server_that_reports_no_blocking_type_is_not_a_type_mismatch()
     {
         // Arrange
-        using var fixture = new AdblockFixture();
-        fixture.Converge();
+        using var fixture = AdblockFixture.Converged();
         fixture.Server.Type = "";
 
         // Act

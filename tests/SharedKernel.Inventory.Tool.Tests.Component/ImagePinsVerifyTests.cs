@@ -5,16 +5,13 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 /// <summary>Proves <c>images pins verify</c>: what counts as a pin, and that the registry is read, never written, and asked for the index first.</summary>
 public sealed class ImagePinsVerifyTests
 {
-    private const string Web = "registry.example.test/team/web";
-    private const string File = "compose/app/compose.yaml";
+    private const string File = AppCompose;
 
     [Fact]
     public async Task A_reference_with_an_exact_tag_and_the_digest_the_registry_serves_passes_with_reads_only()
     {
         // Arrange
-        using var f = new ImagesFixture();
-        f.Registry.Serve(Web, "1.2.3", Digest('a'));
-        f.Write(File, Compose($"web={Pinned("web", "1.2.3", 'a')}"));
+        using var f = ImagesFixture.PinnedWebServed();
 
         // Act
         var result = await f.Run("pins verify", Pins(ComposeSource(File)));
@@ -70,9 +67,7 @@ public sealed class ImagePinsVerifyTests
     public async Task An_exact_tag_without_a_digest_fails_and_names_the_digest_the_registry_serves()
     {
         // Arrange
-        using var f = new ImagesFixture();
-        f.Registry.Serve(Web, "1.2.3", Digest('a'));
-        f.Write(File, Compose($"web={Web}:1.2.3"));
+        using var f = ImagesFixture.UnpinnedWebServed();
 
         // Act
         var result = await f.Run("pins verify", Pins(ComposeSource(File)));

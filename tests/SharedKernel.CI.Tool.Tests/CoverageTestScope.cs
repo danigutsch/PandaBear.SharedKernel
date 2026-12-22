@@ -3,6 +3,7 @@ using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Xml.Linq;
 
 namespace SharedKernel.CI.Tool.Tests;
@@ -87,21 +88,33 @@ internal sealed class CoverageTestScope : IDisposable
     /// <summary>Returns the text of <paramref name="path"/> relative to the repository root.</summary>
     public string ReadFile(string path) => File.ReadAllText(Path.Combine(Root, path));
 
+    /// <summary>Runs <c>coverage record-symbols</c> as the setup of a verification.</summary>
+    /// <exception cref="InvalidOperationException">The symbols could not be recorded.</exception>
+    public async Task RecordSymbols(ProcessLog processes)
+    {
+        var run = await RepositoryToolInvocation.Run(Root, ["coverage", "record-symbols"], processes.Run, TestContext.Current.CancellationToken);
+        if (run.ExitCode != 0)
+        {
+            throw new InvalidOperationException("coverage record-symbols failed: " + run.Error);
+        }
+    }
+
+    /// <summary>Reads the receipt that <c>coverage verify</c> wrote.</summary>
+    public JsonDocument ReadReceipt() => JsonDocument.Parse(ReadFile("TestResults/coverage-gate.json"));
+
     /// <summary>Records the symbols, then verifies <c>coverage.xml</c> against <see cref="BaseRevision"/>, both with <see cref="Processes"/>.</summary>
-    public async Task<RepositoryToolResult> RecordAndVerify(params string[] reports)
+    public async Task<CommandRun> RecordAndVerify(params string[] reports)
     {
         var processes = Processes;
-        var recorded = await RepositoryToolInvocation.Run(Root, ["coverage", "record-symbols"], processes.Run, TestContext.Current.CancellationToken);
-        recorded.ExitCode.ShouldBe(0, recorded.Error);
+        await RecordSymbols(processes);
         return await Verify(processes, reports);
     }
 
     /// <summary>Records the symbols, then verifies the given reports, or <c>coverage.xml</c> when none is given, with the extra <paramref name="options"/> of <c>coverage verify</c>.</summary>
-    public async Task<RepositoryToolResult> RecordAndVerifyWithOptions(string[] options, params string[] reports)
+    public async Task<CommandRun> RecordAndVerifyWithOptions(string[] options, params string[] reports)
     {
         var processes = Processes;
-        var recorded = await RepositoryToolInvocation.Run(Root, ["coverage", "record-symbols"], processes.Run, TestContext.Current.CancellationToken);
-        recorded.ExitCode.ShouldBe(0, recorded.Error);
+        await RecordSymbols(processes);
         return await RepositoryToolInvocation.Run(
             Root,
             ["coverage", "verify", .. (reports.Length == 0 ? ["coverage.xml"] : reports).SelectMany(static report => new[] { "--report", report }),
@@ -111,19 +124,18 @@ internal sealed class CoverageTestScope : IDisposable
     }
 
     /// <summary>Records the Release symbols and verifies all selected committed sources from the per-project reports.</summary>
-    public async Task<RepositoryToolResult> RecordAndVerifyRepository()
+    public async Task<CommandRun> RecordAndVerifyRepository()
     {
         var processes = Processes;
         var ct = TestContext.Current.CancellationToken;
-        var symbols = await RepositoryToolInvocation.Run(Root, ["coverage", "record-symbols"], processes.Run, ct);
-        symbols.ExitCode.ShouldBe(0, symbols.Error);
+        await RecordSymbols(processes);
         return await RepositoryToolInvocation.Run(Root,
             ["coverage", "verify", "--whole-repository", "--report", "results", "--symbols", "TestResults/symbol-evidence.json", "--details-output", "TestResults/full-details.json"],
             processes.Run, ct);
     }
 
     /// <summary>Runs <c>coverage verify</c> with <paramref name="processes"/> against the given report paths, or <c>coverage.xml</c> when none is given, using <see cref="BaseRevision"/> and the recorded symbol evidence.</summary>
-    public async Task<RepositoryToolResult> Verify(ProcessLog processes, params string[] reports) =>
+    public async Task<CommandRun> Verify(ProcessLog processes, params string[] reports) =>
         await RepositoryToolInvocation.Run(
             Root,
             ["coverage", "verify", .. (reports.Length == 0 ? ["coverage.xml"] : reports).SelectMany(static report => new[] { "--report", report }),
@@ -132,7 +144,7 @@ internal sealed class CoverageTestScope : IDisposable
             TestContext.Current.CancellationToken);
 
     /// <summary>Runs local staged measurement with the given reports, or <c>coverage.xml</c> when none is given.</summary>
-    public async Task<RepositoryToolResult> MeasureStaged(ProcessLog processes, params string[] reports) =>
+    public async Task<CommandRun> MeasureStaged(ProcessLog processes, params string[] reports) =>
         await RepositoryToolInvocation.Run(
             Root,
             ["coverage", "measure-staged", .. (reports.Length == 0 ? ["coverage.xml"] : reports).SelectMany(static report => new[] { "--report", report })],

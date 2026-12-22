@@ -51,10 +51,8 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlInboxDuplicateScenario.Create(fixture, ct);
-        var eventId = Guid.CreateVersion7();
-        var operation = PostgreSqlInboxDuplicateScenario.Operation(ConsumerScope, eventId);
+        var (eventId, operation) = await scenario.CompleteNew(ConsumerScope, CompletedAt, ct);
         var latest = CompletedAt.AddMinutes(25);
-        await scenario.Complete(operation, CompletedAt, ct);
 
         // Act
         var results = await Task.WhenAll(Enumerable.Range(0, 16).Select(attempt =>
@@ -227,10 +225,8 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlInboxDuplicateScenario.Create(fixture, ct);
-        var eventId = Guid.CreateVersion7();
-        var operation = PostgreSqlInboxDuplicateScenario.Operation(ConsumerScope, eventId);
+        var (eventId, operation) = await scenario.CompleteNew(ConsumerScope, CompletedAt, ct);
         var latest = CompletedAt.AddMinutes(1);
-        await scenario.Complete(operation, CompletedAt, ct);
         await scenario.Record(operation.Scope, eventId, CompletedAt, ct);
         await scenario.Saturate(eventId, ct);
 
@@ -249,9 +245,7 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlInboxDuplicateScenario.Create(fixture, ct);
-        var eventId = Guid.CreateVersion7();
-        var operation = PostgreSqlInboxDuplicateScenario.Operation(ConsumerScope, eventId);
-        await scenario.Complete(operation, CompletedAt, ct);
+        var (eventId, operation) = await scenario.CompleteNew(ConsumerScope, CompletedAt, ct);
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
         Func<Task> recordCanceled = async () => await scenario.Record(operation.Scope, eventId, CompletedAt, cancellation.Token);
@@ -276,19 +270,17 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlInboxDuplicateScenario.Create(fixture, ct);
-        var eventId = Guid.CreateVersion7();
-        var operation = PostgreSqlInboxDuplicateScenario.Operation(ConsumerScope, eventId);
-        await scenario.Complete(operation, CompletedAt, ct);
+        var (eventId, operation) = await scenario.CompleteNew(ConsumerScope, CompletedAt, ct);
         var nextTime = CompletedAt.AddMinutes(1);
 
         // Act
-        var blocked = await scenario.CancelBlockedObservation(operation, eventId, CompletedAt, ct);
+        var observation = await scenario.CancelBlockedObservation(operation, eventId, CompletedAt, ct);
         var empty = await scenario.ReadHealth(Consumer, ct);
         var next = await scenario.Record(operation.Scope, eventId, nextTime, ct);
         var retained = await scenario.ReadHealth(Consumer, ct);
 
         // Assert
-        blocked.ShouldBeTrue();
+        observation.ShouldHaveBeenBlockedAndCanceled();
         empty.ShouldBe(default);
         next.ShouldBeTrue();
         retained.ShouldBe(new IntegrationEventInboxDuplicateHealth(1, 1, nextTime));
@@ -319,9 +311,7 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlInboxDuplicateScenario.Create(fixture, ct, enableObservations: false);
-        var eventId = Guid.CreateVersion7();
-        var operation = PostgreSqlInboxDuplicateScenario.Operation(ConsumerScope, eventId);
-        await scenario.Complete(operation, CompletedAt, ct);
+        var (eventId, operation) = await scenario.CompleteNew(ConsumerScope, CompletedAt, ct);
         Func<Task> record = async () => await scenario.Record(operation.Scope, eventId, CompletedAt, ct);
 
         // Act

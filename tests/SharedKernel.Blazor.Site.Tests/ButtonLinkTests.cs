@@ -83,8 +83,7 @@ public sealed class ButtonLinkTests : BunitContext
 
         // Assert
         var link = cut.Find("a");
-        BunitElementAssertions.HasClass(link.ClassList, "extra");
-        link.GetAttribute("data-test").ShouldBe("x");
+        link.ShouldCarryExtraClassAndAttribute();
         link.GetAttribute("rel").ShouldBe("noopener noreferrer");
     }
 }

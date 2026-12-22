@@ -38,6 +38,14 @@ internal sealed class AdblockFixture : IDisposable
     /// <summary>Gets the credential references that the operator read.</summary>
     public List<string> Reads { get; } = [];
 
+    /// <summary>Creates a fixture whose server is already in the declared state, with a loaded list.</summary>
+    public static AdblockFixture Converged()
+    {
+        var fixture = new AdblockFixture();
+        fixture.Converge();
+        return fixture;
+    }
+
     /// <summary>Puts the server in the state that <see cref="Declaration"/> declares, with a loaded list.</summary>
     public void Converge()
     {

@@ -99,6 +99,18 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
         await store.Complete(operation, completedAt, "private fingerprint", ct);
     }
 
+    /// <summary>Starts and completes the inbox operation of a new event handled by the scope.</summary>
+    /// <param name="scope">The inbox scope that handled the event.</param>
+    /// <param name="completedAt">When the operation started and completed.</param>
+    /// <param name="ct">Cancels the writes.</param>
+    public async Task<CompletedInboxOperation> CompleteNew(string scope, DateTimeOffset completedAt, CancellationToken ct)
+    {
+        var eventId = Guid.CreateVersion7();
+        var operation = Operation(scope, eventId);
+        await Complete(operation, completedAt, ct);
+        return new CompletedInboxOperation(eventId, operation);
+    }
+
     /// <summary>Reads the parent independently of the observation store.</summary>
     public async Task<IdempotencyEntry?> ReadEntry(IdempotencyOperation operation, CancellationToken ct)
     {
@@ -187,7 +199,7 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
     }
 
     /// <summary>Cancels an observation after PostgreSQL has blocked its write on the retained parent row.</summary>
-    public async Task<bool> CancelBlockedObservation(
+    public async Task<BlockedObservation> CancelBlockedObservation(
         IdempotencyOperation operation, Guid eventId, DateTimeOffset observedAt, CancellationToken ct)
     {
         await using var connection = await dataSource.OpenConnectionAsync(ct);
@@ -199,12 +211,12 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
             """;
         hold.Parameters.AddWithValue("scope", operation.Scope.Value);
         hold.Parameters.AddWithValue("key", operation.Key.Value);
-        var heldValue = await hold.ExecuteScalarAsync(ct);
-        heldValue.ShouldNotBeNull();
+        _ = await hold.ExecuteScalarAsync(ct) ?? throw new InvalidOperationException("The completed operation row to hold was not found.");
 
         using var cancelRecord = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var write = Record(operation.Scope, eventId, observedAt, cancelRecord.Token);
         var blocked = false;
+        var canceled = false;
         try
         {
             blocked = await IsWriterBlocked(connection.ProcessID, ct);
@@ -212,11 +224,17 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
         finally
         {
             await cancelRecord.CancelAsync();
-            Func<Task> canceledWrite = async () => await write;
-            await canceledWrite.ShouldThrowAssignableTo<OperationCanceledException>();
+            try
+            {
+                await write;
+            }
+            catch (OperationCanceledException)
+            {
+                canceled = true;
+            }
         }
 
-        return blocked;
+        return new BlockedObservation(blocked, canceled);
     }
 
     /// <inheritdoc />

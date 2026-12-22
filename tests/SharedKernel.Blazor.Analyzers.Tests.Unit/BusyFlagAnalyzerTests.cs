@@ -46,9 +46,7 @@ public sealed class BusyFlagAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem();
-        diagnostic.Id.ShouldBe(BlazorDiagnosticIds.UnguardedBusyFlag);
-        AnalyzerTestHarness.GetReportedLine(diagnostic).ShouldContain($"{flag} = true;", StringComparison.Ordinal);
+        diagnostics.ShouldReportOnly(BlazorDiagnosticIds.UnguardedBusyFlag, $"{flag} = true;");
     }
 
     [Fact]

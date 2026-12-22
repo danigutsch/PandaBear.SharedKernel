@@ -86,7 +86,7 @@ public sealed class StringWriterNewLineAnalyzerTests
 
         // Assert
         withoutXunit.GetTypeByMetadataName("Xunit.FactAttribute").ShouldBeNull();
-        diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == DiagnosticId);
+        diagnostics.ShouldNotReport(DiagnosticId);
     }
 
     [Fact]

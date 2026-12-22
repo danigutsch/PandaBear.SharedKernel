@@ -17,7 +17,7 @@ public sealed class LocationResponseEndpointExtensionsTests
                 .WithLocationResponseHeader());
 
         // Act
-        var response = document.Paths["/items/new"].Operations.ShouldNotBeNull()[HttpMethod.Post]
+        var response = document.OperationAt("/items/new", HttpMethod.Post)
             .Responses.ShouldNotBeNull()["201"];
 
         // Assert
@@ -41,18 +41,16 @@ public sealed class LocationResponseEndpointExtensionsTests
                 .WithLocationResponseHeader(description, StatusCodes.Status202Accepted));
 
         // Act
-        var responses = document.Paths["/items/{id}"].Operations.ShouldNotBeNull()[HttpMethod.Delete]
-            .Responses.ShouldNotBeNull();
+        var operation = document.OperationAt("/items/{id}", HttpMethod.Delete);
+        var responses = operation.Responses.ShouldNotBeNull();
 
         // Assert
         var headers = responses["202"].Headers.ShouldNotBeNull();
         headers["Location"].Description.ShouldBe(description);
         headers["Location"].Schema.ShouldNotBeNull().Format.ShouldBe("uri-reference");
         headers["ETag"].Required.ShouldBeTrue();
-        string[] expectedStatuses = ["202", "404"];
-        responses.Keys.Order(StringComparer.Ordinal).ToArray().ShouldBe(expectedStatuses);
-        var unmatchedResponseHasLocation = responses["404"].Headers?.ContainsKey("Location") ?? false;
-        unmatchedResponseHasLocation.ShouldBeFalse();
+        operation.ShouldDocumentOnlyStatuses("202", "404");
+        responses["404"].ShouldNotDocumentHeader("Location");
     }
 
     [Fact]
@@ -63,12 +61,10 @@ public sealed class LocationResponseEndpointExtensionsTests
             group.MapGet("/existing", () => TypedResults.Ok("item")).WithLocationResponseHeader());
 
         // Act
-        var responses = document.Paths["/items/existing"].Operations.ShouldNotBeNull()[HttpMethod.Get]
-            .Responses.ShouldNotBeNull();
+        var responses = document.OperationAt("/items/existing", HttpMethod.Get).Responses.ShouldNotBeNull();
 
         // Assert
         responses.Keys.ShouldHaveSingleItem().ShouldBe("200");
-        var responseHasLocation = responses["200"].Headers?.ContainsKey("Location") ?? false;
-        responseHasLocation.ShouldBeFalse();
+        responses["200"].ShouldNotDocumentHeader("Location");
     }
 }

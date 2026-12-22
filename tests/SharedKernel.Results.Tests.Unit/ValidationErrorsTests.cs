@@ -37,8 +37,7 @@ public sealed class ValidationErrorsTests
     public void Merges_multiple_errors_into_a_single_result()
     {
         // Arrange
-        var errors = new ValidationErrors();
-        errors.Add(Result.Invalid("Validation failed", "Name", "Name is required"));
+        var errors = ValidationErrorsTestsHelpers.WithNameRequired();
         errors.Add(Result.Invalid("Validation failed", "Email", "Email is invalid"));
 
         // Act
@@ -59,8 +58,7 @@ public sealed class ValidationErrorsTests
     public void Merges_multiple_errors_for_the_same_field()
     {
         // Arrange
-        var errors = new ValidationErrors();
-        errors.Add(Result.Invalid("Validation failed", "Name", "Name is required"));
+        var errors = ValidationErrorsTestsHelpers.WithNameRequired();
         errors.Add(Result.Invalid("Validation failed", "Name", "Name must be at least 3 characters"));
 
         // Act

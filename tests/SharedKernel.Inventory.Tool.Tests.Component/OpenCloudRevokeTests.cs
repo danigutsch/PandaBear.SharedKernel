@@ -9,8 +9,7 @@ public sealed class OpenCloudRevokeTests
     public async Task Revoke_deletes_every_token_of_the_account_and_leaves_other_accounts_and_the_administrator_alone()
     {
         // Arrange
-        using var fixture = new OpenCloudFixture();
-        fixture.Server.Issue("alice");
+        using var fixture = OpenCloudFixture.HoldingATokenOf("alice");
         fixture.Server.Issue("alice");
         var bobs = fixture.Server.Issue("bob");
         var admins = fixture.Server.Issue("admin");
@@ -32,8 +31,7 @@ public sealed class OpenCloudRevokeTests
     public async Task Revoke_ends_by_proving_that_the_sweeps_own_token_no_longer_authenticates()
     {
         // Arrange
-        using var fixture = new OpenCloudFixture();
-        fixture.Server.Issue("alice");
+        using var fixture = OpenCloudFixture.HoldingATokenOf("alice");
 
         // Act
         var result = await fixture.Revoke("alice");
@@ -81,8 +79,7 @@ public sealed class OpenCloudRevokeTests
     public async Task A_wrong_administrator_token_changes_nothing_and_never_turns_impersonation_on()
     {
         // Arrange
-        using var fixture = new OpenCloudFixture();
-        fixture.Server.Issue("alice");
+        using var fixture = OpenCloudFixture.HoldingATokenOf("alice");
         fixture.Environment["OC_ADMIN_TOKEN"] = "wrong";
 
         // Act
@@ -98,16 +95,14 @@ public sealed class OpenCloudRevokeTests
     public async Task A_mint_that_fails_leaves_the_tokens_alone_and_the_switch_off()
     {
         // Arrange
-        using var fixture = new OpenCloudFixture();
-        fixture.Server.Issue("alice");
+        using var fixture = OpenCloudFixture.HoldingATokenOf("alice");
         fixture.Server.Accounts.Remove("alice");
 
         // Act
         var result = await fixture.Revoke("alice");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("Minting failed", StringComparison.Ordinal);
+        result.ShouldFail(1, "Minting failed");
         fixture.Server.Held("alice").ShouldBe(1);
         fixture.Switch.Steps.ShouldBe(["apply on", "restart", "apply off", "restart"]);
     }
@@ -116,8 +111,7 @@ public sealed class OpenCloudRevokeTests
     public async Task A_delete_that_fails_reports_an_incomplete_sweep_and_counts_what_remains()
     {
         // Arrange
-        using var fixture = new OpenCloudFixture();
-        fixture.Server.Issue("alice");
+        using var fixture = OpenCloudFixture.HoldingATokenOf("alice");
         fixture.Server.Issue("alice");
         fixture.Server.Undeletable.Add("00000000-0000-0000-0000-000000000002");
 
@@ -125,8 +119,7 @@ public sealed class OpenCloudRevokeTests
         var result = await fixture.Revoke("alice");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("INCOMPLETE", StringComparison.Ordinal);
+        result.ShouldFail(1, "INCOMPLETE");
         result.Error.ShouldContain("00000000-0000-0000-0000-000000000002", StringComparison.Ordinal);
         result.Output.ShouldContain("Revoked 00000000-0000-0000-0000-000000000001 for alice", StringComparison.Ordinal);
         fixture.Server.Held("alice").ShouldBe(2);
@@ -144,8 +137,7 @@ public sealed class OpenCloudRevokeTests
         var result = await fixture.Revoke("alice");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("could not tell its own token", StringComparison.Ordinal);
+        result.ShouldFail(1, "could not tell its own token");
         fixture.Server.Requests.ShouldNotContain(request => request.Method == "DELETE");
     }
 
@@ -153,16 +145,14 @@ public sealed class OpenCloudRevokeTests
     public async Task A_token_list_that_still_holds_others_after_the_sweep_is_reported_incomplete()
     {
         // Arrange
-        using var fixture = new OpenCloudFixture();
-        fixture.Server.Issue("alice");
+        using var fixture = OpenCloudFixture.HoldingATokenOf("alice");
         fixture.Server.Overrides["DELETE /auth-app/tokens as alice"] = (HttpStatusCode.OK, "{}");
 
         // Act
         var result = await fixture.Revoke("alice");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("still holds 1 other token(s)", StringComparison.Ordinal);
+        result.ShouldFail(1, "still holds 1 other token(s)");
     }
 
     [Fact]
@@ -176,8 +166,7 @@ public sealed class OpenCloudRevokeTests
         var result = await fixture.Revoke("bob");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("still authenticates", StringComparison.Ordinal);
+        result.ShouldFail(1, "still authenticates");
     }
 
     [Theory]
@@ -194,8 +183,7 @@ public sealed class OpenCloudRevokeTests
         var result = await fixture.Revoke("alice");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(reason, StringComparison.Ordinal);
+        result.ShouldFail(2, reason);
         fixture.Switch.Steps.ShouldBe(["apply on", "restart", "apply off", "restart"]);
     }
 
@@ -203,16 +191,14 @@ public sealed class OpenCloudRevokeTests
     public async Task A_lost_connection_during_the_sweep_is_reported_as_possibly_incomplete()
     {
         // Arrange
-        using var fixture = new OpenCloudFixture();
-        fixture.Server.Issue("alice");
+        using var fixture = OpenCloudFixture.HoldingATokenOf("alice");
         fixture.Server.Faults.Add("DELETE /auth-app/tokens as alice");
 
         // Act
         var result = await fixture.Revoke("alice");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("INCOMPLETE", StringComparison.Ordinal);
+        result.ShouldFail(1, "INCOMPLETE");
         fixture.Server.Held("alice").ShouldBe(2);
     }
 
@@ -227,7 +213,6 @@ public sealed class OpenCloudRevokeTests
         var result = await fixture.Revoke("alice");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("oversized", StringComparison.Ordinal);
+        result.ShouldFail(2, "oversized");
     }
 }

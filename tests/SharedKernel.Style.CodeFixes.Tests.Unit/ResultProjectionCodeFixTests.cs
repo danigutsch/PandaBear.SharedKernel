@@ -2,7 +2,6 @@ extern alias styleanalyzers;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeActions;
-using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using SharedKernel.Results;
 
@@ -49,16 +48,11 @@ public sealed class ResultProjectionCodeFixTests
     public async Task Single_fix_previews_and_compiles_without_capturing_an_existing_parameter_name()
     {
         // Arrange
-        var workspace = CodeFixWorkspace.Create(Source, new CodeFixWorkspaceOptions
-        {
-            AdditionalReferences = [MetadataReference.CreateFromFile(typeof(Result).Assembly.Location)],
-            NullableContextOptions = NullableContextOptions.Enable,
-        });
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, "if (input.IsFailure)");
-        var provider = new StyleCodeFixProvider();
+        var scenario = await ResultProjectionScenario.AtMarker(Source, "if (input.IsFailure)");
+        var workspace = scenario.Workspace;
 
         // Act
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
+        var actions = await scenario.OfferFixes();
 
         // Assert
         var action = actions.ShouldHaveSingleItem();
@@ -80,12 +74,7 @@ public sealed class ResultProjectionCodeFixTests
     public async Task Document_fix_all_changes_only_the_two_proven_disjoint_guards()
     {
         // Arrange
-        var workspace = CodeFixWorkspace.Create(Source, new CodeFixWorkspaceOptions
-        {
-            AdditionalReferences = [MetadataReference.CreateFromFile(typeof(Result).Assembly.Location)],
-            NullableContextOptions = NullableContextOptions.Enable,
-        });
-        var provider = new StyleCodeFixProvider();
+        var workspace = ResultProjectionScenario.Create(Source);
         var analyzer = new styleanalyzers::SharedKernel.Style.Analyzers.StyleAnalyzer();
         var analyzerDiagnostics = await workspace.GetAnalyzerDiagnostics(analyzer, DiagnosticId);
         var diagnostics = analyzerDiagnostics
@@ -93,12 +82,7 @@ public sealed class ResultProjectionCodeFixTests
 
         // Act
         diagnostics.Length.ShouldBe(2);
-        var actions = await workspace.GetCodeActions(provider, diagnostics[0]);
-        var context = new FixAllContext(workspace.Document, provider, FixAllScope.Document,
-            actions.ShouldHaveSingleItem().EquivalenceKey, [DiagnosticId], new ResultProjectionFixAllDiagnostics(diagnostics),
-            TestContext.Current.CancellationToken);
-        var fix = await provider.GetFixAllProvider().GetFixAsync(context);
-        await workspace.ApplyCodeAction(fix.ShouldNotBeNull());
+        await DocumentFixAll.Apply(workspace, DiagnosticId, diagnostics);
 
         // Assert
         var syntax = await workspace.Document.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
@@ -134,10 +118,10 @@ public sealed class ResultProjectionCodeFixTests
         {
             AdditionalReferences = [MetadataReference.CreateFromFile(typeof(Result).Assembly.Location)],
         });
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, "if (input.IsFailure)");
+        var scenario = StyleFixScenario.For(workspace, await workspace.CreateDocumentDiagnostic(DiagnosticId, "if (input.IsFailure)"));
 
         // Act
-        var actions = await workspace.GetCodeActions(new StyleCodeFixProvider(), diagnostic);
+        var actions = await scenario.OfferFixes();
 
         // Assert
         actions.ShouldBeEmpty();

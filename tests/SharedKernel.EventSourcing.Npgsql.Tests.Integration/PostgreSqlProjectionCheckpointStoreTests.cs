@@ -9,9 +9,8 @@ public sealed class PostgreSqlProjectionCheckpointStoreTests(PostgreSqlTestServe
     public async Task Save_upserts_projection_checkpoint()
     {
         // Arrange
-        var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
-        await using var store = new PostgreSqlProjectionCheckpointStore(ConnectionString, options);
-        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
+        await using var scenario = await PostgreSqlEventSourcingScenario.Migrated(ConnectionString);
+        var store = scenario.Checkpoints;
         var firstCheckpoint = new ProjectionCheckpoint("catalog-public-listing", 12);
         var secondCheckpoint = new ProjectionCheckpoint("catalog-public-listing", 27);
 
@@ -30,9 +29,8 @@ public sealed class PostgreSqlProjectionCheckpointStoreTests(PostgreSqlTestServe
     public async Task Save_does_not_move_projection_checkpoint_backward()
     {
         // Arrange
-        var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
-        await using var store = new PostgreSqlProjectionCheckpointStore(ConnectionString, options);
-        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
+        await using var scenario = await PostgreSqlEventSourcingScenario.Migrated(ConnectionString);
+        var store = scenario.Checkpoints;
         var currentCheckpoint = new ProjectionCheckpoint("catalog-public-listing", 27);
         var staleCheckpoint = new ProjectionCheckpoint("catalog-public-listing", 12);
 
@@ -52,9 +50,8 @@ public sealed class PostgreSqlProjectionCheckpointStoreTests(PostgreSqlTestServe
     public async Task Save_rejects_missing_projection_name(string projectionName)
     {
         // Arrange
-        var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
-        await using var store = new PostgreSqlProjectionCheckpointStore(ConnectionString, options);
-        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
+        await using var scenario = await PostgreSqlEventSourcingScenario.Migrated(ConnectionString);
+        var store = scenario.Checkpoints;
         var checkpoint = new ProjectionCheckpoint(projectionName, 12);
 
         // Act
@@ -70,9 +67,8 @@ public sealed class PostgreSqlProjectionCheckpointStoreTests(PostgreSqlTestServe
     public async Task Save_rejects_negative_position()
     {
         // Arrange
-        var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
-        await using var store = new PostgreSqlProjectionCheckpointStore(ConnectionString, options);
-        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
+        await using var scenario = await PostgreSqlEventSourcingScenario.Migrated(ConnectionString);
+        var store = scenario.Checkpoints;
         var checkpoint = new ProjectionCheckpoint("catalog-public-listing", -1);
 
         // Act

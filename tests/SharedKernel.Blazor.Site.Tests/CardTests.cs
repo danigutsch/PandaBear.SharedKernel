@@ -73,8 +73,7 @@ public sealed class CardTests : BunitContext
         // Assert
         var article = cut.Find("article");
         BunitElementAssertions.HasClass(article.ClassList, "site-card");
-        BunitElementAssertions.HasClass(article.ClassList, "extra");
-        article.GetAttribute("data-test").ShouldBe("x");
+        article.ShouldCarryExtraClassAndAttribute();
     }
 
     [Fact]
@@ -106,8 +105,7 @@ public sealed class CardTests : BunitContext
 
         // Assert
         var grid = cut.Find(".site-card-grid");
-        BunitElementAssertions.HasClass(grid.ClassList, "extra");
-        grid.GetAttribute("data-test").ShouldBe("x");
+        grid.ShouldCarryExtraClassAndAttribute();
         grid.QuerySelector("#one").ShouldNotBeNull();
     }
 }

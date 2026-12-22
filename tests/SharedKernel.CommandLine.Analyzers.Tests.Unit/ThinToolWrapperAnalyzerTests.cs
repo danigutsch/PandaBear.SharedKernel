@@ -56,8 +56,7 @@ public sealed class ThinToolWrapperAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetLibraryDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem();
-        diagnostic.Id.ShouldBe(CommandLineDiagnosticIds.ToolHttpRequest);
+        var diagnostic = diagnostics.ShouldReportOnly(CommandLineDiagnosticIds.ToolHttpRequest);
         var message = diagnostic.GetMessage(CultureInfo.InvariantCulture);
         message.ShouldContain($"'{methodName}'", StringComparison.Ordinal);
         message.ShouldContain("client in a library", StringComparison.Ordinal);
@@ -130,8 +129,7 @@ public sealed class ThinToolWrapperAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetExecutableDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem();
-        diagnostic.Id.ShouldBe(CommandLineDiagnosticIds.ToolImplementationType);
+        var diagnostic = diagnostics.ShouldReportOnly(CommandLineDiagnosticIds.ToolImplementationType);
         var message = diagnostic.GetMessage(CultureInfo.InvariantCulture);
         message.ShouldContain("'ChangeCounter'", StringComparison.Ordinal);
         message.ShouldContain("into a library", StringComparison.Ordinal);
@@ -205,8 +203,7 @@ public sealed class ThinToolWrapperAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetExecutableDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem();
-        diagnostic.Id.ShouldBe(CommandLineDiagnosticIds.ToolImplementationType);
+        var diagnostic = diagnostics.ShouldReportOnly(CommandLineDiagnosticIds.ToolImplementationType);
         diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("'ChangeCounter'", StringComparison.Ordinal);
     }
 
@@ -223,8 +220,7 @@ public sealed class ThinToolWrapperAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetExecutableDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem();
-        diagnostic.Id.ShouldBe(CommandLineDiagnosticIds.ToolHttpRequest);
+        var diagnostic = diagnostics.ShouldReportOnly(CommandLineDiagnosticIds.ToolHttpRequest);
         diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("'GetStringAsync'", StringComparison.Ordinal);
     }
 

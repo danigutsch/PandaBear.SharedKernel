@@ -1,5 +1,4 @@
 using SharedKernel.Aspire.Analyzers;
-using SharedKernel.Testing.Roslyn;
 
 namespace SharedKernel.Aspire.CodeFixes.Tests.Unit;
 
@@ -23,21 +22,13 @@ public sealed class AspireCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new AspireCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            AspireDiagnosticIds.ImageTagAndDigest,
-            "WithImageTag(\"18.4\")");
+        var scenario = await CodeFixScenario.ImageTagAndDigest(source, "WithImageTag(\"18.4\")");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("WithImageSHA256(REPLACE_WITH_VERIFIED_SHA256_DIGEST)", StringComparison.Ordinal);
-        updatedText.ShouldNotContain("WithImageSHA256(\"REPLACE_WITH_VERIFIED_SHA256_DIGEST\")", StringComparison.Ordinal);
+        fix.ShouldInsertUncompilablePlaceholder("WithImageSHA256", "REPLACE_WITH_VERIFIED_SHA256_DIGEST");
     }
 
     [Fact]
@@ -56,21 +47,13 @@ public sealed class AspireCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new AspireCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            AspireDiagnosticIds.ImageTagAndDigest,
-            "WithImageSHA256");
+        var scenario = await CodeFixScenario.ImageTagAndDigest(source, "WithImageSHA256");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("WithImageTag(REPLACE_WITH_VERIFIED_IMAGE_TAG)", StringComparison.Ordinal);
-        updatedText.ShouldNotContain("WithImageTag(\"REPLACE_WITH_VERIFIED_IMAGE_TAG\")", StringComparison.Ordinal);
+        fix.ShouldInsertUncompilablePlaceholder("WithImageTag", "REPLACE_WITH_VERIFIED_IMAGE_TAG");
     }
 
     [Fact]
@@ -90,21 +73,14 @@ public sealed class AspireCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new AspireCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            AspireDiagnosticIds.ImageTagAndDigest,
-            "sha256:2838d5524559494f6f1cd66e97e76b200d64a633a8614200620755ed395daf32");
+        var scenario = await CodeFixScenario.ImageTagAndDigest(source, "sha256:2838d5524559494f6f1cd66e97e76b200d64a633a8614200620755ed395daf32");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("WithImageSHA256(\"2838d5524559494f6f1cd66e97e76b200d64a633a8614200620755ed395daf32\")", StringComparison.Ordinal);
-        updatedText.ShouldNotContain("sha256:", StringComparison.Ordinal);
+        fix.UpdatedText.ShouldContain("WithImageSHA256(\"2838d5524559494f6f1cd66e97e76b200d64a633a8614200620755ed395daf32\")", StringComparison.Ordinal);
+        fix.UpdatedText.ShouldNotContain("sha256:", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -123,14 +99,10 @@ public sealed class AspireCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new AspireCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            AspireDiagnosticIds.ImageTagAndDigest,
-            "sha256:2838d5524559494f6f1cd66e97e76b200d64a633a8614200620755ed395daf32");
+        var scenario = await CodeFixScenario.ImageTagAndDigest(source, "sha256:2838d5524559494f6f1cd66e97e76b200d64a633a8614200620755ed395daf32");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         codeActions.ShouldContain(static action => string.Equals(action.Title, "Remove sha256: prefix from verified digest", StringComparison.Ordinal));
@@ -182,14 +154,10 @@ public sealed class AspireCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new AspireCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            AspireDiagnosticIds.ImageTagAndDigest,
-            "sha256:2838d5524559494f6f1cd66e97e76b200d64a633a8614200620755ed395daf32");
+        var scenario = await CodeFixScenario.ImageTagAndDigest(source, "sha256:2838d5524559494f6f1cd66e97e76b200d64a633a8614200620755ed395daf32");
 
         // Act
-        var codeActions = await workspace.GetCodeActions(provider, diagnostic);
+        var codeActions = await scenario.GetCodeActions();
 
         // Assert
         var codeAction = codeActions.ShouldHaveSingleItem();
@@ -213,19 +181,12 @@ public sealed class AspireCodeFixProviderTests
                 }
             }
             """;
-        var workspace = CodeFixWorkspace.Create(source);
-        var provider = new AspireCodeFixProvider();
-        var diagnostic = await workspace.CreateDocumentDiagnostic(
-            AspireDiagnosticIds.ImageTagAndDigest,
-            "WithImageTag(\"18.4\")");
+        var scenario = await CodeFixScenario.ImageTagAndDigest(source, "WithImageTag(\"18.4\")");
 
         // Act
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var codeAction = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(codeAction);
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain(".WithDataVolume().WithImageSHA256(REPLACE_WITH_VERIFIED_SHA256_DIGEST)", StringComparison.Ordinal);
+        fix.UpdatedText.ShouldContain(".WithDataVolume().WithImageSHA256(REPLACE_WITH_VERIFIED_SHA256_DIGEST)", StringComparison.Ordinal);
     }
 }

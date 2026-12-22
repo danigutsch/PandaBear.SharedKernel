@@ -18,11 +18,10 @@ public sealed class SitemapXmlSerializerTests
         ];
 
         // Act
-        await using var stream = await SitemapXmlSerializer.Serialize(entries, TestContext.Current.CancellationToken);
-        var document = await XDocument.LoadAsync(stream, LoadOptions.None, TestContext.Current.CancellationToken);
+        var sitemap = await RenderedSitemap.Of(entries, TestContext.Current.CancellationToken);
 
         // Assert
-        var urls = document.Root.ShouldNotBeNull().Elements(Sitemap + "url").ToArray();
+        var urls = sitemap.Urls();
         urls.Length.ShouldBe(2);
         urls[0].Element(Sitemap + "loc")!.Value.ShouldBe("https://example.com/");
         urls[0].Element(Sitemap + "lastmod")!.Value.ShouldBe("2026-01-02T01:04:05Z");

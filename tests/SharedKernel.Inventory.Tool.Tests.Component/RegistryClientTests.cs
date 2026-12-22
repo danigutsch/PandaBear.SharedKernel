@@ -76,9 +76,7 @@ public sealed class RegistryClientTests
         var result = await f.Run("pins verify", Pins(ComposeSource(File)));
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL UNUSABLE", StringComparison.Ordinal);
-        result.Output.ShouldContain("the token realm is not an https address", StringComparison.Ordinal);
+        result.ShouldFailVerificationReporting("FAIL UNUSABLE", "the token realm is not an https address");
         f.Registry.Requests.ShouldHaveSingleItem().ShouldBe("GET https://registry.example.test/v2/");
     }
 
@@ -96,9 +94,7 @@ public sealed class RegistryClientTests
         var result = await f.Run("pins verify", Pins(ComposeSource(File)));
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL DENIED", StringComparison.Ordinal);
-        result.Output.ShouldContain("answered 401", StringComparison.Ordinal);
+        result.ShouldFailVerificationReporting("FAIL DENIED", "answered 401");
     }
 
     [Theory]
@@ -179,8 +175,7 @@ public sealed class RegistryClientTests
         unusable.Output.ShouldContain("FAIL UNUSABLE", StringComparison.Ordinal);
         f.Registry.PingStatus = 500;
         var ping = await f.Run("pins verify", Pins(ComposeSource(File)));
-        ping.ExitCode.ShouldBe(1);
-        ping.Output.ShouldContain("registry answered 500", StringComparison.Ordinal);
+        ping.ShouldFailVerificationReporting("registry answered 500");
     }
 
     [Theory]
@@ -219,9 +214,7 @@ public sealed class RegistryClientTests
         var result = await f.Run("pins verify", Pins(ComposeSource(File)));
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL DENIED", StringComparison.Ordinal);
-        result.Output.ShouldContain("registry answered 401", StringComparison.Ordinal);
+        result.ShouldFailVerificationReporting("FAIL DENIED", "registry answered 401");
         f.Registry.Requests.ShouldNotContain(request => request.Contains("auth.example.test", StringComparison.Ordinal));
     }
 
@@ -260,9 +253,7 @@ public sealed class RegistryClientTests
         var result = await f.Run("pins verify", Pins(ComposeSource(File)));
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain($"FAIL {verdict} ", StringComparison.Ordinal);
-        result.Output.ShouldContain($"registry answered {status}", StringComparison.Ordinal);
+        result.ShouldFailVerificationReporting($"FAIL {verdict} ", $"registry answered {status}");
         if (verdict == "DENIED")
         {
             result.Output.ShouldNotContain("GONE", StringComparison.Ordinal);

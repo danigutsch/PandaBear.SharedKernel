@@ -88,4 +88,59 @@ internal static class PickerRendering
     /// <returns>The reference id.</returns>
     public static string FocusedLast(this BunitJSInterop interop) =>
         ((ElementReference)interop.Invocations["Blazor._internal.domWrapper.focus"][^1].Arguments[0]!).Id;
+
+    /// <summary>Renders a multiple-mode picker with nothing chosen and a catalog that knows no image.</summary>
+    /// <param name="context">The bUnit context.</param>
+    /// <param name="library">The library.</param>
+    /// <param name="configure">More parameters.</param>
+    /// <param name="debounce">The debounce, which waits on <paramref name="time"/>; none by default.</param>
+    /// <param name="time">The clock of the debounce; the system clock by default.</param>
+    /// <returns>The rendered picker.</returns>
+    public static IRenderedComponent<ImagePicker<int, PickerImage>> RenderPickerWithNothingChosen(
+        this BunitContext context,
+        PickerLibrary library,
+        Action<ComponentParameterCollectionBuilder<ImagePicker<int, PickerImage>>>? configure = null,
+        TimeSpan? debounce = null,
+        TimeProvider? time = null) =>
+        context.RenderPicker(
+            library,
+            parameters =>
+            {
+                parameters
+                    .Add(picker => picker.Catalog, PickerLibrary.Catalog())
+                    .Add(picker => picker.Values, []);
+                configure?.Invoke(parameters);
+            },
+            debounce,
+            time);
+
+    /// <summary>Clicks the find button, which opens or closes the search.</summary>
+    /// <param name="cut">The rendered picker.</param>
+    /// <returns>A task that completes when the event is handled.</returns>
+    public static async Task ToggleSearch(this IRenderedComponent<IComponent> cut) => await cut.Find($"#{Id}-find").ClickAsync();
+
+    /// <summary>Types a query into the search box.</summary>
+    /// <param name="cut">The rendered picker.</param>
+    /// <param name="query">The typed value.</param>
+    /// <returns>A task that completes when the event is handled.</returns>
+    public static async Task SearchFor(this IRenderedComponent<IComponent> cut, string? query) =>
+        await cut.Find($"#{Id}-search").InputAsync(new ChangeEventArgs { Value = query });
+
+    /// <summary>Clicks the button of a search result.</summary>
+    /// <param name="cut">The rendered picker.</param>
+    /// <param name="image">The image of the result.</param>
+    /// <returns>A task that completes when the event is handled.</returns>
+    public static async Task ClickResult(this IRenderedComponent<IComponent> cut, int image) => await cut.Find($"#{Id}-result-{image}").ClickAsync();
+
+    /// <summary>Clicks the remove button of a chosen image.</summary>
+    /// <param name="cut">The rendered picker.</param>
+    /// <param name="image">The image to remove.</param>
+    /// <returns>A task that completes when the event is handled.</returns>
+    public static async Task ClickRemove(this IRenderedComponent<IComponent> cut, int image) => await cut.Find($"#{Id}-remove-{image}").ClickAsync();
+
+    /// <summary>Renders the picker again with a list of chosen images, as a parent that binds it does.</summary>
+    /// <param name="cut">The rendered picker.</param>
+    /// <param name="values">The chosen images.</param>
+    public static void ShowValues(this IRenderedComponent<ImagePicker<int, PickerImage>> cut, IReadOnlyList<int> values) =>
+        cut.Render(parameters => parameters.Add(picker => picker.Values, values));
 }

@@ -243,11 +243,11 @@ public sealed class ImmichWindowTests
     {
         // Arrange
         using var f = new ImmichFixture();
-        var path = ImmichWindowFiles.Uploaded(f, "a.jpg", "still-a");
+        var photo = ImmichPhoto.Uploaded(f);
         f.Server.BulkCheckAnswer = answer;
 
         // Act
-        var result = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [ImmichWindowFiles.Report(f.Root, "r.json", ImmichWindowFiles.Record(path, "id-a"))], Path.Join(f.Root, "v.txt"));
+        var result = await photo.Verify(f);
 
         // Assert
         result.ExitCode.ShouldBe(exitCode);
@@ -311,8 +311,7 @@ public sealed class ImmichWindowTests
         var result = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [report], Path.Join(f.Root, "v.txt"));
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Immich did not confirm the declared state", StringComparison.Ordinal);
+        result.ShouldBeUnconfirmedByImmich();
         f.Server.Requests.ShouldBeEmpty();
     }
 

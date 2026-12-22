@@ -82,8 +82,7 @@ public sealed class RecoveryBranchTests
         var result = await f.Run("authentik");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL app-one authorization did not end in a code at the registered callback with the original state", StringComparison.Ordinal);
+        result.ShouldFailVerificationReporting("FAIL app-one authorization did not end in a code at the registered callback with the original state");
     }
 
     [Fact]
@@ -194,8 +193,7 @@ public sealed class RecoveryBranchTests
         var result = await f.Run();
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("and no token: single sign-on is off or not configured", StringComparison.Ordinal);
+        result.ShouldFailVerificationReporting("and no token: single sign-on is off or not configured");
     }
 
     [Fact]

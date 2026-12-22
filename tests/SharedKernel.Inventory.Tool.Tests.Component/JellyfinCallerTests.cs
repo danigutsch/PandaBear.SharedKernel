@@ -10,8 +10,7 @@ public sealed class JellyfinCallerTests
     public async Task A_declared_account_that_is_not_an_administrator_is_refused_before_any_change(string verb)
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         f.Server.Users.First(static user => user.Name == "keeper").Policy["IsAdministrator"] = false;
 
         // Act
@@ -28,8 +27,7 @@ public sealed class JellyfinCallerTests
     public async Task A_sign_in_that_returns_another_account_is_refused()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         f.Server.ReportedName = "someone-else";
 
         // Act
@@ -45,8 +43,7 @@ public sealed class JellyfinCallerTests
     public async Task The_declared_administrator_is_accepted()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
 
         // Act, Assert
         var verification = await f.Run("verify");

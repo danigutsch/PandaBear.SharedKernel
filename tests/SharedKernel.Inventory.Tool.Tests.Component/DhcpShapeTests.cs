@@ -17,8 +17,7 @@ public sealed class DhcpShapeTests
     public async Task A_scope_detail_without_a_required_field_fails_without_a_verdict(string field)
     {
         // Arrange
-        using var fixture = new DhcpFixture();
-        fixture.Server.Converge();
+        using var fixture = DhcpFixture.Converged();
         fixture.Server.Patches[field] = null;
 
         // Act
@@ -37,8 +36,7 @@ public sealed class DhcpShapeTests
     public async Task A_scope_detail_with_a_field_of_the_wrong_shape_fails_without_a_verdict(string field, string value)
     {
         // Arrange
-        using var fixture = new DhcpFixture();
-        fixture.Server.Converge();
+        using var fixture = DhcpFixture.Converged();
         fixture.Server.Patches[field] = JsonNode.Parse(value);
 
         // Act
@@ -55,8 +53,7 @@ public sealed class DhcpShapeTests
     public async Task A_scope_detail_that_omits_an_optional_field_reports_it_as_a_difference(string field, string reported)
     {
         // Arrange
-        using var fixture = new DhcpFixture();
-        fixture.Server.Converge();
+        using var fixture = DhcpFixture.Converged();
         fixture.Server.Patches[field] = null;
 
         // Act
@@ -71,8 +68,7 @@ public sealed class DhcpShapeTests
     public async Task A_scope_detail_without_a_reservation_list_has_no_reservations()
     {
         // Arrange
-        using var fixture = new DhcpFixture();
-        fixture.Server.Converge();
+        using var fixture = DhcpFixture.Converged();
         fixture.Server.Patches["reservedLeases"] = null;
 
         // Act

@@ -23,14 +23,11 @@ public static class ToolPackageCheckTests
         var platform = OperatingSystem.IsWindows() ? "windowsPackageConsumption" : "linuxPackageConsumption";
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root);
         using var evidence = new EvidenceWorkspaces(result);
 
         // Assert
-        var succeeded = result.ExitCode == 0;
-        succeeded.ShouldBeTrue($"consume-candidate exited with {result.ExitCode}. Standard error:{Environment.NewLine}{result.Error}");
+        result.ShouldSucceed();
         result.Error.ShouldContain(toolOutput + " --help", StringComparison.Ordinal);
         var recorded = CandidateManifest.Load(manifest).Evidence[platform].ShouldNotBeNull().GetValue<string>();
         recorded.ShouldBe("passed", "Every tool command answered --help, and the samples ran.");
@@ -52,9 +49,7 @@ public static class ToolPackageCheckTests
         var platform = OperatingSystem.IsWindows() ? "windowsPackageConsumption" : "linuxPackageConsumption";
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root);
         using var evidence = new EvidenceWorkspaces(result);
 
         // Assert
@@ -77,9 +72,7 @@ public static class ToolPackageCheckTests
         var manifest = temporary.WriteCandidate(tool);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root);
 
         // Assert
         result.ExitCode.ShouldBe(2, "Tools install from the candidate directory, which holds packages of the candidate version only.");
@@ -102,9 +95,7 @@ public static class ToolPackageCheckTests
         var original = await File.ReadAllTextAsync(manifest, TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root);
 
         // Assert
         result.ExitCode.ShouldBe(2, "No hash in the manifest covers the unlisted packages.");
@@ -126,9 +117,7 @@ public static class ToolPackageCheckTests
         var original = await File.ReadAllTextAsync(manifest, TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root);
 
         // Assert
         result.ExitCode.ShouldBe(2, "NuGet can restore the unlisted variant instead of the listed PandaBear.SharedKernel.Probe package.");

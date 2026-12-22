@@ -70,6 +70,13 @@ internal static class ThemeFixtures
     public static SiteTheme PaleMutedDraft() =>
         SiteTheme.CreateDraft(DefaultColorsWith(ThemeColorRole.Muted, Pair("#d1d5db", "#9ca3af")), SiteTheme.Default.Typography).ShouldBeSuccess();
 
+    /// <summary>Creates a draft whose primary colour is the teal <c>#0f766e</c>, <c>#5eead4</c> when dark.</summary>
+    /// <returns>The draft.</returns>
+    public static SiteTheme TealPrimaryDraft() =>
+        SiteTheme.CreateDraft(
+            DefaultColorsWith(ThemeColorRole.Primary, Pair("#0f766e", "#5eead4")),
+            SiteTheme.Default.Typography).ShouldBeSuccess();
+
     /// <summary>Parses a size in rem written as invariant text, so a test datum such as <c>1.1667</c> keeps its exact decimal value.</summary>
     /// <param name="value">The size.</param>
     /// <returns>The decimal.</returns>

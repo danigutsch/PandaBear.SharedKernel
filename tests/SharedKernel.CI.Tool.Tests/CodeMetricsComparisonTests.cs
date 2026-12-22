@@ -30,7 +30,7 @@ public sealed class CodeMetricsComparisonTests
         var result = await CodeMetricsProcess.RunTool(scope.Path, "compare", "base", "head", "diff");
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         using var delta = JsonDocument.Parse(await File.ReadAllBytesAsync(Path.Combine(scope.Path, "diff"), ct));
         var changes = delta.RootElement;
         changes.GetArrayLength().ShouldBe(3);
@@ -60,8 +60,7 @@ public sealed class CodeMetricsComparisonTests
         var result = await CodeMetricsProcess.RunTool(scope.Path, "compare", "report", "report", "changes");
 
         // Assert
-        result.ExitCode.ShouldBe(2, result.Error);
-        result.Error.ShouldContain(reason, StringComparison.Ordinal);
+        result.ShouldFail(2, reason);
         File.Exists(Path.Combine(scope.Path, "changes")).ShouldBeFalse();
     }
 

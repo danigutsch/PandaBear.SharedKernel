@@ -14,13 +14,10 @@ public sealed class ProtobufIntegrationEventConsumerTests
         // Arrange
         CapturingHandler<TourCreated>.Handled.Clear();
         var integrationEvent = TourCreated.Create(Guid.NewGuid(), Occurred, "Alps");
-        var services = new ServiceCollection().AddProtobufIntegrationEventConsumer<TourCreated, CapturingHandler<TourCreated>>();
-        await using var provider = services.BuildServiceProvider();
-        await using var scope = provider.CreateAsyncScope();
+        await using var scenario = ConsumerScenario.WithConsumer();
 
         // Act
-        await scope.ServiceProvider.GetRequiredService<IEventEnvelopePublisher>()
-            .Publish(ProtobufEnvelopes.ForProtobuf(integrationEvent), TestContext.Current.CancellationToken);
+        await scenario.Publisher.Publish(ProtobufEnvelopes.ForProtobuf(integrationEvent), TestContext.Current.CancellationToken);
 
         // Assert
         CapturingHandler<TourCreated>.Handled.ShouldBe([integrationEvent]);
@@ -31,14 +28,11 @@ public sealed class ProtobufIntegrationEventConsumerTests
     {
         // Arrange
         var inner = new RecordingEventEnvelopePublisher();
-        var services = new ServiceCollection().AddSingleton<IEventEnvelopePublisher>(inner);
-        services.AddProtobufIntegrationEventConsumer<TourCreated, CapturingHandler<TourCreated>>();
-        await using var provider = services.BuildServiceProvider();
-        await using var scope = provider.CreateAsyncScope();
-        var json = ProtobufEnvelopes.Create("other.created", "{}", EventPayloadEncoding.Json, "application/json");
+        await using var scenario = ConsumerScenario.WithPublisherBefore(inner);
+        var json = ProtobufEnvelopes.OtherJson();
 
         // Act
-        await scope.ServiceProvider.GetRequiredService<IEventEnvelopePublisher>().Publish(json, TestContext.Current.CancellationToken);
+        await scenario.Publisher.Publish(json, TestContext.Current.CancellationToken);
 
         // Assert
         inner.Published.ShouldBe([json]);
@@ -49,14 +43,11 @@ public sealed class ProtobufIntegrationEventConsumerTests
     {
         // Arrange
         StaticRecordingEventEnvelopePublisher.Received.Clear();
-        var services = new ServiceCollection().AddScoped<IEventEnvelopePublisher, StaticRecordingEventEnvelopePublisher>();
-        services.AddProtobufIntegrationEventConsumer<TourCreated, CapturingHandler<TourCreated>>();
-        await using var provider = services.BuildServiceProvider();
-        await using var scope = provider.CreateAsyncScope();
-        var json = ProtobufEnvelopes.Create("other.created", "{}", EventPayloadEncoding.Json, "application/json");
+        await using var scenario = ConsumerScenario.WithScopedPublisherBefore();
+        var json = ProtobufEnvelopes.OtherJson();
 
         // Act
-        await scope.ServiceProvider.GetRequiredService<IEventEnvelopePublisher>().Publish(json, TestContext.Current.CancellationToken);
+        await scenario.Publisher.Publish(json, TestContext.Current.CancellationToken);
 
         // Assert
         StaticRecordingEventEnvelopePublisher.Received.ShouldBe([json]);
@@ -66,19 +57,15 @@ public sealed class ProtobufIntegrationEventConsumerTests
     public async Task Publish_withjsonenvelopeandnopublisherregisteredbefore_failswithanactionableerror()
     {
         // Arrange
-        var services = new ServiceCollection().AddProtobufIntegrationEventConsumer<TourCreated, CapturingHandler<TourCreated>>();
-        await using var provider = services.BuildServiceProvider();
-        await using var scope = provider.CreateAsyncScope();
-        var publisher = scope.ServiceProvider.GetRequiredService<IEventEnvelopePublisher>();
-        var json = ProtobufEnvelopes.Create("other.created", "{}", EventPayloadEncoding.Json, "application/json");
-        Func<Task> act = async () => await publisher.Publish(json, TestContext.Current.CancellationToken);
+        await using var scenario = ConsumerScenario.WithConsumer();
+        var json = ProtobufEnvelopes.OtherJson();
+        Func<Task> act = async () => await scenario.Publisher.Publish(json, TestContext.Current.CancellationToken);
 
         // Act
         var exception = await act.ShouldThrow<NotSupportedException>();
 
         // Assert
-        exception.Message.ShouldContain("other.created", StringComparison.Ordinal);
-        exception.Message.ShouldContain("AddGeneratedIntegrationEvents", StringComparison.Ordinal);
+        exception.ShouldMention("other.created", "AddGeneratedIntegrationEvents");
     }
 
     [Fact]
@@ -87,15 +74,11 @@ public sealed class ProtobufIntegrationEventConsumerTests
         // Arrange
         CapturingHandler<TourCreated>.Handled.Clear();
         var inner = new RecordingEventEnvelopePublisher();
-        var services = new ServiceCollection().AddSingleton<IEventEnvelopePublisher>(inner);
-        services.AddSingleton(new ProtobufGeneratedConsumer(TourCreated.EventType));
-        services.AddProtobufIntegrationEventConsumer<TourCreated, CapturingHandler<TourCreated>>();
-        await using var provider = services.BuildServiceProvider();
-        await using var scope = provider.CreateAsyncScope();
+        await using var scenario = ConsumerScenario.WithGeneratedCoverageAndPublisherBefore(inner);
         var envelope = ProtobufEnvelopes.ForProtobuf(TourCreated.Create(Guid.NewGuid(), Occurred, "Alps"));
 
         // Act
-        await scope.ServiceProvider.GetRequiredService<IEventEnvelopePublisher>().Publish(envelope, TestContext.Current.CancellationToken);
+        await scenario.Publisher.Publish(envelope, TestContext.Current.CancellationToken);
 
         // Assert
         inner.Published.ShouldBe([envelope]);
@@ -106,20 +89,15 @@ public sealed class ProtobufIntegrationEventConsumerTests
     public async Task Publish_withprotobufeventcoveredbygeneratedcodeandnopublisherregisteredbefore_failswithanactionableerror()
     {
         // Arrange
-        var services = new ServiceCollection();
-        services.AddSingleton(new ProtobufGeneratedConsumer(TourCreated.EventType));
-        services.AddProtobufIntegrationEventConsumer<TourCreated, CapturingHandler<TourCreated>>();
-        await using var provider = services.BuildServiceProvider();
-        await using var scope = provider.CreateAsyncScope();
-        var publisher = scope.ServiceProvider.GetRequiredService<IEventEnvelopePublisher>();
+        await using var scenario = ConsumerScenario.WithGeneratedCoverage();
         var envelope = ProtobufEnvelopes.ForProtobuf(TourCreated.Create(Guid.NewGuid(), Occurred, "Alps"));
-        Func<Task> act = async () => await publisher.Publish(envelope, TestContext.Current.CancellationToken);
+        Func<Task> act = async () => await scenario.Publisher.Publish(envelope, TestContext.Current.CancellationToken);
 
         // Act
         var exception = await act.ShouldThrow<NotSupportedException>();
 
         // Assert
-        exception.Message.ShouldContain("after AddGeneratedIntegrationEvents", StringComparison.Ordinal);
+        exception.ShouldMention("after AddGeneratedIntegrationEvents");
     }
 
     [Fact]
@@ -127,14 +105,11 @@ public sealed class ProtobufIntegrationEventConsumerTests
     {
         // Arrange
         var inner = new RecordingEventEnvelopePublisher();
-        var services = new ServiceCollection().AddSingleton<IEventEnvelopePublisher>(inner);
-        services.AddProtobufIntegrationEventConsumer<TourCreated, CapturingHandler<TourCreated>>();
-        await using var provider = services.BuildServiceProvider();
-        await using var scope = provider.CreateAsyncScope();
-        var unknown = ProtobufEnvelopes.Create("unknown.created", "CgA=", EventPayloadEncoding.Base64, ProtobufContentTypes.Payload);
+        await using var scenario = ConsumerScenario.WithPublisherBefore(inner);
+        var unknown = ProtobufEnvelopes.UnknownProtobuf();
 
         // Act
-        await scope.ServiceProvider.GetRequiredService<IEventEnvelopePublisher>().Publish(unknown, TestContext.Current.CancellationToken);
+        await scenario.Publisher.Publish(unknown, TestContext.Current.CancellationToken);
 
         // Assert
         inner.Published.ShouldBe([unknown]);
@@ -144,31 +119,24 @@ public sealed class ProtobufIntegrationEventConsumerTests
     public async Task Publish_withunregisteredprotobufeventtype_failswithanactionableerror()
     {
         // Arrange
-        var services = new ServiceCollection().AddProtobufIntegrationEventConsumer<TourCreated, CapturingHandler<TourCreated>>();
-        await using var provider = services.BuildServiceProvider();
-        await using var scope = provider.CreateAsyncScope();
-        var publisher = scope.ServiceProvider.GetRequiredService<IEventEnvelopePublisher>();
-        var unknown = ProtobufEnvelopes.Create("unknown.created", "CgA=", EventPayloadEncoding.Base64, ProtobufContentTypes.Payload);
-        Func<Task> act = async () => await publisher.Publish(unknown, TestContext.Current.CancellationToken);
+        await using var scenario = ConsumerScenario.WithConsumer();
+        var unknown = ProtobufEnvelopes.UnknownProtobuf();
+        Func<Task> act = async () => await scenario.Publisher.Publish(unknown, TestContext.Current.CancellationToken);
 
         // Act
         var exception = await act.ShouldThrow<NotSupportedException>();
 
         // Assert
-        exception.Message.ShouldContain("unknown.created", StringComparison.Ordinal);
-        exception.Message.ShouldContain("AddProtobufIntegrationEventConsumer", StringComparison.Ordinal);
+        exception.ShouldMention("unknown.created", "AddProtobufIntegrationEventConsumer");
     }
 
     [Fact]
     public async Task Publish_withcorruptprotobufpayload_throwsinvalidprotocolbufferexception()
     {
         // Arrange
-        var services = new ServiceCollection().AddProtobufIntegrationEventConsumer<TourCreated, CapturingHandler<TourCreated>>();
-        await using var provider = services.BuildServiceProvider();
-        await using var scope = provider.CreateAsyncScope();
-        var publisher = scope.ServiceProvider.GetRequiredService<IEventEnvelopePublisher>();
-        var corrupt = ProtobufEnvelopes.Create(TourCreated.EventType, Convert.ToBase64String([0x0A, 0x7F]), EventPayloadEncoding.Base64, ProtobufContentTypes.Payload);
-        Func<Task> act = async () => await publisher.Publish(corrupt, TestContext.Current.CancellationToken);
+        await using var scenario = ConsumerScenario.WithConsumer();
+        var corrupt = ProtobufEnvelopes.CorruptTourCreated();
+        Func<Task> act = async () => await scenario.Publisher.Publish(corrupt, TestContext.Current.CancellationToken);
 
         // Act, Assert
         await act.ShouldThrow<InvalidProtocolBufferException>();
@@ -185,7 +153,7 @@ public sealed class ProtobufIntegrationEventConsumerTests
         var exception = act.ShouldThrow<InvalidOperationException>();
 
         // Assert
-        exception.Message.ShouldContain("test.tour.created", StringComparison.Ordinal);
+        exception.ShouldMention("test.tour.created");
     }
 
     [Fact]

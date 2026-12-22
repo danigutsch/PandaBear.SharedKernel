@@ -100,7 +100,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == XunitAssertionWrapperDiagnosticId);
+        diagnostics.ShouldReport(XunitAssertionWrapperDiagnosticId);
     }
 
     [Fact]
@@ -131,7 +131,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitAssertionWrapperDiagnosticId);
+        diagnostics.ShouldNotReport(XunitAssertionWrapperDiagnosticId);
     }
 
     [Theory]
@@ -204,7 +204,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == WarningSuppressionDiagnosticId);
+        diagnostics.ShouldNotReport(WarningSuppressionDiagnosticId);
     }
 
     [Fact]
@@ -230,7 +230,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == WarningSuppressionDiagnosticId);
+        diagnostics.ShouldNotReport(WarningSuppressionDiagnosticId);
     }
 
     [Fact]
@@ -280,7 +280,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == XunitMethodNamingDiagnosticId);
+        diagnostics.ShouldReport(XunitMethodNamingDiagnosticId);
     }
 
     [Fact]
@@ -303,7 +303,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitMethodNamingDiagnosticId);
+        diagnostics.ShouldNotReport(XunitMethodNamingDiagnosticId);
     }
 
     [Fact]
@@ -325,7 +325,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == XunitMethodNamingDiagnosticId);
+        diagnostics.ShouldReport(XunitMethodNamingDiagnosticId);
     }
 
     [Fact]
@@ -347,7 +347,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == XunitMethodNamingDiagnosticId);
+        diagnostics.ShouldReport(XunitMethodNamingDiagnosticId);
     }
 
     [Fact]
@@ -370,7 +370,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == XunitMethodNamingDiagnosticId);
+        diagnostics.ShouldReport(XunitMethodNamingDiagnosticId);
     }
 
     [Fact]
@@ -392,7 +392,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitMethodNamingDiagnosticId);
+        diagnostics.ShouldNotReport(XunitMethodNamingDiagnosticId);
     }
 
     [Fact]
@@ -414,7 +414,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitMethodNamingDiagnosticId);
+        diagnostics.ShouldNotReport(XunitMethodNamingDiagnosticId);
     }
 
     [Fact]
@@ -447,7 +447,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitMethodNamingDiagnosticId);
+        diagnostics.ShouldNotReport(XunitMethodNamingDiagnosticId);
     }
 
     [Fact]
@@ -473,7 +473,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, analyzerOptions: options);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitMethodNamingDiagnosticId);
+        diagnostics.ShouldNotReport(XunitMethodNamingDiagnosticId);
     }
 
     [Fact]
@@ -496,7 +496,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == XunitMethodNamingDiagnosticId);
+        diagnostics.ShouldReport(XunitMethodNamingDiagnosticId);
     }
 
     [Fact]
@@ -521,7 +521,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, analyzerOptions: options);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == XunitRequiredTraitDiagnosticId);
+        diagnostics.ShouldReport(XunitRequiredTraitDiagnosticId);
     }
 
     [Fact]
@@ -544,7 +544,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitRequiredTraitDiagnosticId);
+        diagnostics.ShouldNotReport(XunitRequiredTraitDiagnosticId);
     }
 
     [Fact]
@@ -570,7 +570,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, analyzerOptions: options);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitRequiredTraitDiagnosticId);
+        diagnostics.ShouldNotReport(XunitRequiredTraitDiagnosticId);
     }
 
     [Fact]
@@ -596,7 +596,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, analyzerOptions: options);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitRequiredTraitDiagnosticId);
+        diagnostics.ShouldNotReport(XunitRequiredTraitDiagnosticId);
     }
 
     [Fact]
@@ -623,7 +623,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, analyzerOptions: options);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitRequiredTraitDiagnosticId);
+        diagnostics.ShouldNotReport(XunitRequiredTraitDiagnosticId);
     }
 
     [Fact]
@@ -681,7 +681,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == XunitTraitConstantUsageDiagnosticId);
+        var diagnostic = diagnostics.ShouldReportOnce(XunitTraitConstantUsageDiagnosticId);
         var sourceTree = diagnostic.Location.SourceTree.ShouldNotBeNull();
         var sourceText = await sourceTree.GetTextAsync(TestContext.Current.CancellationToken);
         var reportedText = sourceText.ToString(diagnostic.Location.SourceSpan);
@@ -801,7 +801,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == XunitTraitConstantUsageDiagnosticId);
+        var diagnostic = diagnostics.ShouldReportOnce(XunitTraitConstantUsageDiagnosticId);
 
         diagnostic.Properties["Replacement"].ShouldBe("global::SharedKernel.Testing.TestTraitNames.CategoryName");
     }
@@ -841,7 +841,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitTraitConstantUsageDiagnosticId);
+        diagnostics.ShouldNotReport(XunitTraitConstantUsageDiagnosticId);
     }
 
     [Fact]
@@ -875,7 +875,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitTraitConstantUsageDiagnosticId);
+        diagnostics.ShouldNotReport(XunitTraitConstantUsageDiagnosticId);
     }
 
     [Fact]
@@ -910,7 +910,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == XunitHelperMethodDiagnosticId);
+        diagnostics.ShouldReport(XunitHelperMethodDiagnosticId);
     }
 
     [Fact]
@@ -945,7 +945,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == XunitHelperMethodDiagnosticId);
+        diagnostics.ShouldReport(XunitHelperMethodDiagnosticId);
     }
 
     [Fact]
@@ -974,7 +974,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == XunitHelperMethodDiagnosticId);
+        diagnostics.ShouldReport(XunitHelperMethodDiagnosticId);
     }
 
     [Fact]
@@ -1002,7 +1002,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == XunitHelperMethodDiagnosticId);
+        diagnostics.ShouldReport(XunitHelperMethodDiagnosticId);
     }
 
     [Fact]
@@ -1031,7 +1031,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == XunitHelperMethodDiagnosticId);
+        diagnostics.ShouldReport(XunitHelperMethodDiagnosticId);
     }
 
     [Fact]
@@ -1059,7 +1059,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == XunitHelperMethodDiagnosticId);
+        diagnostics.ShouldReport(XunitHelperMethodDiagnosticId);
     }
 
     [Fact]
@@ -1088,7 +1088,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == XunitHelperMethodDiagnosticId);
+        diagnostics.ShouldReport(XunitHelperMethodDiagnosticId);
     }
 
     [Fact]
@@ -1111,7 +1111,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitHelperMethodDiagnosticId);
+        diagnostics.ShouldNotReport(XunitHelperMethodDiagnosticId);
     }
 
     [Fact]
@@ -1137,7 +1137,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == XunitHelperMethodDiagnosticId);
+        diagnostics.ShouldReport(XunitHelperMethodDiagnosticId);
     }
 
     [Fact]
@@ -1166,7 +1166,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == XunitHelperMethodDiagnosticId);
+        diagnostics.ShouldReport(XunitHelperMethodDiagnosticId);
     }
 
     [Fact]
@@ -1194,7 +1194,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitHelperMethodDiagnosticId);
+        diagnostics.ShouldNotReport(XunitHelperMethodDiagnosticId);
     }
 
     [Fact]
@@ -1326,7 +1326,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitHelperMethodDiagnosticId);
+        diagnostics.ShouldNotReport(XunitHelperMethodDiagnosticId);
     }
 
     [Fact]
@@ -1353,7 +1353,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitHelperMethodDiagnosticId);
+        diagnostics.ShouldNotReport(XunitHelperMethodDiagnosticId);
     }
 
     [Fact]
@@ -1386,7 +1386,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitHelperMethodDiagnosticId);
+        diagnostics.ShouldNotReport(XunitHelperMethodDiagnosticId);
     }
 
     [Fact]
@@ -1424,7 +1424,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == XunitHelperMethodDiagnosticId);
+        diagnostics.ShouldReport(XunitHelperMethodDiagnosticId);
     }
 
     [Fact]
@@ -1452,7 +1452,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitHelperMethodDiagnosticId);
+        diagnostics.ShouldNotReport(XunitHelperMethodDiagnosticId);
     }
 
     [Fact]
@@ -1472,7 +1472,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == XunitSerialJustificationDiagnosticId);
+        diagnostics.ShouldReport(XunitSerialJustificationDiagnosticId);
     }
 
     [Fact]
@@ -1499,7 +1499,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitSerialJustificationDiagnosticId);
+        diagnostics.ShouldNotReport(XunitSerialJustificationDiagnosticId);
     }
 
     [Fact]
@@ -1526,7 +1526,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == XunitSerialJustificationDiagnosticId);
+        diagnostics.ShouldReport(XunitSerialJustificationDiagnosticId);
     }
 
     [Fact]
@@ -1546,7 +1546,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitSerialJustificationDiagnosticId);
+        diagnostics.ShouldNotReport(XunitSerialJustificationDiagnosticId);
     }
 
     [Fact]
@@ -1577,7 +1577,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitArrangeActAssertDiagnosticId);
+        diagnostics.ShouldNotReport(XunitArrangeActAssertDiagnosticId);
     }
 
     [Fact]
@@ -1611,7 +1611,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitArrangeActAssertDiagnosticId);
+        diagnostics.ShouldNotReport(XunitArrangeActAssertDiagnosticId);
     }
 
     [Fact]
@@ -1639,7 +1639,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitArrangeActAssertDiagnosticId);
+        diagnostics.ShouldNotReport(XunitArrangeActAssertDiagnosticId);
     }
 
     [Fact]
@@ -1670,7 +1670,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitArrangeActAssertDiagnosticId);
+        diagnostics.ShouldNotReport(XunitArrangeActAssertDiagnosticId);
     }
 
     [Fact]
@@ -1701,7 +1701,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == XunitArrangeActAssertDiagnosticId);
+        diagnostics.ShouldReport(XunitArrangeActAssertDiagnosticId);
     }
 
     [Fact]
@@ -1726,7 +1726,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitArrangeActAssertDiagnosticId);
+        diagnostics.ShouldNotReport(XunitArrangeActAssertDiagnosticId);
     }
 
     [Fact]
@@ -1757,7 +1757,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == XunitTryStatementDiagnosticId);
+        diagnostics.ShouldReport(XunitTryStatementDiagnosticId);
     }
 
     [Fact]
@@ -1788,7 +1788,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == XunitTryStatementDiagnosticId);
+        diagnostics.ShouldReport(XunitTryStatementDiagnosticId);
     }
 
     [Fact]
@@ -1819,7 +1819,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == XunitTryStatementDiagnosticId);
+        diagnostics.ShouldReport(XunitTryStatementDiagnosticId);
     }
 
     [Fact]
@@ -1849,7 +1849,7 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitTryStatementDiagnosticId);
+        diagnostics.ShouldNotReport(XunitTryStatementDiagnosticId);
     }
 
     [Fact]
@@ -1879,6 +1879,6 @@ public sealed class TestingAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == XunitTryStatementDiagnosticId);
+        diagnostics.ShouldNotReport(XunitTryStatementDiagnosticId);
     }
 }

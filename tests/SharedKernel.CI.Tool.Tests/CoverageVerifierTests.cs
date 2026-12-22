@@ -65,7 +65,7 @@ public sealed class CoverageVerifierTests
         // Arrange
         using var scenario = new StagedCoverageEvidenceScenario();
         var capture = await scenario.Capture("TestResults/current", 1, 2, 3);
-        capture.ExitCode.ShouldBe(0, capture.Error);
+        capture.ShouldSucceed();
         var verifier = new CoverageVerifier(scenario.Processes.Machine());
         using var output = new InvariantStringWriter();
 

@@ -121,12 +121,9 @@ public sealed class PageSectionTests
         var answer = Refused(_context, Text() with { Questions = [new("Q?", new string('a', 4001))] });
 
         // Assert
-        Fields(heading.ErrorDetails).ShouldBe(["pt.sections[1].heading"]);
-        heading.ErrorDetails.ShouldHaveValidationError("pt.sections[1].heading", "Section heading cannot exceed 200 characters.");
-        Fields(text).ShouldBe([Field + ".text"]);
-        text.ShouldHaveValidationError(Field + ".text", "Section text: each paragraph must be at most 4000 characters.");
-        Fields(answer).ShouldBe([Field + ".questions[0].answer"]);
-        answer.ShouldHaveValidationError(Field + ".questions[0].answer", "Question 1 answer: each paragraph must be at most 4000 characters.");
+        heading.ErrorDetails.ShouldOnlyReportValidationError("pt.sections[1].heading", "Section heading cannot exceed 200 characters.");
+        text.ShouldOnlyReportValidationError(Field + ".text", "Section text: each paragraph must be at most 4000 characters.");
+        answer.ShouldOnlyReportValidationError(Field + ".questions[0].answer", "Question 1 answer: each paragraph must be at most 4000 characters.");
     }
 
     [Fact]
@@ -137,10 +134,8 @@ public sealed class PageSectionTests
         var text = Refused(_context, Text(heading: null, text: "Broken \uD800"));
 
         // Assert
-        Fields(heading.ErrorDetails).ShouldBe(["pt.sections[1].heading"]);
-        heading.ErrorDetails.ShouldHaveValidationError("pt.sections[1].heading", "Section heading is not valid text.");
-        Fields(text).ShouldBe([Field + ".text"]);
-        text.ShouldHaveValidationError(Field + ".text", "Section text is not valid text.");
+        heading.ErrorDetails.ShouldOnlyReportValidationError("pt.sections[1].heading", "Section heading is not valid text.");
+        text.ShouldOnlyReportValidationError(Field + ".text", "Section text is not valid text.");
     }
 
     [Fact]
@@ -259,8 +254,7 @@ public sealed class PageSectionTests
         var error = Refused(_context, new SiteSectionDefinition { Link = new("Ver", null) });
 
         // Assert
-        Fields(error).ShouldBe([Field + ".link"]);
-        error.ShouldHaveValidationError(Field + ".link", "Choose where the button links.");
+        error.ShouldOnlyReportValidationError(Field + ".link", "Choose where the button links.");
     }
 
     [Fact]

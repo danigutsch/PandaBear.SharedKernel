@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Time.Testing;
+using SharedKernel.Vault.Pipeline;
 
 namespace SharedKernel.VaultManager.Tool.Tests.Component.Pipeline;
 
@@ -10,8 +11,14 @@ namespace SharedKernel.VaultManager.Tool.Tests.Component.Pipeline;
 /// <param name="filePassword">Password returned for every password-protected input, or <see langword="null"/> to refuse.</param>
 internal sealed class TestPrompts(string newPassword, string? filePassword = null)
 {
+    /// <summary>The new export password of a run whose test does not care which one it is.</summary>
+    public const string ExportPassword = "fixture export password";
+
     private readonly List<string> filePasswordPrompts = [];
     private readonly List<string> newPasswordPrompts = [];
+
+    /// <summary>A pipeline that answers <see cref="ExportPassword"/> and refuses file password prompts.</summary>
+    public static VaultPipeline UnattendedPipeline() => new TestPrompts(ExportPassword).Environment().CreatePipeline();
 
     /// <summary>The prompt texts shown so far for password-protected input files.</summary>
     public IReadOnlyList<string> FilePasswordPrompts => filePasswordPrompts;

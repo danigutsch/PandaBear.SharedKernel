@@ -11,8 +11,7 @@ public sealed class JellyfinTransportTests
     public async Task Every_request_carries_the_fields_the_server_parses_and_a_token_travels_in_the_authorization_header()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
 
         // Act, Assert
         var verified = await f.Run("verify");
@@ -55,8 +54,7 @@ public sealed class JellyfinTransportTests
     public async Task An_unexpected_status_is_reported_with_its_number_and_stops_the_run(HttpStatusCode status, string path, string expected)
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         f.Server.Fail = status;
         f.Server.FailPath = path;
 
@@ -75,8 +73,7 @@ public sealed class JellyfinTransportTests
     public async Task An_answer_that_is_not_the_documented_shape_proves_nothing(string garbage)
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         f.Server.Garbage = garbage;
 
         // Act
@@ -91,8 +88,7 @@ public sealed class JellyfinTransportTests
     public async Task A_sign_in_that_returns_no_token_is_a_failure()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         f.Server.OmitToken = true;
 
         // Act
@@ -107,8 +103,7 @@ public sealed class JellyfinTransportTests
     public async Task A_users_answer_that_is_not_a_list_of_objects_is_malformed()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         f.Server.Garbage = "{\"Items\":[]}";
 
         // Act, Assert
@@ -165,8 +160,7 @@ public sealed class JellyfinTransportTests
     public async Task An_oversized_or_empty_document_proves_nothing()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         f.Server.Garbage = new string('x', 5_000_000);
 
         // Act, Assert
@@ -181,8 +175,7 @@ public sealed class JellyfinTransportTests
     public async Task A_library_entry_without_locations_or_a_name_is_reported_not_trusted()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         f.Server.Garbage = """[{"CollectionType":"movies"},{"Name":"Films","CollectionType":"movies"}]""";
         f.Server.GarbagePath = "/Library/VirtualFolders";
 
@@ -198,8 +191,7 @@ public sealed class JellyfinTransportTests
     public async Task A_user_without_a_name_is_never_taken_for_a_stranger()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         var listed = new JsonArray(
             new JsonObject { ["Id"] = f.Server.User("keeper").Id, ["Policy"] = new JsonObject() },
             f.Server.User("alice").ToJson(),

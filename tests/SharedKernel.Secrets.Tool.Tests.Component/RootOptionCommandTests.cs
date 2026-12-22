@@ -19,14 +19,13 @@ public sealed class RootOptionCommandTests
     public async Task An_empty_root_is_a_parse_error_instead_of_the_current_directory(params string[] command)
     {
         // Arrange
-        using var repository = CreateRepository(TestRecipients.Config(1, TestRecipients.First));
+        using var repository = SecretsToolScenario.WithOneRecipient();
 
         // Act
-        var run = await Run(repository.Path, [.. command, "--root", ""]);
+        var run = await Run(repository.Root, [.. command, "--root", ""]);
 
         // Assert
-        run.ExitCode.ShouldBe(1);
-        run.Error.ShouldContain("--root requires a directory path.", StringComparison.Ordinal);
+        run.ShouldFail(1, "--root requires a directory path.");
     }
 
     [Theory]
@@ -41,11 +40,11 @@ public sealed class RootOptionCommandTests
     public async Task A_root_that_is_not_a_directory_fails_without_running_a_program(params string[] command)
     {
         // Arrange
-        using var repository = CreateRepository(null);
-        var missing = Path.Combine(repository.Path, "missing");
+        using var repository = SecretsToolScenario.Unconfigured();
+        var missing = repository.PathOf("missing");
 
         // Act
-        var run = await Run(repository.Path, [.. command, "--root", "missing"]);
+        var run = await Run(repository.Root, [.. command, "--root", "missing"]);
 
         // Assert
         run.ExitCode.ShouldBe(ToolExitCodes.NoResult);
@@ -57,17 +56,17 @@ public sealed class RootOptionCommandTests
     public async Task A_relative_root_is_resolved_from_the_working_directory()
     {
         // Arrange
-        using var repository = CreateRepository(null);
-        var nested = Path.Combine(repository.Path, "nested");
+        using var repository = SecretsToolScenario.Unconfigured();
+        var nested = repository.PathOf("nested");
         Directory.CreateDirectory(Path.Combine(nested, ".config"));
         await File.WriteAllTextAsync(Path.Combine(nested, ".config", "sharedkernel-secrets.json"), TestRecipients.Config(1, TestRecipients.First), TestContext.Current.CancellationToken);
         WriteFile(nested, "secrets/a.sops.yaml", TestRecipients.Yaml([TestRecipients.First]));
 
         // Act
-        var run = await Run(repository.Path, "verify", "--root", "nested");
+        var run = await Run(repository.Root, "verify", "--root", "nested");
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         run.Output.ShouldContain("secrets/a.sops.yaml: labels consistent", StringComparison.Ordinal);
     }
 }

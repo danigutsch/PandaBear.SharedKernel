@@ -132,9 +132,10 @@ public sealed class OfferingRulesTests
     public void A_sign_up_link_must_be_a_web_address()
     {
         // Act
-        var error = Refused(Tour() with { SignUpLink = "javascript:alert(1)" });
+        var errorResult = Create(Tour() with { SignUpLink = "javascript:alert(1)" });
 
         // Assert
+        var error = errorResult.ShouldBeRefused();
         Fields(error).ShouldBe([OfferingFields.SignUpLink]);
     }
 }

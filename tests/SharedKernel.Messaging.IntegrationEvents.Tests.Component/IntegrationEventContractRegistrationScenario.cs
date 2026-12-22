@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -9,6 +10,12 @@ namespace SharedKernel.Messaging.IntegrationEvents.Tests.Component;
 internal sealed class IntegrationEventContractRegistrationScenario
 {
     private readonly ServiceCollection services = [];
+
+    /// <summary>
+    /// Creates JSON metadata for TestIntegrationEvent from a new context, so it is a different instance from every other.
+    /// </summary>
+    public static JsonTypeInfo<TestIntegrationEvent> NewMetadata() =>
+        new TestIntegrationEventJsonContext(new JsonSerializerOptions()).TestIntegrationEvent;
 
     /// <summary>
     /// Gets how many unkeyed TestIntegrationEvent JSON metadata registrations are in the collection.

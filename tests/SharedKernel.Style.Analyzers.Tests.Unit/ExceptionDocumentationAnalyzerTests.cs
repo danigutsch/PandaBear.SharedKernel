@@ -65,7 +65,7 @@ public sealed class ExceptionDocumentationAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(candidate => candidate.Id == StyleDiagnosticIds.UndocumentedThrownException);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.UndocumentedThrownException);
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public sealed class ExceptionDocumentationAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(candidate => candidate.Id == StyleDiagnosticIds.UndocumentedThrownException);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.UndocumentedThrownException);
     }
 
     [Fact]
@@ -124,6 +124,6 @@ public sealed class ExceptionDocumentationAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(candidate => candidate.Id == StyleDiagnosticIds.UndocumentedThrownException);
+        diagnostics.ShouldReport(StyleDiagnosticIds.UndocumentedThrownException);
     }
 }

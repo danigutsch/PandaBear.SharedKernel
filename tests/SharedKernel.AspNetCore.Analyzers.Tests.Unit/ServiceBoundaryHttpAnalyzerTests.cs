@@ -39,7 +39,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        var diagnostic = diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
         var message = diagnostic.GetMessage(CultureInfo.InvariantCulture);
         message.ShouldContain("Billing API ('billing-api')", StringComparison.Ordinal);
         message.ShouldContain("versioned integration event", StringComparison.Ordinal);
@@ -82,7 +82,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
             assemblyName: "Contoso.Management.Web");
 
         // Assert
-        productionDiagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        productionDiagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
         managementDiagnostics.ShouldBeEmpty();
     }
 
@@ -128,7 +128,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Theory]
@@ -155,7 +155,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Fact]
@@ -179,7 +179,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Fact]
@@ -250,7 +250,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Fact]
@@ -297,7 +297,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Fact]
@@ -321,7 +321,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Fact]
@@ -345,7 +345,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Theory]
@@ -499,7 +499,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Theory]
@@ -525,7 +525,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Fact]
@@ -548,7 +548,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Theory]
@@ -627,7 +627,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Fact]
@@ -652,7 +652,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Fact]
@@ -756,7 +756,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Fact]
@@ -815,7 +815,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Fact]
@@ -872,7 +872,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Theory]
@@ -927,7 +927,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Fact]
@@ -952,7 +952,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Theory]
@@ -1009,7 +1009,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Fact]
@@ -1062,7 +1062,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Fact]
@@ -1116,7 +1116,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Fact]
@@ -1167,7 +1167,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Fact]
@@ -1249,7 +1249,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Theory]
@@ -1436,7 +1436,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Fact]
@@ -1461,7 +1461,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Fact]
@@ -1565,7 +1565,7 @@ public sealed class ServiceBoundaryHttpAnalyzerTests
         var diagnostics = await ServiceBoundaryTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == ServiceBoundaryTestHarness.HttpRuleId);
+        diagnostics.ShouldReportOnce(ServiceBoundaryTestHarness.HttpRuleId);
     }
 
     [Fact]

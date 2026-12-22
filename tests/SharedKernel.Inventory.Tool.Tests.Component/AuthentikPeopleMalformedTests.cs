@@ -19,8 +19,7 @@ public sealed class AuthentikPeopleMalformedTests
         var result = await f.Run("plan");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("did not confirm the declared state", StringComparison.Ordinal);
+        result.ShouldNotConfirm();
     }
 
     [Fact]
@@ -42,8 +41,7 @@ public sealed class AuthentikPeopleMalformedTests
     public async Task A_device_without_a_confirmed_flag_or_a_numeric_owner_never_satisfies_the_gate()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
         f.Server.Overrides["GET authenticators/admin/totp"] = """{"pagination":{"next":0},"results":[{"user":"abc"},{"user":null,"confirmed":"yes"}]}""";
 
         // Act
@@ -58,24 +56,21 @@ public sealed class AuthentikPeopleMalformedTests
     public async Task A_device_listing_that_is_not_an_array_fails_the_reset()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
         f.Server.Overrides["GET authenticators/admin/all"] = "{}";
 
         // Act
         var result = await f.Run("mfa-reset", extra: ["--person", "alice", "--ack"]);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("did not confirm the declared state", StringComparison.Ordinal);
+        result.ShouldNotConfirm();
     }
 
     [Fact]
     public async Task A_device_without_a_class_is_unknown_and_a_sparse_known_device_is_described_with_defaults()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
         f.Server.Overrides["GET authenticators/admin/all"] = $$"""[{"name":"x"}]""";
 
         // Act
@@ -96,8 +91,7 @@ public sealed class AuthentikPeopleMalformedTests
     public async Task A_paper_code_set_without_codes_or_an_owner_is_counted_as_empty()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
         f.Server.Overrides["GET authenticators/admin/static"] = """{"pagination":{"next":0},"results":[{"pk":1},{"pk":2},{}]}""";
         f.Server.Overrides["GET authenticators/admin/static/1"] = """{"user":null}""";
         f.Server.Overrides["GET authenticators/admin/static/2"] = """{"user":{"pk":1},"token_set":[{"token":null},{"token":"  "}]}""";
@@ -123,8 +117,7 @@ public sealed class AuthentikPeopleMalformedTests
         var result = await f.Run("apply", extra: ["--links-file", f.PathOf("links.txt")]);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("did not confirm the declared state", StringComparison.Ordinal);
+        result.ShouldNotConfirm();
     }
 
     [Fact]

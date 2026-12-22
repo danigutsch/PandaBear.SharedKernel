@@ -56,11 +56,11 @@ internal static class AwaitReturnedTaskScenario
         """, new CodeFixWorkspaceOptions { NullableContextOptions = NullableContextOptions.Enable });
     }
 
-    /// <summary>Applies the single SKSTYLE021 fix, checks that the result compiles without warnings, and returns the document text.</summary>
+    /// <summary>Applies the single SKSTYLE021 fix and returns the document with the diagnostics it left behind.</summary>
     /// <param name="member">The member declaration under test.</param>
     /// <param name="configure">Changes the workspace before the analyzer runs, or null.</param>
     /// <param name="marker">Text at which to create the diagnostic instead of running the analyzer, for expression lambdas that are reported only on request, or null.</param>
-    public static async Task<string> Fix(string member, Action<CodeFixWorkspace>? configure = null, string? marker = null)
+    public static async Task<FixedDocument> Fix(string member, Action<CodeFixWorkspace>? configure = null, string? marker = null)
     {
         var workspace = Create(member);
         configure?.Invoke(workspace);
@@ -71,10 +71,12 @@ internal static class AwaitReturnedTaskScenario
         var actions = await workspace.GetCodeActions(new StyleCodeFixProvider(), diagnostic);
         await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
         var compilerDiagnostics = await workspace.GetCompilationDiagnostics();
-        compilerDiagnostics.Where(static candidate => candidate.Severity >= DiagnosticSeverity.Warning).ShouldBeEmpty();
         var remaining = await workspace.GetAnalyzerDiagnostics(new RequireAsyncAnalyzer());
-        remaining.Where(candidate => candidate.Location.SourceSpan.Start == diagnostic.Location.SourceSpan.Start).ShouldBeEmpty();
-        return await workspace.GetDocumentText();
+        return new FixedDocument(
+            await workspace.GetDocumentText(),
+            compilerDiagnostics,
+            DiagnosticSeverity.Warning,
+            [.. remaining.Where(candidate => candidate.Location.SourceSpan.Start == diagnostic.Location.SourceSpan.Start)]);
     }
 
     private static string Text(Diagnostic diagnostic) =>

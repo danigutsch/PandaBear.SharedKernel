@@ -31,7 +31,7 @@ public sealed class TelemetryDeclarationTests
         };
 
         // Assert
-        InventoryValidator.Validate(InventoryFixture.WithServices(metrics)).IsSuccess.ShouldBe(valid);
+        InventoryValidator.Validate(InventoryFixture.WithServices(metrics)).ShouldBeAcceptedWhen(valid);
     }
 
     [Theory]
@@ -47,7 +47,7 @@ public sealed class TelemetryDeclarationTests
         var service = Metrics with { ExternalNetworks = [name] };
 
         // Assert
-        InventoryValidator.Validate(InventoryFixture.WithServices(service)).IsSuccess.ShouldBe(valid);
+        InventoryValidator.Validate(InventoryFixture.WithServices(service)).ShouldBeAcceptedWhen(valid);
         InventoryValidator.Validate(InventoryFixture.WithServices(service with { ExternalNetworks = [name, name] })).IsFailure.ShouldBeTrue();
     }
 
@@ -71,7 +71,7 @@ public sealed class TelemetryDeclarationTests
         var result = InventoryValidator.Validate(InventoryFixture.WithServices(Metrics with { Scrape = scrape }));
 
         // Assert
-        result.IsSuccess.ShouldBe(valid);
+        result.ShouldBeAcceptedWhen(valid);
     }
 
     [Fact]
@@ -88,12 +88,10 @@ public sealed class TelemetryDeclarationTests
         var invalid = Logs with { Http = new("example-net", 8428), Password = new("metrics", "missing.sops.yaml#token") };
 
         // Act
-        var errors = InventoryValidator.Validate(InventoryFixture.WithServices(Metrics, invalid)).ValidationErrors().Keys;
+        var result = InventoryValidator.Validate(InventoryFixture.WithServices(Metrics, invalid));
 
         // Assert
-        errors.ShouldContain("services[1].passwordParameter");
-        errors.ShouldContain("services[1].passwordSecret");
-        errors.ShouldContain("services[1].httpPort");
+        result.ShouldReportFields("services[1].passwordParameter", "services[1].passwordSecret", "services[1].httpPort");
     }
 
     [Fact]
@@ -103,13 +101,10 @@ public sealed class TelemetryDeclarationTests
         var invalid = Metrics with { RetentionDays = 0, Http = new("absent", 0) };
 
         // Act
-        var errors = InventoryValidator.Validate(InventoryFixture.WithServices(invalid, Logs with { MaxDiskBytes = 0 })).ValidationErrors().Keys;
+        var result = InventoryValidator.Validate(InventoryFixture.WithServices(invalid, Logs with { MaxDiskBytes = 0 }));
 
         // Assert
-        errors.ShouldContain("services[0].retentionDays");
-        errors.ShouldContain("services[0].httpNetwork");
-        errors.ShouldContain("services[0].httpPort");
-        errors.ShouldContain("services[1].maxDiskBytes");
+        result.ShouldReportFields("services[0].retentionDays", "services[0].httpNetwork", "services[0].httpPort", "services[1].maxDiskBytes");
     }
 
     [Fact]
@@ -123,14 +118,12 @@ public sealed class TelemetryDeclarationTests
         var invalid = InventoryFixture.WithServices(Metrics with { Scrape = scrape });
 
         // Act
-        var fields = InventoryValidator.Validate(invalid).ValidationErrors().Keys;
+        var result = InventoryValidator.Validate(invalid);
 
         // Assert
-        fields.ShouldContain("services[0].scrape.config");
-        fields.ShouldContain("services[0].scrape.targets");
-        fields.ShouldContain("services[0].scrape.credentials");
-        fields.ShouldContain("services[0].scrape.credentials.passwordParameter");
-        fields.ShouldContain("services[0].scrape.credentials.passwordSecret");
+        result.ShouldReportFields(
+            "services[0].scrape.config", "services[0].scrape.targets",
+            "services[0].scrape.credentials", "services[0].scrape.credentials.passwordParameter", "services[0].scrape.credentials.passwordSecret");
     }
 
     [Theory]
@@ -141,8 +134,7 @@ public sealed class TelemetryDeclarationTests
     public void Requires_a_literal_basic_authentication_username(string username)
     {
         // Act, Assert
-        InventoryValidator.Validate(InventoryFixture.WithServices(Logs with { Username = username })).ValidationErrors().Keys
-            .ShouldContain("services[0].username");
+        InventoryValidator.Validate(InventoryFixture.WithServices(Logs with { Username = username })).ShouldReportFields("services[0].username");
     }
 
     [Theory]
@@ -157,8 +149,7 @@ public sealed class TelemetryDeclarationTests
         var invalid = Logs with { JournalStreamFields = ["SYSLOG_IDENTIFIER", second] };
 
         // Assert
-        InventoryValidator.Validate(InventoryFixture.WithServices(invalid)).ValidationErrors().Keys.ShouldContain("services[0].journalStreamFields");
-        InventoryValidator.Validate(InventoryFixture.WithServices(Logs with { JournalStreamFields = [] })).ValidationErrors().Keys
-            .ShouldContain("services[0].journalStreamFields");
+        InventoryValidator.Validate(InventoryFixture.WithServices(invalid)).ShouldReportFields("services[0].journalStreamFields");
+        InventoryValidator.Validate(InventoryFixture.WithServices(Logs with { JournalStreamFields = [] })).ShouldReportFields("services[0].journalStreamFields");
     }
 }

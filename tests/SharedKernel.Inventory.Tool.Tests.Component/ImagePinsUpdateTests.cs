@@ -7,17 +7,14 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 /// <summary>Proves <c>images pins update</c>: it writes the digest that the registry serves into the text of the file, never moves a tag and never overwrites a digest unasked.</summary>
 public sealed class ImagePinsUpdateTests
 {
-    private const string Web = "registry.example.test/team/web";
-    private const string File = "compose/app/compose.yaml";
+    private const string File = AppCompose;
 
     [Fact]
     public async Task A_reference_without_a_digest_gets_the_served_one_and_comments_and_other_lines_stay()
     {
         // Arrange
-        using var f = new ImagesFixture();
-        f.Registry.Serve(Web, "1.2.3", Digest('a'));
-        var original = Compose($"web={Web}:1.2.3");
-        f.Write(File, original);
+        using var f = ImagesFixture.UnpinnedWebServed();
+        var original = f.Read(File);
 
         // Act
         var result = await f.Run("pins update", Pins(ComposeSource(File)));
@@ -123,9 +120,7 @@ public sealed class ImagePinsUpdateTests
     public async Task A_file_keeps_its_unix_permissions()
     {
         // Arrange
-        using var f = new ImagesFixture();
-        f.Registry.Serve(Web, "1.2.3", Digest('a'));
-        f.Write(File, Compose($"web={Web}:1.2.3"));
+        using var f = ImagesFixture.UnpinnedWebServed();
         var path = Path.Join(f.Directory, File);
         System.IO.File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
 
@@ -172,9 +167,7 @@ public sealed class ImagePinsUpdateTests
     public async Task A_file_that_changes_while_the_registry_is_read_is_not_overwritten()
     {
         // Arrange
-        using var f = new ImagesFixture();
-        f.Registry.Serve(Web, "1.2.3", Digest('a'));
-        f.Write(File, Compose($"web={Web}:1.2.3"));
+        using var f = ImagesFixture.UnpinnedWebServed();
         var edited = Compose($"web={Web}:1.2.3") + "# edited meanwhile\n";
         f.Registry.OnRequest = () => System.IO.File.WriteAllText(Path.Join(f.Directory, File), edited);
 
@@ -192,10 +185,8 @@ public sealed class ImagePinsUpdateTests
     public async Task A_file_that_cannot_be_written_is_reported_without_its_path_and_is_left_as_it_was()
     {
         // Arrange
-        using var f = new ImagesFixture();
-        f.Registry.Serve(Web, "1.2.3", Digest('a'));
-        var original = Compose($"web={Web}:1.2.3");
-        f.Write(File, original);
+        using var f = ImagesFixture.UnpinnedWebServed();
+        var original = f.Read(File);
         using var locked = new ReadOnlyDirectory(Path.Join(f.Directory, "compose", "app"));
 
         // Act

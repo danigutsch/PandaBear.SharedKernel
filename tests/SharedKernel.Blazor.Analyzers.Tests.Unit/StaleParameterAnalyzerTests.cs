@@ -17,10 +17,8 @@ public sealed class StaleParameterAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem();
-        diagnostic.Id.ShouldBe(BlazorDiagnosticIds.StaleParameter);
+        var diagnostic = diagnostics.ShouldReportOnly(BlazorDiagnosticIds.StaleParameter, "var id = Id;");
         diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("'Id'", StringComparison.Ordinal);
-        AnalyzerTestHarness.GetReportedLine(diagnostic).ShouldContain("var id = Id;", StringComparison.Ordinal);
     }
 
     [Fact]

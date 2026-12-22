@@ -131,10 +131,8 @@ public sealed class DnsRecoveryTests
         var result = await fixture.Run("apply");
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Error.ShouldContain("--ack", StringComparison.Ordinal);
-        fixture.Reads.ShouldBeEmpty();
-        fixture.Server.Requests.ShouldBeEmpty();
+        result.ShouldRefuse("--ack");
+        fixture.ShouldNotHaveBeenContacted();
     }
 
     [Theory]
@@ -151,8 +149,7 @@ public sealed class DnsRecoveryTests
 
         // Assert
         result.Exit.ShouldBe(2);
-        fixture.Reads.ShouldBeEmpty();
-        fixture.Server.Requests.ShouldBeEmpty();
+        fixture.ShouldNotHaveBeenContacted();
         fixture.Server.Zones.ShouldBeEmpty();
     }
 
@@ -167,8 +164,7 @@ public sealed class DnsRecoveryTests
         var result = await fixture.Run("apply", ack: true);
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Error.ShouldContain("enabled Primary", StringComparison.Ordinal);
+        result.ShouldRefuse("enabled Primary");
         fixture.Server.Zones["vault.example.test"].Type.ShouldBe("Secondary");
         fixture.Server.Requests.Select(request => request.Path).ShouldNotContain("zones/create");
         fixture.Server.Requests.Select(request => request.Path).ShouldNotContain("zones/records/add");
@@ -185,8 +181,7 @@ public sealed class DnsRecoveryTests
         var result = await fixture.Run("apply", ack: true);
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Error.ShouldContain("enabled Primary", StringComparison.Ordinal);
+        result.ShouldRefuse("enabled Primary");
     }
 
     [Theory]
@@ -202,8 +197,7 @@ public sealed class DnsRecoveryTests
         var result = await fixture.Run("apply", ack: true);
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Error.ShouldContain("does not own", StringComparison.Ordinal);
+        result.ShouldRefuse("does not own");
         fixture.Server.Zones["vault.example.test"].Address.Data.ShouldBe("192.0.2.99");
         fixture.Server.Requests.Select(request => request.Path).ShouldNotContain("zones/records/update");
     }
@@ -221,8 +215,7 @@ public sealed class DnsRecoveryTests
         var result = await fixture.Run("apply", ack: true);
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Error.ShouldContain("does not own", StringComparison.Ordinal);
+        result.ShouldRefuse("does not own");
     }
 
     [Fact]
@@ -269,8 +262,7 @@ public sealed class DnsRecoveryTests
         var retry = await fixture.Run("apply", ack: true);
 
         // Assert
-        refused.Exit.ShouldBe(2);
-        refused.Error.ShouldContain("Recovery DNS failed", StringComparison.Ordinal);
+        refused.ShouldRefuse("Recovery DNS failed");
         retry.Exit.ShouldBe(0, retry.Error);
         fixture.Server.Zones.Count.ShouldBe(1);
     }
@@ -287,8 +279,7 @@ public sealed class DnsRecoveryTests
         var result = await fixture.Run("plan", password: password);
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Error.ShouldContain("credential is missing", StringComparison.Ordinal);
+        result.ShouldRefuse("credential is missing");
         fixture.Server.Requests.ShouldBeEmpty();
     }
 
@@ -317,10 +308,8 @@ public sealed class DnsRecoveryTests
         var result = await fixture.Run("plan", declaration: DnsRecoveryFixture.Declaration.Replace("ttl: 30", "ttl: 0", StringComparison.Ordinal));
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Error.ShouldContain("Invalid recovery DNS declaration", StringComparison.Ordinal);
-        fixture.Reads.ShouldBeEmpty();
-        fixture.Server.Requests.ShouldBeEmpty();
+        result.ShouldRefuse("Invalid recovery DNS declaration");
+        fixture.ShouldNotHaveBeenContacted();
     }
 
     [Theory]
@@ -340,8 +329,7 @@ public sealed class DnsRecoveryTests
         var result = await fixture.Run("verify");
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Error.ShouldContain("Recovery DNS failed", StringComparison.Ordinal);
+        result.ShouldRefuse("Recovery DNS failed");
     }
 
     [Theory]
@@ -358,8 +346,7 @@ public sealed class DnsRecoveryTests
         var result = await fixture.Run("apply", ack: true);
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Error.ShouldContain("does not own", StringComparison.Ordinal);
+        result.ShouldRefuse("does not own");
         fixture.Server.Requests.Select(request => request.Path).ShouldNotContain("zones/records/update");
     }
 

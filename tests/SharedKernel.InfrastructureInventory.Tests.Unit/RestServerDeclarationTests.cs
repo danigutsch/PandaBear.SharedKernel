@@ -33,6 +33,6 @@ public sealed class RestServerDeclarationTests
         };
 
         // Act, Assert
-        InventoryValidator.Validate(InventoryFixture.WithServices(service)).IsSuccess.ShouldBe(valid);
+        InventoryValidator.Validate(InventoryFixture.WithServices(service)).ShouldBeAcceptedWhen(valid);
     }
 }

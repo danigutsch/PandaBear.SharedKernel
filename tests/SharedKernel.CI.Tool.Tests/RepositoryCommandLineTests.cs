@@ -14,7 +14,7 @@ public sealed class RepositoryCommandLineTests
         var result = await RepositoryToolInvocation.Run(scope.Root, ["--help"], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         result.Output.ShouldContain("  select ", StringComparison.Ordinal);
         result.Output.ShouldContain("  run ", StringComparison.Ordinal);
         result.Output.ShouldContain("  local-check ", StringComparison.Ordinal);
@@ -96,7 +96,7 @@ public sealed class RepositoryCommandLineTests
         var result = await RepositoryToolInvocation.Run(scope.Root, [.. command.Split(' '), "--help"], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         foreach (var text in expectedText)
         {
             result.Output.ShouldContain(text, StringComparison.Ordinal);
@@ -117,7 +117,7 @@ public sealed class RepositoryCommandLineTests
         var result = await RepositoryToolInvocation.Run(scope.Root, ["--version"], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         result.Output.Trim().ShouldNotBe(string.Empty);
         result.Error.ShouldBe(string.Empty);
     }
@@ -247,8 +247,7 @@ public sealed class RepositoryCommandLineTests
             scope.Root, [.. command.Split(' '), option, ""], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain(option, StringComparison.Ordinal);
+        result.ShouldFail(1, option);
         processes.Calls.ShouldBeEmpty();
         Directory.Exists(Path.Combine(scope.Root, "TestResults")).ShouldBeFalse();
         File.Exists(Path.Combine(scope.Root, "revision.txt")).ShouldBeFalse();
@@ -268,8 +267,7 @@ public sealed class RepositoryCommandLineTests
         var result = await RepositoryToolInvocation.Run(scope.Root, arguments, new ProcessLog().Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain(expectedError, StringComparison.Ordinal);
+        result.ShouldFail(1, expectedError);
         Directory.Exists(Path.Combine(scope.Root, "feed")).ShouldBeFalse();
     }
 
@@ -293,8 +291,7 @@ public sealed class RepositoryCommandLineTests
         var result = await RepositoryToolInvocation.Run(scope.Root, arguments, new ProcessLog().Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("--repository requires owner/name", StringComparison.Ordinal);
+        result.ShouldFail(1, "--repository requires owner/name");
     }
 
     [Fact]
@@ -308,8 +305,7 @@ public sealed class RepositoryCommandLineTests
         var result = await RepositoryToolInvocation.Run(scope.Root, arguments, new ProcessLog().Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("The repository must be owner/name.", StringComparison.Ordinal);
+        result.ShouldFail(2, "The repository must be owner/name.");
         Directory.Exists(Path.Combine(scope.Root, "feed")).ShouldBeFalse();
     }
 
@@ -329,8 +325,7 @@ public sealed class RepositoryCommandLineTests
         var result = await RepositoryToolInvocation.Run(scope.Root, arguments, new ProcessLog().Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain(option + " requires a path.", StringComparison.Ordinal);
+        result.ShouldFail(1, option + " requires a path.");
         Directory.Exists(Path.Combine(scope.Root, "feed")).ShouldBeFalse();
     }
 
@@ -351,8 +346,7 @@ public sealed class RepositoryCommandLineTests
         var result = await RepositoryToolInvocation.Run(scope.Root, [.. command, "--root", ""], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("--root requires a directory path.", StringComparison.Ordinal);
+        result.ShouldFail(1, "--root requires a directory path.");
         processes.Calls.ShouldBeEmpty();
         Directory.Exists(Path.Combine(scope.Root, "feed")).ShouldBeFalse();
     }

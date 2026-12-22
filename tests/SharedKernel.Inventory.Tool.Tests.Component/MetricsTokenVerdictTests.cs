@@ -170,8 +170,7 @@ public sealed class MetricsTokenVerdictTests
         var result = await fixture.Verify("fixture-unknown");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldBe(string.Empty);
+        result.ShouldBeRefusedWithoutStandardOutput();
         result.Error.ShouldNotBeEmpty();
     }
 
@@ -202,8 +201,7 @@ public sealed class MetricsTokenVerdictTests
         var result = await fixture.MintWith();
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("Give --output, --store or both.", StringComparison.Ordinal);
+        result.ShouldFail(2, "Give --output, --store or both.");
     }
 
     [Fact]

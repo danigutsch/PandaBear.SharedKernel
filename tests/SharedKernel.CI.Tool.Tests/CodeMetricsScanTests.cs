@@ -20,7 +20,7 @@ public sealed class CodeMetricsScanTests
                 $"<Project Sdk='Microsoft.NET.Sdk'><PropertyGroup><TargetFramework>{framework}</TargetFramework></PropertyGroup></Project>", ct);
             await File.WriteAllTextAsync(Path.Combine(directory, "Sample.cs"), "public class Counter { public int Read(int n) => n; }", ct);
             var restore = await CodeMetricsProcess.Run(scope.Path, "restore", project);
-            restore.ExitCode.ShouldBe(0, restore.Error);
+            restore.ShouldSucceed();
         }
         await File.WriteAllLinesAsync(Path.Combine(scope.Path, "projects"),
             [Path.Combine("..", Path.GetFileName(scope.Path), projects[0]), projects[1]], ct);
@@ -39,7 +39,7 @@ public sealed class CodeMetricsScanTests
         }
 
         var ratcheted = await CodeMetricsProcess.RunTool(scope.Path, "scan", "projects", "targets", "baselines", "results");
-        ratcheted.ExitCode.ShouldBe(0, ratcheted.Error);
+        ratcheted.ShouldSucceed();
         var result = Path.Combine(scope.Path, "results", projects[1], framework, "violations.json");
         using var rows = JsonDocument.Parse(await File.ReadAllBytesAsync(result, ct));
         rows.RootElement.GetArrayLength().ShouldBe(0);
@@ -82,8 +82,7 @@ public sealed class CodeMetricsScanTests
         var result = await CodeMetricsProcess.RunTool(scope.Path, "scan", inventory, targets, baselines, "results");
 
         // Assert
-        result.ExitCode.ShouldBe(2, result.Error);
-        result.Error.ShouldContain("separate input and output", StringComparison.Ordinal);
+        result.ShouldFail(2, "separate input and output");
     }
 
     [Theory]

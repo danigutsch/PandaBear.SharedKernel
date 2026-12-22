@@ -7,8 +7,7 @@ public sealed class AuthentikPeopleMfaTests
     public async Task An_administrator_without_a_confirmed_device_is_a_note_and_fails_only_when_required()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
         f.Server.AddDevice("totp", "alice", confirmed: false);
 
         // Act
@@ -28,8 +27,7 @@ public sealed class AuthentikPeopleMfaTests
     public async Task A_confirmed_totp_or_passkey_device_satisfies_the_gate(string endpoint)
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
         f.Server.AddDevice(endpoint, "alice");
 
         // Act
@@ -59,8 +57,7 @@ public sealed class AuthentikPeopleMfaTests
     public async Task Without_an_admin_group_verify_makes_no_device_request()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
 
         // Act
         var result = await f.Run("verify", AuthentikPeopleFixture.Declaration.Replace("  adminGroup: admins\n", string.Empty, StringComparison.Ordinal));

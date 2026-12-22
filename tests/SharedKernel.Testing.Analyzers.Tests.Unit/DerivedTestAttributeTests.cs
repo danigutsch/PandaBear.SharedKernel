@@ -40,8 +40,8 @@ public sealed class DerivedTestAttributeTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == TestingDiagnosticIds.XunitTestMethodNaming);
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == TestingDiagnosticIds.XunitTestClassHelperMethod);
+        diagnostics.ShouldReport(TestingDiagnosticIds.XunitTestMethodNaming);
+        diagnostics.ShouldNotReport(TestingDiagnosticIds.XunitTestClassHelperMethod);
     }
 
     [Fact]
@@ -68,6 +68,6 @@ public sealed class DerivedTestAttributeTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldContain(static candidate => candidate.Id == TestingDiagnosticIds.AssertionDelegateInlining);
+        diagnostics.ShouldReport(TestingDiagnosticIds.AssertionDelegateInlining);
     }
 }

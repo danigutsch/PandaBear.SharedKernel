@@ -60,7 +60,7 @@ public sealed class SliceServiceProcessTests
         var result = await tool.Exited(ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var service = scope.Run.Host.Environment(Database);
         service.Keys.ShouldNotContain(
             static name => name.Equals("GH_TOKEN", StringComparison.OrdinalIgnoreCase)

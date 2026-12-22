@@ -1,12 +1,8 @@
-using Microsoft.CodeAnalysis;
-using SharedKernel.Results;
-
 namespace SharedKernel.Style.CodeFixes.Tests.Unit;
 
 /// <summary>Verifies code fixes preserve existing local names and decline stale diagnostic spans.</summary>
 public sealed class ResultProjectionCodeFixBoundaryTests
 {
-    private const string DiagnosticId = "SKSTYLE019";
     private const string Source = """
         using SharedKernel.Results;
 
@@ -26,23 +22,14 @@ public sealed class ResultProjectionCodeFixBoundaryTests
     public async Task Projection_chooses_a_fresh_parameter_after_two_existing_names()
     {
         // Arrange
-        var workspace = CodeFixWorkspace.Create(Source, new CodeFixWorkspaceOptions
-        {
-            AdditionalReferences = [MetadataReference.CreateFromFile(typeof(Result).Assembly.Location)],
-            NullableContextOptions = NullableContextOptions.Enable,
-        });
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, "if (input.IsFailure)");
-        var provider = new StyleCodeFixProvider();
+        var scenario = await ResultProjectionScenario.AtMarker(Source, "if (input.IsFailure)");
 
         // Act
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
-        await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
-        var fixedText = await workspace.Document.GetTextAsync(TestContext.Current.CancellationToken);
-        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        fixedText.ToString().ShouldContain("mappedValue3 => mappedValue3 + mappedValue + mappedValue2", StringComparison.Ordinal);
-        compilationDiagnostics.ShouldNotContain(static diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning);
+        fix.Text.ShouldContain("mappedValue3 => mappedValue3 + mappedValue + mappedValue2", StringComparison.Ordinal);
+        fix.ShouldCompileWithoutWarnings();
     }
 
     [Theory]
@@ -51,16 +38,10 @@ public sealed class ResultProjectionCodeFixBoundaryTests
     public async Task Stale_diagnostics_at_other_spans_do_not_offer_a_rewrite(string spanText)
     {
         // Arrange
-        var workspace = CodeFixWorkspace.Create(Source, new CodeFixWorkspaceOptions
-        {
-            AdditionalReferences = [MetadataReference.CreateFromFile(typeof(Result).Assembly.Location)],
-            NullableContextOptions = NullableContextOptions.Enable,
-        });
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, spanText);
-        var provider = new StyleCodeFixProvider();
+        var scenario = await ResultProjectionScenario.AtMarker(Source, spanText);
 
         // Act
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
+        var actions = await scenario.OfferFixes();
 
         // Assert
         actions.ShouldBeEmpty();

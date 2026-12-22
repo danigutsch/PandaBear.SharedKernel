@@ -23,7 +23,7 @@ public sealed class DocumentBlockTests
         };
 
         // Act
-        var html = DocumentRenderingHelper.RenderHtml(DocumentRenderingHelper.RequestWith(section));
+        var html = DocumentRenderingHelper.RenderSection(section);
 
         // Assert
         html.ShouldContain("<p>Antes</p><ul><li>A</li><li>B</li></ul><p>Par&#225;grafo &#250;nico</p></section>", StringComparison.Ordinal);
@@ -47,7 +47,7 @@ public sealed class DocumentBlockTests
         };
 
         // Act
-        var html = DocumentRenderingHelper.RenderHtml(DocumentRenderingHelper.RequestWith(section));
+        var html = DocumentRenderingHelper.RenderSection(section);
 
         // Assert
         html.ShouldContain("<h2>S</h2><p>P</p><ul><li>L</li></ul><ol><li>B</li></ol><p>Q</p><dl><dt>K</dt><dd>V</dd></dl></section>", StringComparison.Ordinal);
@@ -63,7 +63,7 @@ public sealed class DocumentBlockTests
         };
 
         // Act
-        var html = DocumentRenderingHelper.RenderHtml(DocumentRenderingHelper.RequestWith(section));
+        var html = DocumentRenderingHelper.RenderSection(section);
 
         // Assert
         html.ShouldContain("<h2>S</h2><p>S&#243; texto</p></section>", StringComparison.Ordinal);

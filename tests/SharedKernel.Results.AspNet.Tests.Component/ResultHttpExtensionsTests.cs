@@ -84,7 +84,7 @@ public sealed class ResultHttpExtensionsTests
         var http = result.ToHttpResult();
 
         // Assert
-        HttpResultTestSupport.AssertGenericProblem(http, expectedStatusCode, expectedDetail);
+        http.ShouldBeGenericProblem(expectedStatusCode, expectedDetail);
     }
 
     [Theory]
@@ -100,7 +100,7 @@ public sealed class ResultHttpExtensionsTests
         var http = result.ToHttpResult();
 
         // Assert
-        HttpResultTestSupport.AssertGenericProblem(http, expectedStatusCode, expectedDetail);
+        http.ShouldBeGenericProblem(expectedStatusCode, expectedDetail);
     }
 
     [Theory]

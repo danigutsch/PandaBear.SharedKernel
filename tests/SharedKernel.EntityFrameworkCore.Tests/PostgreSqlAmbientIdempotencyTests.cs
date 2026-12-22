@@ -70,8 +70,7 @@ public sealed class PostgreSqlAmbientIdempotencyTests(PostgreSqlFixture fixture)
 
         // Assert
         won.Started.ShouldBeTrue();
-        lost.Started.ShouldBeFalse();
-        var entry = lost.ExistingEntry.ShouldNotBeNull();
+        var entry = lost.ShouldBeDuplicate();
         entry.State.ShouldBe(IdempotencyEntryState.Started);
         entry.StartedAt.ShouldBe(StartedAt);
         await using var read = AmbientIdempotencyDbContext.Create(DataSource);
@@ -100,8 +99,7 @@ public sealed class PostgreSqlAmbientIdempotencyTests(PostgreSqlFixture fixture)
         var lost = await losing;
 
         // Assert
-        lost.Started.ShouldBeFalse();
-        var entry = lost.ExistingEntry.ShouldNotBeNull();
+        var entry = lost.ShouldBeDuplicate();
         entry.State.ShouldBe(IdempotencyEntryState.Completed);
         entry.ResultFingerprint.ShouldBe("fingerprint");
     }
@@ -165,8 +163,7 @@ public sealed class PostgreSqlAmbientIdempotencyTests(PostgreSqlFixture fixture)
 
         // Assert
         won.Started.ShouldBeTrue();
-        lost.Started.ShouldBeFalse();
-        var entry = lost.ExistingEntry.ShouldNotBeNull();
+        var entry = lost.ShouldBeDuplicate();
         entry.State.ShouldBe(IdempotencyEntryState.Completed);
         entry.ResultFingerprint.ShouldBe("fingerprint");
         await using var read = AmbientIdempotencyDbContext.Create(DataSource);
@@ -191,8 +188,7 @@ public sealed class PostgreSqlAmbientIdempotencyTests(PostgreSqlFixture fixture)
         var lost = await losing;
 
         // Assert
-        lost.Started.ShouldBeFalse();
-        lost.ExistingEntry.ShouldNotBeNull().StartedAt.ShouldBe(StartedAt);
+        lost.ShouldBeDuplicate().StartedAt.ShouldBe(StartedAt);
         await using var read = AmbientIdempotencyDbContext.Create(DataSource);
         var recordIds = await read.Set<FirstMessagingBusinessRecord>().Select(record => record.Id).ToListAsync(ct);
         recordIds.ShouldBe([recordId]);

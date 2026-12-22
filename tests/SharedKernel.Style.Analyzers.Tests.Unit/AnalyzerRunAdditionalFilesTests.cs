@@ -25,7 +25,7 @@ public sealed class AnalyzerRunAdditionalFilesTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static diagnostic => diagnostic.Id == "SKSTYLE012");
+        diagnostics.ShouldReportOnce("SKSTYLE012");
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public sealed class AnalyzerRunAdditionalFilesTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static diagnostic => diagnostic.Id == "SKSTYLE012");
+        diagnostics.ShouldReportOnce("SKSTYLE012");
         options.WasRead.ShouldBeTrue("the run must pass the given options provider to the analyzer");
     }
 
@@ -63,7 +63,7 @@ public sealed class AnalyzerRunAdditionalFilesTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
-        diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "SKSTYLE012");
+        diagnostics.ShouldNotReport("SKSTYLE012");
     }
 
     [Fact]

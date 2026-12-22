@@ -52,4 +52,19 @@ internal static class UploadStatusRendering
     /// <returns>The attribute names.</returns>
     public static string[] AttributeNames(AngleSharp.Dom.IElement element)
         => element.Attributes.Select(attribute => attribute.Name).ToArray();
+
+    /// <summary>Renders the component for a state, without a cancel callback.</summary>
+    /// <param name="context">The test context.</param>
+    /// <param name="state">The state to show.</param>
+    /// <param name="configure">Sets the parameters under test.</param>
+    /// <returns>The rendered component.</returns>
+    public static IRenderedComponent<UploadStatus> RenderStatusWith(
+        this BunitContext context, UploadOperationState state, Action<ComponentParameterCollectionBuilder<UploadStatus>> configure)
+        => context.Render<UploadStatus>(parameters =>
+        {
+            parameters
+                .Add(component => component.State, state)
+                .Add(component => component.Label, RegionLabel);
+            configure(parameters);
+        });
 }

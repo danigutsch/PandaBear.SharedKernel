@@ -23,7 +23,7 @@ public sealed class DocumentLinkTests
         };
 
         // Act
-        var html = DocumentRenderingHelper.RenderHtml(DocumentRenderingHelper.RequestWith(section));
+        var html = DocumentRenderingHelper.RenderSection(section);
 
         // Assert
         html.ShouldContain(

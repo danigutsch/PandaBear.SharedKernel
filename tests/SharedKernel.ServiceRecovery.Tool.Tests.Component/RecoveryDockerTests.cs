@@ -9,10 +9,9 @@ public sealed class RecoveryDockerTests
     public async Task Reads_private_repository_metadata_and_bytes_with_the_token_only_on_standard_input()
     {
         // Arrange
-        using var root = new TemporaryDirectory();
         var sha = new string('b', 40);
         var token = new string('a', 40);
-        var runtime = new ScriptedDocker(root.Path, """{"private":true}""", $$"""{"type":"file","sha":"{{sha}}","content":"YWJj"}""");
+        using var runtime = new ScriptedDocker("""{"private":true}""", $$"""{"type":"file","sha":"{{sha}}","content":"YWJj"}""");
         var instance = runtime.Instance();
 
         // Act
@@ -37,8 +36,7 @@ public sealed class RecoveryDockerTests
     public async Task Rejects_public_incomplete_or_unavailable_repository_readback_without_echoing_native_data(string details, string file)
     {
         // Arrange
-        using var root = new TemporaryDirectory();
-        var runtime = new ScriptedDocker(root.Path, details, file);
+        using var runtime = new ScriptedDocker(details, file);
         var instance = runtime.Instance();
         var token = new string('a', 40);
 
@@ -58,8 +56,7 @@ public sealed class RecoveryDockerTests
     public async Task Rejects_invalid_API_credential_before_starting_a_native_command(string token)
     {
         // Arrange
-        using var root = new TemporaryDirectory();
-        var runtime = new ScriptedDocker(root.Path);
+        using var runtime = new ScriptedDocker();
         var instance = runtime.Instance();
 
         // Act
@@ -76,8 +73,7 @@ public sealed class RecoveryDockerTests
     public async Task An_incomplete_native_running_state_cannot_authorize_restoration(string state)
     {
         // Arrange
-        using var root = new TemporaryDirectory();
-        var scenario = new ScriptedDocker(root.Path, state);
+        using var scenario = new ScriptedDocker(state);
         var site = scenario.Instance();
 
         // Act
@@ -91,9 +87,8 @@ public sealed class RecoveryDockerTests
     public async Task Refuses_truncated_native_image_observations_even_when_both_are_empty()
     {
         // Arrange
-        using var root = new TemporaryDirectory();
         const string repository = "codeberg.org/forgejo/forgejo";
-        var runtime = new ScriptedDocker(root.Path, repository + "@sha256:" + new string('a', 64), "", "");
+        using var runtime = new ScriptedDocker(repository + "@sha256:" + new string('a', 64), "", "");
         var site = runtime.Instance();
 
         // Act
@@ -110,11 +105,10 @@ public sealed class RecoveryDockerTests
     public async Task Uses_the_digest_from_the_reviewed_compose_artifact_and_compares_native_image_IDs(string pin, bool matches, bool accepted)
     {
         // Arrange
-        using var root = new TemporaryDirectory();
         const string repository = "codeberg.org/forgejo/forgejo";
         var image = pin == "tag" ? repository + ":stable" : repository + "@sha256:" + new string('c', 64);
         var nativeId = new string('d', 64);
-        var runtime = new ScriptedDocker(root.Path, image, "sha256:" + nativeId, matches ? nativeId : new string('e', 64));
+        using var runtime = new ScriptedDocker(image, "sha256:" + nativeId, matches ? nativeId : new string('e', 64));
         var instance = runtime.Instance();
 
         // Act

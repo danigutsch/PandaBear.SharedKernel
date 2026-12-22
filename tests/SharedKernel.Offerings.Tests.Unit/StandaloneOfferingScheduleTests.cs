@@ -15,7 +15,7 @@ public sealed class StandaloneOfferingScheduleTests
         {
             Schedule = Schedule(OfferingAvailability.Scheduled, new DateOnly(2027, 12, 30), new DateOnly(2028, 1, 1)),
         };
-        var expected = Valid(definition).Schedule;
+        var expected = ValidOffering(definition).Schedule;
 
         // Act
         var result = OfferingSchedules.Create(definition.Schedule, Rules.MinYear, Rules.MaxYear, Rules.MaxDurationDays);
@@ -32,7 +32,7 @@ public sealed class StandaloneOfferingScheduleTests
         {
             Schedule = Schedule(OfferingAvailability.OnRequest, new DateOnly(2027, 9, 20), new DateOnly(2027, 9, 22), year: 2027, days: null),
         };
-        var expected = Refused(definition);
+        var expected = Create(definition).ShouldBeRefused();
 
         // Act
         var result = OfferingSchedules.Create(definition.Schedule, Rules.MinYear, Rules.MaxYear, Rules.MaxDurationDays);

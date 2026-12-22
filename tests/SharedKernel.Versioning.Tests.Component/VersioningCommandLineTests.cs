@@ -34,11 +34,10 @@ public static class VersioningCommandLineTests
     public static async Task Root_help_lists_every_command_on_standard_output()
     {
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(["--help"], TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("--help");
 
         // Assert
-        result.ExitCode.ShouldBe(0);
-        result.Error.ShouldBe(string.Empty);
+        result.ShouldSucceedQuietly();
         result.Output.ShouldContain("Usage:", StringComparison.Ordinal);
         foreach (var command in CommandNames)
         {
@@ -70,11 +69,10 @@ public static class VersioningCommandLineTests
     public static async Task Command_help_lists_arguments_and_options_on_standard_output(string command, params string[] expected)
     {
         // Act
-        var result = await VersioningCommandLineRunner.Invoke([command, "--help"], TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run(command, "--help");
 
         // Assert
-        result.ExitCode.ShouldBe(0);
-        result.Error.ShouldBe(string.Empty);
+        result.ShouldSucceedQuietly();
         result.Output.ShouldContain(" " + command, StringComparison.Ordinal);
         result.Output.ShouldContainInOrder(expected);
     }
@@ -83,11 +81,10 @@ public static class VersioningCommandLineTests
     public static async Task Version_option_prints_the_version_on_standard_output()
     {
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(["--version"], TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("--version");
 
         // Assert
-        result.ExitCode.ShouldBe(0);
-        result.Error.ShouldBe(string.Empty);
+        result.ShouldSucceedQuietly();
         result.Output.Trim().ShouldNotBe(string.Empty);
     }
 
@@ -95,11 +92,10 @@ public static class VersioningCommandLineTests
     public static async Task Missing_command_is_a_parse_error()
     {
         // Act
-        var result = await VersioningCommandLineRunner.Invoke([], TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run([]);
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("Required command was not provided.", StringComparison.Ordinal);
+        result.ShouldFail(1, "Required command was not provided.");
         result.Output.ShouldContain("Usage:", StringComparison.Ordinal);
     }
 
@@ -130,11 +126,10 @@ public static class VersioningCommandLineTests
     public static async Task Invalid_command_lines_are_parse_errors_on_standard_error(string expectedError, params string[] args)
     {
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(args, TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run(args);
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain(expectedError, StringComparison.Ordinal);
+        result.ShouldFail(1, expectedError);
     }
 
     [Theory]
@@ -242,12 +237,8 @@ public static class VersioningCommandLineTests
         var missing = Path.Combine(Path.GetTempPath(), "sharedkernel-missing-candidate-" + Guid.NewGuid().ToString("N"));
 
         // Act
-        var valid = await VersioningCommandLineRunner.Invoke(
-            ["[diagram]", "consume-candidate", "--candidate-directory", missing, "--aot"],
-            TestContext.Current.CancellationToken);
-        var misspelled = await VersioningCommandLineRunner.Invoke(
-            ["[diagram]", "consume-candidate", "--candidate-directry", missing, "--aot"],
-            TestContext.Current.CancellationToken);
+        var valid = await VersioningCommandLineRunner.Run("[diagram]", "consume-candidate", "--candidate-directory", missing, "--aot");
+        var misspelled = await VersioningCommandLineRunner.Run("[diagram]", "consume-candidate", "--candidate-directry", missing, "--aot");
 
         // Assert
         valid.ExitCode.ShouldBe(0, "The command line parses, and [diagram] only prints how.");
@@ -265,12 +256,8 @@ public static class VersioningCommandLineTests
         var missing = Path.Combine(Path.GetTempPath(), "sharedkernel-missing-candidate-" + Guid.NewGuid().ToString("N"), "candidate.json");
 
         // Act
-        var valid = await VersioningCommandLineRunner.Invoke(
-            ["[diagram]", "verify-consumer", "--candidate", missing, "--", "dotnet", "test", "--solution", "App.slnx", "--output", "child.json"],
-            TestContext.Current.CancellationToken);
-        var misspelled = await VersioningCommandLineRunner.Invoke(
-            ["[diagram]", "verify-consumer", "--candidat", missing, "--", "dotnet", "test"],
-            TestContext.Current.CancellationToken);
+        var valid = await VersioningCommandLineRunner.Run("[diagram]", "verify-consumer", "--candidate", missing, "--", "dotnet", "test", "--solution", "App.slnx", "--output", "child.json");
+        var misspelled = await VersioningCommandLineRunner.Run("[diagram]", "verify-consumer", "--candidat", missing, "--", "dotnet", "test");
 
         // Assert
         valid.ExitCode.ShouldBe(0, "Options after -- belong to the consumer command, and [diagram] only prints how the line parses.");
@@ -285,7 +272,7 @@ public static class VersioningCommandLineTests
     public static async Task Command_failures_exit_with_code_2_and_report_on_standard_error()
     {
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(["classify-commit", "invalid"], TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("classify-commit", "invalid");
 
         // Assert
         result.ExitCode.ShouldBe(2);
@@ -304,14 +291,11 @@ public static class VersioningCommandLineTests
         await temporary.WriteConsumptionSamples(sampleOutput, TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root);
         using var evidence = new EvidenceWorkspaces(result);
 
         // Assert
-        var succeeded = result.ExitCode == 0;
-        succeeded.ShouldBeTrue($"consume-candidate exited with {result.ExitCode}. Standard error:{Environment.NewLine}{result.Error}");
+        result.ShouldSucceed();
         result.Error.ShouldContain(sampleOutput, StringComparison.Ordinal);
         result.Output.ShouldNotContain(sampleOutput, StringComparison.Ordinal);
         result.Output.ShouldStartWith(resultPrefix, StringComparison.Ordinal);

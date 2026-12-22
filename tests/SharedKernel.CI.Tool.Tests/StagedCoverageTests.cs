@@ -19,7 +19,7 @@ public sealed class StagedCoverageTests
         var result = await scope.MeasureStaged(processes, "coverage.xml", "reports");
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("src/Core.cs 2/3 executable lines, 1/2 conditions.", StringComparison.Ordinal);
         result.Output.ShouldContain("3/5 changed executable lines and conditions.", StringComparison.Ordinal);
         processes.Commands.ShouldContain(static command => command.EndsWith(" --cached HEAD --", StringComparison.Ordinal));
@@ -45,7 +45,7 @@ public sealed class StagedCoverageTests
             processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("0/1 changed executable lines and conditions.", StringComparison.Ordinal);
         processes.Commands.ShouldNotContain(static command => command.EndsWith(" --cached HEAD --", StringComparison.Ordinal));
     }
@@ -63,8 +63,7 @@ public sealed class StagedCoverageTests
             processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("--base requires a full hexadecimal Git object ID.", StringComparison.Ordinal);
+        result.ShouldFail(2, "--base requires a full hexadecimal Git object ID.");
         processes.Commands.ShouldBeEmpty();
     }
 
@@ -80,8 +79,7 @@ public sealed class StagedCoverageTests
         var result = await scope.MeasureStaged(processes);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("in no coverage report: src/Core.cs", StringComparison.Ordinal);
+        result.ShouldFail(2, "in no coverage report: src/Core.cs");
     }
 
     [Theory]
@@ -116,8 +114,7 @@ public sealed class StagedCoverageTests
         var result = await scope.MeasureStaged(processes);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("unstaged", StringComparison.Ordinal);
+        result.ShouldFail(2, "unstaged");
         processes.Commands.ShouldNotContain(static command => command.Contains("--cached", StringComparison.Ordinal));
     }
 
@@ -133,7 +130,7 @@ public sealed class StagedCoverageTests
         var result = await scope.MeasureStaged(processes);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("0/0 changed executable lines and conditions.", StringComparison.Ordinal);
         result.Output.ShouldNotContain("Core.g.cs", StringComparison.Ordinal);
     }
@@ -154,7 +151,7 @@ public sealed class StagedCoverageTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("5/5 changed executable lines and conditions.", StringComparison.Ordinal);
         processes.Calls.Select(static call => call.WorkingDirectory).ShouldBe([scope.Root, scope.Root]);
     }
@@ -170,8 +167,7 @@ public sealed class StagedCoverageTests
         var result = await scope.MeasureStaged(processes, " ");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("--report requires a path.", StringComparison.Ordinal);
+        result.ShouldFail(1, "--report requires a path.");
         processes.Commands.ShouldBeEmpty();
     }
 }

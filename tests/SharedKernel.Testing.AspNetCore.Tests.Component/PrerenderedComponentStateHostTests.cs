@@ -10,10 +10,9 @@ public sealed class PrerenderedComponentStateHostTests
     {
         // Arrange
         await using var host = KestrelTestHost.Start<Program>();
-        using var client = new HttpClient { BaseAddress = host.BaseAddress };
 
         // Act
-        var html = await client.GetStringAsync(new Uri("/state?size=100", UriKind.Relative), TestContext.Current.CancellationToken);
+        var html = await host.Get("/state?size=100", TestContext.Current.CancellationToken);
 
         // Assert
         html.ShouldContain(PrerenderedComponentState.ServerStateMarker, StringComparison.Ordinal);
@@ -27,8 +26,7 @@ public sealed class PrerenderedComponentStateHostTests
     {
         // Arrange
         await using var host = KestrelTestHost.Start<Program>();
-        using var client = new HttpClient { BaseAddress = host.BaseAddress };
-        var html = await client.GetStringAsync(new Uri("/state?size=40000", UriKind.Relative), TestContext.Current.CancellationToken);
+        var html = await host.Get("/state?size=40000", TestContext.Current.CancellationToken);
         var check = () => PrerenderedComponentState.ShouldKeepServerStateBelow(html);
 
         // Act
@@ -44,10 +42,9 @@ public sealed class PrerenderedComponentStateHostTests
     {
         // Arrange
         await using var host = KestrelTestHost.Start<Program>();
-        using var client = new HttpClient { BaseAddress = host.BaseAddress };
 
         // Act
-        var text = await client.GetStringAsync(new Uri("/ping", UriKind.Relative), TestContext.Current.CancellationToken);
+        var text = await host.Get("/ping", TestContext.Current.CancellationToken);
 
         // Assert
         PrerenderedComponentState.ServerStateSize(text).ShouldBe(0);

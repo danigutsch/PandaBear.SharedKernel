@@ -23,12 +23,8 @@ public sealed class MultipartFormRequestBodyDocumentTransformerTests
 
         // Assert
         schema.Type.ShouldBe(JsonSchemaType.Object);
-        schema.Properties.ShouldNotBeNull();
-        schema.AllOf.ShouldBeNull();
-        schema.Required.ShouldNotBeNull();
-        schema.Required.ShouldContain("file");
-        schema.Properties.Keys.ShouldContain("file");
-        schema.Properties.Keys.ShouldContain("conflictResolutions");
+        schema.ShouldBeFlattenedWithProperties("file", "conflictResolutions");
+        schema.Required.ShouldNotBeNull().ShouldContain("file");
     }
 
     [Fact]
@@ -43,10 +39,7 @@ public sealed class MultipartFormRequestBodyDocumentTransformerTests
         var schema = MultipartFormRequestBodyDocumentTransformerTestsHelpers.GetMultipartSchema(document, "/uploads/commit/{id}");
 
         // Assert
-        schema.Properties.ShouldNotBeNull();
-        schema.AllOf.ShouldBeNull();
-        schema.Properties.Keys.ShouldContain("file");
-        schema.Properties.Keys.ShouldContain("conflictResolutions");
+        schema.ShouldBeFlattenedWithProperties("file", "conflictResolutions");
     }
 
     [Fact]
@@ -108,12 +101,9 @@ public sealed class MultipartFormRequestBodyDocumentTransformerTests
         // Assert
         var schema = MultipartFormRequestBodyDocumentTransformerTestsHelpers.GetMultipartSchema(normalizedDocument, "/uploads/commit");
         schema.Type.ShouldBe(JsonSchemaType.Object);
-        schema.Properties.ShouldNotBeNull();
-        schema.AllOf.ShouldBeNull();
-        schema.Properties.Keys.ShouldContain("file");
-        schema.Properties.Keys.ShouldContain("conflictResolutions");
+        schema.ShouldBeFlattenedWithProperties("file", "conflictResolutions");
         schema.Required.ShouldNotBeNull().ShouldContain("conflictResolutions");
-        var conflictResolutionSchema = schema.Properties["conflictResolutions"].ShouldBeOfType<OpenApiSchema>();
+        var conflictResolutionSchema = schema.Properties.ShouldNotBeNull()["conflictResolutions"].ShouldBeOfType<OpenApiSchema>();
         conflictResolutionSchema.Format.ShouldBe("preserved-format");
     }
 
@@ -205,10 +195,7 @@ public sealed class MultipartFormRequestBodyDocumentTransformerTests
 
         // Assert
         schema.Type.ShouldBe(JsonSchemaType.Object);
-        schema.Properties.ShouldNotBeNull();
-        schema.AllOf.ShouldBeNull();
-        schema.Properties.Keys.ShouldContain("firstFile");
-        schema.Properties.Keys.ShouldContain("secondFile");
+        schema.ShouldBeFlattenedWithProperties("firstFile", "secondFile");
     }
 
     [Fact]

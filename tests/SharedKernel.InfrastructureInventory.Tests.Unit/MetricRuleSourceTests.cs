@@ -18,6 +18,6 @@ public sealed class MetricRuleSourceTests
         var site = InventoryFixture.WithServices(store);
 
         // Assert
-        InventoryValidator.Validate(site).IsSuccess.ShouldBe(expected);
+        InventoryValidator.Validate(site).ShouldBeAcceptedWhen(expected);
     }
 }

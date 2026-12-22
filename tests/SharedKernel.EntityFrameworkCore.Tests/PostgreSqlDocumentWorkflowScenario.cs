@@ -101,6 +101,29 @@ internal sealed class PostgreSqlDocumentWorkflowScenario : IAsyncDisposable
         return await operation(scope.ServiceProvider.GetRequiredService<DocumentWorkflowReader<DocumentWorkflowTestContext>>());
     }
 
+    /// <summary>Generates a lineage from the source and stores it as a new draft.</summary>
+    /// <param name="source">The source that generates the draft.</param>
+    /// <param name="ct">Cancels the generation and the save.</param>
+    /// <exception cref="InvalidOperationException">The store did not create the lineage.</exception>
+    public async ValueTask<StoredLineage> CreatedLineage(ReleaseDocumentSource source, CancellationToken ct)
+    {
+        var lineage = await ReleaseDocumentFinalizationSetup.Generate(source, ct);
+        var created = await Run(async store => await store.Create(lineage, ct));
+        return created.IsSuccess
+            ? new StoredLineage(lineage, created.Value.Version)
+            : throw new InvalidOperationException($"The lineage could not be created: {created.Status}.");
+    }
+
+    /// <summary>Generates a lineage from the source and stores it with its first revision approved and sealed.</summary>
+    /// <param name="source">The source that generates the draft.</param>
+    /// <param name="ct">Cancels the generation and the saves.</param>
+    public async ValueTask<StoredLineage> SealedLineage(ReleaseDocumentSource source, CancellationToken ct)
+    {
+        var lineage = await ReleaseDocumentFinalizationSetup.Generate(source, ct);
+        var version = await ReleaseDocumentFinalizationSetup.PersistSealed(this, lineage, ct);
+        return new StoredLineage(lineage, version);
+    }
+
     /// <summary>Stages the body of a revision with the store and saves the lineage in the same unit of work.</summary>
     public async ValueTask<Result<PersistedDocumentLineage>> SaveWithBody(
         DocumentLineage lineage, long version, Guid revisionId, byte[] content, CancellationToken ct)
@@ -108,7 +131,11 @@ internal sealed class PostgreSqlDocumentWorkflowScenario : IAsyncDisposable
         await using var scope = provider.CreateAsyncScope();
         var handle = await scope.ServiceProvider.GetRequiredService<DocumentArtifactStore<DocumentWorkflowTestContext>>()
             .Write(revisionId, content, ct);
-        handle.ShouldBeSuccess();
+        if (!handle.IsSuccess)
+        {
+            throw new InvalidOperationException($"The body could not be staged: {handle.Status}.");
+        }
+
         return await scope.ServiceProvider.GetRequiredService<DocumentWorkflowStore<DocumentWorkflowTestContext>>().Save(lineage, version, ct);
     }
 

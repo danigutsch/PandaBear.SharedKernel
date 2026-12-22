@@ -40,6 +40,26 @@ internal sealed class LoadTestRepository : IDisposable
         File.WriteAllText(Path.Combine(Root, ".config", "load.json"), configuration);
     }
 
+    /// <summary>Creates the repository with the default configuration and the generator command <c>gen</c> resolving to <c>/opt/gen</c>.</summary>
+    public static LoadTestRepository WithGenerator() => WithGenerator(DefaultConfiguration);
+
+    /// <summary>Creates the repository with <paramref name="configuration"/> and the generator command <c>gen</c> resolving to <c>/opt/gen</c>.</summary>
+    /// <param name="configuration">The configuration text.</param>
+    public static LoadTestRepository WithGenerator(string configuration)
+    {
+        var repository = new LoadTestRepository(configuration);
+        repository.Executables.Set("gen", "/opt/gen");
+        return repository;
+    }
+
+    /// <summary>Creates the repository with the default configuration and the command <c>docker</c> resolving to <c>/usr/bin/docker</c>.</summary>
+    public static LoadTestRepository WithDocker()
+    {
+        var repository = new LoadTestRepository();
+        repository.Executables.Set("docker", "/usr/bin/docker");
+        return repository;
+    }
+
     /// <summary>Gets the root directory.</summary>
     public string Root => _directory.Path;
 
@@ -84,6 +104,11 @@ internal sealed class LoadTestRepository : IDisposable
         Scenario = scenario,
         Environment = environment.ToDictionary(static variable => variable.Name, static variable => variable.Value, StringComparer.Ordinal),
     };
+
+    /// <summary>Creates a runner over the repository's executables with the given generator and health-check handler.</summary>
+    /// <param name="generator">The load generator.</param>
+    /// <param name="handler">The handler that answers the health checks.</param>
+    public LoadTestRunner Runner(ILoadGenerator generator, HttpMessageHandler handler) => new(generator, Executables, handler);
 
     /// <summary>Adds a fake executable and maps its command name to it.</summary>
     public RecordingFakeExecutable AddFake(string name, string body = "")

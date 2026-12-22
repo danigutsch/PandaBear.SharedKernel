@@ -38,10 +38,7 @@ public sealed class ImmichDeclarationTests
         var result = await f.RunWith(ImmichDeclarations.Replace(from, to), ["admin", "plan", "--site", "{site}"], CancellationToken.None);
 
         // Assert
-        result.ExitCode.ShouldBe(2, result.Output);
-        result.Output.ShouldContain("Invalid Immich site declaration", StringComparison.Ordinal);
-        f.SecretReads.ShouldBe(0);
-        f.Server.Requests.ShouldBeEmpty();
+        result.ShouldRefuseTheImmichDeclarationUnused(f);
     }
 
     [Fact]
@@ -73,8 +70,7 @@ public sealed class ImmichDeclarationTests
         foreach (var arguments in new[] { new[] { "immich", "admin", "plan" }, ["immich", "photos", "verify-window", "--candidates", "c", "--reports", "r", "--out", "o"], ["immich", "photos", "import", "--source", f.Source] })
         {
             var run = await InventoryCommandHarness.Capture(root.Parse([.. arguments, "--site", Path.Join(f.Root, "absent.yml")]));
-            run.ExitCode.ShouldBe(2);
-            run.Error.ShouldContain("Invalid Immich site declaration.", StringComparison.Ordinal);
+            run.ShouldFail(2, "Invalid Immich site declaration.");
         }
     }
 }

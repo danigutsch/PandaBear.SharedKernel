@@ -37,7 +37,7 @@ internal static class SkipAndDelayScenario
 
     private static readonly Lazy<PortableExecutableReference> Library = new(CreateLibrary);
 
-    /// <summary>Compiles the source, fails on compile errors, and returns the diagnostics of <paramref name="diagnosticId"/>.</summary>
+    /// <summary>Compiles the source, throws on compile errors, and returns the diagnostics of <paramref name="diagnosticId"/>.</summary>
     /// <param name="diagnosticId">The rule to keep.</param>
     /// <param name="source">The C# source, which gets the default usings.</param>
     /// <param name="referenceXunit">False compiles without xUnit, as a production project.</param>
@@ -60,9 +60,7 @@ internal static class SkipAndDelayScenario
             compilation = compilation.RemoveReferences(xunit);
         }
 
-        compilation.GetDiagnostics(TestContext.Current.CancellationToken)
-            .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .ShouldBeEmpty();
+        ScenarioCompilation.ThrowIfBroken(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
         var diagnostics = await AnalyzerRun.GetDiagnostics(compilation, new TestingAnalyzer(), cancellationToken: TestContext.Current.CancellationToken);
         return [.. diagnostics.Where(diagnostic => diagnostic.Id == diagnosticId)];
     }
@@ -150,7 +148,7 @@ internal static class SkipAndDelayScenario
         var library = Roslyn.AnalyzerTestHarness.CreateCompilation(LibrarySource, Usings, [typeof(FactAttribute).Assembly], assemblyName: "SkipLibrary");
         using var image = new MemoryStream();
         var result = library.Emit(image);
-        result.Diagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
+        ScenarioCompilation.ThrowIfBroken(result.Diagnostics);
         return MetadataReference.CreateFromImage(image.ToArray());
     }
 }

@@ -42,13 +42,13 @@ public sealed class CodeMetricsCliTests
         var restore = await CodeMetricsProcess.Run(scope.Path, "restore", "Sample.csproj");
 
         // Assert
-        restore.ExitCode.ShouldBe(0, restore.Error);
+        restore.ShouldSucceed();
         var measured = await CodeMetricsProcess.RunTool(scope.Path, "Sample.csproj", framework, "report.json");
-        measured.ExitCode.ShouldBe(0, measured.Error);
+        measured.ShouldSucceed();
         if (compare)
         {
             var diff = await CodeMetricsProcess.RunTool(scope.Path, "compare", "report.json", "report.json", "changes.json");
-            diff.ExitCode.ShouldBe(0, diff.Error);
+            diff.ShouldSucceed();
             var changes = await File.ReadAllTextAsync(Path.Combine(scope.Path, "changes.json"), ct);
             changes.ShouldBe("[]");
         }

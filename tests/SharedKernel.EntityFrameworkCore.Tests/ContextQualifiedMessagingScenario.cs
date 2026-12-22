@@ -528,13 +528,13 @@ internal sealed class ContextQualifiedMessagingScenario : IAsyncDisposable
     /// <summary>
     /// Reads the published time, attempts, last error and claim owner and expiry of the first context's only outbox message.
     /// </summary>
-    public async ValueTask<(DateTimeOffset? PublishedAt, int Attempts, string? LastError, string? ClaimedBy, DateTimeOffset? ClaimedUntil)> GetFirstOutboxState(CancellationToken ct)
+    public async ValueTask<OutboxRetryState> GetFirstOutboxState(CancellationToken ct)
     {
         await using var scope = provider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<FirstMessagingDbContext>();
         var message = await dbContext.Set<IntegrationEventOutboxMessage>().SingleAsync(ct);
 
-        return (message.PublishedAt, message.PublishAttempts, message.LastPublishError, message.ClaimedBy, message.ClaimedUntil);
+        return new OutboxRetryState(message.PublishedAt, message.PublishAttempts, message.LastPublishError, message.ClaimedBy, message.ClaimedUntil);
     }
 
     /// <summary>

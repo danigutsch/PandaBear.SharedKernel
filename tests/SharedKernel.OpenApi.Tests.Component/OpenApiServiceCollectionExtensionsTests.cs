@@ -171,26 +171,15 @@ public sealed class OpenApiServiceCollectionExtensionsTests
         });
 
         // Act
-        var protectedPath = document.Paths["/tours"].ShouldNotBeNull();
-        var protectedOperations = protectedPath.Operations.ShouldNotBeNull();
-        var protectedOperation = protectedOperations[HttpMethod.Get].ShouldNotBeNull();
-        var publicPath = document.Paths["/tours/public"].ShouldNotBeNull();
-        var publicOperations = publicPath.Operations.ShouldNotBeNull();
-        var publicOperation = publicOperations[HttpMethod.Get].ShouldNotBeNull();
+        var protectedOperation = document.OperationAt("/tours", HttpMethod.Get);
+        var publicOperation = document.OperationAt("/tours/public", HttpMethod.Get);
 
         // Assert
         var components = document.Components.ShouldNotBeNull();
         var securitySchemes = components.SecuritySchemes.ShouldNotBeNull();
         securitySchemes.ContainsKey(OpenApiAuthenticationDefaults.BearerSecuritySchemeName).ShouldBeTrue();
-        var security = protectedOperation.Security.ShouldNotBeNull();
-        security.ShouldHaveSingleItem();
-        var protectedResponses = protectedOperation.Responses.ShouldNotBeNull();
-        protectedResponses.ContainsKey("401").ShouldBeTrue();
-        protectedResponses.ContainsKey("403").ShouldBeTrue();
-        publicOperation.Security.ShouldBeNull();
-        var publicResponses = publicOperation.Responses.ShouldNotBeNull();
-        publicResponses.ContainsKey("401").ShouldBeFalse();
-        publicResponses.ContainsKey("403").ShouldBeFalse();
+        protectedOperation.ShouldDocumentBearerAuthentication();
+        publicOperation.ShouldNotDocumentBearerAuthentication();
     }
 
     [Fact]
@@ -207,13 +196,10 @@ public sealed class OpenApiServiceCollectionExtensionsTests
         });
 
         // Act
-        var path = document.Paths["/tours/{id}"].ShouldNotBeNull();
-        var operation = path.Operations.ShouldNotBeNull()[HttpMethod.Get].ShouldNotBeNull();
+        var operation = document.OperationAt("/tours/{id}", HttpMethod.Get);
 
         // Assert
-        operation.Security.ShouldNotBeNull().ShouldHaveSingleItem();
-        operation.Responses.ShouldNotBeNull().ContainsKey("401").ShouldBeTrue();
-        operation.Responses.ShouldNotBeNull().ContainsKey("403").ShouldBeTrue();
+        operation.ShouldDocumentBearerAuthentication();
     }
 
     [Fact]
@@ -231,15 +217,11 @@ public sealed class OpenApiServiceCollectionExtensionsTests
         });
 
         // Act
-        var path = document.Paths["/tours/public"].ShouldNotBeNull();
-        var operation = path.Operations.ShouldNotBeNull()[HttpMethod.Get].ShouldNotBeNull();
-        var hasBearerScheme = document.Components?.SecuritySchemes?.ContainsKey(OpenApiAuthenticationDefaults.BearerSecuritySchemeName) ?? false;
+        var operation = document.OperationAt("/tours/public", HttpMethod.Get);
 
         // Assert
-        operation.Security.ShouldBeNull();
-        operation.Responses.ShouldNotBeNull().ContainsKey("401").ShouldBeFalse();
-        operation.Responses.ShouldNotBeNull().ContainsKey("403").ShouldBeFalse();
-        hasBearerScheme.ShouldBeFalse();
+        operation.ShouldNotDocumentBearerAuthentication();
+        document.ShouldNotDeclareBearerScheme();
     }
 
     [Fact]
@@ -275,15 +257,11 @@ public sealed class OpenApiServiceCollectionExtensionsTests
         });
 
         // Act
-        var path = document.Paths["/tours/public"].ShouldNotBeNull();
-        var operation = path.Operations.ShouldNotBeNull()[HttpMethod.Get].ShouldNotBeNull();
-        var hasBearerScheme = document.Components?.SecuritySchemes?.ContainsKey(OpenApiAuthenticationDefaults.BearerSecuritySchemeName) ?? false;
+        var operation = document.OperationAt("/tours/public", HttpMethod.Get);
 
         // Assert
-        operation.Security.ShouldBeNull();
-        operation.Responses.ShouldNotBeNull().ContainsKey("401").ShouldBeFalse();
-        operation.Responses.ShouldNotBeNull().ContainsKey("403").ShouldBeFalse();
-        hasBearerScheme.ShouldBeFalse();
+        operation.ShouldNotDocumentBearerAuthentication();
+        document.ShouldNotDeclareBearerScheme();
     }
 
     [Fact]
@@ -303,13 +281,10 @@ public sealed class OpenApiServiceCollectionExtensionsTests
             });
 
         // Act
-        var path = document.Paths["/tours/managed"].ShouldNotBeNull();
-        var operation = path.Operations.ShouldNotBeNull()[HttpMethod.Get].ShouldNotBeNull();
+        var operation = document.OperationAt("/tours/managed", HttpMethod.Get);
 
         // Assert
-        operation.Security.ShouldNotBeNull().ShouldHaveSingleItem();
-        operation.Responses.ShouldNotBeNull().ContainsKey("401").ShouldBeTrue();
-        operation.Responses.ShouldNotBeNull().ContainsKey("403").ShouldBeTrue();
+        operation.ShouldDocumentBearerAuthentication();
     }
 
     [Fact]
@@ -329,13 +304,10 @@ public sealed class OpenApiServiceCollectionExtensionsTests
             });
 
         // Act
-        var path = document.Paths["/tours/public"].ShouldNotBeNull();
-        var operation = path.Operations.ShouldNotBeNull()[HttpMethod.Get].ShouldNotBeNull();
+        var operation = document.OperationAt("/tours/public", HttpMethod.Get);
 
         // Assert
-        operation.Security.ShouldNotBeNull().ShouldHaveSingleItem();
-        operation.Responses.ShouldNotBeNull().ContainsKey("401").ShouldBeTrue();
-        operation.Responses.ShouldNotBeNull().ContainsKey("403").ShouldBeTrue();
+        operation.ShouldDocumentBearerAuthentication();
     }
 
     [Fact]
@@ -353,13 +325,10 @@ public sealed class OpenApiServiceCollectionExtensionsTests
         });
 
         // Act
-        var path = document.Paths["/tours/managed"].ShouldNotBeNull();
-        var operation = path.Operations.ShouldNotBeNull()[HttpMethod.Get].ShouldNotBeNull();
+        var operation = document.OperationAt("/tours/managed", HttpMethod.Get);
 
         // Assert
-        operation.Security.ShouldNotBeNull().ShouldHaveSingleItem();
-        operation.Responses.ShouldNotBeNull().ContainsKey("401").ShouldBeTrue();
-        operation.Responses.ShouldNotBeNull().ContainsKey("403").ShouldBeTrue();
+        operation.ShouldDocumentBearerAuthentication();
     }
 
     [Fact]

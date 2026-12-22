@@ -13,12 +13,12 @@ public sealed class BrowserEditTests
     public async Task An_invalid_age_identity_is_reported_before_files_or_tools_are_opened(string? runtime)
     {
         // Arrange
-        using var root = CreateRepository(null);
-        var environment = new SecretsEnvironment(root.Path, new ExecutableMap(), ScriptedToolRunner.Unused(),
+        using var root = SecretsToolScenario.Unconfigured();
+        var environment = new SecretsEnvironment(root.Root, new ExecutableMap(), ScriptedToolRunner.Unused(),
             () => Stream.Null, () => Stream.Null, name => name == "XDG_RUNTIME_DIR" ? runtime : null, () => true);
 
         // Act
-        string status = await BrowserEdit.Open(MetadataRepository(root.Path), "private.age", "relative.key", environment, TestContext.Current.CancellationToken);
+        string status = await BrowserEdit.Open(MetadataRepository(root.Root), "private.age", "relative.key", environment, TestContext.Current.CancellationToken);
 
         // Assert
         status.ShouldContain("absolute", StringComparison.OrdinalIgnoreCase);
@@ -34,21 +34,21 @@ public sealed class BrowserEditTests
     {
         // Arrange
         const string file = "secrets/example.sops.yaml";
-        using var root = CreateRepository(TestRecipients.Config(1, TestRecipients.First));
+        using var root = SecretsToolScenario.WithOneRecipient();
         using var memory = MemoryRoot.Create();
-        WriteFile(root.Path, file, TestRecipients.Yaml([TestRecipients.First]));
+        root.Write(file, TestRecipients.Yaml([TestRecipients.First]));
         var variables = MemoryRoot.Variables(memory.Path);
         var runner = ScriptedToolRunner.Unused();
         runner.Attached = _ => childExit;
         var resolver = new ExecutableMap(static name => "/fake/" + name);
-        var repository = new SecretsRepository(root.Path, new SecretsPrograms
+        var repository = new SecretsRepository(root.Root, new SecretsPrograms
         {
             Runner = runner,
             ExecutableResolver = resolver,
             Age = static () => throw new InvalidOperationException("This trial opens only SOPS."),
             Sops = () => ProcessSopsTool.Find(runner, resolver),
         });
-        var environment = new SecretsEnvironment(root.Path, resolver, runner, () => Stream.Null, () => Stream.Null, variables.GetValueOrDefault, () => true);
+        var environment = new SecretsEnvironment(root.Root, resolver, runner, () => Stream.Null, () => Stream.Null, variables.GetValueOrDefault, () => true);
 
         // Act
         string status = await BrowserEdit.Open(repository, file, supplyIdentity ? "/keys/id.txt" : null, environment, TestContext.Current.CancellationToken);

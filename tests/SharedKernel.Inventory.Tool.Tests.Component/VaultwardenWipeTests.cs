@@ -14,17 +14,16 @@ public sealed class VaultwardenWipeTests
     public async Task Values_overwrite_each_item_buffer_and_keep_the_password_until_they_are_disposed()
     {
         // Arrange
-        var wipes = new List<(int Length, bool Zero)>();
-        using var watch = VaultwardenWipe.Watch(buffer => wipes.Add((buffer.Length, buffer.All(static b => b == 0))));
+        using var wipes = VaultwardenWipeLog.Start();
 
         // Act
         var values = await VaultwardenValues.Resolve(VaultwardenSites.Site(Alpha, Beta), static _ => "master-secret-value", VaultwardenSites.Stored(("a.sops.yaml#alpha", "alpha-secret-value"), ("a.sops.yaml#beta", "beta-value")), TestContext.Current.CancellationToken);
 
         // Assert
-        wipes.ShouldBe([(18, true), (10, true)]);
+        wipes.ShouldHaveOverwritten((18, true), (10, true));
         values.Value.Password.ShouldBe("master-secret-value"u8.ToArray());
         values.Value.Dispose();
-        wipes.ShouldBe([(18, true), (10, true), (19, true)]);
+        wipes.ShouldHaveOverwritten((18, true), (10, true), (19, true));
         values.Value.Password.Any(static b => b != 0).ShouldBeFalse();
     }
 
@@ -32,8 +31,7 @@ public sealed class VaultwardenWipeTests
     public async Task Values_overwrite_a_stored_password_with_the_item_buffers_when_a_later_value_fails()
     {
         // Arrange
-        var wipes = new List<(int Length, bool Zero)>();
-        using var watch = VaultwardenWipe.Watch(buffer => wipes.Add((buffer.Length, buffer.All(static b => b == 0))));
+        using var wipes = VaultwardenWipeLog.Start();
         var site = VaultwardenSites.Site(Alpha, Beta) with { PasswordVariable = null, PasswordSecret = "a.sops.yaml#master" };
         var stored = new Dictionary<string, byte[]>
         {
@@ -49,7 +47,7 @@ public sealed class VaultwardenWipeTests
         result.IsFailure.ShouldBeTrue();
         result.TryGetError(out var error).ShouldBeTrue();
         error!.Detail.ShouldBe("The value of item 'beta' could not be read from the encrypted store, is empty or is not UTF-8 text; nothing was sent.");
-        wipes.ShouldBe([(18, true), (3, true), (13, true)]);
+        wipes.ShouldHaveOverwritten((18, true), (3, true), (13, true));
     }
 
     [Fact]
@@ -113,8 +111,7 @@ public sealed class VaultwardenWipeTests
     public void A_session_overwrites_both_keys()
     {
         // Arrange
-        var wipes = new List<(int Length, bool Zero)>();
-        using var watch = VaultwardenWipe.Watch(buffer => wipes.Add((buffer.Length, buffer.All(static b => b == 0))));
+        using var wipes = VaultwardenWipeLog.Start();
         var privateKey = new byte[] { 1, 2, 3 };
         using var user = new BitwardenKey(Enumerable.Repeat((byte)5, 64).ToArray());
         var session = new VaultwardenSession(user, privateKey);
@@ -123,7 +120,7 @@ public sealed class VaultwardenWipeTests
         session.ToString().ShouldBe("Vaultwarden session");
         session.UserId.ShouldBe(string.Empty);
         session.Wipe();
-        wipes.ShouldBe([(64, true), (3, true)]);
+        wipes.ShouldHaveOverwritten((64, true), (3, true));
         privateKey.Any(static b => b != 0).ShouldBeFalse();
         user.Bytes.ToArray().Any(static b => b != 0).ShouldBeFalse();
     }
@@ -132,14 +129,13 @@ public sealed class VaultwardenWipeTests
     public void An_organization_overwrites_its_key_and_prints_nothing()
     {
         // Arrange
-        var wipes = new List<(int Length, bool Zero)>();
-        using var watch = VaultwardenWipe.Watch(buffer => wipes.Add((buffer.Length, buffer.All(static b => b == 0))));
+        using var wipes = VaultwardenWipeLog.Start();
         var organization = new VaultwardenOrganization("id", Enumerable.Repeat((byte)5, 64).ToArray());
 
         // Act, Assert
         organization.ToString().ShouldBe("Vaultwarden organization");
         organization.Wipe();
-        wipes.ShouldBe([(64, true)]);
+        wipes.ShouldHaveOverwritten((64, true));
         organization.Key.Bytes.ToArray().Any(static b => b != 0).ShouldBeFalse();
     }
 
@@ -147,18 +143,17 @@ public sealed class VaultwardenWipeTests
     public async Task Registering_overwrites_the_master_key_and_the_private_key()
     {
         // Arrange
-        var wipes = new List<(int Length, bool Zero)>();
-        using var watch = VaultwardenWipe.Watch(buffer => wipes.Add((buffer.Length, buffer.All(static b => b == 0))));
+        using var wipes = VaultwardenWipeLog.Start();
         var payload = VaultwardenRegistration.Payload("sync@example.test", "Sync", "master-secret-value"u8.ToArray(), new BitwardenKdf(true, 2, 16, 1));
 
         // Act
         await Task.CompletedTask;
 
         // Assert
-        wipes.Count.ShouldBe(2);
-        wipes[0].ShouldBe((32, true));
-        wipes[1].Length.ShouldBeGreaterThan(1000);
-        wipes[1].Zero.ShouldBeTrue();
+        wipes.Wipes.Count.ShouldBe(2);
+        wipes.Wipes[0].ShouldBe((32, true));
+        wipes.Wipes[1].Length.ShouldBeGreaterThan(1000);
+        wipes.Wipes[1].Zero.ShouldBeTrue();
         payload["email"]!.GetValue<string>().ShouldBe("sync@example.test");
     }
 
@@ -167,17 +162,16 @@ public sealed class VaultwardenWipeTests
     {
         // Arrange
         using var f = new VaultwardenFixture();
-        var wipes = new List<(int Length, bool Zero)>();
-        using var watch = VaultwardenWipe.Watch(buffer => wipes.Add((buffer.Length, buffer.All(static b => b == 0))));
+        using var wipes = VaultwardenWipeLog.Start();
 
         // Act, Assert
         var applied = await f.Run("apply");
         applied.ExitCode.ShouldBe(0);
-        wipes.Any(static item => !item.Zero).ShouldBeFalse();
-        VaultwardenSites.Summary(wipes).ShouldBe("17x1,18x1,19x1,32x2,64x3,bigx3");
+        wipes.ShouldHaveOnlyZeroedBuffers();
+        wipes.ShouldSummarize("17x1,18x1,19x1,32x2,64x3,bigx3");
         wipes.Clear();
         var planned = await f.Run("plan");
         planned.ExitCode.ShouldBe(0);
-        VaultwardenSites.Summary(wipes).ShouldBe("17x1,18x1,19x1,32x1,64x4,bigx1");
+        wipes.ShouldSummarize("17x1,18x1,19x1,32x1,64x4,bigx1");
     }
 }

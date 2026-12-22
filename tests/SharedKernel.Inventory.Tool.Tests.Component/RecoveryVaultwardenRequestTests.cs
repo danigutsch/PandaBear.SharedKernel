@@ -140,8 +140,7 @@ public sealed class RecoveryVaultwardenRequestTests
         var result = await f.Run("vaultwarden");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("UNPROVEN an answer did not have the shape that a vault answer must have\n", StringComparison.Ordinal);
+        result.ShouldBeUnprovenReporting("UNPROVEN an answer did not have the shape that a vault answer must have\n");
     }
 
     [Fact]

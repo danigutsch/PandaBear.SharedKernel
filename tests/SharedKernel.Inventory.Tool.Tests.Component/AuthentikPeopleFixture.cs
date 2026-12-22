@@ -43,6 +43,14 @@ internal sealed class AuthentikPeopleFixture : IDisposable
     /// <summary>Gets a path inside the private temporary directory.</summary>
     public string PathOf(string name) => Path.Join(directory.Path, name);
 
+    /// <summary>Creates a fixture whose instance already holds the two declared people.</summary>
+    public static AuthentikPeopleFixture Converged()
+    {
+        var fixture = new AuthentikPeopleFixture();
+        fixture.SeedConverged();
+        return fixture;
+    }
+
     /// <summary>Adds the two declared people exactly as declared, with a password each.</summary>
     public void SeedConverged()
     {

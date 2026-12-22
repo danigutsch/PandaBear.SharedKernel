@@ -1,5 +1,3 @@
-using Microsoft.CodeAnalysis.CSharp.Syntax;
-
 namespace SharedKernel.Results.SourceGenerator.Tests.Unit;
 
 /// <summary>
@@ -82,16 +80,12 @@ public sealed class GeneratorImplementationTests
             }
             """;
         var compilation = GeneratorTestHarness.CreateCompilation(source);
-        var syntaxTree = compilation.SyntaxTrees.Single();
-        var classDeclaration = syntaxTree.GetRoot(TestContext.Current.CancellationToken)
-            .DescendantNodes()
-            .OfType<ClassDeclarationSyntax>()
-            .ShouldHaveSingleItem();
+        var (classDeclaration, semanticModel) = GeneratorTestHarness.GetSingleClass(compilation);
 
         // Act
         var entries = ErrorCatalogModelBuilder.Build(
             classDeclaration,
-            compilation.GetSemanticModel(syntaxTree),
+            semanticModel,
             TestContext.Current.CancellationToken);
 
         // Assert
@@ -124,16 +118,12 @@ public sealed class GeneratorImplementationTests
             }
             """;
         var compilation = GeneratorTestHarness.CreateCompilation(source);
-        var syntaxTree = compilation.SyntaxTrees.Single();
-        var classDeclaration = syntaxTree.GetRoot(TestContext.Current.CancellationToken)
-            .DescendantNodes()
-            .OfType<ClassDeclarationSyntax>()
-            .ShouldHaveSingleItem();
+        var (classDeclaration, semanticModel) = GeneratorTestHarness.GetSingleClass(compilation);
 
         // Act
         var entries = ErrorCatalogModelBuilder.Build(
             classDeclaration,
-            compilation.GetSemanticModel(syntaxTree),
+            semanticModel,
             TestContext.Current.CancellationToken);
 
         // Assert

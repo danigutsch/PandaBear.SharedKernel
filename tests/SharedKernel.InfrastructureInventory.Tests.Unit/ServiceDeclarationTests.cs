@@ -34,7 +34,7 @@ public sealed class ServiceDeclarationTests
         }
         else
         {
-            validation.ValidationErrors().Keys.ShouldContain("services[1].backup." + invalid);
+            validation.ShouldReportFields("services[1].backup." + invalid);
         }
     }
 
@@ -60,12 +60,10 @@ public sealed class ServiceDeclarationTests
         var invalid = InventoryFixture.WithServices(Database, Forgejo, Forgejo, Forgejo with { Host = "missing", Database = "absent" });
 
         // Act
-        var fields = InventoryValidator.Validate(invalid).ValidationErrors().Keys;
+        var result = InventoryValidator.Validate(invalid);
 
         // Assert
-        fields.ShouldContain("services[2].id");
-        fields.ShouldContain("services[2].database");
-        fields.ShouldContain("services[3].host");
+        result.ShouldReportFields("services[2].id", "services[2].database", "services[3].host");
     }
 
     [Theory]
@@ -82,7 +80,7 @@ public sealed class ServiceDeclarationTests
         var invalid = InventoryFixture.WithServices(Database, Forgejo with { StorageRoot = path });
 
         // Assert
-        InventoryValidator.Validate(invalid).ValidationErrors().Keys.ShouldContain("services[1].storageRoot");
+        InventoryValidator.Validate(invalid).ShouldReportFields("services[1].storageRoot");
     }
 
     [Theory]
@@ -98,7 +96,7 @@ public sealed class ServiceDeclarationTests
         var invalid = InventoryFixture.WithServices(Database, Forgejo with { Id = name });
 
         // Assert
-        InventoryValidator.Validate(invalid).ValidationErrors().Keys.ShouldContain("services[1].id");
+        InventoryValidator.Validate(invalid).ShouldReportFields("services[1].id");
     }
 
     [Theory]
@@ -114,7 +112,7 @@ public sealed class ServiceDeclarationTests
         var invalid = InventoryFixture.WithServices(Database, Forgejo with { ExternalUrl = new Uri(candidate, UriKind.RelativeOrAbsolute) });
 
         // Assert
-        InventoryValidator.Validate(invalid).ValidationErrors().Keys.ShouldContain("services[1].externalUrl");
+        InventoryValidator.Validate(invalid).ShouldReportFields("services[1].externalUrl");
     }
 
     [Fact]
@@ -124,12 +122,10 @@ public sealed class ServiceDeclarationTests
         var invalid = InventoryFixture.WithServices(Database with { DatabaseName = "unsafe-name", PasswordParameter = "pg-db", PasswordSecret = "other.sops.yaml#password" });
 
         // Act
-        var fields = InventoryValidator.Validate(invalid).ValidationErrors().Keys;
+        var result = InventoryValidator.Validate(invalid);
 
         // Assert
-        fields.ShouldContain("services[0].databaseName");
-        fields.ShouldContain("services[0].passwordParameter");
-        fields.ShouldContain("services[0].passwordSecret");
+        result.ShouldReportFields("services[0].databaseName", "services[0].passwordParameter", "services[0].passwordSecret");
     }
 
     [Fact]
@@ -144,12 +140,9 @@ public sealed class ServiceDeclarationTests
         });
 
         // Act
-        var fields = InventoryValidator.Validate(invalid).ValidationErrors().Keys;
+        var result = InventoryValidator.Validate(invalid);
 
         // Assert
-        fields.ShouldContain("services[1].httpNetwork");
-        fields.ShouldContain("services[1].ssh.host");
-        fields.ShouldContain("services[1].ssh.port");
-        fields.ShouldContain("services[1].externalUrl");
+        result.ShouldReportFields("services[1].httpNetwork", "services[1].ssh.host", "services[1].ssh.port", "services[1].externalUrl");
     }
 }

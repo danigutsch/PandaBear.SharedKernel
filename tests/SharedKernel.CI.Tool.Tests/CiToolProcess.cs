@@ -13,7 +13,7 @@ internal static class CiToolProcess
     /// Runs the tool with <paramref name="environment"/> added to the inherited environment and waits at most 60 seconds
     /// for it to exit.
     /// </summary>
-    public static async Task<RepositoryToolResult> Run(
+    public static async Task<CommandRun> Run(
         string workingDirectory,
         IReadOnlyList<string> args,
         IReadOnlyDictionary<string, string?> environment,

@@ -119,8 +119,7 @@ public sealed class AuthentikPeopleReconcileTests
     public async Task A_second_plan_after_apply_is_empty()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
 
         // Act
         var result = await f.Run("plan");
@@ -135,8 +134,7 @@ public sealed class AuthentikPeopleReconcileTests
     public async Task One_changed_declared_item_yields_a_plan_naming_only_that_item()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
 
         // Act
         var result = await f.Run("plan", AuthentikPeopleFixture.Declaration.Replace("Bob Example", "Robert Example", StringComparison.Ordinal));
@@ -245,8 +243,7 @@ public sealed class AuthentikPeopleReconcileTests
         var result = await f.Run("apply", extra: ["--links-file", f.PathOf("links.txt")]);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("did not confirm the declared state", StringComparison.Ordinal);
+        result.ShouldNotConfirm();
     }
 
     [Fact]
@@ -274,16 +271,14 @@ public sealed class AuthentikPeopleReconcileTests
         var result = await f.Run("verify");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("did not confirm the declared state", StringComparison.Ordinal);
+        result.ShouldNotConfirm();
     }
 
     [Fact]
     public async Task Listings_are_read_page_by_page()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
         f.Server.PageSize = 1;
 
         // Act

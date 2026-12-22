@@ -55,7 +55,7 @@ public sealed class CoverageDetailsTests
             .Select(static condition => (condition.GetProperty("line").GetInt32(), condition.GetProperty("covered").GetInt32(), condition.GetProperty("total").GetInt32()))
             .ShouldBe([(1, 2, 4), (3, 0, 2)]);
         files[1].GetProperty("partialConditions").GetArrayLength().ShouldBe(0);
-        using var gate = JsonDocument.Parse(scope.ReadFile("TestResults/coverage-gate.json"));
+        using var gate = scope.ReadReceipt();
         files.Sum(static file => file.GetProperty("covered").GetInt64()).ShouldBe(gate.RootElement.GetProperty("covered").GetInt64());
         files.Sum(static file => file.GetProperty("total").GetInt64()).ShouldBe(gate.RootElement.GetProperty("total").GetInt64());
     }
@@ -92,7 +92,7 @@ public sealed class CoverageDetailsTests
         var result = await scope.RecordAndVerifyWithOptions(["--details", "--details-output", DetailsPath]);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("No changed executable lines or conditions.\nCoverage: 0/0 ", StringComparison.Ordinal);
         using var details = JsonDocument.Parse(scope.ReadFile(DetailsPath));
         details.RootElement.GetProperty("covered").GetInt64().ShouldBe(0);
@@ -129,7 +129,7 @@ public sealed class CoverageDetailsTests
         var result = await scope.RecordAndVerify();
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldNotContain("uncovered", StringComparison.Ordinal);
         File.Exists(Path.Combine(scope.Root, DetailsPath)).ShouldBeFalse();
     }

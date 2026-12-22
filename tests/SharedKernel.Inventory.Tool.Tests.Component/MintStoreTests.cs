@@ -4,16 +4,14 @@ namespace SharedKernel.Inventory.Tool.Tests.Component;
 public sealed class MintStoreTests
 {
     private const string Reference = "secrets/app.sops.yaml#service.metrics_token";
-    private const string File = "service:\n  keep: kept-value\nother: kept-too\n";
+    private const string File = InventoryCustodyStores.ApplicationFile;
 
     [Fact]
     public async Task A_minted_token_is_stored_in_the_named_key_and_read_back_and_the_rest_of_the_file_is_kept()
     {
         // Arrange
-        using var store = new CustodyStore();
+        using var store = InventoryCustodyStores.WithApplicationSecrets();
         using var fixture = new MetricsTokenFixture();
-        store.Write("secrets/app.sops.yaml", File);
-        store.Write("credentials.yml", "version: 1\n");
 
         // Act
         var result = await fixture.MintInto(store, "--store", Reference);
@@ -35,10 +33,8 @@ public sealed class MintStoreTests
     public async Task Both_destinations_receive_the_same_token()
     {
         // Arrange
-        using var store = new CustodyStore();
+        using var store = InventoryCustodyStores.WithApplicationSecrets();
         using var fixture = new MetricsTokenFixture();
-        store.Write("secrets/app.sops.yaml", File);
-        store.Write("credentials.yml", "version: 1\n");
 
         // Act
         var result = await fixture.MintInto(store, "--store", Reference, "--output", fixture.Output);
@@ -57,10 +53,8 @@ public sealed class MintStoreTests
     public async Task Without_a_usable_destination_nothing_is_minted(string malformed)
     {
         // Arrange
-        using var store = new CustodyStore();
+        using var store = InventoryCustodyStores.WithApplicationSecrets();
         using var fixture = new MetricsTokenFixture();
-        store.Write("secrets/app.sops.yaml", File);
-        store.Write("credentials.yml", "version: 1\n");
         string[] destination = malformed == "--output" ? [] : ["--store", "secrets/app.yaml#service.x"];
 
         // Act
@@ -108,8 +102,7 @@ public sealed class MintStoreTests
         var result = await fixture.MintWith("--store", Reference);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("--store needs --credentials", StringComparison.Ordinal);
+        result.ShouldFail(2, "--store needs --credentials");
         fixture.Server.Requests.ShouldBeEmpty();
     }
 
@@ -141,10 +134,8 @@ public sealed class MintStoreTests
     public async Task A_value_that_cannot_be_set_or_does_not_read_back_is_reported_as_not_stored(string flaw)
     {
         // Arrange
-        using var store = new CustodyStore();
+        using var store = InventoryCustodyStores.WithApplicationSecrets();
         using var fixture = new MetricsTokenFixture();
-        store.Write("secrets/app.sops.yaml", File);
-        store.Write("credentials.yml", "version: 1\n");
         store.Sops.SetFails = flaw == "set-fails";
         store.Sops.Corrupts = flaw == "corrupts";
 
@@ -169,10 +160,8 @@ public sealed class MintStoreTests
         var uncustodied = await fixture.Run("token", "mint", "--site", site, "--user", "alice", "--store", Reference);
 
         // Assert
-        neither.ExitCode.ShouldBe(2);
-        neither.Error.ShouldContain("Give --output, --store or both.", StringComparison.Ordinal);
-        uncustodied.ExitCode.ShouldBe(2);
-        uncustodied.Error.ShouldContain("--store needs --credentials", StringComparison.Ordinal);
+        neither.ShouldFail(2, "Give --output, --store or both.");
+        uncustodied.ShouldFail(2, "--store needs --credentials");
         fixture.Server.Requests.ShouldBeEmpty();
     }
 

@@ -22,54 +22,37 @@ public sealed class QpdfDocumentNormalizerTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var commandCount = 0;
-        string? privateDirectory = null;
-        var normalizer = new QpdfDocumentNormalizer(
-            Path.Combine(Path.GetTempPath(), "qualified-qpdf"),
-            4_096,
-            TimeSpan.FromSeconds(10),
-            async (command, outputLimit, token) =>
-            {
-                commandCount++;
-                privateDirectory = command.WorkingDirectory;
-                command.ArgumentList.ShouldContain("--suppress-recovery");
-                if (command.ArgumentList.Contains("--json-object=trailer"))
-                {
-                    return new CapturedProcessOutput(0, """
-                    {"qpdf":[{"jsonversion":2},{"trailer":{"value":{"/Info":"7 2 R","/Root":"9 0 R"}}}]}
-                    """u8.ToArray(), string.Empty);
-                }
-
-                if (command.ArgumentList.Contains("--json-object=7,2"))
-                {
-                    command.ArgumentList.ShouldContain("--json-object=9,0");
-                    return new CapturedProcessOutput(0, Encoding.UTF8.GetBytes(ChromiumMetadata), string.Empty);
-                }
-
-                outputLimit.ShouldBe(4_096);
-                command.ArgumentList.ShouldContain("--deterministic-id");
-                command.ArgumentList[^1].ShouldBe("-");
-                const string updateOption = "--update-from-json=";
-                var update = command.ArgumentList.ShouldHaveSingleItem(arg => arg.StartsWith(updateOption, StringComparison.Ordinal));
-                using var data = JsonDocument.Parse(await File.ReadAllBytesAsync(update[updateOption.Length..], token));
-                var edited = data.RootElement.GetProperty("qpdf")[1];
-                var info = edited.GetProperty("obj:7 2 R").GetProperty("value");
-                info.GetProperty("/CreationDate").GetString().ShouldBe("u:D:20261101123000+00'00'");
-                info.GetProperty("/ModDate").GetString().ShouldBe("u:D:20261101123000+00'00'");
-                info.GetProperty("/Title").GetString().ShouldBe("u:Contrato sintético");
-                info.GetProperty("/Producer").GetString().ShouldBe("u:Skia/PDF m156");
-                edited.TryGetProperty("obj:9 0 R", out _).ShouldBeFalse();
-                return new CapturedProcessOutput(0, RewrittenPdf, string.Empty);
-            });
+        var qpdf = ScriptedQpdf.RewritingTo(RewrittenPdf, """{"qpdf":[{"jsonversion":2},{"trailer":{"value":{"/Info":"7 2 R","/Root":"9 0 R"}}}]}""", ChromiumMetadata);
         var date = new DateTimeOffset(2026, 11, 1, 9, 30, 0, TimeSpan.FromHours(-3));
 
         // Act
-        var result = await normalizer.Normalize(GeneratedPdf, date, ct);
+        var result = await qpdf.Normalize(GeneratedPdf, date, ct);
 
         // Assert
         result.ToArray().ShouldBe(RewrittenPdf);
-        commandCount.ShouldBe(3);
-        Directory.Exists(privateDirectory).ShouldBeFalse();
+        qpdf.Calls.Count.ShouldBe(3);
+        foreach (var call in qpdf.Calls)
+        {
+            call.Arguments.ShouldContain("--suppress-recovery");
+        }
+
+        qpdf.Calls[0].Arguments.ShouldContain("--json-object=trailer");
+        qpdf.Calls[1].Arguments.ShouldContain("--json-object=7,2");
+        qpdf.Calls[1].Arguments.ShouldContain("--json-object=9,0");
+        var rewrite = qpdf.Calls[2];
+        rewrite.OutputLimit.ShouldBe(4_096);
+        rewrite.Arguments.ShouldContain("--deterministic-id");
+        rewrite.Arguments[^1].ShouldBe("-");
+        rewrite.Arguments.ShouldHaveSingleItem(static arg => arg.StartsWith("--update-from-json=", StringComparison.Ordinal));
+        using var data = JsonDocument.Parse(rewrite.Update.ShouldNotBeNull());
+        var edited = data.RootElement.GetProperty("qpdf")[1];
+        var info = edited.GetProperty("obj:7 2 R").GetProperty("value");
+        info.GetProperty("/CreationDate").GetString().ShouldBe("u:D:20261101123000+00'00'");
+        info.GetProperty("/ModDate").GetString().ShouldBe("u:D:20261101123000+00'00'");
+        info.GetProperty("/Title").GetString().ShouldBe("u:Contrato sintético");
+        info.GetProperty("/Producer").GetString().ShouldBe("u:Skia/PDF m156");
+        edited.TryGetProperty("obj:9 0 R", out _).ShouldBeFalse();
+        qpdf.ShouldHaveRemovedItsScratchDirectory();
     }
 
     [Theory]

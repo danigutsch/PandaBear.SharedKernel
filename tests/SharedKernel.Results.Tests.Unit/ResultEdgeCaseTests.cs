@@ -198,8 +198,7 @@ public sealed class ResultEdgeCaseTests
         var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>((Func<object?>)(() => result.Ensure(static _ => false, error)));
 
         // Assert
-        exception.Message.ShouldContain("Validation errors must include field details.", StringComparison.Ordinal);
-        exception.ParamName.ShouldBe("error");
+        exception.ShouldRejectInvalidErrorWithoutValidationDetails();
     }
 
     [Fact]
@@ -213,8 +212,7 @@ public sealed class ResultEdgeCaseTests
         var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>((Func<Task>)(async () => await result.Ensure(static _ => Task.FromResult(false), error)));
 
         // Assert
-        exception.Message.ShouldContain("Validation errors must include field details.", StringComparison.Ordinal);
-        exception.ParamName.ShouldBe("error");
+        exception.ShouldRejectInvalidErrorWithoutValidationDetails();
     }
 
     [Fact]
@@ -228,8 +226,7 @@ public sealed class ResultEdgeCaseTests
         var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>((Func<Task>)(async () => await result.Ensure(static _ => ValueTask.FromResult(false), error).AsTask()));
 
         // Assert
-        exception.Message.ShouldContain("Validation errors must include field details.", StringComparison.Ordinal);
-        exception.ParamName.ShouldBe("error");
+        exception.ShouldRejectInvalidErrorWithoutValidationDetails();
     }
 
 }

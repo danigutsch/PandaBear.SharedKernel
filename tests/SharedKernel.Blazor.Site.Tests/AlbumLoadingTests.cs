@@ -95,8 +95,7 @@ public sealed class AlbumLoadingTests : BunitContext
 
         // Assert
         var images = cut.FindAll("img");
-        images[0].GetAttribute("fetchpriority").ShouldBe("high");
-        images[0].GetAttribute("loading").ShouldBe("eager");
+        images[0].ShouldLoadFirst();
         images[1].HasAttribute("fetchpriority").ShouldBeFalse();
     }
 

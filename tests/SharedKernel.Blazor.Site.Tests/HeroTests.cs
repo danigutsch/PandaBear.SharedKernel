@@ -8,8 +8,7 @@ public sealed class HeroTests : BunitContext
     public void Hero_has_one_level_one_heading_subtitle_and_actions()
     {
         // Act
-        var cut = Render<Hero>(parameters => parameters
-            .Add(component => component.Heading, "Discover")
+        var cut = this.RenderDiscoverHero(parameters => parameters
             .Add(component => component.Subtitle, "Small groups")
             .Add(component => component.Actions, "<a id=\"cta\" href=\"/tours\">Tours</a>"));
 
@@ -32,8 +31,7 @@ public sealed class HeroTests : BunitContext
             SiteFixtures.Link("https://creativecommons.org/licenses/by/4.0/"), SiteFixtures.Link("/credits#hero"));
 
         // Act
-        var cut = Render<Hero>(parameters => parameters
-            .Add(component => component.Heading, "Discover")
+        var cut = this.RenderDiscoverHero(parameters => parameters
             .Add(component => component.Layout, layout)
             .Add(component => component.Image, SiteFixtures.PictureImage())
             .Add(component => component.ImageCredit, credit));
@@ -53,8 +51,7 @@ public sealed class HeroTests : BunitContext
     public void The_actions_directly_follow_the_heading_so_their_margin_meets_the_heading_margin(string? subtitle)
     {
         // Act
-        var cut = Render<Hero>(parameters => parameters
-            .Add(component => component.Heading, "Discover")
+        var cut = this.RenderDiscoverHero(parameters => parameters
             .Add(component => component.Subtitle, subtitle)
             .Add(component => component.Actions, "<a href=\"/tours\">Tours</a>"));
 
@@ -68,9 +65,8 @@ public sealed class HeroTests : BunitContext
     public void Eyebrow_comes_before_the_heading_and_subtitle_after_it_in_one_hgroup()
     {
         // Act
-        var cut = Render<Hero>(parameters => parameters
+        var cut = this.RenderDiscoverHero(parameters => parameters
             .Add(component => component.Eyebrow, "Since 2004")
-            .Add(component => component.Heading, "Discover")
             .Add(component => component.Subtitle, "Small groups"));
 
         // Assert
@@ -89,9 +85,8 @@ public sealed class HeroTests : BunitContext
     public void Eyebrow_alone_is_grouped_before_the_heading()
     {
         // Act
-        var cut = Render<Hero>(parameters => parameters
-            .Add(component => component.Eyebrow, "Since 2004")
-            .Add(component => component.Heading, "Discover"));
+        var cut = this.RenderDiscoverHero(parameters => parameters
+            .Add(component => component.Eyebrow, "Since 2004"));
 
         // Assert
         var heading = cut.Find("hgroup.site-hero__heading");
@@ -103,8 +98,7 @@ public sealed class HeroTests : BunitContext
     public void Subtitle_alone_is_grouped_after_the_heading()
     {
         // Act
-        var cut = Render<Hero>(parameters => parameters
-            .Add(component => component.Heading, "Discover")
+        var cut = this.RenderDiscoverHero(parameters => parameters
             .Add(component => component.Subtitle, "Small groups"));
 
         // Assert
@@ -120,9 +114,8 @@ public sealed class HeroTests : BunitContext
     public void Without_an_eyebrow_or_subtitle_the_heading_stands_alone(string? eyebrow, string? subtitle)
     {
         // Act
-        var cut = Render<Hero>(parameters => parameters
+        var cut = this.RenderDiscoverHero(parameters => parameters
             .Add(component => component.Eyebrow, eyebrow)
-            .Add(component => component.Heading, "Discover")
             .Add(component => component.Subtitle, subtitle));
 
         // Assert
@@ -135,9 +128,8 @@ public sealed class HeroTests : BunitContext
     public void Eyebrow_and_subtitle_text_is_encoded()
     {
         // Act
-        var cut = Render<Hero>(parameters => parameters
+        var cut = this.RenderDiscoverHero(parameters => parameters
             .Add(component => component.Eyebrow, "<b>New</b> & safe")
-            .Add(component => component.Heading, "Discover")
             .Add(component => component.Subtitle, "<i>Small</i> groups"));
 
         // Assert
@@ -151,8 +143,7 @@ public sealed class HeroTests : BunitContext
     public void Image_is_rendered_eagerly_with_its_alt_and_dimensions()
     {
         // Act
-        var cut = Render<Hero>(parameters => parameters
-            .Add(component => component.Heading, "Discover")
+        var cut = this.RenderDiscoverHero(parameters => parameters
             .Add(component => component.Image, ResponsiveImage.Create(LinkTarget.FromString("/hero.jpg"), 1600, 900, ImageAlternative.Describe("A lake"))));
 
         // Assert
@@ -161,8 +152,7 @@ public sealed class HeroTests : BunitContext
         image.GetAttribute("alt").ShouldBe("A lake");
         image.GetAttribute("width").ShouldBe("1600");
         image.GetAttribute("height").ShouldBe("900");
-        image.GetAttribute("loading").ShouldBe("eager");
-        image.GetAttribute("fetchpriority").ShouldBe("high");
+        image.ShouldLoadFirst();
         cut.FindAll(".site-image-credit").ShouldBeEmpty();
     }
 
@@ -170,22 +160,20 @@ public sealed class HeroTests : BunitContext
     public void Extra_attributes_and_class_are_passed_to_the_root()
     {
         // Act
-        var cut = Render<Hero>(parameters => parameters
-            .Add(component => component.Heading, "Discover")
+        var cut = this.RenderDiscoverHero(parameters => parameters
             .Add(component => component.Class, "extra")
             .AddUnmatched("data-test", "x"));
 
         // Assert
         var root = cut.Find(".site-hero");
-        BunitElementAssertions.HasClass(root.ClassList, "extra");
-        root.GetAttribute("data-test").ShouldBe("x");
+        root.ShouldCarryExtraClassAndAttribute();
     }
 
     [Fact]
     public void The_default_layout_is_split_and_adds_no_layout_class()
     {
         // Act
-        var cut = Render<Hero>(parameters => parameters.Add(component => component.Heading, "Discover"));
+        var cut = this.RenderDiscoverHero();
 
         // Assert
         cut.Find(".site-hero").ClassName.ShouldBe("site-hero");
@@ -195,8 +183,7 @@ public sealed class HeroTests : BunitContext
     public void A_cover_hero_lays_its_text_over_the_eager_image_that_follows_it()
     {
         // Act
-        var cut = Render<Hero>(parameters => parameters
-            .Add(component => component.Heading, "Discover")
+        var cut = this.RenderDiscoverHero(parameters => parameters
             .Add(component => component.Layout, HeroLayout.Cover)
             .Add(component => component.Image, ResponsiveImage.Create(LinkTarget.FromString("/hero.jpg"), 1600, 900, ImageAlternative.Decorative())));
 
@@ -205,16 +192,14 @@ public sealed class HeroTests : BunitContext
         BunitElementAssertions.HasClass(root.ClassList, "site-hero--cover");
         root.Children.Select(child => child.ClassName).ShouldBe(["site-hero__text", "site-hero__media"]);
         var image = cut.Find(".site-hero__media img");
-        image.GetAttribute("loading").ShouldBe("eager");
-        image.GetAttribute("fetchpriority").ShouldBe("high");
+        image.ShouldLoadFirst();
     }
 
     [Fact]
     public void A_cover_hero_without_an_image_is_a_band_without_media()
     {
         // Act
-        var cut = Render<Hero>(parameters => parameters
-            .Add(component => component.Heading, "Discover")
+        var cut = this.RenderDiscoverHero(parameters => parameters
             .Add(component => component.Layout, HeroLayout.Cover));
 
         // Assert
@@ -226,8 +211,7 @@ public sealed class HeroTests : BunitContext
     public void An_undefined_layout_is_rejected()
     {
         // Act
-        var render = () => Render<Hero>(parameters => parameters
-            .Add(component => component.Heading, "Discover")
+        var render = () => this.RenderDiscoverHero(parameters => parameters
             .Add(component => component.Layout, (HeroLayout)7));
 
         // Assert

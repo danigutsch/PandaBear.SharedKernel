@@ -258,9 +258,7 @@ public sealed class ResultCoreTests
         var exception = Record.Exception(() => Result.Error(detail ?? NullArgumentData.String()));
 
         // Assert
-        exception.ShouldNotBeNull();
-        var argumentException = exception.ShouldBeAssignableTo<ArgumentException>();
-        argumentException.ParamName.ShouldBe("detail");
+        exception.ShouldBeArgumentExceptionFor(nameof(detail));
     }
 
     [Theory]
@@ -274,9 +272,7 @@ public sealed class ResultCoreTests
         var exception = Record.Exception(() => Result.Invalid("Validation failed", field ?? NullArgumentData.String(), "Name is required"));
 
         // Assert
-        exception.ShouldNotBeNull();
-        var argumentException = exception.ShouldBeAssignableTo<ArgumentException>();
-        argumentException.ParamName.ShouldBe("field");
+        exception.ShouldBeArgumentExceptionFor(nameof(field));
     }
 
     [Theory]
@@ -290,8 +286,6 @@ public sealed class ResultCoreTests
         var exception = Record.Exception(() => Result.Invalid("Validation failed", "Name", message ?? NullArgumentData.String()));
 
         // Assert
-        exception.ShouldNotBeNull();
-        var argumentException = exception.ShouldBeAssignableTo<ArgumentException>();
-        argumentException.ParamName.ShouldBe("message");
+        exception.ShouldBeArgumentExceptionFor(nameof(message));
     }
 }

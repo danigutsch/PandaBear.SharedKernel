@@ -16,8 +16,7 @@ public sealed class RepositoryOptionTests
         var result = CommandParsing.Parse([option], "--repository", repository);
 
         // Assert
-        result.Errors.ShouldBeEmpty();
-        result.GetValue(option).ShouldBe(repository);
+        result.ShouldParseTo(option, repository);
     }
 
     [Theory]
@@ -42,7 +41,7 @@ public sealed class RepositoryOptionTests
         var result = CommandParsing.Parse([option], "--repository", repository);
 
         // Assert
-        CommandParsing.Errors(result).ShouldBe([RepositoryOption.InvalidMessage]);
+        result.ShouldFailWith(RepositoryOption.InvalidMessage);
     }
 
     [Fact]

@@ -76,20 +76,15 @@ public sealed class TestScopeTraitLiteralTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
         var properties = ImmutableDictionary<string, string?>.Empty
             .Add("Replacement", TypedReplacement)
             .Add("Kind", "TestScope");
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, "Trait(\"Scope\", \"ui-integration\")", properties);
+        var scenario = await TestingCodeFixScenario.Reported(source, DiagnosticId, "Trait(\"Scope\", \"ui-integration\")", properties);
 
         // Act
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
-        await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
-        var updatedText = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updatedText.ShouldContain("[global::SharedKernel.Testing.TestScope(global::SharedKernel.Testing.TestScope.UiIntegration)]", StringComparison.Ordinal);
-        updatedText.ShouldNotContain("Trait", StringComparison.Ordinal);
+        fix.ShouldReplace("Trait", "[global::SharedKernel.Testing.TestScope(global::SharedKernel.Testing.TestScope.UiIntegration)]");
     }
 }

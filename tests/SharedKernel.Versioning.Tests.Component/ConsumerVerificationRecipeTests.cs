@@ -29,7 +29,7 @@ public sealed class ConsumerVerificationRecipeTests
         var result = await scope.VerifyRecipe(Recipe, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var scratch = ConsumerVerificationScope.ScratchDirectory(result.Error);
         result.Error.ReplaceLineEndings("\n").ShouldContain("first value with \"quotes\" and ; literal\n\n", StringComparison.Ordinal);
         result.Error.ShouldContain(revision, StringComparison.Ordinal);
@@ -62,7 +62,7 @@ public sealed class ConsumerVerificationRecipeTests
         var result = await scope.VerifyRecipe(Recipe, ct, "--recipe-input", "host-path=" + value);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Error.ReplaceLineEndings("\n").ShouldContain(value + "\n${host-path}\n", StringComparison.Ordinal);
         result.Error.ShouldContain(revision, StringComparison.Ordinal);
         Directory.Exists(ConsumerVerificationScope.ScratchDirectory(result.Error)).ShouldBeFalse();
@@ -92,7 +92,7 @@ public sealed class ConsumerVerificationRecipeTests
         var status = await SystemCommands.Instance.Run("git", ["config", "--file", report, "--get", "verification.status"], scope.Root, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         reportedPath.TrimEnd('\r', '\n').ShouldBe(imageStore);
         status.TrimEnd('\r', '\n').ShouldBe("finished");
         Directory.Exists(ConsumerVerificationScope.ScratchDirectory(result.Error)).ShouldBeFalse();

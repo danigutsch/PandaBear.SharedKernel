@@ -19,7 +19,7 @@ public sealed class FileNameAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, path: "Loader.cs");
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == StyleDiagnosticIds.FileNameMismatch);
+        var diagnostic = diagnostics.ShouldReportOnce(StyleDiagnosticIds.FileNameMismatch);
         diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("TourLoader.cs", StringComparison.Ordinal);
     }
 
@@ -41,7 +41,7 @@ public sealed class FileNameAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, path: path);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.FileNameMismatch);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.FileNameMismatch);
     }
 
     [Theory]
@@ -87,7 +87,7 @@ public sealed class FileNameAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, path: path);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.FileNameMismatch);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.FileNameMismatch);
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public sealed class FileNameAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, path: "Outer.cs");
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.FileNameMismatch);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.FileNameMismatch);
     }
 
     [Fact]
@@ -132,7 +132,7 @@ public sealed class FileNameAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, path: "Other.cs");
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.FileNameMismatch);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.FileNameMismatch);
     }
 
     [Fact]
@@ -151,7 +151,7 @@ public sealed class FileNameAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, path: "Loader.g.cs");
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.FileNameMismatch);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.FileNameMismatch);
     }
 
     [Theory]
@@ -172,7 +172,7 @@ public sealed class FileNameAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, path: path);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == StyleDiagnosticIds.FileNameMismatch);
+        diagnostics.ShouldReportOnce(StyleDiagnosticIds.FileNameMismatch);
     }
 
     [Fact]
@@ -191,6 +191,6 @@ public sealed class FileNameAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, path: "TourLoader.Parsing.cs");
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.FileNameMismatch);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.FileNameMismatch);
     }
 }

@@ -1,5 +1,3 @@
-using Microsoft.CodeAnalysis;
-
 namespace SharedKernel.Messaging.IntegrationEvents.SourceGenerator.Tests.Unit;
 
 /// <summary>Tests that IntegrationEventMappingGenerator delivers Protobuf consumers registered with AddProtobufIntegrationEventConsumer.</summary>
@@ -32,24 +30,21 @@ public sealed class IntegrationEventMappingGeneratorProtobufConsumerTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var result = GeneratorTestHarness.RunGenerator(compilation);
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(result.RunResult);
-        var errors = result.OutputCompilation.GetDiagnostics(TestContext.Current.CancellationToken)
-            .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .ToArray();
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        errors.ShouldBeEmpty();
-        result.RunResult.Diagnostics.ShouldBeEmpty();
-        generatedSource.ShouldContain("internal sealed class GeneratedIntegrationEventEnvelopePublisher(", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("JsonTypeInfo<", StringComparison.Ordinal);
-        generatedSource.ShouldContain("envelope.PayloadEncoding == global::SharedKernel.Messaging.EventPayloadEncoding.Base64", StringComparison.Ordinal);
-        generatedSource.ShouldContain("\"application/protobuf\", global::System.StringComparison.OrdinalIgnoreCase", StringComparison.Ordinal);
-        generatedSource.ShouldContain("new global::SharedKernel.Messaging.Protobuf.TestContracts.TourCreated()", StringComparison.Ordinal);
-        generatedSource.ShouldContain("global::Google.Protobuf.MessageExtensions.MergeFrom(integrationEvent,", StringComparison.Ordinal);
-        generatedSource.ShouldContain("TryAddScoped<global::SharedKernel.Messaging.IntegrationEvents.IIntegrationEventHandler<global::SharedKernel.Messaging.Protobuf.TestContracts.TourCreated>, global::Demo.TourCreatedHandler>", StringComparison.Ordinal);
-        generatedSource.ShouldContain("new global::SharedKernel.Messaging.Protobuf.ProtobufGeneratedConsumer(global::SharedKernel.Messaging.Protobuf.TestContracts.TourCreated.EventType)", StringComparison.Ordinal);
-        generatedSource.ShouldContain("ToByteArray(typed)", StringComparison.Ordinal);
+        generation.ShouldCompile();
+        generation.ShouldReportNothing();
+        generation.ShouldGenerate(
+            "internal sealed class GeneratedIntegrationEventEnvelopePublisher(",
+            "envelope.PayloadEncoding == global::SharedKernel.Messaging.EventPayloadEncoding.Base64",
+            "\"application/protobuf\", global::System.StringComparison.OrdinalIgnoreCase",
+            "new global::SharedKernel.Messaging.Protobuf.TestContracts.TourCreated()",
+            "global::Google.Protobuf.MessageExtensions.MergeFrom(integrationEvent,",
+            "TryAddScoped<global::SharedKernel.Messaging.IntegrationEvents.IIntegrationEventHandler<global::SharedKernel.Messaging.Protobuf.TestContracts.TourCreated>, global::Demo.TourCreatedHandler>",
+            "new global::SharedKernel.Messaging.Protobuf.ProtobufGeneratedConsumer(global::SharedKernel.Messaging.Protobuf.TestContracts.TourCreated.EventType)",
+            "ToByteArray(typed)");
+        generation.ShouldNotGenerate("JsonTypeInfo<");
     }
 
     [Fact]
@@ -72,13 +67,11 @@ public sealed class IntegrationEventMappingGeneratorProtobufConsumerTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunGeneratorDriver(compilation);
-        var diagnosticIds = runResult.Diagnostics.Select(static diagnostic => diagnostic.Id).ToArray();
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(runResult);
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        diagnosticIds.ShouldContain("SKMSG001");
-        generatedSource.ShouldNotContain("GeneratedIntegrationEventEnvelopePublisher", StringComparison.Ordinal);
+        generation.ShouldReport("SKMSG001");
+        generation.ShouldNotGenerate("GeneratedIntegrationEventEnvelopePublisher");
     }
 
     [Fact]
@@ -106,11 +99,10 @@ public sealed class IntegrationEventMappingGeneratorProtobufConsumerTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunGeneratorDriver(compilation);
-        var diagnosticIds = runResult.Diagnostics.Select(static diagnostic => diagnostic.Id).ToArray();
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        diagnosticIds.ShouldContain("SKMSG006");
+        generation.ShouldReport("SKMSG006");
     }
 
     [Fact]
@@ -171,10 +163,9 @@ public sealed class IntegrationEventMappingGeneratorProtobufConsumerTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunGeneratorDriver(compilation);
-        var diagnosticIds = runResult.Diagnostics.Select(static diagnostic => diagnostic.Id).ToArray();
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        diagnosticIds.ShouldContain("SKMSG003");
+        generation.ShouldReport("SKMSG003");
     }
 }

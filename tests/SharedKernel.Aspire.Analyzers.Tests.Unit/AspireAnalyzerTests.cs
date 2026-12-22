@@ -62,7 +62,7 @@ public sealed class AspireAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == AspireDiagnosticIds.ImageTagAndDigest);
+        var diagnostic = diagnostics.ShouldReportOnce(AspireDiagnosticIds.ImageTagAndDigest);
         diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("WithImageTag", StringComparison.Ordinal);
     }
 
@@ -88,7 +88,7 @@ public sealed class AspireAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == AspireDiagnosticIds.ImageTagAndDigest);
+        diagnostics.ShouldNotReport(AspireDiagnosticIds.ImageTagAndDigest);
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public sealed class AspireAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == AspireDiagnosticIds.ImageTagAndDigest);
+        diagnostics.ShouldNotReport(AspireDiagnosticIds.ImageTagAndDigest);
     }
 
     [Fact]
@@ -136,7 +136,7 @@ public sealed class AspireAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == AspireDiagnosticIds.ImageTagAndDigest);
+        diagnostics.ShouldNotReport(AspireDiagnosticIds.ImageTagAndDigest);
     }
 
     [Fact]
@@ -163,7 +163,7 @@ public sealed class AspireAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == AspireDiagnosticIds.ImageTagAndDigest);
+        var diagnostic = diagnostics.ShouldReportOnce(AspireDiagnosticIds.ImageTagAndDigest);
         diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("WithImageTag", StringComparison.Ordinal);
     }
 
@@ -188,7 +188,7 @@ public sealed class AspireAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == AspireDiagnosticIds.ImageTagAndDigest);
+        var diagnostic = diagnostics.ShouldReportOnce(AspireDiagnosticIds.ImageTagAndDigest);
         diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("WithImageSHA256", StringComparison.Ordinal);
     }
 
@@ -214,7 +214,7 @@ public sealed class AspireAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == AspireDiagnosticIds.ImageTagAndDigest);
+        var diagnostic = diagnostics.ShouldReportOnce(AspireDiagnosticIds.ImageTagAndDigest);
         diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("bare 64-character digest", StringComparison.Ordinal);
     }
 
@@ -243,7 +243,7 @@ public sealed class AspireAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == AspireDiagnosticIds.ImageTagAndDigest);
+        var diagnostic = diagnostics.ShouldReportOnce(AspireDiagnosticIds.ImageTagAndDigest);
         diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("bare 64-character digest", StringComparison.Ordinal);
     }
 
@@ -271,7 +271,7 @@ public sealed class AspireAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == AspireDiagnosticIds.ImageTagAndDigest);
+        var diagnostic = diagnostics.ShouldReportOnce(AspireDiagnosticIds.ImageTagAndDigest);
         diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("bare 64-character digest", StringComparison.Ordinal);
     }
 
@@ -297,7 +297,7 @@ public sealed class AspireAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == AspireDiagnosticIds.ImageTagAndDigest);
+        var diagnostic = diagnostics.ShouldReportOnce(AspireDiagnosticIds.ImageTagAndDigest);
         diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("bare 64-character digest", StringComparison.Ordinal);
     }
 
@@ -323,7 +323,7 @@ public sealed class AspireAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == AspireDiagnosticIds.ImageTagAndDigest);
+        diagnostics.ShouldNotReport(AspireDiagnosticIds.ImageTagAndDigest);
     }
 
     [Fact]
@@ -348,7 +348,7 @@ public sealed class AspireAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == AspireDiagnosticIds.ImageTagAndDigest);
+        diagnostics.ShouldNotReport(AspireDiagnosticIds.ImageTagAndDigest);
     }
 
     [Fact]
@@ -374,7 +374,7 @@ public sealed class AspireAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == AspireDiagnosticIds.ImageTagAndDigest);
+        var diagnostic = diagnostics.ShouldReportOnce(AspireDiagnosticIds.ImageTagAndDigest);
         diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("WithImageSHA256", StringComparison.Ordinal);
     }
 
@@ -410,7 +410,7 @@ public sealed class AspireAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == AspireDiagnosticIds.ImageTagAndDigest);
+        diagnostics.ShouldNotReport(AspireDiagnosticIds.ImageTagAndDigest);
     }
 
     [Fact]
@@ -435,7 +435,7 @@ public sealed class AspireAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == AspireDiagnosticIds.ImageTagAndDigest);
+        diagnostics.ShouldNotReport(AspireDiagnosticIds.ImageTagAndDigest);
     }
 
     [Fact]
@@ -461,7 +461,7 @@ public sealed class AspireAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == AspireDiagnosticIds.ImageTagAndDigest);
+        diagnostics.ShouldNotReport(AspireDiagnosticIds.ImageTagAndDigest);
     }
 
     [Fact]

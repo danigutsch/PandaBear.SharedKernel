@@ -74,8 +74,7 @@ public sealed class OpenCloudDeclarationTests
 
         // Assert
         oversized.ExitCode.ShouldBe(2);
-        missing.ExitCode.ShouldBe(2);
-        fixture.Server.Requests.ShouldBeEmpty();
+        missing.ShouldBeRefusedBeforeAnyRequest(fixture.Server);
         fixture.Switch.Steps.ShouldBeEmpty();
     }
 

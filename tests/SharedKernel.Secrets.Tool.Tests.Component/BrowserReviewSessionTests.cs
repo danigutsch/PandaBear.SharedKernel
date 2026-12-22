@@ -47,8 +47,8 @@ public sealed class BrowserReviewSessionTests
     {
         // Arrange
         string config = TestRecipients.Config(1, TestRecipients.First);
-        using var root = CreateRepository(config);
-        var repository = Engine(root.Path);
+        using var root = SecretsToolScenario.Configured(config);
+        var repository = Engine(root.Root);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         stop.CancelAfter(TimeSpan.FromSeconds(15));
         bool seen = false;
@@ -68,7 +68,7 @@ public sealed class BrowserReviewSessionTests
         // Assert
         await review.ShouldThrow<OperationCanceledException>();
         seen.ShouldBeTrue();
-        var original = await ReadText(root.Path, SecretsConfigurationFile.RelativePath);
+        var original = await root.Read(SecretsConfigurationFile.RelativePath);
         original.ShouldBe(config);
     }
 
@@ -110,7 +110,7 @@ public sealed class BrowserReviewSessionTests
     public async Task Browser_saves_for_the_confirmed_reader_and_keeps_the_renamed_file_selected()
     {
         // Arrange
-        using var root = CreateRepository(TestRecipients.Config(1, TestRecipients.First));
+        using var root = SecretsToolScenario.WithOneRecipient();
         using var keys = new TemporaryDirectory();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(30));
@@ -128,10 +128,10 @@ public sealed class BrowserReviewSessionTests
 
         // Assert
         ciphertext.ExitCode.ShouldBe(0);
-        await File.WriteAllBytesAsync(Path.Join(root.Path, original), ciphertext.StandardOutput.AsSpan().ToArray(), token);
-        string previousRules = await ReadText(root.Path, SecretsConfigurationFile.RelativePath);
-        var environment = new SecretsEnvironment(root.Path, PathExecutableResolver.Default, runner, () => Stream.Null, () => Stream.Null, _ => null, () => true);
-        var command = SecretsCommandLine.Create(environment).Parse(["browse", "--root", root.Path, "--identity", key.Path]);
+        await File.WriteAllBytesAsync(Path.Join(root.Root, original), ciphertext.StandardOutput.AsSpan().ToArray(), token);
+        string previousRules = await root.Read(SecretsConfigurationFile.RelativePath);
+        var environment = new SecretsEnvironment(root.Root, PathExecutableResolver.Default, runner, () => Stream.Null, () => Stream.Null, _ => null, () => true);
+        var command = SecretsCommandLine.Create(environment).Parse(["browse", "--root", root.Root, "--identity", key.Path]);
 
         using var errors = new InvariantStringWriter();
         int step = 0;
@@ -224,12 +224,12 @@ public sealed class BrowserReviewSessionTests
 
         step.ShouldBe(11, string.Join(" > ", observed) + "\n" + errors);
         code.ShouldBe(0, errors.ToString());
-        File.Exists(Path.Join(root.Path, original)).ShouldBeFalse();
-        var encrypted = await File.ReadAllBytesAsync(Path.Join(root.Path, moved), token);
+        File.Exists(Path.Join(root.Root, original)).ShouldBeFalse();
+        var encrypted = await File.ReadAllBytesAsync(Path.Join(root.Root, moved), token);
         var decrypted = await provider.Decrypt(key, encrypted, token);
         using var clear = decrypted.Value;
         clear.RevealUtf8().ShouldBe("reviewed note");
-        string unchangedRules = await ReadText(root.Path, SecretsConfigurationFile.RelativePath);
+        string unchangedRules = await root.Read(SecretsConfigurationFile.RelativePath);
         unchangedRules.ShouldBe(previousRules);
     }
 }

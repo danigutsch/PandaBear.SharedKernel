@@ -29,13 +29,11 @@ public static class CandidateSourceLinkBoundaryTests
         var report = Path.Combine(feed.DirectoryPath, "source-link-report.json");
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["verify-candidate-source-link", "--candidate", manifest, "--symbols", symbols,
-                "--source-url-pattern", pattern, "--output", report], ct);
+        var result = await VersioningCommandLineRunner.Run(["verify-candidate-source-link", "--candidate", manifest, "--symbols", symbols,
+                "--source-url-pattern", pattern, "--output", report]);
 
         // Assert
-        result.ExitCode.ShouldBe(2, result.Error);
-        result.Error.ShouldContain("Source URL pattern must be HTTPS", StringComparison.Ordinal);
+        result.ShouldFail(2, "Source URL pattern must be HTTPS");
         File.Exists(report).ShouldBeFalse();
     }
 
@@ -64,9 +62,8 @@ public static class CandidateSourceLinkBoundaryTests
         var report = Path.Combine(feed.DirectoryPath, "source-link-report.json");
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["verify-candidate-source-link", "--candidate", manifest, "--symbols", symbols,
-                "--source-url-pattern", CandidateSourceLinkTestFeed.SourcePattern, "--output", report], ct);
+        var result = await VersioningCommandLineRunner.Run(["verify-candidate-source-link", "--candidate", manifest, "--symbols", symbols,
+                "--source-url-pattern", CandidateSourceLinkTestFeed.SourcePattern, "--output", report]);
 
         // Assert
         result.ExitCode.ShouldBe(status == "passed" ? 0 : 3, result.Error);
@@ -95,13 +92,11 @@ public static class CandidateSourceLinkBoundaryTests
         var report = Path.Combine(feed.DirectoryPath, "source-link-report.json");
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["verify-candidate-source-link", "--candidate", manifest, "--symbols", symbols,
-                "--source-url-pattern", CandidateSourceLinkTestFeed.SourcePattern, "--output", report], ct);
+        var result = await VersioningCommandLineRunner.Run(["verify-candidate-source-link", "--candidate", manifest, "--symbols", symbols,
+                "--source-url-pattern", CandidateSourceLinkTestFeed.SourcePattern, "--output", report]);
 
         // Assert
-        result.ExitCode.ShouldBe(2, result.Error);
-        result.Error.ShouldContain(message, StringComparison.Ordinal);
+        result.ShouldFail(2, message);
         File.Exists(report).ShouldBeFalse();
     }
 
@@ -116,9 +111,8 @@ public static class CandidateSourceLinkBoundaryTests
         var report = Path.Combine(feed.DirectoryPath, "source-link-report.json");
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["verify-candidate-source-link", "--candidate", manifest, "--symbols", symbols,
-                "--source-url-pattern", CandidateSourceLinkTestFeed.SourcePattern, "--output", report], ct);
+        var result = await VersioningCommandLineRunner.Run(["verify-candidate-source-link", "--candidate", manifest, "--symbols", symbols,
+                "--source-url-pattern", CandidateSourceLinkTestFeed.SourcePattern, "--output", report]);
 
         // Assert
         result.ExitCode.ShouldBe(3, result.Error);

@@ -14,13 +14,13 @@ public static class FormatCommandTests
         repository.WriteFile("src/Core/Changed name.cs", "namespace Core;");
         var processes = new ProcessLog(SelectionTestFiles.Git("src/Core/Deleted.cs\0src/Core/Changed name.cs\0"));
         var selection = await RepositoryToolInvocation.Run(repository.Root, ["select", "--base", BaseRevision], processes.Run, ct);
-        selection.ExitCode.ShouldBe(0, selection.Error);
+        selection.ShouldSucceed();
 
         // Act
         var result = await RepositoryToolInvocation.Run(repository.Root, ["verify-format", "--report", "TestResults/format"], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var format = processes.Calls.Where(static call => call.FileName == "dotnet").ShouldHaveSingleItem();
         format.Arguments.ShouldBe([
             "format", Path.Combine(repository.Root, "TestResults", "selection", "affected.build.slnf"),
@@ -37,13 +37,13 @@ public static class FormatCommandTests
         using var repository = new RepositoryTestScope();
         var processes = new ProcessLog();
         var selection = await RepositoryToolInvocation.Run(repository.Root, ["select"], processes.Run, ct);
-        selection.ExitCode.ShouldBe(0, selection.Error);
+        selection.ShouldSucceed();
 
         // Act
         var result = await RepositoryToolInvocation.Run(repository.Root, ["verify-format"], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var format = processes.Calls.Where(static call => call.FileName == "dotnet").ShouldHaveSingleItem();
         format.Arguments.ShouldBe(["format", "SharedKernel.slnx", "--verify-no-changes", "--no-restore"]);
     }
@@ -58,13 +58,13 @@ public static class FormatCommandTests
         using var repository = new RepositoryTestScope();
         var processes = new ProcessLog(SelectionTestFiles.Git(paths));
         var selection = await RepositoryToolInvocation.Run(repository.Root, ["select", "--base", BaseRevision], processes.Run, ct);
-        selection.ExitCode.ShouldBe(0, selection.Error);
+        selection.ShouldSucceed();
 
         // Act
         var result = await RepositoryToolInvocation.Run(repository.Root, ["verify-format"], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain(message, StringComparison.Ordinal);
         processes.Calls.Where(static call => call.FileName == "dotnet").ShouldBeEmpty();
     }
@@ -79,7 +79,7 @@ public static class FormatCommandTests
         using var repository = new RepositoryTestScope();
         var processes = new ProcessLog(SelectionTestFiles.Git("src/Core/Changed.cs\0"));
         var selection = await RepositoryToolInvocation.Run(repository.Root, ["select", "--base", BaseRevision], processes.Run, ct);
-        selection.ExitCode.ShouldBe(0, selection.Error);
+        selection.ShouldSucceed();
         var directory = Path.Combine(repository.Root, "TestResults", "selection");
         var plan = await SelectionPlanFile.Read(directory, ct);
         await SelectionPlanFile.Write(plan with { Revision = revision, ComparisonBase = comparisonBase }, directory, ct);
@@ -88,8 +88,7 @@ public static class FormatCommandTests
         var result = await RepositoryToolInvocation.Run(repository.Root, ["verify-format"], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(message, StringComparison.Ordinal);
+        result.ShouldFail(2, message);
         processes.Calls.Where(static call => call.FileName == "dotnet").ShouldBeEmpty();
     }
 
@@ -101,15 +100,14 @@ public static class FormatCommandTests
         using var repository = new RepositoryTestScope();
         var processes = new ProcessLog(SelectionTestFiles.Git("src/Core/Changed.cs\0"));
         var selection = await RepositoryToolInvocation.Run(repository.Root, ["select", "--base", BaseRevision], processes.Run, ct);
-        selection.ExitCode.ShouldBe(0, selection.Error);
+        selection.ShouldSucceed();
         repository.WriteFile("TestResults/selection/changed-paths.nul", "src/Core/Other.cs\0");
 
         // Act
         var result = await RepositoryToolInvocation.Run(repository.Root, ["verify-format"], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("The formatting plan paths do not match the Git comparison.", StringComparison.Ordinal);
+        result.ShouldFail(2, "The formatting plan paths do not match the Git comparison.");
         processes.Calls.Where(static call => call.FileName == "dotnet").ShouldBeEmpty();
     }
 }

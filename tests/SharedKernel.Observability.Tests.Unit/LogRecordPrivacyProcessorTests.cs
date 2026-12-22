@@ -28,9 +28,8 @@ public sealed class LogRecordPrivacyProcessorTests
         result.Attributes.ShouldNotContain(attribute =>
             string.Equals(attribute.Key, "Email", StringComparison.OrdinalIgnoreCase)
             || string.Equals(attribute.Key, "ObjectKey", StringComparison.OrdinalIgnoreCase));
-        result.Attributes.ShouldContain(attribute => attribute.Key == "Outcome" && Equals(attribute.Value, "failed"));
-        result.Attributes.ShouldContain(attribute => attribute.Key == "exception.type"
-            && Equals(attribute.Value, typeof(InvalidOperationException).FullName));
+        result.ShouldHaveAttribute("Outcome", "failed");
+        result.ShouldHaveAttribute("exception.type", typeof(InvalidOperationException).FullName);
     }
 
     [Fact]
@@ -48,9 +47,8 @@ public sealed class LogRecordPrivacyProcessorTests
         var result = scope.Records.ShouldHaveSingleItem();
         result.Exception.ShouldBeNull();
         result.Attributes.ShouldNotContain(attribute => attribute.Value is Exception);
-        result.Attributes.ShouldContain(attribute => attribute.Key == "exception.type"
-            && Equals(attribute.Value, typeof(InvalidOperationException).FullName));
-        result.Attributes.ShouldContain(attribute => attribute.Key == "Outcome" && Equals(attribute.Value, "retryable"));
+        result.ShouldHaveAttribute("exception.type", typeof(InvalidOperationException).FullName);
+        result.ShouldHaveAttribute("Outcome", "retryable");
     }
 
     [Fact]
@@ -69,7 +67,7 @@ public sealed class LogRecordPrivacyProcessorTests
         result.Attributes.ShouldNotContain(attribute =>
             string.Equals(attribute.Key, "CommandText", StringComparison.OrdinalIgnoreCase)
             || string.Equals(attribute.Key, "Parameters", StringComparison.OrdinalIgnoreCase));
-        result.Attributes.ShouldContain(attribute => attribute.Key == "Outcome" && Equals(attribute.Value, "executed"));
+        result.ShouldHaveAttribute("Outcome", "executed");
     }
 
     [Fact]
@@ -124,7 +122,7 @@ public sealed class LogRecordPrivacyProcessorTests
         // Assert
         var result = scope.Records.ShouldHaveSingleItem();
         result.Attributes.ShouldNotContain(attribute => attribute.Key is "Authorization" or "PrivateIdentifier");
-        result.Attributes.ShouldContain(attribute => attribute.Key == "Outcome" && Equals(attribute.Value, "completed"));
+        result.ShouldHaveAttribute("Outcome", "completed");
     }
 
     [Fact]
@@ -141,6 +139,6 @@ public sealed class LogRecordPrivacyProcessorTests
         // Assert
         var result = scope.Records.ShouldHaveSingleItem();
         result.Attributes.ShouldNotContain(attribute => attribute.Key == "Authorization");
-        result.Attributes.ShouldContain(attribute => attribute.Key == "Outcome" && Equals(attribute.Value, "completed"));
+        result.ShouldHaveAttribute("Outcome", "completed");
     }
 }

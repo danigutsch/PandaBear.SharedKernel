@@ -18,18 +18,11 @@ public sealed class ApiAuthenticationServiceCollectionExtensionsTests
     public async Task Configures_strict_bearer_validation_and_maps_permissions_once()
     {
         // Arrange
-        var configuration = ApiAuthenticationTestConfiguration.Create(
-            "https://identity.example.test/realms/example",
-            "https://identity.example.test/realms/example");
         var permissions = new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal)
         {
             ["Admin"] = ["tours.read", "tours.write"]
         };
-        await using var host = ApiAuthenticationTestHost.Create(
-            configuration,
-            new TestHostEnvironment("SharedKernel.AspNetCore.Authentication.Tests.Component"),
-            "admin-api",
-            permissions);
+        await using var host = ApiAuthenticationTestHost.ForAdminApi(permissions);
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ApiAuthenticationDefaults.RolesClaimType, "Admin")], "test"));
 
         // Act
@@ -125,22 +118,11 @@ public sealed class ApiAuthenticationServiceCollectionExtensionsTests
     public async Task Accepts_a_token_with_only_the_expected_audience()
     {
         // Arrange
-        var configuration = ApiAuthenticationTestConfiguration.Create(
-            "https://identity.example.test/realms/example",
-            "https://identity.example.test/realms/example");
-        await using var host = ApiAuthenticationTestHost.Create(
-            configuration,
-            new TestHostEnvironment("SharedKernel.AspNetCore.Authentication.Tests.Component"),
-            "admin-api",
-            new Dictionary<string, IReadOnlyCollection<string>>());
+        await using var host = ApiAuthenticationTestHost.ForAdminApi();
         using var rsa = RSA.Create();
         var signingKey = new RsaSecurityKey(rsa);
-        var token = ApiAuthenticationTokenFactory.Create(
-            signingKey,
-            "https://identity.example.test/realms/example",
-            ["admin-api"]);
-        var validationParameters = host.BearerOptions.TokenValidationParameters.Clone();
-        validationParameters.IssuerSigningKey = signingKey;
+        var token = ApiAuthenticationTokenFactory.Create(signingKey, ApiAuthenticationTestHost.Authority, ["admin-api"]);
+        var validationParameters = host.ParametersTrusting(signingKey);
         var tokenHandler = new JwtSecurityTokenHandler();
 
         // Act
@@ -156,104 +138,61 @@ public sealed class ApiAuthenticationServiceCollectionExtensionsTests
     public async Task Rejects_a_token_without_an_audience()
     {
         // Arrange
-        var configuration = ApiAuthenticationTestConfiguration.Create(
-            "https://identity.example.test/realms/example",
-            "https://identity.example.test/realms/example");
-        await using var host = ApiAuthenticationTestHost.Create(
-            configuration,
-            new TestHostEnvironment("SharedKernel.AspNetCore.Authentication.Tests.Component"),
-            "admin-api",
-            new Dictionary<string, IReadOnlyCollection<string>>());
+        await using var host = ApiAuthenticationTestHost.ForAdminApi();
         using var rsa = RSA.Create();
         var signingKey = new RsaSecurityKey(rsa);
-        var token = ApiAuthenticationTokenFactory.Create(
-            signingKey,
-            "https://identity.example.test/realms/example",
-            []);
-        var validationParameters = host.BearerOptions.TokenValidationParameters.Clone();
-        validationParameters.IssuerSigningKey = signingKey;
+        var token = ApiAuthenticationTokenFactory.Create(signingKey, ApiAuthenticationTestHost.Authority, []);
+        var validationParameters = host.ParametersTrusting(signingKey);
         var tokenHandler = new JwtSecurityTokenHandler();
 
         // Act
         var validationResult = await tokenHandler.ValidateTokenAsync(token, validationParameters);
 
         // Assert
-        validationResult.IsValid.ShouldBeFalse();
-        validationResult.Exception.ShouldBeOfType<SecurityTokenInvalidAudienceException>();
+        validationResult.ShouldBeRejectedForAudience();
     }
 
     [Fact]
     public async Task Rejects_a_token_with_a_wrong_audience()
     {
         // Arrange
-        var configuration = ApiAuthenticationTestConfiguration.Create(
-            "https://identity.example.test/realms/example",
-            "https://identity.example.test/realms/example");
-        await using var host = ApiAuthenticationTestHost.Create(
-            configuration,
-            new TestHostEnvironment("SharedKernel.AspNetCore.Authentication.Tests.Component"),
-            "admin-api",
-            new Dictionary<string, IReadOnlyCollection<string>>());
+        await using var host = ApiAuthenticationTestHost.ForAdminApi();
         using var rsa = RSA.Create();
         var signingKey = new RsaSecurityKey(rsa);
-        var token = ApiAuthenticationTokenFactory.Create(
-            signingKey,
-            "https://identity.example.test/realms/example",
-            ["catalog-api"]);
-        var validationParameters = host.BearerOptions.TokenValidationParameters.Clone();
-        validationParameters.IssuerSigningKey = signingKey;
+        var token = ApiAuthenticationTokenFactory.Create(signingKey, ApiAuthenticationTestHost.Authority, ["catalog-api"]);
+        var validationParameters = host.ParametersTrusting(signingKey);
         var tokenHandler = new JwtSecurityTokenHandler();
 
         // Act
         var validationResult = await tokenHandler.ValidateTokenAsync(token, validationParameters);
 
         // Assert
-        validationResult.IsValid.ShouldBeFalse();
-        validationResult.Exception.ShouldBeOfType<SecurityTokenInvalidAudienceException>();
+        validationResult.ShouldBeRejectedForAudience();
     }
 
     [Fact]
     public async Task Rejects_a_token_with_the_expected_and_an_additional_audience()
     {
         // Arrange
-        var configuration = ApiAuthenticationTestConfiguration.Create(
-            "https://identity.example.test/realms/example",
-            "https://identity.example.test/realms/example");
-        await using var host = ApiAuthenticationTestHost.Create(
-            configuration,
-            new TestHostEnvironment("SharedKernel.AspNetCore.Authentication.Tests.Component"),
-            "admin-api",
-            new Dictionary<string, IReadOnlyCollection<string>>());
+        await using var host = ApiAuthenticationTestHost.ForAdminApi();
         using var rsa = RSA.Create();
         var signingKey = new RsaSecurityKey(rsa);
-        var token = ApiAuthenticationTokenFactory.Create(
-            signingKey,
-            "https://identity.example.test/realms/example",
-            ["admin-api", "catalog-api"]);
-        var validationParameters = host.BearerOptions.TokenValidationParameters.Clone();
-        validationParameters.IssuerSigningKey = signingKey;
+        var token = ApiAuthenticationTokenFactory.Create(signingKey, ApiAuthenticationTestHost.Authority, ["admin-api", "catalog-api"]);
+        var validationParameters = host.ParametersTrusting(signingKey);
         var tokenHandler = new JwtSecurityTokenHandler();
 
         // Act
         var validationResult = await tokenHandler.ValidateTokenAsync(token, validationParameters);
 
         // Assert
-        validationResult.IsValid.ShouldBeFalse();
-        validationResult.Exception.ShouldBeOfType<SecurityTokenInvalidAudienceException>();
+        validationResult.ShouldBeRejectedForAudience();
     }
 
     [Fact]
     public async Task Rejects_a_second_audience_without_enumerating_remaining_values()
     {
         // Arrange
-        var configuration = ApiAuthenticationTestConfiguration.Create(
-            "https://identity.example.test/realms/example",
-            "https://identity.example.test/realms/example");
-        await using var host = ApiAuthenticationTestHost.Create(
-            configuration,
-            new TestHostEnvironment("SharedKernel.AspNetCore.Authentication.Tests.Component"),
-            "admin-api",
-            new Dictionary<string, IReadOnlyCollection<string>>());
+        await using var host = ApiAuthenticationTestHost.ForAdminApi();
         var audienceValidator = host.BearerOptions.TokenValidationParameters.AudienceValidator
             ?? throw new InvalidOperationException("The bearer audience validator was not configured.");
 
@@ -274,11 +213,7 @@ public sealed class ApiAuthenticationServiceCollectionExtensionsTests
         var configuration = ApiAuthenticationTestConfiguration.Create(string.Empty, string.Empty);
 
         // Act
-        Action action = () => ApiAuthenticationTestHost.Create(
-            configuration,
-            new TestHostEnvironment("SharedKernel.AspNetCore.Authentication.Tests.Component"),
-            "admin-api",
-            new Dictionary<string, IReadOnlyCollection<string>>());
+        Action action = () => ApiAuthenticationTestHost.ForAdminApi(configuration);
 
         // Assert
         action.ShouldThrow<InvalidOperationException>();
@@ -293,11 +228,7 @@ public sealed class ApiAuthenticationServiceCollectionExtensionsTests
             string.Empty);
 
         // Act
-        Action action = () => ApiAuthenticationTestHost.Create(
-            configuration,
-            new TestHostEnvironment("SharedKernel.AspNetCore.Authentication.Tests.Component"),
-            "admin-api",
-            new Dictionary<string, IReadOnlyCollection<string>>());
+        Action action = () => ApiAuthenticationTestHost.ForAdminApi(configuration);
 
         // Assert
         action.ShouldThrow<InvalidOperationException>();
@@ -312,11 +243,7 @@ public sealed class ApiAuthenticationServiceCollectionExtensionsTests
             "ftp://identity.example.test/realms/example");
 
         // Act
-        Action action = () => ApiAuthenticationTestHost.Create(
-            configuration,
-            new TestHostEnvironment("SharedKernel.AspNetCore.Authentication.Tests.Component"),
-            "admin-api",
-            new Dictionary<string, IReadOnlyCollection<string>>());
+        Action action = () => ApiAuthenticationTestHost.ForAdminApi(configuration);
 
         // Assert
         action.ShouldThrow<InvalidOperationException>();
@@ -327,14 +254,10 @@ public sealed class ApiAuthenticationServiceCollectionExtensionsTests
     {
         // Arrange
         var configuration = ApiAuthenticationTestConfiguration.Create(string.Empty, string.Empty);
-        var environment = new TestHostEnvironment("SharedKernel.AspNetCore.Authentication.Tests.Component") { EnvironmentName = Environments.Development };
+        var environment = ApiAuthenticationTestHost.HostEnvironment(Environments.Development);
 
         // Act
-        Action action = () => ApiAuthenticationTestHost.Create(
-            configuration,
-            environment,
-            "admin-api",
-            new Dictionary<string, IReadOnlyCollection<string>>());
+        Action action = () => ApiAuthenticationTestHost.ForAdminApi(configuration, environment);
 
         // Assert
         action.ShouldThrow<InvalidOperationException>();
@@ -348,14 +271,10 @@ public sealed class ApiAuthenticationServiceCollectionExtensionsTests
             "http://localhost:8080/realms/example",
             "http://localhost:8080/realms/example",
             allowHttpDevelopmentAuthority: true);
-        var environment = new TestHostEnvironment("SharedKernel.AspNetCore.Authentication.Tests.Component") { EnvironmentName = Environments.Development };
+        var environment = ApiAuthenticationTestHost.HostEnvironment(Environments.Development);
 
         // Act
-        await using var host = ApiAuthenticationTestHost.Create(
-            configuration,
-            environment,
-            "admin-api",
-            new Dictionary<string, IReadOnlyCollection<string>>());
+        await using var host = ApiAuthenticationTestHost.ForAdminApi(configuration, environment);
         var jwt = host.BearerOptions;
 
         // Assert
@@ -369,14 +288,10 @@ public sealed class ApiAuthenticationServiceCollectionExtensionsTests
         var configuration = ApiAuthenticationTestConfiguration.Create(
             "http://localhost:8080/realms/example",
             "http://localhost:8080/realms/example");
-        var environment = new TestHostEnvironment("SharedKernel.AspNetCore.Authentication.Tests.Component") { EnvironmentName = Environments.Development };
+        var environment = ApiAuthenticationTestHost.HostEnvironment(Environments.Development);
 
         // Act
-        Action action = () => ApiAuthenticationTestHost.Create(
-            configuration,
-            environment,
-            "admin-api",
-            new Dictionary<string, IReadOnlyCollection<string>>());
+        Action action = () => ApiAuthenticationTestHost.ForAdminApi(configuration, environment);
 
         // Assert
         action.ShouldThrow<InvalidOperationException>();
@@ -390,14 +305,10 @@ public sealed class ApiAuthenticationServiceCollectionExtensionsTests
             "ftp://identity.example.test/realms/example",
             "ftp://identity.example.test/realms/example",
             allowHttpDevelopmentAuthority: true);
-        var environment = new TestHostEnvironment("SharedKernel.AspNetCore.Authentication.Tests.Component") { EnvironmentName = Environments.Development };
+        var environment = ApiAuthenticationTestHost.HostEnvironment(Environments.Development);
 
         // Act
-        Action action = () => ApiAuthenticationTestHost.Create(
-            configuration,
-            environment,
-            "admin-api",
-            new Dictionary<string, IReadOnlyCollection<string>>());
+        Action action = () => ApiAuthenticationTestHost.ForAdminApi(configuration, environment);
 
         // Assert
         action.ShouldThrow<InvalidOperationException>();
@@ -407,14 +318,7 @@ public sealed class ApiAuthenticationServiceCollectionExtensionsTests
     public async Task Leaves_unknown_roles_without_permissions()
     {
         // Arrange
-        var configuration = ApiAuthenticationTestConfiguration.Create(
-            "https://identity.example.test/realms/example",
-            "https://identity.example.test/realms/example");
-        await using var host = ApiAuthenticationTestHost.Create(
-            configuration,
-            new TestHostEnvironment("SharedKernel.AspNetCore.Authentication.Tests.Component"),
-            "admin-api",
-            new Dictionary<string, IReadOnlyCollection<string>> { ["Admin"] = ["tours.read"] });
+        await using var host = ApiAuthenticationTestHost.ForAdminApi(new Dictionary<string, IReadOnlyCollection<string>> { ["Admin"] = ["tours.read"] });
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ApiAuthenticationDefaults.RolesClaimType, "Unknown")], "test"));
 
         // Act
@@ -428,14 +332,7 @@ public sealed class ApiAuthenticationServiceCollectionExtensionsTests
     public async Task Removes_permissions_supplied_by_an_unknown_role()
     {
         // Arrange
-        var configuration = ApiAuthenticationTestConfiguration.Create(
-            "https://identity.example.test/realms/example",
-            "https://identity.example.test/realms/example");
-        await using var host = ApiAuthenticationTestHost.Create(
-            configuration,
-            new TestHostEnvironment("SharedKernel.AspNetCore.Authentication.Tests.Component"),
-            "admin-api",
-            new Dictionary<string, IReadOnlyCollection<string>> { ["Admin"] = ["tours.read"] });
+        await using var host = ApiAuthenticationTestHost.ForAdminApi(new Dictionary<string, IReadOnlyCollection<string>> { ["Admin"] = ["tours.read"] });
         var principal = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(ApiAuthenticationDefaults.RolesClaimType, "Unknown"),
@@ -453,14 +350,7 @@ public sealed class ApiAuthenticationServiceCollectionExtensionsTests
     public async Task Replaces_permissions_supplied_by_a_mapped_role()
     {
         // Arrange
-        var configuration = ApiAuthenticationTestConfiguration.Create(
-            "https://identity.example.test/realms/example",
-            "https://identity.example.test/realms/example");
-        await using var host = ApiAuthenticationTestHost.Create(
-            configuration,
-            new TestHostEnvironment("SharedKernel.AspNetCore.Authentication.Tests.Component"),
-            "admin-api",
-            new Dictionary<string, IReadOnlyCollection<string>> { ["Admin"] = ["tours.read"] });
+        await using var host = ApiAuthenticationTestHost.ForAdminApi(new Dictionary<string, IReadOnlyCollection<string>> { ["Admin"] = ["tours.read"] });
         var principal = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(ApiAuthenticationDefaults.RolesClaimType, "Admin"),
@@ -480,14 +370,7 @@ public sealed class ApiAuthenticationServiceCollectionExtensionsTests
     public async Task Rebuilds_permissions_across_identities_without_provider_permissions()
     {
         // Arrange
-        var configuration = ApiAuthenticationTestConfiguration.Create(
-            "https://identity.example.test/realms/example",
-            "https://identity.example.test/realms/example");
-        await using var host = ApiAuthenticationTestHost.Create(
-            configuration,
-            new TestHostEnvironment("SharedKernel.AspNetCore.Authentication.Tests.Component"),
-            "admin-api",
-            new Dictionary<string, IReadOnlyCollection<string>> { ["Admin"] = ["tours.read", "tours.write"] });
+        await using var host = ApiAuthenticationTestHost.ForAdminApi(new Dictionary<string, IReadOnlyCollection<string>> { ["Admin"] = ["tours.read", "tours.write"] });
         var principal = new ClaimsPrincipal(
         [
             new ClaimsIdentity(

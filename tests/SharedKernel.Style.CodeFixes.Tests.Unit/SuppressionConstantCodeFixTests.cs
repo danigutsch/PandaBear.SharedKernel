@@ -1,8 +1,6 @@
 extern alias styleanalyzers;
 
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CodeFixes;
-using StyleAnalyzer = styleanalyzers::SharedKernel.Style.Analyzers.StyleAnalyzer;
 
 namespace SharedKernel.Style.CodeFixes.Tests.Unit;
 
@@ -25,18 +23,15 @@ public sealed class SuppressionConstantCodeFixTests
             }
             """);
         var diagnostics = await SuppressionConstantScenario.Diagnostics(workspace);
+        var scenario = StyleFixScenario.For(workspace, diagnostics[1]);
 
         // Act
-        var actions = await workspace.GetCodeActions(new StyleCodeFixProvider(), diagnostics[1]);
-        await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem(static action => action.Title == "Use RuleIds.CA1031"));
+        var fix = await scenario.ApplyFix(static action => action.Title == "Use RuleIds.CA1031");
 
         // Assert
-        var changed = await workspace.GetDocumentText();
-        changed.ShouldContain("""[SuppressMessage("Design", RuleIds.CA1031, Justification = "The host logs it.")]""", StringComparison.Ordinal);
-        changed.ShouldContain("using SharedKernel.CodeAnalysis;", StringComparison.Ordinal);
-        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
-        var errors = compilationDiagnostics.Where(static item => item.Severity == DiagnosticSeverity.Error);
-        errors.ShouldBeEmpty();
+        fix.Text.ShouldContain("""[SuppressMessage("Design", RuleIds.CA1031, Justification = "The host logs it.")]""", StringComparison.Ordinal);
+        fix.Text.ShouldContain("using SharedKernel.CodeAnalysis;", StringComparison.Ordinal);
+        fix.ShouldCompileWithoutErrors();
     }
 
     [Fact]
@@ -58,16 +53,10 @@ public sealed class SuppressionConstantCodeFixTests
                 public static void Second() { }
             }
             """);
-        var provider = new StyleCodeFixProvider();
         var diagnostics = await SuppressionConstantScenario.Diagnostics(workspace);
-        var actions = await workspace.GetCodeActions(provider, diagnostics[0]);
 
         // Act
-        var context = new FixAllContext(workspace.Document, provider, FixAllScope.Document,
-            actions.ShouldHaveSingleItem().EquivalenceKey, [DiagnosticId], new ResultProjectionFixAllDiagnostics(diagnostics),
-            TestContext.Current.CancellationToken);
-        var fix = await provider.GetFixAllProvider().GetFixAsync(context);
-        await workspace.ApplyCodeAction(fix.ShouldNotBeNull());
+        await DocumentFixAll.Apply(workspace, DiagnosticId, diagnostics);
 
         // Assert
         var changed = await workspace.GetDocumentText();
@@ -102,17 +91,14 @@ public sealed class SuppressionConstantCodeFixTests
             """;
         var workspace = SuppressionConstantScenario.Create(directives + declaration, defaultUsings: string.Empty);
         var diagnostics = await SuppressionConstantScenario.Diagnostics(workspace);
+        var scenario = StyleFixScenario.For(workspace, diagnostics.ShouldHaveSingleItem());
 
         // Act
-        var actions = await workspace.GetCodeActions(new StyleCodeFixProvider(), diagnostics.ShouldHaveSingleItem());
-        await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        var changed = await workspace.GetDocumentText();
-        changed.ShouldBe(expectedDirectives + declaration.Replace("\"CA1031\"", expectedRule, StringComparison.Ordinal));
-        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
-        var errors = compilationDiagnostics.Where(static item => item.Severity == DiagnosticSeverity.Error);
-        errors.ShouldBeEmpty();
+        fix.Text.ShouldBe(expectedDirectives + declaration.Replace("\"CA1031\"", expectedRule, StringComparison.Ordinal));
+        fix.ShouldCompileWithoutErrors();
     }
 
     [Theory]
@@ -157,13 +143,10 @@ public sealed class SuppressionConstantCodeFixTests
         UnrestoredPragmaScenario.AddAnalyzer(workspace);
 
         // Act
-        var changed = await UnrestoredPragmaScenario.Apply(workspace, "Replace the pragma with [SuppressMessage] on the member");
+        var fix = await UnrestoredPragmaScenario.Apply(workspace, "Replace the pragma with [SuppressMessage] on the member");
 
         // Assert
-        changed.ShouldContain(
-            """[System.Diagnostics.CodeAnalysis.SuppressMessage(SharedKernel.CodeAnalysis.RuleCategories.Style, SharedKernel.CodeAnalysis.RuleIds.SKSTYLE014, Justification = "The audit stamp records the wall clock of the host.")]""",
-            StringComparison.Ordinal);
-        var remaining = await workspace.GetAnalyzerDiagnostics(new StyleAnalyzer());
-        remaining.ShouldNotContain(static item => item.Id == DiagnosticId);
+        fix.ShouldBeResolvedAndContain(
+            """[System.Diagnostics.CodeAnalysis.SuppressMessage(SharedKernel.CodeAnalysis.RuleCategories.Style, SharedKernel.CodeAnalysis.RuleIds.SKSTYLE014, Justification = "The audit stamp records the wall clock of the host.")]""");
     }
 }

@@ -6,9 +6,9 @@ namespace SharedKernel.Installer.Tests.Unit;
 /// <summary>Exercises the public and per-installation projections using synthetic site templates.</summary>
 public sealed class InstallerSeedTests
 {
-    private const string Ubuntu = "serial: __DISK_SERIAL__\nhostname: __HOSTNAME__\nusername: __USERNAME__\npassword: __PASSWORD_HASH__\nkey: __TEMPORARY_UNLOCK__\nauthorized-keys:\n  - __SSH_PUBLIC_KEY__\n";
-    private const string Debian = "__STORAGE__\nd-i passwd/username string __ACCOUNT__\nd-i passwd/user-fullname string __FULL_NAME__\nd-i preseed/late_command string KEY=__PUBLIC_KEY__ sh /cdrom/bootstrap\n";
-    private const string Key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8g";
+    private const string Ubuntu = InstallerSeeds.UbuntuTemplate;
+    private const string Debian = InstallerSeeds.DebianTemplate;
+    private const string Key = InstallerSeeds.Key;
 
     [Theory]
     [InlineData("ssh-ed25519 AAAAA")]
@@ -16,10 +16,10 @@ public sealed class InstallerSeedTests
     public void Commissioned_ubuntu_refuses_invalid_or_mismatched_wire_key_blobs(string invalid)
     {
         // Act
-        var seed = UbuntuAutoinstall.Render(Ubuntu, new("disk", "host", "guest", invalid), new("disk", "unlock", "hash"));
+        var seed = UbuntuAutoinstall.Render(Ubuntu, InstallerSeeds.HostWithKey(invalid), InstallerSeeds.ConfirmedDisk());
 
         // Assert
-        seed.Status.ShouldBe(ResultStatus.Invalid);
+        seed.ShouldBeInvalid();
     }
 
     [Fact]
@@ -27,7 +27,7 @@ public sealed class InstallerSeedTests
     {
         // Act
         var seed = UbuntuAutoinstall.Render("#cloud-config\nautoinstall:\n  version: 1\n" + string.Join('\n', Ubuntu.Split('\n').Where(static s => s.Length > 0).Select(static s => "  " + s)),
-            new("disk", "host", "guest", Key), new("disk", "unlock", "hash"));
+            InstallerSeeds.HostWithKey(), InstallerSeeds.ConfirmedDisk());
 
         // Assert
         seed.Value.ShouldContain("early-commands:", StringComparison.Ordinal);
@@ -57,30 +57,14 @@ public sealed class InstallerSeedTests
     public async Task Native_guard_requires_one_matching_whole_disk_and_a_complete_enumeration(int matches, bool interrupted, int expected)
     {
         // Arrange
-        const string record = "E: SUBSYSTEM=block\nE: DEVTYPE=disk\nE: ID_SERIAL=target\nE: ID_SERIAL_SHORT=target\n\n";
-        using var directory = new TemporaryDirectory();
-        var records = string.Concat(Enumerable.Repeat(record, matches)) + record.Replace("DEVTYPE=disk", "DEVTYPE=partition", StringComparison.Ordinal)
-            + record.Replace("ID_SERIAL=target", "ID_SERIAL=target2", StringComparison.Ordinal).Replace("ID_SERIAL_SHORT=target", "ID_SERIAL_SHORT=target2", StringComparison.Ordinal);
-        await File.WriteAllTextAsync(Path.Combine(directory.Path, "records"), records, TestContext.Current.CancellationToken);
-        FakeExecutable.WriteScript(Path.Combine(directory.Path, "udevadm"), "if [ \"$1\" = settle ]; then exit 0; fi\ncat records\nexit " + (interrupted ? "1" : "0"));
-        FakeExecutable.WriteScript(Path.Combine(directory.Path, "mktemp"), "printf '%s\\n' \"$PWD/snapshot\"");
-        var seed = UbuntuAutoinstall.Render(Ubuntu, new("target", "host", "guest", Key), new("target", "unlock", "hash"));
-        var entry = seed.Value.Split('\n').First(static line => line.TrimStart().StartsWith("- [", StringComparison.Ordinal));
-        using var arguments = System.Text.Json.JsonDocument.Parse(entry[(entry.IndexOf('[', StringComparison.Ordinal))..]);
-        var argv = arguments.RootElement.EnumerateArray().Select(static scalar => scalar.GetString()!).ToArray();
-        var start = new System.Diagnostics.ProcessStartInfo(argv[0]) { WorkingDirectory = directory.Path };
-        start.Environment["PATH"] = directory.Path + ":/usr/bin:/bin";
-        foreach (var argument in argv.Skip(1))
-        {
-            start.ArgumentList.Add(argument);
-        }
+        using var guard = NativeGuardScenario.Seeing(matches, interrupted);
 
         // Act
-        var result = await new Processes.SystemProcessRunner().Run(start, null, TestContext.Current.CancellationToken);
+        var result = await new Processes.SystemProcessRunner().Run(guard.Start, null, TestContext.Current.CancellationToken);
 
         // Assert
         result.ExitCode.ShouldBe(expected);
-        File.Exists(Path.Combine(directory.Path, "snapshot")).ShouldBeFalse();
+        File.Exists(guard.SnapshotPath).ShouldBeFalse();
     }
 
     [Theory]
@@ -90,7 +74,7 @@ public sealed class InstallerSeedTests
     public void Live_disk_check_precedes_existing_site_commands(string existing)
     {
         // Act
-        var seed = UbuntuAutoinstall.Render(existing + "\n" + Ubuntu, new("disk", "host", "guest", Key), new("disk", "unlock", "hash"));
+        var seed = UbuntuAutoinstall.Render(existing + "\n" + Ubuntu, InstallerSeeds.HostWithKey(), InstallerSeeds.ConfirmedDisk());
 
         var value = seed.Value;
 
@@ -110,10 +94,10 @@ public sealed class InstallerSeedTests
     public void Refuses_ambiguous_installer_commands(string prefix)
     {
         // Act
-        var seed = UbuntuAutoinstall.Render(prefix + "\n" + Ubuntu, new("disk", "host", "guest", Key), new("disk", "unlock", "hash"));
+        var seed = UbuntuAutoinstall.Render(prefix + "\n" + Ubuntu, InstallerSeeds.HostWithKey(), InstallerSeeds.ConfirmedDisk());
 
         // Assert
-        seed.Status.ShouldBe(ResultStatus.Invalid);
+        seed.ShouldBeInvalid();
     }
 
     [Theory]
@@ -127,7 +111,7 @@ public sealed class InstallerSeedTests
         var result = UbuntuAutoinstall.Render(Ubuntu, new(declared, "site", "operator", Key), new(observed, "fixture", "fixture-hash"));
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
+        result.ShouldBeInvalid();
     }
 
     [Fact]
@@ -150,7 +134,7 @@ public sealed class InstallerSeedTests
         var result = DebianPreseed.Render(Debian, "storage", account, fullName, key);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
+        result.ShouldBeInvalid();
     }
 
     [Fact]
@@ -175,7 +159,7 @@ public sealed class InstallerSeedTests
         var result = NoCloudSource.Render(address);
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
+        result.ShouldBeInvalid();
     }
 
     [Theory]
@@ -187,10 +171,10 @@ public sealed class InstallerSeedTests
     public void Refuses_malformed_or_partial_scalar_insertions(string appended)
     {
         // Act
-        var result = UbuntuAutoinstall.Render(Ubuntu + appended, new("disk", "host", "user", Key), new("disk", "unlock", "hash"));
+        var result = UbuntuAutoinstall.Render(Ubuntu + appended, new("disk", "host", "user", Key), InstallerSeeds.ConfirmedDisk());
 
         // Assert
-        result.Status.ShouldBe(ResultStatus.Invalid);
+        result.ShouldBeInvalid();
     }
 
     [Fact]
@@ -200,7 +184,7 @@ public sealed class InstallerSeedTests
         var host = new UbuntuHost("disk", "host", "user", Key);
 
         // Act
-        var missing = UbuntuAutoinstall.Render("serial: __DISK_SERIAL__", host, new("disk", "unlock", "hash"));
+        var missing = UbuntuAutoinstall.Render("serial: __DISK_SERIAL__", host, InstallerSeeds.ConfirmedDisk());
         var invalid = UbuntuAutoinstall.Render(Ubuntu, host, new("disk", "private\nmarker", "hash"));
 
         // Assert
@@ -228,8 +212,8 @@ public sealed class InstallerSeedTests
         var missing = NoCloudSource.Render("");
 
         // Assert
-        incompleteDirectory.Status.ShouldBe(ResultStatus.Invalid);
-        missing.Status.ShouldBe(ResultStatus.Invalid);
+        incompleteDirectory.ShouldBeInvalid();
+        missing.ShouldBeInvalid();
     }
 
     [Fact]

@@ -43,11 +43,9 @@ public sealed class VaultwardenSafetyTests
     public async Task A_wrong_master_password_is_tried_once_and_never_registers_or_changes_anything()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         f.Variables["MASTER_REF"] = "wrong-secret-value";
         f.Server.Writes.Clear();
         var result = await f.Run("apply");
@@ -98,11 +96,9 @@ public sealed class VaultwardenSafetyTests
     public async Task A_server_that_announces_other_key_derivation_settings_receives_no_password_derived_value()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         f.Server.Requests.Clear();
         f.Server.PreloginOverride = new JsonObject { ["kdf"] = 0, ["kdfIterations"] = 100_000 };
         var result = await f.Run("verify");
@@ -182,11 +178,9 @@ public sealed class VaultwardenSafetyTests
     public async Task A_missing_organization_without_permission_to_create_one_is_a_failure_that_names_the_remedy()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         var declaration = VaultwardenFixture.Declaration.Replace("name: Home", "name: Elsewhere", StringComparison.Ordinal).Replace("create: true", "create: false", StringComparison.Ordinal);
         f.Server.Writes.Clear();
         var result = await f.Run("apply", declaration);
@@ -235,11 +229,9 @@ public sealed class VaultwardenSafetyTests
     public async Task A_server_that_returns_unusable_keys_is_refused_without_naming_which_part_failed()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         f.Server.Account!["userSymmetricKey"] = "2.AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
         var result = await f.Run("verify");
         result.ExitCode.ShouldBe(2);
@@ -250,11 +242,9 @@ public sealed class VaultwardenSafetyTests
     public async Task The_runtime_objects_that_hold_keys_never_print_them()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         using var key = f.OrganizationKey();
         var organization = new VaultwardenOrganization("id", key.Bytes);
         organization.ToString().ShouldBe("Vaultwarden organization");

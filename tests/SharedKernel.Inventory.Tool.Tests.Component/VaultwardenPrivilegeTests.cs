@@ -14,11 +14,9 @@ public sealed class VaultwardenPrivilegeTests
     public async Task An_owner_is_refused_when_the_declaration_does_not_create_the_organization(string verb, int exit)
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applyRun = await f.Run("apply");
-        applyRun.ExitCode.ShouldBe(0);
         f.Server.Writes.Clear();
         var closed = VaultwardenSites.With("create: true", "create: false");
         await f.Expect(verb, closed, exit, "FAILED the sync account is an owner of organization 'Home', which is more than sync needs; " + Remedy);
@@ -33,11 +31,9 @@ public sealed class VaultwardenPrivilegeTests
     public async Task An_administrator_and_an_ordinary_user_are_refused_whatever_the_declaration_creates(int role, bool create, string described)
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applyRun = await f.Run("apply");
-        applyRun.ExitCode.ShouldBe(0);
         f.Server.Writes.Clear();
         f.Server.OrganizationRole = role;
         var declaration = create ? VaultwardenFixture.Declaration : VaultwardenSites.With("create: true", "create: false");
@@ -57,11 +53,9 @@ public sealed class VaultwardenPrivilegeTests
     public async Task A_manager_without_the_right_to_edit_any_collection_is_refused(int role, string permission)
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applyRun = await f.Run("apply");
-        applyRun.ExitCode.ShouldBe(0);
         f.Server.Writes.Clear();
         f.Server.OrganizationRole = role;
         f.Server.EditAnyCollection = permission switch
@@ -81,11 +75,9 @@ public sealed class VaultwardenPrivilegeTests
     public async Task A_manager_with_the_right_to_edit_any_collection_is_accepted(int role)
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applyRun = await f.Run("apply");
-        applyRun.ExitCode.ShouldBe(0);
         f.Server.OrganizationRole = role;
         var result = await f.Run("verify", VaultwardenSites.With("create: true", "create: false"));
         result.ExitCode.ShouldBe(0, result.Output);
@@ -95,11 +87,9 @@ public sealed class VaultwardenPrivilegeTests
     public async Task An_owner_is_accepted_where_the_organization_is_created()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applyRun = await f.Run("apply");
-        applyRun.ExitCode.ShouldBe(0);
         var result = await f.Run("plan");
         result.ExitCode.ShouldBe(0, result.Output);
     }

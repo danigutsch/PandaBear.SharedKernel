@@ -58,8 +58,7 @@ public sealed class IntegrationEventStorageOptionsTests
         var result = new IntegrationEventStorageOptionsValidator().Validate(null, options);
 
         // Assert
-        result.Failed.ShouldBeTrue();
-        result.FailureMessage.ShouldContain("identifier", StringComparison.OrdinalIgnoreCase);
+        result.ShouldFailMentioning("identifier");
     }
 
     [Fact]
@@ -76,8 +75,7 @@ public sealed class IntegrationEventStorageOptionsTests
         var result = new IntegrationEventStorageOptionsValidator().Validate(null, options);
 
         // Assert
-        result.Failed.ShouldBeTrue();
-        result.FailureMessage.ShouldContain("distinct", StringComparison.OrdinalIgnoreCase);
+        result.ShouldFailMentioning("distinct");
     }
 
     [Theory]
@@ -98,8 +96,7 @@ public sealed class IntegrationEventStorageOptionsTests
         var result = new IntegrationEventStorageOptionsValidator().Validate(null, options);
 
         // Assert
-        result.Failed.ShouldBeTrue();
-        result.FailureMessage.ShouldContain("identifier", StringComparison.OrdinalIgnoreCase);
+        result.ShouldFailMentioning("identifier");
     }
 
     [Fact]
@@ -139,8 +136,7 @@ public sealed class IntegrationEventStorageOptionsTests
         var result = new IdempotencyStorageOptionsValidator().Validate(null, options);
 
         // Assert
-        result.Failed.ShouldBeTrue();
-        result.FailureMessage.ShouldContain("identifier", StringComparison.OrdinalIgnoreCase);
+        result.ShouldFailMentioning("identifier");
     }
 
     [Fact]

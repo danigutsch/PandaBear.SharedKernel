@@ -42,7 +42,7 @@ public sealed class RepositoryValidationTests
             Path.GetDirectoryName(scope.Root)!, ["run", "--slice", "library", "--root", scope.Root], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         processes.Commands.ShouldBe(
         [
             "git rev-parse HEAD",
@@ -70,7 +70,7 @@ public sealed class RepositoryValidationTests
         var result = await RepositoryToolInvocation.Run(scope.Root, ["run", "--slice", "library", "--slice", "hosted"], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         processes.Commands.Count(static command => command.StartsWith("dotnet test --solution ", StringComparison.Ordinal)).ShouldBe(1);
         var projects = await SelectionTestFiles.Projects(Path.GetDirectoryName(filter)!, "tests", ct);
         projects.ShouldBe(["tests/Core.Tests/Core.Tests.csproj", "tests/Hosted/Hosted.csproj"]);
@@ -90,7 +90,7 @@ public sealed class RepositoryValidationTests
         var result = await RepositoryToolInvocation.Run(scope.Root, ["run", "--configuration", "Debug"], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         var filter = Path.Combine(selection, "execution", "tests.slnf");
         var projects = await SelectionTestFiles.Projects(Path.GetDirectoryName(filter)!, "tests", ct);
         projects.ShouldBe(["tests/Core.Tests/Core.Tests.csproj", "tests/Hosted/Hosted.csproj"]);
@@ -110,7 +110,7 @@ public sealed class RepositoryValidationTests
         var result = await RepositoryToolInvocation.Run(scope.Root, ["run", "--slice", "library"], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldBe(
             "dotnet restore output" + Environment.NewLine + "dotnet build output" + Environment.NewLine + "dotnet test output" + Environment.NewLine);
@@ -128,10 +128,10 @@ public sealed class RepositoryValidationTests
         var result = await RepositoryToolInvocation.Run(scope.Root, ["run", "--slice", "library"], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         result.Output.ShouldBe("No test projects selected for library\n");
         result.Error.ShouldBe(string.Empty);
-        processes.Calls.ShouldAllSatisfy(call => call.FileName.ShouldBe("git"));
+        processes.ShouldOnlyHaveStartedGit();
     }
 
     [Fact]
@@ -147,7 +147,7 @@ public sealed class RepositoryValidationTests
 
         // Assert
         result.ExitCode.ShouldBe(2);
-        processes.Calls.ShouldAllSatisfy(call => call.FileName.ShouldBe("git"));
+        processes.ShouldOnlyHaveStartedGit();
         result.Error.ShouldContain("revision", StringComparison.OrdinalIgnoreCase);
     }
 
@@ -166,9 +166,8 @@ public sealed class RepositoryValidationTests
         var result = await RepositoryToolInvocation.Run(scope.Root, ["run", "--slice", "library"], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("selection.json names a test project outside the checkout", StringComparison.Ordinal);
-        processes.Calls.ShouldAllSatisfy(call => call.FileName.ShouldBe("git"));
+        result.ShouldFail(2, "selection.json names a test project outside the checkout");
+        processes.ShouldOnlyHaveStartedGit();
     }
 
     [Fact]
@@ -186,9 +185,8 @@ public sealed class RepositoryValidationTests
         var result = await RepositoryToolInvocation.Run(scope.Root, ["run", "--slice", "library"], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("Build failed.", StringComparison.Ordinal);
-        processes.Commands.Any(static command => command.StartsWith("dotnet test", StringComparison.Ordinal)).ShouldBeFalse();
+        result.ShouldFail(2, "Build failed.");
+        processes.ShouldNotHaveStartedDotnetTest();
         var execution = Path.Combine(selection, "execution-library");
         var timingLines = await File.ReadAllLinesAsync(Path.Combine(execution, "phase-timings.tsv"), ct);
         var timings = timingLines.Select(static line => line.Split('\t')).ToArray();
@@ -224,8 +222,7 @@ public sealed class RepositoryValidationTests
         var result = await RepositoryToolInvocation.Run(scope.Root, ["run", "--slice", "library"], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(".config/sharedkernel-ci.json", StringComparison.Ordinal);
+        result.ShouldFail(2, ".config/sharedkernel-ci.json");
         processes.Calls.ShouldBeEmpty();
         var execution = Path.Combine(selection, "execution-library");
         var timings = await File.ReadAllTextAsync(Path.Combine(execution, "phase-timings.tsv"), ct);
@@ -249,9 +246,8 @@ public sealed class RepositoryValidationTests
         var result = await RepositoryToolInvocation.Run(scope.Root, ["run", "--slice", "other"], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("Unknown slice: other.", StringComparison.Ordinal);
-        processes.Calls.ShouldAllSatisfy(call => call.FileName.ShouldBe("git"));
+        result.ShouldFail(2, "Unknown slice: other.");
+        processes.ShouldOnlyHaveStartedGit();
     }
 
     [Fact]
@@ -269,7 +265,7 @@ public sealed class RepositoryValidationTests
             scope.Root, ["run", "--slice", "library", "--selection", "plans/current", "--github-summary", "summary.md"], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         using var manifest = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(selection, "execution-library", "manifest.json"), ct));
         manifest.RootElement.GetProperty("status").GetString().ShouldBe("passed");
         var summary = await File.ReadAllTextAsync(Path.Combine(scope.Root, "summary.md"), ct);
@@ -328,7 +324,7 @@ public sealed class RepositoryValidationTests
             ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         processes.Commands.ShouldContain(
             "dotnet test --solution " + Path.Combine(selection, "execution-library", "tests.slnf") + " -c Release --no-build --no-restore --results-directory " + results
                 + " -- --filter-not-trait Requires=external-engine --filter-not-trait Scope=slow");
@@ -358,7 +354,7 @@ public sealed class RepositoryValidationTests
             scope.Root, ["run", "--slice", "library", "--coverage", "--exclude-trait", "Requires=external-engine"], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         processes.Commands.ShouldContain(
             "dotnet test --solution " + Path.Combine(selection, "execution-library", "tests.slnf") + " -c Release --no-build --no-restore --results-directory " + results
                 + " --results-directory-layout per-module -- --coverlet --coverlet-output-format cobertura --filter-not-trait Requires=external-engine");
@@ -384,9 +380,8 @@ public sealed class RepositoryValidationTests
             scope.Root, ["run", "--slice", "library", "--exclude-trait", trait], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("--exclude-trait requires name=value", StringComparison.Ordinal);
-        processes.Commands.ShouldNotContain(static command => command.StartsWith("dotnet test", StringComparison.Ordinal));
+        result.ShouldFail(1, "--exclude-trait requires name=value");
+        processes.ShouldNotHaveStartedDotnetTest();
     }
 
     [Fact]
@@ -414,7 +409,7 @@ public sealed class RepositoryValidationTests
             scope.Root, ["run", "--slice", "library", "--install-playwright", "--playwright-dependencies"], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var commands = processes.Calls.Select(static call => Path.GetFileNameWithoutExtension(call.FileName) + " " + string.Join(' ', call.Arguments)).ToArray();
         commands[3..^1].ShouldBe(
         [
@@ -452,7 +447,7 @@ public sealed class RepositoryValidationTests
         var result = await RepositoryToolInvocation.Run(scope.Root, ["run", "--slice", "library"], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var projects = await SelectionTestFiles.Projects(Path.Combine(selection, "execution-library"), "tests", ct);
         projects.ShouldBe(["src/Api/Api.csproj", CoreTests], "Generation builds the target with --no-restore, so the filter must restore and build it.");
     }
@@ -473,7 +468,7 @@ public sealed class RepositoryValidationTests
         var result = await RepositoryToolInvocation.Run(scope.Root, ["run", "--slice", "library"], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         processes.Calls.ShouldAllSatisfy(static call => call.FileName.ShouldNotBe("pwsh"));
         processes.Calls.ShouldAllSatisfy(static call => call.Arguments[0].ShouldNotBe("msbuild"));
     }
@@ -496,7 +491,7 @@ public sealed class RepositoryValidationTests
         var result = await RepositoryToolInvocation.Run(scope.Root, ["run", "--slice", "browser", "--install-playwright"], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         processes.Commands.ShouldBe(
         [
             "git rev-parse HEAD",
@@ -532,7 +527,7 @@ public sealed class RepositoryValidationTests
         var result = await RepositoryToolInvocation.Run(scope.Root, ["run", "--slice", "browser", "--install-playwright"], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         processes.Commands.ShouldBe(
         [
             "git rev-parse HEAD",
@@ -564,7 +559,7 @@ public sealed class RepositoryValidationTests
         var result = await RepositoryToolInvocation.Run(scope.Root, ["run", "--install-playwright"], processes.Run, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         processes.Commands.ShouldBe(
         [
             "git rev-parse HEAD",
@@ -602,7 +597,7 @@ public sealed class RepositoryValidationTests
         result.Error.ShouldBe(string.Empty);
         processes.Calls.Where(static call => call.FileName != "git").ShouldAllSatisfy(static call => call.Token.IsCancellationRequested.ShouldBeTrue());
         processes.Calls.Where(static call => call.FileName == "git").ShouldAllSatisfy(static call => call.Token.CanBeCanceled.ShouldBeTrue("Git gets a time-limited token linked to the run's."));
-        processes.Commands.Any(static command => command.StartsWith("dotnet test", StringComparison.Ordinal)).ShouldBeFalse();
+        processes.ShouldNotHaveStartedDotnetTest();
         using var manifest = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(selection, "execution-library", "manifest.json"), ct));
         manifest.RootElement.GetProperty("status").GetString().ShouldBe("failed");
     }
@@ -634,7 +629,7 @@ public sealed class RepositoryValidationTests
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldBe(string.Empty);
-        processes.Commands.Any(static command => command.StartsWith("dotnet test", StringComparison.Ordinal)).ShouldBeFalse();
+        processes.ShouldNotHaveStartedDotnetTest();
         var timing = await File.ReadAllTextAsync(Path.Combine(selection, "execution-library", "phase-timings.tsv"), ct);
         timing.ShouldContain("\tfailed", StringComparison.Ordinal);
     }

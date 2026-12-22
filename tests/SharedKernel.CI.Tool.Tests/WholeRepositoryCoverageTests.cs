@@ -20,9 +20,8 @@ public sealed class WholeRepositoryCoverageTests
         var result = await scope.RecordAndVerifyRepository();
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("5/8", StringComparison.Ordinal);
-        using var receipt = JsonDocument.Parse(scope.ReadFile("TestResults/coverage-gate.json"));
+        result.ShouldFail(2, "5/8");
+        using var receipt = scope.ReadReceipt();
         receipt.RootElement.GetProperty("scope").GetString().ShouldBe("wholeRepository");
         receipt.RootElement.GetProperty("base").ValueKind.ShouldBe(JsonValueKind.Null);
         receipt.RootElement.GetProperty("hitLines").GetInt64().ShouldBe(5L);
@@ -48,8 +47,7 @@ public sealed class WholeRepositoryCoverageTests
         var result = await scope.RecordAndVerifyRepository();
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("5/8", StringComparison.Ordinal);
+        result.ShouldFail(2, "5/8");
         CoverageOwnershipScenarios.Incidental(scope).ShouldBe(["src/Core.cs:6"]);
     }
 
@@ -140,8 +138,7 @@ public sealed class WholeRepositoryCoverageTests
         var result = await scope.RecordAndVerifyRepository();
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("is not a valid portable PDB", StringComparison.Ordinal);
+        result.ShouldFail(2, "is not a valid portable PDB");
     }
 
     [Theory]
@@ -161,7 +158,7 @@ public sealed class WholeRepositoryCoverageTests
 
         // Assert
         result.ExitCode.ShouldBe(exitCode, result.Error);
-        using var receipt = JsonDocument.Parse(scope.ReadFile("TestResults/coverage-gate.json"));
+        using var receipt = scope.ReadReceipt();
         receipt.RootElement.GetProperty("passed").GetBoolean().ShouldBe(exitCode == 0);
         receipt.RootElement.GetProperty("total").GetInt64().ShouldBe(0L);
     }
@@ -178,7 +175,7 @@ public sealed class WholeRepositoryCoverageTests
         var result = await scope.RecordAndVerifyRepository();
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("5/5", StringComparison.Ordinal);
     }
 }

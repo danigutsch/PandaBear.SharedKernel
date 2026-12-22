@@ -1,6 +1,4 @@
 using System.Text;
-using SharedKernel.InfrastructureInventory;
-using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.Results;
 using SharedKernel.Secrets;
 
@@ -22,8 +20,7 @@ public sealed class PaperlessCredentialTests
     public async Task Changed_secrets_require_the_existing_database_and_bootstrap_values_before_mutation(string scenario, bool passes)
     {
         // Arrange
-        var loaded = await InventoryYamlReader.ReadFile(Path.Join(AppContext.BaseDirectory, "Sites", "paperless.yaml"), TestContext.Current.CancellationToken);
-        var archive = loaded.ShouldBeSuccess().Services.OfType<PaperlessService>().ShouldHaveSingleItem();
+        var (_, archive) = await PaperlessSample.Load();
         if (scenario == "no-oidc")
         {
             archive = archive with { Settings = archive.Settings with { OidcProviders = null } };

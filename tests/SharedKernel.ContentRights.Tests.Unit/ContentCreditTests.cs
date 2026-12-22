@@ -31,7 +31,7 @@ public sealed class ContentCreditTests
     public void A_credit_moves_through_approval_and_publication_and_then_shows_publicly()
     {
         // Arrange
-        var credit = ContentCredit.Record(SubjectId, ContentCreditTestFields.Valid()).ShouldBeSuccess();
+        var credit = ContentCreditScenario.Recorded(SubjectId);
 
         // Act
         var approved = credit.Approve();
@@ -49,7 +49,7 @@ public sealed class ContentCreditTests
     public void A_credit_is_published_only_after_approval_and_approved_only_once()
     {
         // Arrange
-        var credit = ContentCredit.Record(SubjectId, ContentCreditTestFields.Valid()).ShouldBeSuccess();
+        var credit = ContentCreditScenario.Recorded(SubjectId);
 
         // Act
         var publishFirst = credit.Publish();
@@ -65,9 +65,7 @@ public sealed class ContentCreditTests
     public void Withdraw_hides_the_credit_and_cannot_repeat()
     {
         // Arrange
-        var credit = ContentCredit.Record(SubjectId, ContentCreditTestFields.Valid()).ShouldBeSuccess();
-        credit.Approve().ShouldBeSuccess();
-        credit.Publish().ShouldBeSuccess();
+        var credit = ContentCreditScenario.Published(SubjectId);
 
         // Act
         var withdrawn = credit.Withdraw();
@@ -83,9 +81,7 @@ public sealed class ContentCreditTests
     public void Revise_returns_a_published_credit_to_review()
     {
         // Arrange
-        var credit = ContentCredit.Record(SubjectId, ContentCreditTestFields.Valid()).ShouldBeSuccess();
-        credit.Approve().ShouldBeSuccess();
-        credit.Publish().ShouldBeSuccess();
+        var credit = ContentCreditScenario.Published(SubjectId);
 
         // Act
         var revised = credit.Revise(ContentCreditTestFields.Valid() with { CreatorName = "Bruno Lima" });
@@ -101,7 +97,7 @@ public sealed class ContentCreditTests
     public void Invalid_fields_are_rejected_by_field_name_when_recording_and_revising()
     {
         // Arrange
-        var credit = ContentCredit.Record(SubjectId, ContentCreditTestFields.Valid()).ShouldBeSuccess();
+        var credit = ContentCreditScenario.Recorded(SubjectId);
         var invalid = ContentCreditTestFields.Valid() with
         {
             CreatorName = new string('x', ContentCredit.MaxTextLength + 1),
@@ -135,7 +131,7 @@ public sealed class ContentCreditTests
         var mismatchedResult = ContentCredit.Record(SubjectId, mismatched);
 
         // Assert
-        blankResult.ErrorDetails.ShouldNotBeNull().ValidationErrors.ShouldNotBeNull().ContainsKey("CreatorName").ShouldBeTrue("the name is required");
+        blankResult.ErrorDetails.ShouldReportValidationFor("CreatorName");
         mismatchedResult.IsFailure.ShouldBeTrue("the terms URL must belong to the declared license");
     }
 
@@ -145,7 +141,7 @@ public sealed class ContentCreditTests
         // Arrange
         Func<object?> withoutSubject = () => ContentCredit.Record(Guid.Empty, ContentCreditTestFields.Valid());
         Func<object?> withoutFields = () => ContentCredit.Record(SubjectId, null!);
-        var credit = ContentCredit.Record(SubjectId, ContentCreditTestFields.Valid()).ShouldBeSuccess();
+        var credit = ContentCreditScenario.Recorded(SubjectId);
         Func<object?> reviseWithoutFields = () => credit.Revise(null!);
 
         // Act, Assert

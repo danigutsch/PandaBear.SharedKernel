@@ -59,7 +59,7 @@ public sealed class OfferingTextTests
     public void The_date_line_of_a_view_reads_its_schedule_and_note()
     {
         // Arrange
-        var view = Valid(Tour(Translation(status: PublicationStatus.Published))).PublishedIn(Portuguese, Cultures).ShouldNotBeNull();
+        var view = ValidOffering(Tour(Translation(status: PublicationStatus.Published))).PublishedIn(Portuguese, Cultures).ShouldNotBeNull();
 
         // Act
         var line = OfferingText.DateLine(view, PortugueseDates, "Datas a confirmar, {0}", PtBr);

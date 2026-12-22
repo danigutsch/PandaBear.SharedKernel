@@ -11,9 +11,7 @@ public sealed class ImmichCallerTests
     public async Task An_import_signs_in_with_the_key_and_never_logs_in_as_the_administrator()
     {
         // Arrange
-        using var f = new ImmichFixture();
-        ImmichImportFiles.Seed(f);
-        ImmichImportFiles.Camera(f);
+        using var f = ImmichFixture.SeededWithCamera();
 
         // Act
         var result = await ImmichImportFiles.Import(f, execute: true);
@@ -30,9 +28,7 @@ public sealed class ImmichCallerTests
     public async Task An_import_refuses_a_key_that_belongs_to_an_administrator_before_any_upload()
     {
         // Arrange
-        using var f = new ImmichFixture();
-        ImmichImportFiles.Seed(f);
-        ImmichImportFiles.Camera(f);
+        using var f = ImmichFixture.SeededWithCamera();
         f.Server.KeyOwnerIsAdmin = true;
 
         // Act
@@ -50,9 +46,7 @@ public sealed class ImmichCallerTests
     public async Task An_import_refuses_a_key_that_belongs_to_another_account_than_the_declared_one()
     {
         // Arrange
-        using var f = new ImmichFixture();
-        ImmichImportFiles.Seed(f);
-        ImmichImportFiles.Camera(f);
+        using var f = ImmichFixture.SeededWithCamera();
         f.Server.KeyOwnerEmail = "someone.else@example.test";
 
         // Act
@@ -68,9 +62,7 @@ public sealed class ImmichCallerTests
     public async Task An_import_refuses_a_key_that_cannot_read_its_own_account_because_its_owner_cannot_be_checked()
     {
         // Arrange
-        using var f = new ImmichFixture();
-        ImmichImportFiles.Seed(f);
-        ImmichImportFiles.Camera(f);
+        using var f = ImmichFixture.SeededWithCamera();
         f.Server.KeyMayReadAccount = false;
 
         // Act
@@ -86,9 +78,7 @@ public sealed class ImmichCallerTests
     public async Task A_failing_account_lookup_is_an_unconfirmed_state_and_never_a_pass()
     {
         // Arrange
-        using var f = new ImmichFixture();
-        ImmichImportFiles.Seed(f);
-        ImmichImportFiles.Camera(f);
+        using var f = ImmichFixture.SeededWithCamera();
         f.Server.Fail("GET", "users/me", HttpStatusCode.InternalServerError);
 
         // Act
@@ -108,9 +98,7 @@ public sealed class ImmichCallerTests
     public async Task An_account_answer_without_the_owner_is_an_error_and_never_a_pass(string answer)
     {
         // Arrange
-        using var f = new ImmichFixture();
-        ImmichImportFiles.Seed(f);
-        ImmichImportFiles.Camera(f);
+        using var f = ImmichFixture.SeededWithCamera();
         f.Server.Replace("users/me", answer);
 
         // Act
@@ -126,12 +114,11 @@ public sealed class ImmichCallerTests
     {
         // Arrange
         using var f = new ImmichFixture();
-        var path = ImmichWindowFiles.Uploaded(f, "a.jpg", "still-a");
-        var report = ImmichWindowFiles.Report(f.Root, "r.json", ImmichWindowFiles.Record(path, "id-a"));
+        var photo = ImmichPhoto.Uploaded(f);
         f.Server.KeyOwnerIsAdmin = true;
 
         // Act
-        var result = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [report], Path.Join(f.Root, "v.txt"));
+        var result = await photo.Verify(f);
 
         // Assert
         result.ExitCode.ShouldBe(2);

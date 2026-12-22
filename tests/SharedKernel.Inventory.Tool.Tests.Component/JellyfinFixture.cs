@@ -102,6 +102,14 @@ internal sealed class JellyfinFixture : IDisposable
         Server.Requests.Clear();
     }
 
+    /// <summary>Creates a fixture whose server is already set up as <see cref="Declaration"/> declares it.</summary>
+    public static JellyfinFixture Converged()
+    {
+        var fixture = new JellyfinFixture();
+        fixture.Converge();
+        return fixture;
+    }
+
     /// <summary>Runs one verb and returns its exit code and complete transcript.</summary>
     public async Task<(int ExitCode, string Output)> Run(string verb, string declaration = Declaration)
     {

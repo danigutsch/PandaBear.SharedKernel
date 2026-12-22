@@ -18,7 +18,7 @@ public sealed class DocumentListTests
         };
 
         // Act
-        var html = DocumentRenderingHelper.RenderHtml(DocumentRenderingHelper.RequestWith(section));
+        var html = DocumentRenderingHelper.RenderSection(section);
 
         // Assert
         html.ShouldContain("<section><h2>Inclu&#237;do</h2><ul><li>Hotel</li><li>Caf&#233; da manh&#227;</li></ul></section>", StringComparison.Ordinal);
@@ -36,7 +36,7 @@ public sealed class DocumentListTests
         };
 
         // Act
-        var html = DocumentRenderingHelper.RenderHtml(DocumentRenderingHelper.RequestWith(section));
+        var html = DocumentRenderingHelper.RenderSection(section);
 
         // Assert
         html.ShouldContain("<ol><li>Um</li><li>Dois</li></ol>", StringComparison.Ordinal);
@@ -52,7 +52,7 @@ public sealed class DocumentListTests
         };
 
         // Act
-        var html = DocumentRenderingHelper.RenderHtml(DocumentRenderingHelper.RequestWith(section));
+        var html = DocumentRenderingHelper.RenderSection(section);
 
         // Assert
         html.ShouldContain("<ul aria-label=\"Itens &quot;inclu&#237;dos&quot;\"><li>A</li></ul>", StringComparison.Ordinal);
@@ -73,7 +73,7 @@ public sealed class DocumentListTests
         };
 
         // Act
-        var html = DocumentRenderingHelper.RenderHtml(DocumentRenderingHelper.RequestWith(section));
+        var html = DocumentRenderingHelper.RenderSection(section);
 
         // Assert
         html.ShouldContain("<h2>S</h2><p>Intro</p><ul><li>A</li></ul><ol><li>B</li></ol><dl><dt>K</dt><dd>V</dd></dl></section>", StringComparison.Ordinal);
@@ -89,7 +89,7 @@ public sealed class DocumentListTests
         };
 
         // Act
-        var html = DocumentRenderingHelper.RenderHtml(DocumentRenderingHelper.RequestWith(section));
+        var html = DocumentRenderingHelper.RenderSection(section);
 
         // Assert
         html.ShouldContain("<li>&lt;script&gt;x&lt;/script&gt; &amp; &quot;y&quot;</li>", StringComparison.Ordinal);
@@ -109,7 +109,7 @@ public sealed class DocumentListTests
         };
 
         // Act
-        var html = DocumentRenderingHelper.RenderHtml(DocumentRenderingHelper.RequestWith(section));
+        var html = DocumentRenderingHelper.RenderSection(section);
 
         // Assert
         html.ShouldContain("<ul><li>A</li></ul>", StringComparison.Ordinal);

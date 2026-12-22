@@ -50,6 +50,12 @@ internal static class OfferingFixtures
         MaxPrice = 50_000m,
     };
 
+    /// <summary>Gets rules whose price kinds are the double room (the base), a bike rental that needs a label and a repeatable "other" that needs a label.</summary>
+    public static TourRules RulesWithLabelledPrices { get; } = new(
+        Cultures,
+        [new(TourPriceKind.PerPersonDoubleRoom, IsBase: true), new(TourPriceKind.BikeRental, NeedsLabel: true), new(TourPriceKind.Other, Repeatable: true, NeedsLabel: true)],
+        Metrics);
+
     /// <summary>Builds a Portuguese draft translation of a three-day tour.</summary>
     /// <param name="culture">The culture name.</param>
     /// <param name="status">The status.</param>
@@ -113,22 +119,23 @@ internal static class OfferingFixtures
             ? messages
             : throw new InvalidOperationException("No error on the field " + field + "; errors are on " + string.Join(", ", Fields(error)) + ".");
 
-    /// <summary>Creates an offering that must be valid.</summary>
+    /// <summary>Creates an offering from a definition under the shared rules.</summary>
+    /// <param name="definition">The definition.</param>
+    /// <param name="images">The images.</param>
+    /// <returns>The result of the creation.</returns>
+    public static Result<TourOffering> Create(TourDefinition definition, ImageLibrary? images = null) =>
+        Offering.Create(definition, Rules, images ?? new ImageLibrary());
+
+    /// <summary>Creates the offering a test starts from, and fails the setup when the definition is refused.</summary>
     /// <param name="definition">The definition.</param>
     /// <param name="images">The images.</param>
     /// <returns>The offering.</returns>
-    public static TourOffering Valid(TourDefinition definition, ImageLibrary? images = null) =>
-        Offering.Create(definition, Rules, images ?? new ImageLibrary()).ShouldBeSuccess();
-
-    /// <summary>Creates an offering that must be refused, and returns its error.</summary>
-    /// <param name="definition">The definition.</param>
-    /// <param name="images">The images.</param>
-    /// <returns>The error.</returns>
-    public static ResultError? Refused(TourDefinition definition, ImageLibrary? images = null)
+    public static TourOffering ValidOffering(TourDefinition definition, ImageLibrary? images = null)
     {
-        var result = Offering.Create(definition, Rules, images ?? new ImageLibrary());
-        result.IsFailure.ShouldBeTrue();
-        return result.ErrorDetails;
+        var result = Create(definition, images);
+        return result.IsSuccess
+            ? result.Value
+            : throw new InvalidOperationException("The setup definition was refused: " + string.Join(", ", Fields(result.ErrorDetails)) + ".");
     }
 
     /// <summary>Builds a full tour: published in Portuguese, a draft in English, with an "other" price labelled in both, conditions and an optional cover.</summary>
@@ -143,18 +150,16 @@ internal static class OfferingFixtures
             PaymentTerms = new PaymentTerms(30, 10, 60),
         };
 
-    /// <summary>Asserts that restoring a definition is refused as structurally broken.</summary>
+    /// <summary>Describes restoring a stored definition under the shared rules, without running it.</summary>
     /// <param name="definition">The stored definition.</param>
-    public static void ShouldNotRestore(TourDefinition definition)
-    {
-        Action act = () => Offering.Restore(definition, Rules);
-        act.ShouldThrow<ArgumentException>();
-    }
+    /// <returns>The restore, to run when the test acts.</returns>
+    public static Action Restoring(TourDefinition definition) => () => Offering.Restore(definition, Rules);
 
     /// <summary>Creates a valid offering and returns its Portuguese public view.</summary>
     /// <param name="definition">The definition, with a published Portuguese translation.</param>
     /// <returns>The view.</returns>
-    public static TourView PublishedView(TourDefinition definition) => Valid(definition).PublishedIn(Portuguese, Cultures).ShouldNotBeNull();
+    public static TourView PublishedView(TourDefinition definition) =>
+        ValidOffering(definition).PublishedIn(Portuguese, Cultures) ?? throw new InvalidOperationException("The setup definition has no published Portuguese translation.");
 
     /// <summary>Builds the published view of a three-day tour for a listing.</summary>
     /// <param name="title">The title.</param>

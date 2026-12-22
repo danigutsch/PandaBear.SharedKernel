@@ -76,8 +76,7 @@ public sealed class ForgejoRunnerResponseShapeTests
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(ForgejoRunnerVerifyTests.OrganizationOnly));
 
         // Assert
-        result.ExitCode.ShouldBe(2, result.Output);
-        result.Output.ShouldContain("did not confirm", StringComparison.Ordinal);
+        result.ShouldNotHaveConfirmed();
     }
 
     [Fact]
@@ -92,8 +91,7 @@ public sealed class ForgejoRunnerResponseShapeTests
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(ForgejoRunnerVerifyTests.OrganizationOnly));
 
         // Assert
-        result.ExitCode.ShouldBe(2, result.Output);
-        result.Output.ShouldContain("did not confirm", StringComparison.Ordinal);
+        result.ShouldNotHaveConfirmed();
     }
 
     [Fact]

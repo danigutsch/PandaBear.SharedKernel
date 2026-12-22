@@ -16,14 +16,11 @@ public static class PackageConsumptionProjectTests
         await temporary.WriteConsumptionSamples("Consumed sample", TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("consume-candidate", "--candidate", manifest, "--repo-root", temporary.Root);
         using var evidence = new EvidenceWorkspaces(result);
 
         // Assert
-        var succeeded = result.ExitCode == 0;
-        succeeded.ShouldBeTrue($"consume-candidate exited with {result.ExitCode}. Standard error:{Environment.NewLine}{result.Error}");
+        result.ShouldSucceed();
         var workspace = result.Output[ResultPrefix.Length..].Trim();
         foreach (var sample in new[] { "BasicResults.Sample", "Mediator.Sample", "HttpRequests.Sample" })
         {

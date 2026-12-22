@@ -10,6 +10,21 @@ internal static class PhotoCreditFixture
         "Fotógrafo", "Titular", "Licenciante", "Crédito adicional", "Fonte original",
         "Termos", "Crédito completo", "Alterações", "Alterações anteriores");
 
+    /// <summary>Renders the credit of a photo with <see cref="Labels" />, then applies further parameters.</summary>
+    /// <param name="context">The test context.</param>
+    /// <param name="item">The photo's credit.</param>
+    /// <param name="configure">Further parameters, applied last.</param>
+    /// <returns>The rendered credit.</returns>
+    public static IRenderedComponent<PhotoCredit> RenderCredit(
+        this BunitContext context, PhotoCreditItem item, Action<ComponentParameterCollectionBuilder<PhotoCredit>>? configure = null) =>
+        context.Render<PhotoCredit>(parameters =>
+        {
+            parameters
+                .Add(component => component.Item, item)
+                .Add(component => component.Labels, Labels);
+            configure?.Invoke(parameters);
+        });
+
     /// <summary>Makes a review-approved credit with a supplied rights declaration and locale-specific test notices.</summary>
     /// <param name="id">The photo's stable fragment id.</param>
     /// <param name="title">The photo label.</param>

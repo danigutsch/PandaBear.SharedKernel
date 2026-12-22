@@ -95,7 +95,7 @@ public sealed class MemberDocumentationAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.UndocumentedMember);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.UndocumentedMember);
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public sealed class MemberDocumentationAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.UndocumentedMember);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.UndocumentedMember);
     }
 
     [Fact]
@@ -121,7 +121,7 @@ public sealed class MemberDocumentationAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.UndocumentedMember);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.UndocumentedMember);
     }
 
     [Fact]
@@ -160,7 +160,7 @@ public sealed class MemberDocumentationAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.UndocumentedMember);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.UndocumentedMember);
     }
 
     [Fact]
@@ -173,7 +173,7 @@ public sealed class MemberDocumentationAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.UndocumentedMember);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.UndocumentedMember);
     }
 
     [Fact]
@@ -183,7 +183,7 @@ public sealed class MemberDocumentationAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics("internal sealed class Tour { public string Name { get; set; } = \"\"; }", path: "Tour.g.cs");
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.UndocumentedMember);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.UndocumentedMember);
     }
 
     [Theory]
@@ -205,7 +205,7 @@ public sealed class MemberDocumentationAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldNotContain(static candidate => candidate.Id == StyleDiagnosticIds.UndocumentedMember);
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.UndocumentedMember);
     }
 
     [Fact]
@@ -228,7 +228,7 @@ public sealed class MemberDocumentationAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, options);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == StyleDiagnosticIds.UndocumentedMember);
+        var diagnostic = diagnostics.ShouldReportOnce(StyleDiagnosticIds.UndocumentedMember);
         diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("Helper", StringComparison.Ordinal);
     }
 }

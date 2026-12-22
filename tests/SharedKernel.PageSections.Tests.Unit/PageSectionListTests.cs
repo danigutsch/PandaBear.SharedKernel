@@ -16,8 +16,7 @@ public sealed class PageSectionListTests
         var result = Create(_context, false, [.. Enumerable.Repeat(Text(), 61)]);
 
         // Assert
-        Fields(result.ErrorDetails).ShouldBe([Prefix]);
-        result.ErrorDetails.ShouldHaveValidationError(Prefix, "A page cannot have more than 60 sections.");
+        result.ErrorDetails.ShouldOnlyReportValidationError(Prefix, "A page cannot have more than 60 sections.");
     }
 
     [Fact]
@@ -63,8 +62,7 @@ public sealed class PageSectionListTests
         var ineligible = PageSectionList.FindIneligible(draft.ShouldBeSuccess(), Portuguese, _context);
 
         // Assert
-        Fields(published.ErrorDetails).ShouldBe(["pt.images"]);
-        published.ErrorDetails.ShouldHaveValidationError("pt.images", "Every image must be eligible in this language before publishing; 1 are not.");
+        published.ErrorDetails.ShouldOnlyReportValidationError("pt.images", "Every image must be eligible in this language before publishing; 1 are not.");
         ineligible.ShouldBe([englishOnly]);
     }
 

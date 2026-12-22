@@ -24,11 +24,9 @@ public sealed class VaultwardenTranscriptTests
     public async Task A_converged_vault_reports_ok_everywhere_and_exits_clean(string verb, int exit)
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         f.Server.Writes.Clear();
         await f.Expect(verb, exit, Converged);
         f.Server.Writes.ShouldBeEmpty();
@@ -67,11 +65,9 @@ public sealed class VaultwardenTranscriptTests
     public async Task A_refused_credential_is_reported_by_what_the_declaration_allows(string verb, bool register, int exit, string line)
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         f.Variables["MASTER_REF"] = "wrong-secret-value";
         var declaration = register ? VaultwardenFixture.Declaration : VaultwardenFixture.Declaration.Replace("register: true", "register: false", StringComparison.Ordinal);
         await f.Expect(verb, declaration, exit, line);
@@ -106,11 +102,9 @@ public sealed class VaultwardenTranscriptTests
     public async Task A_missing_collection_is_pending_for_a_plan_and_created_by_an_apply()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         var other = VaultwardenFixture.Declaration.Replace("collection: Shared", "collection: Other", StringComparison.Ordinal);
         await f.Expect("plan", other, 0, "OK organization 'Home'\nPENDING collection 'Other': create\nPENDING item 'alpha token': create\nPENDING item 'beta login': create\n");
         var verified = await f.Run("verify", other);
@@ -123,11 +117,9 @@ public sealed class VaultwardenTranscriptTests
     public async Task A_difference_is_a_pending_update_for_a_plan_a_failure_for_a_verify_and_converges_on_apply()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         var changed = VaultwardenFixture.Declaration.Replace("username: svc", "username: svc2", StringComparison.Ordinal);
         var line = "OK organization 'Home'\nOK collection 'Shared'\nOK item 'alpha token'\nPENDING item 'beta login': update username\n";
         await f.Expect("plan", changed, 0, line);
@@ -140,11 +132,9 @@ public sealed class VaultwardenTranscriptTests
     public async Task An_item_of_the_other_type_is_replaced_and_an_undeclared_item_is_only_mentioned()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         f.Server.Remove(static cipher => cipher["type"]!.GetValue<int>() == 2);
         f.Seed("alpha token", 1);
         f.Seed("stray", 2);

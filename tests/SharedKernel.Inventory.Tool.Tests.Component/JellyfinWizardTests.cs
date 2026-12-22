@@ -199,8 +199,7 @@ public sealed class JellyfinWizardTests
         foreach (var verb in new[] { "plan", "apply", "verify" })
         {
             var result = await f.Run(verb);
-            result.ExitCode.ShouldBe(2);
-            result.Output.ShouldContain("refused the declared administrator credential", StringComparison.Ordinal);
+            result.ShouldReportRefusedAdministrator();
         }
 
         f.Server.Writes.ShouldBeEmpty();

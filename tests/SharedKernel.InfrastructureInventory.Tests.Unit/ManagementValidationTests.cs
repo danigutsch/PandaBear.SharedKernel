@@ -1,5 +1,3 @@
-using SharedKernel.Results;
-
 namespace SharedKernel.InfrastructureInventory.Tests.Unit;
 
 /// <summary>Validates controller access and isolation of the management directories through the site model.</summary>
@@ -18,7 +16,7 @@ public sealed class ManagementValidationTests
         var result = InventoryValidator.Validate(site);
 
         // Assert
-        result.IsSuccess.ShouldBeTrue();
+        result.ShouldBeSuccess();
     }
 
     [Theory]
@@ -34,7 +32,7 @@ public sealed class ManagementValidationTests
         var result = InventoryValidator.Validate(site);
 
         // Assert
-        result.ValidationErrors().Keys.ShouldBe(["hosts[0].management"]);
+        result.ShouldReportOnlyFields("hosts[0].management");
     }
 
     [Theory]
@@ -50,7 +48,7 @@ public sealed class ManagementValidationTests
         var result = InventoryValidator.Validate(site);
 
         // Assert
-        result.ValidationErrors().Keys.ShouldBe(["hosts[0].management.user", "hosts[0].management.knownHostsFile", "hosts[0].management.identityEnvironment"]);
+        result.ShouldReportOnlyFields("hosts[0].management.user", "hosts[0].management.knownHostsFile", "hosts[0].management.identityEnvironment");
     }
 
     [Theory]
@@ -68,7 +66,7 @@ public sealed class ManagementValidationTests
         var result = InventoryValidator.Validate(site);
 
         // Assert
-        result.ValidationErrors().Keys.ShouldBe(["hosts[0].management.project"]);
+        result.ShouldReportOnlyFields("hosts[0].management.project");
     }
 
     [Theory]
@@ -90,7 +88,7 @@ public sealed class ManagementValidationTests
         var result = InventoryValidator.Validate(site);
 
         // Assert
-        result.ValidationErrors().Keys.ShouldBe(["hosts[0].management"]);
+        result.ShouldReportOnlyFields("hosts[0].management");
     }
 
     [Theory]
@@ -109,6 +107,6 @@ public sealed class ManagementValidationTests
         var result = InventoryValidator.Validate(site);
 
         // Assert
-        result.ValidationErrors().Keys.ShouldContain("hosts[0].management");
+        result.ShouldReportFields("hosts[0].management");
     }
 }

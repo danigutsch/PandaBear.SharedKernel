@@ -1,4 +1,3 @@
-using System.Globalization;
 
 namespace SharedKernel.Mediator.SourceGenerator.Tests.Unit;
 
@@ -19,9 +18,10 @@ public sealed class GeneratorDependencyInjectionTests
 
         // Assert
         diagnostics.ShouldBeEmpty();
-        generatedSource.ShouldContain("services.AddMetrics();", StringComparison.Ordinal);
-        generatedSource.ShouldContain("services.AddSingleton<AppMediatorInstrumentation>();", StringComparison.Ordinal);
-        generatedSource.ShouldContain("services.AddScoped<AppMediator>();", StringComparison.Ordinal);
+        generatedSource.ShouldContainAll(
+            "services.AddMetrics();",
+            "services.AddSingleton<AppMediatorInstrumentation>();",
+            "services.AddScoped<AppMediator>();");
         generatedSource.ShouldNotContain("services.AddTransient<", StringComparison.Ordinal);
     }
 
@@ -37,8 +37,9 @@ public sealed class GeneratorDependencyInjectionTests
             GeneratedHintNames.DependencyInjection);
 
         // Assert
-        generatedSource.ShouldNotContain("AddMediatorTransactions", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("AddEfCoreCommandTransaction", StringComparison.Ordinal);
+        generatedSource.ShouldContainNone(
+            "AddMediatorTransactions",
+            "AddEfCoreCommandTransaction");
     }
 
     [Fact]
@@ -58,16 +59,18 @@ public sealed class GeneratorDependencyInjectionTests
 
         // Assert
         GeneratorSnapshotVerifier.Verify(generatedSource);
-        generatedSource.ShouldContain("public static partial class MediatorServiceCollectionExtensions", StringComparison.Ordinal);
-        generatedSource.ShouldContain("services.AddScoped<AppMediator>();", StringComparison.Ordinal);
-        generatedSource.ShouldContain("services.AddScoped<ISender>(static sp => sp.GetRequiredService<AppMediator>());", StringComparison.Ordinal);
-        generatedSource.ShouldContain("services.AddScoped<IPublisher>(static sp => sp.GetRequiredService<AppMediator>());", StringComparison.Ordinal);
-        generatedSource.ShouldContain("services.AddScoped<IMediator>(static sp => sp.GetRequiredService<AppMediator>());", StringComparison.Ordinal);
-        generatedSource.ShouldContain("services.AddScoped<global::Demo.CreateTourHandler>();", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("services.AddScoped<global::SharedKernel.Mediator.ICommandHandler<", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("services.AddScoped<global::SharedKernel.Mediator.IPipelineBehavior<", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("services.AddScoped<global::SharedKernel.Mediator.INotificationHandler<", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("services.AddScoped<global::SharedKernel.Mediator.IStreamRequestHandler<", StringComparison.Ordinal);
+        generatedSource.ShouldContainAll(
+            "public static partial class MediatorServiceCollectionExtensions",
+            "services.AddScoped<AppMediator>();",
+            "services.AddScoped<ISender>(static sp => sp.GetRequiredService<AppMediator>());",
+            "services.AddScoped<IPublisher>(static sp => sp.GetRequiredService<AppMediator>());",
+            "services.AddScoped<IMediator>(static sp => sp.GetRequiredService<AppMediator>());",
+            "services.AddScoped<global::Demo.CreateTourHandler>();");
+        generatedSource.ShouldContainNone(
+            "services.AddScoped<global::SharedKernel.Mediator.ICommandHandler<",
+            "services.AddScoped<global::SharedKernel.Mediator.IPipelineBehavior<",
+            "services.AddScoped<global::SharedKernel.Mediator.INotificationHandler<",
+            "services.AddScoped<global::SharedKernel.Mediator.IStreamRequestHandler<");
     }
 
     [Fact]
@@ -158,18 +161,11 @@ public sealed class GeneratorDependencyInjectionTests
         var generatedSource = GeneratorTestHarness.RunGenerator(compilation, GeneratedHintNames.DependencyInjection);
 
         // Assert
-        generatedSource.ShouldContain(
+        generatedSource.ShouldContainAll(
             "public static global::Microsoft.Extensions.DependencyInjection.IServiceCollection AddMediatorTransactions<TContext>",
-            StringComparison.Ordinal);
-        generatedSource.ShouldContain(
             "where TContext : global::Microsoft.EntityFrameworkCore.DbContext",
-            StringComparison.Ordinal);
-        generatedSource.ShouldContain(
             "AddEfCoreCommandTransaction<TContext, global::Demo.CreateTour, int>(services);",
-            StringComparison.Ordinal);
-        generatedSource.ShouldContain(
-            "AddEfCoreCommandTransaction<TContext, global::Demo.DeleteTour, global::SharedKernel.Mediator.Unit>(services);",
-            StringComparison.Ordinal);
+            "AddEfCoreCommandTransaction<TContext, global::Demo.DeleteTour, global::SharedKernel.Mediator.Unit>(services);");
         generatedSource.ShouldNotContain("AddEfCoreCommandTransaction<TContext, global::Demo.GetTour", StringComparison.Ordinal);
     }
 
@@ -186,8 +182,9 @@ public sealed class GeneratorDependencyInjectionTests
             additionalReferences: [moduleReference]);
 
         // Assert
-        generatedSource.ShouldContain("services.AddScoped<global::Demo.CreateTourHandler>();", StringComparison.Ordinal);
-        generatedSource.ShouldContain("services.AddScoped<global::ModuleA.SearchToursHandler>();", StringComparison.Ordinal);
+        generatedSource.ShouldContainAll(
+            "services.AddScoped<global::Demo.CreateTourHandler>();",
+            "services.AddScoped<global::ModuleA.SearchToursHandler>();");
         generatedSource.ShouldNotContain("services.AddScoped<global::SharedKernel.Mediator.IQueryHandler<", StringComparison.Ordinal);
     }
 
@@ -277,7 +274,7 @@ public sealed class GeneratorDependencyInjectionTests
             GeneratedHintNames.DependencyInjection);
 
         // Assert
-        diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.InaccessibleRegistrationType);
+        diagnostics.ShouldNotReport(MediatorDiagnosticIds.InaccessibleRegistrationType);
         generatedSource.ShouldContain("services.AddScoped<global::Demo.CreateTourHandler>();", StringComparison.Ordinal);
     }
 
@@ -309,13 +306,10 @@ public sealed class GeneratorDependencyInjectionTests
             GeneratedHintNames.DependencyInjection);
 
         // Assert
-        diagnostics.ShouldContain(
-            static diagnostic => diagnostic.Id == MediatorDiagnosticIds.InaccessibleRegistrationType
-                                 && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("global::ModuleA.SearchToursHandler", StringComparison.Ordinal));
-        generatedSource.ShouldNotContain("services.AddScoped<global::ModuleA.SearchToursHandler>();", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain(
-            "services.AddScoped<global::SharedKernel.Mediator.IQueryHandler<global::ModuleA.SearchTours, int>, global::ModuleA.SearchToursHandler>();",
-            StringComparison.Ordinal);
+        diagnostics.ShouldReport(MediatorDiagnosticIds.InaccessibleRegistrationType, "global::ModuleA.SearchToursHandler");
+        generatedSource.ShouldContainNone(
+            "services.AddScoped<global::ModuleA.SearchToursHandler>();",
+            "services.AddScoped<global::SharedKernel.Mediator.IQueryHandler<global::ModuleA.SearchTours, int>, global::ModuleA.SearchToursHandler>();");
     }
 
     [Fact]
@@ -348,7 +342,7 @@ public sealed class GeneratorDependencyInjectionTests
             GeneratedHintNames.DependencyInjection);
 
         // Assert
-        diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.InaccessibleRegistrationType);
+        diagnostics.ShouldNotReport(MediatorDiagnosticIds.InaccessibleRegistrationType);
         generatedSource.ShouldContain("services.AddScoped<global::ModuleA.SearchToursHandler>();", StringComparison.Ordinal);
         generatedSource.ShouldNotContain(
             "services.AddScoped<global::SharedKernel.Mediator.IQueryHandler<global::ModuleA.SearchTours, int>, global::ModuleA.SearchToursHandler>();",
@@ -369,11 +363,7 @@ public sealed class GeneratorDependencyInjectionTests
             GeneratedHintNames.DependencyInjection);
 
         // Assert
-        diagnostics.ShouldContain(
-            static diagnostic => diagnostic.Id == MediatorDiagnosticIds.MissingModuleMarker
-                                 && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains(
-                                     "SharedKernel.Mediator.SourceGenerator.Tests.Unit.ModuleA.Unmarked",
-                                     StringComparison.Ordinal));
+        diagnostics.ShouldReport(MediatorDiagnosticIds.MissingModuleMarker, "SharedKernel.Mediator.SourceGenerator.Tests.Unit.ModuleA.Unmarked");
         generatedSource.ShouldNotContain("services.AddScoped<global::ModuleA.SearchToursHandler>();", StringComparison.Ordinal);
     }
 
@@ -401,17 +391,12 @@ public sealed class GeneratorDependencyInjectionTests
             GeneratedHintNames.DependencyInjection);
 
         // Assert
-        diagnostics.ShouldContain(
-            static diagnostic => diagnostic.Id == MediatorDiagnosticIds.DuplicateGeneratedRegistration
-                                 && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("global::Demo.TourEventsHandler", StringComparison.Ordinal));
+        diagnostics.ShouldReport(MediatorDiagnosticIds.DuplicateGeneratedRegistration, "global::Demo.TourEventsHandler");
         var registrationCount = generatedSource.Split("services.AddScoped<global::Demo.TourEventsHandler>();", StringSplitOptions.None).Length - 1;
         registrationCount.ShouldBe(1);
-        generatedSource.ShouldNotContain(
+        generatedSource.ShouldContainNone(
             "services.AddScoped<global::SharedKernel.Mediator.INotificationHandler<global::Demo.TourCreated>, global::Demo.TourEventsHandler>();",
-            StringComparison.Ordinal);
-        generatedSource.ShouldNotContain(
-            "services.AddScoped<global::SharedKernel.Mediator.INotificationHandler<global::Demo.TourUpdated>, global::Demo.TourEventsHandler>();",
-            StringComparison.Ordinal);
+            "services.AddScoped<global::SharedKernel.Mediator.INotificationHandler<global::Demo.TourUpdated>, global::Demo.TourEventsHandler>();");
     }
 
     [Fact]
@@ -446,17 +431,12 @@ public sealed class GeneratorDependencyInjectionTests
             GeneratedHintNames.DependencyInjection);
 
         // Assert
-        diagnostics.ShouldContain(
-            static diagnostic => diagnostic.Id == MediatorDiagnosticIds.DuplicateGeneratedRegistration
-                                 && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("global::Demo.SearchStreamHandler", StringComparison.Ordinal));
+        diagnostics.ShouldReport(MediatorDiagnosticIds.DuplicateGeneratedRegistration, "global::Demo.SearchStreamHandler");
         var registrationCount = generatedSource.Split("services.AddScoped<global::Demo.SearchStreamHandler>();", StringSplitOptions.None).Length - 1;
         registrationCount.ShouldBe(1);
-        generatedSource.ShouldNotContain(
+        generatedSource.ShouldContainNone(
             "services.AddScoped<global::SharedKernel.Mediator.IStreamRequestHandler<global::Demo.StreamTours, string>, global::Demo.SearchStreamHandler>();",
-            StringComparison.Ordinal);
-        generatedSource.ShouldNotContain(
-            "services.AddScoped<global::SharedKernel.Mediator.IStreamRequestHandler<global::Demo.StreamCities, string>, global::Demo.SearchStreamHandler>();",
-            StringComparison.Ordinal);
+            "services.AddScoped<global::SharedKernel.Mediator.IStreamRequestHandler<global::Demo.StreamCities, string>, global::Demo.SearchStreamHandler>();");
     }
 
     [Fact]
@@ -486,7 +466,7 @@ public sealed class GeneratorDependencyInjectionTests
             GeneratedHintNames.DependencyInjection);
 
         // Assert
-        diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.InaccessibleRegistrationType);
+        diagnostics.ShouldNotReport(MediatorDiagnosticIds.InaccessibleRegistrationType);
     }
 
     [Fact]
@@ -511,9 +491,7 @@ public sealed class GeneratorDependencyInjectionTests
         var (_, diagnostics) = GeneratorTestHarness.RunAndGetResult(host, GeneratedHintNames.DependencyInjection);
 
         // Assert
-        diagnostics.ShouldContain(
-            static diagnostic => diagnostic.Id == MediatorDiagnosticIds.InaccessibleRegistrationType
-                                 && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("HiddenBehavior", StringComparison.Ordinal));
+        diagnostics.ShouldReport(MediatorDiagnosticIds.InaccessibleRegistrationType, "HiddenBehavior");
     }
 
     [Fact]
@@ -529,7 +507,7 @@ public sealed class GeneratorDependencyInjectionTests
             GeneratedHintNames.DependencyInjection);
 
         // Assert
-        diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.DuplicateGeneratedRegistration);
+        diagnostics.ShouldNotReport(MediatorDiagnosticIds.DuplicateGeneratedRegistration);
     }
 
     [Fact]
@@ -559,9 +537,10 @@ public sealed class GeneratorDependencyInjectionTests
             GeneratedHintNames.DependencyInjection);
 
         // Assert
-        diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.DuplicateGeneratedRegistration);
-        generatedSource.ShouldContain("services.AddScoped<global::Demo.GetTourHandler>();", StringComparison.Ordinal);
-        generatedSource.ShouldContain("services.AddScoped<global::Demo.RenameHandler>();", StringComparison.Ordinal);
+        diagnostics.ShouldNotReport(MediatorDiagnosticIds.DuplicateGeneratedRegistration);
+        generatedSource.ShouldContainAll(
+            "services.AddScoped<global::Demo.GetTourHandler>();",
+            "services.AddScoped<global::Demo.RenameHandler>();");
     }
 
     [Fact]
@@ -588,9 +567,7 @@ public sealed class GeneratorDependencyInjectionTests
             GeneratedHintNames.DependencyInjection);
 
         // Assert
-        diagnostics.Count(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.DuplicateGeneratedRegistration
-                                               && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("global::Demo.BothHandler", StringComparison.Ordinal))
-            .ShouldBe(1);
+        diagnostics.ShouldReportOnce(MediatorDiagnosticIds.DuplicateGeneratedRegistration, "global::Demo.BothHandler");
         var registrationCount = generatedSource.Split("services.AddScoped<global::Demo.BothHandler>();", StringSplitOptions.None).Length - 1;
         registrationCount.ShouldBe(1);
     }
@@ -619,8 +596,6 @@ public sealed class GeneratorDependencyInjectionTests
             GeneratedHintNames.DependencyInjection);
 
         // Assert
-        diagnostics.Count(static diagnostic => diagnostic.Id == MediatorDiagnosticIds.DuplicateGeneratedRegistration
-                                               && diagnostic.GetMessage(CultureInfo.InvariantCulture).Contains("global::Demo.BothBehavior", StringComparison.Ordinal))
-            .ShouldBe(1);
+        diagnostics.ShouldReportOnce(MediatorDiagnosticIds.DuplicateGeneratedRegistration, "global::Demo.BothBehavior");
     }
 }

@@ -26,7 +26,7 @@ public sealed class CommandPasswordTests : IDisposable
         var prompts = new TestPrompts(ExportPassword) { IsInteractive = false };
 
         // Act
-        var run = await CommandLineRun.Invoke(prompts.Environment(), ["merge", .. inputs, "--output", output, "--report", report], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(prompts.Environment(), ["merge", .. inputs, "--output", output, "--report", report]);
 
         // Assert
         run.ExitCode.ShouldBe(2);
@@ -46,10 +46,10 @@ public sealed class CommandPasswordTests : IDisposable
         string output = Path.Combine(DirectoryPath, "merged.json");
 
         // Act
-        var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword) { IsInteractive = false }.Environment(), ["merge", .. inputs, "--output", output, "--plaintext"], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(new TestPrompts(ExportPassword) { IsInteractive = false }.Environment(), ["merge", .. inputs, "--output", output, "--plaintext"]);
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         FormatDetector.Detect(output).ShouldBe(VaultFileFormat.BitwardenJson);
     }
 
@@ -66,7 +66,7 @@ public sealed class CommandPasswordTests : IDisposable
         string[] args = command == "merge" ? ["merge", .. inputs, "--output", output, "--plaintext"] : [command, .. inputs];
 
         // Act
-        var run = await CommandLineRun.Invoke(prompts.Environment(), args, TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(prompts.Environment(), args);
 
         // Assert
         run.ExitCode.ShouldBe(2);
@@ -93,7 +93,7 @@ public sealed class CommandPasswordTests : IDisposable
         string[] args = command == "merge" ? ["merge", input, "--output", output, "--plaintext"] : [command, input];
 
         // Act
-        var run = await CommandLineRun.Invoke(prompts.Environment(), args, TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(prompts.Environment(), args);
 
         // Assert
         run.ExitCode.ShouldBe(2);
@@ -111,10 +111,10 @@ public sealed class CommandPasswordTests : IDisposable
         var prompts = new TestPrompts(ExportPassword, FilePassword);
 
         // Act
-        var run = await CommandLineRun.Invoke(prompts.Environment(), ["merge", input, "--output", output, "--plaintext"], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(prompts.Environment(), "merge", input, "--output", output, "--plaintext");
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         prompts.FilePasswordPrompts.ShouldBe(["Password for protected.json"]);
         File.Exists(output).ShouldBeTrue();
     }
@@ -130,11 +130,10 @@ public sealed class CommandPasswordTests : IDisposable
         var prompts = new TestPrompts(ExportPassword, FilePassword) { OnFilePassword = () => File.Delete(input) };
 
         // Act
-        var run = await CommandLineRun.Invoke(prompts.Environment(), ["merge", input, "--output", output, "--plaintext"], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(prompts.Environment(), "merge", input, "--output", output, "--plaintext");
 
         // Assert
-        run.ExitCode.ShouldBe(0);
-        run.Error.ShouldBeEmpty();
+        run.ShouldSucceedQuietly();
         prompts.FilePasswordPrompts.ShouldBe(["Password for protected.json"]);
         FormatDetector.Detect(output).ShouldBe(VaultFileFormat.BitwardenJson);
     }
@@ -147,11 +146,10 @@ public sealed class CommandPasswordTests : IDisposable
         string output = Path.Combine(DirectoryPath, "merged.json");
 
         // Act
-        var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword, "fixture wrong password").Environment(), ["merge", input, "--output", output, "--plaintext"], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(new TestPrompts(ExportPassword, "fixture wrong password").Environment(), "merge", input, "--output", output, "--plaintext");
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("The password is wrong", StringComparison.Ordinal);
+        run.ShouldFail(2, "The password is wrong");
         run.Error.ShouldNotContain("fixture wrong password", StringComparison.Ordinal);
         File.Exists(output).ShouldBeFalse();
     }
@@ -163,11 +161,10 @@ public sealed class CommandPasswordTests : IDisposable
         string input = CliInputs.ProtectedBitwarden(DirectoryPath, FilePassword);
 
         // Act
-        var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["scan", input], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run("scan", input);
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("The test inputs are not password-protected.", StringComparison.Ordinal);
+        run.ShouldFail(2, "The test inputs are not password-protected.");
     }
 
     [Fact]
@@ -218,11 +215,10 @@ public sealed class CommandPasswordTests : IDisposable
         var prompts = new TestPrompts(ExportPassword) { OnNewPassword = () => throw new FormatException("fixture-value-in-a-message") };
 
         // Act
-        var run = await CommandLineRun.Invoke(prompts.Environment(), ["merge", .. inputs, "--output", output], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(prompts.Environment(), ["merge", .. inputs, "--output", output]);
 
         // Assert
-        run.ExitCode.ShouldBe(1);
-        run.Error.ShouldContain("System.FormatException", StringComparison.Ordinal);
+        run.ShouldFail(1, "System.FormatException");
         run.Error.ShouldNotContain("fixture-value-in-a-message", StringComparison.Ordinal);
         File.Exists(output).ShouldBeFalse();
     }

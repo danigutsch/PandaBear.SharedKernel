@@ -16,7 +16,7 @@ public sealed class ForgejoReleaseStoreTests
         using var handler = new TestHttpMessageHandler();
         handler.Enqueue(Releases.Linked(Releases.Page(1, 50), """<https://forge.example/api/v1/repos/owner/name/releases?limit=50&page=2>; rel="next",<https://forge.example/api/v1/repos/owner/name/releases?limit=50&page=2>; rel="last" """));
         handler.Enqueue(Releases.Linked(Releases.Page(51, 50), """<https://forge.example/api/v1/repos/owner/name/releases?limit=50&page=1>; rel="first",<https://forge.example/api/v1/repos/owner/name/releases?limit=50&page=1>; rel="prev" """));
-        using var store = new ForgejoReleaseStore(handler, Server, "owner/name", UserAgent, "secret");
+        using var store = TestReleaseStores.Authenticated(handler);
 
         // Act
         var releases = await store.List(TestContext.Current.CancellationToken);
@@ -24,11 +24,9 @@ public sealed class ForgejoReleaseStoreTests
         // Assert
         releases.Count.ShouldBe(100);
         releases[0].ShouldBe(new RepositoryRelease(1, "v1.0.0-alpha.1", false, true, new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero)));
-        handler.Requests.Select(static request => request.Message.RequestUri!.ToString()).ShouldBe(
-        [
+        handler.ShouldHaveRequested(
             "https://forge.example/api/v1/repos/owner/name/releases?limit=50&page=1",
-            "https://forge.example/api/v1/repos/owner/name/releases?limit=50&page=2",
-        ]);
+            "https://forge.example/api/v1/repos/owner/name/releases?limit=50&page=2");
         handler.Requests[0].Message.Headers.Authorization.ShouldBe(new AuthenticationHeaderValue("token", "secret"));
     }
 
@@ -40,18 +38,16 @@ public sealed class ForgejoReleaseStoreTests
         using var handler = new TestHttpMessageHandler();
         handler.Enqueue(Releases.Counted(Releases.Page(1, 50), 60));
         handler.Enqueue(Releases.Counted(Releases.Page(51, 10), 60));
-        using var store = new ForgejoReleaseStore(handler, Server, "owner/name", UserAgent, null);
+        using var store = TestReleaseStores.Anonymous(handler);
 
         // Act
         var releases = await store.List(TestContext.Current.CancellationToken);
 
         // Assert
         releases.Count.ShouldBe(60);
-        handler.Requests.Select(static request => request.Message.RequestUri!.ToString()).ShouldBe(
-        [
+        handler.ShouldHaveRequested(
             "https://forge.example/api/v1/repos/owner/name/releases?limit=50&page=1",
-            "https://forge.example/api/v1/repos/owner/name/releases?limit=50&page=2",
-        ]);
+            "https://forge.example/api/v1/repos/owner/name/releases?limit=50&page=2");
     }
 
     [Fact]
@@ -62,7 +58,7 @@ public sealed class ForgejoReleaseStoreTests
         using var handler = new TestHttpMessageHandler();
         handler.EnqueueJson(HttpStatusCode.OK, Releases.Page(1, 3));
         handler.EnqueueJson(HttpStatusCode.OK, "[]");
-        using var store = new ForgejoReleaseStore(handler, Server, "owner/name", UserAgent, null);
+        using var store = TestReleaseStores.Anonymous(handler);
 
         // Act
         var releases = await store.List(TestContext.Current.CancellationToken);
@@ -80,7 +76,7 @@ public sealed class ForgejoReleaseStoreTests
         using var handler = new TestHttpMessageHandler();
         handler.Enqueue(new HttpResponseMessage(HttpStatusCode.NotFound));
 
-        using var store = new ForgejoReleaseStore(handler, Server, "owner/name", UserAgent, null);
+        using var store = TestReleaseStores.Anonymous(handler);
         Func<Task> list = async () => await store.List(TestContext.Current.CancellationToken);
 
         // Act
@@ -100,7 +96,7 @@ public sealed class ForgejoReleaseStoreTests
         using var handler = new TestHttpMessageHandler();
         handler.EnqueueJson(HttpStatusCode.OK, json);
 
-        using var store = new ForgejoReleaseStore(handler, Server, "owner/name", UserAgent, null);
+        using var store = TestReleaseStores.Anonymous(handler);
         Func<Task> list = async () => await store.List(TestContext.Current.CancellationToken);
 
         // Act
@@ -120,7 +116,7 @@ public sealed class ForgejoReleaseStoreTests
             handler.Enqueue(Releases.Counted(Releases.Page((page * 50) + 1, 50), 20_000));
         }
 
-        using var store = new ForgejoReleaseStore(handler, Server, "owner/name", UserAgent, null);
+        using var store = TestReleaseStores.Anonymous(handler);
         Func<Task> list = async () => await ((IReleaseStore)store).List(TestContext.Current.CancellationToken);
 
         // Act
@@ -155,7 +151,7 @@ public sealed class ForgejoReleaseStoreTests
         using var handler = new TestHttpMessageHandler();
         handler.Enqueue(new HttpResponseMessage(HttpStatusCode.NoContent));
         handler.Enqueue(new HttpResponseMessage(HttpStatusCode.Forbidden));
-        using var store = new ForgejoReleaseStore(handler, Server, "owner/name", UserAgent, "secret");
+        using var store = TestReleaseStores.Authenticated(handler);
         var release = new RepositoryRelease(42, "v1.0.0-alpha.1", false, true, DateTimeOffset.UnixEpoch);
         Func<Task> refused = async () => await store.Delete(release, TestContext.Current.CancellationToken);
 
@@ -181,7 +177,7 @@ public sealed class ForgejoReleaseStoreTests
         handler.EnqueueJson(HttpStatusCode.OK, Releases.Page(1, 3));
         handler.EnqueueJson(HttpStatusCode.OK, "[]");
         handler.Enqueue(new HttpResponseMessage(HttpStatusCode.NoContent));
-        using var store = new ForgejoReleaseStore(handler, Server, "owner/name", UserAgent, "secret");
+        using var store = TestReleaseStores.Authenticated(handler);
         using var output = new InvariantStringWriter();
 
         // Act

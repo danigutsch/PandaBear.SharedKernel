@@ -102,7 +102,11 @@ internal sealed class PostgreSqlIdempotencyStoreScenario : IAsyncDisposable
         await using var scope = serviceProvider.CreateAsyncScope();
         var store = scope.ServiceProvider.GetRequiredService<IIdempotencyStore>();
         var attempt = await store.TryStart(operation, startedAt, TimeSpan.FromMinutes(5), retentionOwner, ct);
-        attempt.Started.ShouldBeTrue();
+        if (!attempt.Started)
+        {
+            throw new InvalidOperationException("The seeded operation could not be started.");
+        }
+
         return operation;
     }
 
@@ -221,8 +225,8 @@ internal sealed class PostgreSqlIdempotencyStoreScenario : IAsyncDisposable
             command.Transaction = transaction;
             command.CommandText = "SELECT 1 FROM messaging.idempotency_keys WHERE \"Key\" = @key FOR UPDATE";
             command.Parameters.AddWithValue("key", operation.Key.Value);
-            var storedValue = await command.ExecuteScalarAsync(ct);
-            storedValue.ShouldNotBeNull();
+            _ = await command.ExecuteScalarAsync(ct) ?? throw new InvalidOperationException("The idempotency entry to lock was not found.");
+
             return new EntryLock(connection, transaction);
         }
         catch

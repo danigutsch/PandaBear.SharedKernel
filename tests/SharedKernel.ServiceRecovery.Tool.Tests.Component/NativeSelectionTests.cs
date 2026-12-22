@@ -16,8 +16,7 @@ public sealed class NativeSelectionTests
     public async Task Refuses_an_unrelated_native_identity_or_mount(string id, string project, string service, string mounts)
     {
         // Arrange
-        using var root = new TemporaryDirectory();
-        var scenario = new ScriptedDocker(root.Path, id, project, service, mounts);
+        using var scenario = new ScriptedDocker(id, project, service, mounts);
         var instance = scenario.Instance();
         var required = new Dictionary<string, string>(StringComparer.Ordinal) { ["/target"] = "/approved" };
 
@@ -26,7 +25,7 @@ public sealed class NativeSelectionTests
 
         // Assert
         await open.ShouldThrow<RecoveryException>();
-        scenario.Requests.Any(request => request.Arguments.Contains("stop")).ShouldBeFalse();
+        scenario.ShouldNeverHaveStopped();
     }
 
     [Theory]

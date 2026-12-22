@@ -45,10 +45,8 @@ public sealed class GeneratedIntegrationEventDispatchTests
     {
         // Arrange
         var scenario = new IntegrationEventContractRegistrationScenario();
-        var firstContext = new TestIntegrationEventJsonContext(new JsonSerializerOptions());
-        var secondContext = new TestIntegrationEventJsonContext(new JsonSerializerOptions());
-        JsonTypeInfo<TestIntegrationEvent> firstJsonTypeInfo = firstContext.TestIntegrationEvent;
-        JsonTypeInfo<TestIntegrationEvent> secondJsonTypeInfo = secondContext.TestIntegrationEvent;
+        var firstJsonTypeInfo = IntegrationEventContractRegistrationScenario.NewMetadata();
+        var secondJsonTypeInfo = IntegrationEventContractRegistrationScenario.NewMetadata();
         scenario.Register(firstJsonTypeInfo);
 
         // Act
@@ -65,10 +63,8 @@ public sealed class GeneratedIntegrationEventDispatchTests
     {
         // Arrange
         var scenario = new IntegrationEventContractRegistrationScenario();
-        var firstContext = new TestIntegrationEventJsonContext(new JsonSerializerOptions());
-        var secondContext = new TestIntegrationEventJsonContext(new JsonSerializerOptions());
-        JsonTypeInfo<TestIntegrationEvent> firstJsonTypeInfo = firstContext.TestIntegrationEvent;
-        JsonTypeInfo<TestIntegrationEvent> secondJsonTypeInfo = secondContext.TestIntegrationEvent;
+        var firstJsonTypeInfo = IntegrationEventContractRegistrationScenario.NewMetadata();
+        var secondJsonTypeInfo = IntegrationEventContractRegistrationScenario.NewMetadata();
         scenario.AddExisting(firstJsonTypeInfo);
         scenario.AddExisting(secondJsonTypeInfo);
 
@@ -86,10 +82,8 @@ public sealed class GeneratedIntegrationEventDispatchTests
     {
         // Arrange
         var scenario = new IntegrationEventContractRegistrationScenario();
-        var keyedContext = new TestIntegrationEventJsonContext(new JsonSerializerOptions());
-        var contractContext = new TestIntegrationEventJsonContext(new JsonSerializerOptions());
-        JsonTypeInfo<TestIntegrationEvent> keyedJsonTypeInfo = keyedContext.TestIntegrationEvent;
-        JsonTypeInfo<TestIntegrationEvent> contractJsonTypeInfo = contractContext.TestIntegrationEvent;
+        var keyedJsonTypeInfo = IntegrationEventContractRegistrationScenario.NewMetadata();
+        var contractJsonTypeInfo = IntegrationEventContractRegistrationScenario.NewMetadata();
         scenario.RegisterKeyed("alternate", keyedJsonTypeInfo);
 
         // Act
@@ -153,11 +147,8 @@ public sealed class GeneratedIntegrationEventDispatchTests
         // Arrange
         using var host = GeneratedIntegrationEventTestServices.CreateConsumerHost();
         using var delivery = host.OpenDelivery();
-        var integrationEvent = new TestIntegrationEvent(
-            Guid.CreateVersion7(),
-            DateTimeOffset.Parse("2026-07-05T12:30:00+00:00", CultureInfo.InvariantCulture),
-            "Rio de Janeiro");
-        var envelope = TestEventEnvelopeFactory.Create(integrationEvent, host.Serializer.Serialize(integrationEvent));
+        var integrationEvent = SampleIntegrationEvents.RioCreated();
+        var envelope = host.EnvelopeFor(integrationEvent);
 
         // Act
         await delivery.Publisher.Publish(envelope, CancellationToken.None);
@@ -165,8 +156,7 @@ public sealed class GeneratedIntegrationEventDispatchTests
         // Assert
         var handler = host.Handlers.ShouldHaveSingleItem();
         handler.InvocationCount.ShouldBe(1);
-        handler.IsDisposedAsynchronously.ShouldBeTrue();
-        handler.DisposeAsyncCount.ShouldBe(1);
+        handler.ShouldHaveBeenDisposedAsynchronouslyOnce();
     }
 
     [Fact]
@@ -204,10 +194,7 @@ public sealed class GeneratedIntegrationEventDispatchTests
         // Arrange
         using var host = GeneratedIntegrationEventTestServices.CreateConsumerHost();
         using var delivery = host.OpenDelivery();
-        var integrationEvent = new TestIntegrationEvent(
-            Guid.CreateVersion7(),
-            DateTimeOffset.Parse("2026-07-05T12:30:00+00:00", CultureInfo.InvariantCulture),
-            "Rio de Janeiro");
+        var integrationEvent = SampleIntegrationEvents.RioCreated();
         var envelope = TestEventEnvelopeFactory.Create(integrationEvent, "{");
 
         // Act
@@ -224,11 +211,8 @@ public sealed class GeneratedIntegrationEventDispatchTests
         // Arrange
         using var host = GeneratedIntegrationEventTestServices.CreateConsumerHost();
         using var delivery = host.OpenDelivery();
-        var integrationEvent = new TestIntegrationEvent(
-            Guid.CreateVersion7(),
-            DateTimeOffset.Parse("2026-07-05T12:30:00+00:00", CultureInfo.InvariantCulture),
-            "Rio de Janeiro");
-        var envelope = TestEventEnvelopeFactory.Create(integrationEvent, host.Serializer.Serialize(integrationEvent));
+        var integrationEvent = SampleIntegrationEvents.RioCreated();
+        var envelope = host.EnvelopeFor(integrationEvent);
         using var cancellationTokenSource = new CancellationTokenSource();
         await cancellationTokenSource.CancelAsync();
 
@@ -246,11 +230,8 @@ public sealed class GeneratedIntegrationEventDispatchTests
         // Arrange
         using var host = GeneratedIntegrationEventTestServices.CreateConsumerHost();
         using var delivery = host.OpenDelivery();
-        var integrationEvent = new TestIntegrationEvent(
-            Guid.CreateVersion7(),
-            DateTimeOffset.Parse("2026-07-05T12:30:00+00:00", CultureInfo.InvariantCulture),
-            "Rio de Janeiro");
-        var envelope = TestEventEnvelopeFactory.Create(integrationEvent, host.Serializer.Serialize(integrationEvent));
+        var integrationEvent = SampleIntegrationEvents.RioCreated();
+        var envelope = host.EnvelopeFor(integrationEvent);
 
         // Act
         await delivery.Publisher.Publish(envelope, CancellationToken.None);
@@ -261,8 +242,7 @@ public sealed class GeneratedIntegrationEventDispatchTests
         ReferenceEquals(host.Handlers[0], host.Handlers[1]).ShouldBeFalse();
         foreach (var handler in host.Handlers)
         {
-            handler.IsDisposedAsynchronously.ShouldBeTrue();
-            handler.DisposeAsyncCount.ShouldBe(1);
+            handler.ShouldHaveBeenDisposedAsynchronouslyOnce();
         }
     }
 

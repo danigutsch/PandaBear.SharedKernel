@@ -40,14 +40,11 @@ public sealed class IntegrationEventMappingGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunGeneratorDriver(compilation);
-        var diagnosticIds = runResult.Diagnostics.Select(static diagnostic => diagnostic.Id).ToArray();
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(runResult);
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        diagnosticIds.ShouldContain("SKMSG001");
-        generatedSource.ShouldNotContain("GeneratedIntegrationEventEnvelopePublisher", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("IEventEnvelopePublisher", StringComparison.Ordinal);
+        generation.ShouldReport("SKMSG001");
+        generation.ShouldNotGenerateEnvelopeDelivery();
     }
 
     [Fact]
@@ -84,14 +81,11 @@ public sealed class IntegrationEventMappingGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunGeneratorDriver(compilation);
-        var diagnosticIds = runResult.Diagnostics.Select(static diagnostic => diagnostic.Id).ToArray();
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(runResult);
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        diagnosticIds.ShouldContain("SKMSG002");
-        generatedSource.ShouldNotContain("GeneratedIntegrationEventEnvelopePublisher", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("IEventEnvelopePublisher", StringComparison.Ordinal);
+        generation.ShouldReport("SKMSG002");
+        generation.ShouldNotGenerateEnvelopeDelivery();
     }
 
     [Fact]
@@ -138,14 +132,11 @@ public sealed class IntegrationEventMappingGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunGeneratorDriver(compilation);
-        var diagnosticIds = runResult.Diagnostics.Select(static diagnostic => diagnostic.Id).ToArray();
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(runResult);
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        diagnosticIds.ShouldContain("SKMSG003");
-        generatedSource.ShouldNotContain("GeneratedIntegrationEventEnvelopePublisher", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("IEventEnvelopePublisher", StringComparison.Ordinal);
+        generation.ShouldReport("SKMSG003");
+        generation.ShouldNotGenerateEnvelopeDelivery();
     }
 
     [Fact]
@@ -198,10 +189,10 @@ public sealed class IntegrationEventMappingGeneratorTests
             """;
 
         // Act
-        var forward = GeneratorTestHarness.GetGeneratedSource(GeneratorTestHarness.RunGeneratorDriver(
-            GeneratorTestHarness.CreateCompilation([firstSource, secondSource])));
-        var reverse = GeneratorTestHarness.GetGeneratedSource(GeneratorTestHarness.RunGeneratorDriver(
-            GeneratorTestHarness.CreateCompilation([secondSource, firstSource])));
+        var forward = GeneratorTestHarness.RunGenerator(
+            GeneratorTestHarness.CreateCompilation([firstSource, secondSource])).GeneratedSource;
+        var reverse = GeneratorTestHarness.RunGenerator(
+            GeneratorTestHarness.CreateCompilation([secondSource, firstSource])).GeneratedSource;
 
         // Assert
         reverse.ShouldBe(forward);
@@ -241,14 +232,11 @@ public sealed class IntegrationEventMappingGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation([firstSource, secondSource]);
 
         // Act
-        var runResult = GeneratorTestHarness.RunGeneratorDriver(compilation);
-        var diagnosticIds = runResult.Diagnostics.Select(static diagnostic => diagnostic.Id).ToArray();
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(runResult);
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        diagnosticIds.ShouldNotContain("SKMSG001");
-        diagnosticIds.ShouldNotContain("SKMSG002");
-        generatedSource.ShouldContain("GeneratedIntegrationEventEnvelopePublisher", StringComparison.Ordinal);
+        generation.ShouldNotReport("SKMSG001", "SKMSG002");
+        generation.ShouldGenerate("GeneratedIntegrationEventEnvelopePublisher");
     }
 
     [Fact]
@@ -296,39 +284,26 @@ public sealed class IntegrationEventMappingGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunGeneratorDriver(compilation);
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(runResult);
-        var concreteRegistrationCount = generatedSource.Split(
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
+        var concreteRegistrationCount = generation.GeneratedSource.Split(
             "TryAddScoped<global::Demo.TourEventsHandler>(services);",
             StringSplitOptions.None).Length - 1;
 
         // Assert
-        runResult.Diagnostics.ShouldBeEmpty();
+        generation.ShouldReportNothing();
         concreteRegistrationCount.ShouldBe(0);
-        generatedSource.ShouldContain(
+        generation.ShouldGenerate(
             "String.Equals(envelope.EventType, global::Demo.TourCreatedIntegrationEvent.EventType",
-            StringComparison.Ordinal);
-        generatedSource.ShouldContain(
             "String.Equals(envelope.EventType, global::Demo.TourUpdatedIntegrationEvent.EventType",
-            StringComparison.Ordinal);
-        generatedSource.ShouldContain(
             "TryAddScoped<global::SharedKernel.Messaging.IntegrationEvents.IIntegrationEventHandler<global::Demo.TourCreatedIntegrationEvent>, global::Demo.TourEventsHandler>",
-            StringComparison.Ordinal);
-        generatedSource.ShouldContain(
             "TryAddScoped<global::SharedKernel.Messaging.IntegrationEvents.IIntegrationEventHandler<global::Demo.TourUpdatedIntegrationEvent>, global::Demo.TourEventsHandler>",
-            StringComparison.Ordinal);
-        generatedSource.ShouldContain("IServiceScopeFactory scopeFactory", StringComparison.Ordinal);
-        generatedSource.ShouldContain(
+            "IServiceScopeFactory scopeFactory",
             GeneratedAsyncScopeCreation,
-            StringComparison.Ordinal);
-        generatedSource.ShouldNotContain(GeneratedSynchronousScopeCreation, StringComparison.Ordinal);
-        generatedSource.ShouldContain(
             "GetRequiredService<global::SharedKernel.Messaging.IntegrationEvents.IIntegrationEventHandler<global::Demo.TourCreatedIntegrationEvent>>",
-            StringComparison.Ordinal);
-        generatedSource.ShouldContain(
-            "GetRequiredService<global::SharedKernel.Messaging.IntegrationEvents.IIntegrationEventHandler<global::Demo.TourUpdatedIntegrationEvent>>",
-            StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("GeneratedIntegrationEventHandlerForwarder", StringComparison.Ordinal);
+            "GetRequiredService<global::SharedKernel.Messaging.IntegrationEvents.IIntegrationEventHandler<global::Demo.TourUpdatedIntegrationEvent>>");
+        generation.ShouldNotGenerate(
+            GeneratedSynchronousScopeCreation,
+            "GeneratedIntegrationEventHandlerForwarder");
     }
 
     [Fact]
@@ -381,19 +356,18 @@ public sealed class IntegrationEventMappingGeneratorTests
             """;
 
         // Act
-        var forwardResult = GeneratorTestHarness.RunGeneratorDriver(
+        var forward = GeneratorTestHarness.RunGenerator(
             GeneratorTestHarness.CreateCompilation([firstSource, secondSource]));
-        var reverseResult = GeneratorTestHarness.RunGeneratorDriver(
+        var reverse = GeneratorTestHarness.RunGenerator(
             GeneratorTestHarness.CreateCompilation([secondSource, firstSource]));
-        var forward = GeneratorTestHarness.GetGeneratedSource(forwardResult);
-        var reverse = GeneratorTestHarness.GetGeneratedSource(reverseResult);
 
         // Assert
-        forwardResult.Diagnostics.ShouldBeEmpty();
-        reverseResult.Diagnostics.ShouldBeEmpty();
-        reverse.ShouldBe(forward);
-        forward.ShouldContain("global::Demo.AlphaIntegrationEvent.EventType", StringComparison.Ordinal);
-        forward.ShouldContain("global::Demo.BetaIntegrationEvent.EventType", StringComparison.Ordinal);
+        forward.ShouldReportNothing();
+        reverse.ShouldReportNothing();
+        reverse.GeneratedSource.ShouldBe(forward.GeneratedSource);
+        forward.ShouldGenerate(
+            "global::Demo.AlphaIntegrationEvent.EventType",
+            "global::Demo.BetaIntegrationEvent.EventType");
     }
 
     [Fact]
@@ -464,16 +438,11 @@ public sealed class IntegrationEventMappingGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunGeneratorDriver(compilation);
-        var missingHandlerDiagnostics = runResult.Diagnostics
-            .Where(static diagnostic => diagnostic.Id == "SKMSG001")
-            .ToArray();
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(runResult);
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        missingHandlerDiagnostics.ShouldHaveCount(3);
-        generatedSource.ShouldNotContain("GeneratedIntegrationEventEnvelopePublisher", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("IEventEnvelopePublisher", StringComparison.Ordinal);
+        generation.ShouldReport("SKMSG001", 3);
+        generation.ShouldNotGenerateEnvelopeDelivery();
     }
 
     [Fact]
@@ -518,18 +487,12 @@ public sealed class IntegrationEventMappingGeneratorTests
             """;
 
         // Act
-        var forwardResult = GeneratorTestHarness.RunGeneratorDriver(
+        var forward = GeneratorTestHarness.RunGenerator(
             GeneratorTestHarness.CreateCompilation([firstSource, secondSource]));
-        var reverseResult = GeneratorTestHarness.RunGeneratorDriver(
+        var reverse = GeneratorTestHarness.RunGenerator(
             GeneratorTestHarness.CreateCompilation([secondSource, firstSource]));
-        var forwardDiagnostic = forwardResult.Diagnostics
-            .Where(static diagnostic => diagnostic.Id == "SKMSG005")
-            .ShouldHaveSingleItem();
-        var reverseDiagnostic = reverseResult.Diagnostics
-            .Where(static diagnostic => diagnostic.Id == "SKMSG005")
-            .ShouldHaveSingleItem();
-        var forward = GeneratorTestHarness.GetGeneratedSource(forwardResult);
-        var reverse = GeneratorTestHarness.GetGeneratedSource(reverseResult);
+        var forwardDiagnostic = forward.Diagnostics("SKMSG005").ShouldHaveSingleItem();
+        var reverseDiagnostic = reverse.Diagnostics("SKMSG005").ShouldHaveSingleItem();
 
         // Assert
         var forwardMessage = forwardDiagnostic.GetMessage(CultureInfo.InvariantCulture);
@@ -537,10 +500,11 @@ public sealed class IntegrationEventMappingGeneratorTests
         forwardMessage.ShouldContain("global::Demo.AlphaMappings.Map", StringComparison.Ordinal);
         forwardMessage.ShouldContain("global::Demo.BetaMappings.Map", StringComparison.Ordinal);
         reverseMessage.ShouldBe(forwardMessage);
-        reverse.ShouldBe(forward);
-        forward.ShouldNotContain("GeneratedIntegrationEventDomainEventDispatcher", StringComparison.Ordinal);
-        forward.ShouldNotContain("AlphaMappings.Map", StringComparison.Ordinal);
-        forward.ShouldNotContain("BetaMappings.Map", StringComparison.Ordinal);
+        reverse.GeneratedSource.ShouldBe(forward.GeneratedSource);
+        forward.ShouldNotGenerate(
+            "GeneratedIntegrationEventDomainEventDispatcher",
+            "AlphaMappings.Map",
+            "BetaMappings.Map");
     }
 
     [Fact]
@@ -580,11 +544,11 @@ public sealed class IntegrationEventMappingGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunGeneratorDriver(compilation);
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        runResult.Diagnostics.ShouldBeEmpty();
-        runResult.Results.Single().GeneratedSources.ShouldBeEmpty();
+        generation.ShouldReportNothing();
+        generation.ShouldGenerateNoSources();
     }
 
     [Fact]
@@ -681,11 +645,8 @@ public sealed class IntegrationEventMappingGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunGeneratorDriver(compilation);
-        var diagnostics = runResult.Diagnostics
-            .Where(static diagnostic => diagnostic.Id == "SKMSG006")
-            .ToArray();
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(runResult);
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
+        var diagnostics = generation.Diagnostics("SKMSG006");
 
         // Assert
         diagnostics.ShouldHaveCount(8);
@@ -694,16 +655,17 @@ public sealed class IntegrationEventMappingGeneratorTests
             diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
             diagnostic.Location.IsInSource.ShouldBeTrue();
         });
-        generatedSource.ShouldContain("global::Demo.ValidIntegrationEvent", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("InterfaceIntegrationEvent", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("AbstractIntegrationEvent", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("HiddenIntegrationEvent", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("OpenIntegrationEvent", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("FileLocalIntegrationEvent", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("NullableIntegrationEvent", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("NestedIntegrationEvent", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("PayloadIntegrationEvent", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("GeneratedIntegrationEventEnvelopePublisher", StringComparison.Ordinal);
+        generation.ShouldGenerate("global::Demo.ValidIntegrationEvent");
+        generation.ShouldNotGenerate(
+            "InterfaceIntegrationEvent",
+            "AbstractIntegrationEvent",
+            "HiddenIntegrationEvent",
+            "OpenIntegrationEvent",
+            "FileLocalIntegrationEvent",
+            "NullableIntegrationEvent",
+            "NestedIntegrationEvent",
+            "PayloadIntegrationEvent",
+            "GeneratedIntegrationEventEnvelopePublisher");
     }
 
     [Fact]
@@ -740,13 +702,13 @@ public sealed class IntegrationEventMappingGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunGeneratorDriver(compilation);
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(runResult);
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        runResult.Diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "SKMSG006");
-        generatedSource.ShouldContain("global::Demo.TourCreatedIntegrationEvent", StringComparison.Ordinal);
-        generatedSource.ShouldContain("global::Demo.TourArchivedIntegrationEvent", StringComparison.Ordinal);
+        generation.ShouldNotReport("SKMSG006");
+        generation.ShouldGenerate(
+            "global::Demo.TourCreatedIntegrationEvent",
+            "global::Demo.TourArchivedIntegrationEvent");
     }
 
     [Fact]
@@ -781,13 +743,13 @@ public sealed class IntegrationEventMappingGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunGeneratorDriver(compilation);
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(runResult);
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        runResult.Diagnostics.ShouldBeEmpty();
-        generatedSource.ShouldContain("GeneratedIntegrationEventEnvelopePublisher", StringComparison.Ordinal);
-        generatedSource.ShouldContain("JsonTypeInfo<global::Demo.TourCreatedIntegrationEvent>", StringComparison.Ordinal);
+        generation.ShouldReportNothing();
+        generation.ShouldGenerate(
+            "GeneratedIntegrationEventEnvelopePublisher",
+            "JsonTypeInfo<global::Demo.TourCreatedIntegrationEvent>");
     }
 
     [Fact]
@@ -828,23 +790,14 @@ public sealed class IntegrationEventMappingGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunGeneratorDriver(compilation);
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(runResult);
-        var generatedTree = CSharpSyntaxTree.ParseText(
-            generatedSource,
-            new CSharpParseOptions(LanguageVersion.Preview),
-            cancellationToken: TestContext.Current.CancellationToken);
-        var compilationErrors = compilation.AddSyntaxTrees(generatedTree)
-            .GetDiagnostics(TestContext.Current.CancellationToken)
-            .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .Select(static diagnostic => diagnostic.ToString())
-            .ToArray();
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        compilationErrors.ShouldBeEmpty();
-        generatedSource.ShouldContain("declare duplicate event type", StringComparison.Ordinal);
-        generatedSource.ShouldContain("TourCreatedIntegrationEvent.EventType", StringComparison.Ordinal);
-        generatedSource.ShouldContain("TourUpdatedIntegrationEvent.EventType", StringComparison.Ordinal);
+        generation.ShouldCompile();
+        generation.ShouldGenerate(
+            "declare duplicate event type",
+            "TourCreatedIntegrationEvent.EventType",
+            "TourUpdatedIntegrationEvent.EventType");
     }
 
     [Fact]
@@ -879,13 +832,11 @@ public sealed class IntegrationEventMappingGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunGeneratorDriver(compilation);
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(runResult);
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        generatedSource.ShouldContain("GeneratedIntegrationEventSerializer", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("GeneratedIntegrationEventEnvelopePublisher", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("IEventEnvelopePublisher", StringComparison.Ordinal);
+        generation.ShouldGenerate("GeneratedIntegrationEventSerializer");
+        generation.ShouldNotGenerateEnvelopeDelivery();
     }
 
     [Fact]
@@ -928,10 +879,10 @@ public sealed class IntegrationEventMappingGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var result = GeneratorTestHarness.RunGenerator(compilation);
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(result.RunResult);
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
+        var generatedSource = generation.GeneratedSource;
         var publisherSource = generatedSource[generatedSource.IndexOf("class GeneratedIntegrationEventEnvelopePublisher", StringComparison.Ordinal)..];
-        var unreadParameterWarnings = result.OutputCompilation.GetDiagnostics(TestContext.Current.CancellationToken)
+        var unreadParameterWarnings = generation.OutputCompilation.GetDiagnostics(TestContext.Current.CancellationToken)
             .Where(static diagnostic => string.Equals(diagnostic.Id, "CS9113", StringComparison.Ordinal))
             .ToArray();
 
@@ -974,20 +925,13 @@ public sealed class IntegrationEventMappingGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var result = GeneratorTestHarness.RunGenerator(compilation);
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(result.RunResult);
-        var errors = result.OutputCompilation.GetDiagnostics(TestContext.Current.CancellationToken)
-            .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .ToArray();
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        errors.ShouldBeEmpty();
-        generatedSource.ShouldContain(
+        generation.ShouldCompile();
+        generation.ShouldGenerate(
             "global::Demo.BaseIntegrationEvent typed when integrationEvent.GetType() == typeof(global::Demo.BaseIntegrationEvent)",
-            StringComparison.Ordinal);
-        generatedSource.ShouldContain(
-            "global::Demo.DerivedIntegrationEvent typed when integrationEvent.GetType() == typeof(global::Demo.DerivedIntegrationEvent)",
-            StringComparison.Ordinal);
+            "global::Demo.DerivedIntegrationEvent typed when integrationEvent.GetType() == typeof(global::Demo.DerivedIntegrationEvent)");
     }
 
     [Fact]
@@ -1039,11 +983,11 @@ public sealed class IntegrationEventMappingGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunGeneratorDriver(
+        var generation = GeneratorTestHarness.RunGenerator(
             compilation,
             new IntegrationEventMappingGenerator(),
             new MediatorGenerator());
-        var dispatcherRegistrations = runResult.Results
+        var dispatcherRegistrations = generation.RunResult.Results
             .SelectMany(static result => result.GeneratedSources)
             .SelectMany(static generatedSource => generatedSource.SourceText.Lines)
             .Select(static line => line.ToString())
@@ -1051,8 +995,8 @@ public sealed class IntegrationEventMappingGeneratorTests
                 line.Contains("ServiceCollectionDescriptorExtensions.TryAdd", StringComparison.Ordinal) &&
                 line.Contains("IDomainEventDispatcher", StringComparison.Ordinal))
             .ToArray();
-        var generatedIntegrationEvents = GeneratorTestHarness.GetGeneratedSource(runResult);
-        var generatedAppMediator = runResult.Results
+        var generatedIntegrationEvents = generation.GeneratedSource;
+        var generatedAppMediator = generation.RunResult.Results
             .SelectMany(static result => result.GeneratedSources)
             .Where(static source => string.Equals(
                 source.HintName,
@@ -1081,21 +1025,19 @@ public sealed class IntegrationEventMappingGeneratorTests
             type.Identifier.ValueText.EndsWith("Forwarder", StringComparison.Ordinal));
 
         // Assert
-        generatedIntegrationEvents.ShouldContain("GeneratedIntegrationEventSerializer", StringComparison.Ordinal);
-        generatedIntegrationEvents.ShouldContain("GeneratedIntegrationEventEnvelopePublisher", StringComparison.Ordinal);
-        generatedIntegrationEvents.ShouldContain("JsonTypeInfo<global::Demo.TourCreatedIntegrationEvent>", StringComparison.Ordinal);
-        generatedIntegrationEvents.ShouldContain("IIntegrationEventHandler<global::Demo.TourCreatedIntegrationEvent>", StringComparison.Ordinal);
-        generatedIntegrationEvents.ShouldNotContain("IServiceProvider", StringComparison.Ordinal);
-        generatedIntegrationEvents.ShouldContain(
+        generation.ShouldGenerate(
+            "GeneratedIntegrationEventSerializer",
+            "GeneratedIntegrationEventEnvelopePublisher",
+            "JsonTypeInfo<global::Demo.TourCreatedIntegrationEvent>",
+            "IIntegrationEventHandler<global::Demo.TourCreatedIntegrationEvent>",
             "GetRequiredService<global::SharedKernel.Messaging.IntegrationEvents.IIntegrationEventHandler<global::Demo.TourCreatedIntegrationEvent>>",
-            StringComparison.Ordinal);
-        generatedIntegrationEvents.ShouldContain(
-            GeneratedAsyncScopeCreation,
-            StringComparison.Ordinal);
-        generatedIntegrationEvents.ShouldNotContain(GeneratedSynchronousScopeCreation, StringComparison.Ordinal);
-        generatedIntegrationEvents.ShouldNotContain("GeneratedIntegrationEventHandlerForwarder", StringComparison.Ordinal);
-        generatedIntegrationEvents.ShouldNotContain("ContractRegistration", StringComparison.Ordinal);
-        generatedIntegrationEvents.ShouldNotContain("Dictionary", StringComparison.Ordinal);
+            GeneratedAsyncScopeCreation);
+        generation.ShouldNotGenerate(
+            "IServiceProvider",
+            GeneratedSynchronousScopeCreation,
+            "GeneratedIntegrationEventHandlerForwarder",
+            "ContractRegistration",
+            "Dictionary");
         generatedAppMediator.ShouldNotContain("IServiceProvider", StringComparison.Ordinal);
         generatedAppMediator.ShouldNotContain("GetRequiredService", StringComparison.Ordinal);
         generatedAppMediator.ShouldNotContain("CreateScope", StringComparison.Ordinal);
@@ -1107,9 +1049,8 @@ public sealed class IntegrationEventMappingGeneratorTests
         runtimeRecoveryTypeCount.ShouldBe(0);
         var dispatcherRegistration = dispatcherRegistrations.ShouldHaveSingleItem();
         dispatcherRegistration.ShouldContain("CompositeDomainEventDispatcher", StringComparison.Ordinal);
-        generatedIntegrationEvents.ShouldContain(
-            "IDomainEventDispatchHandler, global::SharedKernel.Messaging.IntegrationEvents.Generated.GeneratedIntegrationEventDomainEventDispatcher",
-            StringComparison.Ordinal);
+        generation.ShouldGenerate(
+            "IDomainEventDispatchHandler, global::SharedKernel.Messaging.IntegrationEvents.Generated.GeneratedIntegrationEventDomainEventDispatcher");
     }
 
     [Fact]
@@ -1138,26 +1079,24 @@ public sealed class IntegrationEventMappingGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var result = GeneratorTestHarness.RunGenerator(compilation);
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(result.RunResult);
-        var errors = result.OutputCompilation.GetDiagnostics(TestContext.Current.CancellationToken)
-            .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .ToArray();
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        errors.ShouldBeEmpty();
-        generatedSource.ShouldContain("GeneratedIntegrationEventDomainEventDispatcher", StringComparison.Ordinal);
-        generatedSource.ShouldContain("Handle(global::SharedKernel.Domain.IDomainEvent domainEvent", StringComparison.Ordinal);
-        generatedSource.ShouldContain("Demo.TourCreatedDomainEvent typedDomainEvent", StringComparison.Ordinal);
-        generatedSource.ShouldContain("outbox.Enqueue(", StringComparison.Ordinal);
-        generatedSource.ShouldContain("IDomainEventIntegrationEventOutbox outbox", StringComparison.Ordinal);
-        generatedSource.ShouldContain("CompositeDomainEventDispatcher", StringComparison.Ordinal);
-        generatedSource.ShouldContain("TryAddEnumerable", StringComparison.Ordinal);
-        generatedSource.ShouldContain("TryAddScoped<global::SharedKernel.Domain.IDomainEventDispatcher", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("TryAddSingleton<global::SharedKernel.Domain.IDomainEventDispatcher", StringComparison.Ordinal);
-        generatedSource.ShouldContain("ServiceDescriptor.Scoped<global::SharedKernel.Domain.IDomainEventDispatchHandler", StringComparison.Ordinal);
-        generatedSource.ShouldContain("IDomainEventDispatchHandler", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("IDomainEventHandler<", StringComparison.Ordinal);
+        generation.ShouldCompile();
+        generation.ShouldGenerate(
+            "GeneratedIntegrationEventDomainEventDispatcher",
+            "Handle(global::SharedKernel.Domain.IDomainEvent domainEvent",
+            "Demo.TourCreatedDomainEvent typedDomainEvent",
+            "outbox.Enqueue(",
+            "IDomainEventIntegrationEventOutbox outbox",
+            "CompositeDomainEventDispatcher",
+            "TryAddEnumerable",
+            "TryAddScoped<global::SharedKernel.Domain.IDomainEventDispatcher",
+            "ServiceDescriptor.Scoped<global::SharedKernel.Domain.IDomainEventDispatchHandler",
+            "IDomainEventDispatchHandler");
+        generation.ShouldNotGenerate(
+            "TryAddSingleton<global::SharedKernel.Domain.IDomainEventDispatcher",
+            "IDomainEventHandler<");
     }
 
     [Fact]
@@ -1198,10 +1137,8 @@ public sealed class IntegrationEventMappingGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunGeneratorDriver(compilation);
-        var diagnostics = runResult.Diagnostics
-            .Where(static diagnostic => diagnostic.Id == "SKMSG004")
-            .ToArray();
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
+        var diagnostics = generation.Diagnostics("SKMSG004");
 
         // Assert
         diagnostics.ShouldHaveCount(4);
@@ -1214,7 +1151,7 @@ public sealed class IntegrationEventMappingGeneratorTests
                 .ToString(diagnostic.Location.SourceSpan);
             locationText.ShouldBe("IntegrationEventMapping");
         }
-        runResult.Results.Single().GeneratedSources.ShouldBeEmpty();
+        generation.ShouldGenerateNoSources();
     }
 
     [Fact]
@@ -1243,14 +1180,12 @@ public sealed class IntegrationEventMappingGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunGeneratorDriver(compilation);
-        var diagnostic = runResult.Diagnostics
-            .Where(static item => item.Id == "SKMSG004")
-            .ShouldHaveSingleItem();
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
+        var diagnostic = generation.Diagnostics("SKMSG004").ShouldHaveSingleItem();
 
         // Assert
         diagnostic.Location.IsInSource.ShouldBeTrue();
-        runResult.Results.Single().GeneratedSources.ShouldBeEmpty();
+        generation.ShouldGenerateNoSources();
     }
 
     [Fact]
@@ -1280,14 +1215,11 @@ public sealed class IntegrationEventMappingGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunGeneratorDriver(compilation);
-        var diagnostics = runResult.Diagnostics
-            .Where(static diagnostic => diagnostic.Id == "SKMSG004")
-            .ToArray();
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        runResult.Results.Single().GeneratedSources.ShouldBeEmpty();
-        diagnostics.Length.ShouldBe(1);
+        generation.ShouldGenerateNoSources();
+        generation.ShouldReport("SKMSG004", 1);
     }
 
     [Fact]
@@ -1326,12 +1258,12 @@ public sealed class IntegrationEventMappingGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunGeneratorDriver(compilation);
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(runResult);
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        generatedSource.ShouldContain("when domainEvent.GetType() == typeof(global::Demo.BaseDomainEvent)", StringComparison.Ordinal);
-        generatedSource.ShouldContain("when domainEvent.GetType() == typeof(global::Demo.DerivedDomainEvent)", StringComparison.Ordinal);
+        generation.ShouldGenerate(
+            "when domainEvent.GetType() == typeof(global::Demo.BaseDomainEvent)",
+            "when domainEvent.GetType() == typeof(global::Demo.DerivedDomainEvent)");
     }
 
     [Fact]
@@ -1359,15 +1291,11 @@ public sealed class IntegrationEventMappingGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var result = GeneratorTestHarness.RunGenerator(compilation);
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(result.RunResult);
-        var errors = result.OutputCompilation.GetDiagnostics(TestContext.Current.CancellationToken)
-            .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .ToArray();
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        errors.ShouldBeEmpty();
-        generatedSource.ShouldContain("global::@event.@internal.@return", StringComparison.Ordinal);
+        generation.ShouldCompile();
+        generation.ShouldGenerate("global::@event.@internal.@return");
     }
 
     [Fact]
@@ -1436,14 +1364,11 @@ public sealed class IntegrationEventMappingGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunGeneratorDriver(compilation);
-        var diagnostics = runResult.Diagnostics
-            .Where(static diagnostic => diagnostic.Id == "SKMSG004")
-            .ToArray();
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        runResult.Results.Single().GeneratedSources.ShouldBeEmpty();
-        diagnostics.Length.ShouldBe(5);
+        generation.ShouldGenerateNoSources();
+        generation.ShouldReport("SKMSG004", 5);
     }
 
     [Fact]
@@ -1480,19 +1405,12 @@ public sealed class IntegrationEventMappingGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var result = GeneratorTestHarness.RunGenerator(compilation);
-        var diagnostics = result.RunResult.Diagnostics
-            .Where(static diagnostic => diagnostic.Id == "SKMSG004")
-            .ToArray();
-        var compilationErrors = result.OutputCompilation
-            .GetDiagnostics(TestContext.Current.CancellationToken)
-            .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .ToArray();
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        result.RunResult.Results.Single().GeneratedSources.ShouldBeEmpty();
-        diagnostics.Length.ShouldBe(2);
-        compilationErrors.ShouldBeEmpty();
+        generation.ShouldGenerateNoSources();
+        generation.ShouldReport("SKMSG004", 2);
+        generation.ShouldCompile();
     }
 
     [Fact]
@@ -1529,13 +1447,11 @@ public sealed class IntegrationEventMappingGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunGeneratorDriver(compilation);
-        var diagnostics = runResult.Diagnostics
-            .Where(static diagnostic => diagnostic.Id == "SKMSG004")
-            .ToArray();
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
+        var diagnostics = generation.Diagnostics("SKMSG004");
 
         // Assert
-        runResult.Results.Single().GeneratedSources.ShouldBeEmpty();
+        generation.ShouldGenerateNoSources();
         diagnostics.Length.ShouldBe(2);
         diagnostics.All(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ShouldBeTrue();
         diagnostics.All(static diagnostic => diagnostic.GetMessage(CultureInfo.InvariantCulture)
@@ -1585,17 +1501,14 @@ public sealed class IntegrationEventMappingGeneratorTests
         var compilation = GeneratorTestHarness.CreateCompilation(source);
 
         // Act
-        var runResult = GeneratorTestHarness.RunGeneratorDriver(compilation);
-        var diagnostics = runResult.Diagnostics
-            .Where(static diagnostic => diagnostic.Id == "SKMSG004")
-            .ToArray();
-        var generatedSource = GeneratorTestHarness.GetGeneratedSource(runResult);
+        var generation = GeneratorTestHarness.RunGenerator(compilation);
 
         // Assert
-        diagnostics.ShouldHaveCount(2);
-        generatedSource.ShouldContain("GeneratedIntegrationEventSerializer", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("GeneratedIntegrationEventDomainEventDispatcher", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("PrivateMappings.Map", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("GenericMappings", StringComparison.Ordinal);
+        generation.ShouldReport("SKMSG004", 2);
+        generation.ShouldGenerate("GeneratedIntegrationEventSerializer");
+        generation.ShouldNotGenerate(
+            "GeneratedIntegrationEventDomainEventDispatcher",
+            "PrivateMappings.Map",
+            "GenericMappings");
     }
 }

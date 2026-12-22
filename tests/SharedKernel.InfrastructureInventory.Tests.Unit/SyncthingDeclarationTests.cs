@@ -75,6 +75,6 @@ public sealed class SyncthingDeclarationTests
         var expectedField = (defect == "duplicate-identity" ? "services[1]." : "services[0].") + field;
 
         // Assert
-        InventoryValidator.Validate(site).ValidationErrors().Keys.ShouldContain(expectedField);
+        InventoryValidator.Validate(site).ShouldReportFields(expectedField);
     }
 }

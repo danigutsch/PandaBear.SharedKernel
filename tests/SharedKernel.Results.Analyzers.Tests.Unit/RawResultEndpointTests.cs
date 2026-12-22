@@ -43,8 +43,7 @@ public sealed class RawResultEndpointTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem();
-        diagnostic.Id.ShouldBe(ResultsDiagnosticIds.RawResultEndpoint);
+        var diagnostic = diagnostics.ShouldReportOnly(ResultsDiagnosticIds.RawResultEndpoint);
         AnalyzerTestHarness.GetReportedLine(diagnostic).ShouldContain(".Map", StringComparison.Ordinal);
     }
 

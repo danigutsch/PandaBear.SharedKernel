@@ -22,16 +22,14 @@ public sealed class AdblockReadTests
             "add_blocked_domain:tracker.example.test", "force_update_block_lists"]);
         report["planned_actions"]![0]!["fields"]!.AsArray().Select(item => (string)item!).ShouldBe(["enableBlocking", "blockListUrls", "blockingBypassList"]);
         report["planned_actions"]![0]!["add_blocklist_urls"]!.AsArray().Select(item => (string)item!).ShouldBe(["https://lists.example.test/ads.txt?<query omitted>"]);
-        fixture.Server.Writes.ShouldBe(["user/login"]);
-        fixture.Server.Requests[^1].Path.ShouldBe("user/logout");
+        fixture.ShouldHaveOnlySignedInAndOut();
     }
 
     [Fact]
     public async Task Plan_of_a_converged_server_is_empty()
     {
         // Arrange
-        using var fixture = new AdblockFixture();
-        fixture.Converge();
+        using var fixture = AdblockFixture.Converged();
 
         // Act
         var result = await fixture.Run("plan");
@@ -53,8 +51,7 @@ public sealed class AdblockReadTests
     public async Task Changing_one_declared_item_plans_only_that_item(string kind, string expected)
     {
         // Arrange
-        using var fixture = new AdblockFixture();
-        fixture.Converge();
+        using var fixture = AdblockFixture.Converged();
         fixture.Break(kind);
 
         // Act
@@ -70,8 +67,7 @@ public sealed class AdblockReadTests
     public async Task Verify_of_a_converged_server_succeeds_and_proves_resolution()
     {
         // Arrange
-        using var fixture = new AdblockFixture();
-        fixture.Converge();
+        using var fixture = AdblockFixture.Converged();
 
         // Act
         var result = await fixture.Run("verify");
@@ -98,8 +94,7 @@ public sealed class AdblockReadTests
     public async Task Verify_fails_on_each_kind_of_drift(string kind)
     {
         // Arrange
-        using var fixture = new AdblockFixture();
-        fixture.Converge();
+        using var fixture = AdblockFixture.Converged();
         fixture.Break(kind);
 
         // Act
@@ -115,12 +110,10 @@ public sealed class AdblockReadTests
     public async Task Blocking_enabled_with_no_loaded_zone_fails_and_separates_never_loaded_from_loaded_empty()
     {
         // Arrange
-        using var never = new AdblockFixture();
-        never.Converge();
+        using var never = AdblockFixture.Converged();
         never.Server.Zones = 0;
         never.Server.NextUpdate = "0001-01-02T00:00:00";
-        using var empty = new AdblockFixture();
-        empty.Converge();
+        using var empty = AdblockFixture.Converged();
         empty.Server.Zones = 0;
 
         var first = await never.Run("verify");
@@ -143,8 +136,7 @@ public sealed class AdblockReadTests
     public async Task A_missing_or_unparseable_update_stamp_is_not_evidence_of_a_download(string? stamp)
     {
         // Arrange
-        using var fixture = new AdblockFixture();
-        fixture.Converge();
+        using var fixture = AdblockFixture.Converged();
         fixture.Server.Zones = 0;
         fixture.Server.NextUpdate = stamp;
 
@@ -160,8 +152,7 @@ public sealed class AdblockReadTests
     public async Task A_declared_allow_name_that_does_not_resolve_fails_verification()
     {
         // Arrange
-        using var fixture = new AdblockFixture();
-        fixture.Converge();
+        using var fixture = AdblockFixture.Converged();
         fixture.Server.Missing.Add("media.example.test");
 
         // Act
@@ -176,8 +167,7 @@ public sealed class AdblockReadTests
     public async Task An_allow_name_that_answers_only_the_sinkhole_fails_verification()
     {
         // Arrange
-        using var fixture = new AdblockFixture();
-        fixture.Converge();
+        using var fixture = AdblockFixture.Converged();
         fixture.Server.Allowed.Remove("shop.example.test");
         fixture.Server.Blocked.Add("shop.example.test");
 
@@ -193,8 +183,7 @@ public sealed class AdblockReadTests
     public async Task A_probe_that_still_resolves_while_a_list_is_loaded_means_blocking_does_not_block()
     {
         // Arrange
-        using var fixture = new AdblockFixture();
-        fixture.Converge();
+        using var fixture = AdblockFixture.Converged();
         fixture.Server.Listed.Remove("ads.example.test");
 
         // Act
@@ -212,8 +201,7 @@ public sealed class AdblockReadTests
     public async Task The_probe_shape_follows_the_configured_blocking_type(string type)
     {
         // Arrange
-        using var fixture = new AdblockFixture();
-        fixture.Converge();
+        using var fixture = AdblockFixture.Converged();
         fixture.Server.Type = type;
         var declaration = AdblockFixture.Declaration.Replace("type: AnyAddress", "type: " + type, StringComparison.Ordinal);
 
@@ -264,8 +252,7 @@ public sealed class AdblockReadTests
     public async Task Undeclared_zone_entries_are_reported_but_are_not_drift()
     {
         // Arrange
-        using var fixture = new AdblockFixture();
-        fixture.Converge();
+        using var fixture = AdblockFixture.Converged();
         fixture.Server.Allowed.UnionWith(["extra.example.test", "deep.sub.tree.example.test"]);
         fixture.Server.Blocked.Add("old.example.test");
 
@@ -282,8 +269,7 @@ public sealed class AdblockReadTests
     public async Task A_wrong_credential_fails_without_changing_state_and_a_retry_succeeds()
     {
         // Arrange
-        using var fixture = new AdblockFixture();
-        fixture.Converge();
+        using var fixture = AdblockFixture.Converged();
 
         var refused = await fixture.Run("verify", password: "wrong-password");
         var requestsAfterRefusal = fixture.Server.Requests.Select(request => request.Path).ToArray();
@@ -292,8 +278,7 @@ public sealed class AdblockReadTests
         var retried = await fixture.Run("verify");
 
         // Assert
-        refused.Exit.ShouldBe(2);
-        refused.Error.ShouldContain("did not confirm", StringComparison.Ordinal);
+        refused.ShouldRefuse("did not confirm");
         requestsAfterRefusal.ShouldBe(["user/login"]);
         retried.Exit.ShouldBe(0);
     }
@@ -332,18 +317,15 @@ public sealed class AdblockReadTests
     public async Task A_malformed_native_response_fails_closed_without_a_write(string path, string body)
     {
         // Arrange
-        using var fixture = new AdblockFixture();
-        fixture.Converge();
+        using var fixture = AdblockFixture.Converged();
         fixture.Server.Overrides[path] = (HttpStatusCode.OK, body);
 
         // Act
         var result = await fixture.Run("verify");
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Error.ShouldContain("did not confirm", StringComparison.Ordinal);
-        fixture.Server.Writes.ShouldBe(["user/login"]);
-        fixture.Server.Requests[^1].Path.ShouldBe("user/logout");
+        result.ShouldRefuse("did not confirm");
+        fixture.ShouldHaveOnlySignedInAndOut();
     }
 
     [Fact]

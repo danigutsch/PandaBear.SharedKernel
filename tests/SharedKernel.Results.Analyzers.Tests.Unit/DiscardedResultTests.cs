@@ -22,8 +22,7 @@ public sealed class DiscardedResultTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem();
-        diagnostic.Id.ShouldBe(ResultsDiagnosticIds.DiscardedResult);
+        var diagnostic = diagnostics.ShouldReportOnly(ResultsDiagnosticIds.DiscardedResult);
         diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain($"'{methodName}'", StringComparison.Ordinal);
         AnalyzerTestHarness.GetReportedLine(diagnostic).ShouldContain(statement, StringComparison.Ordinal);
     }

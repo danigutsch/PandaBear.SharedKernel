@@ -104,7 +104,7 @@ public sealed class CommitMessageVerificationTests
 
         // Assert
         result.Error.ShouldBe(string.Empty);
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         result.Output.ShouldBe(string.Empty);
         processes.Calls.ShouldBeEmpty();
     }
@@ -176,7 +176,6 @@ public sealed class CommitMessageVerificationTests
             scope.Root, ["verify-commit-message", option, path], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(path, StringComparison.Ordinal);
+        result.ShouldFail(2, path);
     }
 }

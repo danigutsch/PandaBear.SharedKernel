@@ -1,6 +1,5 @@
 using SharedKernel.SecretScanning;
 using SharedKernel.Testing;
-using SharedKernel.Vault.Bitwarden;
 using SharedKernel.Vault.Brief;
 using SharedKernel.Vault.Matching;
 using SharedKernel.Vault.Merge;
@@ -34,16 +33,15 @@ public sealed class MergeAgentDecisionsCommandTests : IDisposable
         string[] briefArgs = ["merge", .. inputs, "--output", output, "--decisions", decisionsPath, "--brief", briefPath, "--plaintext"];
 
         // Act
-        var briefRun = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), briefArgs, TestContext.Current.CancellationToken);
+        var briefRun = await CommandLineRun.Run(briefArgs);
         var group = BriefFile.Read(briefPath).Groups.ShouldHaveSingleItem();
         DecisionsFile.Write(agentPath, new MergeDecisions([new GroupDecision(group.Key, [FieldChoice.Member(FieldPaths.LoginPassword, CliInputs.BitwardenKey)])], MatchOverrides.None));
-        var agentRun = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), [.. briefArgs, "--agent-decisions", agentPath], TestContext.Current.CancellationToken);
+        var agentRun = await CommandLineRun.Run([.. briefArgs, "--agent-decisions", agentPath]);
 
         // Assert
         briefRun.ExitCode.ShouldBe(3);
-        agentRun.ExitCode.ShouldBe(0);
-        agentRun.Error.ShouldBeEmpty();
-        var item = BitwardenJsonReader.Read(await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken), "merged.json").Items.ShouldHaveSingleItem();
+        agentRun.ShouldSucceedQuietly();
+        var item = MergedExport.ShouldHaveSingleItem(output);
         item.Login.ShouldNotBeNull().Password.ShouldBe(CliInputs.BitwardenPassword);
         item.PasswordHistory.ShouldHaveSingleItem().Password.ShouldBe(CliInputs.KeeperPassword);
         DecisionsFile.Read(decisionsPath).Groups.ShouldHaveSingleItem().Choices.ShouldHaveSingleItem().Kind.ShouldBe(FieldChoiceKind.Pending);
@@ -64,24 +62,24 @@ public sealed class MergeAgentDecisionsCommandTests : IDisposable
         string decisionsPath = Path.Combine(DirectoryPath, "decisions.json");
         string briefPath = Path.Combine(DirectoryPath, "brief.json");
         string agentPath = Path.Combine(DirectoryPath, "agent.json");
-        string groupKey = new TestPrompts(ExportPassword).Environment().CreatePipeline().Run(new PipelineRequest(inputs)).Unresolved[0].GroupKey;
+        string groupKey = TestPrompts.UnattendedPipeline().Run(new PipelineRequest(inputs)).Unresolved[0].GroupKey;
         DecisionsFile.Write(decisionsPath, new MergeDecisions([new GroupDecision(groupKey, [FieldChoice.Member(FieldPaths.LoginPassword, CliInputs.KeeperKey)])], MatchOverrides.None));
         string[] args = ["merge", .. inputs, "--output", output, "--decisions", decisionsPath, "--brief", briefPath, "--plaintext"];
-        var briefRun = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), args, TestContext.Current.CancellationToken);
+        var briefRun = await CommandLineRun.Run(args);
         var password = BriefFile.Read(briefPath).Groups.ShouldHaveSingleItem().Fields.ShouldHaveSingleItem(field => field.FieldPath == FieldPaths.LoginPassword);
         DecisionsFile.Write(agentPath, new MergeDecisions(
             [new GroupDecision(groupKey, [FieldChoice.Member(FieldPaths.LoginPassword, CliInputs.BitwardenKey), FieldChoice.Member(FieldPaths.Notes, CliInputs.BitwardenKey)])],
             MatchOverrides.None));
 
         // Act
-        var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), [.. args, "--agent-decisions", agentPath], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run([.. args, "--agent-decisions", agentPath]);
 
         // Assert
         briefRun.ExitCode.ShouldBe(3);
         password.NeedsDecision.ShouldBeFalse();
         password.AgentMayDecide.ShouldBeTrue();
-        run.ExitCode.ShouldBe(0);
-        var item = BitwardenJsonReader.Read(await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken), "merged.json").Items.ShouldHaveSingleItem();
+        run.ShouldSucceed();
+        var item = MergedExport.ShouldHaveSingleItem(output);
         item.Login.ShouldNotBeNull().Password.ShouldBe(CliInputs.KeeperPassword);
         item.Notes.ShouldBe("fixture bitwarden notes");
     }
@@ -119,11 +117,10 @@ public sealed class MergeAgentDecisionsCommandTests : IDisposable
         var prompts = new TestPrompts(ExportPassword, FilePassword);
 
         // Act
-        var run = await CommandLineRun.Invoke(prompts.Environment(), ["merge", keeper, bitwarden, "--output", output, "--decisions", decisionsPath, "--brief", briefPath, "--agent-decisions", agentPath], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(prompts.Environment(), "merge", keeper, bitwarden, "--output", output, "--decisions", decisionsPath, "--brief", briefPath, "--agent-decisions", agentPath);
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("agent.json: ", StringComparison.Ordinal);
+        run.ShouldFail(2, "agent.json: ");
         run.Error.ShouldContain(problem, StringComparison.Ordinal);
         prompts.FilePasswordPrompts.ShouldBeEmpty();
         prompts.NewPasswordPrompts.ShouldBeEmpty();
@@ -140,7 +137,7 @@ public sealed class MergeAgentDecisionsCommandTests : IDisposable
         string briefPath = Path.Combine(DirectoryPath, "brief.json");
         string agentPath = Path.Combine(DirectoryPath, "agent.json");
         string[] args = ["merge", .. inputs, "--output", output, "--brief", briefPath, "--plaintext"];
-        var merged = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), args, TestContext.Current.CancellationToken);
+        var merged = await CommandLineRun.Run(args);
         merged.ExitCode.ShouldBe(3);
         var brief = BriefFile.Read(briefPath);
         var group = brief.Groups.ShouldHaveSingleItem();
@@ -153,7 +150,7 @@ public sealed class MergeAgentDecisionsCommandTests : IDisposable
         var prompts = new TestPrompts(ExportPassword);
 
         // Act
-        var run = await CommandLineRun.Invoke(prompts.Environment(), [.. args, "--agent-decisions", agentPath], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(prompts.Environment(), [.. args, "--agent-decisions", agentPath]);
 
         // Assert
         run.ExitCode.ShouldBe(2);
@@ -176,7 +173,7 @@ public sealed class MergeAgentDecisionsCommandTests : IDisposable
         var prompts = new TestPrompts(ExportPassword, FilePassword);
 
         // Act
-        var run = await CommandLineRun.Invoke(prompts.Environment(), ["merge", keeper, bitwarden, "--output", output, "--brief", briefPath, "--agent-decisions", agentPath, "--plaintext"], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(prompts.Environment(), "merge", keeper, bitwarden, "--output", output, "--brief", briefPath, "--agent-decisions", agentPath, "--plaintext");
 
         // Assert
         run.ExitCode.ShouldBe(2);
@@ -202,23 +199,23 @@ public sealed class MergeAgentDecisionsCommandTests : IDisposable
         string briefPath = Path.Combine(DirectoryPath, "brief.json");
         string agentPath = Path.Combine(DirectoryPath, "agent.json");
         string[] args = ["merge", .. inputs, "--output", output, "--decisions", decisionsPath, "--brief", briefPath, "--plaintext"];
-        var merged = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), args, TestContext.Current.CancellationToken);
+        var merged = await CommandLineRun.Run(args);
         merged.ExitCode.ShouldBe(3);
         string groupKey = BriefFile.Read(briefPath).Groups.ShouldHaveSingleItem().Key;
         DecisionsFile.Write(agentPath, new MergeDecisions([new GroupDecision(groupKey, [FieldChoice.Member(FieldPaths.LoginPassword, CliInputs.BitwardenKey)])], MatchOverrides.None));
 
         // Act
-        var partial = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), [.. args, "--agent-decisions", agentPath], TestContext.Current.CancellationToken);
+        var partial = await CommandLineRun.Run([.. args, "--agent-decisions", agentPath]);
         var pendingChoice = DecisionsFile.Read(decisionsPath).Groups.ShouldHaveSingleItem().Choices.ShouldHaveSingleItem();
         DecisionsFile.Write(decisionsPath, new MergeDecisions([new GroupDecision(groupKey, [FieldChoice.Member(FieldPaths.Notes, CliInputs.KeeperKey)])], MatchOverrides.None));
-        var finished = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), [.. args, "--agent-decisions", agentPath], TestContext.Current.CancellationToken);
+        var finished = await CommandLineRun.Run([.. args, "--agent-decisions", agentPath]);
 
         // Assert
         partial.ExitCode.ShouldBe(3);
         partial.Output.ShouldContain("Agent decisions applied: 1\n", StringComparison.Ordinal);
         pendingChoice.FieldPath.ShouldBe(FieldPaths.Notes);
-        finished.ExitCode.ShouldBe(0);
-        var item = BitwardenJsonReader.Read(await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken), "merged.json").Items.ShouldHaveSingleItem();
+        finished.ShouldSucceed();
+        var item = MergedExport.ShouldHaveSingleItem(output);
         item.Login.ShouldNotBeNull().Password.ShouldBe(CliInputs.BitwardenPassword);
         item.Notes.ShouldBe("fixture keeper notes");
     }
@@ -234,7 +231,7 @@ public sealed class MergeAgentDecisionsCommandTests : IDisposable
         string agentPath = Path.Combine(DirectoryPath, "agent.json");
         string report = Path.Combine(DirectoryPath, "report.md");
         string[] args = ["merge", input, "--output", output, "--brief", briefPath, "--plaintext"];
-        var merged = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), args, TestContext.Current.CancellationToken);
+        var merged = await CommandLineRun.Run(args);
         merged.ExitCode.ShouldBe(3);
         var member = BriefFile.Read(briefPath).Groups.ShouldHaveSingleItem().Members.ShouldHaveSingleItem();
         string codesId = member.Findings.ShouldHaveSingleItem(finding => finding.Kind == SecretKind.RecoveryCodes).Id;
@@ -245,10 +242,10 @@ public sealed class MergeAgentDecisionsCommandTests : IDisposable
         });
 
         // Act
-        var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), [.. args, "--agent-decisions", agentPath, "--report", report], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run([.. args, "--agent-decisions", agentPath, "--report", report]);
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         run.Output.ShouldContain("  Rejected by agent: 1\n", StringComparison.Ordinal);
         run.Output.ShouldContain("Agent decisions applied: 2\n", StringComparison.Ordinal);
         run.Output.ShouldContain($"Rejected by agent: {codesId} of {CliInputs.GitHubKey} (GitHub)\n", StringComparison.Ordinal);
@@ -256,7 +253,7 @@ public sealed class MergeAgentDecisionsCommandTests : IDisposable
         markdown.ShouldContain("## Rejected by agent", StringComparison.Ordinal);
         markdown.ShouldContain($"| `keeper\\|keeper.json\\|rec-github` | `{passwordId}` | accepted |", StringComparison.Ordinal);
         markdown.ShouldContain($"| GitHub | `keeper\\|keeper.json\\|rec-github` | `{codesId}` |", StringComparison.Ordinal);
-        var item = BitwardenJsonReader.Read(await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken), "merged.json").Items.ShouldHaveSingleItem();
+        var item = MergedExport.ShouldHaveSingleItem(output);
         item.Login.ShouldNotBeNull().Password.ShouldBe(CliInputs.NotesPassword);
         item.Notes.ShouldNotBeNull().ShouldContain(codes[0], StringComparison.Ordinal);
         item.Fields.ShouldNotContain(field => field.Type == CustomFieldType.Hidden);
@@ -271,11 +268,10 @@ public sealed class MergeAgentDecisionsCommandTests : IDisposable
         string agentPath = PipelineInputs.Write(DirectoryPath, "agent.json", """{"version":2,"groups":[],"links":[],"splits":[]}""");
 
         // Act
-        var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["merge", .. inputs, "--output", Path.Combine(DirectoryPath, "merged.json"), "--agent-decisions", agentPath], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(["merge", .. inputs, "--output", Path.Combine(DirectoryPath, "merged.json"), "--agent-decisions", agentPath]);
 
         // Assert
-        run.ExitCode.ShouldBe(1);
-        run.Error.ShouldContain("--agent-decisions needs --brief", StringComparison.Ordinal);
+        run.ShouldFail(1, "--agent-decisions needs --brief");
     }
 
     [Fact]
@@ -288,10 +284,9 @@ public sealed class MergeAgentDecisionsCommandTests : IDisposable
         BriefFile.Write(briefPath, BriefSamples.Document(), TestContext.Current.CancellationToken);
 
         // Act
-        var run = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), ["merge", .. inputs, "--output", Path.Combine(DirectoryPath, "merged.json"), "--decisions", decisionsPath, "--brief", briefPath, "--agent-decisions", decisionsPath], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(["merge", .. inputs, "--output", Path.Combine(DirectoryPath, "merged.json"), "--decisions", decisionsPath, "--brief", briefPath, "--agent-decisions", decisionsPath]);
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("may be the same file as the agent decisions file", StringComparison.Ordinal);
+        run.ShouldFail(2, "may be the same file as the agent decisions file");
     }
 }

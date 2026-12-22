@@ -25,7 +25,7 @@ public sealed class ExecutableResolutionTests
         var result = await CiToolProcess.Run(repository.Root, ["select"], environment, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, "Selection without a readable revision still selects every project.");
+        result.ShouldSucceed("Selection without a readable revision still selects every project.");
         File.Exists(marker).ShouldBeFalse("A bare git resolves only from absolute PATH entries, never from the working directory.");
     }
 }

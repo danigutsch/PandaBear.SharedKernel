@@ -21,8 +21,8 @@ public sealed class UploadStatusAdoptionTests : BunitContext
         AttributeNames(cut.Find("progress")).ShouldBe(["aria-label", "max", "value"]);
         AttributeNames(cut.Find("button")).Order(StringComparer.Ordinal).ToArray().ShouldBe(["aria-label", "blazor:onblur", "blazor:onclick", "blazor:onfocus", "type"]);
         cut.Find("progress").TextContent.ShouldBe("40 / 100");
-        cut.Find("progress").GetAttribute("aria-label").ShouldBe("Upload progress: customers.csv");
-        cut.Find("button").GetAttribute("aria-label").ShouldBe("Cancel upload: customers.csv");
+        cut.ShouldLabelProgress("Upload progress: customers.csv");
+        cut.ShouldLabelCancel("Cancel upload: customers.csv");
         cut.Find("button").TextContent.Trim().ShouldBe("Cancel upload");
     }
 
@@ -51,15 +51,13 @@ public sealed class UploadStatusAdoptionTests : BunitContext
         var state = Started();
 
         // Act
-        var cut = Render<UploadStatus>(parameters => parameters
-            .Add(component => component.State, state)
-            .Add(component => component.Label, RegionLabel)
+        var cut = this.RenderStatusWith(state, parameters => parameters
             .Add(component => component.CancelLabelFormat, "Cancel upload of {0}"));
 
         // Assert
-        cut.Find("button").GetAttribute("aria-label").ShouldBe("Cancel upload of customers.csv");
+        cut.ShouldLabelCancel("Cancel upload of customers.csv");
         cut.Find("button").TextContent.Trim().ShouldBe("Cancel upload");
-        cut.Find("progress").GetAttribute("aria-label").ShouldBe("Upload progress: customers.csv");
+        cut.ShouldLabelProgress("Upload progress: customers.csv");
     }
 
     [Fact]
@@ -67,21 +65,19 @@ public sealed class UploadStatusAdoptionTests : BunitContext
     {
         // Arrange
         var state = Started();
-        var cut = Render<UploadStatus>(parameters => parameters
-            .Add(component => component.State, state)
-            .Add(component => component.Label, RegionLabel)
+        var cut = this.RenderStatusWith(state, parameters => parameters
             .Add(component => component.ProgressLabelFormat, "Upload progress for {0}")
             .Add(component => component.IndeterminateProgressLabelFormat, "Indeterminate server progress for {0}"));
 
         // Assert
-        cut.Find("progress").GetAttribute("aria-label").ShouldBe("Indeterminate server progress for customers.csv");
+        cut.ShouldLabelProgress("Indeterminate server progress for customers.csv");
 
         // Act
         state.ReportBytes(state.OperationId, 40);
         cut.Render();
 
         // Assert
-        cut.Find("progress").GetAttribute("aria-label").ShouldBe("Upload progress for customers.csv");
+        cut.ShouldLabelProgress("Upload progress for customers.csv");
     }
 
     [Fact]
@@ -91,13 +87,11 @@ public sealed class UploadStatusAdoptionTests : BunitContext
         var state = Uploading();
 
         // Act
-        var cut = Render<UploadStatus>(parameters => parameters
-            .Add(component => component.State, state)
-            .Add(component => component.Label, RegionLabel)
+        var cut = this.RenderStatusWith(state, parameters => parameters
             .Add(component => component.IndeterminateProgressLabelFormat, "Indeterminate for {0}"));
 
         // Assert
-        cut.Find("progress").GetAttribute("aria-label").ShouldBe("Upload progress: customers.csv");
+        cut.ShouldLabelProgress("Upload progress: customers.csv");
     }
 
     [Fact]
@@ -105,20 +99,18 @@ public sealed class UploadStatusAdoptionTests : BunitContext
     {
         // Arrange
         var state = Started();
-        var cut = Render<UploadStatus>(parameters => parameters
-            .Add(component => component.State, state)
-            .Add(component => component.Label, RegionLabel)
+        var cut = this.RenderStatusWith(state, parameters => parameters
             .Add(component => component.ProgressLabelFormat, "Progress of {0}"));
 
         // Assert
-        cut.Find("progress").GetAttribute("aria-label").ShouldBe("Progress of customers.csv");
+        cut.ShouldLabelProgress("Progress of customers.csv");
 
         // Act
         state.ReportBytes(state.OperationId, 40);
         cut.Render();
 
         // Assert
-        cut.Find("progress").GetAttribute("aria-label").ShouldBe("Progress of customers.csv");
+        cut.ShouldLabelProgress("Progress of customers.csv");
     }
 
     [Fact]
@@ -128,14 +120,12 @@ public sealed class UploadStatusAdoptionTests : BunitContext
         var state = Uploading();
 
         // Act
-        var cut = Render<UploadStatus>(parameters => parameters
-            .Add(component => component.State, state)
-            .Add(component => component.Label, RegionLabel)
+        var cut = this.RenderStatusWith(state, parameters => parameters
             .Add(component => component.ProgressTextFormat, "{0} of {1} bytes"));
 
         // Assert
         cut.Find("progress").TextContent.ShouldBe("40 of 100 bytes");
-        cut.Find("progress").GetAttribute("aria-label").ShouldBe("Upload progress: customers.csv");
+        cut.ShouldLabelProgress("Upload progress: customers.csv");
     }
 
     [Fact]
@@ -145,9 +135,7 @@ public sealed class UploadStatusAdoptionTests : BunitContext
         var state = Started(HostileText.Markup + HostileText.VeryLong(1_000) + "‮​");
 
         // Act
-        var cut = Render<UploadStatus>(parameters => parameters
-            .Add(component => component.State, state)
-            .Add(component => component.Label, RegionLabel)
+        var cut = this.RenderStatusWith(state, parameters => parameters
             .Add(component => component.CancelLabelFormat, "Cancel upload of {0}")
             .Add(component => component.IndeterminateProgressLabelFormat, "Indeterminate for {0}"));
 
@@ -166,9 +154,7 @@ public sealed class UploadStatusAdoptionTests : BunitContext
         var state = Uploading();
 
         // Act
-        var cut = Render<UploadStatus>(parameters => parameters
-            .Add(component => component.State, state)
-            .Add(component => component.Label, RegionLabel)
+        var cut = this.RenderStatusWith(state, parameters => parameters
             .Add(component => component.StatusClass, "visually-hidden")
             .Add(component => component.ProgressClass, "w-100 mt-2")
             .Add(component => component.CancelClass, "btn btn-sm btn-outline-danger mt-2"));
@@ -187,9 +173,7 @@ public sealed class UploadStatusAdoptionTests : BunitContext
         var state = Uploading();
 
         // Act
-        var cut = Render<UploadStatus>(parameters => parameters
-            .Add(component => component.State, state)
-            .Add(component => component.Label, RegionLabel)
+        var cut = this.RenderStatusWith(state, parameters => parameters
             .Add(component => component.CancelClass, "only-cancel"));
 
         // Assert
@@ -206,9 +190,7 @@ public sealed class UploadStatusAdoptionTests : BunitContext
         state.Fail(state.OperationId, "The file is too large.");
 
         // Act
-        var cut = Render<UploadStatus>(parameters => parameters
-            .Add(component => component.State, state)
-            .Add(component => component.Label, RegionLabel)
+        var cut = this.RenderStatusWith(state, parameters => parameters
             .Add(component => component.RenderFailureInStatus, false)
             .Add(component => component.Detail, TextDetail(current => current.FailureMessage ?? string.Empty)));
 
@@ -223,9 +205,7 @@ public sealed class UploadStatusAdoptionTests : BunitContext
     {
         // Arrange
         var state = Started();
-        var cut = Render<UploadStatus>(parameters => parameters
-            .Add(component => component.State, state)
-            .Add(component => component.Label, RegionLabel)
+        var cut = this.RenderStatusWith(state, parameters => parameters
             .Add(component => component.CancelClass, "btn")
             .Add(component => component.CancelLabelFormat, "Cancel {0}"));
         cut.Find("button").Focus();

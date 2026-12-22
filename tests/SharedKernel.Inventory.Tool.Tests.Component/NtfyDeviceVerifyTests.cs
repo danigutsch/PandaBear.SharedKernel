@@ -324,7 +324,6 @@ public sealed class NtfyDeviceVerifyTests
         // Act, Assert
         var smokeRun = await f.Run(timeout: timeout);
         smokeRun.ExitCode.ShouldBe(2);
-        f.SecretReads.ShouldBe(0);
-        f.Transports.ShouldBe(0);
+        f.ShouldHaveStartedNothing();
     }
 }

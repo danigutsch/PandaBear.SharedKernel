@@ -13,7 +13,7 @@ public sealed class KeeperCsvReaderTests
         var result = KeeperCsvReader.Read(Fixture.Read("keeper/commander.csv"), "commander.csv");
 
         // Assert
-        var item = result.Export.Items.ShouldHaveSingleItem(item => item.Name == "Example login");
+        var item = result.Export.Items.ShouldHaveItemNamed("Example login");
         item.Type.ShouldBe(VaultItemType.Login);
         item.Origin.ShouldBe(new ItemOrigin("keeper", "commander.csv", "rec-login", null));
         item.Notes.ShouldBe("login notes, with \"quotes\"");
@@ -39,7 +39,7 @@ public sealed class KeeperCsvReaderTests
         var items = KeeperCsvReader.Read(Fixture.Read("keeper/commander.csv"), "commander.csv").Export.Items;
 
         // Assert
-        var card = items.ShouldHaveSingleItem(item => item.Name == "Example card");
+        var card = items.ShouldHaveItemNamed("Example card");
         card.Card.ShouldBe(new CardData
         {
             CardholderName = "Alice Example",
@@ -49,7 +49,7 @@ public sealed class KeeperCsvReaderTests
             Code = "123",
         });
         card.Fields.ShouldBe([Field("PIN", "4321", CustomFieldType.Hidden)]);
-        var passport = items.ShouldHaveSingleItem(item => item.Name == "Passport");
+        var passport = items.ShouldHaveItemNamed("Passport");
         passport.FolderPath.ShouldBe("Identity");
         passport.Identity.ShouldBe(new IdentityData { FirstName = "Alice", MiddleName = "Q", LastName = "Example", PassportNumber = "X1234567" });
         passport.Fields.ShouldBe([Field("birthDate", "1990-01-15")]);
@@ -62,17 +62,17 @@ public sealed class KeeperCsvReaderTests
         var items = KeeperCsvReader.Read(Fixture.Read("keeper/web.csv"), "web.csv").Export.Items;
 
         // Assert
-        var login = items.ShouldHaveSingleItem(item => item.Name == "Web login");
+        var login = items.ShouldHaveItemNamed("Web login");
         login.Origin.ShouldBe(new ItemOrigin("keeper", "web.csv", null, null));
         login.FolderPath.ShouldBe("Personal");
         login.Notes.ShouldBe("multi\nline notes");
         login.Login.ShouldNotBeNull().Totp.ShouldBe("otpauth://totp/Web:web-user?secret=JBSWY3DPEHPK3PXP&issuer=Web");
         login.Fields.ShouldBe([Field("Security Code", "9876", CustomFieldType.Hidden)]);
-        var passport = items.ShouldHaveSingleItem(item => item.Name == "Web passport");
+        var passport = items.ShouldHaveItemNamed("Web passport");
         passport.Type.ShouldBe(VaultItemType.Identity);
         passport.Identity.ShouldBe(new IdentityData { FirstName = "Alice", LastName = "Example", PassportNumber = "X7654321" });
         passport.Fields.ShouldBe([Field("Date of Birth", "1990-01-15")]);
-        var bank = items.ShouldHaveSingleItem(item => item.Name == "Web bank");
+        var bank = items.ShouldHaveItemNamed("Web bank");
         bank.Type.ShouldBe(VaultItemType.SecureNote);
         bank.Fields.ShouldBe([Field("Bank Account", "Type: Checking, Account Number: 12345678, Routing Number: 021000021", CustomFieldType.Hidden)]);
     }

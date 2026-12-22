@@ -75,11 +75,7 @@ public sealed class ContextQualifiedMessagingPostgreSqlTests(PostgreSqlFixture f
         var exception = await publish.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldContain(nameof(Messaging.IEventEnvelopePublisher), StringComparison.Ordinal);
         var state = await Scenario.GetSecondOutboxState(ct);
-        state.PublishedAt.ShouldBeNull();
-        state.Attempts.ShouldBe(0);
-        state.LastAttemptAt.ShouldBeNull();
-        state.ClaimedBy.ShouldBeNull();
-        state.ClaimedUntil.ShouldBeNull();
+        state.ShouldBeUntouched();
         var firstTransportCount = await Scenario.CountFirstTransportMessages(ct);
         firstTransportCount.ShouldBe(0);
     }
@@ -113,11 +109,7 @@ public sealed class ContextQualifiedMessagingPostgreSqlTests(PostgreSqlFixture f
         var exception = await consume.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldContain(nameof(Messaging.IEventEnvelopePublisher), StringComparison.Ordinal);
         var state = await Scenario.GetSecondTransportState(eventId, ct);
-        state.ProcessedAt.ShouldBeNull();
-        state.Attempts.ShouldBe(0);
-        state.LastAttemptAt.ShouldBeNull();
-        state.ClaimedBy.ShouldBeNull();
-        state.ClaimedUntil.ShouldBeNull();
+        state.ShouldBeUntouched();
         var firstTransportCount = await Scenario.CountFirstTransportMessages(ct);
         firstTransportCount.ShouldBe(0);
     }

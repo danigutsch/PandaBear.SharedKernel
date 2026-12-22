@@ -17,7 +17,7 @@ internal static class VersioningToolProcess
     /// <param name="path">The <c>PATH</c> of the tool.</param>
     /// <param name="ct">Stops the tool.</param>
     /// <param name="umask">An octal file mode creation mask that a POSIX shell sets before it starts the tool, or <see langword="null"/> to inherit the mask of this process.</param>
-    public static async Task<CommandLineInvocation> Run(
+    public static async Task<CommandRun> Run(
         string workingDirectory, IReadOnlyList<string> args, string path, CancellationToken ct, string? umask = null)
     {
         var startInfo = new ProcessStartInfo(umask is null ? "dotnet" : "/bin/sh")
@@ -52,7 +52,7 @@ internal static class VersioningToolProcess
         try
         {
             await process.WaitForExitAsync(timeout.Token);
-            return new CommandLineInvocation(process.ExitCode, await output, await error);
+            return new CommandRun(process.ExitCode, await output, await error);
         }
         catch (OperationCanceledException)
         {

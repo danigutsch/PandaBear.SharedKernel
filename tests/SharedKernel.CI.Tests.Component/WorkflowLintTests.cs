@@ -1,4 +1,3 @@
-using System.Text.Json;
 using SharedKernel.Processes;
 
 namespace SharedKernel.CI.Tests.Component;
@@ -52,7 +51,7 @@ public sealed class WorkflowLintTests
         // Assert
         failure.Message.ShouldContain("Command failed (17)", StringComparison.Ordinal);
         lintInvocations.ShouldHaveSingleItem().ShouldBe(["-color", "--", NewWorkflow]);
-        using var report = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(root, ReportPath), ct));
+        using var report = await WorkflowLintReport.Read(root, ReportPath);
         report.RootElement.GetProperty("mode").GetString().ShouldBe("changed");
         report.RootElement.GetProperty("outcome").GetString().ShouldBe("failed");
         report.RootElement.GetProperty("paths")[0].GetString().ShouldBe(NewWorkflow);
@@ -86,7 +85,7 @@ public sealed class WorkflowLintTests
 
         // Assert
         processes.Commands[^1].ShouldBe("actionlint -color");
-        using var report = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(fixture.Root, ReportPath), TestContext.Current.CancellationToken));
+        using var report = await WorkflowLintReport.Read(fixture.Root, ReportPath);
         report.RootElement.GetProperty("mode").GetString().ShouldBe("full");
         report.RootElement.GetProperty("reason").GetString().ShouldBe(reason);
         report.RootElement.GetProperty("outcome").GetString().ShouldBe("passed");
@@ -113,7 +112,7 @@ public sealed class WorkflowLintTests
 
         // Assert
         processes.Calls.ShouldAllSatisfy(static call => call.FileName.ShouldBe("git"));
-        using var report = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(fixture.Root, ReportPath), TestContext.Current.CancellationToken));
+        using var report = await WorkflowLintReport.Read(fixture.Root, ReportPath);
         report.RootElement.GetProperty("mode").GetString().ShouldBe("none");
     }
 
@@ -134,7 +133,7 @@ public sealed class WorkflowLintTests
 
         // Assert
         processes.Calls.ShouldHaveSingleItem().Arguments.ShouldBe(["-color", "--", ".forgejo/workflows/nested/changed name.yml", ".forgejo/workflows/review.yaml"]);
-        using var report = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(fixture.Root, ReportPath), TestContext.Current.CancellationToken));
+        using var report = await WorkflowLintReport.Read(fixture.Root, ReportPath);
         report.RootElement.GetProperty("mode").GetString().ShouldBe("full");
         report.RootElement.GetProperty("paths").GetArrayLength().ShouldBe(2);
     }

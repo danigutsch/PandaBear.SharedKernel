@@ -14,11 +14,7 @@ public sealed class OptionSearchTests
     {
         // Arrange
         var queries = new List<string>();
-        using var search = new OptionSearch<string>((query, _, _) =>
-        {
-            queries.Add(query);
-            return Task.FromResult(new ListSlice<string>(["beach.jpg"], 1));
-        }, 5);
+        using var search = new OptionSearch<string>(OptionSearchFixtures.Recording(queries, "beach.jpg"), 5);
 
         // Act
         await search.Search("bea", Token);
@@ -77,11 +73,7 @@ public sealed class OptionSearchTests
     {
         // Arrange
         var queries = new List<string>();
-        using var search = await OptionSearchFixtures.Started((query, _, _) =>
-        {
-            queries.Add(query);
-            return Task.FromResult(new ListSlice<string>([], 0));
-        }, 5);
+        using var search = await OptionSearchFixtures.Started(OptionSearchFixtures.Recording(queries), 5);
 
         // Act
         await search.Search(null, Token);
@@ -97,11 +89,7 @@ public sealed class OptionSearchTests
     {
         // Arrange
         var queries = new List<string>();
-        using var search = await OptionSearchFixtures.Started((query, _, _) =>
-        {
-            queries.Add(query);
-            return Task.FromResult(new ListSlice<string>(["a"], 1));
-        }, 5, minQueryLength: 2);
+        using var search = await OptionSearchFixtures.Started(OptionSearchFixtures.Recording(queries, "a"), 5, minQueryLength: 2);
         await search.Search("ab", Token);
 
         // Act

@@ -22,9 +22,7 @@ public sealed class LongLivedScopeAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem();
-        diagnostic.Id.ShouldBe(BlazorDiagnosticIds.LongLivedScopeService);
-        AnalyzerTestHarness.GetReportedLine(diagnostic).ShouldContain("ISender Sender", StringComparison.Ordinal);
+        diagnostics.ShouldReportOnly(BlazorDiagnosticIds.LongLivedScopeService, "ISender Sender");
     }
 
     [Fact]

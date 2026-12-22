@@ -121,7 +121,7 @@ public sealed class GovernedLiteralAnalyzerTests
         var actualResult = await GovernedLiteralTestHarness.Analyze("class Consumer {}", catalog);
 
         // Assert
-        actualResult.ShouldContain(d => d.Id == "SKSTYLE013");
+        actualResult.ShouldReport("SKSTYLE013");
     }
 
 }

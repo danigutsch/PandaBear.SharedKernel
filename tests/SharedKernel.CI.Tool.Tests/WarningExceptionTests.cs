@@ -22,7 +22,7 @@ public sealed class WarningExceptionTests
         var (result, report) = await WarningToolRuns.Verify($"{warning}\n", WarningToolRuns.Ledger(rule, scope, 1, "2999-01-01"), ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         report.ShouldBe(new WarningReportView(0, 0, 1));
     }
 
@@ -36,7 +36,7 @@ public sealed class WarningExceptionTests
         var (result, report) = await WarningToolRuns.Verify(High, WarningToolRuns.Ledger("NU1903", "System.Foo", 1, "2999-01-01"), ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         report.ShouldBe(new WarningReportView(0, 0, 1));
     }
 
@@ -91,8 +91,7 @@ public sealed class WarningExceptionTests
         var (result, report) = await WarningToolRuns.Verify($"{Compatibility}\n", WarningToolRuns.Ledger("NU1701", "Legacy", 1, "2000-01-01"), ct);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("expired NU1701 Legacy", StringComparison.Ordinal);
+        result.ShouldFail(2, "expired NU1701 Legacy");
         report.ShouldBe(new WarningReportView(1, 1, 0));
     }
 

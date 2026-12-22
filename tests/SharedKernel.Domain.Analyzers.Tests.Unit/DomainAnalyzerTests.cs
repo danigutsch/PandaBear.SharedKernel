@@ -56,8 +56,7 @@ public sealed class DomainAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem();
-        diagnostic.Id.ShouldBe(DomainDiagnosticIds.NonPrivateSetter);
+        var diagnostic = diagnostics.ShouldReportOnly(DomainDiagnosticIds.NonPrivateSetter);
         diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("'Name'", StringComparison.Ordinal);
     }
 
@@ -280,8 +279,7 @@ public sealed class DomainAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        var diagnostic = diagnostics.ShouldHaveSingleItem();
-        diagnostic.Id.ShouldBe(DomainDiagnosticIds.MutableCollectionExposure);
+        var diagnostic = diagnostics.ShouldReportOnly(DomainDiagnosticIds.MutableCollectionExposure);
         diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("'Services'", StringComparison.Ordinal);
     }
 
@@ -376,7 +374,7 @@ public sealed class DomainAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem().Id.ShouldBe(DomainDiagnosticIds.MutableCollectionExposure);
+        diagnostics.ShouldReportOnly(DomainDiagnosticIds.MutableCollectionExposure);
     }
 
     [Fact]

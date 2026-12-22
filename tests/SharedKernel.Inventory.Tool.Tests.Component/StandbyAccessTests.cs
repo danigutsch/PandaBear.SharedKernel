@@ -36,8 +36,7 @@ public sealed class StandbyAccessTests
         var result = await f.Standby(StandbyDeclaration(), observation);
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL policy proxy_https stacks[proxy].env.PROXY_HTTPS_BIND: bind mismatch, actual=192.0.2.9:4443 expected=192.0.2.9:443", StringComparison.Ordinal);
+        result.ShouldFailVerificationReporting("FAIL policy proxy_https stacks[proxy].env.PROXY_HTTPS_BIND: bind mismatch, actual=192.0.2.9:4443 expected=192.0.2.9:443");
     }
 
     [Fact]
@@ -53,9 +52,7 @@ public sealed class StandbyAccessTests
         var result = await f.Standby(StandbyDeclaration(), observation);
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL coverage watch:SNEAKY_BIND: bind=0.0.0.0:9999: published bind has no policy entry", StringComparison.Ordinal);
-        result.Output.ShouldContain("FAIL coverage watch:SNEAKY_BIND12: bind=:9998", StringComparison.Ordinal);
+        result.ShouldFailVerificationReporting("FAIL coverage watch:SNEAKY_BIND: bind=0.0.0.0:9999: published bind has no policy entry", "FAIL coverage watch:SNEAKY_BIND12: bind=:9998");
     }
 
     [Fact]
@@ -92,8 +89,7 @@ public sealed class StandbyAccessTests
         var result = await f.Standby(declaration, StandbyObservation());
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain($"FAIL policy watch: {message}", StringComparison.Ordinal);
+        result.ShouldFailVerificationReporting($"FAIL policy watch: {message}");
     }
 
     [Fact]
@@ -194,8 +190,7 @@ public sealed class StandbyAccessTests
         var result = await f.Standby(declaration, StandbyObservation());
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain(message, StringComparison.Ordinal);
+        result.ShouldFailVerificationReporting(message);
     }
 
     [Fact]
@@ -289,8 +284,7 @@ public sealed class StandbyAccessTests
         var result = await f.RunText("standby", YamlWriter.Write(StandbyDeclaration()), observation);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Invalid standby observation: " + message, StringComparison.Ordinal);
+        result.ShouldBeRefusedReporting("Invalid standby observation: " + message);
     }
 
     [Theory]
@@ -308,8 +302,7 @@ public sealed class StandbyAccessTests
         var result = await f.Standby(declaration, StandbyObservation());
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain($"Invalid access policy declaration: {message}", StringComparison.Ordinal);
+        result.ShouldBeRefusedReporting($"Invalid access policy declaration: {message}");
     }
 
     [Fact]

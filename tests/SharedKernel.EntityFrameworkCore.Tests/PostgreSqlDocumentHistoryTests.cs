@@ -18,8 +18,7 @@ public sealed class PostgreSqlDocumentHistoryTests(PostgreSqlFixture fixture)
         var ct = TestContext.Current.CancellationToken;
         await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
         var source = new ReleaseDocumentSource();
-        var lineage = await Generate(source, ct);
-        var sealedVersion = await PersistSealed(database, lineage, ct);
+        var (lineage, sealedVersion) = await database.SealedLineage(source, ct);
         var first = lineage.Revisions[0];
         var second = lineage.Regenerate(first.Id, first.Origin, source.Create("ready"), DraftRetention, Context(2)).ShouldBeSuccess();
         lineage.BeginReview(second.Id, Context(3)).ShouldBeSuccess();
@@ -81,8 +80,7 @@ public sealed class PostgreSqlDocumentHistoryTests(PostgreSqlFixture fixture)
         var ct = TestContext.Current.CancellationToken;
         await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
         var source = new ReleaseDocumentSource();
-        var lineage = await Generate(source, ct);
-        var sealedVersion = await PersistSealed(database, lineage, ct);
+        var (lineage, sealedVersion) = await database.SealedLineage(source, ct);
         var first = lineage.Revisions[0];
         var second = lineage.Regenerate(first.Id, first.Origin, source.Create("ready"), DraftRetention, Context(2)).ShouldBeSuccess();
         _ = Seal(lineage, second, "release two"u8.ToArray(), 3);
@@ -149,8 +147,7 @@ public sealed class PostgreSqlDocumentHistoryTests(PostgreSqlFixture fixture)
         var ct = TestContext.Current.CancellationToken;
         await using var database = await PostgreSqlDocumentWorkflowScenario.Create(fixture, ct);
         var source = new ReleaseDocumentSource();
-        var lineage = await Generate(source, ct);
-        var sealedVersion = await PersistSealed(database, lineage, ct);
+        var (lineage, sealedVersion) = await database.SealedLineage(source, ct);
         var first = lineage.Revisions[0];
         lineage.Regenerate(first.Id, first.Origin, source.Create("ready"), DraftRetention, Context(2)).ShouldBeSuccess();
         var saved = await database.Run(async store => await store.Save(lineage, sealedVersion, ct));

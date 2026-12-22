@@ -170,7 +170,7 @@ public sealed class ReviewSessionFileTests : IDisposable
 
         // Assert
         FormatDetector.Detect(output).ShouldBe(VaultFileFormat.BitwardenJson);
-        BitwardenJsonReader.Read(File.ReadAllText(output), "merged.json").Items.ShouldHaveSingleItem().Login.ShouldNotBeNull().Password.ShouldBe(KeeperPassword);
+        MergedExport.ShouldHaveSingleItem(output).Login.ShouldNotBeNull().Password.ShouldBe(KeeperPassword);
     }
 
     [Theory]

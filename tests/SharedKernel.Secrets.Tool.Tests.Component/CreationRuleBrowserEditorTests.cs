@@ -12,8 +12,8 @@ public sealed class CreationRuleBrowserEditorTests
     public async Task Existing_policy_larger_than_one_mebibyte_is_refused_before_display()
     {
         // Arrange
-        using var root = CreateRepository(TestRecipients.Config(1, TestRecipients.First));
-        string path = Path.Join(root.Path, SecretsConfigurationFile.RelativePath);
+        using var root = SecretsToolScenario.WithOneRecipient();
+        string path = Path.Join(root.Root, SecretsConfigurationFile.RelativePath);
         const int excessive = 1024 * 1024 + 1;
         using (var stream = File.OpenWrite(path))
         {
@@ -21,7 +21,7 @@ public sealed class CreationRuleBrowserEditorTests
         }
 
         // Act
-        var result = await Engine(root.Path).EditCreationRules(
+        var result = await Engine(root.Root).EditCreationRules(
             static _ => throw new InvalidOperationException("The oversized policy was displayed."), TestContext.Current.CancellationToken);
 
         // Assert
@@ -38,13 +38,13 @@ public sealed class CreationRuleBrowserEditorTests
     {
         // Arrange
         var config = TestRecipients.Config(1, TestRecipients.First);
-        using var root = CreateRepository(config);
+        using var root = SecretsToolScenario.Configured(config);
         var token = TestContext.Current.CancellationToken;
-        string path = Path.Join(root.Path, SecretsConfigurationFile.RelativePath);
+        string path = Path.Join(root.Root, SecretsConfigurationFile.RelativePath);
         var before = await File.ReadAllBytesAsync(path, token);
 
         // Act
-        var result = await Engine(root.Path).EditCreationRules(_ => new string(character, count), token);
+        var result = await Engine(root.Root).EditCreationRules(_ => new string(character, count), token);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -60,9 +60,9 @@ public sealed class CreationRuleBrowserEditorTests
         var candidate = JsonNode.Parse(TestRecipients.Config(2, TestRecipients.First, TestRecipients.Second))!.AsObject();
         candidate["creationRules"]!.AsArray().Add(JsonNode.Parse(original)!["creationRules"]![0]!.DeepClone());
         string replacement = candidate.ToJsonString();
-        using var root = CreateRepository(original);
+        using var root = SecretsToolScenario.Configured(original);
         using var errors = new InvariantStringWriter();
-        var repository = new SecretsRepository(root.Path, new SecretsPrograms
+        var repository = new SecretsRepository(root.Root, new SecretsPrograms
         {
             Runner = ScriptedToolRunner.Unused(),
             ExecutableResolver = new ExecutableMap(),
@@ -70,7 +70,7 @@ public sealed class CreationRuleBrowserEditorTests
             Sops = static () => throw new NotSupportedException(),
         });
         var token = TestContext.Current.CancellationToken;
-        string policy = Path.Combine(root.Path, SecretsConfigurationFile.RelativePath);
+        string policy = Path.Combine(root.Root, SecretsConfigurationFile.RelativePath);
         var bom = new UTF8Encoding(true, true);
         await File.WriteAllTextAsync(policy, original, bom, token);
         var originalBytes = await File.ReadAllBytesAsync(policy, token);
@@ -107,7 +107,7 @@ public sealed class CreationRuleBrowserEditorTests
         retry.ShouldBe(0);
         var published = await File.ReadAllBytesAsync(policy, token);
         published.ShouldBe([.. bom.GetPreamble(), .. bom.GetBytes(replacement)]);
-        var rules = await SecretsConfigurationFile.Read(root.Path, token);
+        var rules = await SecretsConfigurationFile.Read(root.Root, token);
         rules.Rules.Count.ShouldBe(2);
         rules.FirstMatchPath("secrets/document.sops.yaml").ShouldNotBeNull().MinimumRecipients.ShouldBe(2);
         Directory.EnumerateFiles(Path.GetDirectoryName(policy)!).ShouldHaveSingleItem();
@@ -117,9 +117,9 @@ public sealed class CreationRuleBrowserEditorTests
     public async Task Missing_or_malformed_policy_is_refused_before_display()
     {
         // Arrange
-        using var root = CreateRepository(null);
+        using var root = SecretsToolScenario.Unconfigured();
         using var errors = new InvariantStringWriter();
-        var repository = new SecretsRepository(root.Path, new SecretsPrograms
+        var repository = new SecretsRepository(root.Root, new SecretsPrograms
         {
             Runner = ScriptedToolRunner.Unused(),
             ExecutableResolver = new ExecutableMap(),
@@ -133,7 +133,7 @@ public sealed class CreationRuleBrowserEditorTests
 
         // Assert
         missing.ShouldBe(2);
-        WriteFile(root.Path, SecretsConfigurationFile.RelativePath, "{\"unrecognized\":\"synthetic marker\"}");
+        root.Write(SecretsConfigurationFile.RelativePath, "{\"unrecognized\":\"synthetic marker\"}");
         var invalid = await CreationRuleBrowserEditor.Run(repository, static (_, _) => throw new NotSupportedException(), errors, token);
         invalid.ShouldBe(2);
         errors.ToString().ShouldNotContain("synthetic marker", StringComparison.Ordinal);
@@ -143,7 +143,7 @@ public sealed class CreationRuleBrowserEditorTests
             string other = Path.Combine(outside.Path, "unrelated.json");
             var untouched = TestRecipients.Config(1, TestRecipients.First);
             await File.WriteAllTextAsync(other, untouched, token);
-            string policy = Path.Combine(root.Path, SecretsConfigurationFile.RelativePath);
+            string policy = Path.Combine(root.Root, SecretsConfigurationFile.RelativePath);
             File.Delete(policy);
             File.CreateSymbolicLink(policy, other);
             var linked = await CreationRuleBrowserEditor.Run(repository, static (_, _) => throw new NotSupportedException(), errors, token);

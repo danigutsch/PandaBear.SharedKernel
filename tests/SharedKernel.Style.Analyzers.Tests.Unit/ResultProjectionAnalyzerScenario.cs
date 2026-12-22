@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using SharedKernel.Results;
@@ -10,8 +9,8 @@ internal static class ResultProjectionAnalyzerScenario
 {
     private const string DiagnosticId = "SKSTYLE019";
 
-    /// <summary>Compiles the source and returns diagnostics from the enabled projection rule.</summary>
-    public static async Task<ImmutableArray<Diagnostic>> Analyze(
+    /// <summary>Compiles the source and returns what the enabled projection rule and the analyzer reported.</summary>
+    public static async Task<ResultProjectionAnalysis> Analyze(
         string source, bool withResults = true, OutputKind outputKind = OutputKind.DynamicallyLinkedLibrary)
     {
         var compilation = Testing.Roslyn.AnalyzerTestHarness.CreateCompilation(
@@ -22,16 +21,19 @@ internal static class ResultProjectionAnalyzerScenario
         {
             compilation = compilation.RemoveReferences(compilation.References.Where(static reference =>
                 string.Equals(Path.GetFileNameWithoutExtension(reference.Display), "SharedKernel.Results", StringComparison.Ordinal)));
-            compilation.GetTypeByMetadataName("SharedKernel.Results.Result`1").ShouldBeNull();
+            if (compilation.GetTypeByMetadataName("SharedKernel.Results.Result`1") is not null)
+            {
+                throw new InvalidOperationException("The scenario could not remove the Results reference.");
+            }
         }
 
         compilation = compilation.WithOptions(compilation.Options.WithOutputKind(outputKind).WithSpecificDiagnosticOptions(
             new Dictionary<string, ReportDiagnostic> { [DiagnosticId] = ReportDiagnostic.Warn }));
         var ct = TestContext.Current.CancellationToken;
-        compilation.GetDiagnostics(ct).Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .ShouldBeEmpty();
+        ScenarioCompilation.ThrowIfBroken(compilation, ct);
         var diagnostics = await compilation.WithAnalyzers([new StyleAnalyzer()]).GetAnalyzerDiagnosticsAsync(ct);
-        diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id == "AD0001");
-        return diagnostics.Where(static diagnostic => diagnostic.Id == DiagnosticId).ToImmutableArray();
+        return new ResultProjectionAnalysis(
+            [.. diagnostics.Where(static diagnostic => diagnostic.Id == DiagnosticId)],
+            [.. diagnostics.Where(static diagnostic => diagnostic.Id == "AD0001")]);
     }
 }

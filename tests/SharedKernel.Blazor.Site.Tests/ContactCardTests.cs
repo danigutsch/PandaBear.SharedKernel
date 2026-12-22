@@ -159,7 +159,6 @@ public sealed class ContactCardTests : BunitContext
 
         // Assert
         var root = cut.Find(".site-contact-card");
-        BunitElementAssertions.HasClass(root.ClassList, "extra");
-        root.GetAttribute("data-test").ShouldBe("x");
+        root.ShouldCarryExtraClassAndAttribute();
     }
 }

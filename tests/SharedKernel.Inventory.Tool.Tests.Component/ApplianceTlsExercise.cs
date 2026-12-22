@@ -22,16 +22,12 @@ internal static class ApplianceTlsExercise
         return await trust.Invoker!.SendAsync(request, TestContext.Current.CancellationToken);
     }
 
-    /// <summary>Requires that the handshake is refused.</summary>
+    /// <summary>Returns the request of a handshake that the trust is expected to refuse, which runs when awaited.</summary>
     /// <param name="trust">The trust under test.</param>
     /// <param name="port">The server's port.</param>
-    public static async Task Refused(ApplianceCertificateTrust trust, int port)
+    public static Func<Task> Handshake(ApplianceCertificateTrust trust, int port) => async () =>
     {
-        Func<Task> request = async () =>
-        {
-            var response = await Get(trust, port);
-            response.Dispose();
-        };
-        await request.ShouldThrow<HttpRequestException>();
-    }
+        var response = await Get(trust, port);
+        response.Dispose();
+    };
 }

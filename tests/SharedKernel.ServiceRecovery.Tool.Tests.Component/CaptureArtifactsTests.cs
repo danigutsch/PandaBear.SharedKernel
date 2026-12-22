@@ -7,12 +7,11 @@ public sealed class CaptureArtifactsTests
     public async Task Removes_only_the_journaled_database_dump_and_labeled_helpers()
     {
         // Arrange
-        using var root = new TemporaryDirectory();
         var operation = Guid.NewGuid().ToString("N");
         var helper = new string('a', 64);
-        var runtime = new ScriptedDocker(root.Path, "CONTAINER ID\n" + helper, "", "");
+        using var runtime = new ScriptedDocker("CONTAINER ID\n" + helper, "", "");
         var site = runtime.Instance();
-        var journal = new CaptureJournal(site, Path.Join(root.Path, "capture.age"), false, operation, "");
+        var journal = new CaptureJournal(site, Path.Join(runtime.Root, "capture.age"), false, operation, "");
 
         // Act
         await new CaptureArtifacts(journal).Remove(TestContext.Current.CancellationToken);
@@ -27,9 +26,8 @@ public sealed class CaptureArtifactsTests
     public async Task Rejects_an_unrecognized_native_helper_identity_before_removing_anything()
     {
         // Arrange
-        using var root = new TemporaryDirectory();
-        var runtime = new ScriptedDocker(root.Path, "unrelated name");
-        var journal = new CaptureJournal(runtime.Instance(), Path.Join(root.Path, "capture.age"), false, Guid.NewGuid().ToString("N"), "");
+        using var runtime = new ScriptedDocker("unrelated name");
+        var journal = new CaptureJournal(runtime.Instance(), Path.Join(runtime.Root, "capture.age"), false, Guid.NewGuid().ToString("N"), "");
 
         // Act
         Func<Task> cleanup = async () => await new CaptureArtifacts(journal).Remove(TestContext.Current.CancellationToken);

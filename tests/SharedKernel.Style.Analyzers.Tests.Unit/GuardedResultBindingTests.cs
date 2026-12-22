@@ -48,10 +48,10 @@ public sealed class GuardedResultBindingTests
             """;
 
         // Act
-        var diagnostics = await ResultProjectionAnalyzerScenario.Analyze(source);
+        var analysis = await ResultProjectionAnalyzerScenario.Analyze(source);
 
         // Assert
-        diagnostics.ShouldBeEmpty();
+        analysis.ShouldReportNothing();
     }
 
     [Fact]
@@ -83,10 +83,10 @@ public sealed class GuardedResultBindingTests
             """;
 
         // Act
-        var diagnostics = await ResultProjectionAnalyzerScenario.Analyze(source);
+        var analysis = await ResultProjectionAnalyzerScenario.Analyze(source);
 
         // Assert
-        diagnostics.ShouldBeEmpty();
+        analysis.ShouldReportNothing();
     }
 
     [Fact]
@@ -109,10 +109,10 @@ public sealed class GuardedResultBindingTests
             """;
 
         // Act
-        var diagnostics = await ResultProjectionAnalyzerScenario.Analyze(source);
+        var analysis = await ResultProjectionAnalyzerScenario.Analyze(source);
 
         // Assert
-        diagnostics.ShouldHaveSingleItem();
+        analysis.ShouldReportOne();
     }
 
     [Fact]
@@ -134,9 +134,9 @@ public sealed class GuardedResultBindingTests
             """;
 
         // Act
-        var diagnostics = await ResultProjectionAnalyzerScenario.Analyze(source, outputKind: OutputKind.ConsoleApplication);
+        var analysis = await ResultProjectionAnalyzerScenario.Analyze(source, outputKind: OutputKind.ConsoleApplication);
 
         // Assert
-        diagnostics.ShouldBeEmpty();
+        analysis.ShouldReportNothing();
     }
 }

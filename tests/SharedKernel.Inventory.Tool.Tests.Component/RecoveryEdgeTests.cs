@@ -61,8 +61,7 @@ public sealed class RecoveryEdgeTests
         var result = await f.Run("authentik");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL ", StringComparison.Ordinal);
+        result.ShouldFailVerificationReporting("FAIL ");
         result.Output.ShouldNotContain("OK token exchange", StringComparison.Ordinal);
     }
 
@@ -107,8 +106,7 @@ public sealed class RecoveryEdgeTests
         var result = await f.Run("authentik");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("a stage this check never answers: it enrolls no device, grants nothing and spends no printed code", StringComparison.Ordinal);
+        result.ShouldFailVerificationReporting("a stage this check never answers: it enrolls no device, grants nothing and spends no printed code");
         f.Authentik.Posts.ShouldBe(0);
     }
 
@@ -123,8 +121,7 @@ public sealed class RecoveryEdgeTests
         var result = await f.Run("authentik");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("UNPROVEN authentik asked for the account again instead of advancing past tester", StringComparison.Ordinal);
+        result.ShouldBeUnprovenReporting("UNPROVEN authentik asked for the account again instead of advancing past tester");
         f.Authentik.Posts.ShouldBe(1);
     }
 
@@ -171,8 +168,7 @@ public sealed class RecoveryEdgeTests
         var result = await f.Run("authentik");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("UNPROVEN A request would have left the declared origin.", StringComparison.Ordinal);
+        result.ShouldBeUnprovenReporting("UNPROVEN A request would have left the declared origin.");
         result.Output.ShouldNotContain("OK ", StringComparison.Ordinal);
     }
 
@@ -187,8 +183,7 @@ public sealed class RecoveryEdgeTests
         var result = await f.Run("authentik");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("UNPROVEN tester was not signed in: the flow executor gave no answer within the deadline", StringComparison.Ordinal);
+        result.ShouldBeUnprovenReporting("UNPROVEN tester was not signed in: the flow executor gave no answer within the deadline");
     }
 
     [Fact]
@@ -245,8 +240,7 @@ public sealed class RecoveryEdgeTests
         var result = await f.Run("vaultwarden");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL the declared attachment is listed with an address that is not its own download path", StringComparison.Ordinal);
+        result.ShouldFailVerificationReporting("FAIL the declared attachment is listed with an address that is not its own download path");
         f.Vault.Requests.ShouldNotContain(static request => request.Path == "/internal/secrets");
     }
 
@@ -261,8 +255,7 @@ public sealed class RecoveryEdgeTests
         var result = await f.Run("vaultwarden");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("UNPROVEN the declared attachment is larger than the 1 MiB that this check reads, so its digest was not compared", StringComparison.Ordinal);
+        result.ShouldBeUnprovenReporting("UNPROVEN the declared attachment is larger than the 1 MiB that this check reads, so its digest was not compared");
     }
 
     [Fact]

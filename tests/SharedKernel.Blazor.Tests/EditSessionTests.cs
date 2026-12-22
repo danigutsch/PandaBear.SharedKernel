@@ -68,7 +68,7 @@ public sealed class EditSessionTests
         using var session = EditSessionFixtures.Create();
 
         // Act
-        await session.Sync(Guid.NewGuid(), _ => ValueTask.FromResult(Result.NotFound<EditSessionRecord>("gone")), EditSessionFixtures.Fill);
+        await session.Sync(Guid.NewGuid(), EditSessionFixtures.FindsNothing, EditSessionFixtures.Fill);
 
         // Assert
         session.IsMissing.ShouldBeTrue();
@@ -106,12 +106,12 @@ public sealed class EditSessionTests
         using var session = EditSessionFixtures.Create();
         var first = Guid.NewGuid();
         var second = Guid.NewGuid();
-        await session.Sync(first, _ => ValueTask.FromResult(Result.Ok(new EditSessionRecord("First", 1))), EditSessionFixtures.Fill);
+        await session.Sync(first, EditSessionFixtures.Loads("First", 1), EditSessionFixtures.Fill);
         var oldSubmission = session.Submission;
         var resets = 0;
 
         // Act
-        await session.Sync(second, _ => ValueTask.FromResult(Result.Ok(new EditSessionRecord("Second", 5))), EditSessionFixtures.Fill, () => resets++);
+        await session.Sync(second, EditSessionFixtures.Loads("Second", 5), EditSessionFixtures.Fill, () => resets++);
 
         // Assert
         resets.ShouldBe(1);
@@ -125,10 +125,10 @@ public sealed class EditSessionTests
     {
         // Arrange
         using var session = EditSessionFixtures.Create();
-        await session.Sync(Guid.NewGuid(), _ => ValueTask.FromResult(Result.Ok(new EditSessionRecord("Bia", 1))), EditSessionFixtures.Fill);
+        await session.Sync(Guid.NewGuid(), EditSessionFixtures.Loads("Bia", 1), EditSessionFixtures.Fill);
 
         // Act
-        await session.Sync(null, _ => ValueTask.FromResult(Result.Ok(new EditSessionRecord("x", 1))), EditSessionFixtures.Fill);
+        await session.Sync(null, EditSessionFixtures.Loads(), EditSessionFixtures.Fill);
 
         // Assert
         session.Record.ShouldBeNull();
@@ -142,10 +142,10 @@ public sealed class EditSessionTests
     {
         // Arrange
         using var session = EditSessionFixtures.Create();
-        await session.Sync(Guid.NewGuid(), _ => ValueTask.FromResult(Result.NotFound<EditSessionRecord>("gone")), EditSessionFixtures.Fill);
+        await session.Sync(Guid.NewGuid(), EditSessionFixtures.FindsNothing, EditSessionFixtures.Fill);
 
         // Act
-        await session.Sync(null, _ => ValueTask.FromResult(Result.Ok(new EditSessionRecord("x", 1))), EditSessionFixtures.Fill);
+        await session.Sync(null, EditSessionFixtures.Loads(), EditSessionFixtures.Fill);
 
         // Assert
         session.IsMissing.ShouldBeFalse();
@@ -161,7 +161,7 @@ public sealed class EditSessionTests
         var first = session.Sync(Guid.NewGuid(), _ => new ValueTask<Result<EditSessionRecord>>(slow.Task), EditSessionFixtures.Fill);
 
         // Act
-        await session.Sync(Guid.NewGuid(), _ => ValueTask.FromResult(Result.Ok(new EditSessionRecord("Newer", 2))), EditSessionFixtures.Fill);
+        await session.Sync(Guid.NewGuid(), EditSessionFixtures.Loads("Newer", 2), EditSessionFixtures.Fill);
         slow.SetResult(Result.Ok(new EditSessionRecord("Older", 1)));
         await first;
 
@@ -175,7 +175,7 @@ public sealed class EditSessionTests
     {
         // Arrange
         using var session = EditSessionFixtures.Create();
-        await session.Sync(null, _ => ValueTask.FromResult(Result.Ok(new EditSessionRecord("x", 1))), EditSessionFixtures.Fill);
+        await session.Sync(null, EditSessionFixtures.Loads(), EditSessionFixtures.Fill);
 
         // Act
         await session.Submission!.Submit(() => Task.FromResult(Result.Invalid("bad", "Name", "Required")));
@@ -192,12 +192,12 @@ public sealed class EditSessionTests
     {
         // Arrange
         using var session = new EditSession<Guid, EditSessionForm, EditSessionRecord>(["Name"], "item", "item", conflictMessage: "Someone else saved first.");
-        await session.Sync(null, _ => ValueTask.FromResult(Result.Ok(new EditSessionRecord("x", 1))), EditSessionFixtures.Fill);
+        await session.Sync(null, EditSessionFixtures.Loads(), EditSessionFixtures.Fill);
         await session.Submission!.Submit(() => Task.FromResult(Result.Conflict("stale")));
         var forNew = session.Submission.Error;
 
         // Act
-        await session.Sync(Guid.NewGuid(), _ => ValueTask.FromResult(Result.Ok(new EditSessionRecord("Bia", 3))), EditSessionFixtures.Fill);
+        await session.Sync(Guid.NewGuid(), EditSessionFixtures.Loads("Bia", 3), EditSessionFixtures.Fill);
         await session.Submission!.Submit(() => Task.FromResult(Result.Conflict("stale")));
 
         // Assert
@@ -223,7 +223,7 @@ public sealed class EditSessionTests
 
         // Act
         Func<Task> noLoad = async () => await session.Sync(null, null!, EditSessionFixtures.Fill);
-        Func<Task> noFill = async () => await session.Sync(null, _ => ValueTask.FromResult(Result.Ok(new EditSessionRecord("x", 1))), null!);
+        Func<Task> noFill = async () => await session.Sync(null, EditSessionFixtures.Loads(), null!);
 
         // Assert
         await noLoad.ShouldThrow<ArgumentNullException>();

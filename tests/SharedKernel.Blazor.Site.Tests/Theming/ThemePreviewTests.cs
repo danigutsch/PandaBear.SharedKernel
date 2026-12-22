@@ -10,8 +10,7 @@ public sealed class ThemePreviewTests : BunitContext
     public void The_draft_is_applied_through_a_style_block_scoped_to_the_preview_ID()
     {
         // Act
-        var cut = Render<ThemePreview>(parameters => parameters
-            .Add(component => component.Theme, SiteTheme.Default)
+        var cut = this.RenderDefaultPreview(parameters => parameters
             .Add(component => component.ScopeId, "brand-preview"));
 
         // Assert
@@ -27,7 +26,7 @@ public sealed class ThemePreviewTests : BunitContext
     public void The_sample_shows_headings_text_a_link_small_text_buttons_a_card_and_a_navigation_strip()
     {
         // Act
-        var cut = Render<ThemePreview>(parameters => parameters.Add(component => component.Theme, SiteTheme.Default));
+        var cut = this.RenderDefaultPreview();
 
         // Assert
         var sample = cut.Find(".site-theme-preview__sample");
@@ -47,7 +46,7 @@ public sealed class ThemePreviewTests : BunitContext
     public void The_sample_headings_are_styled_text_so_the_page_outline_keeps_only_the_hosts_headings()
     {
         // Act
-        var cut = Render<ThemePreview>(parameters => parameters.Add(component => component.Theme, SiteTheme.Default));
+        var cut = this.RenderDefaultPreview();
 
         // Assert
         cut.FindAll("h1, h2, h3, h4, h5, h6, [role=\"heading\"]").ShouldBeEmpty();
@@ -58,11 +57,10 @@ public sealed class ThemePreviewTests : BunitContext
     public void The_contrast_table_and_the_issue_list_stay_outside_the_inert_sample()
     {
         // Arrange
-        var colors = ThemeFixtures.DefaultColorsWith(ThemeColorRole.Muted, ThemeFixtures.Pair("#d1d5db", "#9ca3af"));
-        var draft = SiteTheme.CreateDraft(colors, SiteTheme.Default.Typography).ShouldBeSuccess();
+        var draft = ThemeFixtures.PaleMutedDraft();
 
         // Act
-        var cut = Render<ThemePreview>(parameters => parameters.Add(component => component.Theme, draft));
+        var cut = this.RenderPreview(draft);
 
         // Assert
         cut.FindAll("[aria-hidden=\"true\"]").ShouldAllSatisfy(hidden => hidden.ClassList.ShouldContain("site-theme-preview__swatch"));
@@ -76,8 +74,7 @@ public sealed class ThemePreviewTests : BunitContext
     public void The_parent_owns_the_scheme_and_width_toggles(ColorScheme scheme, bool narrow, string theme, string width)
     {
         // Act
-        var cut = Render<ThemePreview>(parameters => parameters
-            .Add(component => component.Theme, SiteTheme.Default)
+        var cut = this.RenderDefaultPreview(parameters => parameters
             .Add(component => component.Scheme, scheme)
             .Add(component => component.Narrow, narrow));
 
@@ -91,8 +88,7 @@ public sealed class ThemePreviewTests : BunitContext
     public void Additional_attributes_cannot_replace_the_ID_theme_or_width_the_preview_owns()
     {
         // Act
-        var cut = Render<ThemePreview>(parameters => parameters
-            .Add(component => component.Theme, SiteTheme.Default)
+        var cut = this.RenderDefaultPreview(parameters => parameters
             .Add(component => component.ScopeId, "brand-preview")
             .Add(component => component.Scheme, ColorScheme.Dark)
             .AddUnmatched("id", "other")
@@ -112,8 +108,7 @@ public sealed class ThemePreviewTests : BunitContext
     public void Contrast_results_for_the_shown_scheme_are_written_as_text()
     {
         // Act
-        var cut = Render<ThemePreview>(parameters => parameters
-            .Add(component => component.Theme, SiteTheme.Default)
+        var cut = this.RenderDefaultPreview(parameters => parameters
             .Add(component => component.Scheme, ColorScheme.Dark));
 
         // Assert
@@ -134,11 +129,10 @@ public sealed class ThemePreviewTests : BunitContext
     public void A_failing_pair_says_fail_in_text_and_its_rule_error_is_listed_with_its_field()
     {
         // Arrange
-        var colors = ThemeFixtures.DefaultColorsWith(ThemeColorRole.Muted, ThemeFixtures.Pair("#d1d5db", "#9ca3af"));
-        var draft = SiteTheme.CreateDraft(colors, SiteTheme.Default.Typography).ShouldBeSuccess();
+        var draft = ThemeFixtures.PaleMutedDraft();
 
         // Act
-        var cut = Render<ThemePreview>(parameters => parameters.Add(component => component.Theme, draft));
+        var cut = this.RenderPreview(draft);
 
         // Assert
         var failing = cut.FindAll("table.site-theme-preview__contrast tbody tr").Where(row => row.TextContent.Contains("Fail", StringComparison.Ordinal)).ToArray();
@@ -156,8 +150,7 @@ public sealed class ThemePreviewTests : BunitContext
         var draft = ThemeFixtures.PaleMutedDraft();
 
         // Act
-        var cut = Render<ThemePreview>(parameters => parameters
-            .Add(component => component.Theme, draft)
+        var cut = this.RenderPreview(draft, parameters => parameters
             .Add(component => component.ColorLabel, ThemeFixtures.EditorLabel));
 
         // Assert
@@ -181,8 +174,7 @@ public sealed class ThemePreviewTests : BunitContext
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal) { ["typography.h1.size"] = ["Enter a size in rem."] };
 
         // Act
-        var cut = Render<ThemePreview>(parameters => parameters
-            .Add(component => component.Theme, draft)
+        var cut = this.RenderPreview(draft, parameters => parameters
             .Add(component => component.Errors, errors));
 
         // Assert
@@ -198,7 +190,7 @@ public sealed class ThemePreviewTests : BunitContext
     public void Without_issues_no_issue_list_is_rendered()
     {
         // Act
-        var cut = Render<ThemePreview>(parameters => parameters.Add(component => component.Theme, SiteTheme.Default));
+        var cut = this.RenderDefaultPreview();
 
         // Assert
         cut.FindAll(".site-theme-preview__issues").Count.ShouldBe(0);
@@ -211,8 +203,7 @@ public sealed class ThemePreviewTests : BunitContext
         var texts = new ThemePreviewTexts { Label = "Pré-visualização", Pass = "Passa", ContrastCaption = "Contraste", DarkScheme = "escuro" };
 
         // Act
-        var cut = Render<ThemePreview>(parameters => parameters
-            .Add(component => component.Theme, SiteTheme.Default)
+        var cut = this.RenderDefaultPreview(parameters => parameters
             .Add(component => component.Scheme, ColorScheme.Dark)
             .Add(component => component.Texts, texts));
 
@@ -226,8 +217,8 @@ public sealed class ThemePreviewTests : BunitContext
     public void Re_rendering_with_a_new_draft_updates_the_style_without_script()
     {
         // Arrange
-        var cut = Render<ThemePreview>(parameters => parameters.Add(component => component.Theme, SiteTheme.Default));
-        var changed = SiteTheme.CreateDraft(ThemeFixtures.DefaultColorsWith(ThemeColorRole.Primary, ThemeFixtures.Pair("#0f766e", "#5eead4")), SiteTheme.Default.Typography).ShouldBeSuccess();
+        var cut = this.RenderDefaultPreview();
+        var changed = ThemeFixtures.TealPrimaryDraft();
 
         // Act
         cut.Render(parameters => parameters.Add(component => component.Theme, changed));
@@ -241,8 +232,7 @@ public sealed class ThemePreviewTests : BunitContext
     public void The_style_element_carries_the_nonce_so_a_strict_policy_admits_it()
     {
         // Act
-        var cut = Render<ThemePreview>(parameters => parameters
-            .Add(component => component.Theme, SiteTheme.Default)
+        var cut = this.RenderDefaultPreview(parameters => parameters
             .Add(component => component.Nonce, "q0Ub+/Xy_-9w4M1Lr2kE8A=="));
 
         // Assert
@@ -253,10 +243,9 @@ public sealed class ThemePreviewTests : BunitContext
     public void The_style_element_keeps_its_nonce_when_a_new_draft_is_rendered()
     {
         // Arrange
-        var cut = Render<ThemePreview>(parameters => parameters
-            .Add(component => component.Theme, SiteTheme.Default)
+        var cut = this.RenderDefaultPreview(parameters => parameters
             .Add(component => component.Nonce, "bm9uY2U="));
-        var changed = SiteTheme.CreateDraft(ThemeFixtures.DefaultColorsWith(ThemeColorRole.Primary, ThemeFixtures.Pair("#0f766e", "#5eead4")), SiteTheme.Default.Typography).ShouldBeSuccess();
+        var changed = ThemeFixtures.TealPrimaryDraft();
 
         // Act
         cut.Render(parameters => parameters.Add(component => component.Theme, changed));
@@ -271,7 +260,7 @@ public sealed class ThemePreviewTests : BunitContext
     public void Without_a_nonce_the_style_element_has_no_nonce_attribute()
     {
         // Act
-        var cut = Render<ThemePreview>(parameters => parameters.Add(component => component.Theme, SiteTheme.Default));
+        var cut = this.RenderDefaultPreview();
 
         // Assert
         cut.Find("style").HasAttribute("nonce").ShouldBeFalse();
@@ -285,8 +274,7 @@ public sealed class ThemePreviewTests : BunitContext
     public void A_nonce_that_is_not_a_base64_value_is_refused(string nonce)
     {
         // Act
-        var render = () => Render<ThemePreview>(parameters => parameters
-            .Add(component => component.Theme, SiteTheme.Default)
+        var render = () => this.RenderDefaultPreview(parameters => parameters
             .Add(component => component.Nonce, nonce));
 
         // Assert
@@ -297,8 +285,7 @@ public sealed class ThemePreviewTests : BunitContext
     public void Swatches_are_coloured_by_the_style_element_not_by_style_attributes_a_strict_policy_blocks()
     {
         // Act
-        var cut = Render<ThemePreview>(parameters => parameters
-            .Add(component => component.Theme, SiteTheme.Default)
+        var cut = this.RenderDefaultPreview(parameters => parameters
             .Add(component => component.ScopeId, "brand-preview"));
 
         // Assert
@@ -315,8 +302,7 @@ public sealed class ThemePreviewTests : BunitContext
     public void An_unsafe_scope_ID_is_refused()
     {
         // Act
-        var render = () => Render<ThemePreview>(parameters => parameters
-            .Add(component => component.Theme, SiteTheme.Default)
+        var render = () => this.RenderDefaultPreview(parameters => parameters
             .Add(component => component.ScopeId, "x\" onload=\"alert(1)"));
 
         // Assert

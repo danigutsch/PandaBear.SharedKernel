@@ -10,20 +10,19 @@ public sealed class CurrentTimeCodeFixTests
     public async Task Fix_uses_the_unique_in_scope_provider(string expression, string parameter, string replacement)
     {
         // Arrange
-        var workspace = CodeFixWorkspace.Create($$"""
+        var scenario = await StyleFixScenario.AtMarker(
+            $$"""
             public class Reader { public object Read({{parameter}}) => {{expression}}; }
-            """);
-        var diagnostic = await workspace.CreateDocumentDiagnostic("SKSTYLE014", expression);
+            """,
+            "SKSTYLE014",
+            expression);
 
         // Act
-        var actions = await workspace.GetCodeActions(new StyleCodeFixProvider(), diagnostic);
-        await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
-        var changed = await workspace.GetDocumentText();
-        var diagnostics = await workspace.GetCompilationDiagnostics();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        changed.ShouldContain(replacement, StringComparison.Ordinal);
-        diagnostics.Where(static d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error).ShouldBeEmpty();
+        fix.Text.ShouldContain(replacement, StringComparison.Ordinal);
+        fix.ShouldCompileWithoutErrors();
     }
 
     [Theory]
@@ -34,13 +33,15 @@ public sealed class CurrentTimeCodeFixTests
     public async Task Fix_declines_missing_ambiguous_or_wall_clock_conversions(string parameters, string expression)
     {
         // Arrange
-        var workspace = CodeFixWorkspace.Create($$"""
+        var scenario = await StyleFixScenario.AtMarker(
+            $$"""
             public class Reader { public object Read({{parameters}}) => {{expression}}; }
-            """);
-        var diagnostic = await workspace.CreateDocumentDiagnostic("SKSTYLE014", expression);
+            """,
+            "SKSTYLE014",
+            expression);
 
         // Act
-        var actions = await workspace.GetCodeActions(new StyleCodeFixProvider(), diagnostic);
+        var actions = await scenario.OfferFixes();
 
         // Assert
         actions.ShouldBeEmpty();
@@ -55,7 +56,8 @@ public sealed class CurrentTimeCodeFixTests
     public async Task Provider_selection_respects_members_nullability_and_static_context(string member, string local, string replacement, bool expected, bool isStatic = false)
     {
         // Arrange
-        var workspace = CodeFixWorkspace.Create($$"""
+        var scenario = await StyleFixScenario.AtMarker(
+            $$"""
             #nullable enable
             public class Reader
             {
@@ -66,20 +68,21 @@ public sealed class CurrentTimeCodeFixTests
                     return DateTimeOffset.UtcNow;
                 }
             }
-            """);
-        var diagnostic = await workspace.CreateDocumentDiagnostic("SKSTYLE014", "DateTimeOffset.UtcNow");
+            """,
+            "SKSTYLE014",
+            "DateTimeOffset.UtcNow");
 
         // Act
-        var actions = await workspace.GetCodeActions(new StyleCodeFixProvider(), diagnostic);
+        var actions = await scenario.OfferFixes();
 
         // Assert
         actions.Count.ShouldBe(expected ? 1 : 0);
         if (expected)
         {
-            await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
-            var changed = await workspace.GetDocumentText();
+            await scenario.Workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
+            var changed = await scenario.Workspace.GetDocumentText();
             changed.ShouldContain(replacement, StringComparison.Ordinal);
-            var diagnostics = await workspace.GetCompilationDiagnostics();
+            var diagnostics = await scenario.Workspace.GetCompilationDiagnostics();
             diagnostics.Where(static d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error).ShouldBeEmpty();
         }
     }

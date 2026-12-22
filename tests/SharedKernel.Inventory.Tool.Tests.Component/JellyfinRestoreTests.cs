@@ -1,5 +1,4 @@
 using System.Runtime.Versioning;
-using System.Text;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
@@ -10,8 +9,7 @@ public sealed class JellyfinRestoreTests
     public async Task A_whole_archive_is_proven_and_the_line_that_the_site_reads_names_the_account_count()
     {
         // Arrange
-        using var backup = new JellyfinBackup();
-        backup.Write();
+        using var backup = JellyfinBackup.WithWholeArchive();
 
         // Act
         var run = await backup.Verify();
@@ -79,12 +77,7 @@ public sealed class JellyfinRestoreTests
     public async Task A_member_whose_bytes_changed_after_the_archive_was_written_fails_its_crc()
     {
         // Arrange
-        using var backup = new JellyfinBackup();
-        var path = backup.Write();
-        var bytes = await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken);
-        var at = Encoding.UTF8.GetString(bytes).IndexOf("person0", StringComparison.Ordinal);
-        bytes[at + 6] ^= 0x01;
-        await File.WriteAllBytesAsync(path, bytes, TestContext.Current.CancellationToken);
+        using var backup = JellyfinBackup.WithMemberBytesChanged();
 
         // Act
         var run = await backup.Verify();
@@ -98,11 +91,7 @@ public sealed class JellyfinRestoreTests
     public async Task A_damaged_central_directory_is_a_failure_and_never_a_crash()
     {
         // Arrange
-        using var backup = new JellyfinBackup();
-        var path = backup.Write();
-        var bytes = await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken);
-        bytes[^12] ^= 0xFF;
-        await File.WriteAllBytesAsync(path, bytes, TestContext.Current.CancellationToken);
+        using var backup = JellyfinBackup.WithDamagedCentralDirectory();
 
         // Act
         var run = await backup.Verify();
@@ -131,12 +120,9 @@ public sealed class JellyfinRestoreTests
     public async Task An_archive_that_lost_its_tail_is_refused()
     {
         // Arrange
-        using var backup = new JellyfinBackup();
-        var path = backup.Write();
-        var bytes = await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken);
+        using var backup = JellyfinBackup.WithoutItsTail();
 
         // Act
-        await File.WriteAllBytesAsync(path, bytes.AsMemory(0, bytes.Length - 40).ToArray(), TestContext.Current.CancellationToken);
         var verification = await backup.Verify();
 
         // Assert
@@ -181,8 +167,7 @@ public sealed class JellyfinRestoreTests
         var run = await backup.Verify(deployed: deployed);
 
         // Assert
-        run.ExitCode.ShouldBe(1);
-        run.Error.ShouldContain("is not a version this drill can compare", StringComparison.Ordinal);
+        run.ShouldFail(1, "is not a version this drill can compare");
     }
 
     [Fact]
@@ -218,8 +203,7 @@ public sealed class JellyfinRestoreTests
         var run = await backup.Verify();
 
         // Assert
-        run.ExitCode.ShouldBe(1);
-        run.Error.ShouldContain(member, StringComparison.Ordinal);
+        run.ShouldFail(1, member);
         run.Error.ShouldContain("absent", StringComparison.Ordinal);
     }
 

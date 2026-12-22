@@ -7,16 +7,16 @@ public sealed class RenameFileCodeFixTests
     public async Task File_name_fix_renames_file_to_type_name()
     {
         // Arrange
-        var workspace = CodeFixWorkspace.Create("namespace Demo;\n\npublic sealed class Tour\n{\n}\n");
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.FileNameMismatch, "public sealed class Tour");
+        var scenario = await StyleFixScenario.AtMarker(
+            "namespace Demo;\n\npublic sealed class Tour\n{\n}\n",
+            Analyzers.StyleDiagnosticIds.FileNameMismatch,
+            "public sealed class Tour");
 
         // Act
-        var actions = await workspace.GetCodeActions(new StyleCodeFixProvider(), diagnostic);
-        var action = actions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(action);
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        var document = workspace.Workspace.CurrentSolution.Projects.ShouldHaveSingleItem().Documents.ShouldHaveSingleItem();
+        var document = fix.Solution.Projects.ShouldHaveSingleItem().Documents.ShouldHaveSingleItem();
         document.Name.ShouldBe("Tour.cs");
         document.FilePath.ShouldBe("/Tour.cs");
     }
@@ -25,17 +25,17 @@ public sealed class RenameFileCodeFixTests
     public async Task File_name_fix_uses_type_parameters_when_plain_name_is_taken()
     {
         // Arrange
-        var workspace = CodeFixWorkspace.Create("namespace Demo;\n\npublic sealed class Box<T>\n{\n}\n");
-        workspace.AddDocument("namespace Demo;\n\npublic sealed class Box\n{\n}\n", "Box.cs");
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.FileNameMismatch, "public sealed class Box<T>");
+        var scenario = await StyleFixScenario.AtMarker(
+            "namespace Demo;\n\npublic sealed class Box<T>\n{\n}\n",
+            Analyzers.StyleDiagnosticIds.FileNameMismatch,
+            "public sealed class Box<T>",
+            otherDocument: ("Box.cs", "namespace Demo;\n\npublic sealed class Box\n{\n}\n"));
 
         // Act
-        var actions = await workspace.GetCodeActions(new StyleCodeFixProvider(), diagnostic);
-        var action = actions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(action);
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        var documents = workspace.Workspace.CurrentSolution.Projects.ShouldHaveSingleItem().Documents;
+        var documents = fix.Solution.Projects.ShouldHaveSingleItem().Documents;
         documents.ShouldContain(static document => document.Name == "Box{T}.cs");
     }
 
@@ -43,12 +43,14 @@ public sealed class RenameFileCodeFixTests
     public async Task File_name_fix_is_not_offered_when_every_target_name_exists()
     {
         // Arrange
-        var workspace = CodeFixWorkspace.Create("namespace Demo;\n\npublic sealed class Tour\n{\n}\n");
-        workspace.AddDocument("namespace Demo;\n\npublic sealed class Other\n{\n}\n", "Tour.cs");
-        var diagnostic = await workspace.CreateDocumentDiagnostic(Analyzers.StyleDiagnosticIds.FileNameMismatch, "public sealed class Tour");
+        var scenario = await StyleFixScenario.AtMarker(
+            "namespace Demo;\n\npublic sealed class Tour\n{\n}\n",
+            Analyzers.StyleDiagnosticIds.FileNameMismatch,
+            "public sealed class Tour",
+            otherDocument: ("Tour.cs", "namespace Demo;\n\npublic sealed class Other\n{\n}\n"));
 
         // Act
-        var actions = await workspace.GetCodeActions(new StyleCodeFixProvider(), diagnostic);
+        var actions = await scenario.OfferFixes();
 
         // Assert
         actions.ShouldBeEmpty();

@@ -21,8 +21,7 @@ public sealed class ProjectSelectorTests : IDisposable
         var selection = await scope.Select(["docs/guide.md", path, "src/Core/Changed.cs"]);
 
         // Assert
-        selection.FullValidation.ShouldBeTrue();
-        selection.Reasons.ShouldBe(["Full validation: " + path + ": matches the full-validation pattern " + (path.EndsWith(".props", StringComparison.Ordinal) ? "*.props" : ".github/*") + "."]);
+        selection.ShouldRequireFullValidation("Full validation: " + path + ": matches the full-validation pattern " + (path.EndsWith(".props", StringComparison.Ordinal) ? "*.props" : ".github/*") + ".");
         selection.BuildProjects.Count.ShouldBe(3, "Full validation builds the whole solution.");
         SliceTests.Of(selection, "library").ShouldBe([CoreTests]);
     }
@@ -50,9 +49,8 @@ public sealed class ProjectSelectorTests : IDisposable
         var selection = await scope.Select(["docs/guide.md"], "src/Core/Core.csproj uses Exec.");
 
         // Assert
-        selection.FullValidation.ShouldBeTrue();
+        selection.ShouldRequireFullValidationMentioning("src/Core/Core.csproj uses Exec.");
         selection.DocumentationOnly.ShouldBeFalse();
-        selection.Reasons.ShouldHaveSingleItem().ShouldContain("src/Core/Core.csproj uses Exec.", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -84,9 +82,8 @@ public sealed class ProjectSelectorTests : IDisposable
         var selection = await scope.Select(["docs/Example.cs"]);
 
         // Assert
-        selection.FullValidation.ShouldBeTrue();
+        selection.ShouldRequireFullValidationMentioning("src/Core/Core.csproj");
         selection.DocumentationOnly.ShouldBeFalse();
-        selection.Reasons.ShouldHaveSingleItem().ShouldContain("src/Core/Core.csproj", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -190,8 +187,7 @@ public sealed class ProjectSelectorTests : IDisposable
         var selection = await scope.Select([path]);
 
         // Assert
-        selection.FullValidation.ShouldBeTrue();
-        selection.Reasons.ShouldBe(["Full validation: " + path + ": no solution project owns it."]);
+        selection.ShouldRequireFullValidation("Full validation: " + path + ": no solution project owns it.");
     }
 
     [Fact]
@@ -201,8 +197,7 @@ public sealed class ProjectSelectorTests : IDisposable
         var selection = await scope.Select(null);
 
         // Assert
-        selection.FullValidation.ShouldBeTrue();
-        selection.Reasons.ShouldBe(["Full validation: fixture"]);
+        selection.ShouldRequireFullValidation("Full validation: fixture");
         SliceTests.Of(selection, "library").ShouldBe([CoreTests]);
     }
 
@@ -224,8 +219,7 @@ public sealed class ProjectSelectorTests : IDisposable
         var selection = await scope.Select(["src/Dependent/Changed.cs"]);
 
         // Assert
-        selection.FullValidation.ShouldBeTrue();
-        selection.Reasons.ShouldHaveSingleItem().ShouldContain("src/Core/Core.csproj", StringComparison.Ordinal);
+        selection.ShouldRequireFullValidationMentioning("src/Core/Core.csproj");
     }
 
     [Fact]
@@ -238,8 +232,7 @@ public sealed class ProjectSelectorTests : IDisposable
         var selection = await scope.Select(["src/Dependent/Changed.cs"]);
 
         // Assert
-        selection.FullValidation.ShouldBeTrue();
-        selection.Reasons.ShouldBe(["Full validation: src/Dependent/Changed.cs: changed, and src/Core/Core.csproj cannot be read."]);
+        selection.ShouldRequireFullValidation("Full validation: src/Dependent/Changed.cs: changed, and src/Core/Core.csproj cannot be read.");
     }
 
     [Theory]
@@ -340,8 +333,7 @@ public sealed class ProjectSelectorTests : IDisposable
         var selection = await scope.Select(["src/Dependent/Changed.cs"]);
 
         // Assert
-        selection.FullValidation.ShouldBeTrue();
-        selection.Reasons.ShouldHaveSingleItem().ShouldContain("src/Core/Core.csproj", StringComparison.Ordinal);
+        selection.ShouldRequireFullValidationMentioning("src/Core/Core.csproj");
     }
 
     [Fact]
@@ -499,8 +491,7 @@ public sealed class ProjectSelectorTests : IDisposable
         var selection = await scope.Select(["config/settings.json"]);
 
         // Assert
-        selection.FullValidation.ShouldBeTrue();
-        selection.Reasons.ShouldHaveSingleItem().ShouldContain("src/Core/Core.csproj cannot be read.", StringComparison.Ordinal);
+        selection.ShouldRequireFullValidationMentioning("src/Core/Core.csproj cannot be read.");
         SliceTests.Of(selection, "library").ShouldBe([ConfigTests, CoreTests]);
     }
 
@@ -589,8 +580,7 @@ public sealed class ProjectSelectorTests : IDisposable
         var selection = await scope.Select(["other/settings.json"]);
 
         // Assert
-        selection.FullValidation.ShouldBeTrue();
-        selection.Reasons.ShouldHaveSingleItem().ShouldContain("no solution project owns it", StringComparison.Ordinal);
+        selection.ShouldRequireFullValidationMentioning("no solution project owns it");
     }
 
     [Theory]

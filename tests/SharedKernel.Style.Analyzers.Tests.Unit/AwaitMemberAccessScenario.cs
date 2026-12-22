@@ -29,9 +29,7 @@ internal static class AwaitMemberAccessScenario
             """);
         compilation = compilation.WithOptions(compilation.Options.WithSpecificDiagnosticOptions(
             compilation.Options.SpecificDiagnosticOptions.SetItem("SKSTYLE035", ReportDiagnostic.Warn)));
-        compilation.GetDiagnostics(TestContext.Current.CancellationToken)
-            .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .ShouldBeEmpty();
+        ScenarioCompilation.ThrowIfBroken(compilation, TestContext.Current.CancellationToken);
         var diagnostics = await AnalyzerRun.GetDiagnostics(compilation, new StyleAnalyzer(), (ImmutableDictionary<string, string>?)null, TestContext.Current.CancellationToken);
         return [.. diagnostics.Where(static diagnostic => diagnostic.Id == "SKSTYLE035")];
     }

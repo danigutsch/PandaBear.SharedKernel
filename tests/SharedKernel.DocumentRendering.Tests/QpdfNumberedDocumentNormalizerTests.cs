@@ -1,8 +1,5 @@
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using SharedKernel.DocumentRendering.Pdf;
-using SharedKernel.Processes;
 using SharedKernel.Testing;
 using static SharedKernel.DocumentRendering.Tests.QpdfNumberedDocumentFixture;
 
@@ -93,78 +90,59 @@ public sealed class QpdfNumberedDocumentNormalizerTests
         { "missing content reference", Edit(Metadata, root => SelectedPage(root)["/Contents"] = null) },
         { "changed content reference", Edit(Metadata, root => SelectedPage(root)["/Contents"] = "12 0 R") },
     };
-
     [Fact]
     public async Task Normalize_numbered_prepends_separate_artifacts_and_preserves_original_page_objects()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var commands = 0;
-        string? scratch = null;
-        var normalizer = new QpdfDocumentNormalizer(
-            Path.Combine(Path.GetTempPath(), "qualified-qpdf"),
-            4_096,
-            TimeSpan.FromSeconds(10),
-            async (command, outputLimit, token) =>
-            {
-                commands++;
-                scratch = command.WorkingDirectory;
-                if (command.ArgumentList.Contains("--json-object=trailer"))
-                {
-                    command.ArgumentList.ShouldContain("--json-key=pages");
-                    outputLimit.ShouldBe(65_536);
-                    return new CapturedProcessOutput(0, Encoding.UTF8.GetBytes(Trailer), string.Empty);
-                }
-
-                if (command.ArgumentList.Contains("--json-object=7,2"))
-                {
-                    command.ArgumentList.ShouldContain("--json-object=5,0");
-                    command.ArgumentList.ShouldContain("--json-object=6,0");
-                    command.ArgumentList.ShouldContain("--json-object=9,0");
-                    command.ArgumentList.ShouldNotContain("--json-object=11,0");
-                    outputLimit.ShouldBe(65_536);
-                    return new CapturedProcessOutput(0, Encoding.UTF8.GetBytes(Metadata), string.Empty);
-                }
-
-                command.ArgumentList.ShouldContain("--stream-data=preserve");
-                command.ArgumentList.ShouldContain("--object-streams=preserve");
-                command.ArgumentList.ShouldContain("--deterministic-id");
-                outputLimit.ShouldBe(4_096);
-                const string updateOption = "--update-from-json=";
-                var parameter = command.ArgumentList.ShouldHaveSingleItem(arg => arg.StartsWith(updateOption, StringComparison.Ordinal));
-                using var document = JsonDocument.Parse(await File.ReadAllBytesAsync(parameter[updateOption.Length..], token));
-                var edits = document.RootElement.GetProperty("qpdf")[1];
-                var firstPage = edits.GetProperty("obj:5 0 R").GetProperty("value");
-                firstPage.GetProperty("/Contents").ToString().ShouldBe("""["187 0 R","11 0 R"]""");
-                firstPage.GetProperty("/StructParents").GetInt32().ShouldBe(0);
-                var secondPage = edits.GetProperty("obj:6 0 R").GetProperty("value");
-                secondPage.GetProperty("/Contents").ToString().ShouldBe("""["188 0 R","15 0 R","17 0 R"]""");
-                secondPage.GetProperty("/StructParents").GetInt32().ShouldBe(1);
-                secondPage.GetProperty("/Annots").ToString().ShouldBe("""["16 0 R"]""");
-                edits.TryGetProperty("obj:16 0 R", out _).ShouldBeFalse();
-                edits.TryGetProperty("obj:9 0 R", out _).ShouldBeFalse();
-                edits.GetProperty("obj:7 2 R").GetProperty("value").GetProperty("/CreationDate").GetString().ShouldBe("u:D:19700101000000+00'00'");
-
-                var firstStream = edits.GetProperty("obj:187 0 R").GetProperty("stream");
-                var secondStream = edits.GetProperty("obj:188 0 R").GetProperty("stream");
-                firstStream.GetProperty("datafile").GetString().ShouldBe("page-number-1.stream");
-                secondStream.GetProperty("datafile").GetString().ShouldBe("page-number-2.stream");
-                var first = await File.ReadAllTextAsync(Path.Combine(command.WorkingDirectory, "page-number-1.stream"), token);
-                var second = await File.ReadAllTextAsync(Path.Combine(command.WorkingDirectory, "page-number-2.stream"), token);
-                first.ShouldContain("q\n/Artifact << /Type /Pagination /Attached [/Bottom] >> BDC\n", StringComparison.Ordinal);
-                first.ShouldContain("1 0 0 1 294.48 16 cm\n", StringComparison.Ordinal);
-                first.ShouldContain("EMC\nQ\n", StringComparison.Ordinal);
-                second.ShouldNotBe(first);
-                return new CapturedProcessOutput(0, GeneratedPdf, string.Empty);
-            });
+        var qpdf = ScriptedQpdf.RewritingTo(GeneratedPdf, Trailer, Metadata);
 
         // Act
-        var result = await normalizer.NormalizeNumbered(GeneratedPdf, DateTimeOffset.UnixEpoch, ct);
+        var result = await qpdf.NormalizeNumbered(GeneratedPdf, DateTimeOffset.UnixEpoch, ct);
 
         // Assert
         result.ToArray().ShouldBe(GeneratedPdf);
-        commands.ShouldBe(3);
-        Directory.Exists(scratch).ShouldBeFalse();
+        qpdf.Calls.Count.ShouldBe(3);
+        var trailer = qpdf.Calls[0];
+        trailer.Arguments.ShouldContain("--json-object=trailer");
+        trailer.Arguments.ShouldContain("--json-key=pages");
+        trailer.OutputLimit.ShouldBe(65_536);
+        var selection = qpdf.Calls[1];
+        selection.Arguments.ShouldContain("--json-object=7,2");
+        selection.Arguments.ShouldContain("--json-object=5,0");
+        selection.Arguments.ShouldContain("--json-object=6,0");
+        selection.Arguments.ShouldContain("--json-object=9,0");
+        selection.Arguments.ShouldNotContain("--json-object=11,0");
+        selection.OutputLimit.ShouldBe(65_536);
+        var rewrite = qpdf.Calls[2];
+        rewrite.Arguments.ShouldContain("--stream-data=preserve");
+        rewrite.Arguments.ShouldContain("--object-streams=preserve");
+        rewrite.Arguments.ShouldContain("--deterministic-id");
+        rewrite.OutputLimit.ShouldBe(4_096);
+        rewrite.Arguments.ShouldHaveSingleItem(static arg => arg.StartsWith("--update-from-json=", StringComparison.Ordinal));
+        using var document = JsonDocument.Parse(rewrite.Update.ShouldNotBeNull());
+        var edits = document.RootElement.GetProperty("qpdf")[1];
+        var firstPage = edits.GetProperty("obj:5 0 R").GetProperty("value");
+        firstPage.GetProperty("/Contents").ToString().ShouldBe("""["187 0 R","11 0 R"]""");
+        firstPage.GetProperty("/StructParents").GetInt32().ShouldBe(0);
+        var secondPage = edits.GetProperty("obj:6 0 R").GetProperty("value");
+        secondPage.GetProperty("/Contents").ToString().ShouldBe("""["188 0 R","15 0 R","17 0 R"]""");
+        secondPage.GetProperty("/StructParents").GetInt32().ShouldBe(1);
+        secondPage.GetProperty("/Annots").ToString().ShouldBe("""["16 0 R"]""");
+        edits.TryGetProperty("obj:16 0 R", out _).ShouldBeFalse();
+        edits.TryGetProperty("obj:9 0 R", out _).ShouldBeFalse();
+        edits.GetProperty("obj:7 2 R").GetProperty("value").GetProperty("/CreationDate").GetString().ShouldBe("u:D:19700101000000+00'00'");
+        var firstStream = edits.GetProperty("obj:187 0 R").GetProperty("stream");
+        var secondStream = edits.GetProperty("obj:188 0 R").GetProperty("stream");
+        firstStream.GetProperty("datafile").GetString().ShouldBe("page-number-1.stream");
+        secondStream.GetProperty("datafile").GetString().ShouldBe("page-number-2.stream");
+        var first = rewrite.Files["page-number-1.stream"];
+        var second = rewrite.Files["page-number-2.stream"];
+        first.ShouldContain("q\n/Artifact << /Type /Pagination /Attached [/Bottom] >> BDC\n", StringComparison.Ordinal);
+        first.ShouldContain("1 0 0 1 294.48 16 cm\n", StringComparison.Ordinal);
+        first.ShouldContain("EMC\nQ\n", StringComparison.Ordinal);
+        second.ShouldNotBe(first);
+        qpdf.ShouldHaveRemovedItsScratchDirectory();
     }
 
     [Theory]
@@ -177,27 +155,17 @@ public sealed class QpdfNumberedDocumentNormalizerTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        var commands = 0;
         const string mediaBox = "\"/MediaBox\":[0,0,594.95996,841.91998]";
         var invalidMetadata = Metadata.Replace(mediaBox, geometry, StringComparison.Ordinal);
-        var normalizer = new QpdfDocumentNormalizer(
-            Path.Combine(Path.GetTempPath(), "qualified-qpdf"),
-            4_096,
-            TimeSpan.FromSeconds(10),
-            (_, _, _) =>
-            {
-                commands++;
-                var json = commands == 1 ? Trailer : invalidMetadata;
-                return Task.FromResult(new CapturedProcessOutput(0, Encoding.UTF8.GetBytes(json), string.Empty));
-            });
+        var qpdf = ScriptedQpdf.ReplyingWith(Trailer, invalidMetadata);
 
         // Act
-        Func<Task> normalize = async () => await normalizer.NormalizeNumbered(GeneratedPdf, DateTimeOffset.UnixEpoch, ct);
+        Func<Task> normalize = async () => await qpdf.NormalizeNumbered(GeneratedPdf, DateTimeOffset.UnixEpoch, ct);
         var failure = await normalize.ShouldThrow<InvalidDataException>();
 
         // Assert
         failure.Message.ShouldBe(UnsupportedPageMetadata);
-        commands.ShouldBe(2);
+        qpdf.Calls.Count.ShouldBe(2);
     }
 
     [Theory]
@@ -205,8 +173,18 @@ public sealed class QpdfNumberedDocumentNormalizerTests
     public async Task Normalize_numbered_rejects_invalid_page_lists_before_selecting_objects(
         string scenario, string invalidTrailer, string expectedError)
     {
-        // Act, Assert
-        await RejectsNumberedInput(GeneratedPdf, scenario, expectedError, TestContext.Current.CancellationToken, invalidTrailer);
+        // Arrange
+        var qpdf = ScriptedQpdf.ReplyingWith(invalidTrailer);
+
+        // Act
+        Func<Task> normalize = async () => await qpdf.NormalizeNumbered(GeneratedPdf, DateTimeOffset.UnixEpoch, TestContext.Current.CancellationToken);
+        var failure = await normalize.ShouldThrow<InvalidDataException>();
+
+        // Assert
+        failure.Message.ShouldBe(expectedError, scenario);
+        qpdf.ShouldHaveStoppedBeforeRewriting(scenario);
+        qpdf.ShouldHaveUsedEveryReply(scenario);
+        qpdf.ShouldHaveRemovedItsScratchDirectory();
     }
 
     [Theory]
@@ -214,8 +192,17 @@ public sealed class QpdfNumberedDocumentNormalizerTests
     public async Task Normalize_numbered_rejects_inconsistent_selected_page_objects_before_rewriting(
         string scenario, string invalidObjects)
     {
-        // Act, Assert
-        await RejectsNumberedInput(
-            GeneratedPdf, scenario, UnsupportedPageMetadata, TestContext.Current.CancellationToken, Trailer, invalidObjects);
+        // Arrange
+        var qpdf = ScriptedQpdf.ReplyingWith(Trailer, invalidObjects);
+
+        // Act
+        Func<Task> normalize = async () => await qpdf.NormalizeNumbered(GeneratedPdf, DateTimeOffset.UnixEpoch, TestContext.Current.CancellationToken);
+        var failure = await normalize.ShouldThrow<InvalidDataException>();
+
+        // Assert
+        failure.Message.ShouldBe(UnsupportedPageMetadata, scenario);
+        qpdf.ShouldHaveStoppedBeforeRewriting(scenario);
+        qpdf.ShouldHaveUsedEveryReply(scenario);
+        qpdf.ShouldHaveRemovedItsScratchDirectory();
     }
 }

@@ -51,10 +51,7 @@ public sealed class SecretsFilesTests
         var result = await f.Run("files verify", Declaration);
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL a.sops.yml: sops reports this file is NOT encrypted", StringComparison.Ordinal);
-        result.Output.ShouldContain("OK b.sops.yml", StringComparison.Ordinal);
-        result.Output.ShouldContain("not all proven encrypted", StringComparison.Ordinal);
+        result.ShouldFailVerificationReporting("FAIL a.sops.yml: sops reports this file is NOT encrypted", "OK b.sops.yml", "not all proven encrypted");
     }
 
     [Theory]
@@ -75,8 +72,7 @@ public sealed class SecretsFilesTests
         var result = await f.Run("files verify", Declaration);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("UNPROVEN a.sops.yml: sops answered something other than an encrypted flag", StringComparison.Ordinal);
+        result.ShouldBeUnprovenReporting("UNPROVEN a.sops.yml: sops answered something other than an encrypted flag");
     }
 
     [Fact]
@@ -91,8 +87,7 @@ public sealed class SecretsFilesTests
         var result = await f.Run("files verify", Declaration);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("UNPROVEN a.sops.yml: sops could not read the file (exit status 1)", StringComparison.Ordinal);
+        result.ShouldBeUnprovenReporting("UNPROVEN a.sops.yml: sops could not read the file (exit status 1)");
         result.Output.ShouldNotContain(Leak, StringComparison.Ordinal);
     }
 
@@ -108,8 +103,7 @@ public sealed class SecretsFilesTests
         var result = await f.Run("files verify", Declaration);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("sops was not found on PATH", StringComparison.Ordinal);
+        result.ShouldBeRefusedReporting("sops was not found on PATH");
         f.Sops.Starts.ShouldBeEmpty();
     }
 
@@ -125,8 +119,7 @@ public sealed class SecretsFilesTests
         var result = await f.Run("files verify", Declaration);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("UNPROVEN a.sops.yml: sops could not be run", StringComparison.Ordinal);
+        result.ShouldBeUnprovenReporting("UNPROVEN a.sops.yml: sops could not be run");
         result.Output.ShouldNotContain("private start failure", StringComparison.Ordinal);
     }
 
@@ -141,8 +134,7 @@ public sealed class SecretsFilesTests
         var result = await f.Run("files verify", Declaration);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("no store was found", StringComparison.Ordinal);
+        result.ShouldBeRefusedReporting("no store was found");
         f.Sops.Starts.ShouldBeEmpty();
     }
 
@@ -201,8 +193,7 @@ public sealed class SecretsFilesTests
         var result = await f.Run("files verify", Declaration.Replace("files:", "files:\n  roots: [inventory, secrets]", StringComparison.Ordinal));
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("UNPROVEN secrets: the declared root does not exist", StringComparison.Ordinal);
+        result.ShouldBeUnprovenReporting("UNPROVEN secrets: the declared root does not exist");
     }
 
     [UnixFact]
@@ -219,10 +210,7 @@ public sealed class SecretsFilesTests
         var result = await f.Run("files verify", Declaration);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("UNPROVEN tree/b.sops.yml: a symbolic link is not followed", StringComparison.Ordinal);
-        result.Output.ShouldContain("UNPROVEN linked: a symbolic link to a directory is not followed", StringComparison.Ordinal);
-        result.Output.ShouldContain("OK real/a.sops.yml", StringComparison.Ordinal);
+        result.ShouldBeUnprovenReporting("UNPROVEN tree/b.sops.yml: a symbolic link is not followed", "UNPROVEN linked: a symbolic link to a directory is not followed", "OK real/a.sops.yml");
     }
 
     [Fact]
@@ -254,9 +242,7 @@ public sealed class SecretsFilesTests
         var result = await f.Run("files verify", "version: 1\nfiles:\n  roots: [linked, plain]\n  suffixes: [.sops.yml]\n");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("UNPROVEN linked: the declared root is a symbolic link, which is not followed", StringComparison.Ordinal);
-        result.Output.ShouldContain("OK plain/b.sops.yml", StringComparison.Ordinal);
+        result.ShouldBeUnprovenReporting("UNPROVEN linked: the declared root is a symbolic link, which is not followed", "OK plain/b.sops.yml");
     }
 
     [UnprivilegedUnixFact]
@@ -273,9 +259,7 @@ public sealed class SecretsFilesTests
         var result = await f.Run("files verify", Declaration);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("UNPROVEN closed: the directory cannot be read", StringComparison.Ordinal);
-        result.Output.ShouldContain("OK open/a.sops.yml", StringComparison.Ordinal);
+        result.ShouldBeUnprovenReporting("UNPROVEN closed: the directory cannot be read", "OK open/a.sops.yml");
     }
 
     [Theory]
@@ -301,9 +285,7 @@ public sealed class SecretsFilesTests
         var result = await f.Run("files verify", "version: 1\n" + body);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Invalid secrets declaration", StringComparison.Ordinal);
-        f.Sops.Starts.ShouldBeEmpty();
+        result.ShouldRefuseSecretsDeclarationWithoutStartingSops(f);
     }
 
     [Fact]
@@ -318,9 +300,7 @@ public sealed class SecretsFilesTests
         var result = await f.Run("files verify", "version: 1\nfiles:\n  suffixes: [.sops.yml]\n", declarationPath: "bad.yml");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Invalid secrets declaration", StringComparison.Ordinal);
-        f.Sops.Starts.ShouldBeEmpty();
+        result.ShouldRefuseSecretsDeclarationWithoutStartingSops(f);
     }
 
     [UnprivilegedUnixFact]
@@ -336,8 +316,7 @@ public sealed class SecretsFilesTests
         var result = await f.Run("files verify", "x", declarationPath: "locked.yml");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Invalid secrets declaration.", StringComparison.Ordinal);
+        result.ShouldBeRefusedReporting("Invalid secrets declaration.");
     }
 
     [Fact]
@@ -350,8 +329,7 @@ public sealed class SecretsFilesTests
         var onlyDocument = await f.Run("files verify", "version: 1\ndocument:\n  registry: r.yml\n  target: t.md\n  begin: B\n  end: E\n  tables:\n    - list: l\n      heading: H\n      columns:\n        - header: K\n          field: k\n");
 
         // Assert
-        onlyDocument.ExitCode.ShouldBe(2);
-        onlyDocument.Output.ShouldContain("no files section", StringComparison.Ordinal);
+        onlyDocument.ShouldBeRefusedReporting("no files section");
         var verification = await f.Run("files verify", string.Empty, missing: true);
         verification.ExitCode.ShouldBe(2);
     }

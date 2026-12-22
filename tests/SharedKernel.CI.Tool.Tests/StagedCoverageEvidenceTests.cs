@@ -10,14 +10,14 @@ public sealed class StagedCoverageEvidenceTests
         using var scenario = new StagedCoverageEvidenceScenario();
         var first = await scenario.Capture("TestResults/first", 1, 2);
         var second = await scenario.Capture("TestResults/second", 3, 4, 5);
-        first.ExitCode.ShouldBe(0, first.Error);
-        second.ExitCode.ShouldBe(0, second.Error);
+        first.ShouldSucceed();
+        second.ShouldSucceed();
 
         // Act
         var result = await scenario.Measure("TestResults/first", "TestResults/second");
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("5/5 changed executable lines and conditions.", StringComparison.Ordinal);
         scenario.Processes.Commands.ShouldContain(static command => command.Contains("--no-incremental", StringComparison.Ordinal));
         scenario.Processes.Commands.ShouldContain(static command => command.EndsWith(
@@ -31,14 +31,14 @@ public sealed class StagedCoverageEvidenceTests
         // Arrange
         using var scenario = new StagedCoverageEvidenceScenario();
         var capture = await scenario.Capture("TestResults/current", 1, 2, 3, 4, 5);
-        capture.ExitCode.ShouldBe(0, capture.Error);
+        capture.ShouldSucceed();
 
         // Act
         var result = await scenario.Invoke("coverage", "measure-staged", "--base", CoverageTestScope.BaseRevision,
             "--evidence", "TestResults/current/execution-library/results/coverage-evidence.json");
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("5/5 changed executable lines and conditions.", StringComparison.Ordinal);
         scenario.Processes.Commands.ShouldContain(static command => command.EndsWith(
             " " + CoverageTestScope.BaseRevision + " " + StagedCoverageEvidenceScenario.CurrentTree + " --", StringComparison.Ordinal));
@@ -53,15 +53,14 @@ public sealed class StagedCoverageEvidenceTests
         var previous = await scenario.Capture("TestResults/earlier", 3, 4, 5);
         scenario.Tree = StagedCoverageEvidenceScenario.CurrentTree;
         var current = await scenario.Capture("TestResults/later", 1, 2);
-        previous.ExitCode.ShouldBe(0, previous.Error);
-        current.ExitCode.ShouldBe(0, current.Error);
+        previous.ShouldSucceed();
+        current.ShouldSucceed();
 
         // Act
         var result = await scenario.Measure("TestResults/later", "TestResults/earlier");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("earlier", StringComparison.Ordinal);
+        result.ShouldFail(2, "earlier");
         result.Error.ShouldContain("staged tree", StringComparison.Ordinal);
         result.Output.ShouldNotContain("Staged coverage measured", StringComparison.Ordinal);
     }
@@ -72,15 +71,14 @@ public sealed class StagedCoverageEvidenceTests
         // Arrange
         using var scenario = new StagedCoverageEvidenceScenario();
         var capture = await scenario.Capture("TestResults/recorded", 1);
-        capture.ExitCode.ShouldBe(0, capture.Error);
+        capture.ShouldSucceed();
         scenario.ChangeReport("TestResults/recorded");
 
         // Act
         var result = await scenario.Measure("TestResults/recorded");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("coverage.cobertura.1.xml", StringComparison.Ordinal);
+        result.ShouldFail(2, "coverage.cobertura.1.xml");
         result.Error.ShouldContain("does not match", StringComparison.Ordinal);
         result.Output.ShouldNotContain("Staged coverage measured", StringComparison.Ordinal);
     }
@@ -98,8 +96,7 @@ public sealed class StagedCoverageEvidenceTests
         var result = await scenario.Capture("TestResults/edited", 1);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("staged tree changed", StringComparison.Ordinal);
+        result.ShouldFail(2, "staged tree changed");
         scenario.HasEvidence("TestResults/edited").ShouldBeFalse();
     }
 
@@ -116,8 +113,7 @@ public sealed class StagedCoverageEvidenceTests
         var result = await scenario.Capture("TestResults/unstaged", 1);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("unstaged changes", StringComparison.Ordinal);
+        result.ShouldFail(2, "unstaged changes");
         scenario.Processes.Commands.ShouldNotContain(static command => command.StartsWith("dotnet ", StringComparison.Ordinal));
         scenario.HasEvidence("TestResults/unstaged").ShouldBeFalse();
     }
@@ -137,8 +133,7 @@ public sealed class StagedCoverageEvidenceTests
         var result = await scenario.Measure("TestResults/invalid");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(expectedError, StringComparison.Ordinal);
+        result.ShouldFail(2, expectedError);
         result.Output.ShouldNotContain("Staged coverage measured", StringComparison.Ordinal);
     }
 
@@ -153,10 +148,8 @@ public sealed class StagedCoverageEvidenceTests
         var measure = await scenario.Invoke("coverage", "measure-staged", "--report", "another.xml", "--evidence", "capture.json");
 
         // Assert
-        run.ExitCode.ShouldBe(1);
-        run.Error.ShouldContain("--coverage-evidence requires --coverage", StringComparison.Ordinal);
-        measure.ExitCode.ShouldBe(1);
-        measure.Error.ShouldContain("Specify either --report or --evidence", StringComparison.Ordinal);
+        run.ShouldFail(1, "--coverage-evidence requires --coverage");
+        measure.ShouldFail(1, "Specify either --report or --evidence");
         scenario.Processes.Calls.ShouldBeEmpty();
     }
 }

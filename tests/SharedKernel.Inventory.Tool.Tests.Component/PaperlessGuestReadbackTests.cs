@@ -1,5 +1,3 @@
-using SharedKernel.InfrastructureInventory;
-using SharedKernel.InfrastructureInventory.Yaml;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
@@ -17,12 +15,8 @@ public sealed class PaperlessGuestReadbackTests
     [InlineData("403", "missing", false)]
     public async Task Only_a_protected_socket_and_the_declared_native_original_satisfy_readback(string status, string original, bool expected)
     {
-        // Act
-        var loaded = await InventoryYamlReader.ReadFile(Path.Join(AppContext.BaseDirectory, "Sites", "paperless.yaml"), TestContext.Current.CancellationToken);
-
-        // Assert
-        var site = loaded.ShouldBeSuccess();
-        var archive = site.Services.OfType<PaperlessService>().ShouldHaveSingleItem();
+        // Arrange
+        var (site, archive) = await PaperlessSample.Load();
         var nativeReads = 0;
         var observer = ScriptedProcessRunner.Answering(run =>
         {
@@ -40,7 +34,10 @@ public sealed class PaperlessGuestReadbackTests
             return new ProcessOutput(original == "missing" ? 1 : 0, original == "altered" ? new string('a', 64) : archive.Library.Readback.OriginalSha256);
         });
 
+        // Act
         var result = await DeployedService.From(archive).Unready(observer, site.Hosts[0], archive.Id, "web-container", TestContext.Current.CancellationToken);
+
+        // Assert
         result.ShouldBe(expected ? null : "restore protected document original for archive");
         nativeReads.ShouldBe(status is "401" or "403" ? 1 : 0);
         var dependency = await DeployedService.From(archive).Unready(observer, site.Hosts[0], archive.Id + "-db", "database", TestContext.Current.CancellationToken);

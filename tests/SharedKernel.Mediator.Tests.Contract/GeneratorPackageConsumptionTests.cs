@@ -65,7 +65,7 @@ public sealed class GeneratorPackageConsumptionTests(MediatorPackageFeedFixture 
         var generatedFiles = workspace.GetGeneratedFiles("Consumer.Customer.ModelSupport.g.cs");
 
         // Assert
-        buildOutput.ShouldContain("Build succeeded.", StringComparison.Ordinal);
+        buildOutput.ShouldHaveSucceeded();
         runOutput.ShouldContain("equal=True", StringComparison.Ordinal);
         generatedFiles.ShouldHaveSingleItem();
     }
@@ -109,7 +109,7 @@ public sealed class GeneratorPackageConsumptionTests(MediatorPackageFeedFixture 
         var generatedFiles = workspace.GetGeneratedFiles("SharedKernel.Results.Generated.ResultErrorCatalog.g.cs");
 
         // Assert
-        buildOutput.ShouldContain("Build succeeded.", StringComparison.Ordinal);
+        buildOutput.ShouldHaveSucceeded();
         generatedFiles.Select(File.ReadAllText).ShouldHaveSingleItem().ShouldContain("consumer-tourerrors-notfound", StringComparison.Ordinal);
     }
 
@@ -181,7 +181,7 @@ public sealed class GeneratorPackageConsumptionTests(MediatorPackageFeedFixture 
         var generatedFiles = workspace.GetGeneratedFiles("CallProxy.Consumer_IGreeter.g.cs");
 
         // Assert
-        buildOutput.ShouldContain("Build succeeded.", StringComparison.Ordinal);
+        buildOutput.ShouldHaveSucceeded();
         runOutput.ShouldContain("Hello Ana 5 Ana=Hello Ana", StringComparison.Ordinal);
         generatedFiles.ShouldHaveSingleItem();
     }

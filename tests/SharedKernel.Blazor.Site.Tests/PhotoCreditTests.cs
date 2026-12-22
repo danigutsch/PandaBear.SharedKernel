@@ -24,9 +24,7 @@ public sealed class PhotoCreditTests : BunitContext
         var item = new PhotoCreditItem("serra", "Serra Azul", credit);
 
         // Act
-        var cut = Render<PhotoCredit>(parameters => parameters
-            .Add(component => component.Item, item)
-            .Add(component => component.Labels, Labels));
+        var cut = this.RenderCredit(item);
 
         // Assert
         cut.Find(".site-photo-credit").TextContent.ShouldContain(recorded.Author, StringComparison.Ordinal);
@@ -44,9 +42,7 @@ public sealed class PhotoCreditTests : BunitContext
             "https://creativecommons.org/licenses/by/4.0/legalcode.en");
 
         // Act
-        var cut = Render<PhotoCredit>(parameters => parameters
-            .Add(component => component.Item, item)
-            .Add(component => component.Labels, Labels));
+        var cut = this.RenderCredit(item);
 
         // Assert
         cut.Find(".site-photo-credit").TextContent.ShouldContain("Foto: Ana <Silva>.", StringComparison.Ordinal);
@@ -71,9 +67,7 @@ public sealed class PhotoCreditTests : BunitContext
         };
 
         // Act
-        var cut = Render<PhotoCredit>(parameters => parameters
-            .Add(component => component.Item, item)
-            .Add(component => component.Labels, Labels)
+        var cut = this.RenderCredit(item, parameters => parameters
             .Add(component => component.Compact, true));
 
         // Assert
@@ -91,9 +85,7 @@ public sealed class PhotoCreditTests : BunitContext
         var item = Photo("cascata", "Cascata", ContentLicenseKind.CustomTerms, "Termos do arquivo", "https://archive.example/terms");
 
         // Act
-        var cut = Render<PhotoCredit>(parameters => parameters
-            .Add(component => component.Item, item)
-            .Add(component => component.Labels, Labels)
+        var cut = this.RenderCredit(item, parameters => parameters
             .Add(component => component.Compact, true));
 
         // Assert
@@ -113,9 +105,7 @@ public sealed class PhotoCreditTests : BunitContext
         var item = new PhotoCreditItem("cascata", "Cascata", credit);
 
         // Act
-        var cut = Render<PhotoCredit>(parameters => parameters
-            .Add(component => component.Item, item)
-            .Add(component => component.Labels, Labels)
+        var cut = this.RenderCredit(item, parameters => parameters
             .Add(component => component.Compact, compact));
 
         // Assert
@@ -132,13 +122,9 @@ public sealed class PhotoCreditTests : BunitContext
             "https://creativecommons.org/licenses/by/4.0/");
 
         // Act
-        var noCredit = Render<PhotoCredit>(parameters => parameters
-            .Add(component => component.Item, empty)
-            .Add(component => component.Labels, Labels)
+        var noCredit = this.RenderCredit(empty, parameters => parameters
             .Add(component => component.Compact, true));
-        var unknown = Render<PhotoCredit>(parameters => parameters
-            .Add(component => component.Item, ambiguous)
-            .Add(component => component.Labels, Labels));
+        var unknown = this.RenderCredit(ambiguous);
 
         // Assert
         noCredit.Markup.Trim().ShouldBe(string.Empty);
@@ -258,9 +244,7 @@ public sealed class PhotoCreditTests : BunitContext
         var item = Photo("valid", "A photo", ContentLicenseKind.Unknown) with { Id = id };
 
         // Act
-        var render = () => Render<PhotoCredit>(parameters => parameters
-            .Add(component => component.Item, item)
-            .Add(component => component.Labels, Labels));
+        var render = () => this.RenderCredit(item);
 
         // Assert
         render.ShouldThrow<ArgumentException>().ParamName.ShouldBe(nameof(PhotoCredit.Item));

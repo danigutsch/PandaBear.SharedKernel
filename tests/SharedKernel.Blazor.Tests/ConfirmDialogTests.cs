@@ -42,7 +42,7 @@ public sealed class ConfirmDialogTests : BunitContext
     {
         // Arrange
         var cut = Render<ConfirmDialog>();
-        var answer = cut.InvokeAsync(async () => await cut.Instance.Ask(ConfirmDialogTestRequests.Delete()));
+        var answer = cut.AskToDelete();
 
         // Act
         await cut.Find(".confirm-dialog__confirm").ClickAsync();
@@ -61,7 +61,7 @@ public sealed class ConfirmDialogTests : BunitContext
     {
         // Arrange
         var cut = Render<ConfirmDialog>();
-        var answer = cut.InvokeAsync(async () => await cut.Instance.Ask(ConfirmDialogTestRequests.Delete()));
+        var answer = cut.AskToDelete();
 
         // Act
         if (how == "escape")
@@ -84,7 +84,7 @@ public sealed class ConfirmDialogTests : BunitContext
     {
         // Arrange
         var cut = Render<ConfirmDialog>();
-        var answer = cut.InvokeAsync(async () => await cut.Instance.Ask(ConfirmDialogTestRequests.Delete()));
+        var answer = cut.AskToDelete();
 
         // Act
         await cut.Find("[role=dialog]").KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "a" });
@@ -102,7 +102,7 @@ public sealed class ConfirmDialogTests : BunitContext
     {
         // Arrange
         var cut = Render<ConfirmDialog>();
-        _ = cut.InvokeAsync(async () => await cut.Instance.Ask(ConfirmDialogTestRequests.Delete()));
+        _ = cut.AskToDelete();
         JSInterop.VerifyFocusAsyncInvoke(1);
         var guards = cut.FindAll("span[tabindex='0']");
 
@@ -141,10 +141,10 @@ public sealed class ConfirmDialogTests : BunitContext
     {
         // Arrange
         var cut = Render<ConfirmDialog>();
-        var first = cut.InvokeAsync(async () => await cut.Instance.Ask(ConfirmDialogTestRequests.Delete()));
+        var first = cut.AskToDelete();
 
         // Act
-        var second = cut.InvokeAsync(async () => await cut.Instance.Ask(ConfirmDialogTestRequests.Delete()));
+        var second = cut.AskToDelete();
 
         // Assert
         var answered4 = await first;

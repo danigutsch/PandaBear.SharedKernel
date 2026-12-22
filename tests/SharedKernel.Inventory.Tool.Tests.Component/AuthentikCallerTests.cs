@@ -22,8 +22,7 @@ public sealed class AuthentikCallerTests
         var result = await f.Run(verb);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.Trim().ShouldBe(Mismatch);
+        result.ShouldRefuseCaller(Mismatch);
         f.Server.Requests.Select(static r => r.Method + " " + r.Path).ShouldBe(["GET /api/v3/core/users/me/"]);
     }
 
@@ -42,8 +41,7 @@ public sealed class AuthentikCallerTests
         var result = await f.Run(verb);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.Trim().ShouldBe(NotSuperuser);
+        result.ShouldRefuseCaller(NotSuperuser);
         f.Server.Requests.Select(static r => r.Method + " " + r.Path).ShouldBe(["GET /api/v3/core/users/me/"]);
     }
 
@@ -51,16 +49,14 @@ public sealed class AuthentikCallerTests
     public async Task Offboarding_by_a_non_superuser_operator_is_refused_without_a_write()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
         f.Server.ReportedSuperuser = false;
 
         // Act
         var result = await f.Run("offboard", extra: ["--person", "bob", "--ack"]);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.Trim().ShouldBe(NotSuperuser);
+        result.ShouldRefuseCaller(NotSuperuser);
         f.Server.Writes.ShouldBeEmpty();
     }
 
@@ -70,8 +66,7 @@ public sealed class AuthentikCallerTests
     public async Task A_delegated_command_signed_in_as_a_superuser_is_refused_without_a_write(string verb)
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
         f.Server.ReportedSuperuser = true;
 
         // Act
@@ -88,8 +83,7 @@ public sealed class AuthentikCallerTests
     public async Task A_delegated_command_signed_in_as_the_wrong_account_is_refused()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
         f.Server.ReportedUsername = "someone-else";
 
         // Act
@@ -105,8 +99,7 @@ public sealed class AuthentikCallerTests
     public async Task A_delegated_command_runs_with_the_non_superuser_delegate()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
 
         // Act
         var result = await f.Run("links", extra: ["--person", "alice", "--links-file", f.PathOf("links.txt")]);
@@ -120,8 +113,7 @@ public sealed class AuthentikCallerTests
     public async Task An_operator_command_runs_with_the_superuser_operator()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
 
         // Act
         var result = await f.Run("plan");
@@ -178,8 +170,7 @@ public sealed class AuthentikCallerTests
         var result = await f.Run(group, verb, extra: verb == "export" ? ["--output", f.PathOf("export.json")] : null);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.Trim().ShouldBe(NotSuperuser);
+        result.ShouldRefuseCaller(NotSuperuser);
         f.Server.Requests.Select(static r => r.Method + " " + r.Path).ShouldBe(["GET /api/v3/core/users/me/"]);
     }
 
@@ -194,8 +185,7 @@ public sealed class AuthentikCallerTests
         var result = await f.Run("audit", "verify");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.Trim().ShouldBe(Mismatch);
+        result.ShouldRefuseCaller(Mismatch);
     }
 
     [Theory]

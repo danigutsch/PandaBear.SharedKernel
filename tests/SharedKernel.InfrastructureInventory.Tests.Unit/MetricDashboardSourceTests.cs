@@ -28,6 +28,6 @@ public sealed class MetricDashboardSourceTests
         };
 
         // Act, Assert
-        InventoryValidator.Validate(InventoryFixture.WithServices(store)).IsSuccess.ShouldBe(valid);
+        InventoryValidator.Validate(InventoryFixture.WithServices(store)).ShouldBeAcceptedWhen(valid);
     }
 }

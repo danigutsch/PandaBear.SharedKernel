@@ -20,21 +20,27 @@ internal static class VersioningCommandLineRunner
     public static ParseResult Parse(params string[] args) => Create().Parse(args);
 
     /// <summary>
+    /// Invokes the command line with empty input, the system clock, and the cancellation token of the running test.
+    /// </summary>
+    public static async Task<CommandRun> Run(params string[] args) =>
+        await Invoke(args, TestContext.Current.CancellationToken);
+
+    /// <summary>
     /// Invokes the command line with empty input and the system clock.
     /// </summary>
-    public static async Task<CommandLineInvocation> Invoke(string[] args, CancellationToken ct) =>
+    public static async Task<CommandRun> Invoke(string[] args, CancellationToken ct) =>
         await Invoke(args, string.Empty, TimeProvider.System, ct);
 
     /// <summary>
     /// Invokes the command line with the given standard input text and the system clock.
     /// </summary>
-    public static async Task<CommandLineInvocation> Invoke(string[] args, string input, CancellationToken ct) =>
+    public static async Task<CommandRun> Invoke(string[] args, string input, CancellationToken ct) =>
         await Invoke(args, input, TimeProvider.System, ct);
 
     /// <summary>
     /// Invokes the command line with the given standard input text and time provider.
     /// </summary>
-    public static async Task<CommandLineInvocation> Invoke(string[] args, string input, TimeProvider timeProvider, CancellationToken ct)
+    public static async Task<CommandRun> Invoke(string[] args, string input, TimeProvider timeProvider, CancellationToken ct)
     {
         using var reader = new StringReader(input);
         return await Invoke(args, reader, timeProvider, ct);
@@ -43,17 +49,17 @@ internal static class VersioningCommandLineRunner
     /// <summary>
     /// Invokes the command line with the given input reader and the system clock.
     /// </summary>
-    public static async Task<CommandLineInvocation> Invoke(string[] args, TextReader input, CancellationToken ct) =>
+    public static async Task<CommandRun> Invoke(string[] args, TextReader input, CancellationToken ct) =>
         await Invoke(args, input, TimeProvider.System, ct);
 
     /// <summary>
     /// Invokes the command line in process with unwrapped help, capturing exit code, output, and error.
     /// </summary>
-    public static async Task<CommandLineInvocation> Invoke(string[] args, TextReader input, TimeProvider timeProvider, CancellationToken ct) =>
+    public static async Task<CommandRun> Invoke(string[] args, TextReader input, TimeProvider timeProvider, CancellationToken ct) =>
         await Invoke(VersioningCommandLine.Create(input, timeProvider), args, ct);
 
     /// <summary>Invokes a command tree built with the test's process runner.</summary>
-    public static async Task<CommandLineInvocation> Invoke(RootCommand command, string[] args, CancellationToken ct)
+    public static async Task<CommandRun> Invoke(RootCommand command, string[] args, CancellationToken ct)
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
@@ -70,6 +76,6 @@ internal static class VersioningCommandLineRunner
             ProcessTerminationTimeout = null,
         };
         var exitCode = await parseResult.InvokeAsync(configuration, ct);
-        return new CommandLineInvocation(exitCode, output.ToString(), error.ToString());
+        return new CommandRun(exitCode, output.ToString(), error.ToString());
     }
 }

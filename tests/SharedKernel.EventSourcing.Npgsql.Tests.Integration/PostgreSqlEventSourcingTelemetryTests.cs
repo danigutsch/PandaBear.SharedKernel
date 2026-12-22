@@ -1,6 +1,3 @@
-using System.Collections.Concurrent;
-using System.Diagnostics;
-
 namespace SharedKernel.EventSourcing.Npgsql.Tests.Integration;
 
 /// <summary>Tests the activities and metrics emitted by the PostgreSQL event store and checkpoint store.</summary>
@@ -37,161 +34,122 @@ public sealed class PostgreSqlEventSourcingTelemetryTests(PostgreSqlTestServerFi
     public async Task Append_and_load_emit_telemetry()
     {
         // Arrange
-        var stoppedActivities = new ConcurrentQueue<Activity>();
-        var measurements = new ConcurrentQueue<string>();
-        using var rootActivity = new Activity("append-and-load-test");
-        _ = rootActivity.Start();
-        using var activityListener = PostgreSqlEventStoreTestsHelpers.CreateActivityListener(
-            stoppedActivities,
-            rootActivity);
-        var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
-        using var meterListener = PostgreSqlEventStoreTestsHelpers.CreateMeterListener(measurements, options.Schema);
-        await using var store = new PostgreSqlEventStore(ConnectionString, new TestEventSerializer(), options);
-        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
+        await using var scenario = await PostgreSqlEventSourcingScenario.Migrated(ConnectionString);
+        using var telemetry = PostgreSqlTelemetryCapture.Listening("append-and-load-test", scenario.Options.Schema);
         var streamId = StreamId.From("catalog-tour-telemetry");
 
         // Act
-        await store.Append(
+        await scenario.Store.Append(
             streamId,
             ExpectedStreamRevision.NoStream,
             [new TestEvent("draft-created")],
             TestContext.Current.CancellationToken);
-        _ = await store.Load(streamId, afterRevision: null, TestContext.Current.CancellationToken);
+        _ = await scenario.Store.Load(streamId, afterRevision: null, TestContext.Current.CancellationToken);
 
         // Assert
-        stoppedActivities.ShouldContain(activity =>
-            string.Equals(activity.OperationName, PostgreSqlEventSourcingTelemetry.ActivityAppend, StringComparison.Ordinal)
-            && PostgreSqlEventStoreTestsHelpers.HasTag(activity, PostgreSqlEventSourcingTelemetry.TagOutcome, PostgreSqlEventSourcingTelemetry.OutcomeSuccess)
-            && PostgreSqlEventStoreTestsHelpers.HasTag(activity, "db.system.name", "postgresql")
-            && PostgreSqlEventStoreTestsHelpers.HasTag(activity, PostgreSqlEventSourcingTelemetry.TagExpectedRevisionMode, PostgreSqlEventSourcingTelemetry.ExpectedRevisionNoStream));
-        stoppedActivities.ShouldContain(activity =>
-            string.Equals(activity.OperationName, PostgreSqlEventSourcingTelemetry.ActivityLoad, StringComparison.Ordinal)
-            && PostgreSqlEventStoreTestsHelpers.HasTag(activity, "db.system.name", "postgresql")
-            && PostgreSqlEventStoreTestsHelpers.HasTag(activity, PostgreSqlEventSourcingTelemetry.TagEventCount, 1));
-        measurements.ShouldContain(PostgreSqlEventSourcingTelemetry.MetricAppendDuration, StringComparer.Ordinal);
-        measurements.ShouldContain(PostgreSqlEventSourcingTelemetry.MetricLoadDuration, StringComparer.Ordinal);
-        measurements.ShouldContain(PostgreSqlEventSourcingTelemetry.MetricEventsAppended, StringComparer.Ordinal);
-        measurements.ShouldContain(PostgreSqlEventSourcingTelemetry.MetricEventsLoaded, StringComparer.Ordinal);
+        telemetry.ShouldHaveStoppedActivity(
+            PostgreSqlEventSourcingTelemetry.ActivityAppend,
+            (PostgreSqlEventSourcingTelemetry.TagOutcome, PostgreSqlEventSourcingTelemetry.OutcomeSuccess),
+            ("db.system.name", "postgresql"),
+            (PostgreSqlEventSourcingTelemetry.TagExpectedRevisionMode, PostgreSqlEventSourcingTelemetry.ExpectedRevisionNoStream));
+        telemetry.ShouldHaveStoppedActivity(
+            PostgreSqlEventSourcingTelemetry.ActivityLoad,
+            ("db.system.name", "postgresql"),
+            (PostgreSqlEventSourcingTelemetry.TagEventCount, 1));
+        telemetry.ShouldHaveMeasured(
+            PostgreSqlEventSourcingTelemetry.MetricAppendDuration,
+            PostgreSqlEventSourcingTelemetry.MetricLoadDuration,
+            PostgreSqlEventSourcingTelemetry.MetricEventsAppended,
+            PostgreSqlEventSourcingTelemetry.MetricEventsLoaded);
     }
 
     [Fact]
     public async Task Append_conflict_emits_error_telemetry()
     {
         // Arrange
-        var stoppedActivities = new ConcurrentQueue<Activity>();
-        var measurements = new ConcurrentQueue<string>();
-        using var rootActivity = new Activity("append-conflict-test");
-        _ = rootActivity.Start();
-        using var activityListener = PostgreSqlEventStoreTestsHelpers.CreateActivityListener(
-            stoppedActivities,
-            rootActivity);
-        var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
-        using var meterListener = PostgreSqlEventStoreTestsHelpers.CreateMeterListener(measurements, options.Schema);
-        await using var store = new PostgreSqlEventStore(ConnectionString, new TestEventSerializer(), options);
-        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
+        await using var scenario = await PostgreSqlEventSourcingScenario.Migrated(ConnectionString);
+        using var telemetry = PostgreSqlTelemetryCapture.Listening("append-conflict-test", scenario.Options.Schema);
         var streamId = StreamId.From("catalog-tour-telemetry-conflict");
-        await store.Append(
+        await scenario.Store.Append(
             streamId,
             ExpectedStreamRevision.NoStream,
             [new TestEvent("draft-created")],
             TestContext.Current.CancellationToken);
 
         // Act
-        _ = await ShouldAssertionExtensions.ShouldThrow<ExpectedStreamRevisionConflictException>((Func<Task>)(async () => await store.Append(
+        _ = await ShouldAssertionExtensions.ShouldThrow<ExpectedStreamRevisionConflictException>((Func<Task>)(async () => await scenario.Store.Append(
                 streamId,
                 ExpectedStreamRevision.NoStream,
                 [new TestEvent("published")],
                 TestContext.Current.CancellationToken).AsTask()));
 
         // Assert
-        stoppedActivities.ShouldContain(activity =>
-            string.Equals(activity.OperationName, PostgreSqlEventSourcingTelemetry.ActivityAppend, StringComparison.Ordinal)
-            && activity.Status == ActivityStatusCode.Error
-            && PostgreSqlEventStoreTestsHelpers.HasTag(activity, PostgreSqlEventSourcingTelemetry.TagOutcome, PostgreSqlEventSourcingTelemetry.OutcomeConflict)
-            && PostgreSqlEventStoreTestsHelpers.HasTag(activity, PostgreSqlEventSourcingTelemetry.TagActualRevision, 1L));
-        measurements.ShouldContain(PostgreSqlEventSourcingTelemetry.MetricAppendConflicts, StringComparer.Ordinal);
+        telemetry.ShouldHaveStoppedFailedActivity(
+            PostgreSqlEventSourcingTelemetry.ActivityAppend,
+            (PostgreSqlEventSourcingTelemetry.TagOutcome, PostgreSqlEventSourcingTelemetry.OutcomeConflict),
+            (PostgreSqlEventSourcingTelemetry.TagActualRevision, 1L));
+        telemetry.ShouldHaveMeasured(PostgreSqlEventSourcingTelemetry.MetricAppendConflicts);
     }
 
     [Fact]
     public async Task Checkpoint_store_emits_telemetry()
     {
         // Arrange
-        var stoppedActivities = new ConcurrentQueue<Activity>();
-        var measurements = new ConcurrentQueue<string>();
-        using var rootActivity = new Activity("checkpoint-test");
-        _ = rootActivity.Start();
-        using var activityListener = PostgreSqlEventStoreTestsHelpers.CreateActivityListener(
-            stoppedActivities,
-            rootActivity);
-        var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
-        using var meterListener = PostgreSqlEventStoreTestsHelpers.CreateMeterListener(measurements, options.Schema);
-        await using var store = new PostgreSqlProjectionCheckpointStore(ConnectionString, options);
-        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
+        await using var scenario = await PostgreSqlEventSourcingScenario.Migrated(ConnectionString);
+        using var telemetry = PostgreSqlTelemetryCapture.Listening("checkpoint-test", scenario.Options.Schema);
         var checkpoint = new ProjectionCheckpoint("catalog-public-listing", 27);
 
         // Act
-        await store.Save(checkpoint, TestContext.Current.CancellationToken);
-        _ = await store.GetCheckpoint(checkpoint.ProjectionName, TestContext.Current.CancellationToken);
+        await scenario.Checkpoints.Save(checkpoint, TestContext.Current.CancellationToken);
+        _ = await scenario.Checkpoints.GetCheckpoint(checkpoint.ProjectionName, TestContext.Current.CancellationToken);
 
         // Assert
-        stoppedActivities.ShouldContain(activity =>
-            string.Equals(activity.OperationName, PostgreSqlEventSourcingTelemetry.ActivityCheckpoint, StringComparison.Ordinal)
-            && PostgreSqlEventStoreTestsHelpers.HasTag(activity, PostgreSqlEventSourcingTelemetry.TagOperation, "save_checkpoint")
-            && PostgreSqlEventStoreTestsHelpers.HasTag(activity, "db.system.name", "postgresql")
-            && PostgreSqlEventStoreTestsHelpers.HasTag(activity, PostgreSqlEventSourcingTelemetry.TagCheckpointPosition, 27L));
-        stoppedActivities.ShouldContain(activity =>
-            string.Equals(activity.OperationName, PostgreSqlEventSourcingTelemetry.ActivityCheckpoint, StringComparison.Ordinal)
-            && PostgreSqlEventStoreTestsHelpers.HasTag(activity, PostgreSqlEventSourcingTelemetry.TagOperation, "get_checkpoint"));
-        measurements.ShouldContain(PostgreSqlEventSourcingTelemetry.MetricCheckpointDuration, StringComparer.Ordinal);
+        telemetry.ShouldHaveStoppedActivity(
+            PostgreSqlEventSourcingTelemetry.ActivityCheckpoint,
+            (PostgreSqlEventSourcingTelemetry.TagOperation, "save_checkpoint"),
+            ("db.system.name", "postgresql"),
+            (PostgreSqlEventSourcingTelemetry.TagCheckpointPosition, 27L));
+        telemetry.ShouldHaveStoppedActivity(
+            PostgreSqlEventSourcingTelemetry.ActivityCheckpoint,
+            (PostgreSqlEventSourcingTelemetry.TagOperation, "get_checkpoint"));
+        telemetry.ShouldHaveMeasured(PostgreSqlEventSourcingTelemetry.MetricCheckpointDuration);
     }
 
     [Fact]
     public async Task Cancelled_operations_do_not_emit_error_telemetry()
     {
         // Arrange
-        var stoppedActivities = new ConcurrentQueue<Activity>();
-        var measurements = new ConcurrentQueue<string>();
-        using var rootActivity = new Activity("cancelled-operations-test");
-        _ = rootActivity.Start();
-        using var activityListener = PostgreSqlEventStoreTestsHelpers.CreateActivityListener(
-            stoppedActivities,
-            rootActivity);
-        var options = PostgreSqlEventStoreTestsHelpers.CreateOptions();
-        using var meterListener = PostgreSqlEventStoreTestsHelpers.CreateMeterListener(measurements, options.Schema);
-        await using var eventStore = new PostgreSqlEventStore(ConnectionString, new TestEventSerializer(), options);
-        await using var checkpointStore = new PostgreSqlProjectionCheckpointStore(ConnectionString, options);
-        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
-        await PostgreSqlEventStoreTestsHelpers.CreateSchema(ConnectionString, options, TestContext.Current.CancellationToken);
+        await using var scenario = await PostgreSqlEventSourcingScenario.Migrated(ConnectionString);
+        using var telemetry = PostgreSqlTelemetryCapture.Listening("cancelled-operations-test", scenario.Options.Schema);
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
 
         // Act
-        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>((Func<Task>)(async () => await eventStore.Append(
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>((Func<Task>)(async () => await scenario.Store.Append(
             StreamId.From("catalog-tour-cancelled-append"),
             ExpectedStreamRevision.NoStream,
             [new TestEvent("draft-created")],
             cancellation.Token)));
-        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>((Func<Task>)(async () => await eventStore.Load(
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>((Func<Task>)(async () => await scenario.Store.Load(
             StreamId.From("catalog-tour-cancelled-load"),
             afterRevision: null,
             cancellation.Token)));
-        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>((Func<Task>)(async () => await eventStore.LoadAfter(
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>((Func<Task>)(async () => await scenario.Store.LoadAfter(
             position: 0,
             maxCount: 1,
             cancellation.Token)));
-        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>((Func<Task>)(async () => await checkpointStore.GetCheckpoint(
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>((Func<Task>)(async () => await scenario.Checkpoints.GetCheckpoint(
             "catalog-cancelled-projection",
             cancellation.Token)));
-        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>((Func<Task>)(async () => await checkpointStore.Save(
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>((Func<Task>)(async () => await scenario.Checkpoints.Save(
             new ProjectionCheckpoint("catalog-cancelled-projection", 1),
             cancellation.Token)));
 
         // Assert
-        stoppedActivities.ShouldNotContain(activity =>
-            activity.Status == ActivityStatusCode.Error
-            || PostgreSqlEventStoreTestsHelpers.HasTag(activity, PostgreSqlEventSourcingTelemetry.TagOutcome, PostgreSqlEventSourcingTelemetry.OutcomeError));
-        measurements.ShouldNotContain(PostgreSqlEventSourcingTelemetry.MetricAppendDuration, StringComparer.Ordinal);
-        measurements.ShouldNotContain(PostgreSqlEventSourcingTelemetry.MetricLoadDuration, StringComparer.Ordinal);
-        measurements.ShouldNotContain(PostgreSqlEventSourcingTelemetry.MetricCheckpointDuration, StringComparer.Ordinal);
+        telemetry.ShouldHaveStoppedNoFailure();
+        telemetry.ShouldNotHaveMeasured(
+            PostgreSqlEventSourcingTelemetry.MetricAppendDuration,
+            PostgreSqlEventSourcingTelemetry.MetricLoadDuration,
+            PostgreSqlEventSourcingTelemetry.MetricCheckpointDuration);
     }
 }

@@ -63,9 +63,7 @@ public sealed class VaultwardenDeclarationTests
         var result = await f.Run("apply", declaration);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("outside the supported ranges", StringComparison.Ordinal);
-        f.Server.Requests.ShouldBeEmpty();
+        result.ShouldBeRefusedBeforeContact(f, "outside the supported ranges");
     }
 
     [Fact]
@@ -121,9 +119,7 @@ public sealed class VaultwardenDeclarationTests
         var result = await f.Run("apply");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("MASTER_REF is not set", StringComparison.Ordinal);
-        f.Server.Requests.ShouldBeEmpty();
+        result.ShouldBeRefusedBeforeContact(f, "MASTER_REF is not set");
     }
 
     [Fact]
@@ -137,9 +133,7 @@ public sealed class VaultwardenDeclarationTests
         var result = await f.Run("apply");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("item 'beta login'", StringComparison.Ordinal);
-        f.Server.Requests.ShouldBeEmpty();
+        result.ShouldBeRefusedBeforeContact(f, "item 'beta login'");
     }
 
     [Fact]
@@ -184,9 +178,7 @@ public sealed class VaultwardenDeclarationTests
         var result = await f.Run("apply", declaration);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("master password could not be read", StringComparison.Ordinal);
-        f.Server.Requests.ShouldBeEmpty();
+        result.ShouldBeRefusedBeforeContact(f, "master password could not be read");
     }
 
     [Fact]

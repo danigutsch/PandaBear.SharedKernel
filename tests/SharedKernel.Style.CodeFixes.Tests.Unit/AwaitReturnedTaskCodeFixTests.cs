@@ -1,7 +1,6 @@
 extern alias styleanalyzers;
 
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CodeFixes;
 using RequireAsyncAnalyzer = styleanalyzers::SharedKernel.Style.Analyzers.RequireAsyncAnalyzer;
 
 namespace SharedKernel.Style.CodeFixes.Tests.Unit;
@@ -27,10 +26,10 @@ public sealed class AwaitReturnedTaskCodeFixTests
     public async Task Fix_adds_async_and_awaits_the_returned_task(string member, string expected)
     {
         // Act
-        var changed = await AwaitReturnedTaskScenario.Fix(member);
+        var fix = await AwaitReturnedTaskScenario.Fix(member);
 
         // Assert
-        changed.ShouldContain(expected, StringComparison.Ordinal);
+        fix.ShouldBeResolvedAndContain(expected);
     }
 
     [Theory]
@@ -59,10 +58,10 @@ public sealed class AwaitReturnedTaskCodeFixTests
     public async Task Fix_rewrites_conditional_switch_and_wrapped_tasks(string member, string expected)
     {
         // Act
-        var changed = await AwaitReturnedTaskScenario.Fix(member);
+        var fix = await AwaitReturnedTaskScenario.Fix(member);
 
         // Assert
-        changed.ShouldContain(expected, StringComparison.Ordinal);
+        fix.ShouldBeResolvedAndContain(expected);
     }
 
     [Theory]
@@ -108,10 +107,10 @@ public sealed class AwaitReturnedTaskCodeFixTests
     public async Task Fix_rewrites_every_return_of_a_block_body(string member, string expected)
     {
         // Act
-        var changed = await AwaitReturnedTaskScenario.Fix(member);
+        var fix = await AwaitReturnedTaskScenario.Fix(member);
 
         // Assert
-        changed.ShouldContain(expected, StringComparison.Ordinal);
+        fix.ShouldBeResolvedAndContain(expected);
     }
 
     [Theory]
@@ -123,10 +122,10 @@ public sealed class AwaitReturnedTaskCodeFixTests
     public async Task Fix_covers_block_lambdas_anonymous_methods_and_local_functions(string member, string expected)
     {
         // Act
-        var changed = await AwaitReturnedTaskScenario.Fix(member);
+        var fix = await AwaitReturnedTaskScenario.Fix(member);
 
         // Assert
-        changed.ShouldContain(expected, StringComparison.Ordinal);
+        fix.ShouldBeResolvedAndContain(expected);
     }
 
     [Theory]
@@ -137,17 +136,17 @@ public sealed class AwaitReturnedTaskCodeFixTests
     public async Task Fix_covers_expression_lambdas_reported_on_request(string member, string marker, string expected)
     {
         // Act
-        var changed = await AwaitReturnedTaskScenario.Fix(member, marker: marker);
+        var fix = await AwaitReturnedTaskScenario.Fix(member, marker: marker);
 
         // Assert
-        changed.ShouldContain(expected, StringComparison.Ordinal);
+        fix.ShouldBeResolvedAndContain(expected);
     }
 
     [Fact]
     public async Task Fix_keeps_layout_comments_and_attributes()
     {
         // Act
-        var changed = await AwaitReturnedTaskScenario.Fix("""
+        var fix = await AwaitReturnedTaskScenario.Fix("""
             /// <summary>Loads.</summary>
                 [Obsolete("old")]
                 Task M(bool flag)
@@ -167,7 +166,7 @@ public sealed class AwaitReturnedTaskCodeFixTests
             """);
 
         // Assert
-        changed.ShouldContain("""
+        fix.ShouldBeResolvedAndContain("""
                 [Obsolete("old")]
                 async Task M(bool flag)
                 {
@@ -184,7 +183,7 @@ public sealed class AwaitReturnedTaskCodeFixTests
                         1,
                         2); // last
                 }
-            """, StringComparison.Ordinal);
+            """);
     }
 
     [Theory]
@@ -196,10 +195,10 @@ public sealed class AwaitReturnedTaskCodeFixTests
     public async Task Fix_configures_the_await_where_ca2007_is_reported(string member, string expected)
     {
         // Act
-        var changed = await AwaitReturnedTaskScenario.Fix(member, static workspace => AwaitReturnedTaskScenario.SetSeverity(workspace, ReportDiagnostic.Warn));
+        var fix = await AwaitReturnedTaskScenario.Fix(member, static workspace => AwaitReturnedTaskScenario.SetSeverity(workspace, ReportDiagnostic.Warn));
 
         // Assert
-        changed.ShouldContain(expected, StringComparison.Ordinal);
+        fix.ShouldBeResolvedAndContain(expected);
     }
 
     [Theory]
@@ -213,7 +212,7 @@ public sealed class AwaitReturnedTaskCodeFixTests
     public async Task Fix_follows_the_ca2007_severity_of_the_file_before_the_project(string analyzerConfig, ReportDiagnostic? projectSeverity, bool configured)
     {
         // Act
-        var changed = await AwaitReturnedTaskScenario.Fix("Task<int> M() => Inner();", workspace =>
+        var fix = await AwaitReturnedTaskScenario.Fix("Task<int> M() => Inner();", workspace =>
         {
             if (projectSeverity is { } severity)
             {
@@ -224,7 +223,7 @@ public sealed class AwaitReturnedTaskCodeFixTests
         });
 
         // Assert
-        changed.ShouldContain(configured ? "=> await Inner().ConfigureAwait(false);" : "=> await Inner();", StringComparison.Ordinal);
+        fix.ShouldBeResolvedAndContain(configured ? "=> await Inner().ConfigureAwait(false);" : "=> await Inner();");
     }
 
     [Theory]
@@ -277,18 +276,12 @@ public sealed class AwaitReturnedTaskCodeFixTests
                 Task N(bool flag) { if (flag) { return Run(); } return Task.CompletedTask; }
                 void Lambdas() { Func<Task<int>> load = () => { return Inner(); }; }
             """);
-        var provider = new StyleCodeFixProvider();
         var analyzerDiagnostics = await workspace.GetAnalyzerDiagnostics(new RequireAsyncAnalyzer());
         var diagnostics = analyzerDiagnostics.ToArray();
         diagnostics.Length.ShouldBe(3);
-        var actions = await workspace.GetCodeActions(provider, diagnostics[0]);
 
         // Act
-        var context = new FixAllContext(workspace.Document, provider, FixAllScope.Document,
-            actions.ShouldHaveSingleItem().EquivalenceKey, [DiagnosticId], new ResultProjectionFixAllDiagnostics(diagnostics),
-            TestContext.Current.CancellationToken);
-        var fix = await provider.GetFixAllProvider().GetFixAsync(context);
-        await workspace.ApplyCodeAction(fix.ShouldNotBeNull());
+        await DocumentFixAll.Apply(workspace, DiagnosticId, diagnostics);
 
         // Assert
         var changed = await workspace.GetDocumentText();

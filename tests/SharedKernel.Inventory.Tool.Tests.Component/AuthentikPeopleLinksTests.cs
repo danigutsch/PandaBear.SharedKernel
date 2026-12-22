@@ -9,8 +9,7 @@ public sealed class AuthentikPeopleLinksTests
     public async Task Links_are_minted_for_the_named_people_into_an_owner_only_file_and_never_printed()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
         var path = f.PathOf("links.txt");
 
         // Act
@@ -29,8 +28,7 @@ public sealed class AuthentikPeopleLinksTests
     public async Task A_person_who_is_not_declared_is_refused_without_a_request_that_mints()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
 
         // Act
         var result = await f.Run("links", extra: ["--person", "root", "--links-file", f.PathOf("links.txt")]);
@@ -62,8 +60,7 @@ public sealed class AuthentikPeopleLinksTests
     public async Task A_missing_recovery_flow_fails_the_command(HttpStatusCode status)
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
         f.Server.MintStatus = status;
 
         // Act
@@ -78,8 +75,7 @@ public sealed class AuthentikPeopleLinksTests
     public async Task A_links_file_that_cannot_be_written_fails_the_command()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
 
         // Act
         var result = await f.Run("links", extra: ["--person", "alice", "--links-file", f.PathOf("missing-directory/links.txt")]);
@@ -92,8 +88,7 @@ public sealed class AuthentikPeopleLinksTests
     public async Task A_link_that_cannot_be_minted_is_a_failure_on_standard_error()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
         f.Server.MintStatus = HttpStatusCode.NotFound;
 
         // Act
@@ -109,8 +104,7 @@ public sealed class AuthentikPeopleLinksTests
     public async Task A_links_file_that_cannot_be_written_is_a_failure_on_standard_error()
     {
         // Arrange
-        using var f = new AuthentikPeopleFixture();
-        f.SeedConverged();
+        using var f = AuthentikPeopleFixture.Converged();
 
         // Act
         var result = await f.RunStreams("links", extra: ["--person", "alice", "--links-file", f.PathOf("missing-directory/links.txt")]);

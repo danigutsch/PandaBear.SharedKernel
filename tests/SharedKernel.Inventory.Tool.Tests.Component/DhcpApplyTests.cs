@@ -14,10 +14,8 @@ public sealed class DhcpApplyTests
         var result = await fixture.Run("apply", declaration);
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Error.ShouldContain("cutover: false", StringComparison.Ordinal);
-        fixture.Reads.ShouldBeEmpty();
-        fixture.Server.Requests.ShouldBeEmpty();
+        result.ShouldRefuse("cutover: false");
+        fixture.ShouldNotHaveBeenContacted();
         fixture.Server.Present.ShouldBeFalse();
     }
 
@@ -32,10 +30,8 @@ public sealed class DhcpApplyTests
         var result = await fixture.Run("apply", declaration);
 
         // Assert
-        result.Exit.ShouldBe(2);
-        result.Error.ShouldContain("67/udp", StringComparison.Ordinal);
-        fixture.Reads.ShouldBeEmpty();
-        fixture.Server.Requests.ShouldBeEmpty();
+        result.ShouldRefuse("67/udp");
+        fixture.ShouldNotHaveBeenContacted();
     }
 
     [Fact]
@@ -81,8 +77,7 @@ public sealed class DhcpApplyTests
     public async Task A_second_apply_changes_nothing()
     {
         // Arrange
-        using var fixture = new DhcpFixture();
-        fixture.Server.Converge();
+        using var fixture = DhcpFixture.Converged();
 
         // Act
         var result = await fixture.Run("apply");
@@ -97,8 +92,7 @@ public sealed class DhcpApplyTests
     public async Task Adding_one_declared_reservation_sends_exactly_one_add_and_nothing_else()
     {
         // Arrange
-        using var fixture = new DhcpFixture();
-        fixture.Server.Converge();
+        using var fixture = DhcpFixture.Converged();
         fixture.Server.Leases.RemoveAt(1);
 
         // Act
@@ -115,8 +109,7 @@ public sealed class DhcpApplyTests
     public async Task A_reservation_removed_from_the_declaration_stays_on_the_server_and_is_reported()
     {
         // Arrange
-        using var fixture = new DhcpFixture();
-        fixture.Server.Converge();
+        using var fixture = DhcpFixture.Converged();
         var declaration = DhcpFixture.Declaration.Replace("""    - {mac: "00:11:22:33:44:58", ip: 192.0.2.11}""", "", StringComparison.Ordinal);
 
         // Act
@@ -133,8 +126,7 @@ public sealed class DhcpApplyTests
     public async Task A_changed_reservation_address_is_one_remove_and_one_add_for_that_hardware_address_only()
     {
         // Arrange
-        using var fixture = new DhcpFixture();
-        fixture.Server.Converge();
+        using var fixture = DhcpFixture.Converged();
         fixture.Server.Leases[0] = fixture.Server.Leases[0] with { Ip = "192.0.2.12" };
 
         // Act
@@ -152,8 +144,7 @@ public sealed class DhcpApplyTests
     public async Task A_changed_scope_field_updates_the_scope_and_keeps_every_reservation()
     {
         // Arrange
-        using var fixture = new DhcpFixture();
-        fixture.Server.Converge();
+        using var fixture = DhcpFixture.Converged();
         fixture.Server.Fields["routerAddress"] = "192.0.2.254";
 
         // Act
@@ -172,8 +163,7 @@ public sealed class DhcpApplyTests
     public async Task An_add_that_the_server_acknowledges_but_does_not_keep_fails_the_readback()
     {
         // Arrange
-        using var fixture = new DhcpFixture();
-        fixture.Server.Converge();
+        using var fixture = DhcpFixture.Converged();
         fixture.Server.Leases.RemoveAt(1);
         fixture.Server.IgnoreAdd = true;
 

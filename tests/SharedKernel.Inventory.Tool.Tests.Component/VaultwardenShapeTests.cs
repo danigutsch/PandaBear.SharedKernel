@@ -9,11 +9,9 @@ public sealed class VaultwardenShapeTests
     public async Task A_profile_without_an_account_identifier_is_refused()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applyRun = await f.Run("apply");
-        applyRun.ExitCode.ShouldBe(0);
         f.Rewrite = (path, body) =>
         {
             if (path.StartsWith("api/sync", StringComparison.Ordinal) && body?["profile"] is JsonObject profile)
@@ -33,11 +31,9 @@ public sealed class VaultwardenShapeTests
     public async Task An_organization_list_of_an_unexpected_shape_is_read_without_guessing(string shape, string expected, int exit)
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applyRun = await f.Run("apply");
-        applyRun.ExitCode.ShouldBe(0);
         f.Rewrite = (path, body) =>
         {
             if (!path.StartsWith("api/sync", StringComparison.Ordinal) || body?["profile"] is not JsonObject profile)
@@ -80,11 +76,9 @@ public sealed class VaultwardenShapeTests
     public async Task An_item_list_that_is_not_a_list_is_refused_and_a_deleted_item_does_not_count(string shape)
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applyRun = await f.Run("apply");
-        applyRun.ExitCode.ShouldBe(0);
         f.Rewrite = (path, body) =>
         {
             if (path != "api/ciphers/organization-details")
@@ -151,11 +145,9 @@ public sealed class VaultwardenShapeTests
     public async Task An_answer_that_is_not_an_object_or_lacks_its_key_is_refused_or_read_as_empty(string route, string shape, int exit, string expected)
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applyRun = await f.Run("apply");
-        applyRun.ExitCode.ShouldBe(0);
         f.Rewrite = (path, body) =>
         {
             if (!path.StartsWith(route, StringComparison.Ordinal) || (route == "api/organizations/" && !path.EndsWith("/collections", StringComparison.Ordinal)))
@@ -198,11 +190,9 @@ public sealed class VaultwardenShapeTests
     public async Task An_account_key_of_the_wrong_type_is_refused_as_missing()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applyRun = await f.Run("apply");
-        applyRun.ExitCode.ShouldBe(0);
         f.Rewrite = (path, body) =>
         {
             if (path == "identity/connect/token" && body is JsonObject answer)
@@ -219,11 +209,9 @@ public sealed class VaultwardenShapeTests
     public async Task A_collection_that_the_server_answers_with_a_list_is_refused()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applyRun = await f.Run("apply");
-        applyRun.ExitCode.ShouldBe(0);
         f.Rewrite = (path, body) => path.EndsWith("/collections", StringComparison.Ordinal) && body?["id"] is not null ? new JsonArray() : body;
         await f.Expect("apply", VaultwardenSites.With("collection: Shared", "collection: Other"), 2, "OK organization 'Home'\nThe server did not confirm the declared state: The server created no collection.\n");
     }

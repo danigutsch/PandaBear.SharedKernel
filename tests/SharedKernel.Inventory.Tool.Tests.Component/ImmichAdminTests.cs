@@ -461,10 +461,7 @@ public sealed class ImmichAdminTests
         var result = await f.RunWith(ImmichDeclarations.Replace(from, to), ["admin", "apply", "--site", "{site}"], CancellationToken.None);
 
         // Assert
-        result.ExitCode.ShouldBe(2, result.Output);
-        result.Output.ShouldContain("Invalid Immich site declaration", StringComparison.Ordinal);
-        f.SecretReads.ShouldBe(0);
-        f.Server.Requests.ShouldBeEmpty();
+        result.ShouldRefuseTheImmichDeclarationUnused(f);
     }
 
     [Fact]

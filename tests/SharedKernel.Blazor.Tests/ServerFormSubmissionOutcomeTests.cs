@@ -104,8 +104,7 @@ public sealed class ServerFormSubmissionOutcomeTests
     {
         // Arrange
         using var submission = ServerFormSubmissionFixtures.Create(_context, FailureMessage, ConflictMessage, NotFoundMessage);
-        var store = new ValidationMessageStore(_context);
-        store.Add(_context.Field("Other"), ServerText);
+        _context.AddClientMessage("Other", ServerText);
         var saves = 0;
 
         // Act
@@ -127,8 +126,7 @@ public sealed class ServerFormSubmissionOutcomeTests
     {
         // Arrange
         using var submission = ServerFormSubmissionFixtures.Create(_context, FailureMessage, null, null);
-        var store = new ValidationMessageStore(_context);
-        store.Add(new FieldIdentifier(_context.Model, string.Empty), ServerText);
+        _context.AddClientMessage(string.Empty, ServerText);
 
         // Act
         var saved = await submission.Submit(() => Task.FromResult(Result.Ok()));
@@ -143,8 +141,7 @@ public sealed class ServerFormSubmissionOutcomeTests
     {
         // Arrange
         using var submission = ServerFormSubmissionFixtures.Create(_context, FailureMessage, ConflictMessage, NotFoundMessage);
-        var store = new ValidationMessageStore(_context);
-        store.Add(_context.Field("Email"), "Enter a valid email.");
+        var store = _context.AddClientMessage("Email", "Enter a valid email.");
         store.Add(_context.Field("Other"), ServerText);
 
         // Act

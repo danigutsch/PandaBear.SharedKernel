@@ -9,8 +9,7 @@ public sealed class JellyfinAccountTests
     public async Task A_missing_account_is_created_and_its_policy_converged_in_the_same_apply()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         f.Server.Users.RemoveAll(static user => user.Name == "bob");
 
         // Act
@@ -30,8 +29,7 @@ public sealed class JellyfinAccountTests
     public async Task A_password_that_no_longer_authenticates_is_reset_and_the_policy_members_it_does_not_manage_survive()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         var alice = f.Server.User("alice");
         alice.Password = "changed-elsewhere";
         alice.Policy["LoginAttemptsBeforeLockout"] = 3;
@@ -54,8 +52,7 @@ public sealed class JellyfinAccountTests
     public async Task Administrator_rights_and_a_disabled_account_are_drift_that_apply_corrects()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         var bob = f.Server.User("bob");
         bob.Policy["IsAdministrator"] = true;
         bob.Policy["LoginAttemptsBeforeLockout"] = -1;
@@ -82,8 +79,7 @@ public sealed class JellyfinAccountTests
     public async Task An_enabled_stranger_is_disabled_never_deleted_and_keeps_the_rest_of_its_policy()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         var stranger = f.Server.Add("stranger", "stranger-secret-value", lockout: 9);
 
         // Act
@@ -105,8 +101,7 @@ public sealed class JellyfinAccountTests
     public async Task A_stranger_is_left_alone_when_the_declaration_does_not_ask_for_it_to_be_disabled()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         var stranger = f.Server.Add("stranger", "stranger-secret-value");
 
         // Act
@@ -122,8 +117,7 @@ public sealed class JellyfinAccountTests
     public async Task The_administrator_is_never_judged_even_though_it_is_not_in_the_list_of_accounts()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         var admin = f.Server.User("keeper");
         admin.Policy["LoginAttemptsBeforeLockout"] = -1;
 
@@ -142,8 +136,7 @@ public sealed class JellyfinAccountTests
     public async Task Account_names_match_without_regard_to_case_and_a_disabled_stranger_is_not_drift()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         f.Server.User("alice").Name = "ALICE";
         f.Server.Add("former", "former-secret-value", disabled: true);
 
@@ -158,8 +151,7 @@ public sealed class JellyfinAccountTests
     public async Task A_user_without_a_policy_is_treated_as_having_the_defaults()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         f.Server.User("bob").Policy = new JsonObject();
 
         // Act
@@ -173,8 +165,7 @@ public sealed class JellyfinAccountTests
     public async Task A_listed_user_without_an_identifier_is_malformed()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         f.Server.Garbage = """[{"Name":"alice","Policy":{}},{"Name":"bob"}]""";
         f.Server.GarbagePath = "/Users";
 
@@ -190,8 +181,7 @@ public sealed class JellyfinAccountTests
     public async Task An_account_the_server_acknowledged_but_never_listed_fails_the_apply()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         f.Server.Users.RemoveAll(static user => user.Name == "bob");
         f.Server.IgnoreWrites = true;
 

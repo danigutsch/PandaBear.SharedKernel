@@ -34,9 +34,9 @@ public sealed class AwaitMemberAccessCodeFixTests
             return;
         }
 
-        var text = await AwaitMemberAccessFixScenario.Fix(statements);
-        text.ShouldContain(declaration, StringComparison.Ordinal);
-        text.ShouldContain(use!, StringComparison.Ordinal);
+        var fix = await AwaitMemberAccessFixScenario.Fix(statements);
+        fix.ShouldBeResolvedAndContain(declaration);
+        fix.ShouldBeResolvedAndContain(use!);
     }
 
     [Theory]

@@ -10,12 +10,12 @@ public sealed class SecretFileMoveTests
     public async Task Rename_keeps_the_entire_encrypted_document_and_removes_its_old_name()
     {
         // Arrange
-        using var repository = CreateRepository(TestRecipients.Config(1, TestRecipients.First));
+        using var repository = SecretsToolScenario.WithOneRecipient();
         const string source = "secrets/old.sops.yaml";
         const string target = "secrets/new.sops.yml";
         string encrypted = TestRecipients.Yaml([TestRecipients.First]);
-        WriteFile(repository.Path, source, encrypted);
-        var engine = Engine(repository.Path);
+        repository.Write(source, encrypted);
+        var engine = Engine(repository.Root);
 
         // Act
         var moved = await engine.MoveFile(source, target, TestContext.Current.CancellationToken);
@@ -23,9 +23,9 @@ public sealed class SecretFileMoveTests
         // Assert
         moved.IsSuccess.ShouldBeTrue(moved.ErrorDetails?.Detail);
         moved.Value.ShouldBe(target);
-        string actual = await ReadText(repository.Path, target);
+        string actual = await repository.Read(target);
         actual.ShouldBe(encrypted);
-        File.Exists(Path.Combine(repository.Path, source)).ShouldBeFalse();
+        File.Exists(Path.Combine(repository.Root, source)).ShouldBeFalse();
     }
 
     [Theory]
@@ -43,20 +43,20 @@ public sealed class SecretFileMoveTests
     public async Task Raw_age_refuses_a_rule_at_either_end_and_invalid_destinations(string source, string destination)
     {
         // Arrange
-        using var repository = CreateRepository(TestRecipients.Config(1, TestRecipients.First));
-        Directory.CreateDirectory(Path.Join(repository.Path, "secrets"));
-        Directory.CreateDirectory(Path.Join(repository.Path, ".git"));
+        using var repository = SecretsToolScenario.WithOneRecipient();
+        Directory.CreateDirectory(Path.Join(repository.Root, "secrets"));
+        Directory.CreateDirectory(Path.Join(repository.Root, ".git"));
         const string ciphertext = "age-encryption.org/v1\nfixture";
-        WriteFile(repository.Path, source, ciphertext);
+        repository.Write(source, ciphertext);
 
         // Act
-        var result = await Engine(repository.Path).MoveFile(source, destination, TestContext.Current.CancellationToken);
+        var result = await Engine(repository.Root).MoveFile(source, destination, TestContext.Current.CancellationToken);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        string original = await ReadText(repository.Path, source);
+        string original = await repository.Read(source);
         original.ShouldBe(ciphertext);
-        File.Exists(Path.Join(repository.Path, source + ".moving")).ShouldBeFalse();
+        File.Exists(Path.Join(repository.Root, source + ".moving")).ShouldBeFalse();
     }
 
     [Theory]
@@ -67,7 +67,7 @@ public sealed class SecretFileMoveTests
     public async Task Sops_move_uses_first_matching_rules_and_the_exact_file_recipients(int policyChange)
     {
         // Arrange
-        using var repository = CreateRepository(null);
+        using var repository = SecretsToolScenario.Unconfigured();
         string first = TestRecipients.First;
         string second = TestRecipients.Second;
         string targetRecipients = policyChange == 1 ? $"\"{first}\"" : $"\"{second}\",\"{first}\"";
@@ -80,38 +80,38 @@ public sealed class SecretFileMoveTests
         const string source = "source/current.sops.json";
         const string target = "target/new.sops.json";
         string encrypted = TestRecipients.Json(policyChange == 3 ? [first] : [first, second]);
-        WriteFile(repository.Path, source, encrypted);
-        WriteFile(repository.Path, SecretsConfigurationFile.RelativePath, config);
-        Directory.CreateDirectory(Path.Join(repository.Path, "target"));
+        repository.Write(source, encrypted);
+        repository.Write(SecretsConfigurationFile.RelativePath, config);
+        Directory.CreateDirectory(Path.Join(repository.Root, "target"));
 
         // Act
-        var result = await Engine(repository.Path).MoveFile(source, target, TestContext.Current.CancellationToken);
+        var result = await Engine(repository.Root).MoveFile(source, target, TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBe(policyChange == 0);
-        string actual = await ReadText(repository.Path, policyChange == 0 ? target : source);
+        string actual = await repository.Read(policyChange == 0 ? target : source);
         actual.ShouldBe(encrypted);
-        File.Exists(Path.Join(repository.Path, policyChange == 0 ? source : target)).ShouldBeFalse();
+        File.Exists(Path.Join(repository.Root, policyChange == 0 ? source : target)).ShouldBeFalse();
     }
 
     [Fact]
     public async Task A_collision_keeps_both_files_then_a_retry_moves_the_original()
     {
         // Arrange
-        using var repository = CreateRepository(null);
+        using var repository = SecretsToolScenario.Unconfigured();
         const string source = "archive.age";
         const string destination = "new/archive.age";
         const string original = "-----BEGIN AGE ENCRYPTED FILE-----\r\nfixture";
-        WriteFile(repository.Path, source, original);
-        WriteFile(repository.Path, destination, "incumbent");
-        var engine = Engine(repository.Path);
+        repository.Write(source, original);
+        repository.Write(destination, "incumbent");
+        var engine = Engine(repository.Root);
         var token = TestContext.Current.CancellationToken;
 
         // Act
         var refused = await engine.MoveFile(source, destination, token);
-        string stillSource = await ReadText(repository.Path, source);
-        string stillDestination = await ReadText(repository.Path, destination);
-        File.Delete(Path.Join(repository.Path, destination));
+        string stillSource = await repository.Read(source);
+        string stillDestination = await repository.Read(destination);
+        File.Delete(Path.Join(repository.Root, destination));
         var moved = await engine.MoveFile(source, destination, token);
         var again = await engine.MoveFile(source, destination, token);
 
@@ -121,7 +121,7 @@ public sealed class SecretFileMoveTests
         stillDestination.ShouldBe("incumbent");
         moved.IsSuccess.ShouldBeTrue(moved.ErrorDetails?.Detail);
         again.IsFailure.ShouldBeTrue();
-        string actual = await ReadText(repository.Path, destination);
+        string actual = await repository.Read(destination);
         actual.ShouldBe(original);
     }
 
@@ -129,17 +129,17 @@ public sealed class SecretFileMoveTests
     public async Task A_destination_beyond_the_supported_path_length_refuses_before_mutation()
     {
         // Arrange
-        using var root = CreateRepository(null);
+        using var root = SecretsToolScenario.Unconfigured();
         const string file = "original.age";
         const string envelope = "age-encryption.org/v1\nfixture";
-        WriteFile(root.Path, file, envelope);
+        root.Write(file, envelope);
 
         // Act
-        var result = await Engine(root.Path).MoveFile(file, new string('a', EncryptedFilePath.MaxLength) + ".age", TestContext.Current.CancellationToken);
+        var result = await Engine(root.Root).MoveFile(file, new string('a', EncryptedFilePath.MaxLength) + ".age", TestContext.Current.CancellationToken);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        var original = await ReadText(root.Path, file);
+        var original = await root.Read(file);
         original.ShouldBe(envelope);
     }
 
@@ -147,11 +147,11 @@ public sealed class SecretFileMoveTests
     public async Task Empty_encrypted_file_is_left_for_recovery_and_can_be_replaced_before_retry()
     {
         // Arrange
-        using var root = CreateRepository(null);
+        using var root = SecretsToolScenario.Unconfigured();
         const string file = "placeholder.age";
         const string destination = "new.age";
-        WriteFile(root.Path, file, string.Empty);
-        var repository = Engine(root.Path);
+        root.Write(file, string.Empty);
+        var repository = Engine(root.Root);
         var token = TestContext.Current.CancellationToken;
 
         // Act
@@ -159,13 +159,13 @@ public sealed class SecretFileMoveTests
 
         // Assert
         refused.IsFailure.ShouldBeTrue();
-        new FileInfo(Path.Join(root.Path, file)).Length.ShouldBe(0);
-        File.Exists(Path.Join(root.Path, destination)).ShouldBeFalse();
+        new FileInfo(Path.Join(root.Root, file)).Length.ShouldBe(0);
+        File.Exists(Path.Join(root.Root, destination)).ShouldBeFalse();
         const string envelope = "-----BEGIN AGE ENCRYPTED FILE-----\nfixture";
-        WriteFile(root.Path, file, envelope);
+        root.Write(file, envelope);
         var retried = await repository.MoveFile(file, destination, token);
         retried.IsSuccess.ShouldBeTrue();
-        var moved = await ReadText(root.Path, destination);
+        var moved = await root.Read(destination);
         moved.ShouldBe(envelope);
     }
 
@@ -175,11 +175,11 @@ public sealed class SecretFileMoveTests
     public async Task Malformed_or_oversized_sops_metadata_does_not_move_the_source(bool oversized)
     {
         // Arrange
-        using var root = CreateRepository(TestRecipients.Config(1, TestRecipients.First));
+        using var root = SecretsToolScenario.WithOneRecipient();
         const string source = "secrets/old.sops.json";
         const string target = "secrets/new.sops.json";
-        WriteFile(root.Path, source, "{}");
-        string path = Path.Join(root.Path, source);
+        root.Write(source, "{}");
+        string path = Path.Join(root.Root, source);
         if (oversized)
         {
             using var stream = File.OpenWrite(path);
@@ -189,12 +189,12 @@ public sealed class SecretFileMoveTests
         long size = new FileInfo(path).Length;
 
         // Act
-        var moved = await Engine(root.Path).MoveFile(source, target, TestContext.Current.CancellationToken);
+        var moved = await Engine(root.Root).MoveFile(source, target, TestContext.Current.CancellationToken);
 
         // Assert
         moved.IsFailure.ShouldBeTrue();
         new FileInfo(path).Length.ShouldBe(size);
-        File.Exists(Path.Join(root.Path, target)).ShouldBeFalse();
+        File.Exists(Path.Join(root.Root, target)).ShouldBeFalse();
         File.Exists(path + ".moving").ShouldBeFalse();
     }
 
@@ -202,38 +202,38 @@ public sealed class SecretFileMoveTests
     public async Task An_unreadable_policy_and_a_plaintext_age_candidate_stay_in_place()
     {
         // Arrange
-        using var repository = CreateRepository("invalid");
+        using var repository = SecretsToolScenario.Configured("invalid");
         const string source = "file.age";
-        var engine = Engine(repository.Path);
+        var engine = Engine(repository.Root);
         var token = TestContext.Current.CancellationToken;
-        WriteFile(repository.Path, source, "age-encryption.org/v1\nfixture");
+        repository.Write(source, "age-encryption.org/v1\nfixture");
 
         // Act
         var invalidPolicy = await engine.MoveFile(source, "new.age", token);
-        File.Delete(Path.Join(repository.Path, SecretsConfigurationFile.RelativePath));
-        WriteFile(repository.Path, source, "fixture only");
+        File.Delete(Path.Join(repository.Root, SecretsConfigurationFile.RelativePath));
+        repository.Write(source, "fixture only");
         var invalidAge = await engine.MoveFile(source, "new.age", token);
 
         // Assert
         invalidPolicy.IsFailure.ShouldBeTrue();
         invalidAge.IsFailure.ShouldBeTrue();
-        File.Exists(Path.Join(repository.Path, source)).ShouldBeTrue();
-        File.Exists(Path.Join(repository.Path, "new.age")).ShouldBeFalse();
+        File.Exists(Path.Join(repository.Root, source)).ShouldBeTrue();
+        File.Exists(Path.Join(repository.Root, "new.age")).ShouldBeFalse();
     }
 
     [Fact(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.UnixFiles), Skip = RealPrograms.NoUnixFilesReason)]
     public async Task Symbolic_source_destination_and_directory_links_are_rejected()
     {
         // Arrange
-        using var repository = CreateRepository(null);
-        using var other = CreateRepository(null);
+        using var repository = SecretsToolScenario.Unconfigured();
+        using var other = SecretsToolScenario.Unconfigured();
         const string ciphertext = "age-encryption.org/v1\nfixture";
-        WriteFile(repository.Path, "first.age", ciphertext);
-        WriteFile(other.Path, "external.age", ciphertext);
-        File.CreateSymbolicLink(Path.Join(repository.Path, "alias.age"), Path.Join(other.Path, "external.age"));
-        File.CreateSymbolicLink(Path.Join(repository.Path, "dangling.age"), Path.Join(other.Path, "absent.age"));
-        Directory.CreateSymbolicLink(Path.Join(repository.Path, "linked"), other.Path);
-        var engine = Engine(repository.Path);
+        repository.Write("first.age", ciphertext);
+        other.Write("external.age", ciphertext);
+        File.CreateSymbolicLink(Path.Join(repository.Root, "alias.age"), Path.Join(other.Root, "external.age"));
+        File.CreateSymbolicLink(Path.Join(repository.Root, "dangling.age"), Path.Join(other.Root, "absent.age"));
+        Directory.CreateSymbolicLink(Path.Join(repository.Root, "linked"), other.Root);
+        var engine = Engine(repository.Root);
         var token = TestContext.Current.CancellationToken;
 
         // Act
@@ -245,10 +245,10 @@ public sealed class SecretFileMoveTests
         alias.IsFailure.ShouldBeTrue();
         dangling.IsFailure.ShouldBeTrue();
         outside.IsFailure.ShouldBeTrue();
-        string actual = await ReadText(repository.Path, "first.age");
+        string actual = await repository.Read("first.age");
         actual.ShouldBe(ciphertext);
-        File.Exists(Path.Join(other.Path, "new.age")).ShouldBeFalse();
-        new FileInfo(Path.Join(repository.Path, "dangling.age")).LinkTarget.ShouldNotBeNull();
+        File.Exists(Path.Join(other.Root, "new.age")).ShouldBeFalse();
+        new FileInfo(Path.Join(repository.Root, "dangling.age")).LinkTarget.ShouldNotBeNull();
     }
 
     [Theory(SkipType = typeof(RealPrograms), SkipUnless = nameof(RealPrograms.FifoAvailable), Skip = RealPrograms.FifoUnavailableReason)]
@@ -257,26 +257,26 @@ public sealed class SecretFileMoveTests
     public async Task A_fifo_as_source_or_rule_file_returns_promptly_without_mutation(bool policy)
     {
         // Arrange
-        using var repository = CreateRepository(null);
-        Directory.CreateDirectory(Path.Join(repository.Path, ".config"));
-        string candidate = Path.Join(repository.Path, "first.age");
+        using var repository = SecretsToolScenario.Unconfigured();
+        Directory.CreateDirectory(Path.Join(repository.Root, ".config"));
+        string candidate = Path.Join(repository.Root, "first.age");
         if (policy)
         {
-            WriteFile(repository.Path, "first.age", "age-encryption.org/v1\nfixture");
+            repository.Write("first.age", "age-encryption.org/v1\nfixture");
         }
 
-        string fifo = policy ? Path.Join(repository.Path, SecretsConfigurationFile.RelativePath) : candidate;
+        string fifo = policy ? Path.Join(repository.Root, SecretsConfigurationFile.RelativePath) : candidate;
         var token = TestContext.Current.CancellationToken;
         using var made = await new SystemToolRunner().Run(new ToolRequest("/usr/bin/mkfifo", [fifo]), token);
 
         // Act
-        var result = await Engine(repository.Path).MoveFile("first.age", "new.age", token).WaitAsync(TimeSpan.FromSeconds(5), token);
+        var result = await Engine(repository.Root).MoveFile("first.age", "new.age", token).WaitAsync(TimeSpan.FromSeconds(5), token);
 
         // Assert
         made.ExitCode.ShouldBe(0);
         result.IsFailure.ShouldBeTrue();
         File.Exists(candidate).ShouldBeTrue();
-        File.Exists(Path.Join(repository.Path, "new.age")).ShouldBeFalse();
+        File.Exists(Path.Join(repository.Root, "new.age")).ShouldBeFalse();
         File.Exists(candidate + ".moving").ShouldBeFalse();
     }
 }

@@ -9,8 +9,7 @@ public sealed class JellyfinSettingsTests
     public async Task A_matching_server_has_no_drift_even_when_lists_come_back_in_another_order()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
 
         // Act
         var result = await f.Run("verify");
@@ -23,8 +22,7 @@ public sealed class JellyfinSettingsTests
     public async Task One_wrong_setting_yields_a_plan_naming_only_that_setting()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         f.Server.Network["KnownProxies"] = new JsonArray();
 
         // Act
@@ -42,8 +40,7 @@ public sealed class JellyfinSettingsTests
     public async Task An_extra_entry_nobody_declared_is_drift_and_so_is_a_duplicate()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         f.Server.Network["KnownProxies"] = new JsonArray("192.0.2.10", "10.255.255.1");
 
         // Act, Assert
@@ -58,8 +55,7 @@ public sealed class JellyfinSettingsTests
     public async Task A_member_the_server_does_not_report_is_drift_not_a_crash()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         f.Server.Network.Remove("AutoDiscovery");
 
         // Act
@@ -74,8 +70,7 @@ public sealed class JellyfinSettingsTests
     public async Task Apply_replaces_the_whole_document_but_carries_every_undeclared_member_over()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         f.Server.Network["EnableUPnP"] = true;
         f.Server.Network["InternalHttpPort"] = 9096;
         f.Server.Network["CertificatePath"] = "/config/cert.pfx";
@@ -101,8 +96,7 @@ public sealed class JellyfinSettingsTests
     public async Task Apply_writes_nothing_when_the_server_already_agrees_and_leaves_undeclared_sections_alone()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         f.Server.Network["InternalHttpPort"] = 9096;
 
         // Act, Assert
@@ -122,8 +116,7 @@ public sealed class JellyfinSettingsTests
     public async Task A_server_that_acknowledges_a_write_it_ignored_fails_the_independent_readback()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         f.Server.Network["EnableUPnP"] = true;
         f.Server.IgnoreWrites = true;
 
@@ -140,8 +133,7 @@ public sealed class JellyfinSettingsTests
     public async Task Text_and_flag_settings_of_the_encoding_document_converge_like_the_others()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
 
         // Act
         var data = JellyfinFixture.Declaration.Replace("hardwareDecodingCodecs: [h264, hevc]", "hardwareDecodingCodecs: [h264, hevc]\n  hardwareAccelerationType: qsv\n  qsvDevice: /dev/dri/renderD128\n  enableHardwareEncoding: true", StringComparison.Ordinal);
@@ -162,8 +154,7 @@ public sealed class JellyfinSettingsTests
     public async Task A_declared_empty_list_means_none_and_an_undeclared_entry_is_drift()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
 
         // Act
         var data = JellyfinFixture.Declaration.Replace("knownProxies: [192.0.2.10]", "knownProxies: []", StringComparison.Ordinal);
@@ -180,8 +171,7 @@ public sealed class JellyfinSettingsTests
     public async Task A_declared_null_member_is_never_written_over_a_value_the_server_holds()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         f.Server.Network["EnableUPnP"] = null;
 
         // Act, Assert
@@ -193,8 +183,7 @@ public sealed class JellyfinSettingsTests
     public async Task A_list_where_the_declaration_has_a_flag_is_drift()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         f.Server.Network["EnableUPnP"] = new JsonArray();
 
         // Act, Assert
@@ -206,8 +195,7 @@ public sealed class JellyfinSettingsTests
     public async Task A_host_name_is_a_valid_known_proxy()
     {
         // Arrange
-        using var f = new JellyfinFixture();
-        f.Converge();
+        using var f = JellyfinFixture.Converged();
         var data = JellyfinFixture.Declaration.Replace("knownProxies: [192.0.2.10]", "knownProxies: [proxy.example.test]", StringComparison.Ordinal);
 
         // Act

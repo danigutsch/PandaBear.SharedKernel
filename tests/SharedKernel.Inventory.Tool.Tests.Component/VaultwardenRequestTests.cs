@@ -7,11 +7,9 @@ public sealed class VaultwardenRequestTests
     public async Task The_registration_requests_carry_exactly_the_documented_properties()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         var prelogin = f.Server.Bodies.First(static item => item.Line == "POST identity/accounts/prelogin").Body;
         prelogin.ToJsonString().ShouldBe("""{"email":"sync@example.test"}""");
         var verification = f.Server.Bodies.First(static item => item.Line == "POST identity/accounts/register/send-verification-email").Body;
@@ -50,11 +48,9 @@ public sealed class VaultwardenRequestTests
     public async Task The_organization_collection_and_item_requests_carry_exactly_the_documented_properties()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         var organization = f.Server.Bodies.First(static item => item.Line == "POST api/organizations").Body;
         VaultwardenSites.Names(organization).ShouldBe("billingEmail,collectionName,key,keys,name,planType");
         (organization["name"]!.GetValue<string>(), organization["billingEmail"]!.GetValue<string>(), organization["planType"]!.GetValue<int>()).ShouldBe(("Home", "sync@example.test", 0));
@@ -81,11 +77,9 @@ public sealed class VaultwardenRequestTests
     public async Task An_update_sends_the_merged_item_to_the_admin_endpoint_with_the_account_as_encryptor()
     {
         // Arrange
-        using var f = new VaultwardenFixture();
+        using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        var applied = await f.Run("apply");
-        applied.ExitCode.ShouldBe(0);
         await f.Run("apply", VaultwardenFixture.Declaration.Replace("username: svc", "username: svc2", StringComparison.Ordinal));
         var update = f.Server.Bodies.Where(static item => item.Line.StartsWith("PUT api/ciphers/", StringComparison.Ordinal) && item.Line.EndsWith("/admin", StringComparison.Ordinal)).ShouldHaveSingleItem().Body;
         update["encryptedFor"]!.GetValue<string>().ShouldBe(f.Server.Account!["id"]!.GetValue<string>());

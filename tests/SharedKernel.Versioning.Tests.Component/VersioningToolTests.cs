@@ -221,12 +221,10 @@ public static class VersioningToolTests
         await File.WriteAllTextAsync(Path.Combine(projectDirectory, "PublicAPI.Unshipped.txt"), "#nullable enable", TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["check-public-api-baselines", "--repo-root", temporaryDirectory.Root],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("check-public-api-baselines", "--repo-root", temporaryDirectory.Root);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         result.Output.ShouldContain("Public API baselines", StringComparison.Ordinal);
     }
 
@@ -277,13 +275,13 @@ public static class VersioningToolTests
         ];
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(args, TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run(args);
 
         // Assert
         var report = await File.ReadAllTextAsync(
             Path.Combine(temporaryDirectory.OutputDirectory, "1.2.3-alpha.1", "api-compatibility-report.md"),
             TestContext.Current.CancellationToken);
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         report.ShouldContain("-p:EnablePackageValidation=true", StringComparison.Ordinal);
         report.ShouldContain("-p:PackageValidationBaselineVersion=1.2.2", StringComparison.Ordinal);
     }
@@ -301,7 +299,7 @@ public static class VersioningToolTests
         var result = await VersioningCommandLineRunner.Invoke(args, string.Empty, clock, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         result.Output.ShouldContain(
             Path.Combine(temporaryDirectory.OutputDirectory, "0.1.0-alpha.local.20260102030405", "api-compatibility-report.md"),
             StringComparison.Ordinal);
@@ -315,8 +313,7 @@ public static class VersioningToolTests
         await temporaryDirectory.WriteUnpackableSharedKernelProject(TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            [
+        var result = await VersioningCommandLineRunner.Run([
                 "check-api-compatibility",
                 "--repo-root",
                 temporaryDirectory.Root,
@@ -328,11 +325,10 @@ public static class VersioningToolTests
                 "alpha",
                 "--baseline-version",
                 "1.2.2",
-            ],
-            TestContext.Current.CancellationToken);
+            ]);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         result.Output.ShouldContain("API compatibility report", StringComparison.Ordinal);
     }
 
@@ -398,7 +394,7 @@ public static class VersioningToolTests
         ];
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(args, TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run(args);
 
         // Assert
         result.ExitCode.ShouldBe(expectedExitCode);
@@ -413,8 +409,7 @@ public static class VersioningToolTests
         await temporaryDirectory.WriteUnpackableSharedKernelProject(TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            [
+        var result = await VersioningCommandLineRunner.Run([
                 "check-api-compatibility",
                 "--repo-root",
                 temporaryDirectory.Root,
@@ -427,8 +422,7 @@ public static class VersioningToolTests
                 "--baseline-version",
                 "1.2.2",
                 "--breaking-marker",
-            ],
-            TestContext.Current.CancellationToken);
+            ]);
 
         // Assert
         result.ExitCode.ShouldBe(2);
@@ -526,12 +520,12 @@ public static class VersioningToolTests
         ];
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(args, TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run(args);
 
         // Assert
         var packageDirectory = Path.Combine(temporaryDirectory.Root, "artifacts", "packages", "1.2.3");
         var packagePath = Path.Combine(packageDirectory, "PandaBear.SharedKernel.Sample.1.2.3.nupkg");
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         File.Exists(packagePath).ShouldBeTrue();
         var normalizedOutput = result.Output.Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar);
         normalizedOutput.ShouldContain(packageDirectory, StringComparison.Ordinal);
@@ -560,11 +554,10 @@ public static class VersioningToolTests
         ];
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(args, TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run(args);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("-p:ComputedSemVer=1.2.3 ", StringComparison.Ordinal);
+        result.ShouldFail(2, "-p:ComputedSemVer=1.2.3 ");
         result.Error.ShouldContain("-p:ComputedAssemblyVersion=1.0.0.0", StringComparison.Ordinal);
         result.Error.ShouldContain("-p:ComputedFileVersion=1.2.3.4", StringComparison.Ordinal);
         result.Error.ShouldContain("-p:ComputedInformationalVersion=1.2.3+sha.abc123", StringComparison.Ordinal);
@@ -607,10 +600,10 @@ public static class VersioningToolTests
         string[] args = ["classify-commit", "feat(api)!:", "remove", "route"];
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(args, TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run(args);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         result.Output.ShouldBe("major\n");
         result.Error.ShouldBe(string.Empty);
     }
@@ -625,7 +618,7 @@ public static class VersioningToolTests
         var result = await VersioningCommandLineRunner.Invoke(args, "feat: add output\0fix: patch output", TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         var json = result.Output;
         json.ShouldContain("\"semVer\":\"0.2.0-alpha.1\"", StringComparison.Ordinal);
         json.ShouldContain("\"informationalVersion\":\"0.2.0-alpha.1+sha.abc123\"", StringComparison.Ordinal);
@@ -671,10 +664,10 @@ public static class VersioningToolTests
         ];
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(args, TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run(args);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         var json = result.Output;
         var githubOutput = await File.ReadAllTextAsync(outputPath, TestContext.Current.CancellationToken);
         var summary = await File.ReadAllTextAsync(summaryPath, TestContext.Current.CancellationToken);
@@ -718,10 +711,10 @@ public static class VersioningToolTests
         ];
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(args, TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run(args);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         var json = result.Output;
         json.ShouldContain($"\"packageVersion\":\"{expectedVersion}\"", StringComparison.Ordinal);
         json.ShouldContain("\"releaseImpact\":\"" + expectedImpact + "\"", StringComparison.Ordinal);
@@ -750,10 +743,10 @@ public static class VersioningToolTests
         ];
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(args, TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run(args);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         result.Output.ShouldContain($"\"packageVersion\":\"{expectedVersion}\"", StringComparison.Ordinal);
     }
 
@@ -761,13 +754,10 @@ public static class VersioningToolTests
     public static async Task Rejects_prerelease_calculation_without_run_number()
     {
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["calculate", "--version-kind", "prerelease"],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("calculate", "--version-kind", "prerelease");
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Error.ShouldContain("Option '--run-number' is required when '--version-kind' is prerelease.", StringComparison.Ordinal);
+        result.ShouldFail(1, "Option '--run-number' is required when '--version-kind' is prerelease.");
     }
 
     [Fact]
@@ -780,12 +770,10 @@ public static class VersioningToolTests
         await repository.Commit("file.txt", "next", "feat(api)!: remove route", TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["has-breaking-change-marker", "HEAD~1..HEAD", "--repo-root", repository.RootPath],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run(["has-breaking-change-marker", "HEAD~1..HEAD", "--repo-root", repository.RootPath]);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         result.Output.ShouldContain("Breaking-change marker found", StringComparison.Ordinal);
     }
 
@@ -799,9 +787,7 @@ public static class VersioningToolTests
         await repository.Commit("file.txt", "next", "feat(api): add route", TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["has-breaking-change-marker", "HEAD~1..HEAD", "--repo-root", repository.RootPath],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run(["has-breaking-change-marker", "HEAD~1..HEAD", "--repo-root", repository.RootPath]);
 
         // Assert
         result.ExitCode.ShouldBe(3);
@@ -818,9 +804,7 @@ public static class VersioningToolTests
         await repository.Commit("file.txt", "base", "fix: base release", TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["has-breaking-change-marker", "missing-revision..HEAD", "--repo-root", repository.RootPath],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run(["has-breaking-change-marker", "missing-revision..HEAD", "--repo-root", repository.RootPath]);
 
         // Assert
         result.ExitCode.ShouldBe(2);
@@ -1098,8 +1082,7 @@ public static class VersioningToolTests
             TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            [
+        var result = await VersioningCommandLineRunner.Run([
                 "prepare-release",
                 "--version",
                 "1.2.3",
@@ -1107,12 +1090,10 @@ public static class VersioningToolTests
                 temporaryDirectory.PackageDirectory,
                 "--repo-root",
                 temporaryDirectory.Root,
-            ],
-            TestContext.Current.CancellationToken);
+            ]);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(expectedMessage, StringComparison.Ordinal);
+        result.ShouldFail(2, expectedMessage);
     }
 
     [Fact]
@@ -1373,12 +1354,10 @@ public static class VersioningToolTests
             TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["validate-package-metadata", "--repo-root", temporaryDirectory.Root],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("validate-package-metadata", "--repo-root", temporaryDirectory.Root);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         result.Output.ShouldContain("Package metadata validation passed.", StringComparison.Ordinal);
     }
 
@@ -1418,12 +1397,10 @@ public static class VersioningToolTests
             TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["validate-package-metadata", "--repo-root", temporaryDirectory.Root],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("validate-package-metadata", "--repo-root", temporaryDirectory.Root);
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         result.Output.ShouldContain("Package metadata validation passed.", StringComparison.Ordinal);
     }
 
@@ -1457,13 +1434,10 @@ public static class VersioningToolTests
             TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["validate-package-metadata", "--repo-root", temporaryDirectory.Root],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("validate-package-metadata", "--repo-root", temporaryDirectory.Root);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("Package metadata validation failed:", StringComparison.Ordinal);
+        result.ShouldFail(2, "Package metadata validation failed:");
         result.Error.ShouldContain("Directory.Build.props missing Company", StringComparison.Ordinal);
         result.Error.ShouldContain("SharedKernel.Sample.csproj missing Description", StringComparison.Ordinal);
     }
@@ -1479,13 +1453,10 @@ public static class VersioningToolTests
             TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["validate-package-metadata", "--repo-root", temporaryDirectory.Root],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("validate-package-metadata", "--repo-root", temporaryDirectory.Root);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("Invalid project property file:", StringComparison.Ordinal);
+        result.ShouldFail(2, "Invalid project property file:");
         result.Error.ShouldContain("Directory.Build.props", StringComparison.Ordinal);
     }
 
@@ -1511,13 +1482,10 @@ public static class VersioningToolTests
             TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["validate-package-metadata", "--repo-root", temporaryDirectory.Root],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("validate-package-metadata", "--repo-root", temporaryDirectory.Root);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("SharedKernel source directory does not exist:", StringComparison.Ordinal);
+        result.ShouldFail(2, "SharedKernel source directory does not exist:");
     }
 
     [Fact]
@@ -1539,8 +1507,7 @@ public static class VersioningToolTests
             TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            [
+        var result = await VersioningCommandLineRunner.Run([
                 "prepare-release",
                 "--version",
                 "1.2.3",
@@ -1548,12 +1515,10 @@ public static class VersioningToolTests
                 temporaryDirectory.PackageDirectory,
                 "--repo-root",
                 temporaryDirectory.Root,
-            ],
-            TestContext.Current.CancellationToken);
+            ]);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("Invalid packages.lock.json:", StringComparison.Ordinal);
+        result.ShouldFail(2, "Invalid packages.lock.json:");
     }
 
     [Fact]
@@ -1579,8 +1544,7 @@ public static class VersioningToolTests
             TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            [
+        var result = await VersioningCommandLineRunner.Run([
                 "prepare-release",
                 "--version",
                 "1.2.3",
@@ -1588,12 +1552,10 @@ public static class VersioningToolTests
                 temporaryDirectory.PackageDirectory,
                 "--repo-root",
                 temporaryDirectory.Root,
-            ],
-            TestContext.Current.CancellationToken);
+            ]);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("Unexpected packages.lock.json schema:", StringComparison.Ordinal);
+        result.ShouldFail(2, "Unexpected packages.lock.json schema:");
         result.Error.ShouldContain("Missing top-level dependencies section.", StringComparison.Ordinal);
     }
 
@@ -1610,8 +1572,7 @@ public static class VersioningToolTests
             TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            [
+        var result = await VersioningCommandLineRunner.Run([
                 "prepare-release",
                 "--version",
                 "1.2.3",
@@ -1619,12 +1580,10 @@ public static class VersioningToolTests
                 temporaryDirectory.PackageDirectory,
                 "--repo-root",
                 temporaryDirectory.Root,
-            ],
-            TestContext.Current.CancellationToken);
+            ]);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("No packages.lock.json files found under source directory:", StringComparison.Ordinal);
+        result.ShouldFail(2, "No packages.lock.json files found under source directory:");
     }
 
     [Fact]
@@ -1659,8 +1618,7 @@ public static class VersioningToolTests
             TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            [
+        var result = await VersioningCommandLineRunner.Run([
                 "prepare-release",
                 "--version",
                 "1.2.3",
@@ -1668,12 +1626,10 @@ public static class VersioningToolTests
                 temporaryDirectory.PackageDirectory,
                 "--repo-root",
                 temporaryDirectory.Root,
-            ],
-            TestContext.Current.CancellationToken);
+            ]);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("Package Example.Package", StringComparison.Ordinal);
+        result.ShouldFail(2, "Package Example.Package");
         result.Error.ShouldContain("has no resolved version.", StringComparison.Ordinal);
     }
 
@@ -1734,7 +1690,7 @@ public static class VersioningToolTests
         var releaseNotes = await File.ReadAllTextAsync(
             Path.Combine(temporaryDirectory.OutputDirectory, "release-notes.md"),
             TestContext.Current.CancellationToken);
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         result.Output.ShouldBe("Release prep artifacts: " + temporaryDirectory.OutputDirectory + "\n");
         releaseNotes.ShouldContain("- Commit: `abc123`", StringComparison.Ordinal);
         releaseNotes.ShouldContain("- Previous release tag: `v1.2.2`", StringComparison.Ordinal);
@@ -1748,13 +1704,10 @@ public static class VersioningToolTests
         // Arrange
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["prepare-release", "--version", "1.2.3", "--package-dir", "/path/not/found"],
-            TestContext.Current.CancellationToken);
+        var result = await VersioningCommandLineRunner.Run("prepare-release", "--version", "1.2.3", "--package-dir", "/path/not/found");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("Package directory does not exist:", StringComparison.Ordinal);
+        result.ShouldFail(2, "Package directory does not exist:");
     }
 
     [Fact]
@@ -1783,8 +1736,7 @@ public static class VersioningToolTests
             TestContext.Current.CancellationToken);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            [
+        var result = await VersioningCommandLineRunner.Run([
                 "prepare-release",
                 "--version",
                 "1.2.3",
@@ -1792,12 +1744,10 @@ public static class VersioningToolTests
                 temporaryDirectory.PackageDirectory,
                 "--repo-root",
                 temporaryDirectory.Root,
-            ],
-            TestContext.Current.CancellationToken);
+            ]);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("No packages found", StringComparison.Ordinal);
+        result.ShouldFail(2, "No packages found");
     }
 
 }

@@ -138,8 +138,7 @@ public sealed class RecoveryAuthentikRequestTests
             return;
         }
 
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain($"FAIL forward authentication for https://app.test/ answered HTTP {status}{suffix}\n", StringComparison.Ordinal);
+        result.ShouldFailVerificationReporting($"FAIL forward authentication for https://app.test/ answered HTTP {status}{suffix}\n");
     }
 
     [Fact]
@@ -180,8 +179,7 @@ public sealed class RecoveryAuthentikRequestTests
         var result = await f.Run("authentik", declaration);
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain($"FAIL authentik refused the {(key.StartsWith("username", StringComparison.Ordinal) ? "nobody" : "tester")} credential in the flow ({stage} stage)", StringComparison.Ordinal);
+        result.ShouldFailVerificationReporting($"FAIL authentik refused the {(key.StartsWith("username", StringComparison.Ordinal) ? "nobody" : "tester")} credential in the flow ({stage} stage)");
     }
 
     [Fact]
@@ -244,8 +242,7 @@ public sealed class RecoveryAuthentikRequestTests
         var result = await f.Run("authentik");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("UNPROVEN an answer did not have the shape that the flow, the discovery document or a token must have\n", StringComparison.Ordinal);
+        result.ShouldBeUnprovenReporting("UNPROVEN an answer did not have the shape that the flow, the discovery document or a token must have\n");
     }
 
     [Fact]

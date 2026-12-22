@@ -1,24 +1,16 @@
-using SharedKernel.Testing;
 using SharedKernel.Vault.Model;
-using SharedKernel.VaultManager.Tool.Tests.Component.Formats;
 
 namespace SharedKernel.Vault.Import.Tests.Unit;
 
 /// <summary>Tests that the vault file reader picks the reader for a file's format and reports unreadable input.</summary>
-public sealed class VaultFileReaderTests : IDisposable
+public sealed class VaultFileReaderTests
 {
-    private readonly TemporaryDirectory temporaryDirectory = new();
-
-    private string DirectoryPath => temporaryDirectory.Path;
-
-    /// <inheritdoc />
-    public void Dispose() => temporaryDirectory.Dispose();
-
     [Fact]
     public void Check_input_accepts_a_supported_password_protected_export()
     {
         // Arrange
-        string path = FormatSamples.WriteSample(DirectoryPath, "bitwarden-protected");
+        using var vault = new VaultExportScenario();
+        string path = vault.Sample("bitwarden-protected");
 
         // Act
         var format = VaultFileReader.CheckInput(path);
@@ -33,7 +25,8 @@ public sealed class VaultFileReaderTests : IDisposable
     public void Check_input_rejects_unreadable_formats_with_the_reader_message(string sample, string message)
     {
         // Arrange
-        string path = FormatSamples.WriteSample(DirectoryPath, sample);
+        using var vault = new VaultExportScenario();
+        string path = vault.Sample(sample);
         Action check = () => _ = VaultFileReader.CheckInput(path);
 
         // Act
@@ -47,7 +40,8 @@ public sealed class VaultFileReaderTests : IDisposable
     public void Check_input_rejects_an_incomplete_protected_envelope()
     {
         // Arrange
-        string path = FormatSamples.Write(DirectoryPath, "protected.json", """{"encrypted":true,"passwordProtected":true}""");
+        using var vault = new VaultExportScenario();
+        string path = vault.Write("protected.json", """{"encrypted":true,"passwordProtected":true}""");
         Action check = () => _ = VaultFileReader.CheckInput(path);
 
         // Act, Assert
@@ -62,7 +56,8 @@ public sealed class VaultFileReaderTests : IDisposable
     public void Read_dispatches_to_the_reader_for_the_detected_format(string sample, string provider)
     {
         // Arrange
-        string path = FormatSamples.WriteSample(DirectoryPath, sample);
+        using var vault = new VaultExportScenario();
+        string path = vault.Sample(sample);
 
         // Act
         var result = VaultFileReader.Instance.Read(path, _ => throw new InvalidOperationException("No password expected."));
@@ -78,10 +73,8 @@ public sealed class VaultFileReaderTests : IDisposable
     public void Read_warns_about_the_items_in_the_trash_that_it_skips(int deleted, string warning)
     {
         // Arrange
-        string trash = string.Concat(Enumerable.Range(0, deleted).Select(index =>
-            ",{\"id\":\"old-" + index + "\",\"type\":2,\"name\":\"Old\",\"notes\":\"fixture keep me\",\"deletedDate\":\"2026-01-01T00:00:00Z\"}"));
-        string path = Path.Combine(DirectoryPath, "trash.json");
-        File.WriteAllText(path, "{\"encrypted\":false,\"folders\":[],\"items\":[{\"id\":\"kept\",\"type\":2,\"name\":\"Kept\",\"notes\":\"fixture\"}" + trash + "]}");
+        using var vault = new VaultExportScenario();
+        string path = vault.BitwardenExportWithTrash(deleted);
 
         // Act
         var result = VaultFileReader.Instance.Read(path, _ => throw new InvalidOperationException("No password expected."));
@@ -95,7 +88,8 @@ public sealed class VaultFileReaderTests : IDisposable
     public void Read_password_protected_export_asks_for_the_file_password_by_file_name()
     {
         // Arrange
-        string path = FormatSamples.WriteSample(DirectoryPath, "bitwarden-protected");
+        using var vault = new VaultExportScenario();
+        string path = vault.Sample("bitwarden-protected");
         var asked = new List<string>();
 
         // Act
@@ -114,7 +108,8 @@ public sealed class VaultFileReaderTests : IDisposable
     public void Read_account_restricted_export_throws_with_explanation()
     {
         // Arrange
-        string path = FormatSamples.WriteSample(DirectoryPath, "bitwarden-restricted");
+        using var vault = new VaultExportScenario();
+        string path = vault.Sample("bitwarden-restricted");
         var action = () => VaultFileReader.Instance.Read(path, _ => "unused");
 
         // Act
@@ -128,7 +123,8 @@ public sealed class VaultFileReaderTests : IDisposable
     public void Read_unknown_format_throws_invalid_data()
     {
         // Arrange
-        string path = FormatSamples.WriteSample(DirectoryPath, "other-text");
+        using var vault = new VaultExportScenario();
+        string path = vault.Sample("other-text");
         var action = () => VaultFileReader.Instance.Read(path, _ => "unused");
 
         // Act, Assert
@@ -139,7 +135,8 @@ public sealed class VaultFileReaderTests : IDisposable
     public void Read_reports_an_input_that_is_a_directory_by_its_path()
     {
         // Arrange
-        string path = Directory.CreateDirectory(Path.Combine(DirectoryPath, "export.json")).FullName;
+        using var vault = new VaultExportScenario();
+        string path = vault.DirectoryNamedExport();
         var action = () => VaultFileReader.Instance.Read(path, _ => "unused");
 
         // Act
@@ -154,12 +151,8 @@ public sealed class VaultFileReaderTests : IDisposable
     public void Read_rejects_files_larger_than_the_input_cap_before_reading()
     {
         // Arrange
-        string path = Path.Combine(DirectoryPath, "large.json");
-        using (var stream = File.Create(path))
-        {
-            stream.SetLength(VaultFileReader.MaxInputBytes + 1);
-        }
-
+        using var vault = new VaultExportScenario();
+        string path = vault.FileOverTheInputCap();
         var action = () => VaultFileReader.Instance.Read(path, _ => "unused");
 
         // Act
@@ -173,7 +166,8 @@ public sealed class VaultFileReaderTests : IDisposable
     public void Read_zip_exports_return_items_from_the_archive()
     {
         // Arrange
-        string keeper = FormatSamples.Write(DirectoryPath, "keeper.zip", TestZip.Create(
+        using var vault = new VaultExportScenario();
+        string keeper = vault.Write("keeper.zip", TestZip.Create(
             ("export.json", TestZip.Utf8("""{"records":[{"uid":"u","title":"Zipped","login":"x"}]}"""))));
 
         // Act

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Microsoft.Extensions.Time.Testing;
 using SharedKernel.Processes;
 
@@ -75,11 +74,7 @@ public sealed class CiMachineTests
         // Arrange
         using var directory = new TemporaryDirectory();
         var processIdPath = Path.Combine(directory.Path, "child.pid");
-        var bashPath = processIdPath.Replace("'", "'\\''", StringComparison.Ordinal);
-        var powerShellPath = processIdPath.Replace("'", "''", StringComparison.Ordinal);
-        var (fileName, arguments) = TestShell.Command(
-            $"echo $$ > '{bashPath}'; exec sleep 60",
-            $"Set-Content -LiteralPath '{powerShellPath}' -Value $PID; Start-Sleep -Seconds 60");
+        var (fileName, arguments) = SleepingShell.WritingItsProcessId(processIdPath);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         // WORKAROUND: Waiting for the shell does not guarantee that every Windows descendant has exited.
         // Keep its working directory outside the fixture; the PID file still proves the child started.
@@ -92,8 +87,7 @@ public sealed class CiMachineTests
         await action.ShouldThrowAssignableTo<OperationCanceledException>();
 
         // Assert
-        var lookup = () => Process.GetProcessById(processId);
-        lookup.ShouldThrow<ArgumentException>();
+        ExitedProcess.ShouldNotBeRunning(processId);
     }
 
     [Fact]
@@ -102,11 +96,7 @@ public sealed class CiMachineTests
         // Arrange
         using var directory = new TemporaryDirectory();
         var processIdPath = Path.Combine(directory.Path, "child.pid");
-        var bashPath = processIdPath.Replace("'", "'\\''", StringComparison.Ordinal);
-        var powerShellPath = processIdPath.Replace("'", "''", StringComparison.Ordinal);
-        var (fileName, arguments) = TestShell.Command(
-            $"echo $$ > '{bashPath}'; exec sleep 60",
-            $"Set-Content -LiteralPath '{powerShellPath}' -Value $PID; Start-Sleep -Seconds 60");
+        var (fileName, arguments) = SleepingShell.WritingItsProcessId(processIdPath);
         var timeProvider = new FakeTimeProvider();
         var running = new CiMachine(new SystemProcessRunner(), PathExecutableResolver.Default, timeProvider).Run(fileName, arguments, Path.GetTempPath(), TimeSpan.FromMinutes(10), static _ => { }, null, TestContext.Current.CancellationToken);
         var processId = await ChildProcessId.Read(processIdPath, running, TestContext.Current.CancellationToken);
@@ -119,7 +109,7 @@ public sealed class CiMachineTests
 
         // Assert
         exception.Message.ShouldContain("did not exit within 600 seconds", StringComparison.Ordinal);
-        var lookup = () => Process.GetProcessById(processId);
-        lookup.ShouldThrow<ArgumentException>();
+        ExitedProcess.ShouldNotBeRunning(processId);
     }
+
 }

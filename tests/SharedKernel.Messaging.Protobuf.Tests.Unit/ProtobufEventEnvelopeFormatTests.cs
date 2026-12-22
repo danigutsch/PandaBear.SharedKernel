@@ -99,7 +99,7 @@ public sealed class ProtobufEventEnvelopeFormatTests
         var exception = act.ShouldThrow<NotSupportedException>();
 
         // Assert
-        exception.Message.ShouldContain("'other' 1.0", StringComparison.Ordinal);
+        exception.ShouldMention("'other' 1.0");
     }
 
     [Fact]
@@ -152,6 +152,6 @@ public sealed class ProtobufEventEnvelopeFormatTests
         var exception = act.ShouldThrow<NotSupportedException>();
 
         // Assert
-        exception.Message.ShouldContain("proto_data", StringComparison.Ordinal);
+        exception.ShouldMention("proto_data");
     }
 }

@@ -64,9 +64,7 @@ public sealed class JellyfinDeclarationTests
             result.Output.ShouldContain("Invalid Jellyfin site declaration", StringComparison.Ordinal);
         }
 
-        fixture.SecretReads.ShouldBe(0);
-        fixture.Transports.ShouldBe(0);
-        fixture.Server.Requests.ShouldBeEmpty();
+        fixture.ShouldHaveTouchedNothing();
     }
 
     [Theory]
@@ -75,8 +73,7 @@ public sealed class JellyfinDeclarationTests
     public async Task A_folder_on_a_windows_server_is_a_valid_absolute_path(string source, string valid)
     {
         // Arrange
-        using var fixture = new JellyfinFixture();
-        fixture.Converge();
+        using var fixture = JellyfinFixture.Converged();
 
         // Act
         var result = await fixture.Run("plan", JellyfinFixture.Declaration.Replace(source, valid, StringComparison.Ordinal));
@@ -128,8 +125,7 @@ public sealed class JellyfinDeclarationTests
         using var empty = new TemporaryDirectory();
         var root = new System.CommandLine.RootCommand { JellyfinCommandLine.Create() };
         var run = await InventoryCommandHarness.Capture(root.Parse(["jellyfin", "plan", "--site", Path.Join(empty.Path, "absent-jellyfin-site.yml")]));
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("Invalid Jellyfin site declaration.", StringComparison.Ordinal);
+        run.ShouldFail(2, "Invalid Jellyfin site declaration.");
         fixture.Transports.ShouldBe(0);
     }
 
@@ -137,8 +133,7 @@ public sealed class JellyfinDeclarationTests
     public async Task A_loopback_origin_may_skip_encryption_and_a_byte_order_mark_is_accepted()
     {
         // Arrange
-        using var fixture = new JellyfinFixture();
-        fixture.Converge();
+        using var fixture = JellyfinFixture.Converged();
 
         // Act
         var data = "﻿" + JellyfinFixture.Declaration.Replace("https://media.example.test", "http://127.0.0.1:8096", StringComparison.Ordinal);
@@ -152,8 +147,7 @@ public sealed class JellyfinDeclarationTests
     public async Task A_minimal_declaration_with_no_optional_section_is_valid_and_leaves_everything_else_alone()
     {
         // Arrange
-        using var fixture = new JellyfinFixture();
-        fixture.Converge();
+        using var fixture = JellyfinFixture.Converged();
         var data = JellyfinFixture.Declaration[..JellyfinFixture.Declaration.IndexOf("network:", StringComparison.Ordinal)].Replace("  previousPasswordRef: PREVIOUS_REF\n", string.Empty, StringComparison.Ordinal);
         fixture.Server.Network["EnableUPnP"] = true;
 
@@ -212,8 +206,7 @@ public sealed class JellyfinDeclarationTests
         }
 
         // Assert
-        fixture.SecretReads.ShouldBe(0);
-        fixture.Transports.ShouldBe(0);
+        fixture.ShouldHaveStartedNothing();
     }
 
     [Fact]
@@ -229,7 +222,6 @@ public sealed class JellyfinDeclarationTests
         var run = await InventoryCommandHarness.Capture(root.Parse(["jellyfin", "verify", "--site", path]));
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("JELLYFIN_TEST_REF_THAT_IS_NOT_SET is not set", StringComparison.Ordinal);
+        run.ShouldFail(2, "JELLYFIN_TEST_REF_THAT_IS_NOT_SET is not set");
     }
 }

@@ -32,24 +32,22 @@ public sealed class AuditTrailMappingGeneratorTests
 
         // Act
         var result = AuditTrailGeneratorTestHarness.RunGeneratorDriver(compilation);
-        var generatedSource = AuditTrailGeneratorTestHarness.GetGeneratedSource(result.RunResult);
-        var errors = result.OutputCompilation.GetDiagnostics(TestContext.Current.CancellationToken)
-            .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .ToArray();
 
         // Assert
-        result.Diagnostics.ShouldBeEmpty();
-        errors.ShouldBeEmpty();
-        generatedSource.ShouldContain("GeneratedAuditTrailDomainEventHandler", StringComparison.Ordinal);
-        generatedSource.ShouldContain("IAuditTrailSink<global::Demo.DocumentAuditEntry>", StringComparison.Ordinal);
-        generatedSource.ShouldContain("auditTrailSink.Append(", StringComparison.Ordinal);
-        generatedSource.ShouldContain("IDomainEventDispatchHandler", StringComparison.Ordinal);
-        generatedSource.ShouldContain("TryAddEnumerable", StringComparison.Ordinal);
-        generatedSource.ShouldContain("TryAddScoped<global::SharedKernel.Domain.IDomainEventDispatcher", StringComparison.Ordinal);
-        generatedSource.ShouldContain("ServiceDescriptor.Scoped<global::SharedKernel.Domain.IDomainEventDispatchHandler", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("ServiceDescriptor.Singleton<global::SharedKernel.Domain.IDomainEventDispatchHandler", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("IntegrationEvent", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("CloudEvent", StringComparison.Ordinal);
+        result.ShouldReportNothing();
+        result.ShouldCompile();
+        result.ShouldGenerate(
+            "GeneratedAuditTrailDomainEventHandler",
+            "IAuditTrailSink<global::Demo.DocumentAuditEntry>",
+            "auditTrailSink.Append(",
+            "IDomainEventDispatchHandler",
+            "TryAddEnumerable",
+            "TryAddScoped<global::SharedKernel.Domain.IDomainEventDispatcher",
+            "ServiceDescriptor.Scoped<global::SharedKernel.Domain.IDomainEventDispatchHandler");
+        result.ShouldNotGenerate(
+            "ServiceDescriptor.Singleton<global::SharedKernel.Domain.IDomainEventDispatchHandler",
+            "IntegrationEvent",
+            "CloudEvent");
     }
 
     [Fact]
@@ -77,7 +75,7 @@ public sealed class AuditTrailMappingGeneratorTests
 
         // Assert
         result.Diagnostics.ShouldContain(diagnostic => diagnostic.Id == "AUDIT001" && diagnostic.Severity == DiagnosticSeverity.Error);
-        result.RunResult.Results.Single().GeneratedSources.ShouldBeEmpty();
+        result.ShouldGenerateNoSources();
     }
 
     [Fact]
@@ -108,11 +106,10 @@ public sealed class AuditTrailMappingGeneratorTests
 
         // Act
         var result = AuditTrailGeneratorTestHarness.RunGeneratorDriver(compilation);
-        var invalidDiagnostics = result.Diagnostics.Where(static diagnostic => diagnostic.Id == "AUDIT001").ToArray();
 
         // Assert
-        invalidDiagnostics.ShouldHaveCount(2);
-        result.RunResult.Results.Single().GeneratedSources.ShouldBeEmpty();
+        result.ShouldReport("AUDIT001", 2);
+        result.ShouldGenerateNoSources();
     }
 
     [Fact]
@@ -149,7 +146,7 @@ public sealed class AuditTrailMappingGeneratorTests
         // Assert
         duplicateDiagnostics.ShouldHaveCount(2);
         duplicateDiagnostics.ShouldAllSatisfy(diagnostic => diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error));
-        result.RunResult.Results.Single().GeneratedSources.ShouldBeEmpty();
+        result.ShouldGenerateNoSources();
     }
 
     [Fact]
@@ -182,11 +179,10 @@ public sealed class AuditTrailMappingGeneratorTests
 
         // Act
         var result = AuditTrailGeneratorTestHarness.RunGeneratorDriver(compilation);
-        var invalidDiagnostics = result.Diagnostics.Where(static diagnostic => diagnostic.Id == "AUDIT001").ToArray();
 
         // Assert
-        invalidDiagnostics.ShouldHaveCount(3);
-        result.RunResult.Results.Single().GeneratedSources.ShouldBeEmpty();
+        result.ShouldReport("AUDIT001", 3);
+        result.ShouldGenerateNoSources();
     }
 
     [Fact]
@@ -212,8 +208,8 @@ public sealed class AuditTrailMappingGeneratorTests
         var result = AuditTrailGeneratorTestHarness.RunGeneratorDriver(compilation);
 
         // Assert
-        result.Diagnostics.ShouldContain(diagnostic => diagnostic.Id == "AUDIT001");
-        result.RunResult.Results.Single().GeneratedSources.ShouldBeEmpty();
+        result.ShouldReport("AUDIT001");
+        result.ShouldGenerateNoSources();
     }
 
     [Fact]
@@ -242,8 +238,8 @@ public sealed class AuditTrailMappingGeneratorTests
         var result = AuditTrailGeneratorTestHarness.RunGeneratorDriver(compilation);
 
         // Assert
-        result.Diagnostics.ShouldContain(diagnostic => diagnostic.Id == "AUDIT001");
-        result.RunResult.Results.Single().GeneratedSources.ShouldBeEmpty();
+        result.ShouldReport("AUDIT001");
+        result.ShouldGenerateNoSources();
     }
 
     [Fact]
@@ -270,8 +266,8 @@ public sealed class AuditTrailMappingGeneratorTests
         var result = AuditTrailGeneratorTestHarness.RunGeneratorDriver(compilation);
 
         // Assert
-        result.Diagnostics.ShouldContain(diagnostic => diagnostic.Id == "AUDIT001");
-        result.RunResult.Results.Single().GeneratedSources.ShouldBeEmpty();
+        result.ShouldReport("AUDIT001");
+        result.ShouldGenerateNoSources();
     }
 
     [Fact]
@@ -298,8 +294,8 @@ public sealed class AuditTrailMappingGeneratorTests
         var result = AuditTrailGeneratorTestHarness.RunGeneratorDriver(compilation);
 
         // Assert
-        result.Diagnostics.ShouldContain(diagnostic => diagnostic.Id == "AUDIT001");
-        result.RunResult.Results.Single().GeneratedSources.ShouldBeEmpty();
+        result.ShouldReport("AUDIT001");
+        result.ShouldGenerateNoSources();
     }
 
     [Fact]
@@ -329,11 +325,10 @@ public sealed class AuditTrailMappingGeneratorTests
 
         // Act
         var result = AuditTrailGeneratorTestHarness.RunGeneratorDriver(compilation);
-        var invalidDiagnostics = result.Diagnostics.Where(static diagnostic => diagnostic.Id == "AUDIT001").ToArray();
 
         // Assert
-        invalidDiagnostics.ShouldHaveCount(2);
-        result.RunResult.Results.Single().GeneratedSources.ShouldBeEmpty();
+        result.ShouldReport("AUDIT001", 2);
+        result.ShouldGenerateNoSources();
     }
 
     [Fact]
@@ -357,15 +352,11 @@ public sealed class AuditTrailMappingGeneratorTests
 
         // Act
         var result = AuditTrailGeneratorTestHarness.RunGeneratorDriver(compilation);
-        var generatedSource = AuditTrailGeneratorTestHarness.GetGeneratedSource(result.RunResult);
-        var errors = result.OutputCompilation.GetDiagnostics(TestContext.Current.CancellationToken)
-            .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
-            .ToArray();
 
         // Assert
-        result.Diagnostics.ShouldBeEmpty();
-        errors.ShouldBeEmpty();
-        generatedSource.ShouldContain("global::@event.@internal.@return", StringComparison.Ordinal);
+        result.ShouldReportNothing();
+        result.ShouldCompile();
+        result.ShouldGenerate("global::@event.@internal.@return");
     }
 
     [Fact]
@@ -395,12 +386,12 @@ public sealed class AuditTrailMappingGeneratorTests
 
         // Act
         var result = AuditTrailGeneratorTestHarness.RunGeneratorDriver(compilation);
-        var generatedSource = AuditTrailGeneratorTestHarness.GetGeneratedSource(result.RunResult);
 
         // Assert
-        result.Diagnostics.ShouldBeEmpty();
-        generatedSource.ShouldContain("domainEvent.GetType() == typeof(global::Demo.BaseDomainEvent)", StringComparison.Ordinal);
-        generatedSource.ShouldContain("domainEvent.GetType() == typeof(global::Demo.DerivedDomainEvent)", StringComparison.Ordinal);
+        result.ShouldReportNothing();
+        result.ShouldGenerate(
+            "domainEvent.GetType() == typeof(global::Demo.BaseDomainEvent)",
+            "domainEvent.GetType() == typeof(global::Demo.DerivedDomainEvent)");
     }
 
     [Fact]
@@ -434,11 +425,10 @@ public sealed class AuditTrailMappingGeneratorTests
 
         // Act
         var result = AuditTrailGeneratorTestHarness.RunGeneratorDriver(compilation);
-        var invalidDiagnostics = result.Diagnostics.Where(static diagnostic => diagnostic.Id == "AUDIT001").ToArray();
 
         // Assert
-        invalidDiagnostics.ShouldHaveCount(3);
-        result.RunResult.Results.Single().GeneratedSources.ShouldBeEmpty();
+        result.ShouldReport("AUDIT001", 3);
+        result.ShouldGenerateNoSources();
     }
 
     [Fact]
@@ -466,12 +456,11 @@ public sealed class AuditTrailMappingGeneratorTests
 
         // Act
         var result = AuditTrailGeneratorTestHarness.RunGeneratorDriver(compilation);
-        var generatedSource = AuditTrailGeneratorTestHarness.GetGeneratedSource(result.RunResult);
 
         // Assert
-        result.Diagnostics.ShouldContain(diagnostic => diagnostic.Id == "AUDIT001");
-        generatedSource.ShouldContain("MapValid((global::Demo.DocumentFinalizedDomainEvent)domainEvent", StringComparison.Ordinal);
-        generatedSource.ShouldNotContain("MapInvalid(", StringComparison.Ordinal);
+        result.ShouldReport("AUDIT001");
+        result.ShouldGenerate("MapValid((global::Demo.DocumentFinalizedDomainEvent)domainEvent");
+        result.ShouldNotGenerate("MapInvalid(");
     }
 
     [Fact]
@@ -509,7 +498,7 @@ public sealed class AuditTrailMappingGeneratorTests
         var zuluIndex = generatedSource.IndexOf("IAuditTrailSink<global::Demo.ZuluAuditEntry>", StringComparison.Ordinal);
 
         // Assert
-        result.Diagnostics.ShouldBeEmpty();
+        result.ShouldReportNothing();
         alphaIndex.ShouldBeGreaterThanOrEqualTo(0);
         zuluIndex.ShouldBeGreaterThan(alphaIndex);
     }
@@ -529,7 +518,7 @@ public sealed class AuditTrailMappingGeneratorTests
         var result = AuditTrailGeneratorTestHarness.RunGeneratorDriver(compilation);
 
         // Assert
-        result.Diagnostics.ShouldBeEmpty();
-        result.RunResult.Results.Single().GeneratedSources.ShouldBeEmpty();
+        result.ShouldReportNothing();
+        result.ShouldGenerateNoSources();
     }
 }

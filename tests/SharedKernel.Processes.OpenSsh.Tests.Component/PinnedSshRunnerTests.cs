@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Net;
-using SharedKernel.Testing;
 
 namespace SharedKernel.Processes.OpenSsh.Tests.Component;
 
@@ -12,16 +11,13 @@ public sealed class PinnedSshRunnerTests
     {
         // Arrange
         var token = TestContext.Current.CancellationToken;
-        using var root = new TemporaryDirectory();
-        var pin = Path.Combine(root.Path, "known hosts");
-        var identity = Path.Combine(root.Path, "login key");
+        using var scenario = PinnedSshScenario.Answering("observed");
+        var pin = scenario.PathOf("known hosts");
+        var identity = scenario.PathOf("login key");
         await File.WriteAllTextAsync(identity, "synthetic path only", token);
         await File.WriteAllTextAsync(pin, "[127.0.0.1]:2222 " + SyntheticSsh.PublicKey, token);
         var target = new SshTarget(IPAddress.Loopback, 2222, "tester", pin, identity);
-        var controller = ScriptedProcessRunner.Returning(new ProcessOutput(0, "observed"));
-        var tools = new ExecutableMap(name => Path.Combine(root.Path, name));
-        var connection = await PinnedSshRunner.Open(target, tools, controller, true, token);
-        using var ssh = connection.ShouldBeSuccess();
+        using var ssh = await scenario.Opened(target, useSudo: true, token);
         await File.WriteAllTextAsync(pin, "changed after opening", token);
         var guest = new ProcessStartInfo("/usr/bin/printf");
         guest.ArgumentList.Add("it's a single $argument");
@@ -31,7 +27,7 @@ public sealed class PinnedSshRunnerTests
 
         // Assert
         result.StandardOutput.ShouldBe("observed");
-        var invocation = controller.Runs.ShouldHaveSingleItem();
+        var invocation = scenario.Controller.Runs.ShouldHaveSingleItem();
         invocation.Arguments.ShouldContain("StrictHostKeyChecking=yes");
         invocation.Arguments.ShouldContain("GlobalKnownHostsFile=none");
         invocation.Arguments.ShouldContain("IdentitiesOnly=yes");
@@ -50,18 +46,17 @@ public sealed class PinnedSshRunnerTests
     {
         // Arrange
         var token = TestContext.Current.CancellationToken;
-        using var root = new TemporaryDirectory();
-        var pin = Path.Combine(root.Path, "hosts");
+        using var scenario = new PinnedSshScenario();
+        var pin = scenario.PathOf("hosts");
         await File.WriteAllTextAsync(pin, pattern + SyntheticSsh.PublicKey, token);
         var target = new SshTarget(IPAddress.Loopback, 2222, "tester", pin, pin);
-        var controller = ScriptedProcessRunner.Returning(new ProcessOutput(0, string.Empty));
 
         // Act
-        var result = await PinnedSshRunner.Open(target, new ExecutableMap(name => Path.Combine(root.Path, name)), controller, false, TestContext.Current.CancellationToken);
+        var result = await scenario.Open(target, useSudo: false, token);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        controller.Runs.ShouldBeEmpty();
+        scenario.Controller.ShouldNotHaveStartedAnyProcess();
     }
 
     [Fact]
@@ -69,25 +64,22 @@ public sealed class PinnedSshRunnerTests
     {
         // Arrange
         var token = TestContext.Current.CancellationToken;
-        using var root = new TemporaryDirectory();
-        var target = await SyntheticSsh.Target(root, token);
-        var controller = ScriptedProcessRunner.Returning(new ProcessOutput(0, string.Empty));
-        var clients = new ExecutableMap(name => Path.Combine(root.Path, name));
-        var opened = await PinnedSshRunner.Open(target, clients, controller, true, token);
-        using var ssh = opened.ShouldBeSuccess();
-        var source = Path.Combine(root.Path, "test payload");
+        using var scenario = new PinnedSshScenario();
+        var target = await SyntheticSsh.Target(scenario.Root, token);
+        using var ssh = await scenario.Opened(target, useSudo: true, token);
+        var source = scenario.PathOf("test payload");
 
         // Act
         var output = await ssh.Upload(source, "/home/tester/with space", token);
 
         // Assert
         output.ExitCode.ShouldBe(0);
-        var call = controller.Runs.ShouldHaveSingleItem();
-        call.StartInfo.FileName.ShouldBe(Path.Combine(root.Path, "scp"));
+        var call = scenario.Controller.Runs.ShouldHaveSingleItem();
+        call.StartInfo.FileName.ShouldBe(scenario.PathOf("scp"));
         call.Arguments.ShouldContain("User=tester");
         call.Arguments.ShouldContain("StrictHostKeyChecking=yes");
         call.Arguments.ShouldContain("-s");
-        call.Arguments[^4].ShouldBe(Path.Combine(root.Path, "ssh"));
+        call.Arguments[^4].ShouldBe(scenario.PathOf("ssh"));
         call.Arguments[^2].ShouldBe(source);
         call.Arguments[^1].ShouldBe("[::1]:/home/tester/with space");
     }
@@ -101,11 +93,9 @@ public sealed class PinnedSshRunnerTests
     {
         // Arrange
         var token = TestContext.Current.CancellationToken;
-        using var root = new TemporaryDirectory();
-        var target = await SyntheticSsh.Target(root, token);
-        var controller = ScriptedProcessRunner.Returning(new ProcessOutput(0, string.Empty));
-        var opened = await PinnedSshRunner.Open(target, new ExecutableMap(name => Path.Combine(root.Path, name)), controller, false, token);
-        using var ssh = opened.ShouldBeSuccess();
+        using var scenario = new PinnedSshScenario();
+        var target = await SyntheticSsh.Target(scenario.Root, token);
+        using var ssh = await scenario.Opened(target, useSudo: false, token);
         Func<Task> upload = async () => await ssh.Upload(target.IdentityFile, path, token);
 
         // Act
@@ -113,7 +103,7 @@ public sealed class PinnedSshRunnerTests
 
         // Assert
         exception.Message.ShouldContain("absolute", StringComparison.Ordinal);
-        controller.Runs.ShouldBeEmpty();
+        scenario.Controller.ShouldNotHaveStartedAnyProcess();
     }
 
     [Fact]
@@ -121,11 +111,9 @@ public sealed class PinnedSshRunnerTests
     {
         // Arrange
         var token = TestContext.Current.CancellationToken;
-        using var root = new TemporaryDirectory();
-        var target = await SyntheticSsh.Target(root, token);
-        var controller = ScriptedProcessRunner.Returning(new ProcessOutput(0, string.Empty));
-        var opened = await PinnedSshRunner.Open(target, new ExecutableMap(name => Path.Combine(root.Path, name)), controller, false, token);
-        using var ssh = opened.ShouldBeSuccess();
+        using var scenario = new PinnedSshScenario();
+        var target = await SyntheticSsh.Target(scenario.Root, token);
+        using var ssh = await scenario.Opened(target, useSudo: false, token);
         var guest = new ProcessStartInfo("/bin/cat") { WorkingDirectory = "/work/test's directory" };
         guest.Environment["DEBIAN_FRONTEND"] = "noninteractive";
         guest.Environment["OWNER_TOKEN"] = "private-fixture-value";
@@ -137,7 +125,7 @@ public sealed class PinnedSshRunnerTests
         client.ArgumentList[^1].ShouldBe("exec '/usr/bin/env' '--chdir=/work/test'\\''s directory' 'LC_ALL=C' 'DEBIAN_FRONTEND=noninteractive' '/bin/cat'");
         client.RedirectStandardInput.ShouldBeTrue();
         client.Environment.ContainsKey("SSH_AUTH_SOCK").ShouldBeFalse();
-        controller.Runs.ShouldBeEmpty();
+        scenario.Controller.ShouldNotHaveStartedAnyProcess();
     }
 
     [Theory]
@@ -153,8 +141,8 @@ public sealed class PinnedSshRunnerTests
     {
         // Arrange
         var token = TestContext.Current.CancellationToken;
-        using var root = new TemporaryDirectory();
-        var target = await SyntheticSsh.Target(root, token);
+        using var scenario = new PinnedSshScenario();
+        var target = await SyntheticSsh.Target(scenario.Root, token);
         switch (fault)
         {
             case "two":
@@ -183,14 +171,12 @@ public sealed class PinnedSshRunnerTests
                 break;
         }
 
-        var controller = ScriptedProcessRunner.Returning(new ProcessOutput(0, string.Empty));
-
         // Act
-        var result = await PinnedSshRunner.Open(target, new ExecutableMap(name => Path.Combine(root.Path, name)), controller, false, token);
+        var result = await scenario.Open(target, useSudo: false, token);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        controller.Runs.ShouldBeEmpty();
+        scenario.Controller.ShouldNotHaveStartedAnyProcess();
     }
 
     [Fact]
@@ -198,14 +184,12 @@ public sealed class PinnedSshRunnerTests
     {
         // Arrange
         var token = TestContext.Current.CancellationToken;
-        using var root = new TemporaryDirectory();
-        var original = await SyntheticSsh.Target(root, token);
-        var literalPath = Path.Combine(root.Path, "test %h login");
+        using var scenario = new PinnedSshScenario();
+        var original = await SyntheticSsh.Target(scenario.Root, token);
+        var literalPath = scenario.PathOf("test %h login");
         File.Move(original.IdentityFile, literalPath);
         var target = original with { IdentityFile = literalPath };
-        var controller = ScriptedProcessRunner.Returning(new ProcessOutput(0, string.Empty));
-        var opened = await PinnedSshRunner.Open(target, new ExecutableMap(name => Path.Combine(root.Path, name)), controller, false, token);
-        using var session = opened.ShouldBeSuccess();
+        using var session = await scenario.Opened(target, useSudo: false, token);
         File.Delete(literalPath);
 
         // Act
@@ -223,11 +207,9 @@ public sealed class PinnedSshRunnerTests
     {
         // Arrange
         var token = TestContext.Current.CancellationToken;
-        using var root = new TemporaryDirectory();
-        var target = await SyntheticSsh.Target(root, token);
-        var controller = ScriptedProcessRunner.Returning(new ProcessOutput(0, string.Empty));
-        var opened = await PinnedSshRunner.Open(target, new ExecutableMap(name => Path.Combine(root.Path, name)), controller, false, token);
-        using var ssh = opened.ShouldBeSuccess();
+        using var scenario = new PinnedSshScenario();
+        var target = await SyntheticSsh.Target(scenario.Root, token);
+        using var ssh = await scenario.Opened(target, useSudo: false, token);
         var guest = new ProcessStartInfo("/bin/true");
         var scope = ssh.CreateCommand(guest).WorkingDirectory;
         Func<ProcessStartInfo> afterDisposal = () => ssh.CreateCommand(guest);

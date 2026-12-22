@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Components;
 using static SharedKernel.Blazor.Tests.ComponentFixtures;
 using static SharedKernel.Blazor.Tests.UploadStatusRendering;
 
@@ -166,9 +165,7 @@ public sealed class UploadStatusTests : BunitContext
         cut.Render();
 
         // Assert
-        var invocation = JSInterop.VerifyFocusAsyncInvoke(1)[0];
-        var target = invocation.Arguments[0].ShouldBeOfType<ElementReference>();
-        target.Id.ShouldBe(regionReference);
+        JSInterop.ShouldHaveFocusedRegion(regionReference);
     }
 
     [Fact]
@@ -187,9 +184,7 @@ public sealed class UploadStatusTests : BunitContext
         cut.Render();
 
         // Assert
-        var invocation = JSInterop.VerifyFocusAsyncInvoke(1)[0];
-        var target = invocation.Arguments[0].ShouldBeOfType<ElementReference>();
-        target.Id.ShouldBe(regionReference);
+        JSInterop.ShouldHaveFocusedRegion(regionReference);
     }
 
     [Fact]
@@ -223,9 +218,7 @@ public sealed class UploadStatusTests : BunitContext
         cut.Render();
 
         // Assert
-        var invocation = JSInterop.VerifyFocusAsyncInvoke(1)[0];
-        var target = invocation.Arguments[0].ShouldBeOfType<ElementReference>();
-        target.Id.ShouldBe(regionReference);
+        JSInterop.ShouldHaveFocusedRegion(regionReference);
     }
 
     [Fact]
@@ -289,7 +282,7 @@ public sealed class UploadStatusTests : BunitContext
         // Assert
         cut.Markup.ShouldNotContain("\u202E", StringComparison.Ordinal);
         cut.Markup.ShouldNotContain("\u200B", StringComparison.Ordinal);
-        cut.Find("button").GetAttribute("aria-label").ShouldBe("Cancel upload: invoicefdp.exe");
+        cut.ShouldLabelCancel("Cancel upload: invoicefdp.exe");
     }
 
     [Fact]
@@ -377,8 +370,7 @@ public sealed class UploadStatusTests : BunitContext
         cut.Render();
 
         // Assert
-        var invocation = JSInterop.VerifyFocusAsyncInvoke(1)[0];
-        invocation.Arguments[0].ShouldBeOfType<ElementReference>().Id.ShouldBe(regionReference);
+        JSInterop.ShouldHaveFocusedRegion(regionReference);
         cut.Find("[data-upload-detail]").TextContent.ShouldBe("More detail.");
     }
 

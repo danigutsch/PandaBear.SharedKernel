@@ -10,18 +10,16 @@ public sealed class ProjectionHostedServiceTests
     public async Task The_host_projects_new_events_until_it_stops()
     {
         // Arrange
-        using var capture = new ProjectionTelemetryCapture();
-        var store = new ListEventStore();
-        store.Add(1, new NameChanged("a"));
-        var checkpoints = new MemoryCheckpointStore();
-        var projection = new RecordingProjection("tours");
+        using var scenario = ProjectionScenario.Empty();
+        scenario.Store.Add(1, new NameChanged("a"));
+        var projection = scenario.AddProjection("tours");
         var services = new ServiceCollection();
         services.AddSingleton<Microsoft.Extensions.Logging.ILogger<ProjectionHostedService>>(Microsoft.Extensions.Logging.Abstractions.NullLogger<ProjectionHostedService>.Instance);
         services.AddMetrics();
-        services.AddSingleton<IEventStore>(store);
-        services.AddSingleton<IProjectionCheckpointStore>(checkpoints);
+        services.AddSingleton<IEventStore>(scenario.Store);
+        services.AddSingleton<IProjectionCheckpointStore>(scenario.Checkpoints);
         services.AddSingleton<IProjection>(projection);
-        services.AddProjectionRunner(new ProjectionRunnerOptions(capture.Telemetry, "test-projections")
+        services.AddProjectionRunner(new ProjectionRunnerOptions(scenario.Capture.Telemetry, "test-projections")
         {
             PollInterval = TimeSpan.FromMilliseconds(10),
         });
@@ -31,9 +29,9 @@ public sealed class ProjectionHostedServiceTests
 
         // Act
         await host.StartAsync(ct);
-        await EventSourcingTestFactory.WaitFor(() => checkpoints.PositionOf("tours") == 1, ct);
-        store.Add(2, new NameChanged("b"));
-        await EventSourcingTestFactory.WaitFor(() => checkpoints.PositionOf("tours") == 2, ct);
+        await EventSourcingTestFactory.WaitFor(() => scenario.Checkpoints.PositionOf("tours") == 1, ct);
+        scenario.Store.Add(2, new NameChanged("b"));
+        await EventSourcingTestFactory.WaitFor(() => scenario.Checkpoints.PositionOf("tours") == 2, ct);
         await host.StopAsync(ct);
 
         // Assert

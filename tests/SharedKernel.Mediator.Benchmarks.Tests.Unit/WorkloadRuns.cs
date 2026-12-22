@@ -1,5 +1,3 @@
-using Microsoft.CodeAnalysis;
-
 namespace SharedKernel.Mediator.Benchmarks.Tests.Unit;
 
 /// <summary>Creates and runs regression workloads at small source counts for the workload tests.</summary>
@@ -19,11 +17,7 @@ internal static class WorkloadRuns
     public static AnalyzerRegressionWorkload Workload(int sourceCount, string analyzer) =>
         AnalyzerRegressionWorkloads.Create(sourceCount).Single(workload => workload.Analyzer.GetType().Name == analyzer);
 
-    /// <summary>Runs the workload's analyzer once and returns every diagnostic it reported, failing when the analyzer did not run.</summary>
-    public static async Task<Diagnostic[]> Diagnostics(AnalyzerRegressionWorkload workload)
-    {
-        var result = await workload.Analyze(workload.CreateCompilation());
-        result.AnalyzerTelemetryInfo.Keys.ShouldContain(workload.Analyzer);
-        return [.. result.GetAllDiagnostics()];
-    }
+    /// <summary>Runs the workload's analyzer once.</summary>
+    public static async Task<WorkloadRun> Run(AnalyzerRegressionWorkload workload) =>
+        new(workload, await workload.Analyze(workload.CreateCompilation()));
 }

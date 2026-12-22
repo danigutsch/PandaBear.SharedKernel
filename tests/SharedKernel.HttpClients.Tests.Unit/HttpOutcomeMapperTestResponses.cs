@@ -41,4 +41,20 @@ internal static class HttpOutcomeMapperTestResponses
             Content = new StringContent(string.Empty, Encoding.UTF8, "application/json")
         };
     }
+
+    /// <summary>Creates a response with the status code whose body is read from <paramref name="body" />.</summary>
+    /// <param name="statusCode">The response status code.</param>
+    /// <param name="body">The body stream.</param>
+    /// <param name="mediaType">The body media type, or <see langword="null" /> to declare none.</param>
+    /// <returns>The response message.</returns>
+    public static HttpResponseMessage Stream(HttpStatusCode statusCode, Stream body, string? mediaType = null)
+    {
+        var content = new StreamContent(body);
+        if (mediaType is not null)
+        {
+            content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(mediaType);
+        }
+
+        return new HttpResponseMessage(statusCode) { Content = content };
+    }
 }

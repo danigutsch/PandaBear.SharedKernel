@@ -6,9 +6,13 @@ using SharedKernel.Secrets;
 namespace SharedKernel.ServiceRecovery.Tool.Tests.Component;
 
 /// <summary>Provides independently scripted native responses and captures credential-safe argument boundaries.</summary>
-internal sealed class ScriptedDocker(string directory, params string[] responses) : IToolRunner
+internal sealed class ScriptedDocker(params string[] responses) : IToolRunner, IDisposable
 {
     private readonly Queue<string> _responses = new(responses);
+    private readonly TemporaryDirectory _root = new();
+
+    /// <summary>Gets the private directory that holds the compose artifact and every file the scenario writes.</summary>
+    public string Root => _root.Path;
 
     /// <summary>Gets the native requests in the order issued.</summary>
     public List<ToolRequest> Requests { get; } = [];
@@ -39,12 +43,24 @@ internal sealed class ScriptedDocker(string directory, params string[] responses
             site = site with { Hosts = [host] };
         }
 
-        var compose = Path.Join(directory, "compose.yaml");
+        var compose = Path.Join(Root, "compose.yaml");
         File.WriteAllText(compose, "services: {}");
         var selected = RecoveryDeployment.Select(site, "host-a", "forge", "site-a", compose, "trusted");
-        var docker = new RecoveryDocker(selected, this, Path.Join(directory, "docker"));
+        var docker = new RecoveryDocker(selected, this, Path.Join(Root, "docker"));
         return new(selected, docker, "abcdef000000", "abcdef111111", "abcdef222222", "123", TimeProvider.System);
     }
+
+    /// <summary>Appends native responses after those given at construction.</summary>
+    public void Respond(params string[] responses)
+    {
+        foreach (var response in responses)
+        {
+            _responses.Enqueue(response);
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => _root.Dispose();
 
     /// <inheritdoc />
     public Task<ToolResult> Run(ToolRequest request, CancellationToken cancellationToken)

@@ -203,8 +203,7 @@ public sealed class MetricInspectionTests
         var result = await MetricInspectionFixture.Invoke(native, ["query", "depth"]);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(expected, StringComparison.Ordinal);
+        result.ShouldFail(2, expected);
         result.Error.ShouldContain("depth", StringComparison.Ordinal);
         result.Error.ShouldNotContain("private-response", StringComparison.Ordinal);
     }

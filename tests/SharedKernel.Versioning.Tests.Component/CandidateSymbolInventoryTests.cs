@@ -30,7 +30,7 @@ public static class CandidateSymbolInventoryTests
         // Act
         var created = await VersioningCommandLineRunner.Invoke(command,
             ["create-candidate", "--repo-root", candidate.Root, "--version", CandidateSourceLinkTestFeed.PackageVersion, "--record-symbols"], ct);
-        created.ExitCode.ShouldBe(0, created.Error);
+        created.ShouldSucceed();
         var full = await VersioningCommandLineRunner.Invoke(command, [.. verify, "--symbols", inventory, "--output", fullReport], ct);
         File.Delete(Path.Combine(candidate.PackageDirectory, removed));
         var missing = await VersioningCommandLineRunner.Invoke(command, [.. verify, "--symbols", inventory, "--output", missingReport], ct);
@@ -38,11 +38,10 @@ public static class CandidateSymbolInventoryTests
         var subset = await VersioningCommandLineRunner.Invoke(command, [.. verify, "--symbols", subsetPath, "--output", subsetReport], ct);
 
         // Assert
-        full.ExitCode.ShouldBe(0, full.Error);
-        missing.ExitCode.ShouldBe(2, missing.Error);
-        missing.Error.ShouldContain(removed, StringComparison.Ordinal);
+        full.ShouldSucceed();
+        missing.ShouldFail(2, removed);
         File.Exists(missingReport).ShouldBeFalse();
-        subset.ExitCode.ShouldBe(0, subset.Error);
+        subset.ShouldSucceed();
         var remainingInventory = await File.ReadAllTextAsync(inventory, ct);
         remainingInventory.ShouldBe(captured);
     }

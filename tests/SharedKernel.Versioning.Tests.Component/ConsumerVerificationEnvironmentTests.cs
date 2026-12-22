@@ -23,7 +23,7 @@ public sealed class ConsumerVerificationEnvironmentTests
         var result = await scope.Verify(ConsumerVerificationScope.Probe("; " + BuildServerProbe), ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Error.ShouldContain(BuildServersOff, userMessage: "a build in the clone leaves no compiler server or MSBuild node behind");
         var scratch = Path.GetFileName(ConsumerVerificationScope.ScratchDirectory(result.Error));
         result.Error.ShouldMatch(
@@ -49,7 +49,7 @@ public sealed class ConsumerVerificationEnvironmentTests
         var result = await scope.VerifyRecipe(Recipe, ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var lines = result.Error.ReplaceLineEndings("\n");
         lines.ShouldContain("first\n" + BuildServersOff + "\n", userMessage: "a step such as a restore needs no env prefix of its own");
         lines.ShouldContain("second\n" + BuildServersOff + "\n", userMessage: "every step gets the variables, not only the first");
@@ -79,7 +79,7 @@ public sealed class ConsumerVerificationEnvironmentTests
         restricted.Error.ShouldNotContain("packages=", userMessage: "nothing runs in a clone that containers cannot read");
         restrictedEvidence["consumerCompatibility"]!.GetValue<string>().ShouldBe("pending");
         restrictedEvidence["reason"]!.GetValue<string>().ShouldContain("umask", StringComparison.Ordinal);
-        readable.ExitCode.ShouldBe(0, readable.Error);
+        readable.ShouldSucceed();
         scope.Evidence["consumerCompatibility"]!.GetValue<string>().ShouldBe("passed");
     }
 }

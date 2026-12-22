@@ -30,7 +30,7 @@ public sealed class CatalogCommandTests : IDisposable
         var environment = new TestPrompts(ExportPassword).Environment();
 
         // Act
-        var catalogRun = await CommandLineRun.Invoke(environment, ["catalog", vault, "-o", catalogPath, "--decisions", decisionsPath], TestContext.Current.CancellationToken);
+        var catalogRun = await CommandLineRun.Run(environment, "catalog", vault, "-o", catalogPath, "--decisions", decisionsPath);
         string catalogText = await File.ReadAllTextAsync(catalogPath, TestContext.Current.CancellationToken);
         var catalogNotes = DecisionsFile.Read(decisionsPath).Notes;
         var document = JsonNode.Parse(catalogText).ShouldNotBeNull();
@@ -38,10 +38,10 @@ public sealed class CatalogCommandTests : IDisposable
         item["name"] = "GitHub (work)";
         item["folder"] = "Work/Code";
         await File.WriteAllTextAsync(catalogPath, document.ToJsonString(), TestContext.Current.CancellationToken);
-        var applyRun = await CommandLineRun.Invoke(environment, ["apply", vault, "--catalog", catalogPath, "-o", output, "--decisions", decisionsPath, "--plaintext"], TestContext.Current.CancellationToken);
+        var applyRun = await CommandLineRun.Run(environment, "apply", vault, "--catalog", catalogPath, "-o", output, "--decisions", decisionsPath, "--plaintext");
 
         // Assert
-        catalogRun.ExitCode.ShouldBe(0);
+        catalogRun.ShouldSucceed();
         catalogRun.Output.ShouldContain("Notes withheld until you decide: 1", StringComparison.Ordinal);
         string[] secrets = [Password, NotesText];
         secrets.ShouldAllSatisfy(secret =>
@@ -51,7 +51,7 @@ public sealed class CatalogCommandTests : IDisposable
             catalogRun.Error.ShouldNotContain(secret, StringComparison.Ordinal);
         });
         catalogNotes.ShouldHaveSingleItem().Decision.ShouldBe(NotesDecision.Pending);
-        applyRun.ExitCode.ShouldBe(0);
+        applyRun.ShouldSucceed();
         applyRun.Output.ShouldContain("Items changed: 1", StringComparison.Ordinal);
         var written = BitwardenJsonReader.Read(await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken), "organized.json");
         var applied = written.Items.ShouldHaveSingleItem();
@@ -70,16 +70,15 @@ public sealed class CatalogCommandTests : IDisposable
         string catalogPath = Path.Combine(DirectoryPath, "catalog.json");
         string output = Path.Combine(DirectoryPath, "organized.json");
         var environment = new TestPrompts(ExportPassword).Environment();
-        var cataloged = await CommandLineRun.Invoke(environment, ["catalog", vault, "-o", catalogPath], TestContext.Current.CancellationToken);
+        var cataloged = await CommandLineRun.Run(environment, "catalog", vault, "-o", catalogPath);
         cataloged.ExitCode.ShouldBe(0);
         await File.AppendAllTextAsync(vault, " ", TestContext.Current.CancellationToken);
 
         // Act
-        var run = await CommandLineRun.Invoke(environment, ["apply", vault, "--catalog", catalogPath, "-o", output, "--plaintext"], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(environment, "apply", vault, "--catalog", catalogPath, "-o", output, "--plaintext");
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("changed after the catalog was made", StringComparison.Ordinal);
+        run.ShouldFail(2, "changed after the catalog was made");
         File.Exists(output).ShouldBeFalse();
     }
 
@@ -91,18 +90,17 @@ public sealed class CatalogCommandTests : IDisposable
         string catalogPath = Path.Combine(DirectoryPath, "catalog.json");
         string output = Path.Combine(DirectoryPath, "organized.json");
         var environment = new TestPrompts(ExportPassword).Environment();
-        var cataloged = await CommandLineRun.Invoke(environment, ["catalog", vault, "-o", catalogPath], TestContext.Current.CancellationToken);
+        var cataloged = await CommandLineRun.Run(environment, "catalog", vault, "-o", catalogPath);
         cataloged.ExitCode.ShouldBe(0);
         var document = JsonNode.Parse(await File.ReadAllTextAsync(catalogPath, TestContext.Current.CancellationToken)).ShouldNotBeNull();
         document["items"].ShouldNotBeNull()[0].ShouldNotBeNull()["notes"] = new JsonObject { ["decision"] = "Share", ["text"] = "replaced" };
         await File.WriteAllTextAsync(catalogPath, document.ToJsonString(), TestContext.Current.CancellationToken);
 
         // Act
-        var run = await CommandLineRun.Invoke(environment, ["apply", vault, "--catalog", catalogPath, "-o", output, "--plaintext"], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(environment, "apply", vault, "--catalog", catalogPath, "-o", output, "--plaintext");
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("the decisions file does not", StringComparison.Ordinal);
+        run.ShouldFail(2, "the decisions file does not");
         run.Error.ShouldNotContain(NotesText, StringComparison.Ordinal);
         File.Exists(output).ShouldBeFalse();
     }
@@ -115,7 +113,7 @@ public sealed class CatalogCommandTests : IDisposable
         string catalogPath = Path.Combine(DirectoryPath, "catalog.json");
         string output = Path.Combine(DirectoryPath, "organized.json");
         var environment = new TestPrompts(ExportPassword).Environment();
-        var cataloged = await CommandLineRun.Invoke(environment, ["catalog", vault, "-o", catalogPath], TestContext.Current.CancellationToken);
+        var cataloged = await CommandLineRun.Run(environment, "catalog", vault, "-o", catalogPath);
         cataloged.ExitCode.ShouldBe(0);
         var document = JsonNode.Parse(await File.ReadAllTextAsync(catalogPath, TestContext.Current.CancellationToken)).ShouldNotBeNull();
         var backup = document["items"].ShouldNotBeNull().AsArray().ShouldHaveSingleItem(item => item!["name"]!.GetValue<string>() == "Backup").ShouldNotBeNull();
@@ -123,11 +121,10 @@ public sealed class CatalogCommandTests : IDisposable
         await File.WriteAllTextAsync(catalogPath, document.ToJsonString(), TestContext.Current.CancellationToken);
 
         // Act
-        var run = await CommandLineRun.Invoke(environment, ["apply", vault, "--catalog", catalogPath, "-o", output, "--plaintext"], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(environment, "apply", vault, "--catalog", catalogPath, "-o", output, "--plaintext");
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("Bitwarden would reject the import", StringComparison.Ordinal);
+        run.ShouldFail(2, "Bitwarden would reject the import");
         run.Error.ShouldNotContain("is not in the written vault", StringComparison.Ordinal);
         File.Exists(output).ShouldBeFalse();
     }

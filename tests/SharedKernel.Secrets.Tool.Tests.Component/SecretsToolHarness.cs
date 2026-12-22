@@ -104,6 +104,10 @@ internal static class SecretsToolHarness
     public static async Task<ToolRun> Run(string root, params string[] arguments) =>
         await Run(root, ScriptedToolRunner.Unused(), ResolveAll, null, null, arguments);
 
+    /// <summary>Runs <paramref name="arguments"/> in a repository with programs started by <paramref name="runner"/>.</summary>
+    public static async Task<ToolRun> Run(string root, IToolRunner runner, params string[] arguments) =>
+        await Run(root, runner, ResolveAll, null, null, arguments);
+
     /// <summary>Writes a file that cannot be ruled out as a sops file: <c>utf16</c>, <c>binary</c>, <c>nul</c>, <c>brokenjson</c>, or a JSON document behind a byte order mark.</summary>
     public static void WriteMystery(string path, string kind, string yamlText)
     {

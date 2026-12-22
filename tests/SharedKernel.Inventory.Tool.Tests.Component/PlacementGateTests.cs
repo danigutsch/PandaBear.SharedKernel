@@ -99,8 +99,7 @@ public sealed class PlacementGateTests
         var run = await PlacementSite.Advise(facts);
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Output.ShouldBeEmpty();
+        run.ShouldBeRefusedWithoutStandardOutput();
         run.Error.ShouldContain(reason, StringComparison.Ordinal);
     }
 
@@ -119,8 +118,7 @@ public sealed class PlacementGateTests
         {
             var run = await PlacementSite.Advise("{cpu_heavy: true, " + clash + "}", mode);
 
-            run.ExitCode.ShouldBe(2);
-            run.Error.ShouldContain("cpu_heavy cannot be combined with", StringComparison.Ordinal);
+            run.ShouldFail(2, "cpu_heavy cannot be combined with");
             run.Error.ShouldContain("split the CPU half into its own row", StringComparison.Ordinal);
         }
     }
@@ -136,8 +134,7 @@ public sealed class PlacementGateTests
         var run = await PlacementSite.Advise("{household_facing: true, " + clash + "}");
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("household_facing cannot be combined with", StringComparison.Ordinal);
+        run.ShouldFail(2, "household_facing cannot be combined with");
         run.Error.ShouldContain(named, StringComparison.Ordinal);
     }
 
@@ -158,8 +155,7 @@ public sealed class PlacementGateTests
         var run = await PlacementSite.Run(PlacementSite.Document(PlacementSite.Row("known", "{}")), "advise", "--service", "no-such-service\u001b[2J");
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Output.ShouldBeEmpty();
+        run.ShouldBeRefusedWithoutStandardOutput();
         run.Error.ShouldContain("no-such-service?[2J: no placement facts", StringComparison.Ordinal);
         run.Error.ShouldContain("facts section of the declaration", StringComparison.Ordinal);
     }

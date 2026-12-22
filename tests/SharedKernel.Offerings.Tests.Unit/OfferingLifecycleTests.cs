@@ -16,9 +16,10 @@ public sealed class OfferingLifecycleTests
         var cover = _images.Add(Portuguese);
 
         // Act
-        var offering = Valid(FullTour(cover), _images);
+        var offeringResult = Create(FullTour(cover), _images);
 
         // Assert
+        var offering = offeringResult.ShouldBeSuccess();
         offering.SortOrder.ShouldBe(1);
         offering.SignUpLink.ShouldBe(WebUrl.Restore("https://forms.example.org/romantic-road"));
         offering.Participants.ShouldBe(new ParticipantRange(6, 16));
@@ -33,7 +34,7 @@ public sealed class OfferingLifecycleTests
     public void Revising_with_the_same_data_reports_no_change_and_other_data_a_change()
     {
         // Arrange
-        var offering = Valid(Tour());
+        var offering = ValidOffering(Tour());
 
         // Act
         var same = offering.Revise(Tour(), Rules, _images).ShouldBeSuccess();
@@ -49,7 +50,7 @@ public sealed class OfferingLifecycleTests
     public void Reordering_the_translations_is_a_change()
     {
         // Arrange
-        var offering = Valid(Tour(Translation(), Translation("en")));
+        var offering = ValidOffering(Tour(Translation(), Translation("en")));
 
         // Act
         var changed = offering.Revise(Tour(Translation("en"), Translation()), Rules, _images).ShouldBeSuccess();
@@ -63,7 +64,7 @@ public sealed class OfferingLifecycleTests
     public void A_refused_revision_leaves_the_offering_unchanged()
     {
         // Arrange
-        var offering = Valid(Tour());
+        var offering = ValidOffering(Tour());
 
         // Act
         var result = offering.Revise(Tour() with { SortOrder = 9, Currency = "XYZ" }, Rules, _images);
@@ -78,7 +79,7 @@ public sealed class OfferingLifecycleTests
     {
         // Arrange
         var definition = Tour(Translation() with { StepTexts = null }) with { Steps = [] };
-        var offering = Valid(definition);
+        var offering = ValidOffering(definition);
         var rules = new TourRules(Cultures, [new(TourPriceKind.PerPersonDoubleRoom), new(TourPriceKind.SingleRoomSupplement, IsBase: true)], Metrics);
 
         // Act
@@ -94,7 +95,7 @@ public sealed class OfferingLifecycleTests
     {
         // Arrange
         var cover = _images.Add(Portuguese);
-        var offering = Valid(FullTour(cover), _images);
+        var offering = ValidOffering(FullTour(cover), _images);
 
         // Act
         var definition = offering.ToDefinition();
@@ -119,7 +120,7 @@ public sealed class OfferingLifecycleTests
     public void An_undated_offering_keeps_its_entered_year_in_the_definition()
     {
         // Arrange
-        var offering = Valid(Tour() with { Schedule = Schedule(OfferingAvailability.DatesToBeConfirmed, year: 2028) });
+        var offering = ValidOffering(Tour() with { Schedule = Schedule(OfferingAvailability.DatesToBeConfirmed, year: 2028) });
 
         // Act
         var definition = offering.ToDefinition();
@@ -133,7 +134,7 @@ public sealed class OfferingLifecycleTests
     {
         // Arrange
         var cover = _images.Add(Portuguese);
-        var stored = Valid(FullTour(cover), _images).ToDefinition() with { SortOrder = 3 };
+        var stored = ValidOffering(FullTour(cover), _images).ToDefinition() with { SortOrder = 3 };
         var lax = stored with
         {
             Translations = [stored.Translations![0] with { Title = new string('x', 80), Summary = null }, stored.Translations[1]],
@@ -155,7 +156,7 @@ public sealed class OfferingLifecycleTests
     public void A_restored_offering_takes_its_from_price_and_labels_from_the_current_rules()
     {
         // Arrange
-        var stored = Valid(FullTour(null), _images).ToDefinition();
+        var stored = ValidOffering(FullTour(null), _images).ToDefinition();
         var rules = new TourRules(Cultures, [new(TourPriceKind.SingleRoomSupplement, IsBase: true), new(TourPriceKind.Other, Repeatable: true)], Metrics);
 
         // Act
@@ -172,37 +173,44 @@ public sealed class OfferingLifecycleTests
     public void Restoring_refuses_data_later_reads_cannot_handle()
     {
         // Arrange
-        var stored = Valid(FullTour(null), _images).ToDefinition();
+        var stored = ValidOffering(FullTour(null), _images).ToDefinition();
         var portuguese = stored.Translations![0];
 
         // Act, Assert
-        ShouldNotRestore(stored with { Translations = [portuguese, portuguese] });
-        ShouldNotRestore(stored with { Translations = [portuguese with { Culture = "not a culture!" }] });
-        ShouldNotRestore(stored with { Translations = [portuguese with { Status = (PublicationStatus)7 }] });
-        ShouldNotRestore(stored with { Translations = [portuguese with { Slug = "Not Canonical" }] });
-        ShouldNotRestore(stored with { Translations = [portuguese with { Title = " " }] });
-        ShouldNotRestore(stored with { Translations = [portuguese with { Description = "Broken \uD800" }] });
-        ShouldNotRestore(stored with { Schedule = stored.Schedule with { Availability = OfferingAvailability.Unspecified } });
-        ShouldNotRestore(stored with { Schedule = stored.Schedule with { Availability = (OfferingAvailability)99 } });
-        ShouldNotRestore(stored with { Schedule = stored.Schedule with { EndDate = null } });
-        ShouldNotRestore(stored with { Schedule = stored.Schedule with { EndDate = new DateOnly(2027, 9, 1) } });
-        ShouldNotRestore(stored with { Schedule = stored.Schedule with { DurationDays = 0 } });
-        ShouldNotRestore(stored with { Currency = "EURO" });
-        ShouldNotRestore(stored with { Currency = null });
-        ShouldNotRestore(stored with { Prices = [new((TourPriceKind)42, 10m)] });
-        ShouldNotRestore(stored with { Metrics = [new((TourMetric)42, 1m)] });
-        ShouldNotRestore(stored with { Steps = [new TourStep(null, [new((TourMetric)42, 1m)])] });
-        ShouldNotRestore(stored with { GroupCondition = new GroupConditionDefinition(8, null, 45) });
-        ShouldNotRestore(stored with { Schedule = stored.Schedule with { StartDate = null, EndDate = null } });
-        ShouldNotRestore(stored with { Schedule = new OfferingScheduleDefinition(OfferingAvailability.SoldOut, DurationDays: 3) });
-        ShouldNotRestore(stored with { Schedule = new OfferingScheduleDefinition(OfferingAvailability.DatesToBeConfirmed, DurationDays: 3) });
+        Action[] restores =
+        [
+            Restoring(stored with { Translations = [portuguese, portuguese] }),
+            Restoring(stored with { Translations = [portuguese with { Culture = "not a culture!" }] }),
+            Restoring(stored with { Translations = [portuguese with { Status = (PublicationStatus)7 }] }),
+            Restoring(stored with { Translations = [portuguese with { Slug = "Not Canonical" }] }),
+            Restoring(stored with { Translations = [portuguese with { Title = " " }] }),
+            Restoring(stored with { Translations = [portuguese with { Description = "Broken \uD800" }] }),
+            Restoring(stored with { Schedule = stored.Schedule with { Availability = OfferingAvailability.Unspecified } }),
+            Restoring(stored with { Schedule = stored.Schedule with { Availability = (OfferingAvailability)99 } }),
+            Restoring(stored with { Schedule = stored.Schedule with { EndDate = null } }),
+            Restoring(stored with { Schedule = stored.Schedule with { EndDate = new DateOnly(2027, 9, 1) } }),
+            Restoring(stored with { Schedule = stored.Schedule with { DurationDays = 0 } }),
+            Restoring(stored with { Currency = "EURO" }),
+            Restoring(stored with { Currency = null }),
+            Restoring(stored with { Prices = [new((TourPriceKind)42, 10m)] }),
+            Restoring(stored with { Metrics = [new((TourMetric)42, 1m)] }),
+            Restoring(stored with { Steps = [new TourStep(null, [new((TourMetric)42, 1m)])] }),
+            Restoring(stored with { GroupCondition = new GroupConditionDefinition(8, null, 45) }),
+            Restoring(stored with { Schedule = stored.Schedule with { StartDate = null, EndDate = null } }),
+            Restoring(stored with { Schedule = new OfferingScheduleDefinition(OfferingAvailability.SoldOut, DurationDays: 3) }),
+            Restoring(stored with { Schedule = new OfferingScheduleDefinition(OfferingAvailability.DatesToBeConfirmed, DurationDays: 3) }),
+        ];
+        for (var index = 0; index < restores.Length; index++)
+        {
+            restores[index].ShouldThrow<ArgumentException>("Restoring case " + index + " must be refused.");
+        }
     }
 
     [Fact]
     public void Restoring_keeps_the_undated_schedules_reads_can_handle()
     {
         // Arrange
-        var stored = Valid(FullTour(null), _images).ToDefinition();
+        var stored = ValidOffering(FullTour(null), _images).ToDefinition();
 
         // Act
         var toBeConfirmed = Offering.Restore(stored with { Schedule = new OfferingScheduleDefinition(OfferingAvailability.DatesToBeConfirmed, Year: 2028, DurationDays: 3) }, Rules);

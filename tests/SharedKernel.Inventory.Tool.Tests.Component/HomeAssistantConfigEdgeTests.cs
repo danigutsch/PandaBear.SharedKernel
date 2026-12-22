@@ -9,8 +9,7 @@ public sealed class HomeAssistantConfigEdgeTests
     public async Task A_restart_whose_answer_is_lost_on_its_way_down_is_the_restart_working()
     {
         // Arrange
-        using var f = new HomeAssistantApplianceFixture();
-        await HomeAssistantConfigSetup.Files(f);
+        using var f = await HomeAssistantApplianceFixture.WithConfigurationFiles();
         HomeAssistantConfigSetup.InStep(f.Appliance.Core);
         f.Appliance.Core.ReplyLost = true;
 
@@ -26,8 +25,7 @@ public sealed class HomeAssistantConfigEdgeTests
     public async Task A_staged_trial_that_is_not_an_object_fails_the_read()
     {
         // Arrange
-        using var f = new HomeAssistantApplianceFixture();
-        await HomeAssistantConfigSetup.Files(f);
+        using var f = await HomeAssistantApplianceFixture.WithConfigurationFiles();
         f.Appliance.Core.MalformedPending = true;
 
         // Act, Assert
@@ -39,8 +37,7 @@ public sealed class HomeAssistantConfigEdgeTests
     public async Task Too_many_files_an_oversized_file_and_undecodable_text_are_refused()
     {
         // Arrange
-        using var f = new HomeAssistantApplianceFixture();
-        await HomeAssistantConfigSetup.Files(f);
+        using var f = await HomeAssistantApplianceFixture.WithConfigurationFiles();
         var declaration = HomeAssistantConfigSetup.Declaration(f);
         var stage = new[] { "--output", f.Scratch("staged.yaml"), "--http-settings-output", f.Scratch("http.json") };
 
@@ -70,8 +67,7 @@ public sealed class HomeAssistantConfigEdgeTests
     public async Task A_supplied_copy_over_the_limit_is_refused_by_staging_and_by_the_verbs()
     {
         // Arrange
-        using var f = new HomeAssistantApplianceFixture();
-        await HomeAssistantConfigSetup.Files(f);
+        using var f = await HomeAssistantApplianceFixture.WithConfigurationFiles();
         var large = await HomeAssistantConfigSetup.Appliance(f, "# " + new string('x', 1_100_000) + "\n");
         var declaration = HomeAssistantConfigSetup.Declaration(f);
 

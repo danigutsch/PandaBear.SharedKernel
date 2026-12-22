@@ -12,11 +12,10 @@ public sealed class CapturePreconditionTests
     public async Task Refuses_a_stopped_writer_inaccessible_database_or_permanent_fence(string running, string connections, string fenced)
     {
         // Arrange
-        using var root = new TemporaryDirectory();
-        var scenario = new ScriptedDocker(root.Path, "f", running, connections, "t", fenced);
+        using var scenario = new ScriptedDocker("f", running, connections, "t", fenced);
         var instance = scenario.Instance();
-        var output = Path.Join(root.Path, "untouched.age");
-        var tools = new ProcessAgeTool(scenario, Path.Join(root.Path, "age"), Path.Join(root.Path, "age-keygen"));
+        var output = Path.Join(scenario.Root, "untouched.age");
+        var tools = new ProcessAgeTool(scenario, Path.Join(scenario.Root, "age"), Path.Join(scenario.Root, "age-keygen"));
 
         Func<Task> capture = async () => await RecoveryCapture.Capture(instance, tools, output, "unresolved", false, TestContext.Current.CancellationToken);
 
@@ -26,7 +25,7 @@ public sealed class CapturePreconditionTests
         // Assert
         refusal.Message.ShouldContain("original running writer", StringComparison.Ordinal);
         File.Exists(output).ShouldBeFalse();
-        scenario.Requests.Any(request => request.Arguments.Contains("stop")).ShouldBeFalse();
+        scenario.ShouldNeverHaveStopped();
     }
 
     [Theory]
@@ -36,17 +35,16 @@ public sealed class CapturePreconditionTests
     public async Task Existing_or_relative_destinations_never_receive_an_archive(string shape)
     {
         // Arrange
-        using var root = new TemporaryDirectory();
-        var scenario = new ScriptedDocker(root.Path, "f");
+        using var scenario = new ScriptedDocker("f");
         var instance = scenario.Instance();
-        var path = shape switch { "relative" => "relative.age", "directory" => root.Path, _ => Path.Join(root.Path, "preserved.age") };
+        var path = shape switch { "relative" => "relative.age", "directory" => scenario.Root, _ => Path.Join(scenario.Root, "preserved.age") };
         var ct = TestContext.Current.CancellationToken;
         if (shape == "existing-file")
         {
             await File.WriteAllTextAsync(path, "retained", ct);
         }
 
-        var tools = new ProcessAgeTool(scenario, Path.Join(root.Path, "age"), Path.Join(root.Path, "age-keygen"));
+        var tools = new ProcessAgeTool(scenario, Path.Join(scenario.Root, "age"), Path.Join(scenario.Root, "age-keygen"));
 
         // Act
         Func<Task> capture = async () => await RecoveryCapture.Capture(instance, tools, path, "", false, ct);
@@ -64,11 +62,10 @@ public sealed class CapturePreconditionTests
     public async Task A_sealed_interrupted_final_capture_refuses_a_restarted_original_writer()
     {
         // Arrange
-        using var root = new TemporaryDirectory();
-        var scenario = new ScriptedDocker(root.Path, "true");
+        using var scenario = new ScriptedDocker("true");
         var instance = scenario.Instance();
         var ct = TestContext.Current.CancellationToken;
-        var path = Path.Join(root.Path, "published.age");
+        var path = Path.Join(scenario.Root, "published.age");
         await File.WriteAllTextAsync(path, "sealed archive", ct);
         var journal = new CaptureJournal(instance, path, true, Guid.NewGuid().ToString("N"), await RecoveryFence.Digest(path, ct));
 

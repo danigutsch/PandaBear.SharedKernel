@@ -14,6 +14,47 @@ internal sealed class JellyfinBackup : IDisposable
     /// <summary>Gets the restored directory.</summary>
     public string Root => directory.Path;
 
+    /// <summary>Creates a directory that holds one whole archive with the defaults of <see cref="Write(string, string, bool, int, string?, bool)"/>.</summary>
+    public static JellyfinBackup WithWholeArchive()
+    {
+        var backup = new JellyfinBackup();
+        backup.Write();
+        return backup;
+    }
+
+    /// <summary>Creates a directory that holds a whole archive in which one byte of the account list was flipped after it was written.</summary>
+    public static JellyfinBackup WithMemberBytesChanged()
+    {
+        var backup = new JellyfinBackup();
+        var path = backup.Write();
+        var bytes = File.ReadAllBytes(path);
+        var at = Encoding.UTF8.GetString(bytes).IndexOf("person0", StringComparison.Ordinal);
+        bytes[at + 6] ^= 0x01;
+        File.WriteAllBytes(path, bytes);
+        return backup;
+    }
+
+    /// <summary>Creates a directory that holds a whole archive whose central directory was damaged after it was written.</summary>
+    public static JellyfinBackup WithDamagedCentralDirectory()
+    {
+        var backup = new JellyfinBackup();
+        var path = backup.Write();
+        var bytes = File.ReadAllBytes(path);
+        bytes[^12] ^= 0xFF;
+        File.WriteAllBytes(path, bytes);
+        return backup;
+    }
+
+    /// <summary>Creates a directory that holds a whole archive that lost its last 40 bytes.</summary>
+    public static JellyfinBackup WithoutItsTail()
+    {
+        var backup = new JellyfinBackup();
+        var path = backup.Write();
+        var bytes = File.ReadAllBytes(path);
+        File.WriteAllBytes(path, bytes.AsMemory(0, bytes.Length - 40).ToArray());
+        return backup;
+    }
+
     /// <summary>Writes an archive whose members are stored without compression, so that one flipped byte changes exactly one member.</summary>
     /// <param name="name">The file name under the directory.</param>
     /// <param name="version">The server version in the manifest.</param>

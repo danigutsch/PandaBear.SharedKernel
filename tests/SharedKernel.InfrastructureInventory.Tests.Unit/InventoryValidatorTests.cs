@@ -16,7 +16,7 @@ public sealed class InventoryValidatorTests
         var result = InventoryValidator.Validate(inventory);
 
         // Assert
-        result.IsSuccess.ShouldBeTrue();
+        result.ShouldBeSuccess();
     }
 
     [Theory]
@@ -39,7 +39,7 @@ public sealed class InventoryValidatorTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ValidationErrors().Keys.ShouldBe(["hosts[1].addresses[0].value"]);
+        result.ShouldReportOnlyFields("hosts[1].addresses[0].value");
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public sealed class InventoryValidatorTests
         var result = InventoryValidator.Validate(inventory);
 
         // Assert
-        result.IsSuccess.ShouldBeTrue();
+        result.ShouldBeSuccess();
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public sealed class InventoryValidatorTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ValidationErrors().Keys.ShouldBe(["networks[1].id", "roles[1].id", "hosts[1].id"]);
+        result.ShouldReportOnlyFields("networks[1].id", "roles[1].id", "hosts[1].id");
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public sealed class InventoryValidatorTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ValidationErrors().Keys.ShouldBe(["hosts[0].id", "roles[0].requiredHardwareFacts[0]"]);
+        result.ShouldReportOnlyFields("hosts[0].id", "roles[0].requiredHardwareFacts[0]");
     }
 
     [Theory]
@@ -147,6 +147,6 @@ public sealed class InventoryValidatorTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ValidationErrors().Keys.ShouldBe(["hosts[0].addresses[0].value"]);
+        result.ShouldReportOnlyFields("hosts[0].addresses[0].value");
     }
 }

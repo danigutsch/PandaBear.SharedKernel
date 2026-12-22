@@ -38,7 +38,6 @@ public sealed class SiteFooterTests : BunitContext
         // Assert
         var footer = cut.Find("footer");
         BunitElementAssertions.HasClass(footer.ClassList, "site-footer");
-        BunitElementAssertions.HasClass(footer.ClassList, "extra");
-        footer.GetAttribute("data-test").ShouldBe("x");
+        footer.ShouldCarryExtraClassAndAttribute();
     }
 }

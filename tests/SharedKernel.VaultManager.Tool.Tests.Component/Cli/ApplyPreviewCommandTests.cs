@@ -36,10 +36,10 @@ public sealed class ApplyPreviewCommandTests : IDisposable
         string[] before = Directory.GetFiles(DirectoryPath);
 
         // Act
-        var run = await CommandLineRun.Invoke(environment, ["apply", vault, "--catalog", catalog, "--decisions", decisions, "--dry-run"], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(environment, "apply", vault, "--catalog", catalog, "--decisions", decisions, "--dry-run");
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         string[] lines = run.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries);
         lines.ShouldBe(
         [
@@ -79,17 +79,16 @@ public sealed class ApplyPreviewCommandTests : IDisposable
         string output = Path.Combine(DirectoryPath, "organized.json");
 
         // Act
-        var run = await CommandLineRun.Invoke(environment, ["apply", vault, "--catalog", catalog, "--decisions", decisions, "-o", output, "--dry-run", "--allow-removals"], TestContext.Current.CancellationToken);
-        var existing = await CommandLineRun.Invoke(environment, ["apply", vault, "--catalog", catalog, "--decisions", decisions, "-o", vault, "--dry-run"], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(environment, "apply", vault, "--catalog", catalog, "--decisions", decisions, "-o", output, "--dry-run", "--allow-removals");
+        var existing = await CommandLineRun.Run(environment, "apply", vault, "--catalog", catalog, "--decisions", decisions, "-o", vault, "--dry-run");
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         run.Output.ShouldContain("  " + Item + "text field \"Plan\" removed", StringComparison.Ordinal);
         run.Output.ShouldEndWith("The dry run wrote nothing. Apply with --allow-removals makes them.\n", StringComparison.Ordinal);
         File.Exists(output).ShouldBeFalse();
         prompts.NewPasswordPrompts.ShouldBeEmpty();
-        existing.ExitCode.ShouldBe(2);
-        existing.Error.ShouldContain("may be the same file as an input file", StringComparison.Ordinal);
+        existing.ShouldFail(2, "may be the same file as an input file");
     }
 
     [Fact]
@@ -100,10 +99,10 @@ public sealed class ApplyPreviewCommandTests : IDisposable
         (string vault, string catalog, string decisions) = await SharedCatalog(DirectoryPath, environment, TestContext.Current.CancellationToken);
 
         // Act
-        var run = await CommandLineRun.Invoke(environment, ["apply", vault, "--catalog", catalog, "--decisions", decisions, "--dry-run"], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(environment, "apply", vault, "--catalog", catalog, "--decisions", decisions, "--dry-run");
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         run.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).ShouldBe(
         [
             "Changes: none",
@@ -122,11 +121,10 @@ public sealed class ApplyPreviewCommandTests : IDisposable
         await EditItem(catalog, item => item["name"] = " ", TestContext.Current.CancellationToken);
 
         // Act
-        var run = await CommandLineRun.Invoke(environment, ["apply", vault, "--catalog", catalog, "--decisions", decisions, "--dry-run"], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(environment, "apply", vault, "--catalog", catalog, "--decisions", decisions, "--dry-run");
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("the name is empty", StringComparison.Ordinal);
+        run.ShouldFail(2, "the name is empty");
         run.Output.ShouldNotContain("The dry run wrote nothing", StringComparison.Ordinal);
     }
 
@@ -139,11 +137,10 @@ public sealed class ApplyPreviewCommandTests : IDisposable
         await EditItem(catalog, item => item["name"] = new string('n', 1_001), TestContext.Current.CancellationToken);
 
         // Act
-        var run = await CommandLineRun.Invoke(environment, ["apply", vault, "--catalog", catalog, "--decisions", decisions, "--dry-run"], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(environment, "apply", vault, "--catalog", catalog, "--decisions", decisions, "--dry-run");
 
         // Assert
-        run.ExitCode.ShouldBe(2);
-        run.Error.ShouldContain("too long for Bitwarden import", StringComparison.Ordinal);
+        run.ShouldFail(2, "too long for Bitwarden import");
         run.Output.ShouldNotContain("The dry run wrote nothing", StringComparison.Ordinal);
     }
 
@@ -156,10 +153,10 @@ public sealed class ApplyPreviewCommandTests : IDisposable
         await EditItem(catalog, item => item["name"] = "Git​Hub\u001B[31m", TestContext.Current.CancellationToken);
 
         // Act
-        var run = await CommandLineRun.Invoke(environment, ["apply", vault, "--catalog", catalog, "--decisions", decisions, "--dry-run"], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(environment, "apply", vault, "--catalog", catalog, "--decisions", decisions, "--dry-run");
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         run.Output.ShouldContain("renamed to \"Git\\u200BHub�[31m\"", StringComparison.Ordinal);
         run.Output.ShouldNotContain("​", StringComparison.Ordinal);
         run.Output.ShouldNotContain("\u001B", StringComparison.Ordinal);
@@ -174,10 +171,10 @@ public sealed class ApplyPreviewCommandTests : IDisposable
         await EditItem(catalog, item => item["uris"]!.AsArray().Add(new JsonObject { ["value"] = "https://p\u0430ypal.com" }), TestContext.Current.CancellationToken);
 
         // Act
-        var run = await CommandLineRun.Invoke(environment, ["apply", vault, "--catalog", catalog, "--decisions", decisions, "--dry-run"], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(environment, "apply", vault, "--catalog", catalog, "--decisions", decisions, "--dry-run");
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         run.Output.ShouldContain("website address \"https://p\\u0430ypal.com\" added", StringComparison.Ordinal);
         run.Output.ShouldNotContain("\u0430", StringComparison.Ordinal);
     }
@@ -193,7 +190,7 @@ public sealed class ApplyPreviewCommandTests : IDisposable
         string output = Path.Combine(DirectoryPath, "organized.json");
 
         // Act
-        var run = await CommandLineRun.Invoke(environment, ["apply", vault, "--catalog", catalog, "--decisions", decisions, "-o", output], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(environment, "apply", vault, "--catalog", catalog, "--decisions", decisions, "-o", output);
 
         // Assert
         run.ExitCode.ShouldBe(2);
@@ -214,10 +211,10 @@ public sealed class ApplyPreviewCommandTests : IDisposable
         string output = Path.Combine(DirectoryPath, "organized.json");
 
         // Act
-        var run = await CommandLineRun.Invoke(environment, ["apply", vault, "--catalog", catalog, "--decisions", decisions, "-o", output, "--plaintext", "--allow-removals"], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(environment, "apply", vault, "--catalog", catalog, "--decisions", decisions, "-o", output, "--plaintext", "--allow-removals");
 
         // Assert
-        run.ExitCode.ShouldBe(0);
+        run.ShouldSucceed();
         run.Output.ShouldContain("Items changed: 1\n" + "Removals: 1", StringComparison.Ordinal);
         var written = BitwardenJsonReader.Read(await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken), "organized.json");
         written.Items.ShouldHaveSingleItem().Fields.ShouldBeEmpty();
@@ -231,10 +228,9 @@ public sealed class ApplyPreviewCommandTests : IDisposable
         (string vault, string catalog, _) = await SharedCatalog(DirectoryPath, environment, TestContext.Current.CancellationToken);
 
         // Act
-        var run = await CommandLineRun.Invoke(environment, ["apply", vault, "--catalog", catalog], TestContext.Current.CancellationToken);
+        var run = await CommandLineRun.Run(environment, "apply", vault, "--catalog", catalog);
 
         // Assert
-        run.ExitCode.ShouldBe(1);
-        run.Error.ShouldContain("apply needs --output <file> unless --dry-run is given.", StringComparison.Ordinal);
+        run.ShouldFail(1, "apply needs --output <file> unless --dry-run is given.");
     }
 }

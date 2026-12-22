@@ -11,7 +11,7 @@ public sealed class OfferingTranslationTests
     public void A_translation_keeps_its_sanitized_text_and_derives_a_blank_slug_from_the_title()
     {
         // Act
-        var offering = Valid(Tour(Translation(status: PublicationStatus.Published) with
+        var offeringResult = Create(Tour(Translation(status: PublicationStatus.Published) with
         {
             Title = "  Rota   Romântica ",
             Subtitle = "Castelos e vinhos",
@@ -23,6 +23,7 @@ public sealed class OfferingTranslationTests
         }));
 
         // Assert
+        var offering = offeringResult.ShouldBeSuccess();
         var translation = offering.Translations.ShouldHaveSingleItem();
         translation.Culture.ShouldBe(Portuguese);
         translation.Status.ShouldBe(PublicationStatus.Published);
@@ -47,11 +48,14 @@ public sealed class OfferingTranslationTests
     public void Translations_use_the_rules_cultures_once_each_and_include_the_default_culture()
     {
         // Act
-        var unknown = Refused(Tour(Translation(), Translation("fr")));
-        var twice = Refused(Tour(Translation(), Translation("PT")));
-        var noDefault = Refused(Tour(Translation("en")));
+        var unknownResult = Create(Tour(Translation(), Translation("fr")));
+        var twiceResult = Create(Tour(Translation(), Translation("PT")));
+        var noDefaultResult = Create(Tour(Translation("en")));
 
         // Assert
+        var unknown = unknownResult.ShouldBeRefused();
+        var twice = twiceResult.ShouldBeRefused();
+        var noDefault = noDefaultResult.ShouldBeRefused();
         unknown.ShouldHaveValidationError(OfferingFields.Translations, "Each translation must use one of the offering languages: pt, en.");
         twice.ShouldHaveValidationError(OfferingFields.Translations, "Each language can have only one translation.");
         noDefault.ShouldHaveValidationError(OfferingFields.Translations, "A translation in the default language (pt) is required.");
@@ -64,9 +68,10 @@ public sealed class OfferingTranslationTests
     public void A_missing_long_or_malformed_title_is_refused(string? title, string message)
     {
         // Act
-        var error = Refused(Tour(Translation() with { Title = title, Slug = "rota" }));
+        var errorResult = Create(Tour(Translation() with { Title = title, Slug = "rota" }));
 
         // Assert
+        var error = errorResult.ShouldBeRefused();
         error.ShouldHaveValidationError(OfferingFields.Of(Portuguese, OfferingFields.Title), message);
     }
 
@@ -74,9 +79,10 @@ public sealed class OfferingTranslationTests
     public void A_malformed_title_is_refused_without_an_exception()
     {
         // Act
-        var error = Refused(Tour(Translation() with { Title = "Broken \uD800", Slug = "rota" }));
+        var errorResult = Create(Tour(Translation() with { Title = "Broken \uD800", Slug = "rota" }));
 
         // Assert
+        var error = errorResult.ShouldBeRefused();
         error.ShouldHaveValidationError(OfferingFields.Of(Portuguese, OfferingFields.Title), "Title is not valid text.");
     }
 
@@ -84,11 +90,14 @@ public sealed class OfferingTranslationTests
     public void A_given_slug_must_be_valid_and_a_title_without_letters_needs_one()
     {
         // Act
-        var invalid = Refused(Tour(Translation() with { Slug = "rota/romantica" }));
-        var noLetters = Refused(Tour(Translation() with { Title = "東京" }));
-        var given = Valid(Tour(Translation() with { Slug = "Rota Romantica 2027" }));
+        var invalidResult = Create(Tour(Translation() with { Slug = "rota/romantica" }));
+        var noLettersResult = Create(Tour(Translation() with { Title = "東京" }));
+        var givenResult = Create(Tour(Translation() with { Slug = "Rota Romantica 2027" }));
 
         // Assert
+        var invalid = invalidResult.ShouldBeRefused();
+        var noLetters = noLettersResult.ShouldBeRefused();
+        var given = givenResult.ShouldBeSuccess();
         invalid.ShouldHaveValidationError(OfferingFields.Of(Portuguese, OfferingFields.Slug), "Slug can only contain letters, digits, spaces, '-' and '_'.");
         noLetters.ShouldHaveValidationError("pt.slug", "Slug must contain a letter or a digit.");
         given.Translations[0].Slug.Value.ShouldBe("rota-romantica-2027");
@@ -98,9 +107,10 @@ public sealed class OfferingTranslationTests
     public void An_undefined_status_is_refused()
     {
         // Act
-        var error = Refused(Tour(Translation() with { Status = (PublicationStatus)9 }));
+        var errorResult = Create(Tour(Translation() with { Status = (PublicationStatus)9 }));
 
         // Assert
+        var error = errorResult.ShouldBeRefused();
         error.ShouldHaveValidationError(OfferingFields.Of(Portuguese, OfferingFields.Status), "The publication status is not valid.");
     }
 
@@ -108,7 +118,7 @@ public sealed class OfferingTranslationTests
     public void Long_text_is_refused_on_its_field()
     {
         // Act
-        var error = Refused(Tour(Translation() with
+        var errorResult = Create(Tour(Translation() with
         {
             Subtitle = new string('s', 301),
             Eyebrow = new string('e', 301),
@@ -119,6 +129,7 @@ public sealed class OfferingTranslationTests
         }));
 
         // Assert
+        var error = errorResult.ShouldBeRefused();
         error.ShouldHaveValidationError("pt.subtitle", "Subtitle cannot exceed 300 characters.");
         error.ShouldHaveValidationError("pt.eyebrow", "Eyebrow cannot exceed 300 characters.");
         error.ShouldHaveValidationError("pt.summary", "Summary cannot exceed 1000 characters.");
@@ -131,12 +142,16 @@ public sealed class OfferingTranslationTests
     public void Feature_lists_hold_one_line_per_item()
     {
         // Act
-        var empty = Refused(Tour(Translation() with { Included = ["Hotel", ""] }));
-        var tooMany = Refused(Tour(Translation() with { NotIncluded = [.. Enumerable.Repeat("x", 13)] }));
-        var tooLong = Refused(Tour(Translation() with { PracticalInfo = [new string('x', 301)] }));
-        var malformed = Refused(Tour(Translation() with { Highlights = ["A", "B", "\uDC00"] }));
+        var emptyResult = Create(Tour(Translation() with { Included = ["Hotel", ""] }));
+        var tooManyResult = Create(Tour(Translation() with { NotIncluded = [.. Enumerable.Repeat("x", 13)] }));
+        var tooLongResult = Create(Tour(Translation() with { PracticalInfo = [new string('x', 301)] }));
+        var malformedResult = Create(Tour(Translation() with { Highlights = ["A", "B", "\uDC00"] }));
 
         // Assert
+        var empty = emptyResult.ShouldBeRefused();
+        var tooMany = tooManyResult.ShouldBeRefused();
+        var tooLong = tooLongResult.ShouldBeRefused();
+        var malformed = malformedResult.ShouldBeRefused();
         empty.ShouldHaveValidationError("pt.included", "Included cannot have an empty item.");
         tooMany.ShouldHaveValidationError("pt.notIncluded", "Not included cannot have more than 12 items.");
         tooLong.ShouldHaveValidationError("pt.practicalInfo", "Practical information: each item must be at most 300 characters.");
@@ -172,9 +187,10 @@ public sealed class OfferingTranslationTests
     public void Publishing_needs_a_summary_a_description_and_a_text_for_every_step()
     {
         // Act
-        var error = Refused(Tour(Translation(status: PublicationStatus.Published) with { Summary = " ", Description = null, StepTexts = [new("A")] }));
+        var errorResult = Create(Tour(Translation(status: PublicationStatus.Published) with { Summary = " ", Description = null, StepTexts = [new("A")] }));
 
         // Assert
+        var error = errorResult.ShouldBeRefused();
         Fields(error).ShouldBe(["pt.description", "pt.steps", "pt.summary"]);
         error.ShouldHaveValidationError("pt.summary", "A summary is required before publishing.");
         error.ShouldHaveValidationError("pt.description", "A description is required before publishing.");
@@ -189,9 +205,10 @@ public sealed class OfferingTranslationTests
         var description = new string('d', Rules.MaxParagraphLength + 1);
 
         // Act
-        var error = Refused(Tour(Translation(status: PublicationStatus.Published) with { Summary = summary, Description = description }));
+        var errorResult = Create(Tour(Translation(status: PublicationStatus.Published) with { Summary = summary, Description = description }));
 
         // Assert
+        var error = errorResult.ShouldBeRefused();
         Fields(error).ShouldBe(["pt.description", "pt.summary"]);
         error.ShouldHaveValidationError("pt.summary", $"Summary cannot exceed {Rules.MaxSummaryLength} characters.");
         error.ShouldHaveValidationError("pt.description", $"Description: each paragraph must be at most {Rules.MaxParagraphLength} characters.");
@@ -201,9 +218,10 @@ public sealed class OfferingTranslationTests
     public void A_draft_may_be_incomplete()
     {
         // Act
-        var offering = Valid(Tour(Translation() with { Summary = null, Description = null, StepTexts = [] }));
+        var offeringResult = Create(Tour(Translation() with { Summary = null, Description = null, StepTexts = [] }));
 
         // Assert
+        var offering = offeringResult.ShouldBeSuccess();
         offering.Translations[0].Summary.ShouldBeNull();
         offering.Translations[0].Description.ShouldBeEmpty();
         offering.Translations[0].StepTexts.ShouldBeEmpty();

@@ -1,21 +1,13 @@
 using System.Globalization;
 using System.Security.Cryptography;
-using SharedKernel.Testing;
 using SharedKernel.Vault.Model;
 using static SharedKernel.Vault.Keeper.Tests.Unit.KeeperTestData;
 
 namespace SharedKernel.Vault.Keeper.Tests.Unit;
 
 /// <summary>Tests the reader for Keeper JSON and zip exports.</summary>
-public sealed class KeeperJsonReaderTests : IDisposable
+public sealed class KeeperJsonReaderTests
 {
-    private readonly TemporaryDirectory temporaryDirectory = new();
-
-    private string DirectoryPath => temporaryDirectory.Path;
-
-    /// <inheritdoc />
-    public void Dispose() => temporaryDirectory.Dispose();
-
     [Fact]
     public void Read_keeps_shared_folders_and_record_folders_as_declared_folders()
     {
@@ -54,7 +46,7 @@ public sealed class KeeperJsonReaderTests : IDisposable
         var items = ReadCommander().Items;
 
         // Assert
-        var item = items.ShouldHaveSingleItem(item => item.Name == "Example login");
+        var item = items.ShouldHaveItemNamed("Example login");
         item.Type.ShouldBe(VaultItemType.Login);
         item.Notes.ShouldBe("login notes");
         item.FolderPath.ShouldBe("Team/Shared/Web/Sites");
@@ -83,7 +75,7 @@ public sealed class KeeperJsonReaderTests : IDisposable
         var items = ReadCommander().Items;
 
         // Assert
-        var item = items.ShouldHaveSingleItem(item => item.Name == "Example login");
+        var item = items.ShouldHaveItemNamed("Example login");
         item.ConversionNotes.ShouldContain(note => note.Contains("other folder", StringComparison.Ordinal));
         item.ConversionNotes.ShouldContain(note => note.Contains("permissions", StringComparison.Ordinal));
         item.ConversionNotes.ShouldContain(note => note.Contains("references", StringComparison.Ordinal));
@@ -130,7 +122,7 @@ public sealed class KeeperJsonReaderTests : IDisposable
         var items = ReadCommander().Items;
 
         // Assert
-        var item = items.ShouldHaveSingleItem(item => item.Name == title);
+        var item = items.ShouldHaveItemNamed(title);
         item.Type.ShouldBe(Enum.Parse<VaultItemType>(expected));
     }
 
@@ -141,7 +133,7 @@ public sealed class KeeperJsonReaderTests : IDisposable
         var items = ReadCommander().Items;
 
         // Assert
-        var item = items.ShouldHaveSingleItem(item => item.Name == "Example card");
+        var item = items.ShouldHaveItemNamed("Example card");
         var card = item.Card.ShouldNotBeNull();
         card.Number.ShouldBe("4111111111111111");
         card.Code.ShouldBe("123");
@@ -159,7 +151,7 @@ public sealed class KeeperJsonReaderTests : IDisposable
         var items = ReadCommander().Items;
 
         // Assert
-        var item = items.ShouldHaveSingleItem(item => item.Name == "Checking account");
+        var item = items.ShouldHaveItemNamed("Checking account");
         item.Fields.ShouldBe(
         [
             Field("bankAccount", "Type: Checking, Account Number: 12345678, Routing Number: 021000021", CustomFieldType.Hidden),
@@ -174,7 +166,7 @@ public sealed class KeeperJsonReaderTests : IDisposable
         var items = ReadCommander().Items;
 
         // Assert
-        var address = items.ShouldHaveSingleItem(item => item.Name == "Home address").Identity.ShouldNotBeNull();
+        var address = items.ShouldHaveItemNamed("Home address").Identity.ShouldNotBeNull();
         address.ShouldBe(new IdentityData
         {
             Address1 = "1 Main St",
@@ -184,7 +176,7 @@ public sealed class KeeperJsonReaderTests : IDisposable
             PostalCode = "62701",
             Country = "US",
         });
-        var contact = items.ShouldHaveSingleItem(item => item.Name == "Bob contact");
+        var contact = items.ShouldHaveItemNamed("Bob contact");
         contact.Identity.ShouldBe(new IdentityData
         {
             FirstName = "Bob",
@@ -194,12 +186,12 @@ public sealed class KeeperJsonReaderTests : IDisposable
             Phone = "(US) 555-0100 ext. 12 (Work)",
         });
         contact.Fields.ShouldBe([Field("phone", "555-0199 (Mobile)")]);
-        items.ShouldHaveSingleItem(item => item.Name == "Passport").Identity.ShouldNotBeNull().PassportNumber.ShouldBe("X1234567");
-        items.ShouldHaveSingleItem(item => item.Name == "Social security").Identity.ShouldNotBeNull().Ssn.ShouldBe("000-00-0000");
-        var license = items.ShouldHaveSingleItem(item => item.Name == "Driver license");
+        items.ShouldHaveItemNamed("Passport").Identity.ShouldNotBeNull().PassportNumber.ShouldBe("X1234567");
+        items.ShouldHaveItemNamed("Social security").Identity.ShouldNotBeNull().Ssn.ShouldBe("000-00-0000");
+        var license = items.ShouldHaveItemNamed("Driver license");
         license.Identity.ShouldBe(new IdentityData { FirstName = "Alice", LastName = "Example", LicenseNumber = "D1234567" });
         license.Fields.ShouldBe([Field("birthDate", "1990-01-15"), Field("expirationDate", "2030-01-01")]);
-        var birth = items.ShouldHaveSingleItem(item => item.Name == "Birth certificate");
+        var birth = items.ShouldHaveItemNamed("Birth certificate");
         birth.Identity.ShouldBe(new IdentityData { FirstName = "Alice", MiddleName = "Q", LastName = "Example" });
         birth.Fields.ShouldBe([Field("birthDate", "1990-01-15")]);
     }
@@ -211,21 +203,21 @@ public sealed class KeeperJsonReaderTests : IDisposable
         var items = ReadCommander().Items;
 
         // Assert
-        items.ShouldHaveSingleItem(item => item.Name == "Secret note").Fields
+        items.ShouldHaveItemNamed("Secret note").Fields
             .ShouldBe([Field("note", "secured note text"), Field("date", "2025-06-30")]);
-        items.ShouldHaveSingleItem(item => item.Name == "Editor license").Fields
+        items.ShouldHaveItemNamed("Editor license").Fields
             .ShouldBe([Field("licenseNumber", "LIC-0001", CustomFieldType.Hidden), Field("dateActive", "2025-06-30")]);
-        items.ShouldHaveSingleItem(item => item.Name == "Health plan").Fields
+        items.ShouldHaveItemNamed("Health plan").Fields
             .ShouldBe([Field("accountNumber", "H-998877", CustomFieldType.Hidden)]);
-        items.ShouldHaveSingleItem(item => item.Name == "Prod server").Fields
+        items.ShouldHaveItemNamed("Prod server").Fields
             .ShouldBe([Field("Hostname", "server.example.com"), Field("Port", "2222")]);
-        items.ShouldHaveSingleItem(item => item.Name == "Main database").Fields
+        items.ShouldHaveItemNamed("Main database").Fields
             .ShouldBe([Field("type", "postgres"), Field("Hostname", "db.example.com"), Field("Port", "5432")]);
-        items.ShouldHaveSingleItem(item => item.Name == "PAM machine").Fields
+        items.ShouldHaveItemNamed("PAM machine").Fields
             .ShouldBe([Field("pamHostname", """{"hostName":"pam.example.com","port":"22"}"""), Field("pamSettings", """{"connection":{"protocol":"ssh"}}""")]);
-        items.ShouldHaveSingleItem(item => item.Name == "Custom API record").Fields
+        items.ShouldHaveItemNamed("Custom API record").Fields
             .ShouldBe([Field("API key", "fixture-api-key", CustomFieldType.Hidden), Field("Comment", "first\nsecond")]);
-        items.ShouldHaveSingleItem(item => item.Name == "Scanned file").Attachments
+        items.ShouldHaveItemNamed("Scanned file").Attachments
             .ShouldBe([new AttachmentRef("scan.pdf", null, null)]);
     }
 
@@ -236,7 +228,7 @@ public sealed class KeeperJsonReaderTests : IDisposable
         var items = ReadCommander().Items;
 
         // Assert
-        var item = items.ShouldHaveSingleItem(item => item.Name == "Key without private part");
+        var item = items.ShouldHaveItemNamed("Key without private part");
         item.SshKey.ShouldBeNull();
         item.Fields.ShouldBe(
         [
@@ -331,7 +323,7 @@ public sealed class KeeperJsonReaderTests : IDisposable
         var export = KeeperJsonReader.Read(Fixture.Read("keeper/web.json"), "web.json").Export;
 
         // Assert
-        var item = export.Items.ShouldHaveSingleItem(item => item.Name == "Web login");
+        var item = export.Items.ShouldHaveItemNamed("Web login");
         item.Origin.ShouldBe(new ItemOrigin("keeper", "web.json", "1", null));
         item.FolderPath.ShouldBe("Shared\\Literal/Nested-Name");
         var login = item.Login.ShouldNotBeNull();
@@ -373,11 +365,10 @@ public sealed class KeeperJsonReaderTests : IDisposable
     public void ReadZip_attaches_files_by_file_uid_and_warns_about_missing_files()
     {
         // Arrange
-        string path = Path.Combine(DirectoryPath, "keeper.zip");
-        File.WriteAllBytes(path, TestZip.Create(("export.json", TestZip.Utf8(CommanderZipExport())), ("files/file-1", "%PDF"u8.ToArray())));
+        using var zip = KeeperZipScenario.Commander(("files/file-1", "%PDF"u8.ToArray()));
 
         // Act
-        var result = KeeperJsonReader.ReadZip(path);
+        var result = KeeperJsonReader.ReadZip(zip.Path);
 
         // Assert
         var item = result.Export.Items.ShouldHaveSingleItem();
@@ -390,15 +381,13 @@ public sealed class KeeperJsonReaderTests : IDisposable
     public void ReadZip_warns_about_files_no_record_lists_and_about_other_entries()
     {
         // Arrange
-        string path = Path.Combine(DirectoryPath, "keeper.zip");
-        File.WriteAllBytes(path, TestZip.Create(
-            ("export.json", TestZip.Utf8(CommanderZipExport())),
+        using var zip = KeeperZipScenario.Commander(
             ("files/file-1", "%PDF"u8.ToArray()),
             ("files/fu-orphan", TestZip.Utf8("fixture orphan")),
-            ("other/stray.txt", TestZip.Utf8("fixture stray"))));
+            ("other/stray.txt", TestZip.Utf8("fixture stray")));
 
         // Act
-        var result = KeeperJsonReader.ReadZip(path);
+        var result = KeeperJsonReader.ReadZip(zip.Path);
 
         // Assert
         result.Warnings.ShouldBe(
@@ -413,9 +402,8 @@ public sealed class KeeperJsonReaderTests : IDisposable
     public void ReadZip_without_export_JSON_throws_invalid_data()
     {
         // Arrange
-        string path = Path.Combine(DirectoryPath, "other.zip");
-        File.WriteAllBytes(path, TestZip.Create(("data.json", TestZip.Utf8("{}"))));
-        var action = () => KeeperJsonReader.ReadZip(path);
+        using var zip = KeeperZipScenario.WithoutExportJson();
+        var action = () => KeeperJsonReader.ReadZip(zip.Path);
 
         // Act, Assert
         action.ShouldThrow<InvalidDataException>();

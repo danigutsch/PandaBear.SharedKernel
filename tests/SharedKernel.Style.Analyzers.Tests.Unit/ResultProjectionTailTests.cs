@@ -43,9 +43,9 @@ public sealed class ResultProjectionTailTests
             """;
 
         // Act
-        var diagnostics = await ResultProjectionAnalyzerScenario.Analyze(source);
+        var analysis = await ResultProjectionAnalyzerScenario.Analyze(source);
 
         // Assert
-        diagnostics.ShouldBeEmpty();
+        analysis.ShouldReportNothing();
     }
 }

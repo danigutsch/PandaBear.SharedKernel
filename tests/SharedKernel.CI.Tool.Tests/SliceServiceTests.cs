@@ -39,7 +39,7 @@ public sealed class SliceServiceTests
         var result = await run.Run(["run", "--slice", "database"], ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var filter = Path.Combine(run.Execution, "tests.slnf");
         run.Processes.Commands.ShouldBe(
         [
@@ -54,7 +54,7 @@ public sealed class SliceServiceTests
         during.ShouldBe(
             (true, false, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute),
             "The service runs and its private directory exists while the tests run, but the ready file is gone: the tool has read the value, and nothing else needs the file.");
-        run.Host.IsRunning(Database).ShouldBeFalse();
+        run.Host.ShouldHaveStopped(Database);
     }
 
     [UnixFact]
@@ -67,7 +67,7 @@ public sealed class SliceServiceTests
         var result = await run.Run(["run", "--slice", "database"], TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var receiving = run.Processes.Calls.Where(static call => call.Environment?.ContainsKey("FAKE_SERVICE_VALUE") == true).ShouldHaveSingleItem();
         receiving.Arguments[0].ShouldBe("test");
         receiving.Environment!["FAKE_SERVICE_VALUE"].ShouldBe(ServiceRunScope.Value);
@@ -95,7 +95,7 @@ public sealed class SliceServiceTests
         var result = await run.Run(["run", "--slice", "database"], ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         string[] values = [ServiceRunScope.Value, ServiceRunScope.Endpoint];
         foreach (var value in values)
         {
@@ -143,7 +143,7 @@ public sealed class SliceServiceTests
         var result = await run.Run(["run", "--slice", "database"], TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var readyFile = run.ReadyFile;
         Path.IsPathFullyQualified(readyFile).ShouldBeTrue();
         Path.GetRelativePath(run.Execution, readyFile).ShouldStartWith("..", StringComparison.Ordinal, "The execution directory is uploaded as a public artifact.");
@@ -163,7 +163,7 @@ public sealed class SliceServiceTests
         var result = await run.Run(["run", "--slice", "database"], ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var hostOutput = await File.ReadAllTextAsync(Path.Combine(run.Execution, "service-database.stdout.log"), ct);
         hostOutput.ShouldBe("host-out\n");
         var hostError = await File.ReadAllTextAsync(Path.Combine(run.Execution, "service-database.stderr.log"), ct);
@@ -187,11 +187,10 @@ public sealed class SliceServiceTests
         var result = await run.Run(["run", "--slice", "database"], ct);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("The service of slice database exited with code 4 before it was ready.", StringComparison.Ordinal);
+        result.ShouldFail(2, "The service of slice database exited with code 4 before it was ready.");
         result.Error.ShouldContain("TestResults/selection/execution-database/service-database.stdout.log", StringComparison.Ordinal);
         result.Error.ShouldContain("TestResults/selection/execution-database/service-database.stderr.log", StringComparison.Ordinal);
-        run.Processes.Commands.ShouldNotContain(static command => command.StartsWith("dotnet test", StringComparison.Ordinal));
+        run.Processes.ShouldNotHaveStartedDotnetTest();
         var hostError = await File.ReadAllTextAsync(Path.Combine(run.Execution, "service-database.stderr.log"), ct);
         hostError.ShouldBe("boom\n");
         var phases = await ServiceRunScope.Phases(run.Execution, ct);
@@ -212,10 +211,9 @@ public sealed class SliceServiceTests
         var result = await run.Run(["run", "--slice", "database"], ct);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("The service of slice database did not write FAKE_READY_FILE within 1 seconds.", StringComparison.Ordinal);
-        run.Processes.Commands.ShouldNotContain(static command => command.StartsWith("dotnet test", StringComparison.Ordinal));
-        run.Host.IsRunning(Database).ShouldBeFalse();
+        result.ShouldFail(2, "The service of slice database did not write FAKE_READY_FILE within 1 seconds.");
+        run.Processes.ShouldNotHaveStartedDotnetTest();
+        run.Host.ShouldHaveStopped(Database);
         var phases = await ServiceRunScope.Phases(run.Execution, ct);
         phases.ShouldBe(
             ["load passed", "restore passed", "build passed", "service-database failed", "service-stop-database passed", "total failed"]);
@@ -234,11 +232,10 @@ public sealed class SliceServiceTests
         var result = await run.Run(["run", "--slice", "database"], ct);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("The ready file of the service of slice database is larger than 4096 bytes.", StringComparison.Ordinal);
+        result.ShouldFail(2, "The ready file of the service of slice database is larger than 4096 bytes.");
         result.Error.ShouldNotContain("aaaaaaaa", StringComparison.Ordinal);
-        run.Processes.Commands.ShouldNotContain(static command => command.StartsWith("dotnet test", StringComparison.Ordinal));
-        run.Host.IsRunning(Database).ShouldBeFalse();
+        run.Processes.ShouldNotHaveStartedDotnetTest();
+        run.Host.ShouldHaveStopped(Database);
         var phases = await ServiceRunScope.Phases(run.Execution, ct);
         phases.ShouldBe(
             ["load passed", "restore passed", "build passed", "service-database failed", "service-stop-database passed", "total failed"]);
@@ -264,7 +261,7 @@ public sealed class SliceServiceTests
         result.Error.ShouldNotContain("canary", StringComparison.Ordinal);
         var leaked = await run.FilesWith("canary", ct);
         leaked.ShouldBeEmpty();
-        run.Host.IsRunning(Database).ShouldBeFalse();
+        run.Host.ShouldHaveStopped(Database);
     }
 
     [UnixFact]
@@ -278,13 +275,12 @@ public sealed class SliceServiceTests
         var result = await run.Run(["run", "--slice", "database"], ct);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("; it lacks FAKE_SERVICE_ENDPOINT.", StringComparison.Ordinal);
+        result.ShouldFail(2, "; it lacks FAKE_SERVICE_ENDPOINT.");
         result.Error.ShouldNotContain(ServiceRunScope.Value, StringComparison.Ordinal);
         var leaked = await run.FilesWith(ServiceRunScope.Value, ct);
         leaked.ShouldBeEmpty();
-        run.Processes.Commands.ShouldNotContain(static command => command.StartsWith("dotnet test", StringComparison.Ordinal));
-        run.Host.IsRunning(Database).ShouldBeFalse();
+        run.Processes.ShouldNotHaveStartedDotnetTest();
+        run.Host.ShouldHaveStopped(Database);
         var phases = await ServiceRunScope.Phases(run.Execution, ct);
         phases.ShouldBe(
             ["load passed", "restore passed", "build passed", "service-database failed", "service-stop-database passed", "total failed"]);
@@ -312,8 +308,8 @@ public sealed class SliceServiceTests
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldNotContain("exited with code", StringComparison.Ordinal, "A cancellation reports no failure.");
-        run.Processes.Commands.ShouldNotContain(static command => command.StartsWith("dotnet test", StringComparison.Ordinal));
-        run.Host.IsRunning(Database).ShouldBeFalse();
+        run.Processes.ShouldNotHaveStartedDotnetTest();
+        run.Host.ShouldHaveStopped(Database);
         Directory.Exists(Path.GetDirectoryName(run.ReadyFile)).ShouldBeFalse();
         var phases = await ServiceRunScope.Phases(run.Execution, ct);
         phases.ShouldBe(
@@ -334,9 +330,8 @@ public sealed class SliceServiceTests
         var result = await run.Run(["run", "--slice", "database"], ct);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("Tests failed.", StringComparison.Ordinal);
-        run.Host.IsRunning(Database).ShouldBeFalse();
+        result.ShouldFail(2, "Tests failed.");
+        run.Host.ShouldHaveStopped(Database);
         Directory.Exists(Path.GetDirectoryName(run.ReadyFile)).ShouldBeFalse();
         var phases = await ServiceRunScope.Phases(run.Execution, ct);
         phases.ShouldBe(
@@ -356,10 +351,9 @@ public sealed class SliceServiceTests
         stopwatch.Stop();
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("The service of slice database did not exit within 1 seconds after its input closed, so its process tree was killed;", StringComparison.Ordinal);
+        result.ShouldFail(2, "The service of slice database did not exit within 1 seconds after its input closed, so its process tree was killed;");
         stopwatch.Elapsed.ShouldBeGreaterThanOrEqualTo(TimeSpan.FromSeconds(1), "The service gets its whole stop timeout to exit.");
-        run.Host.IsRunning(Database).ShouldBeFalse();
+        run.Host.ShouldHaveStopped(Database);
         var phases = await ServiceRunScope.Phases(run.Execution, ct);
         phases.ShouldBe(
             ["load passed", "restore passed", "build passed", "service-database passed", "test passed", "service-stop-database failed", "total failed"]);
@@ -378,8 +372,7 @@ public sealed class SliceServiceTests
         var result = await run.Run(["run", "--slice", "database"], ct);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("The service of slice database exited with code 3 after its input closed.", StringComparison.Ordinal);
+        result.ShouldFail(2, "The service of slice database exited with code 3 after its input closed.");
         var phases = await ServiceRunScope.Phases(run.Execution, ct);
         phases.ShouldBe(
             ["load passed", "restore passed", "build passed", "service-database passed", "test passed", "service-stop-database failed", "total failed"]);
@@ -408,8 +401,7 @@ public sealed class SliceServiceTests
         var result = await run.Run(["run", "--slice", "database"], ct);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("The service of slice database exited with code 5 before it was stopped.", StringComparison.Ordinal);
+        result.ShouldFail(2, "The service of slice database exited with code 5 before it was stopped.");
     }
 
     [UnixFact]
@@ -426,8 +418,7 @@ public sealed class SliceServiceTests
         var result = await run.Run(["run", "--slice", "database"], ct);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("Tests failed.", StringComparison.Ordinal);
+        result.ShouldFail(2, "Tests failed.");
         result.Error.ShouldNotContain("exited with code 3", StringComparison.Ordinal);
         var phases = await ServiceRunScope.Phases(run.Execution, ct);
         phases.ShouldBe(
@@ -448,7 +439,7 @@ public sealed class SliceServiceTests
         var result = await run.Run(["run", "--slice", "library"], ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         run.Host.Starts.ShouldBeEmpty();
         var execution = Path.Combine(run.Selection, "execution-library");
         run.Processes.Commands.ShouldBe(
@@ -475,7 +466,7 @@ public sealed class SliceServiceTests
         var result = await run.Run(["run", "--slice", "database"], ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var projects = await SelectionTestFiles.Projects(run.Execution, "tests", ct);
         projects.ShouldBe(
             [Database, ServiceRunScope.DatabaseTests], "The service runs with --no-build --no-restore, so the filter must restore and build it.");
@@ -491,7 +482,7 @@ public sealed class SliceServiceTests
         var result = await run.Run(["run", "--slice", "database", "--configuration", "Debug"], TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var started = run.Host.Starts.ShouldHaveSingleItem();
         Path.GetFileNameWithoutExtension(started.FileName).ShouldBe("dotnet");
         Path.IsPathFullyQualified(started.FileName).ShouldBeTrue("The command resolves from the absolute directories of PATH.");
@@ -527,7 +518,7 @@ public sealed class SliceServiceTests
         var result = await run.Run(["run"], ct);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         var phases = await ServiceRunScope.Phases(Path.Combine(selection, "execution"), ct);
         phases.ShouldBe(
         [
@@ -538,8 +529,8 @@ public sealed class SliceServiceTests
         test.Environment!["FAKE_SERVICE_VALUE"].ShouldBe(ServiceRunScope.Value);
         test.Environment["FAKE_SERVICE_ENDPOINT"].ShouldBe(ServiceRunScope.Endpoint);
         test.Environment["FAKE_QUEUE_VALUE"].ShouldBe("queue-value");
-        run.Host.IsRunning(Database).ShouldBeFalse();
-        run.Host.IsRunning(queueHost).ShouldBeFalse();
+        run.Host.ShouldHaveStopped(Database);
+        run.Host.ShouldHaveStopped(queueHost);
     }
 
     [UnixFact]
@@ -553,12 +544,12 @@ public sealed class SliceServiceTests
         var result = await run.Run(["run", "--slice", "database"], TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         run.Host.Starts.ShouldHaveSingleItem().Arguments.TakeLast(2).ShouldBe(["--", "FAKE_SERVICE_VALUE"], "The host starts only what the selected project borrows.");
         var test = run.Processes.Calls.ShouldHaveSingleItem(static call => call.Arguments[0] == "test");
         test.Environment!["FAKE_SERVICE_VALUE"].ShouldBe(ServiceRunScope.Value);
         test.Environment.ContainsKey("FAKE_SERVICE_ENDPOINT").ShouldBeFalse("An output that no selected project borrows is neither requested nor expected in the ready file.");
-        run.Host.IsRunning(Database).ShouldBeFalse();
+        run.Host.ShouldHaveStopped(Database);
     }
 
     [UnixFact]
@@ -572,12 +563,12 @@ public sealed class SliceServiceTests
         var result = await run.Run(["run", "--slice", "database"], TestContext.Current.CancellationToken);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         run.Host.Starts.ShouldHaveSingleItem().Arguments.TakeLast(3).ShouldBe(["--", "FAKE_SERVICE_VALUE", "FAKE_SERVICE_ENDPOINT"]);
         var test = run.Processes.Calls.ShouldHaveSingleItem(static call => call.Arguments[0] == "test");
         test.Environment!["FAKE_SERVICE_VALUE"].ShouldBe(ServiceRunScope.Value);
         test.Environment["FAKE_SERVICE_ENDPOINT"].ShouldBe(ServiceRunScope.Endpoint);
-        run.Host.IsRunning(Database).ShouldBeFalse();
+        run.Host.ShouldHaveStopped(Database);
     }
 
     [UnixFact]
@@ -594,9 +585,9 @@ public sealed class SliceServiceTests
         // Assert
         result.ExitCode.ShouldBe(2, result.Error);
         run.Host.Starts.ShouldHaveSingleItem().Arguments.TakeLast(2).ShouldBe(["--", "FAKE_SERVICE_VALUE"]);
-        run.Processes.Commands.ShouldNotContain(static command => command.StartsWith("dotnet test", StringComparison.Ordinal));
+        run.Processes.ShouldNotHaveStartedDotnetTest();
         var phases = await ServiceRunScope.Phases(run.Execution, ct);
         phases.ShouldContain("service-database failed");
-        run.Host.IsRunning(Database).ShouldBeFalse();
+        run.Host.ShouldHaveStopped(Database);
     }
 }

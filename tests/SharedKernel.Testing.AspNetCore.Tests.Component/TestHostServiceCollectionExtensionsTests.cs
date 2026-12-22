@@ -29,10 +29,9 @@ public sealed class TestHostServiceCollectionExtensionsTests
         // Arrange
         await using var host = KestrelTestHost.Start<Program>(configureTestServices: services =>
             services.AddHostedService<RecordingHostedService>().RemoveHostedServices());
-        using var client = new HttpClient { BaseAddress = host.BaseAddress };
 
         // Act
-        var text = await client.GetStringAsync(new Uri("/ping", UriKind.Relative), TestContext.Current.CancellationToken);
+        var text = await host.Get("/ping", TestContext.Current.CancellationToken);
 
         // Assert
         text.ShouldEndWith("|hello from the app", StringComparison.Ordinal);

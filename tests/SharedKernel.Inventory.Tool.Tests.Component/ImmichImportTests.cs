@@ -9,9 +9,7 @@ public sealed class ImmichImportTests
     public async Task A_rehearsal_reads_and_reports_but_uploads_nothing()
     {
         // Arrange
-        using var f = new ImmichFixture();
-        ImmichImportFiles.Seed(f);
-        ImmichImportFiles.Camera(f);
+        using var f = ImmichFixture.SeededWithCamera();
         var before = ImmichSourceFiles.Snapshot(f.Source);
 
         // Act
@@ -31,8 +29,7 @@ public sealed class ImmichImportTests
     public async Task Execute_uploads_every_media_file_recursively_and_the_server_lists_exactly_those_checksums()
     {
         // Arrange
-        using var f = new ImmichFixture();
-        ImmichImportFiles.Seed(f);
+        using var f = ImmichFixture.Seeded();
         var media = ImmichImportFiles.Camera(f);
         var before = ImmichSourceFiles.Snapshot(f.Source);
 
@@ -57,9 +54,7 @@ public sealed class ImmichImportTests
     public async Task The_source_tree_is_byte_and_mtime_identical_and_the_command_has_no_way_to_delete()
     {
         // Arrange
-        using var f = new ImmichFixture();
-        ImmichImportFiles.Seed(f);
-        ImmichImportFiles.Camera(f);
+        using var f = ImmichFixture.SeededWithCamera();
 
         // Act
         var before = ImmichSourceFiles.Snapshot(f.Source);
@@ -82,9 +77,7 @@ public sealed class ImmichImportTests
     public async Task A_repeated_import_uploads_nothing_new()
     {
         // Arrange
-        using var f = new ImmichFixture();
-        ImmichImportFiles.Seed(f);
-        ImmichImportFiles.Camera(f);
+        using var f = ImmichFixture.SeededWithCamera();
 
         // Act, Assert
         var import = await ImmichImportFiles.Import(f, execute: true);
@@ -101,8 +94,7 @@ public sealed class ImmichImportTests
     public async Task A_resumed_import_uploads_only_what_the_server_does_not_hold_and_identical_bytes_go_up_once()
     {
         // Arrange
-        using var f = new ImmichFixture();
-        ImmichImportFiles.Seed(f);
+        using var f = ImmichFixture.Seeded();
         var media = ImmichImportFiles.Camera(f);
         ImmichSourceFiles.Write(f.Source, "copy/IMG_0001-copy.JPG", media["DCIM/100/IMG_0001.JPG"]);
         f.Server.Assets[ImmichSourceFiles.ChecksumOf("synthetic-photo-two")] = false;
@@ -121,9 +113,7 @@ public sealed class ImmichImportTests
     public async Task A_file_held_only_in_the_server_trash_fails_the_import_and_is_named()
     {
         // Arrange
-        using var f = new ImmichFixture();
-        ImmichImportFiles.Seed(f);
-        ImmichImportFiles.Camera(f);
+        using var f = ImmichFixture.SeededWithCamera();
         f.Server.Assets[ImmichSourceFiles.ChecksumOf("synthetic-photo-one")] = true;
 
         // Act
@@ -141,9 +131,7 @@ public sealed class ImmichImportTests
     public async Task An_upload_that_adds_nothing_is_a_failure_whatever_the_uploader_says()
     {
         // Arrange
-        using var f = new ImmichFixture();
-        ImmichImportFiles.Seed(f);
-        ImmichImportFiles.Camera(f);
+        using var f = ImmichFixture.SeededWithCamera();
         f.Server.IgnoreUploads = true;
 
         // Act
@@ -159,9 +147,7 @@ public sealed class ImmichImportTests
     public async Task A_file_over_the_declared_limit_refuses_the_whole_run_before_anything_is_uploaded()
     {
         // Arrange
-        using var f = new ImmichFixture();
-        ImmichImportFiles.Seed(f);
-        ImmichImportFiles.Camera(f);
+        using var f = ImmichFixture.SeededWithCamera();
         await File.WriteAllBytesAsync(Path.Join(f.Source, "DCIM", "huge.jpg"), new byte[1_048_577], TestContext.Current.CancellationToken);
 
         // Act
@@ -205,9 +191,7 @@ public sealed class ImmichImportTests
     public async Task A_refused_upload_fails_the_run_and_still_ends_the_session()
     {
         // Arrange
-        using var f = new ImmichFixture();
-        ImmichImportFiles.Seed(f);
-        ImmichImportFiles.Camera(f);
+        using var f = ImmichFixture.SeededWithCamera();
         f.Server.Fail("POST", "assets", HttpStatusCode.InternalServerError);
         var before = ImmichSourceFiles.Snapshot(f.Source);
 
@@ -225,9 +209,7 @@ public sealed class ImmichImportTests
     public async Task An_interrupted_import_ends_its_session_is_resumable_and_the_next_run_finishes_the_job()
     {
         // Arrange
-        using var f = new ImmichFixture();
-        ImmichImportFiles.Seed(f);
-        ImmichImportFiles.Camera(f);
+        using var f = ImmichFixture.SeededWithCamera();
         f.Server.AfterUpload = count => f.Stop.Cancel();
 
         // Act
@@ -260,9 +242,7 @@ public sealed class ImmichImportTests
     public async Task A_minimal_photos_section_uses_the_neutral_device_and_ignores_no_directory()
     {
         // Arrange
-        using var f = new ImmichFixture();
-        ImmichImportFiles.Seed(f);
-        ImmichImportFiles.Camera(f);
+        using var f = ImmichFixture.SeededWithCamera();
         var declaration = ImmichFixture.Declaration[..ImmichFixture.Declaration.IndexOf("photos:", StringComparison.Ordinal)] + "photos:\n  apiKeyRef: IMMICH_KEY_REF\n  email: photos@example.test\n";
 
         // Act
@@ -299,9 +279,7 @@ public sealed class ImmichImportTests
     public async Task A_response_in_the_wrong_shape_stops_the_import_before_anything_is_uploaded(string path, string body)
     {
         // Arrange
-        using var f = new ImmichFixture();
-        ImmichImportFiles.Seed(f);
-        ImmichImportFiles.Camera(f);
+        using var f = ImmichFixture.SeededWithCamera();
         f.Server.Replace(path, body);
 
         // Act
@@ -317,9 +295,7 @@ public sealed class ImmichImportTests
     public async Task A_link_is_never_followed_out_of_the_source_tree()
     {
         // Arrange
-        using var f = new ImmichFixture();
-        ImmichImportFiles.Seed(f);
-        ImmichImportFiles.Camera(f);
+        using var f = ImmichFixture.SeededWithCamera();
         var outside = Path.Join(f.Root, "outside");
         ImmichSourceFiles.Write(outside, "private.jpg", "outside-the-source");
         Directory.CreateSymbolicLink(Path.Join(f.Source, "linked"), outside);

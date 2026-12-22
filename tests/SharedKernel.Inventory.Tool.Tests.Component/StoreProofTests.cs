@@ -51,9 +51,7 @@ public sealed class StoreProofTests
         var result = await f.Run(StoreProofSetup.Forgejo());
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("FAIL store proof 'exporter-login': 1 of 1 series do not satisfy == 1 (first value 0): the exporter cannot log in to the database", StringComparison.Ordinal);
-        result.Output.ShouldContain("OK store proof 'app-scraped'", StringComparison.Ordinal);
+        result.ShouldFailVerificationReporting("FAIL store proof 'exporter-login': 1 of 1 series do not satisfy == 1 (first value 0): the exporter cannot log in to the database", "OK store proof 'app-scraped'");
     }
 
     [Fact]
@@ -67,8 +65,7 @@ public sealed class StoreProofTests
         var result = await f.Run(StoreProofSetup.Forgejo());
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("UNPROVEN store proof 'wrong-credential-refused': the query returned no series, so nothing is proven: the database accepted the wrong credential", StringComparison.Ordinal);
+        result.ShouldBeUnprovenReporting("UNPROVEN store proof 'wrong-credential-refused': the query returned no series, so nothing is proven: the database accepted the wrong credential");
         result.Output.ShouldNotContain("OK store proof 'wrong-credential-refused'", StringComparison.Ordinal);
     }
 
@@ -83,8 +80,7 @@ public sealed class StoreProofTests
         var result = await f.Run(StoreProofSetup.Forgejo());
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("UNPROVEN store proof 'app-scraped': The metrics store answered HTTP 401.", StringComparison.Ordinal);
+        result.ShouldBeUnprovenReporting("UNPROVEN store proof 'app-scraped': The metrics store answered HTTP 401.");
         result.Output.ShouldNotContain("other-bearer-value", StringComparison.Ordinal);
         f.Secrets["STORE_REF"] = FakeStoreProofStore.Bearer;
         var run = await f.Run(StoreProofSetup.Forgejo());
@@ -105,8 +101,7 @@ public sealed class StoreProofTests
         var result = await f.Run(StoreProofSetup.Forgejo());
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("UNPROVEN the store proofs were never run: the variable STORE_REF is not set, is a placeholder or is not a usable bearer credential", StringComparison.Ordinal);
+        result.ShouldBeUnprovenReporting("UNPROVEN the store proofs were never run: the variable STORE_REF is not set, is a placeholder or is not a usable bearer credential");
         f.Store.Requests.ShouldBeEmpty();
     }
 
@@ -121,10 +116,7 @@ public sealed class StoreProofTests
         var result = await f.Run(StoreProofSetup.Forgejo());
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("UNPROVEN store proof 'app-scraped': The metrics query could not be completed.", StringComparison.Ordinal);
-        result.Output.ShouldContain("UNPROVEN store proof 'exporter-login' was not asked", StringComparison.Ordinal);
-        result.Output.ShouldContain("UNPROVEN store proof 'wrong-credential-refused' was not asked", StringComparison.Ordinal);
+        result.ShouldBeUnprovenReporting("UNPROVEN store proof 'app-scraped': The metrics query could not be completed.", "UNPROVEN store proof 'exporter-login' was not asked", "UNPROVEN store proof 'wrong-credential-refused' was not asked");
         f.Store.Requests.ShouldHaveSingleItem();
         f.Store.Down = false;
         var run = await f.Run(StoreProofSetup.Forgejo());
@@ -142,9 +134,7 @@ public sealed class StoreProofTests
         var result = await f.Run(StoreProofSetup.Forgejo(), "0.3");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("UNPROVEN store proof 'app-scraped': The metrics query timed out.", StringComparison.Ordinal);
-        result.Output.ShouldContain("was not asked: The metrics query timed out.", StringComparison.Ordinal);
+        result.ShouldBeUnprovenReporting("UNPROVEN store proof 'app-scraped': The metrics query timed out.", "was not asked: The metrics query timed out.");
     }
 
     [Theory]
@@ -194,10 +184,7 @@ public sealed class StoreProofTests
         var result = await f.Run(StoreProofSetup.Forgejo(StoreProofSetup.Section.Replace("expect: \"== 1\"", expect, StringComparison.Ordinal)));
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Invalid Forgejo smoke declaration", StringComparison.Ordinal);
-        f.SecretReads.ShouldBe(0);
-        f.Transports.ShouldBe(0);
+        result.ShouldRefuseForgejoSmokeDeclarationUnused(f);
         f.Store.Requests.ShouldBeEmpty();
     }
 
@@ -222,10 +209,7 @@ public sealed class StoreProofTests
         var result = await f.Run(StoreProofSetup.Forgejo(StoreProofSetup.Section.Replace(from, to, StringComparison.Ordinal)));
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("Invalid Forgejo smoke declaration", StringComparison.Ordinal);
-        f.SecretReads.ShouldBe(0);
-        f.Transports.ShouldBe(0);
+        result.ShouldRefuseForgejoSmokeDeclarationUnused(f);
     }
 
     [Fact]
@@ -277,9 +261,7 @@ public sealed class StoreProofTests
         var result = await f.Run(StoreProofSetup.Authentik());
 
         // Assert
-        result.ExitCode.ShouldBe(1);
-        result.Output.ShouldContain("OK store proof 'app-scraped'", StringComparison.Ordinal);
-        result.Output.ShouldContain("FAIL store proof 'exporter-login'", StringComparison.Ordinal);
+        result.ShouldFailVerificationReporting("OK store proof 'app-scraped'", "FAIL store proof 'exporter-login'");
         f.Store.Requests.Count.ShouldBe(3);
         f.Store.Vector(StoreProofSetup.Pg, "1");
         var run = await f.Run(StoreProofSetup.Authentik());
@@ -339,7 +321,6 @@ public sealed class StoreProofTests
         var oversized = await f.Run(StoreProofSetup.Forgejo(StoreProofSetup.Section.Replace("count(refused)", new string('q', 2001), StringComparison.Ordinal)));
 
         // Assert
-        oversized.ExitCode.ShouldBe(2);
-        oversized.Output.ShouldContain("Invalid Forgejo smoke declaration", StringComparison.Ordinal);
+        oversized.ShouldBeRefusedReporting("Invalid Forgejo smoke declaration");
     }
 }

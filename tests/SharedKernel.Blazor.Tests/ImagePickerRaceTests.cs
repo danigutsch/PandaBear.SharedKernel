@@ -27,16 +27,16 @@ public sealed class ImagePickerRaceTests : BunitContext
         // Arrange
         _library.LookupGate = _ => _lookup.Task;
         var host = this.RenderBinding(_library, [1, 2, 3, 4], PickerLibrary.Catalog(1, 2));
-        var first = host.Find($"#{Id}-remove-1").ClickAsync(new MouseEventArgs());
+        var first = host.ClickRemove(1);
 
         // Act
-        await host.Find($"#{Id}-remove-2").ClickAsync(new MouseEventArgs()).Guarded();
+        await host.ClickRemove(2).Guarded();
         _lookup.SetResult();
         await first.Guarded();
 
         // Assert
         host.Instance.Values.ShouldBe([3, 4]);
-        host.FindAll($"#{Id} ol li span").Select(label => label.TextContent).ShouldBe(["Photo 0003", "Photo 0004"]);
+        host.ShouldShowChosen("Photo 0003", "Photo 0004");
     }
 
     [Fact]
@@ -45,11 +45,11 @@ public sealed class ImagePickerRaceTests : BunitContext
         // Arrange
         _library.LookupGate = _ => _lookup.Task;
         var host = this.RenderBinding(_library, [1, 2, 3, 4], PickerLibrary.Catalog(1, 2));
-        var removal = host.Find($"#{Id}-remove-1").ClickAsync(new MouseEventArgs());
-        await host.Find($"#{Id}-find").ClickAsync(new MouseEventArgs()).Guarded();
+        var removal = host.ClickRemove(1);
+        await host.ToggleSearch().Guarded();
 
         // Act
-        await host.Find($"#{Id}-result-5").ClickAsync(new MouseEventArgs()).Guarded();
+        await host.ClickResult(5).Guarded();
         _lookup.SetResult();
         await removal.Guarded();
 
@@ -66,13 +66,13 @@ public sealed class ImagePickerRaceTests : BunitContext
         var move = host.Find($"#{Id}-later-2").ClickAsync(new MouseEventArgs());
 
         // Act
-        await host.Find($"#{Id}-remove-1").ClickAsync(new MouseEventArgs()).Guarded();
+        await host.ClickRemove(1).Guarded();
         _lookup.SetResult();
         await move.Guarded();
 
         // Assert
         host.Instance.Values.ShouldBe([3, 2, 4]);
-        host.FindAll($"#{Id} ol li span").Select(label => label.TextContent).ShouldBe(["Photo 0003", "Photo 0002"]);
+        host.ShouldShowChosen("Photo 0003", "Photo 0002");
     }
 
     [Fact]
@@ -96,8 +96,8 @@ public sealed class ImagePickerRaceTests : BunitContext
         values.ShouldBe([1, 3, 2, 4]);
         _library.Lookups.ShouldBe([[4]]);
         cut.Find($"#{Id} ol").GetAttribute("start").ShouldBe("3");
-        cut.FindAll($"#{Id} ol li span").Select(label => label.TextContent).ShouldBe(["Photo 0002", "Photo 0004"]);
-        cut.Find($"#{Id}-status").TextContent.Trim().ShouldBe("Photo 0002 moved to position 3 of 4.");
+        cut.ShouldShowChosen("Photo 0002", "Photo 0004");
+        cut.ShouldAnnounce("Photo 0002 moved to position 3 of 4.");
         JSInterop.FocusedLast().ShouldBe(moved);
     }
 
@@ -122,8 +122,8 @@ public sealed class ImagePickerRaceTests : BunitContext
     {
         // Arrange
         _library.SearchGate = async (_, cancellationToken) => await Task.Delay(Timeout.Infinite, cancellationToken);
-        var cut = this.RenderPicker(_library, parameters => parameters.Add(picker => picker.Catalog, PickerLibrary.Catalog()).Add(picker => picker.Values, []));
-        _ = cut.Find($"#{Id}-find").ClickAsync(new MouseEventArgs());
+        var cut = this.RenderPickerWithNothingChosen(_library);
+        _ = cut.ToggleSearch();
         var waiting = _library.SearchToken.IsCancellationRequested;
 
         // Act

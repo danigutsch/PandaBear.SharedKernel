@@ -47,28 +47,19 @@ public sealed class ApplyTests
     public async Task A_failed_result_stops_the_run_and_records_its_detail()
     {
         // Arrange
-        var secondApplied = false;
-        var laterObserved = 0;
+        var second = new ChangeProbe();
         var step = ConvergenceSamples.StepAlwaysPlanning(
             "files",
             ConvergenceSamples.Planned("write a", ChangePrivilege.Unprivileged, () => Result.Conflict("the disk is full")),
-            ConvergenceSamples.Planned("write b", ChangePrivilege.Unprivileged, () =>
-            {
-                secondApplied = true;
-                return Result.Ok();
-            }));
-        var later = ConvergenceStep.From("later", _ =>
-        {
-            laterObserved++;
-            return Task.FromResult(StepObservation.Satisfied());
-        });
+            ConvergenceSamples.Planned("write b", ChangePrivilege.Unprivileged, second.Apply));
+        var later = new CountedStep("later");
 
         // Act
         var report = await new ConvergenceRun([step, later]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
-        secondApplied.ShouldBeFalse();
-        laterObserved.ShouldBe(0);
+        second.Applications.ShouldBe(0);
+        later.Observations.ShouldBe(0);
         var execution = report.Steps[0].Executions.ShouldHaveSingleItem();
         execution.Outcome.ShouldBe(ChangeOutcome.Failed);
         execution.Detail!.Contains("the disk is full", StringComparison.Ordinal).ShouldBeTrue();
@@ -80,24 +71,18 @@ public sealed class ApplyTests
     public async Task A_thrown_exception_is_recorded_as_a_failure_and_later_changes_do_not_run()
     {
         // Arrange
-        var secondApplied = false;
+        var second = new ChangeProbe();
         var step = ConvergenceSamples.StepAlwaysPlanning(
             "files",
             ConvergenceSamples.Planned("write a", ChangePrivilege.Unprivileged, () => throw new InvalidOperationException("boom")),
-            ConvergenceSamples.Planned("write b", ChangePrivilege.Unprivileged, () =>
-            {
-                secondApplied = true;
-                return Result.Ok();
-            }));
+            ConvergenceSamples.Planned("write b", ChangePrivilege.Unprivileged, second.Apply));
 
         // Act
         var report = await new ConvergenceRun([step]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
-        secondApplied.ShouldBeFalse();
-        var execution = report.Steps[0].Executions.ShouldHaveSingleItem();
-        execution.Outcome.ShouldBe(ChangeOutcome.Failed);
-        execution.Detail.ShouldBe("InvalidOperationException: boom");
+        second.Applications.ShouldBe(0);
+        report.Steps[0].ShouldHaveFailedOnceWith("InvalidOperationException: boom");
         report.IsComplete.ShouldBeFalse();
     }
 
@@ -105,20 +90,16 @@ public sealed class ApplyTests
     public async Task An_unsupported_change_is_recorded_and_stops_the_run()
     {
         // Arrange
-        var applied = false;
+        var change = new ChangeProbe();
         var step = ConvergenceSamples.StepAlwaysPlanning(
             "files",
-            ConvergenceSamples.Planned("write a", ChangePrivilege.Unsupported, () =>
-            {
-                applied = true;
-                return Result.Ok();
-            }));
+            ConvergenceSamples.Planned("write a", ChangePrivilege.Unsupported, change.Apply));
 
         // Act
         var report = await new ConvergenceRun([step]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
-        applied.ShouldBeFalse();
+        change.Applications.ShouldBe(0);
         report.Steps[0].Executions.ShouldHaveSingleItem().Outcome.ShouldBe(ChangeOutcome.Unsupported);
         report.IsComplete.ShouldBeFalse();
     }
@@ -157,21 +138,17 @@ public sealed class ApplyTests
     public async Task Without_an_authorizer_an_elevated_change_is_denied()
     {
         // Arrange
-        var applied = false;
+        var change = new ChangeProbe();
         var step = ConvergenceSamples.StepAlwaysPlanning(
             "packages",
-            ConvergenceSamples.Planned("install tool", ChangePrivilege.Elevated, () =>
-            {
-                applied = true;
-                return Result.Ok();
-            }));
+            ConvergenceSamples.Planned("install tool", ChangePrivilege.Elevated, change.Apply));
 
         // Act
         var withoutAuthorizer = await new ConvergenceRun([step]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
         var refusing = await new ConvergenceRun([step]).Run(apply: true, authorizeElevation: static (_, _) => false, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
-        applied.ShouldBeFalse();
+        change.Applications.ShouldBe(0);
         withoutAuthorizer.Steps[0].Executions.ShouldHaveSingleItem().Outcome.ShouldBe(ChangeOutcome.ElevationDenied);
         refusing.Steps[0].Executions.ShouldHaveSingleItem().Outcome.ShouldBe(ChangeOutcome.ElevationDenied);
         withoutAuthorizer.IsComplete.ShouldBeFalse();
@@ -181,20 +158,15 @@ public sealed class ApplyTests
     public async Task A_step_that_is_blocked_during_apply_stops_the_run_incomplete()
     {
         // Arrange
-        var laterObserved = 0;
         var satisfied = ConvergenceStep.From("packages", _ => Task.FromResult(StepObservation.Satisfied()));
         var blocked = ConvergenceStep.From("volume", _ => Task.FromResult(StepObservation.Blocked("the volume group is missing")));
-        var later = ConvergenceStep.From("later", _ =>
-        {
-            laterObserved++;
-            return Task.FromResult(StepObservation.Satisfied());
-        });
+        var later = new CountedStep("later");
 
         // Act
         var report = await new ConvergenceRun([satisfied, blocked, later]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
-        laterObserved.ShouldBe(0);
+        later.Observations.ShouldBe(0);
         report.IsBlocked.ShouldBeTrue();
         report.IsComplete.ShouldBeFalse();
         report.Steps.Select(static step => step.Name).ToArray().ShouldBe(["packages", "volume", "later"]);
@@ -204,27 +176,18 @@ public sealed class ApplyTests
     public async Task An_apply_that_leaves_the_step_unsatisfied_is_incomplete_and_is_not_retried()
     {
         // Arrange
-        var applied = 0;
-        var laterObserved = 0;
+        var change = new ChangeProbe();
         var step = ConvergenceSamples.StepAlwaysPlanning(
             "files",
-            ConvergenceSamples.Planned("write a", ChangePrivilege.Unprivileged, () =>
-            {
-                applied++;
-                return Result.Ok();
-            }));
-        var later = ConvergenceStep.From("later", _ =>
-        {
-            laterObserved++;
-            return Task.FromResult(StepObservation.Satisfied());
-        });
+            ConvergenceSamples.Planned("write a", ChangePrivilege.Unprivileged, change.Apply));
+        var later = new CountedStep("later");
 
         // Act
         var report = await new ConvergenceRun([step, later]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
-        applied.ShouldBe(1);
-        laterObserved.ShouldBe(0);
+        change.Applications.ShouldBe(1);
+        later.Observations.ShouldBe(0);
         report.Steps[0].Executions.ShouldHaveSingleItem().Outcome.ShouldBe(ChangeOutcome.Applied);
         report.Steps[0].Remaining!.Kind.ShouldBe(ObservationKind.Changes);
         report.IsComplete.ShouldBeFalse();
@@ -235,7 +198,7 @@ public sealed class ApplyTests
     {
         // Arrange
         using var source = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        var secondApplied = false;
+        var second = new ChangeProbe();
         var step = ConvergenceSamples.StepAlwaysPlanning(
             "files",
             ConvergenceSamples.Planned("write a", ChangePrivilege.Unprivileged, () =>
@@ -243,11 +206,7 @@ public sealed class ApplyTests
                 source.Cancel();
                 return Result.Ok();
             }),
-            ConvergenceSamples.Planned("write b", ChangePrivilege.Unprivileged, () =>
-            {
-                secondApplied = true;
-                return Result.Ok();
-            }));
+            ConvergenceSamples.Planned("write b", ChangePrivilege.Unprivileged, second.Apply));
         var run = new ConvergenceRun([step]);
 
         // Act
@@ -256,7 +215,7 @@ public sealed class ApplyTests
 
         // Assert
         thrown.CancellationToken.ShouldBe(source.Token);
-        secondApplied.ShouldBeFalse();
+        second.Applications.ShouldBe(0);
     }
 
     [Fact]
@@ -311,9 +270,7 @@ public sealed class ApplyTests
         var report = await new ConvergenceRun([step]).Run(apply: true, cancellationToken: source.Token);
 
         // Assert
-        var execution = report.Steps[0].Executions.ShouldHaveSingleItem();
-        execution.Outcome.ShouldBe(ChangeOutcome.Failed);
-        execution.Detail.ShouldBe("IOException: the child process was killed");
+        report.Steps[0].ShouldHaveFailedOnceWith("IOException: the child process was killed");
     }
 
     [Fact]
@@ -350,28 +307,21 @@ public sealed class ApplyTests
         var report = await new ConvergenceRun([step]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
-        var execution = report.Steps[0].Executions.ShouldHaveSingleItem();
-        execution.Outcome.ShouldBe(ChangeOutcome.Failed);
-        execution.Detail.ShouldBe("OperationCanceledException: the inner timeout elapsed");
+        report.Steps[0].ShouldHaveFailedOnceWith("OperationCanceledException: the inner timeout elapsed");
     }
 
     [Fact]
     public async Task An_unsupported_change_stops_later_steps()
     {
         // Arrange
-        var laterObserved = 0;
         var step = ConvergenceSamples.StepAlwaysPlanning("files", ConvergenceSamples.Planned("write a", ChangePrivilege.Unsupported, () => Result.Ok()));
-        var later = ConvergenceStep.From("later", _ =>
-        {
-            laterObserved++;
-            return Task.FromResult(StepObservation.Satisfied());
-        });
+        var later = new CountedStep("later");
 
         // Act
         var report = await new ConvergenceRun([step, later]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
-        laterObserved.ShouldBe(0);
+        later.Observations.ShouldBe(0);
         report.Steps.Select(static step => step.Observed.Kind).ToArray().ShouldBe([ObservationKind.Changes, ObservationKind.Blocked]);
     }
 
@@ -379,28 +329,19 @@ public sealed class ApplyTests
     public async Task A_denied_elevation_stops_later_steps_and_later_changes()
     {
         // Arrange
-        var laterObserved = 0;
-        var secondApplied = false;
+        var second = new ChangeProbe();
         var step = ConvergenceSamples.StepAlwaysPlanning(
             "packages",
             ConvergenceSamples.Planned("install tool", ChangePrivilege.Elevated, () => Result.Ok()),
-            ConvergenceSamples.Planned("write config", ChangePrivilege.Unprivileged, () =>
-            {
-                secondApplied = true;
-                return Result.Ok();
-            }));
-        var later = ConvergenceStep.From("later", _ =>
-        {
-            laterObserved++;
-            return Task.FromResult(StepObservation.Satisfied());
-        });
+            ConvergenceSamples.Planned("write config", ChangePrivilege.Unprivileged, second.Apply));
+        var later = new CountedStep("later");
 
         // Act
         var report = await new ConvergenceRun([step, later]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
-        secondApplied.ShouldBeFalse();
-        laterObserved.ShouldBe(0);
+        second.Applications.ShouldBe(0);
+        later.Observations.ShouldBe(0);
         report.Steps[0].Executions.Count.ShouldBe(1);
     }
 
@@ -409,21 +350,16 @@ public sealed class ApplyTests
     {
         // Arrange
         var observations = 0;
-        var laterObserved = 0;
         var step = ConvergenceStep.From("tools", _ => Task.FromResult(++observations == 1
             ? StepObservation.Changes([ConvergenceSamples.Change("install tool", () => { })])
             : StepObservation.Blocked("the tool needs a restart")));
-        var later = ConvergenceStep.From("later", _ =>
-        {
-            laterObserved++;
-            return Task.FromResult(StepObservation.Satisfied());
-        });
+        var later = new CountedStep("later");
 
         // Act
         var report = await new ConvergenceRun([step, later]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
-        laterObserved.ShouldBe(0);
+        later.Observations.ShouldBe(0);
         report.IsBlocked.ShouldBeTrue();
         report.IsComplete.ShouldBeFalse();
         report.Steps[0].Remaining!.Reason.ShouldBe("the tool needs a restart");

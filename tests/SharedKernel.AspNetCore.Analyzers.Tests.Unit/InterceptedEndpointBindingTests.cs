@@ -83,7 +83,7 @@ public sealed class InterceptedEndpointBindingTests
         var compilerErrors = intercepted.GetDiagnostics(ct).Where(static item => item.Severity == DiagnosticSeverity.Error).ToArray();
 
         // Assert
-        fallback.ShouldHaveSingleItem().Id.ShouldBe("SKASPNET001");
+        fallback.ShouldReportOnly("SKASPNET001");
         generatedDiagnostics.ShouldBeEmpty();
         compilerErrors.ShouldBeEmpty();
     }

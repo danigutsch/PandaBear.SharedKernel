@@ -17,13 +17,13 @@ public sealed class BrowserActionTests
     public void Document_review_requires_a_selection_and_rules_are_available_in_an_empty_repository(bool present, bool rules)
     {
         // Arrange
-        using var root = CreateRepository(null);
+        using var root = SecretsToolScenario.Unconfigured();
         if (present)
         {
-            WriteFile(root.Path, "test.age", "age-encryption.org/v1\nexample");
+            root.Write("test.age", "age-encryption.org/v1\nexample");
         }
 
-        var repository = Engine(root.Path);
+        var repository = Engine(root.Root);
         var cancellation = TestContext.Current.CancellationToken;
         using var app = HeadlessTerminal.Start();
         using var window = new SecretsBrowserWindow(repository, repository.BrowseFiles(cancellation), null, "Select a file.", cancellation);
@@ -44,13 +44,13 @@ public sealed class BrowserActionTests
     public void Move_requires_a_selected_file_and_space_for_the_destination_prompt(bool present)
     {
         // Arrange
-        using var root = CreateRepository(null);
+        using var root = SecretsToolScenario.Unconfigured();
         if (present)
         {
-            WriteFile(root.Path, "test.age", "age-encryption.org/v1\nfixture");
+            root.Write("test.age", "age-encryption.org/v1\nfixture");
         }
 
-        var repository = Engine(root.Path);
+        var repository = Engine(root.Root);
         var token = TestContext.Current.CancellationToken;
 
         // Act
@@ -78,9 +78,9 @@ public sealed class BrowserActionTests
     public void Moving_keeps_the_renamed_file_selected_after_browser_refresh()
     {
         // Arrange
-        using var root = CreateRepository(null);
-        WriteFile(root.Path, "test.age", "age-encryption.org/v1\nexample");
-        var repository = Engine(root.Path);
+        using var root = SecretsToolScenario.Unconfigured();
+        root.Write("test.age", "age-encryption.org/v1\nexample");
+        var repository = Engine(root.Root);
         var cancellation = TestContext.Current.CancellationToken;
         using var app = HeadlessTerminal.Start();
         app.Driver.ShouldNotBeNull().SetScreenSize(80, 24);
@@ -101,7 +101,7 @@ public sealed class BrowserActionTests
 
         // Assert
         window.Request.ShouldBe((BrowserAction.Moved, "renamed.age"));
-        File.Exists(Path.Combine(root.Path, "renamed.age")).ShouldBeTrue();
+        File.Exists(root.PathOf("renamed.age")).ShouldBeTrue();
         app.End(token);
     }
 }

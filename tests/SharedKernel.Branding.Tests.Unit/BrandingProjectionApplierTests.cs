@@ -7,11 +7,16 @@ namespace SharedKernel.Branding.Tests.Unit;
 [Trait(TestTraitNames.CapabilityName, TestTraits.ProjectionCapability)]
 public sealed class BrandingProjectionApplierTests
 {
-    private readonly InMemoryBrandingProjectionStore store = new();
+    private readonly BrandingProjectionScenario scenario = new();
+    private readonly InMemoryBrandingProjectionStore store;
     private readonly BrandingProjectionApplier sut;
 
     /// <summary>Creates the BrandingProjectionApplierTests fixture.</summary>
-    public BrandingProjectionApplierTests() => sut = new BrandingProjectionApplier(store, TimeProvider.System);
+    public BrandingProjectionApplierTests()
+    {
+        store = scenario.Store;
+        sut = scenario.Applier;
+    }
 
     [Fact]
     public async Task Apply_stores_a_new_revision_and_records_it_in_the_inbox()
@@ -110,14 +115,12 @@ public sealed class BrandingProjectionApplierTests
     public async Task Apply_accepts_only_the_authorized_reseed_and_audits_a_same_epoch_reseed()
     {
         // Arrange
-        await sut.Apply(BrandingEventFactory.Event(3), TestContext.Current.CancellationToken);
-        var recovery = new BrandingProjectionRecoveryService(store, TimeProvider.System);
-        await recovery.Begin("lost", TestContext.Current.CancellationToken);
+        await scenario.Seed(BrandingEventFactory.Event(3), TestContext.Current.CancellationToken);
+        await scenario.Fence("lost", TestContext.Current.CancellationToken);
         var reseed = BrandingEventFactory.Event(3, brandName: "Restored");
-        var authorized = await recovery.AuthorizeReseed(
+        await scenario.AuthorizeReseed(
             new BrandingReseedRequest(BrandingEventFactory.Epoch, 3, reseed.EventId, reseed.SourceEpoch, 3, "lost", "INC-1", "operator"),
             TestContext.Current.CancellationToken);
-        authorized.ShouldBeSuccess();
 
         // Act
         await sut.Apply(reseed, TestContext.Current.CancellationToken);
@@ -132,15 +135,13 @@ public sealed class BrandingProjectionApplierTests
     public async Task Apply_retires_the_old_epoch_after_an_epoch_transition()
     {
         // Arrange
-        await sut.Apply(BrandingEventFactory.Event(3), TestContext.Current.CancellationToken);
-        var recovery = new BrandingProjectionRecoveryService(store, TimeProvider.System);
-        await recovery.Begin("restore", TestContext.Current.CancellationToken);
+        await scenario.Seed(BrandingEventFactory.Event(3), TestContext.Current.CancellationToken);
+        await scenario.Fence("restore", TestContext.Current.CancellationToken);
         var newEpoch = Guid.CreateVersion7();
         var reseed = BrandingEventFactory.Event(1, epoch: newEpoch);
-        var authorization = await recovery.AuthorizeReseed(
+        await scenario.AuthorizeReseed(
             new BrandingReseedRequest(BrandingEventFactory.Epoch, 3, reseed.EventId, newEpoch, 1, "restore", "INC-2", "operator"),
             TestContext.Current.CancellationToken);
-        authorization.ShouldBeSuccess();
         await sut.Apply(reseed, TestContext.Current.CancellationToken);
 
         // Act
@@ -157,14 +158,12 @@ public sealed class BrandingProjectionApplierTests
     public async Task Apply_rejects_an_authorized_reseed_whose_logo_is_invalid()
     {
         // Arrange
-        await sut.Apply(BrandingEventFactory.Event(1), TestContext.Current.CancellationToken);
-        var recovery = new BrandingProjectionRecoveryService(store, TimeProvider.System);
-        await recovery.Begin("lost", TestContext.Current.CancellationToken);
+        await scenario.Seed(BrandingEventFactory.Event(1), TestContext.Current.CancellationToken);
+        await scenario.Fence("lost", TestContext.Current.CancellationToken);
         var reseed = BrandingEventFactory.Event(1, logo: BrandingEventFactory.Logo()) with { LogoSha256 = new string('d', 64) };
-        var authorization = await recovery.AuthorizeReseed(
+        await scenario.AuthorizeReseed(
             new BrandingReseedRequest(BrandingEventFactory.Epoch, 1, reseed.EventId, reseed.SourceEpoch, 1, "lost", "INC-3", "operator"),
             TestContext.Current.CancellationToken);
-        authorization.ShouldBeSuccess();
 
         // Act
         await sut.Apply(reseed, TestContext.Current.CancellationToken);

@@ -84,7 +84,7 @@ public sealed class AnsibleInventoryRendererTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ToResult().ValidationErrors().Keys.ShouldBe(["hosts[0].addresses"]);
+        result.ToResult().ShouldReportOnlyFields("hosts[0].addresses");
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public sealed class AnsibleInventoryRendererTests
         var result = AnsibleInventoryRenderer.Render(inventory);
 
         // Assert
-        result.ToResult().ValidationErrors().Keys.ShouldBe(["hosts[0].addresses[0].value"]);
+        result.ToResult().ShouldReportOnlyFields("hosts[0].addresses[0].value");
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public sealed class AnsibleInventoryRendererTests
         var result = AnsibleInventoryRenderer.Render(ValidInventory(), "missing");
 
         // Assert
-        result.ToResult().ValidationErrors().Keys.ShouldBe(["connectionNetwork"]);
+        result.ToResult().ShouldReportOnlyFields("connectionNetwork");
     }
 
     [Theory]
@@ -125,7 +125,7 @@ public sealed class AnsibleInventoryRendererTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ToResult().ValidationErrors().Keys.ShouldBe(["roles[1].id"]);
+        result.ToResult().ShouldReportOnlyFields("roles[1].id");
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public sealed class AnsibleInventoryRendererTests
 
         // Assert
         result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ToResult().ValidationErrors().Keys.ShouldBe(["hosts[0].id"]);
+        result.ToResult().ShouldReportOnlyFields("hosts[0].id");
     }
 
     [Fact]

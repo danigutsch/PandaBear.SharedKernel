@@ -15,7 +15,7 @@ public sealed class CoverageOwnershipGateTests
         var result = await scope.RecordAndVerify("results");
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("Coverage: 4/5 ", StringComparison.Ordinal);
         CoverageOwnershipScenarios.EvidenceProperties(scope).ShouldBe(
             ["passed", "thresholdPercent", "covered", "total", "revision", "parents", "base", "configurationSha256", "reports"]);
@@ -32,7 +32,7 @@ public sealed class CoverageOwnershipGateTests
         var result = await scope.RecordAndVerify("results");
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("Coverage: 4/5 ", StringComparison.Ordinal);
         CoverageOwnershipScenarios.Incidental(scope).ShouldBeEmpty();
     }
@@ -66,7 +66,7 @@ public sealed class CoverageOwnershipGateTests
         var result = await scope.RecordAndVerify("results");
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("Coverage: 4/5 ", StringComparison.Ordinal);
         CoverageOwnershipScenarios.Incidental(scope).ShouldBe(["src/Core.cs:5"]);
     }
@@ -83,7 +83,7 @@ public sealed class CoverageOwnershipGateTests
         var result = await scope.RecordAndVerify("results");
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
+        result.ShouldSucceed();
         result.Output.ShouldContain("Coverage: 5/5 ", StringComparison.Ordinal);
     }
 
@@ -98,8 +98,7 @@ public sealed class CoverageOwnershipGateTests
         var result = await scope.RecordAndVerify("results");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("no owning test project", StringComparison.Ordinal);
+        result.ShouldFail(2, "no owning test project");
     }
 
     [Fact]
@@ -113,8 +112,7 @@ public sealed class CoverageOwnershipGateTests
         var result = await scope.RecordAndVerify("results");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("src/Core.cs has no owning test project", StringComparison.Ordinal);
+        result.ShouldFail(2, "src/Core.cs has no owning test project");
     }
 
     [Fact]
@@ -128,8 +126,7 @@ public sealed class CoverageOwnershipGateTests
         var result = await scope.RecordAndVerify("coverage.xml");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("coverage.xml", StringComparison.Ordinal);
+        result.ShouldFail(2, "coverage.xml");
         result.Error.ShouldContain("<test project>/<target framework>", StringComparison.Ordinal);
     }
 
@@ -146,7 +143,6 @@ public sealed class CoverageOwnershipGateTests
         var result = await scope.RecordAndVerify(report);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(report + " is not in a <test project>/<target framework> directory", StringComparison.Ordinal);
+        result.ShouldFail(2, report + " is not in a <test project>/<target framework> directory");
     }
 }

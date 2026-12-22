@@ -14,7 +14,12 @@ public sealed class ProcessSopsToolEditTests
     public async Task Edit_runs_sops_on_a_copy_in_the_private_directory_with_its_home_temporary_directory_and_editor()
     {
         // Arrange
-        using var private_ = new TemporaryDirectory();
+        using var scenario = SopsEditScenario.Running(request =>
+        {
+            File.WriteAllText(request.Arguments[^1], "edited: document\n");
+            return 0;
+        });
+        var private_ = scenario.PrivateDirectory;
         var editor = EditorCommand.Create(Environment.ProcessPath + " -n", new ExecutableMap()).ShouldBeSuccess();
         var session = new SopsEditSession
         {
@@ -22,19 +27,13 @@ public sealed class ProcessSopsToolEditTests
             PrivateDirectory = private_.Path,
             TerminalEnvironment = new Dictionary<string, string> { ["TERM"] = "xterm", ["HOME"] = "/home/me", ["EDITOR"] = "nano" },
         };
-        var runner = FakeToolRunner.Succeeding();
-        runner.Attached = request =>
-        {
-            File.WriteAllText(request.Arguments[^1], "edited: document\n");
-            return 0;
-        };
 
         // Act
-        var result = await new ProcessSopsTool(runner, Sops).Edit(Original, SopsFormat.Yaml, Identity, session, TestContext.Current.CancellationToken);
+        var result = await scenario.Tool.Edit(Original, SopsFormat.Yaml, Identity, session, TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBeSuccess().ShouldBe("edited: document\n");
-        var request = runner.Requests.ShouldHaveSingleItem();
+        var request = scenario.Runner.Requests.ShouldHaveSingleItem();
         request.Arguments.ShouldBe(["--config", "/dev/null", "edit", "--input-type", "yaml", "--output-type", "yaml", Path.Combine(private_.Path, "data", "document.sops.yaml")]);
         request.WorkingDirectory.ShouldBe(private_.Path);
         request.Environment.ShouldBe(new Dictionary<string, string>
@@ -45,39 +44,35 @@ public sealed class ProcessSopsToolEditTests
             ["EDITOR"] = $"'{Environment.ProcessPath}' '-n'",
             ["SOPS_AGE_KEY_FILE"] = Identity.Path,
         });
-        Directory.EnumerateFileSystemEntries(private_.Path).ShouldBeEmpty();
+        private_.ShouldHaveNoEntries();
     }
 
     [Fact]
     public async Task An_edit_that_changed_nothing_returns_the_document_as_it_was()
     {
         // Arrange
-        using var private_ = new TemporaryDirectory();
-        var runner = FakeToolRunner.Succeeding();
-        runner.Attached = static _ => 200;
+        using var scenario = SopsEditScenario.ExitingWith(200);
 
         // Act
-        var result = await new ProcessSopsTool(runner, Sops).Edit(Original, SopsFormat.Yaml, Identity, EditSessions.For(private_.Path), TestContext.Current.CancellationToken);
+        var result = await scenario.Tool.Edit(Original, SopsFormat.Yaml, Identity, scenario.Session, TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBeSuccess().ShouldBe("original: document\n");
-        Directory.EnumerateFileSystemEntries(private_.Path).ShouldBeEmpty();
+        scenario.PrivateDirectory.ShouldHaveNoEntries();
     }
 
     [Fact]
     public async Task A_failed_edit_is_an_error_and_leaves_nothing_in_the_private_directory()
     {
         // Arrange
-        using var private_ = new TemporaryDirectory();
-        var runner = FakeToolRunner.Succeeding();
-        runner.Attached = static _ => 128;
+        using var scenario = SopsEditScenario.ExitingWith(128);
 
         // Act
-        var result = await new ProcessSopsTool(runner, Sops).Edit(Original, SopsFormat.Yaml, Identity, EditSessions.For(private_.Path), TestContext.Current.CancellationToken);
+        var result = await scenario.Tool.Edit(Original, SopsFormat.Yaml, Identity, scenario.Session, TestContext.Current.CancellationToken);
 
         // Assert
         result.ErrorDetails.ShouldNotBeNull().Detail.ShouldBe("sops edit exited with code 128.");
-        Directory.EnumerateFileSystemEntries(private_.Path).ShouldBeEmpty();
+        scenario.PrivateDirectory.ShouldHaveNoEntries();
     }
 
     [Fact]
@@ -121,20 +116,18 @@ public sealed class ProcessSopsToolEditTests
     public async Task The_copy_that_sops_edits_is_owner_only_and_writable()
     {
         // Arrange
-        using var private_ = new TemporaryDirectory();
         UnixFileMode? copyMode = null;
-        var runner = FakeToolRunner.Succeeding();
-        runner.Attached = request =>
+        using var scenario = SopsEditScenario.Running(request =>
         {
             copyMode = File.GetUnixFileMode(request.Arguments[^1]);
             return 200;
-        };
+        });
 
         // Act
-        var result = await new ProcessSopsTool(runner, Sops).Edit(Original, SopsFormat.Yaml, Identity, EditSessions.For(private_.Path), TestContext.Current.CancellationToken);
+        var result = await scenario.Tool.Edit(Original, SopsFormat.Yaml, Identity, scenario.Session, TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldBeSuccess();
-        copyMode.ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        copyMode.ShouldBeOwnerReadWriteOnly();
     }
 }

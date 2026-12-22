@@ -28,14 +28,13 @@ public static class CandidateApiComparisonTests
         var report = Path.Combine(candidate.Root, "api-comparison.json");
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke([
+        var result = await VersioningCommandLineRunner.Run([
             "compare-candidates", "--baseline", baselineManifest, "--candidate", candidateManifest,
             "--apicompat", Path.Combine(candidate.Root, "apicompat"), "--output", report,
-        ], ct);
+        ]);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("Candidate package changed", StringComparison.Ordinal);
+        result.ShouldFail(2, "Candidate package changed");
         File.Exists(report).ShouldBeFalse();
     }
 
@@ -59,8 +58,7 @@ public static class CandidateApiComparisonTests
             ["compare-candidates", "--baseline", baselineManifest, "--candidate", candidateManifest, "--apicompat", "apicompat", "--output", report], ct);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain($"expected PandaBear.SharedKernel.Other dependency version {BaselineVersion}", StringComparison.Ordinal);
+        result.ShouldFail(2, $"expected PandaBear.SharedKernel.Other dependency version {BaselineVersion}");
         runner.Processes.ShouldBeEmpty();
         File.Exists(report).ShouldBeFalse();
     }
@@ -86,7 +84,7 @@ public static class CandidateApiComparisonTests
         var evidence = JsonNode.Parse(await File.ReadAllTextAsync(report, ct)).ShouldNotBeNull();
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ShouldSucceed();
         evidence["status"].ShouldNotBeNull().GetValue<string>().ShouldBe("passed");
         evidence["apiCompatVersion"].ShouldNotBeNull().GetValue<string>().ShouldBe("11.0.100+test");
         var earlier = evidence["baseline"].ShouldNotBeNull();
@@ -152,8 +150,7 @@ public static class CandidateApiComparisonTests
             ["compare-candidates", "--baseline", baselineManifest, "--candidate", candidateManifest, "--apicompat", "apicompat", "--output", report], ct);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("ApiCompat could not complete the comparison", StringComparison.Ordinal);
+        result.ShouldFail(2, "ApiCompat could not complete the comparison");
         result.Error.ShouldContain(text, StringComparison.Ordinal);
         File.Exists(report).ShouldBeFalse();
     }
@@ -171,12 +168,10 @@ public static class CandidateApiComparisonTests
         var report = Path.Combine(candidate.DirectoryPath, "api-comparison.json");
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["compare-candidates", "--baseline", baselineManifest, "--candidate", candidateManifest, "--apicompat", "apicompat", "--output", report], ct);
+        var result = await VersioningCommandLineRunner.Run("compare-candidates", "--baseline", baselineManifest, "--candidate", candidateManifest, "--apicompat", "apicompat", "--output", report);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(Probe, StringComparison.Ordinal);
+        result.ShouldFail(2, Probe);
         File.Exists(report).ShouldBeFalse();
     }
 
@@ -225,12 +220,10 @@ public static class CandidateApiComparisonTests
         var report = Path.Combine(candidate.DirectoryPath, "api-comparison.json");
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["compare-candidates", "--baseline", baselineManifest, "--candidate", candidateManifest, "--apicompat", "apicompat", "--output", report], ct);
+        var result = await VersioningCommandLineRunner.Run("compare-candidates", "--baseline", baselineManifest, "--candidate", candidateManifest, "--apicompat", "apicompat", "--output", report);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain(error, StringComparison.Ordinal);
+        result.ShouldFail(2, error);
         File.Exists(report).ShouldBeFalse();
     }
 
@@ -248,12 +241,10 @@ public static class CandidateApiComparisonTests
         await File.WriteAllTextAsync(report, original, ct);
 
         // Act
-        var result = await VersioningCommandLineRunner.Invoke(
-            ["compare-candidates", "--baseline", baselineManifest, "--candidate", candidateManifest, "--apicompat", "apicompat", "--output", report], ct);
+        var result = await VersioningCommandLineRunner.Run("compare-candidates", "--baseline", baselineManifest, "--candidate", candidateManifest, "--apicompat", "apicompat", "--output", report);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Error.ShouldContain("already exists", StringComparison.Ordinal);
+        result.ShouldFail(2, "already exists");
         var current = await File.ReadAllTextAsync(report, ct);
         current.ShouldBe(original);
     }

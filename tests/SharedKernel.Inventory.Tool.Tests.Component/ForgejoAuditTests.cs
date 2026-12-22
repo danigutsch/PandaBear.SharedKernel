@@ -297,8 +297,7 @@ public sealed class ForgejoAuditTests
         var result = await f.Run("protection", "audit");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("did not confirm", StringComparison.Ordinal);
+        result.ShouldNotHaveConfirmed();
     }
 
     [Fact]
@@ -401,8 +400,7 @@ public sealed class ForgejoAuditTests
         var result = await f.Run("protection", "audit");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
-        result.Output.ShouldContain("did not confirm", StringComparison.Ordinal);
+        result.ShouldNotHaveConfirmed();
     }
 
     [Fact]

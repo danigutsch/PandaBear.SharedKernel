@@ -43,17 +43,13 @@ public sealed class AssertionDelegateInliningTests
             .Select(node => originalModel.GetSymbolInfo(node, TestContext.Current.CancellationToken).Symbol)
             .OfType<IMethodSymbol>().Where(method => method.Name == assertionMethod).ShouldHaveSingleItem();
 
+        var scenario = await TestingCodeFixScenario.Reported(source, DiagnosticId, $"action.{assertionMethod}<InvalidOperationException>()");
+
         // Act
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
+        var fix = await scenario.ApplyOnlyFix();
         var diagnostic = diagnostics.Where(static d => d.Id == DiagnosticId).ShouldHaveSingleItem();
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var documentDiagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, $"action.{assertionMethod}<InvalidOperationException>()");
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var offeredActions = await workspace.GetCodeActions(provider, documentDiagnostic);
-        var action = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(action);
-        var updated = await workspace.GetDocumentText();
-        var compilation = AnalyzerTestHarness.CreateCompilation(updated);
+        var compilation = AnalyzerTestHarness.CreateCompilation(fix.UpdatedText);
         var updatedModel = compilation.GetSemanticModel(compilation.SyntaxTrees.Single());
         var updatedRoot = await compilation.SyntaxTrees.Single().GetRootAsync(TestContext.Current.CancellationToken);
         var updatedSymbol = updatedRoot.DescendantNodes()
@@ -67,11 +63,11 @@ public sealed class AssertionDelegateInliningTests
         updatedRoot.DescendantNodes().OfType<AwaitExpressionSyntax>()
             .Any(static node => !node.Ancestors().OfType<LambdaExpressionSyntax>().Any()).ShouldBe(awaitPrefix.Length > 0);
         diagnostic.Severity.ShouldBe(DiagnosticSeverity.Info);
-        updated.ShouldNotContain("action =", StringComparison.Ordinal);
-        updated.ShouldContain("// Keep assertion explanation.", StringComparison.Ordinal);
-        updated.ShouldContain($"ShouldAssertionExtensions.{assertionMethod}<InvalidOperationException>", StringComparison.Ordinal);
+        fix.UpdatedText.ShouldNotContain("action =", StringComparison.Ordinal);
+        fix.UpdatedText.ShouldContain("// Keep assertion explanation.", StringComparison.Ordinal);
+        fix.UpdatedText.ShouldContain($"ShouldAssertionExtensions.{assertionMethod}<InvalidOperationException>", StringComparison.Ordinal);
         compilation.GetDiagnostics(TestContext.Current.CancellationToken).Where(static d => d.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
-        var assertionDiagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(updated);
+        var assertionDiagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(fix.UpdatedText);
         assertionDiagnostics.ShouldNotContain(static d => d.Id == DiagnosticId);
     }
 
@@ -112,13 +108,11 @@ public sealed class AssertionDelegateInliningTests
 
         // Act
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
-        var workspace = CodeFixTestWorkspace.Create(source);
         var marker = assertion.Contains("action?", StringComparison.Ordinal)
             ? "action?.ShouldThrow<Exception>()"
             : "action.ShouldThrow<Exception>()";
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, marker);
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
+        var scenario = await TestingCodeFixScenario.Reported(source, DiagnosticId, marker);
+        var actions = await scenario.GetCodeActions();
 
         // Assert
         diagnostics.ShouldNotContain(static d => d.Id == DiagnosticId);
@@ -142,22 +136,17 @@ public sealed class AssertionDelegateInliningTests
             }
             """;
         AnalyzerTestHarness.CreateCompilation(source).GetDiagnostics(TestContext.Current.CancellationToken).Where(static d => d.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, "ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(userMessage: \"value\", action: action)");
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
+        var scenario = await TestingCodeFixScenario.Reported(source, DiagnosticId, "ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(userMessage: \"value\", action: action)");
 
         // Act
         var assertionDiagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
         assertionDiagnostics.ShouldContain(static diagnostic => diagnostic.Id == DiagnosticId);
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var action = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(action);
-        var updated = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updated.ShouldContain("userMessage: \"value\"", StringComparison.Ordinal);
-        updated.ShouldContain("/* keep */", StringComparison.Ordinal);
-        AnalyzerTestHarness.CreateCompilation(updated).GetDiagnostics(TestContext.Current.CancellationToken).Where(static d => d.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
+        fix.UpdatedText.ShouldContain("userMessage: \"value\"", StringComparison.Ordinal);
+        fix.UpdatedText.ShouldContain("/* keep */", StringComparison.Ordinal);
+        AnalyzerTestHarness.CreateCompilation(fix.UpdatedText).GetDiagnostics(TestContext.Current.CancellationToken).Where(static d => d.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
     }
 
     [Theory]
@@ -214,13 +203,11 @@ public sealed class AssertionDelegateInliningTests
             """;
         AnalyzerTestHarness.CreateCompilation(source).GetDiagnostics(TestContext.Current.CancellationToken)
             .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, "action.ShouldThrow<Exception>()");
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
+        var scenario = await TestingCodeFixScenario.Reported(source, DiagnosticId, "action.ShouldThrow<Exception>()");
 
         // Act
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
+        var actions = await scenario.GetCodeActions();
 
         // Assert
         diagnostics.ShouldNotContain(static candidate => candidate.Id == DiagnosticId);
@@ -245,21 +232,16 @@ public sealed class AssertionDelegateInliningTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, "action.ShouldThrow<Exception>()");
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
+        var scenario = await TestingCodeFixScenario.Reported(source, DiagnosticId, "action.ShouldThrow<Exception>()");
 
         // Act
         var assertionDiagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
         assertionDiagnostics.ShouldContain(static candidate => candidate.Id == DiagnosticId);
-        var offeredActions = await workspace.GetCodeActions(provider, diagnostic);
-        var action = offeredActions.ShouldHaveSingleItem();
-        await workspace.ApplyCodeAction(action);
-        var updated = await workspace.GetDocumentText();
+        var fix = await scenario.ApplyOnlyFix();
 
         // Assert
-        updated.ShouldNotContain("action =", StringComparison.Ordinal);
-        AnalyzerTestHarness.CreateCompilation(updated).GetDiagnostics(TestContext.Current.CancellationToken)
+        fix.UpdatedText.ShouldNotContain("action =", StringComparison.Ordinal);
+        AnalyzerTestHarness.CreateCompilation(fix.UpdatedText).GetDiagnostics(TestContext.Current.CancellationToken)
             .Where(static candidate => candidate.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
     }
 
@@ -285,13 +267,11 @@ public sealed class AssertionDelegateInliningTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, assertion.TrimEnd(';'));
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
+        var scenario = await TestingCodeFixScenario.Reported(source, DiagnosticId, assertion.TrimEnd(';'));
 
         // Act
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
+        var actions = await scenario.GetCodeActions();
 
         // Assert
         diagnostics.ShouldNotContain(static candidate => candidate.Id == DiagnosticId);
@@ -317,14 +297,12 @@ public sealed class AssertionDelegateInliningTests
                 }
             }
             """;
-        var workspace = CodeFixTestWorkspace.Create(source);
-        var diagnostic = await workspace.CreateDocumentDiagnostic(DiagnosticId, "action.ShouldThrow<Exception>()");
-        var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
+        var scenario = await TestingCodeFixScenario.Reported(source, DiagnosticId, "action.ShouldThrow<Exception>()");
 
         // Act
         var compilerDiagnostics = AnalyzerTestHarness.CreateCompilation(source).GetDiagnostics(TestContext.Current.CancellationToken);
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
-        var actions = await workspace.GetCodeActions(provider, diagnostic);
+        var actions = await scenario.GetCodeActions();
 
         // Assert
         compilerDiagnostics.ShouldContain(static candidate => candidate.Severity == DiagnosticSeverity.Error);

@@ -1,12 +1,8 @@
-using static SharedKernel.Secrets.Tool.Tests.Component.SecretsToolHarness;
-
 namespace SharedKernel.Secrets.Tool.Tests.Component;
 
-/// <summary>Scripted programs and repositories shared by the proof and base-revision tests.</summary>
+/// <summary>Scripted programs shared by the proof and base-revision tests.</summary>
 internal static class ToolScripts
 {
-    private static readonly string Config = TestRecipients.Config(2, TestRecipients.First, TestRecipients.Second);
-
     /// <summary>A fake git that answers rev-parse, ls-tree, and show from the files at the base revision, with paths relative to the working directory as git resolves them.</summary>
     public static ScriptedToolRunner Git(Dictionary<string, string> filesAtBase, int revParseExit = 0) =>
         new(request =>
@@ -30,14 +26,6 @@ internal static class ToolScripts
 
     /// <summary>The standard two-recipient file with the envelope of <paramref name="recipient"/> changed.</summary>
     public static string Rotated(string recipient) => TestRecipients.Yaml([TestRecipients.First, TestRecipients.Second]).Replace(AgeEnvelopes.Indented(recipient, 12), AgeEnvelopes.Indented(recipient + "x", 12), StringComparison.Ordinal);
-
-    /// <summary>A repository with a rule for two recipients and one file encrypted to them.</summary>
-    public static TemporaryDirectory ProveRepository()
-    {
-        var repository = CreateRepository(Config);
-        WriteFile(repository.Path, "secrets/app.sops.yaml", TestRecipients.Yaml([TestRecipients.First, TestRecipients.Second]));
-        return repository;
-    }
 
     /// <summary>What real sops prints when an identity matches none of the recipients.</summary>
     public const string NoMatchingIdentityMessage = "Failed to get the data key required to decrypt the SOPS file.\n\nGroup 0: FAILED\n  age1x: FAILED\n    - | failed to create reader for decrypting sops data key with\n      | age: identity did not match any of the recipients: incorrect\n      | identity for recipient block.\n";
