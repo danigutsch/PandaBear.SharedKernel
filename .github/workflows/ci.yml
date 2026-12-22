@@ -252,8 +252,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # The tool's lock file has no runtime identifier, so this restore adds the linux-x64 compiler packages unlocked.
-          dotnet publish tools/SharedKernel.Inventory.Tool -c Release -r linux-x64 -p:PublishProfile=Native "-p:ComputedSemVer=$PACKAGE_VERSION" -o artifacts/native-inventory
+          # The tool's lock file has no runtime identifier and no NativeAOT packages, so this one restore cannot be locked: it adds the
+          # linux-x64 runtime and compiler packages from the configured sources. It leaves the lock file untouched so later locked restores still hold.
+          dotnet publish tools/SharedKernel.Inventory.Tool -c Release -r linux-x64 -p:PublishProfile=Native -p:RestoreLockedMode=false -p:RestorePackagesWithLockFile=false "-p:ComputedSemVer=$PACKAGE_VERSION" -o artifacts/native-inventory
           mkdir -p artifacts/tool-assets/input
           cp artifacts/native-inventory/SharedKernel.Inventory.Tool artifacts/tool-assets/input/inventory
           cp artifacts/native-inventory/libe_sqlite3.so artifacts/tool-assets/input/
