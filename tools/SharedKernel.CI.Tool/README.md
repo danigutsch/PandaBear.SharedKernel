@@ -9,7 +9,8 @@ configures, writes a solution filter for each CI test slice, runs the selected t
 through one solution filter with the slices' services running around the tests, checks the changed projects without a Unix
 domain socket for a sandbox that refuses them, generates OpenAPI documents, installs
 Playwright browsers, verifies the coverage of changed code, stages pinned package candidates in a local feed, packs
-the packages of a candidate into the one archive that a release publishes beside them, deletes
+the packages of a candidate into the one archive that a release publishes beside them, packs the files of a built tool
+with their hashes and verifies a download of them, deletes
 GitHub or Forgejo prereleases older than the newest few while keeping protected versions and every tag, verifies Conventional Commit messages in pull request events and git commit message files, and runs Stryker.NET mutation tests.
 
 The tool is a command-line wrapper over the
@@ -665,6 +666,37 @@ other files in the directory, such as symbol packages, are left out. Entries are
 owner and group 0, and the time 2000-01-01T00:00:00Z, so the same candidate always gives the same bytes. The archive
 is written to a temporary file beside its target and moved into place once it is complete. Standard output reports
 the path, the number of packages, and the size.
+
+### pack-tool-assets
+
+```text
+dotnet tool run ci -- pack-tool-assets --input <directory> --output <directory> --version <package-version> --revision <sha> --platform linux-x64
+```
+
+Writes `tool-assets-<platform>.tar` and `tool-assets.json`, which a release publishes beside a candidate's packages so
+that a consumer pins one SHA-256 hash and runs the published tool instead of building it. `--input` names a directory
+of published tool files, files only; a subdirectory or an empty directory fails the command. `--version` is the
+package version of the candidate, `--revision` the 40-character library commit the tool was built from, and
+`--platform` the runtime identifier, such as `linux-x64`, which may hold lowercase letters, digits, and `-`. Paths
+resolve from the current directory, and `--output` is created if it is missing.
+
+The archive is an uncompressed tar of every input file in ordinal name order with owner and group 0 and the time
+2000-01-01T00:00:00Z, so the same files always give the same bytes. A file that is executable for its owner is stored
+with mode 755 and any other file with mode 644. The manifest records `libraryRevision`, `packageVersion`, `platform`,
+the SHA-256 hash of the archive under `archive`, and the hash of each file under `files`. `candidate.json` and the
+candidate's identity do not change. Both files are written beside their target and moved into place once complete.
+Standard output reports the archive path and the number of files.
+
+### verify-tool-assets
+
+```text
+dotnet tool run ci -- verify-tool-assets --manifest tool-assets.json --archive tool-assets-linux-x64.tar --sha256 <hash>
+```
+
+Verifies a downloaded archive. The archive must have the hash that `archive` in the manifest records for its file
+name, and every file in it must match its hash under `files` with none missing or extra. `--sha256` is the hash a
+consumer pinned, so that a consumer does not have to trust the manifest it downloaded; without it the archive is
+checked against the manifest only. A mismatch fails the command and names the file.
 
 ### prune-prereleases
 
