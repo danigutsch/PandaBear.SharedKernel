@@ -86,6 +86,8 @@ public sealed class RepositoryToolCallerTests
                 "stage-candidate --pin .config/sharedkernel-candidate.json --library-root <sharedkernel-checkout> --output .local/sharedkernel-feed"
                     + " --feed <packages>",
                 "pack-candidate-archive --candidate <candidate-directory>",
+                "pack-tool-assets --input <directory> --output <directory> --version <package-version> --revision <sha> --platform linux-x64",
+                "verify-tool-assets --manifest tool-assets.json --archive tool-assets-linux-x64.tar --sha256 <hash>",
                 "prune-prereleases --repository danigutsch/PandaBear.SharedKernel --keep 3 --protect 0.1.0-alpha.530.1",
                 "prune-prereleases --repository danigutsch/PandaBear.SharedKernel --keep 3 --protect 0.1.0-alpha.530.1 --force",
                 "verify-restore-warnings --log restore.log --report restore-warnings.json",
