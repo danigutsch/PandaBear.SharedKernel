@@ -3,10 +3,13 @@ using SharedKernel.Results;
 
 namespace SharedKernel.Packages;
 
-/// <summary>Reads the installed Flatpak applications with <c>flatpak list --app</c>. It changes nothing.</summary>
+/// <summary>
+/// Reads the Flatpak applications of the system installation with <c>flatpak list --system --app</c>. It changes nothing.
+/// Applications installed only for a user are not listed.
+/// </summary>
 public sealed class FlatpakPackageReader : IPackageReader
 {
-    private static readonly string[] Arguments = ["list", "--app", "--columns=application,version,branch"];
+    private static readonly string[] Arguments = ["list", "--system", "--app", "--columns=application,version,branch"];
     private readonly IProcessRunner _runner;
     private readonly string _flatpak;
 

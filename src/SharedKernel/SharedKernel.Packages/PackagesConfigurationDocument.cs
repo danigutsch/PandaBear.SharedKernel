@@ -12,7 +12,9 @@ namespace SharedKernel.Packages;
 /// Optional. How many days a release must have been public before <c>updates</c> allows it; 0 to 3650. Absent means
 /// that <c>updates</c> needs <c>--minimum-release-age-days</c>.
 /// </param>
+/// <param name="Installation">Optional. How <c>apply</c> installs packages.</param>
 internal sealed record PackagesConfigurationDocument(
     int Version,
     Dictionary<string, string[]> Packages,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? MinimumReleaseAgeDays = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? MinimumReleaseAgeDays = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PackageInstallationDocument? Installation = null);

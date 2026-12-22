@@ -13,8 +13,9 @@ public sealed class PackagesConfiguration
     /// <summary>The configuration path relative to the repository root.</summary>
     public const string RelativePath = ".config/sharedkernel-packages.json";
 
-    private PackagesConfiguration(DeclaredPackages packages, MinimumReleaseAge? minimumReleaseAge)
+    private PackagesConfiguration(DeclaredPackages packages, MinimumReleaseAge? minimumReleaseAge, PackageInstallationPolicy installation)
     {
+        Installation = installation;
         Packages = packages;
         MinimumReleaseAge = minimumReleaseAge;
     }
@@ -24,6 +25,9 @@ public sealed class PackagesConfiguration
 
     /// <summary>Gets the configured <c>minimumReleaseAgeDays</c>, or <see langword="null"/> when the file does not set it.</summary>
     public MinimumReleaseAge? MinimumReleaseAge { get; }
+
+    /// <summary>Gets the configured <c>installation</c> choices, or the defaults when the file sets none.</summary>
+    public PackageInstallationPolicy Installation { get; }
 
     /// <summary>Reads and validates the configuration under <paramref name="root"/> without following symbolic links.</summary>
     /// <param name="root">The repository root directory.</param>
@@ -88,7 +92,36 @@ public sealed class PackagesConfiguration
             throw Invalid("$.packages gives a package more than one owner:" + string.Concat(messages.Select(static m => "\n- " + m)));
         }
 
-        return new PackagesConfiguration(result.Value, minimumAge);
+        return new PackagesConfiguration(result.Value, minimumAge, ParseInstallation(document.Installation));
+    }
+
+    private static PackageInstallationPolicy ParseInstallation(PackageInstallationDocument? document)
+    {
+        if (document is null)
+        {
+            return PackageInstallationPolicy.Default;
+        }
+
+        if (document.Npm is not (null or "npm" or "mise"))
+        {
+            throw Invalid("$.installation.npm must be \"npm\" or \"mise\".");
+        }
+
+        var remote = document.FlatpakRemote ?? PackageInstallationPolicy.DefaultFlatpakRemote;
+        if (!PackageInstallationPolicy.ValidRemote(remote))
+        {
+            throw Invalid("$.installation.flatpakRemote must be a Flatpak remote name.");
+        }
+
+        var lean = (document.AptWithoutRecommends ?? []).Select(static (entry, index) =>
+        {
+            // RespectNullableAnnotations does not cover array elements.
+            var name = PackageName.Create(entry);
+            return name.IsSuccess
+                ? name.Value
+                : throw Invalid(string.Create(CultureInfo.InvariantCulture, $"$.installation.aptWithoutRecommends[{index}] must be a package name."));
+        });
+        return new PackageInstallationPolicy(document.Npm == "mise", remote, lean);
     }
 
     private static PackageRequirement ParseEntry(string manager, int index, string? entry)

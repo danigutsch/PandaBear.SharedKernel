@@ -154,7 +154,8 @@ non-interactive commands and to how they start a UI.
   package manager. A package may have only one owner, so a name under two managers is an error. The
   [packages tool README](../tools/SharedKernel.Packages.Tool/README.md#configuration) describes the format. The optional
   `minimumReleaseAgeDays` (0 to 3650) is the default age for `dotnet syspackages updates`, which makes no network
-  request unless `--allow-network` is given.
+  request unless `--allow-network` is given. `dotnet syspackages apply` previews the installations and changes the machine
+  only with `--execute`, with `sudo` only when `--allow-elevation` is given too.
 - `dotnet secrets` reads `.config/sharedkernel-secrets.json`: the creation rules, each with a path expression, the exact
   recipients, and the least number of recipients. The tool hard-codes no policy, so the minimum is the consumer's. It
   previews by default and changes files only with `--force` (`edit` instead needs a terminal), never overwrites a file it

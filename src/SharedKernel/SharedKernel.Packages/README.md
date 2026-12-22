@@ -69,12 +69,13 @@ var updates = await inventory.CheckUpdates(
   `DeclaredPackages.SetFor` returns that immutable set for a manager. The declaration also checks ownership across
   managers.
 - `IPackageReader` is the read contract. `AptPackageReader` (`dpkg-query`), `CargoPackageReader` (`cargo install --list`),
-  `NpmPackageReader` (`npm ls --global --json`), `FlatpakPackageReader` (`flatpak list --app`), `SnapPackageReader` (`snap list`), and
+  `NpmPackageReader` (`npm ls --global --json`), `FlatpakPackageReader` (`flatpak list --system --app`), `SnapPackageReader` (`snap list`), and
   `BrewPackageReader` (`brew list --versions`) run their tool through
   `IProcessRunner` from `PandaBear.SharedKernel.Processes`, from an absolute path, without a shell, and in the `C` locale. A tool that cannot run, runs too long, exits non-zero, or prints a line that cannot be read is an error result whose message
   carries the first line of the tool's error output, never an empty list. Cancellation still throws. A package listed twice is an
   error. apt reports held packages as installed and a partly installed package as an error to repair. A
-  Flatpak application without a version text is identified by its branch. The snap reader checks and skips the table
+  Flatpak application without a version text is identified by its branch. The Flatpak reader lists the system
+  installation only, which is where `SystemPackageInstaller` installs; a user installation is not read. The snap reader checks and skips the table
   header and lists base snaps such as `core24`. The brew reader treats a formula with more than one installed version as an
   error (run `brew cleanup`); empty brew output is an empty list.
 - Hosts pass `BoundedProcessRunner` from the Processes package: a two-minute limit and a limit of 8 Mi characters on each
@@ -143,8 +144,21 @@ succeeds and that plan is empty. Retrying replans against the state that actuall
 state at the execution boundary so a change already satisfied at that point is safe to repeat. For an installation with a
 checksum pin, the executor must verify the artifact before installing it. Installed-state readers verify version convergence.
 
-The CLI offers `plan`, `updates`, and a terminal `review` view with confirmed changes to the package declaration.
-Manager-specific execution and elevation remain with the host supplying the ports.
+`SystemPackageInstaller` is the shipped executor for apt, snap, Flatpak, cargo-binstall and npm. Its static `Classify`
+says which changes need elevation and which it refuses, so a host passes it to `PackageApplyPorts` as both executors and
+keeps its own approval of elevation:
+
+```csharp
+var installer = new SystemPackageInstaller(PathExecutableResolver.Default, new SystemProcessRunner(), configuration.Installation, homeDirectory);
+var ports = new PackageApplyPorts(installer, SystemPackageInstaller.Classify, installer, (manager, change) => approved);
+```
+
+apt, snap and Flatpak run through `/usr/bin/sudo` from fixed paths. cargo and npm require an exact version. A checksum pin
+is honoured for apt only, through `AptBootstrap`. `MisePackageTools.Select` finds the npm of the active mise installation;
+use it as the resolver and `Wrap` the runners of both the inventory and the installer, so npm is read and installed through
+`mise exec`. `PackagesConfiguration.Installation` carries the declaration's choices.
+
+The CLI offers `plan`, `apply`, `updates`, and a terminal `review` view with confirmed changes to the package declaration.
 
 ## Limits to know
 
