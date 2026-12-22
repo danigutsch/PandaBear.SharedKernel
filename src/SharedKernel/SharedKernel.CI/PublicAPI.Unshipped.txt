@@ -542,3 +542,8 @@ SharedKernel.CI.CiRunManifest
 static SharedKernel.CI.CiRunManifest.ParseBuildRequired(string? value) -> bool?
 static SharedKernel.CI.CiRunManifest.Write(string! path, SharedKernel.CI.CiRunIdentity! run, bool? buildRequired, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, string!>>! jobResults, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 static SharedKernel.CI.CiBaseRevision.Resolve(SharedKernel.CI.CiMachine! machine, string! root, string! eventName, string! pushBefore, string! mergeGroupBase, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
+SharedKernel.CI.ToolAssets
+const SharedKernel.CI.ToolAssets.ManifestFileName = "tool-assets.json" -> string!
+static SharedKernel.CI.ToolAssets.ArchiveName(string! platform) -> string!
+static SharedKernel.CI.ToolAssets.Pack(string! input, string! output, string! version, string! revision, string! platform, System.IO.TextWriter! writer, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+static SharedKernel.CI.ToolAssets.Verify(string! manifest, string! archive, string? pinnedSha256, System.IO.TextWriter! writer, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!

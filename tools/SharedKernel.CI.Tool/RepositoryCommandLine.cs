@@ -43,6 +43,8 @@ internal static partial class RepositoryCommandLine
         root.Subcommands.Add(CreateCoverage(workingDirectory, machine));
         root.Subcommands.Add(CandidateCommands.CreateStage(workingDirectory, services));
         root.Subcommands.Add(CandidateCommands.CreatePack(workingDirectory));
+        root.Subcommands.Add(ToolAssetCommands.CreatePack(workingDirectory));
+        root.Subcommands.Add(ToolAssetCommands.CreateVerify(workingDirectory));
         root.Subcommands.Add(CreatePrunePrereleases(services));
         root.Subcommands.Add(CreateVerifyCommitMessage(workingDirectory));
         root.Subcommands.Add(CreateVerifyRestoreWarnings(workingDirectory));
