@@ -109,6 +109,12 @@ await git.Push(remote, commit, "agent/csv-export", ct);
 - Only the latest commit is downloaded. A commit with a submodule is refused, and Git LFS files are pointers.
 - Use a repository for one operation at a time. Work that was stopped halfway does not block the next one.
 
+### Retired signing keys
+
+`RetiredSignerVerifier.Run` checks that an OpenSSH allowed signers file no longer trusts a lost or compromised key, as
+`dotnet repo verify-retired-signer` does; see the
+[tool README](../../../tools/SharedKernel.RepoConfig.Tool/README.md#verifying-a-retired-signing-key).
+
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.Repositories`. C# namespace: `SharedKernel.Repositories`. Assembly/project identity: `SharedKernel.Repositories`.

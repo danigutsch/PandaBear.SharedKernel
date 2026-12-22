@@ -54,8 +54,9 @@ internal static class RepoConfigCommandLine
             CreateInitCommand(environment, root),
             CreateVerifyCommand(environment, root),
             CreateTrackedCheckCommand(root),
-            CreateCommitSignatureCommand(root),
-            CreatePublicationGuardCommand(root),
+            TrustCommandLine.CreateCommitSignatureCommand(root),
+            TrustCommandLine.CreatePublicationGuardCommand(root),
+            TrustCommandLine.CreateVerifyRetiredSignerCommand(),
             CreateDiffCommand(environment, root),
             CreateSetCommand(environment, root),
             CreateGetCommand(environment, root),
@@ -120,39 +121,11 @@ internal static class RepoConfigCommandLine
         return command;
     }
 
-    private static Command CreateCommitSignatureCommand(RootOption root)
-    {
-        Option<string> baseRef = new("--base")
-        {
-            Required = true,
-            Description = "Protected base commit ID or ref containing the authorized SSH signers.",
-            HelpName = "ref",
-        };
-        Option<string> headRef = new("--head")
-        {
-            Required = true,
-            Description = "Actual submitted head commit ID or ref from the forge event.",
-            HelpName = "ref",
-        };
-        Command command = new("verify-commit-signatures", "Verify the SSH signatures of a change against the protected base.") { baseRef, headRef, root };
-        SetGuardedAction(command, async (parseResult, output, _, ct) => await CommitSignatureVerifier.Run(
-            root.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(baseRef), parseResult.GetRequiredValue(headRef), output, ct).ConfigureAwait(false));
-        return command;
-    }
-
     private static Command CreateDiffCommand(RepoConfigToolEnvironment environment, RootOption root)
     {
         Command command = new("diff", "Report drift between the roadmap files and the expected structure.") { root };
         SetGuardedAction(command, (parseResult, output, error, _) =>
             Task.FromResult(RepoConfigToolApplication.Diff(root.GetExistingDirectory(parseResult), output, error)));
-        return command;
-    }
-
-    private static Command CreatePublicationGuardCommand(RootOption root)
-    {
-        Command command = new("verify-publication", "Check a staged publication policy, paths and content.") { root };
-        SetGuardedAction(command, async (parseResult, output, error, ct) =>
-            await PublicationGuard.Run(root.GetExistingDirectory(parseResult), output, error, ct).ConfigureAwait(false));
         return command;
     }
 
@@ -1113,7 +1086,8 @@ internal static class RepoConfigCommandLine
         return command;
     }
 
-    private static void SetGuardedAction(Command command, Func<ParseResult, TextWriter, TextWriter, CancellationToken, Task<int>> action) =>
+    /// <summary>Sets the action, reporting its expected failures on the error writer.</summary>
+    internal static void SetGuardedAction(Command command, Func<ParseResult, TextWriter, TextWriter, CancellationToken, Task<int>> action) =>
         command.SetAction(async (parseResult, ct) =>
         {
             var output = parseResult.InvocationConfiguration.Output;
