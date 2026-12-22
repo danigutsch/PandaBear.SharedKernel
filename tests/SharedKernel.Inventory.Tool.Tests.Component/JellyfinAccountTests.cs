@@ -16,8 +16,12 @@ public sealed class JellyfinAccountTests
         var plan = await f.Run("plan");
 
         // Assert
+        plan.ShouldNotLeakSecrets();
+        plan.ShouldNotHaveWrittenUnlessApplying();
         plan.Output.ShouldContain("PENDING user bob: missing, declared", StringComparison.Ordinal);
         var result = await f.Run("apply");
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
         var bob = f.Server.User("bob");
         bob.Password.ShouldBe(JellyfinFixture.BobPassword);
@@ -38,9 +42,13 @@ public sealed class JellyfinAccountTests
         var plan = await f.Run("plan");
 
         // Assert
+        plan.ShouldNotLeakSecrets();
+        plan.ShouldNotHaveWrittenUnlessApplying();
         plan.Output.ShouldContain("user alice: the declared password does not authenticate", StringComparison.Ordinal);
         plan.Output.ShouldContain("user alice: locks out after 3 failed sign-ins, declared 5", StringComparison.Ordinal);
         var result = await f.Run("apply");
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
         alice.Password.ShouldBe(JellyfinFixture.AlicePassword);
         alice.Policy["LoginAttemptsBeforeLockout"]!.GetValue<int>().ShouldBe(5);
@@ -61,16 +69,24 @@ public sealed class JellyfinAccountTests
         var plan = await f.Run("verify");
 
         // Assert
+        plan.ShouldNotLeakSecrets();
+        plan.ShouldNotHaveWrittenUnlessApplying();
         plan.ExitCode.ShouldBe(1);
         plan.Output.ShouldContain("user bob: has server administrator rights", StringComparison.Ordinal);
         var applied = await f.Run("apply");
+        applied.ShouldNotLeakSecrets();
+        applied.ShouldNotHaveWrittenUnlessApplying();
         applied.ExitCode.ShouldBe(0);
         bob.Policy["IsAdministrator"]!.GetValue<bool>().ShouldBeFalse();
 
         f.Server.User("alice").Policy["IsDisabled"] = true;
         var disabled = await f.Run("plan");
+        disabled.ShouldNotLeakSecrets();
+        disabled.ShouldNotHaveWrittenUnlessApplying();
         disabled.Output.ShouldContain("user alice: disabled, declared", StringComparison.Ordinal);
         var reapplied = await f.Run("apply");
+        reapplied.ShouldNotLeakSecrets();
+        reapplied.ShouldNotHaveWrittenUnlessApplying();
         reapplied.ExitCode.ShouldBe(0);
         f.Server.User("alice").Policy["IsDisabled"]!.GetValue<bool>().ShouldBeFalse();
     }
@@ -86,14 +102,20 @@ public sealed class JellyfinAccountTests
         var plan = await f.Run("plan");
 
         // Assert
+        plan.ShouldNotLeakSecrets();
+        plan.ShouldNotHaveWrittenUnlessApplying();
         plan.Output.ShouldContain("user stranger: enabled but not declared, to be disabled", StringComparison.Ordinal);
         var applied = await f.Run("apply");
+        applied.ShouldNotLeakSecrets();
+        applied.ShouldNotHaveWrittenUnlessApplying();
         applied.ExitCode.ShouldBe(0);
         stranger.Policy["IsDisabled"]!.GetValue<bool>().ShouldBeTrue();
         stranger.Policy["LoginAttemptsBeforeLockout"]!.GetValue<int>().ShouldBe(9);
         f.Server.Users.ShouldContain(stranger);
         f.Server.Requests.Select(static request => request.Method).ShouldNotContain("DELETE");
         var replanned = await f.Run("plan");
+        replanned.ShouldNotLeakSecrets();
+        replanned.ShouldNotHaveWrittenUnlessApplying();
         replanned.Output.ReplaceLineEndings("\n").ShouldBe("No changes.\n");
     }
 
@@ -109,6 +131,8 @@ public sealed class JellyfinAccountTests
         var applied = await f.Run("apply", data);
 
         // Assert
+        applied.ShouldNotLeakSecrets();
+        applied.ShouldNotHaveWrittenUnlessApplying();
         applied.ExitCode.ShouldBe(0);
         stranger.Policy["IsDisabled"]!.GetValue<bool>().ShouldBeFalse();
     }
@@ -125,6 +149,8 @@ public sealed class JellyfinAccountTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
         admin.Policy["IsDisabled"]!.GetValue<bool>().ShouldBeFalse();
         admin.Policy["IsAdministrator"]!.GetValue<bool>().ShouldBeTrue();
@@ -144,6 +170,8 @@ public sealed class JellyfinAccountTests
         var result = await f.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
     }
 
@@ -158,6 +186,8 @@ public sealed class JellyfinAccountTests
         var result = await f.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.Output.ShouldContain("user bob: locks out after absent failed sign-ins, declared 5", StringComparison.Ordinal);
     }
 
@@ -173,6 +203,8 @@ public sealed class JellyfinAccountTests
         var result = await f.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("A user has no id.", StringComparison.Ordinal);
     }
@@ -189,6 +221,8 @@ public sealed class JellyfinAccountTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("did not list the account it created", StringComparison.Ordinal);
     }

@@ -15,6 +15,8 @@ public sealed class VaultwardenSyncTests
         var result = await f.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("PENDING account", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
@@ -31,6 +33,8 @@ public sealed class VaultwardenSyncTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("CONVERGED account registered", StringComparison.Ordinal);
         result.Output.ShouldContain("CONVERGED organization 'Home' created", StringComparison.Ordinal);
@@ -52,6 +56,8 @@ public sealed class VaultwardenSyncTests
 
         // Act, Assert
         var applied = await f.Run("apply", declaration);
+        applied.ShouldNotLeakSecrets();
+        applied.ShouldNotHaveWrittenUnlessApplying();
         applied.ExitCode.ShouldBe(0);
         var everything = f.Server.Account!.ToJsonString() + string.Concat(f.Server.Ciphers.Select(static item => item.ToJsonString())) + string.Concat(f.Server.CollectionNames);
         foreach (var plaintext in new[] { VaultwardenFixture.MasterPassword, VaultwardenFixture.AlphaValue, VaultwardenFixture.BetaValue, "alpha token", "beta login", "svc login", "beta.example.test", "Shared logins" })
@@ -95,13 +101,19 @@ public sealed class VaultwardenSyncTests
         // Act, Assert
         f.Server.Writes.Clear();
         var again = await f.Run("apply");
+        again.ShouldNotLeakSecrets();
+        again.ShouldNotHaveWrittenUnlessApplying();
         again.ExitCode.ShouldBe(0, again.Output);
         again.Output.ShouldContain("OK item 'alpha token'", StringComparison.Ordinal);
         again.Output.ShouldContain("OK item 'beta login'", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
         var verification = await f.Run("verify");
+        verification.ShouldNotLeakSecrets();
+        verification.ShouldNotHaveWrittenUnlessApplying();
         verification.ExitCode.ShouldBe(0);
         var planned = await f.Run("plan");
+        planned.ShouldNotLeakSecrets();
+        planned.ShouldNotHaveWrittenUnlessApplying();
         planned.Output.ShouldNotContain("PENDING", StringComparison.Ordinal);
     }
 
@@ -115,12 +127,18 @@ public sealed class VaultwardenSyncTests
         f.Server.Writes.Clear();
         f.Stored["app.sops.yaml#vault.beta"] = "beta-rotated-value";
         var plan = await f.Run("plan");
+        plan.ShouldNotLeakSecrets();
+        plan.ShouldNotHaveWrittenUnlessApplying();
         plan.Output.ShouldContain("PENDING item 'beta login': update value", StringComparison.Ordinal);
         plan.Output.ShouldContain("OK item 'alpha token'", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
         var drifted = await f.Run("verify");
+        drifted.ShouldNotLeakSecrets();
+        drifted.ShouldNotHaveWrittenUnlessApplying();
         drifted.ExitCode.ShouldBe(1);
         var reapplied = await f.Run("apply");
+        reapplied.ShouldNotLeakSecrets();
+        reapplied.ShouldNotHaveWrittenUnlessApplying();
         reapplied.ExitCode.ShouldBe(0);
         f.Server.Writes.Count(static line => line.Contains("PUT", StringComparison.Ordinal)).ShouldBe(1);
         f.Server.Writes.Count.ShouldBe(1);
@@ -137,10 +155,16 @@ public sealed class VaultwardenSyncTests
 
         // Act, Assert
         var drifted = await f.Run("verify");
+        drifted.ShouldNotLeakSecrets();
+        drifted.ShouldNotHaveWrittenUnlessApplying();
         drifted.ExitCode.ShouldBe(1);
         var reapplied = await f.Run("apply");
+        reapplied.ShouldNotLeakSecrets();
+        reapplied.ShouldNotHaveWrittenUnlessApplying();
         reapplied.ExitCode.ShouldBe(0);
         var verification = await f.Run("verify");
+        verification.ShouldNotLeakSecrets();
+        verification.ShouldNotHaveWrittenUnlessApplying();
         verification.ExitCode.ShouldBe(0);
     }
 
@@ -155,6 +179,8 @@ public sealed class VaultwardenSyncTests
         f.Server.OrganizationRole = 4;
         var declaration = VaultwardenFixture.Declaration.Replace("register: true", "register: false", StringComparison.Ordinal).Replace("create: true", "create: false", StringComparison.Ordinal);
         var declaredApply = await f.Run("apply", declaration);
+        declaredApply.ShouldNotLeakSecrets();
+        declaredApply.ShouldNotHaveWrittenUnlessApplying();
         declaredApply.ExitCode.ShouldBe(0);
         f.Server.Registrations.ShouldBe(1);
         f.Server.Writes.ShouldBeEmpty();
@@ -169,8 +195,12 @@ public sealed class VaultwardenSyncTests
         // Act, Assert
         var declaration = VaultwardenFixture.Declaration.Replace("collection: Shared", "collection: Second", StringComparison.Ordinal);
         var plan = await f.Run("plan", declaration);
+        plan.ShouldNotLeakSecrets();
+        plan.ShouldNotHaveWrittenUnlessApplying();
         plan.Output.ShouldContain("PENDING collection 'Second': create", StringComparison.Ordinal);
         var apply = await f.Run("apply", declaration);
+        apply.ShouldNotLeakSecrets();
+        apply.ShouldNotHaveWrittenUnlessApplying();
         apply.ExitCode.ShouldBe(0, apply.Output);
         apply.Output.ShouldContain("CONVERGED collection 'Second' created", StringComparison.Ordinal);
         f.Server.CollectionNames.Count().ShouldBe(2);
@@ -185,6 +215,8 @@ public sealed class VaultwardenSyncTests
         // Act, Assert
         f.Server.AddCollection(f.Server.CollectionNames.ToList().ShouldHaveSingleItem());
         var result = await f.Run("apply");
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("2 collections share the declared name", StringComparison.Ordinal);
     }

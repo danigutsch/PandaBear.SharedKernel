@@ -13,6 +13,7 @@ public sealed class AdminPasswordVerdictTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         result.Output.ShouldBe("OK The desired password already authenticates; nothing was changed.\n");
         result.Error.ShouldBe(string.Empty);
@@ -28,6 +29,7 @@ public sealed class AdminPasswordVerdictTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         result.Output.ShouldBe("OK The desired password authenticates.\n");
         result.Error.ShouldBe(string.Empty);
@@ -43,6 +45,7 @@ public sealed class AdminPasswordVerdictTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldBe("FAIL The desired password does not authenticate.\n");
@@ -59,6 +62,7 @@ public sealed class AdminPasswordVerdictTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldBe("REFUSED Neither the desired nor a previous password authenticates, so the live credential is unknown. Nothing was changed and no further value was tried.\n");
@@ -74,6 +78,7 @@ public sealed class AdminPasswordVerdictTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldBe("OK The password was changed; the desired value logs in and the replaced value no longer does.\n");
         result.Error.ShouldBe(string.Empty);
     }
@@ -84,7 +89,8 @@ public sealed class AdminPasswordVerdictTests
         // Arrange
         using var fixture = new AdminPasswordFixture(AdminPasswordFixture.Old);
 
-        await fixture.Run("apply");
+        var applyRun = await fixture.Run("apply");
+        applyRun.ShouldNotLeakSecrets();
 
         // Act
         var logins = fixture.Server.Requests.Where(static request => request.Path == "user/login").ToList();

@@ -15,6 +15,7 @@ public sealed class ForgejoAccessTests
         var result = await f.Run("access", "plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("DRIFT alice: not in acme/Owners (would add)", StringComparison.Ordinal);
         result.Output.ShouldContain("DRIFT bob: not in acme/Owners (would add)", StringComparison.Ordinal);
@@ -31,9 +32,11 @@ public sealed class ForgejoAccessTests
 
         // Act, Assert
         var verifyRun = await f.Run("access", "verify");
+        verifyRun.ShouldNotLeakSecrets();
         verifyRun.ExitCode.ShouldBe(1);
         f.Forge.Owners = ["ALICE", "bob", "dave"];
         var result = await f.Run("access", "verify");
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("OK: every declared person with an account is in acme/Owners", StringComparison.Ordinal);
     }
@@ -48,11 +51,13 @@ public sealed class ForgejoAccessTests
         var result = await f.Run("access", "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Forge.Writes.Select(static w => (w.Method, w.Path)).ShouldBe([("PUT", "/api/v1/teams/7/members/alice"), ("PUT", "/api/v1/teams/7/members/bob")]);
         f.Forge.Owners.ShouldBe(["dave", "alice", "bob"]);
         result.Output.ShouldContain("NOTE carol: pending first login", StringComparison.Ordinal);
         var planRun = await f.Run("access", "plan");
+        planRun.ShouldNotLeakSecrets();
         planRun.Output.ShouldNotContain("DRIFT", StringComparison.Ordinal);
     }
 
@@ -64,11 +69,14 @@ public sealed class ForgejoAccessTests
 
         // Act, Assert
         var applyRun = await f.Run("access", "apply");
+        applyRun.ShouldNotLeakSecrets();
         applyRun.ExitCode.ShouldBe(0);
         f.Forge.Accounts.Add("carol");
         var verifyRun = await f.Run("access", "verify");
+        verifyRun.ShouldNotLeakSecrets();
         verifyRun.ExitCode.ShouldBe(1);
         var secondApplyRun = await f.Run("access", "apply");
+        secondApplyRun.ShouldNotLeakSecrets();
         secondApplyRun.ExitCode.ShouldBe(0);
         f.Forge.Owners.ShouldContain("carol");
     }
@@ -82,9 +90,11 @@ public sealed class ForgejoAccessTests
 
         // Act, Assert
         var planRun = await f.Run("access", "plan");
+        planRun.ShouldNotLeakSecrets();
         planRun.ExitCode.ShouldBe(0);
         f.Forge.TeamName = "Maintainers";
         var applyRun = await f.Run("access", "apply");
+        applyRun.ShouldNotLeakSecrets();
         applyRun.ExitCode.ShouldBe(2);
         f.Forge.Writes.ShouldBeEmpty();
     }
@@ -100,10 +110,12 @@ public sealed class ForgejoAccessTests
         var first = await f.Run("access", "apply");
 
         // Assert
+        first.ShouldNotLeakSecrets();
         first.ExitCode.ShouldBe(2);
         first.Output.ShouldContain("HTTP 403", StringComparison.Ordinal);
         f.Forge.Owners.ShouldBe(["dave", "alice"]);
         var applyRun = await f.Run("access", "apply");
+        applyRun.ShouldNotLeakSecrets();
         applyRun.ExitCode.ShouldBe(0);
         f.Forge.Owners.ShouldBe(["dave", "alice", "bob"]);
     }
@@ -117,6 +129,7 @@ public sealed class ForgejoAccessTests
 
         // Act, Assert
         var applyRun = await f.Run("access", "apply");
+        applyRun.ShouldNotLeakSecrets();
         applyRun.ExitCode.ShouldBe(1);
     }
 
@@ -130,6 +143,7 @@ public sealed class ForgejoAccessTests
         var result = await f.Run("access", "apply", token: "wrong-token");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("HTTP 401", StringComparison.Ordinal);
         f.Forge.Writes.ShouldBeEmpty();
@@ -146,6 +160,7 @@ public sealed class ForgejoAccessTests
         var result = await f.Run("access", "plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldNotContain("pending first login", StringComparison.Ordinal);
         f.Forge.Requests.Count(static r => r.Path.Contains("admin/users", StringComparison.Ordinal)).ShouldBeGreaterThan(2);

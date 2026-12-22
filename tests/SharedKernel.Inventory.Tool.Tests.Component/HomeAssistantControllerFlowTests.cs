@@ -39,6 +39,7 @@ public sealed class HomeAssistantControllerFlowTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Sessions.ShouldBe([("access-initial", false), ("access-initial", true), ("access-readback", false)]);
         var http = f.Http.Requests;
@@ -81,6 +82,7 @@ public sealed class HomeAssistantControllerFlowTests
         var result = await f.Run(mode);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(expected);
         result.Output.ShouldContain(newOwner ? "user" : "elevation", StringComparison.Ordinal);
         f.Sessions.Any(s => s.Update).ShouldBeFalse();
@@ -104,6 +106,7 @@ public sealed class HomeAssistantControllerFlowTests
         var result = await f.Run("verify", owner: owner);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(expected);
         f.Http.Requests[^1].Body.ShouldBe("action=revoke&token=refresh-one");
     }
@@ -126,6 +129,7 @@ public sealed class HomeAssistantControllerFlowTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         f.Sessions.ShouldContain(("access-one", true));
     }
@@ -145,6 +149,7 @@ public sealed class HomeAssistantControllerFlowTests
 
         // Act, Assert
         var applied = await f.Run("apply");
+        applied.ShouldNotLeakSecrets();
         applied.ExitCode.ShouldBe(2);
         f.Sessions.ShouldBeEmpty();
         f.Http.Requests.Count.ShouldBe(result is null ? 2 : 3);
@@ -165,6 +170,7 @@ public sealed class HomeAssistantControllerFlowTests
         var result = await f.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("No changes.", StringComparison.Ordinal);
         f.Http.Requests[^1].Body.ShouldBe("action=revoke&token=refresh-one");
@@ -185,6 +191,7 @@ public sealed class HomeAssistantControllerFlowTests
 
         // Act, Assert
         var applied = await f.Run("apply");
+        applied.ShouldNotLeakSecrets();
         applied.ExitCode.ShouldBe(2);
         f.Http.Requests.Count.ShouldBe(1);
     }

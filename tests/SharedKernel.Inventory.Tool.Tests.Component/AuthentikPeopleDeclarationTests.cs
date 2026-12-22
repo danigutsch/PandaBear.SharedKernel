@@ -28,6 +28,7 @@ public sealed class AuthentikPeopleDeclarationTests
         var result = await f.Run("plan", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRejectSiteDeclaration();
         f.SecretReads.ShouldBe(0);
         f.Server.Requests.ShouldBeEmpty();
@@ -43,6 +44,7 @@ public sealed class AuthentikPeopleDeclarationTests
         var result = await f.Run("plan", "version: 1\nserver: https://auth.test\noperator:\n  account: operator-example\n  tokenRef: AK_TOKEN_REF\npeople:\n  members: []\n");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRejectSiteDeclaration();
     }
 
@@ -57,6 +59,7 @@ public sealed class AuthentikPeopleDeclarationTests
         var result = await f.Run("plan", "version: 1\nserver: https://auth.test\noperator:\n  account: operator-example\n  tokenRef: AK_TOKEN_REF\npeople:\n  members:\n" + members);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRejectSiteDeclaration();
     }
 
@@ -70,6 +73,7 @@ public sealed class AuthentikPeopleDeclarationTests
         var result = await f.Run("plan", AuthentikPeopleFixture.Declaration.Replace("Alice Example", new string('x', 300), StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRejectSiteDeclaration();
     }
 
@@ -84,6 +88,7 @@ public sealed class AuthentikPeopleDeclarationTests
         var result = await f.Run("plan", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("has no people section", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
@@ -100,6 +105,7 @@ public sealed class AuthentikPeopleDeclarationTests
         var result = await f.Run("plan", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
     }
 
@@ -113,6 +119,7 @@ public sealed class AuthentikPeopleDeclarationTests
         var result = await f.Run("apply", AuthentikPeopleFixture.Declaration.Replace("  adminGroup: admins", "  adminGroup: admins\n  defaultPath: household", StringComparison.Ordinal), ["--links-file", f.PathOf("links.txt")]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Server.User("alice")["path"]!.GetValue<string>().ShouldBe("household");
     }

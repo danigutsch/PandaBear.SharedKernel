@@ -15,7 +15,8 @@ public sealed class MetricsTokenRequestTests
         var token = fixture.Server.Issue("metrics");
 
         // Assert
-        await fixture.Verify(token);
+        var verifyRun = await fixture.Verify(token);
+        verifyRun.ShouldNotLeakSecrets();
 
         var probes = fixture.Server.Requests.Where(request => request.Path is not ("user/login" or "user/logout")).ToList();
         probes.Select(request => (request.Method, request.Path, request.Bearer)).ShouldBe(
@@ -33,7 +34,8 @@ public sealed class MetricsTokenRequestTests
         // Arrange
         using var fixture = new MetricsTokenFixture();
 
-        await fixture.Mint();
+        var mintRun = await fixture.Mint();
+        mintRun.ShouldNotLeakSecrets();
 
         // Act
         var create = fixture.Server.Requests.Where(request => request.Path == "admin/users/create").ShouldHaveSingleItem().Form;
@@ -60,7 +62,8 @@ public sealed class MetricsTokenRequestTests
         using var fixture = new MetricsTokenFixture();
         fixture.Server.MayReadAdministration = true;
 
-        await fixture.Mint();
+        var mintRun = await fixture.Mint();
+        mintRun.ShouldNotLeakSecrets();
 
         // Act
         var revoke = fixture.Server.Requests.Where(request => request.Path == "admin/sessions/delete").ShouldHaveSingleItem().Form;
@@ -85,6 +88,7 @@ public sealed class MetricsTokenRequestTests
         var result = await fixture.Verify(token);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Error.ShouldBe("UNPROVEN Technitium did not give a recognisable answer, so the token's rights were not measured.\n");
     }
@@ -101,6 +105,7 @@ public sealed class MetricsTokenRequestTests
         var result = await fixture.Verify(token);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Error.ShouldBe("The token cannot read the metrics endpoint.\n");
     }
@@ -117,6 +122,7 @@ public sealed class MetricsTokenRequestTests
         var result = await fixture.Verify(token);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Error.ShouldBe("UNPROVEN Technitium did not give a recognisable answer, so the token's rights were not measured.\n");
     }
 }

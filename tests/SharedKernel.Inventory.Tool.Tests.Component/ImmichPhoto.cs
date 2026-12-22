@@ -21,7 +21,7 @@ internal sealed record ImmichPhoto(string Path, string Report, string Candidates
     /// <summary>Runs <c>photos verify-window</c> for the photograph.</summary>
     /// <param name="fixture">The fixture that runs the command.</param>
     /// <param name="outputName">The name of the file that lists the verified candidates, inside the fixture root.</param>
-    public async Task<(int ExitCode, string Output)> Verify(ImmichFixture fixture, string outputName = "v.txt")
+    public async Task<ScreenedRun> Verify(ImmichFixture fixture, string outputName = "v.txt")
     {
         ArgumentNullException.ThrowIfNull(fixture);
         return await ImmichWindowFiles.Verify(fixture, Candidates, [Report], System.IO.Path.Join(fixture.Root, outputName));

@@ -18,6 +18,8 @@ public sealed class VaultwardenValueLimitTests
         var result = await f.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2, result.Output);
         result.Output.ShouldContain("is not UTF-8 text", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
@@ -32,9 +34,13 @@ public sealed class VaultwardenValueLimitTests
 
         // Act, Assert
         var planRun = await f.Run("plan");
+        planRun.ShouldNotLeakSecrets();
+        planRun.ShouldNotHaveWrittenUnlessApplying();
         planRun.ExitCode.ShouldBe(0);
         f.Stored["app.sops.yaml#vault.alpha"] = new string('a', Limit + 1);
         var result = await f.Run("plan");
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2, result.Output);
     }
 
@@ -47,9 +53,13 @@ public sealed class VaultwardenValueLimitTests
 
         // Act, Assert
         var planRun = await f.Run("plan");
+        planRun.ShouldNotLeakSecrets();
+        planRun.ShouldNotHaveWrittenUnlessApplying();
         planRun.ExitCode.ShouldBe(0);
         f.Variables["MASTER_REF"] = new string('p', Limit + 1);
         var result = await f.Run("plan");
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2, result.Output);
         result.Output.ShouldContain("MASTER_REF is not set", StringComparison.Ordinal);
     }

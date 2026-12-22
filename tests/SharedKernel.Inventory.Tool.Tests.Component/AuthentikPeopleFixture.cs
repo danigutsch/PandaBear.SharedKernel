@@ -3,7 +3,7 @@ using SharedKernel.Testing.Http;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>Runs the people commands against an in-memory instance and rejects any transcript that discloses the token, a link or a recovery code.</summary>
+/// <summary>Runs the people commands against an in-memory instance and returns results that name what no transcript may disclose: the token, a link or a recovery code.</summary>
 internal sealed class AuthentikPeopleFixture : IDisposable
 {
     /// <summary>Synthetic declaration of two people, one of them an administrator.</summary>
@@ -58,27 +58,22 @@ internal sealed class AuthentikPeopleFixture : IDisposable
         Server.AddUser("bob", "Bob Example", "bob@example.test", ["family"]);
     }
 
-    /// <summary>Runs one people command and returns its exit code and complete transcript, which is checked for secrets.</summary>
-    public async Task<(int ExitCode, string Output)> Run(string verb, string declaration = Declaration, string[]? extra = null, string? token = FakePeopleAuthentik.Token, string? delegateToken = FakePeopleAuthentik.DelegateToken)
+    /// <summary>Runs one people command and returns its exit code and complete transcript, which carries the secrecy check.</summary>
+    public async Task<ScreenedRun> Run(string verb, string declaration = Declaration, string[]? extra = null, string? token = FakePeopleAuthentik.Token, string? delegateToken = FakePeopleAuthentik.DelegateToken)
     {
-        var (exitCode, output, error) = await RunStreams(verb, declaration, extra, token, delegateToken);
-        return (exitCode, output + error);
+        var run = await RunStreams(verb, declaration, extra, token, delegateToken);
+        return run.Merged();
     }
 
-    /// <summary>Runs one people verb and returns its exit code, standard output and standard error apart; the transcript is checked for secrets.</summary>
-    public async Task<CommandRun> RunStreams(string verb, string declaration = Declaration, string[]? extra = null, string? token = FakePeopleAuthentik.Token, string? delegateToken = FakePeopleAuthentik.DelegateToken)
+    /// <summary>Runs one people verb and returns its exit code, standard output and standard error apart; the result carries the secrecy check.</summary>
+    public async Task<ScreenedRun> RunStreams(string verb, string declaration = Declaration, string[]? extra = null, string? token = FakePeopleAuthentik.Token, string? delegateToken = FakePeopleAuthentik.DelegateToken)
     {
         var path = PathOf("private-authentik.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);
         var root = new RootCommand { AuthentikCommandLine.Create(openPeopleTransport: () => new DelegateHttpMessageHandler(Server.Handle), readPeopleSecret: Secret) };
         var run = await InventoryCommandHarness.Capture(root.Parse(["authentik", "people", verb, "--site", path, .. extra ?? []]));
-        var transcript = run.Output + run.Error;
-        transcript.ShouldNotContain(FakePeopleAuthentik.Token, StringComparison.Ordinal);
-        transcript.ShouldNotContain("wrong-token", StringComparison.Ordinal);
-        transcript.ShouldNotContain("private-authentik", StringComparison.Ordinal);
-        transcript.ShouldNotContain("SECRET-RECOVERY-TOKEN", StringComparison.Ordinal);
-        transcript.ShouldNotContain(FakePeopleAuthentik.Code, StringComparison.Ordinal);
-        return run;
+        var screening = new Screening([run.Output + run.Error], [FakePeopleAuthentik.Token, "wrong-token", "private-authentik", "SECRET-RECOVERY-TOKEN", FakePeopleAuthentik.Code]);
+        return new ScreenedRun(run.ExitCode, run.Output, run.Error, screening);
 
         string? Secret(string reference)
         {

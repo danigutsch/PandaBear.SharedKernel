@@ -18,6 +18,7 @@ public sealed class ForgejoRunnerVerifyOutputTests
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(OrganizationOnly));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldBe("OK acme/ci: status idle, labels [docker], version v9.9.9, visible to 1 declared repositories\n");
     }
@@ -34,6 +35,7 @@ public sealed class ForgejoRunnerVerifyOutputTests
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(declaration));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldBe("OK acme/ci: status idle, labels [alpha, docker, zeta], version v9.9.9, visible to 1 declared repositories\n");
     }
@@ -50,6 +52,7 @@ public sealed class ForgejoRunnerVerifyOutputTests
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(declaration));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldBe("FAIL acme/ci: offers labels [alpha, docker, zeta], the declaration has [beta, docker, gamma]; missing [beta, gamma], extra [alpha, zeta]. A missing label queues jobs forever; an extra one means the runner accepts work nobody reviewed.\n");
     }
@@ -65,11 +68,13 @@ public sealed class ForgejoRunnerVerifyOutputTests
         var declaration = OrganizationOnly.Replace("- docker", "- docker\n        - wanted", StringComparison.Ordinal);
 
         var extra = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(OrganizationOnly));
+        extra.ShouldNotLeakSecrets();
 
         // Act
         var missing = await ForgejoRunnerSteps.Verify(g, ForgejoDeclarations.WithRunners(declaration));
 
         // Assert
+        missing.ShouldNotLeakSecrets();
         extra.Output.ShouldContain("; missing [], extra [extra].", StringComparison.Ordinal);
         missing.Output.ShouldContain("; missing [wanted], extra [].", StringComparison.Ordinal);
         extra.ExitCode.ShouldBe(1);
@@ -89,6 +94,7 @@ public sealed class ForgejoRunnerVerifyOutputTests
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(OrganizationOnly));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain("FAIL acme/ci: no runner with that name is registered. Registered there: aa, mm, zz. Until one is, every job queues rather than fails.\n", StringComparison.Ordinal);
     }
@@ -108,6 +114,7 @@ public sealed class ForgejoRunnerVerifyOutputTests
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(declaration));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldBe("FAIL acme/ci: dave/notes sees no runner called ci (visible there: aa, zz). Each owner needs its own registration; an organization runner does not serve a user-owned repository, and its jobs would queue until they are cancelled.\n");
     }
@@ -124,6 +131,7 @@ public sealed class ForgejoRunnerVerifyOutputTests
         var result = await f.RunStreams("runners", "verify", ForgejoDeclarations.WithRunners(OrganizationOnly));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Error);
         result.Output.ShouldBe("OK acme/ci: status idle, labels [docker], version v9.9.9, visible to 1 declared repositories\n");
         result.Error.ShouldBe("FAIL beta/x" + Undeclared + "\n");
@@ -140,6 +148,7 @@ public sealed class ForgejoRunnerVerifyOutputTests
         var result = await f.RunStreams("runners", "verify", ForgejoDeclarations.WithRunners(OrganizationOnly));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Error);
         result.Output.ShouldStartWith("NOTE ci: the forge reports 'offline'.", StringComparison.Ordinal);
         result.Output.ShouldNotContain("FAIL", StringComparison.Ordinal);
@@ -156,6 +165,7 @@ public sealed class ForgejoRunnerVerifyOutputTests
         var result = await ForgejoRunnerSteps.Verify(f);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain("FAIL acme/ci:", StringComparison.Ordinal);
         result.Output.ShouldContain("FAIL dave/personal:", StringComparison.Ordinal);
@@ -177,6 +187,7 @@ public sealed class ForgejoRunnerVerifyOutputTests
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(OrganizationOnly));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldBe("OK acme/ci: status idle, labels [docker], version v9.9.9, visible to 1 declared repositories\nFAIL Alpha/y, beta/x, gamma/z" + Undeclared + "\n");
     }

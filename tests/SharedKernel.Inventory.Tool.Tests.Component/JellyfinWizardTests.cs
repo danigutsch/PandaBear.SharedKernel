@@ -18,6 +18,8 @@ public sealed class JellyfinWizardTests
         var result = await f.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("PENDING startup wizard: never completed", StringComparison.Ordinal);
         result.Output.ShouldContain("administrator keeper", StringComparison.Ordinal);
@@ -37,6 +39,8 @@ public sealed class JellyfinWizardTests
 
         // Assert
         var planned = await f.Run("plan", data);
+        planned.ShouldNotLeakSecrets();
+        planned.ShouldNotHaveWrittenUnlessApplying();
         planned.Output.ShouldContain("then nothing else are compared", StringComparison.Ordinal);
     }
 
@@ -50,6 +54,8 @@ public sealed class JellyfinWizardTests
         var result = await f.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("DRIFT startup wizard: never completed", StringComparison.Ordinal);
     }
@@ -64,6 +70,8 @@ public sealed class JellyfinWizardTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("CONVERGED startup wizard and administrator keeper", StringComparison.Ordinal);
         result.Output.ShouldContain("Jellyfin verified.", StringComparison.Ordinal);
@@ -85,12 +93,18 @@ public sealed class JellyfinWizardTests
 
         // Act, Assert
         var applied = await f.Run("apply");
+        applied.ShouldNotLeakSecrets();
+        applied.ShouldNotHaveWrittenUnlessApplying();
         applied.ExitCode.ShouldBe(0);
         f.Server.Requests.Clear();
         var plan = await f.Run("plan");
+        plan.ShouldNotLeakSecrets();
+        plan.ShouldNotHaveWrittenUnlessApplying();
         plan.ExitCode.ShouldBe(0);
         plan.Output.ReplaceLineEndings("\n").ShouldBe("No changes.\n");
         var verify = await f.Run("verify");
+        verify.ShouldNotLeakSecrets();
+        verify.ShouldNotHaveWrittenUnlessApplying();
         verify.ExitCode.ShouldBe(0);
         verify.Output.ShouldContain("OK Jellyfin matches the declaration.", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
@@ -107,6 +121,8 @@ public sealed class JellyfinWizardTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Server.Writes.Select(static request => request.Path).ShouldNotContain("/Startup/User");
         f.Server.Completed.ShouldBeTrue();
@@ -126,6 +142,8 @@ public sealed class JellyfinWizardTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("started by another administrator", StringComparison.Ordinal);
         f.Server.Completed.ShouldBeFalse();
@@ -144,6 +162,8 @@ public sealed class JellyfinWizardTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("started by another administrator", StringComparison.Ordinal);
         f.Server.Writes.Where(static request => request.Path != "/Users/AuthenticateByName").ShouldBeEmpty();
@@ -160,6 +180,8 @@ public sealed class JellyfinWizardTests
 
         // Act, Assert
         var applied = await f.Run("apply");
+        applied.ShouldNotLeakSecrets();
+        applied.ShouldNotHaveWrittenUnlessApplying();
         applied.ExitCode.ShouldBe(2);
         f.Server.Writes.Select(static request => request.Path).ShouldBe(["/Startup/User"]);
         f.Server.WizardConfiguration.ShouldBeNull();
@@ -177,11 +199,15 @@ public sealed class JellyfinWizardTests
         var broken = await f.Run("apply");
 
         // Assert
+        broken.ShouldNotLeakSecrets();
+        broken.ShouldNotHaveWrittenUnlessApplying();
         broken.ExitCode.ShouldBe(2);
         broken.Output.ShouldContain("status 500", StringComparison.Ordinal);
         f.Server.Completed.ShouldBeFalse();
         f.Server.Fail = null;
         var retry = await f.Run("apply");
+        retry.ShouldNotLeakSecrets();
+        retry.ShouldNotHaveWrittenUnlessApplying();
         retry.ExitCode.ShouldBe(0, retry.Output);
         f.Server.Completed.ShouldBeTrue();
     }
@@ -199,6 +225,8 @@ public sealed class JellyfinWizardTests
         foreach (var verb in new[] { "plan", "apply", "verify" })
         {
             var result = await f.Run(verb);
+            result.ShouldNotLeakSecrets();
+            result.ShouldNotHaveWrittenUnlessApplying();
             result.ShouldReportRefusedAdministrator();
         }
 
@@ -219,6 +247,8 @@ public sealed class JellyfinWizardTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("status 503", StringComparison.Ordinal);
         f.Server.Requests.ShouldHaveSingleItem();

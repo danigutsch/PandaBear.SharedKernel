@@ -93,12 +93,11 @@ internal sealed class JellyfinBackup : IDisposable
     /// <summary>Verifies the directory.</summary>
     /// <param name="minimum">The fewest accounts.</param>
     /// <param name="deployed">The pinned version, or <see langword="null"/>.</param>
-    public async Task<CommandRun> Verify(int minimum = 1, string? deployed = Pinned)
+    public async Task<ScreenedRun> Verify(int minimum = 1, string? deployed = Pinned)
     {
         string[] args = ["jellyfin", "restore", "verify", "--directory", Root, "--min-users", minimum.ToString(System.Globalization.CultureInfo.InvariantCulture)];
         var run = await InventoryCommandHarness.Invoke(deployed is null ? args : [.. args, "--deployed-version", deployed]);
-        (run.Output + run.Error).ShouldNotContain(Root, StringComparison.Ordinal);
-        return run;
+        return new ScreenedRun(run.ExitCode, run.Output, run.Error, new Screening([run.Output + run.Error], [Root]));
     }
 
     /// <inheritdoc/>

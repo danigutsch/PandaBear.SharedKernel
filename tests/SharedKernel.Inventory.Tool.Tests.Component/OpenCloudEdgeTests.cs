@@ -29,6 +29,7 @@ public sealed class OpenCloudEdgeTests
         var result = await fixture.Run("token", "mint", "--site", path, "--user", "alice", "--output", fixture.InDirectory("bom.token"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
     }
 
@@ -44,6 +45,7 @@ public sealed class OpenCloudEdgeTests
         var result = await fixture.Mint("alice", declaration: OpenCloudFixture.Declaration.Replace("expiry: 24h", "expiry: " + expiry, StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         var post = fixture.Server.Requests.Where(request => request.Method == "POST").ShouldHaveSingleItem();
         post.Target.ShouldContain("expiry=" + expiry, StringComparison.Ordinal);
@@ -60,7 +62,8 @@ public sealed class OpenCloudEdgeTests
         using var fixture = new OpenCloudFixture();
 
         // Assert
-        await fixture.ShouldRefuse(OpenCloudFixture.Declaration.Replace("expiry: 24h", "expiry: " + expiry, StringComparison.Ordinal));
+        var refused = await fixture.Mint("alice", declaration: OpenCloudFixture.Declaration.Replace("expiry: 24h", "expiry: " + expiry, StringComparison.Ordinal));
+        refused.ShouldBeRefusedAsInvalid(fixture);
     }
 
     [Fact]
@@ -74,6 +77,7 @@ public sealed class OpenCloudEdgeTests
         var result = await fixture.Mint("alice");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         var written = await File.ReadAllTextAsync(fixture.InDirectory("minted.token"), TestContext.Current.CancellationToken);
         written.ShouldBe("dateless-credential");
@@ -92,6 +96,7 @@ public sealed class OpenCloudEdgeTests
         var result = await fixture.Revoke("alice");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFail(1, "could not tell its own token");
         fixture.Server.Requests.ShouldNotContain(request => request.Method == "DELETE");
     }
@@ -107,6 +112,7 @@ public sealed class OpenCloudEdgeTests
         var result = await fixture.Revoke("alice");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFail(2, "did not give an answer");
         result.Error.ShouldContain("INCOMPLETE", StringComparison.Ordinal);
     }
@@ -124,6 +130,7 @@ public sealed class OpenCloudEdgeTests
         var result = await fixture.Run("token", "revoke", "--site", await fixture.Write("token.yml", OpenCloudFixture.Declaration), "--user", user, "--timeout", timeout);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeRefusedBeforeSwitching(fixture);
     }
 
@@ -133,12 +140,14 @@ public sealed class OpenCloudEdgeTests
         // Arrange
         using var fixture = new OpenCloudFixture();
         var broken = await fixture.Run("token", "revoke", "--site", await fixture.Write("bad.yml", "version: 3\n"), "--user", "alice");
+        broken.ShouldNotLeakSecrets();
         fixture.Environment["OC_ADMIN_TOKEN"] = null;
 
         // Act
         var unset = await fixture.Revoke("alice");
 
         // Assert
+        unset.ShouldNotLeakSecrets();
         broken.ExitCode.ShouldBe(2);
         unset.ShouldBeRefusedBeforeAnyRequest(fixture.Server);
     }
@@ -154,6 +163,7 @@ public sealed class OpenCloudEdgeTests
         var result = await fixture.Verify(fixture.Declaration());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFail(1, "was named ''");
     }
 
@@ -170,6 +180,7 @@ public sealed class OpenCloudEdgeTests
         var result = await fixture.Verify(fixture.Declaration(token: path));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFail(2, "missing or unsafe");
     }
 
@@ -186,6 +197,7 @@ public sealed class OpenCloudEdgeTests
         var result = await fixture.Verify(fixture.Declaration(files: $"  - path: \"{path}\"\n    sha256: {new string('0', 64)}"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFail(2, "Invalid OpenCloud restore declaration");
     }
 
@@ -198,11 +210,13 @@ public sealed class OpenCloudEdgeTests
         var long_ = $"  - path: {new string('a', 513)}\n    sha256: {new string('0', 64)}";
 
         var tooMany = await fixture.Verify(fixture.Declaration(files: many));
+        tooMany.ShouldNotLeakSecrets();
 
         // Act
         var tooLong = await fixture.Verify(fixture.Declaration(files: long_));
 
         // Assert
+        tooLong.ShouldNotLeakSecrets();
         tooMany.ExitCode.ShouldBe(2);
         tooLong.ShouldBeRefusedBeforeAnyRequest(fixture.Server);
     }
@@ -217,6 +231,7 @@ public sealed class OpenCloudEdgeTests
         var roster = string.Join(", ", Enumerable.Range(0, 257).Select(index => "user" + index));
 
         // Assert
-        await fixture.ShouldRefuse(OpenCloudFixture.Declaration.Replace("[alice, bob]", "[" + roster + "]", StringComparison.Ordinal));
+        var refused = await fixture.Mint("alice", declaration: OpenCloudFixture.Declaration.Replace("[alice, bob]", "[" + roster + "]", StringComparison.Ordinal));
+        refused.ShouldBeRefusedAsInvalid(fixture);
     }
 }

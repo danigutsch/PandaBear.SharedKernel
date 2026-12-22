@@ -16,6 +16,7 @@ public sealed class NtfyRestoreTests
         var run = await db.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldSucceed();
         run.Output.ShouldBe("OK 2 device user(s) restored with a read grant on alerts: phone, tablet (4 user(s) in the database)\n");
         db.Listing().ShouldBe(before);
@@ -31,6 +32,7 @@ public sealed class NtfyRestoreTests
         var run = await db.Verify(server: "standby");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldSucceed();
         run.Output.ShouldContain("OK 1 device user(s)", StringComparison.Ordinal);
     }
@@ -43,6 +45,7 @@ public sealed class NtfyRestoreTests
 
         // Act, Assert
         var verification = await db.Verify();
+        verification.ShouldNotLeakSecrets();
         verification.ExitCode.ShouldBe(0);
     }
 
@@ -56,6 +59,7 @@ public sealed class NtfyRestoreTests
         var run = await db.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(1);
         run.Error.ShouldBe("FAIL tablet: declared and absent from the restored database (1 user(s) restored) - that phone would 401 on the alert channel\n");
     }
@@ -71,12 +75,14 @@ public sealed class NtfyRestoreTests
         var run = await db.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(1);
         run.Error.ShouldBe("FAIL tablet: no read grant on topic alerts - ntfy runs deny-all, so a row without the grant is silence\n");
 
         using var admin = NtfyAuthFile.WithUsers("phone");
         admin.AddUser("tablet", NtfyAuthFile.Hash, "admin", null);
         var verification = await admin.Verify();
+        verification.ShouldNotLeakSecrets();
         verification.ExitCode.ShouldBe(0);
     }
 
@@ -92,6 +98,7 @@ public sealed class NtfyRestoreTests
         var run = await db.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldFail(1, "FAIL phone: tombstoned (user.deleted is set)");
         run.Error.ShouldContain("FAIL tablet: password hash did not survive (0 chars)", StringComparison.Ordinal);
     }
@@ -107,6 +114,7 @@ public sealed class NtfyRestoreTests
         var run = await db.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(1);
         run.Error.ShouldBe("FAIL the restored database: no user, user_access table - this is not an ntfy auth database (1 table(s) found)\n");
     }
@@ -121,14 +129,17 @@ public sealed class NtfyRestoreTests
         var absent = await db.Verify();
 
         // Assert
+        absent.ShouldNotLeakSecrets();
         absent.Error.ShouldContain("no such file - the restore produced nothing", StringComparison.Ordinal);
 
         await File.WriteAllBytesAsync(db.Database, [], TestContext.Current.CancellationToken);
         var verification = await db.Verify();
+        verification.ShouldNotLeakSecrets();
         verification.Error.ShouldContain("zero bytes", StringComparison.Ordinal);
 
         await File.WriteAllBytesAsync(db.Database, "SQLite format 3\0 a truncated pack from a broken repository"u8.ToArray(), TestContext.Current.CancellationToken);
         var garbage = await db.Verify();
+        garbage.ShouldNotLeakSecrets();
         garbage.ShouldFail(1, "sqlite cannot read it");
 
         File.Delete(db.Database);
@@ -141,6 +152,7 @@ public sealed class NtfyRestoreTests
         var bytes = await File.ReadAllBytesAsync(db.Database, TestContext.Current.CancellationToken);
         await File.WriteAllBytesAsync(db.Database, bytes.AsMemory(0, bytes.Length / 2).ToArray(), TestContext.Current.CancellationToken);
         var truncated = await db.Verify();
+        truncated.ShouldNotLeakSecrets();
         truncated.ExitCode.ShouldBe(1);
         Directory.EnumerateFileSystemEntries(Path.GetDirectoryName(db.Database)!).Select(Path.GetFileName).Order(StringComparer.Ordinal).ToArray().ShouldBe(["auth.db", "ntfy.yml"]);
     }
@@ -163,6 +175,7 @@ public sealed class NtfyRestoreTests
         var run = await db.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(1);
         run.Error.ShouldBe("FAIL the restored database: sqlite integrity_check does not say ok - the restored pack is damaged\n");
     }
@@ -181,6 +194,7 @@ public sealed class NtfyRestoreTests
         var run = await db.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(1);
         run.Error.ShouldBe("FAIL the restored database: is larger than 256 MiB, which no ntfy auth database is\n");
     }
@@ -198,6 +212,7 @@ public sealed class NtfyRestoreTests
         var run = await db.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(1);
         run.Error.ShouldBe("FAIL the restored database: holds more than 100000 users or grants, which no ntfy auth database does\n");
     }
@@ -228,6 +243,7 @@ public sealed class NtfyRestoreTests
         var run = await db.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldFail(1, "write-ahead log sits beside the file");
         db.Listing().ShouldBe(before);
     }
@@ -243,6 +259,7 @@ public sealed class NtfyRestoreTests
 
         // Assert
         var verification = await db.Verify();
+        verification.ShouldNotLeakSecrets();
         verification.ExitCode.ShouldBe(0);
     }
 
@@ -259,6 +276,7 @@ public sealed class NtfyRestoreTests
         var run = await db.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldFail(1, "is a symbolic link");
     }
 
@@ -272,6 +290,7 @@ public sealed class NtfyRestoreTests
         var run = await db.Verify(topic: "unknown-topic");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldFail(2, "the drill would assert nothing");
     }
 
@@ -285,6 +304,7 @@ public sealed class NtfyRestoreTests
         var run = await db.Verify(NtfyAuthFile.Declaration.Replace("version: 1", "version: 2", StringComparison.Ordinal));
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(2);
         run.Error.ShouldBe("Invalid ntfy declaration: Only version 1 is supported.\n");
     }

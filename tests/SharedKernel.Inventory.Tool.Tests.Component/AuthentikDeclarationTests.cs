@@ -58,6 +58,7 @@ public sealed class AuthentikDeclarationTests
         foreach (var group in new[] { "audit", "blueprints" })
         {
             var run = await f.Run(group, group == "audit" ? "verify" : "apply", data);
+            run.ShouldNotLeakSecrets();
             run.ExitCode.ShouldBe(2);
         }
 
@@ -78,6 +79,7 @@ public sealed class AuthentikDeclarationTests
 
         // Act, Assert
         var planned = await f.Run("blueprints", "plan", declared: false);
+        planned.ShouldNotLeakSecrets();
         planned.ExitCode.ShouldBe(0);
     }
 
@@ -92,6 +94,7 @@ public sealed class AuthentikDeclarationTests
         var result = await f.Run("audit", "verify", huge);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("larger than 256 KiB", StringComparison.Ordinal);
         f.Transports.ShouldBe(0);

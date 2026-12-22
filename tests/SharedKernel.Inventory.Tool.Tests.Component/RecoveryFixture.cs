@@ -5,7 +5,7 @@ using SharedKernel.Testing.Http;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>Runs <c>recovery verify</c> against an in-memory Authentik and Vaultwarden, and rejects any transcript that discloses a credential, a token, a cookie or vault content.</summary>
+/// <summary>Runs <c>recovery verify</c> against an in-memory Authentik and Vaultwarden, and returns results that name what no transcript may disclose: a credential, a token, a cookie or vault content.</summary>
 internal sealed class RecoveryFixture : IDisposable
 {
     /// <summary>The synthetic declaration.</summary>
@@ -79,7 +79,7 @@ internal sealed class RecoveryFixture : IDisposable
     /// <param name="timeout">The per-request deadline argument.</param>
     /// <param name="missing">Points the command at a declaration that does not exist.</param>
     /// <param name="real">Uses the real transport.</param>
-    public async Task<(int ExitCode, string Output)> Run(string? service, string? declaration = null, string? timeout = "5", bool missing = false, bool real = false)
+    public async Task<ScreenedRun> Run(string? service, string? declaration = null, string? timeout = "5", bool missing = false, bool real = false)
     {
         var path = Path.Join(directory.Path, "private-recovery.yml");
         if (!missing)
@@ -106,13 +106,9 @@ internal sealed class RecoveryFixture : IDisposable
 
         var run = await InventoryCommandHarness.Capture(root.Parse([.. arguments]));
         var transcript = run.Output + run.Error;
-        foreach (var secret in new[] { FakeRecoveryAuthentik.Password, FakeRecoveryAuthentik.TotpSecret, FakeRecoveryAuthentik.ClientSecret, FakeRecoveryVault.ApiKey, "access-value", "code-value", "session-value", "csrf-value",
-            "signed-value", FakeRecoveryVault.Encrypted, "private-recovery", RecoveryTotp.Code(FakeRecoveryAuthentik.TotpSecret, Now) })
-        {
-            transcript.ShouldNotContain(secret, StringComparison.Ordinal);
-        }
-
-        return (run.ExitCode, transcript);
+        var screening = new Screening([transcript], [FakeRecoveryAuthentik.Password, FakeRecoveryAuthentik.TotpSecret, FakeRecoveryAuthentik.ClientSecret, FakeRecoveryVault.ApiKey, "access-value", "code-value", "session-value", "csrf-value",
+            "signed-value", FakeRecoveryVault.Encrypted, "private-recovery", RecoveryTotp.Code(FakeRecoveryAuthentik.TotpSecret, Now)]);
+        return new ScreenedRun(run.ExitCode, transcript, string.Empty, screening);
 
         string? Read(string name)
         {

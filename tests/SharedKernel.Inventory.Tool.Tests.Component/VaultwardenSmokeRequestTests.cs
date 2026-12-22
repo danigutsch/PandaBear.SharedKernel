@@ -11,7 +11,8 @@ public sealed class VaultwardenSmokeRequestTests
     {
         // Arrange
         using var f = new VaultwardenSmokeFixture();
-        await f.Run();
+        var run = await f.Run();
+        run.ShouldNotLeakSecrets();
 
         // Act
         var post = f.Vault.Captured.Where(static request => request.Method == "POST").ShouldHaveSingleItem();
@@ -40,6 +41,7 @@ public sealed class VaultwardenSmokeRequestTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.Contains("self-registration is open", StringComparison.Ordinal).ShouldBe(open);
         result.ExitCode.ShouldBe(open ? 1 : 2);
     }
@@ -56,6 +58,7 @@ public sealed class VaultwardenSmokeRequestTests
 
         // Act, Assert
         var smoke = await f.Run();
+        smoke.ShouldNotLeakSecrets();
         smoke.Output.ShouldContain("OK self-registration refused", StringComparison.Ordinal);
     }
 
@@ -74,6 +77,7 @@ public sealed class VaultwardenSmokeRequestTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain($"{verdict} https://vault.test/identity/sso/prevalidate", StringComparison.Ordinal);
         if (verdict == "FAIL")
         {
@@ -90,6 +94,7 @@ public sealed class VaultwardenSmokeRequestTests
 
         // Act, Assert
         var smoke = await f.Run();
+        smoke.ShouldNotLeakSecrets();
         smoke.Output.ShouldContain("HTTP 200 and no token: single sign-on is off or not configured ()\n", StringComparison.Ordinal);
     }
 
@@ -102,6 +107,7 @@ public sealed class VaultwardenSmokeRequestTests
 
         // Act, Assert
         var smoke = await f.Run();
+        smoke.ShouldNotLeakSecrets();
         smoke.Output.ShouldContain("FAIL https://vault.test/identity/sso/prevalidate: HTTP 400 and no token: single sign-on is off or not configured (SSO sign-in is not available)", StringComparison.Ordinal);
     }
 
@@ -117,6 +123,7 @@ public sealed class VaultwardenSmokeRequestTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain("so the vault is framable. Only *connector.html is meant to be exempt (the two-step iframe); every other path must DENY. Check the matcher and the header block of the ingress that fronts Vaultwarden.", StringComparison.Ordinal);
         result.Output.ShouldContain("the login screen hangs forever with no error (the server logs only '2FA token not provided'). Vaultwarden strips this header here on purpose; something in front of it is putting it back.", StringComparison.Ordinal);
     }
@@ -130,6 +137,7 @@ public sealed class VaultwardenSmokeRequestTests
 
         // Act, Assert
         var smoke = await f.Run();
+        smoke.ShouldNotLeakSecrets();
         smoke.Output.ShouldContain("The browser refuses to prompt and the login screen hangs on 'verify your identity' forever while the server logs only '2FA token not provided'. Sign in with another two-step method, re-enroll every key from the live host, then declare the live host.", StringComparison.Ordinal);
     }
 
@@ -150,6 +158,7 @@ public sealed class VaultwardenSmokeRequestTests
         var result = await f.Run(declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain(message, StringComparison.Ordinal);
         f.Transports.ShouldBe(0);
@@ -165,8 +174,10 @@ public sealed class VaultwardenSmokeRequestTests
         var missing = await f.Run(missing: true);
 
         // Assert
+        missing.ShouldNotLeakSecrets();
         missing.Output.Trim().ShouldBe("Invalid Vaultwarden smoke declaration.");
         var smoke = await f.Run(timeout: "0");
+        smoke.ShouldNotLeakSecrets();
         smoke.Output.Trim().ShouldBe("Supply a finite per-request timeout inside the supported timer range.");
         f.Transports.ShouldBe(0);
     }

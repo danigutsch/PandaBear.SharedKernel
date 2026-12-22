@@ -38,7 +38,7 @@ internal sealed class RecordRunFixture : IDisposable
     /// <summary>Runs one command and returns the exit code, parsed report and both streams.</summary>
     /// <param name="arguments">The arguments after <c>record-run --site</c> and the declaration path.</param>
     /// <param name="declaration">The declaration text.</param>
-    public async Task<(int Exit, JsonObject? Report, string Error)> Run(string[] arguments, string declaration = Declaration)
+    public async Task<ScreenedReport> Run(string[] arguments, string declaration = Declaration)
     {
         var path = Path.Join(directory.Path, "private-record.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);
@@ -48,10 +48,8 @@ internal sealed class RecordRunFixture : IDisposable
         metrics.Subcommands.Remove(metrics.Subcommands.Single(command => command.Name == "record-run"));
         RecordRunCommandLine.Add(metrics, null, null, operation);
         var run = await InventoryCommandHarness.Capture(root.Parse(["metrics", "record-run", "--site", path, .. arguments]));
-        var transcript = run.Output + run.Error;
-        transcript.ShouldNotContain("metrics.example.test", StringComparison.Ordinal);
-        transcript.ShouldNotContain("private store", StringComparison.Ordinal);
-        return (run.ExitCode, run.Output.Length == 0 ? null : JsonNode.Parse(run.Output)!.AsObject(), run.Error);
+        var screening = new Screening([run.Output + run.Error], ["metrics.example.test", "private store"]);
+        return new ScreenedReport(run.ExitCode, run.Output.Length == 0 ? null : JsonNode.Parse(run.Output)!.AsObject(), run.Error, screening);
     }
 
     /// <summary>Removes the temporary directory and releases the transport.</summary>

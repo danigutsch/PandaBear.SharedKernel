@@ -16,6 +16,7 @@ public sealed class OpenCloudSwitchTests
         var result = await fixture.Mint("alice");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFail(1, "nothing was changed");
         fixture.Switch.Steps.ShouldBe(["apply on"]);
         fixture.Server.Requests.ShouldNotContain(request => request.Method == "POST");
@@ -33,6 +34,7 @@ public sealed class OpenCloudSwitchTests
         var result = await fixture.Mint("alice");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFail(1, "The switch was put back");
         result.Error.ShouldNotContain("STILL ON", StringComparison.Ordinal);
         fixture.Switch.Steps.ShouldBe(["apply on", "restart", "apply off", "restart"]);
@@ -52,6 +54,7 @@ public sealed class OpenCloudSwitchTests
         var result = await fixture.Mint("alice");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFail(1, "IMPERSONATION IS STILL ON");
         result.Error.ShouldContain("switchctl apply off", StringComparison.Ordinal);
         result.Error.ShouldContain("switchctl restart", StringComparison.Ordinal);
@@ -68,6 +71,7 @@ public sealed class OpenCloudSwitchTests
         var result = await fixture.Mint("alice");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFail(1, "The switch was put back");
         result.Error.ShouldNotContain("private start failure", StringComparison.Ordinal);
     }
@@ -85,6 +89,7 @@ public sealed class OpenCloudSwitchTests
         var result = await fixture.Mint("alice");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFail(1, reason);
         result.Error.ShouldNotContain("private body", StringComparison.Ordinal);
         fixture.Switch.Steps.ShouldBe(["apply on", "restart", "apply off", "restart"]);
@@ -102,6 +107,7 @@ public sealed class OpenCloudSwitchTests
         var result = await fixture.Mint("alice");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFail(1, "did not give an answer");
         fixture.Switch.Steps.ShouldBe(["apply on", "restart", "apply off", "restart"]);
         fixture.Server.Impersonation.ShouldBeFalse();
@@ -123,6 +129,7 @@ public sealed class OpenCloudSwitchTests
         var result = await fixture.Mint("alice");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFail(1, reason);
         result.Error.ShouldNotContain("secret-in-a-body", StringComparison.Ordinal);
         fixture.Switch.Steps.ShouldBe(["apply on", "restart", "apply off", "restart"]);
@@ -140,6 +147,7 @@ public sealed class OpenCloudSwitchTests
         var result = await fixture.Mint("alice");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFail(1, "IMPERSONATION IS STILL ON");
         File.Exists(fixture.InDirectory("minted.token")).ShouldBeFalse();
         fixture.Server.Impersonation.ShouldBeTrue();

@@ -15,6 +15,7 @@ public sealed class ForgejoRunnerQueueTests
         var result = await ForgejoRunnerSteps.Queue(f, refuse);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("OK the forge has no job running and none queued", StringComparison.Ordinal);
         f.Forge.Writes.ShouldBeEmpty();
@@ -32,6 +33,7 @@ public sealed class ForgejoRunnerQueueTests
         var result = await ForgejoRunnerSteps.Queue(f, refuse: false);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("  waiting build (run 4, repo_id 9)", StringComparison.Ordinal);
         result.Output.ShouldContain("  running test [2J (run 5, repo_id 3)", StringComparison.Ordinal);
@@ -52,6 +54,7 @@ public sealed class ForgejoRunnerQueueTests
         var result = await ForgejoRunnerSteps.Queue(f, refuse: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("REFUSING: 1 job(s) are running or waiting at the forge", StringComparison.Ordinal);
     }
@@ -77,6 +80,7 @@ public sealed class ForgejoRunnerQueueTests
         var result = await ForgejoRunnerSteps.Queue(f, refuse: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldNotContain("OK the forge has no job", StringComparison.Ordinal);
         result.Output.ShouldContain("did not confirm", StringComparison.Ordinal);
@@ -92,6 +96,7 @@ public sealed class ForgejoRunnerQueueTests
         var wrong = await ForgejoRunnerSteps.Queue(f, refuse: false, token: "wrong-token");
 
         // Assert
+        wrong.ShouldNotLeakSecrets();
         wrong.ExitCode.ShouldBe(2);
         wrong.Output.ShouldContain("HTTP 401", StringComparison.Ordinal);
     }

@@ -15,6 +15,7 @@ public sealed class RecordRunTests
         var result = await fixture.Run(["--lane", "truenas-apps", "--exit-code", "0"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         result.Report!["push"]!.GetValue<string>().ShouldBe("pushed");
         var request = fixture.Store.Requests.ShouldHaveSingleItem();
@@ -36,13 +37,15 @@ public sealed class RecordRunTests
     {
         // Arrange
         using var fixture = new RecordRunFixture();
-        await fixture.Run(["--lane", "truenas-apps", "--exit-code", "0"]);
+        var run = await fixture.Run(["--lane", "truenas-apps", "--exit-code", "0"]);
+        run.ShouldNotLeakSecrets();
         fixture.Clock.Now = fixture.Clock.Now.AddSeconds(1000);
 
         // Act
         var failed = await fixture.Run(["--lane", "truenas-apps", "--exit-code", "2"]);
 
         // Assert
+        failed.ShouldNotLeakSecrets();
         failed.Exit.ShouldBe(0, failed.Error);
         var entry = fixture.State()["lanes"]!["truenas-apps"]!;
         entry["rc"]!.GetValue<int>().ShouldBe(2);
@@ -51,7 +54,8 @@ public sealed class RecordRunTests
         fixture.Store.Requests[1].Body.ShouldContain("homelab_apply_lane_last_success_timestamp_seconds{lane=\"truenas-apps\"} 1800000000.25 1800001000250", StringComparison.Ordinal);
 
         fixture.Clock.Now = fixture.Clock.Now.AddSeconds(1000);
-        await fixture.Run(["--lane", "truenas-apps", "--exit-code", "0"]);
+        var secondRun = await fixture.Run(["--lane", "truenas-apps", "--exit-code", "0"]);
+        secondRun.ShouldNotLeakSecrets();
         fixture.State()["lanes"]!["truenas-apps"]!["last_success"]!.GetValue<double>().ShouldBe(1_800_002_000.25);
     }
 
@@ -62,7 +66,8 @@ public sealed class RecordRunTests
         using var fixture = new RecordRunFixture();
 
         // Act
-        await fixture.Run(["--lane", "new-lane", "--exit-code", "4"]);
+        var run = await fixture.Run(["--lane", "new-lane", "--exit-code", "4"]);
+        run.ShouldNotLeakSecrets();
 
         // Assert
         fixture.Store.Requests.ShouldHaveSingleItem().Body.ShouldContain("last_success_timestamp_seconds{lane=\"new-lane\"} 0 ", StringComparison.Ordinal);
@@ -73,10 +78,12 @@ public sealed class RecordRunTests
     {
         // Arrange
         using var fixture = new RecordRunFixture();
-        await fixture.Run(["--lane", "one", "--exit-code", "0"]);
+        var run = await fixture.Run(["--lane", "one", "--exit-code", "0"]);
+        run.ShouldNotLeakSecrets();
 
         // Act
-        await fixture.Run(["--lane", "two", "--exit-code", "1"]);
+        var secondRun = await fixture.Run(["--lane", "two", "--exit-code", "1"]);
+        secondRun.ShouldNotLeakSecrets();
 
         // Assert
         fixture.State()["lanes"]!.AsObject().Select(pair => pair.Key).ToArray().ShouldBe(["one", "two"]);
@@ -92,6 +99,7 @@ public sealed class RecordRunTests
         var result = await fixture.Run(["--lane", "truenas-apps", "--exit-code", "0"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0);
         result.Report!["push"]!.GetValue<string>().ShouldBe("failed");
         result.Error.ShouldContain("NOTE: truenas-apps ran, but its record could not be pushed (the store could not be reached)", StringComparison.Ordinal);
@@ -108,6 +116,7 @@ public sealed class RecordRunTests
         var result = await fixture.Run(["--lane", "truenas-apps", "--exit-code", "3"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0);
         result.Error.ShouldContain("the store answered HTTP 502", StringComparison.Ordinal);
     }
@@ -122,6 +131,7 @@ public sealed class RecordRunTests
         var result = await fixture.Run(["--lane", "truenas-apps", "--exit-code", "0"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0);
         result.Error.ShouldContain("did not answer in time", StringComparison.Ordinal);
     }
@@ -136,6 +146,7 @@ public sealed class RecordRunTests
         var result = await fixture.Run(["--lane", "truenas-apps", "--exit-code", "0", "--no-push"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         result.Report!["push"]!.GetValue<string>().ShouldBe("skipped");
         fixture.Store.Requests.ShouldBeEmpty();
@@ -147,8 +158,10 @@ public sealed class RecordRunTests
     {
         // Arrange
         using var fixture = new RecordRunFixture();
-        await fixture.Run(["--lane", "zeta", "--exit-code", "0"]);
-        await fixture.Run(["--lane", "alpha", "--exit-code", "0"]);
+        var run = await fixture.Run(["--lane", "zeta", "--exit-code", "0"]);
+        run.ShouldNotLeakSecrets();
+        var secondRun = await fixture.Run(["--lane", "alpha", "--exit-code", "0"]);
+        secondRun.ShouldNotLeakSecrets();
 
         // Act
         var text = await File.ReadAllTextAsync(fixture.StatePath, TestContext.Current.CancellationToken);
@@ -179,6 +192,7 @@ public sealed class RecordRunTests
         var result = await fixture.Run(["--lane", "truenas-apps", "--exit-code", "0"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         fixture.State()["lanes"]!.AsObject().Select(pair => pair.Key).ToArray().ShouldBe(["truenas-apps"]);
     }
@@ -194,6 +208,7 @@ public sealed class RecordRunTests
         var result = await fixture.Run(["--lane", "truenas-apps", "--exit-code", "0"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeRefusedWithoutPushing(fixture, "state file cannot be written");
     }
 
@@ -208,6 +223,7 @@ public sealed class RecordRunTests
         var result = await fixture.Run(["--lane", "truenas-apps", "--exit-code", "0"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeRefusedWithoutPushing(fixture);
     }
 
@@ -229,6 +245,7 @@ public sealed class RecordRunTests
         var result = await fixture.Run(["--lane", lane, "--exit-code", "0"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeRefusedBeforeRecording(fixture, "nothing was recorded");
     }
 
@@ -244,6 +261,7 @@ public sealed class RecordRunTests
         var result = await fixture.Run(["--lane", "truenas-apps", "--exit-code", code.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeRefusedBeforeRecording(fixture);
     }
 
@@ -257,6 +275,7 @@ public sealed class RecordRunTests
         var result = await fixture.Run(["--exit-code", "0", "--", "ansible-playbook", "-i", "inv.yml", "-e", "x=y", "ansible/playbooks/truenas-caddy-config.yml"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         result.Report!["lane"]!.GetValue<string>().ShouldBe("truenas-caddy-config");
         fixture.State()["lanes"]!.AsObject().Select(pair => pair.Key).ToArray().ShouldBe(["truenas-caddy-config"]);
@@ -275,6 +294,7 @@ public sealed class RecordRunTests
         var result = await fixture.Run(["--exit-code", "0", "--", .. command]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         result.Report!["recorded"]!.GetValue<bool>().ShouldBeFalse();
         fixture.Store.Requests.ShouldBeEmpty();
@@ -291,6 +311,7 @@ public sealed class RecordRunTests
         var result = await fixture.Run(["--exit-code", "0", "--", "ansible-playbook", "a\"b.yml"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeRefusedWithoutPushing(fixture);
     }
 
@@ -307,6 +328,7 @@ public sealed class RecordRunTests
         var result = await fixture.Run(arguments);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeRefusedWithoutPushing(fixture, "either --lane or");
     }
 
@@ -327,6 +349,7 @@ public sealed class RecordRunTests
         var result = await fixture.Run(["--lane", "x", "--exit-code", "0"], RecordRunFixture.Declaration.Replace(original, replacement, StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeRefusedBeforeRecording(fixture, "Invalid apply-record declaration");
     }
 
@@ -340,6 +363,7 @@ public sealed class RecordRunTests
         var result = await fixture.Run(["--lane", "x", "--exit-code", "0"], RecordRunFixture.Declaration.Replace("prefix: homelab_apply_lane", "", StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeRefusedBeforeRecording(fixture);
     }
 }

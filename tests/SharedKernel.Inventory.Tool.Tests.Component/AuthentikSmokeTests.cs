@@ -15,6 +15,7 @@ public sealed class AuthentikSmokeTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         foreach (var line in new[] { "OK https://auth.test/-/health/live/ -> 204", "OK https://auth.test/-/health/ready/ -> 204", "OK https://auth.test/if/flow/default-authentication-flow/ -> 200",
             "OK https://app.test/ -> 302 to https://auth.test/ authorize", "OK https://auth.test/application/o/app-one/.well-known/openid-configuration issuer=https://auth.test/application/o/app-one/",
@@ -44,6 +45,7 @@ public sealed class AuthentikSmokeTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldNotContain("OK https://auth.test", StringComparison.Ordinal);
         foreach (var line in new[] { "FAIL https://auth.test/-/health/live/: no answer within the deadline", "FAIL https://auth.test/-/health/ready/: no answer", "UNPROVEN cannot resolve the default flow",
@@ -66,6 +68,7 @@ public sealed class AuthentikSmokeTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
     }
 
@@ -83,6 +86,7 @@ public sealed class AuthentikSmokeTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL https://auth.test/-/health/live/: HTTP", StringComparison.Ordinal);
         result.Output.ShouldContain("expected 200 or 204", StringComparison.Ordinal);
@@ -98,9 +102,11 @@ public sealed class AuthentikSmokeTests
         var result = await f.Run(AuthentikSmokeFixture.Declaration.Replace("clientId: client-one", "clientId: client-wrong", StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL app-one authorize answered HTTP 400, not a redirect to the login flow: <html>Redirect URI Error</html>", StringComparison.Ordinal);
         var smoke = await f.Run();
+        smoke.ShouldNotLeakSecrets();
         smoke.ExitCode.ShouldBe(0);
     }
 
@@ -119,6 +125,7 @@ public sealed class AuthentikSmokeTests
         var result = await f.Run(AuthentikSmokeFixture.Declaration.Replace("https://app.test/callback", "https://app.test/elsewhere", StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain($"FAIL app-one authorize {reason}", StringComparison.Ordinal);
         result.Output.ShouldNotContain("OK app-one authorize", StringComparison.Ordinal);
@@ -135,15 +142,18 @@ public sealed class AuthentikSmokeTests
         var wrong = await f.Run();
 
         // Assert
+        wrong.ShouldNotLeakSecrets();
         wrong.ExitCode.ShouldBe(1);
         wrong.Output.ShouldContain("issuer is 'https://auth.test/application/o/other/', not the declared 'https://auth.test/application/o/app-one/'", StringComparison.Ordinal);
         f.Server.Issuer = null;
         f.Server.DiscoveryIsHtml = true;
         var page = await f.Run();
+        page.ShouldNotLeakSecrets();
         page.ExitCode.ShouldBe(1);
         page.Output.ShouldContain("the answer is not an OpenID discovery document", StringComparison.Ordinal);
         f.Server.DiscoveryIsHtml = false;
         var smoke = await f.Run();
+        smoke.ShouldNotLeakSecrets();
         smoke.ExitCode.ShouldBe(0);
     }
 
@@ -158,6 +168,7 @@ public sealed class AuthentikSmokeTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL https://app.test/: an anonymous request got HTTP 200", StringComparison.Ordinal);
     }
@@ -173,6 +184,7 @@ public sealed class AuthentikSmokeTests
         var result = await f.Run(timeout: "0.2");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("FAIL https://auth.test/-/health/live/: no answer within the deadline", StringComparison.Ordinal);
     }
@@ -191,6 +203,7 @@ public sealed class AuthentikSmokeTests
         var result = await f.Run(timeout: timeout);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         f.Transports.ShouldBe(0);
         f.SecretReads.ShouldBe(0);
@@ -206,6 +219,7 @@ public sealed class AuthentikSmokeTests
         var result = await f.Run("version: 1\nserver: https://auth.test\napplications:\n  - slug: app-one\n    clientId: client-one\n    redirectUri: https://app.test/callback\n");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.SecretReads.ShouldBe(0);
         f.Upstream.ShouldBeEmpty();

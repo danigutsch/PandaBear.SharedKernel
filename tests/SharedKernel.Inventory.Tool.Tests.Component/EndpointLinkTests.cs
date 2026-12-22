@@ -20,6 +20,7 @@ public sealed class EndpointLinkTests
         var result = await f.Run("links", EndpointDeclarations.Links(One));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("OK https://app.example.test/start: no hop off example.test", StringComparison.Ordinal);
         site.Requests.ShouldBe(["GET https://app.example.test/start", "GET https://app.example.test/login", "GET https://auth.example.test/flow"]);
@@ -40,6 +41,7 @@ public sealed class EndpointLinkTests
 
         // Act, Assert
         var links = await f.Run("links", EndpointDeclarations.Links(One));
+        links.ShouldNotLeakSecrets();
         links.ExitCode.ShouldBe(0);
     }
 
@@ -59,6 +61,7 @@ public sealed class EndpointLinkTests
         var result = await f.Run("links", EndpointDeclarations.Links($"    - url: {target}\n      label: tile"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain($"FAIL tile {target}: points at ", StringComparison.Ordinal);
         result.Output.ShouldContain(reason, StringComparison.Ordinal);
@@ -82,6 +85,7 @@ public sealed class EndpointLinkTests
         var result = await f.Run("links", EndpointDeclarations.Links(One));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("redirects to ", StringComparison.Ordinal);
         result.Output.ShouldContain(reason, StringComparison.Ordinal);
@@ -103,6 +107,7 @@ public sealed class EndpointLinkTests
         var result = await f.Run("links", EndpointDeclarations.Links("    - url: https://app.example.test/see-other\n    - url: https://app.example.test/bare\n    - url: https://app.example.test/mail"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("redirects to the raw IP 203.0.113.5", StringComparison.Ordinal);
         result.Output.ShouldContain("/bare: HTTP 302 without an http or https Location after 1 request(s)", StringComparison.Ordinal);
@@ -122,10 +127,12 @@ public sealed class EndpointLinkTests
         var result = await f.Run("links", EndpointDeclarations.Links(One, "\n  maxHops: 3"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("more than 3 redirects, last hop https://app.example.test/start", StringComparison.Ordinal);
         site.Requests.Count.ShouldBe(3);
         var many = await f.Run("links", EndpointDeclarations.Links(One));
+        many.ShouldNotLeakSecrets();
         many.Output.ShouldContain("more than 12 redirects", StringComparison.Ordinal);
     }
 
@@ -142,6 +149,7 @@ public sealed class EndpointLinkTests
         var result = await f.Run("links", EndpointDeclarations.Links("    - url: https://down.example.test/\n    - url: https://up.example.test/"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("down.example.test/: unreachable: no answer within the deadline, or the connection failed", StringComparison.Ordinal);
         result.Output.ShouldContain("OK https://up.example.test/: no hop off example.test", StringComparison.Ordinal);
@@ -170,6 +178,7 @@ public sealed class EndpointLinkTests
         var result = await f.Run("links", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("/status: answered HTTP 502, declared 200", StringComparison.Ordinal);
         result.Output.ShouldContain("/target: redirects to 'https://app.example.test/wrong', declared 'https://app.example.test/login'", StringComparison.Ordinal);
@@ -179,6 +188,7 @@ public sealed class EndpointLinkTests
         site.Answer("https://app.example.test/login", 200, "login");
         site.Answer("https://app.example.test/marker", 200, "Welcome home");
         var links = await f.Run("links", declaration);
+        links.ShouldNotLeakSecrets();
         links.ExitCode.ShouldBe(0);
     }
 
@@ -195,9 +205,11 @@ public sealed class EndpointLinkTests
         var failing = await f.Run("links", EndpointDeclarations.Links("    - url: https://app.example.test/start\n      redirectTo: https://app.example.test/login"));
 
         // Assert
+        failing.ShouldNotLeakSecrets();
         failing.Output.ShouldContain("redirects to 'nothing'", StringComparison.Ordinal);
         site.Requests.Clear();
         var result = await f.Run("links", EndpointDeclarations.Links("    - url: https://app.example.test/start\n      label: first\n    - url: https://app.example.test/start/\n      label: second"));
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0);
         site.Requests.ShouldHaveSingleItem();
         result.Output.ShouldNotContain("second", StringComparison.Ordinal);
@@ -213,6 +225,7 @@ public sealed class EndpointLinkTests
         f.Write("pki/ca.pem", pki.AuthorityPem);
         var declaration = $"version: 1\nlinks:\n  domain: localhost\n  trust: pki/ca.pem\n  items:\n    - url: http://localhost:{server.Port}/start\n      status: 302\n";
         var result = await f.Run("links", declaration);
+        result.ShouldNotLeakSecrets();
 
         // Act
         var seen = await server.Stop();

@@ -16,6 +16,7 @@ public sealed class OpenCloudRestoreCredentialTests
         var result = await fixture.Verify(fixture.Declaration(token: path));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldNotContain("not-a-token", StringComparison.Ordinal);
         result.Error.ShouldNotContain("not-a-token", StringComparison.Ordinal);
@@ -33,6 +34,7 @@ public sealed class OpenCloudRestoreCredentialTests
         var result = await fixture.Verify(fixture.Declaration(token: path));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
     }
 
@@ -49,6 +51,7 @@ public sealed class OpenCloudRestoreCredentialTests
         var result = await fixture.Verify(fixture.Declaration(token: path));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFail(2, "missing or unsafe");
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -60,11 +63,13 @@ public sealed class OpenCloudRestoreCredentialTests
         using var fixture = new OpenCloudRestoreFixture();
 
         var absent = await fixture.Verify(fixture.Declaration(token: fixture.InDirectory("absent.token")));
+        absent.ShouldNotLeakSecrets();
 
         // Act
         var directory = await fixture.Verify(fixture.Declaration(token: Path.GetDirectoryName(fixture.TokenFile)!));
 
         // Assert
+        directory.ShouldNotLeakSecrets();
         absent.ExitCode.ShouldBe(2);
         directory.ShouldBeRefusedBeforeAnyRequest(fixture.Server);
     }
@@ -80,6 +85,7 @@ public sealed class OpenCloudRestoreCredentialTests
         var result = await fixture.Verify(fixture.Declaration(token: path));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeRefusedBeforeAnyRequest(fixture.Server);
     }
 
@@ -97,6 +103,7 @@ public sealed class OpenCloudRestoreCredentialTests
         var result = await fixture.Verify(fixture.Declaration(token: path));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFail(2, "missing or unsafe");
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -114,6 +121,7 @@ public sealed class OpenCloudRestoreCredentialTests
         var result = await fixture.Verify(fixture.Declaration(token: link));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFail(2, "missing or unsafe");
         fixture.Server.Requests.ShouldBeEmpty();
     }

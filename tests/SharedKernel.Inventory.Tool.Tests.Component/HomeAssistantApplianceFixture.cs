@@ -2,7 +2,7 @@ using System.CommandLine;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>Runs the normal accounts and camera commands against a stateful loopback appliance and rejects any transcript that discloses a private value.</summary>
+/// <summary>Runs the normal accounts and camera commands against a stateful loopback appliance and returns results that name what no transcript may disclose: a private value.</summary>
 internal sealed class HomeAssistantApplianceFixture : IDisposable
 {
     /// <summary>The synthetic password of the first declared person.</summary>
@@ -123,7 +123,7 @@ internal sealed class HomeAssistantApplianceFixture : IDisposable
     }
 
     /// <summary>Runs one command and returns its exit code and complete transcript.</summary>
-    public async Task<(int ExitCode, string Output)> Run(string group, string verb, string? declaration = null, bool reset = false, params string[] extra)
+    public async Task<ApplianceRun> Run(string group, string verb, string? declaration = null, bool reset = false, params string[] extra)
     {
         var path = Path.Join(directory.Path, "private-site.yml");
         await File.WriteAllTextAsync(path, declaration ?? Declaration(), TestContext.Current.CancellationToken);
@@ -136,17 +136,8 @@ internal sealed class HomeAssistantApplianceFixture : IDisposable
         string[] arguments = ["home-assistant", group, verb, "--site", path, .. reset ? new[] { "--reset-password" } : [], .. extra];
         var run = await InventoryCommandHarness.Capture(root.Parse(arguments));
         var transcript = run.Output + run.Error;
-        foreach (var value in new[] { AlexPassword, BlakePassword, CameraPassword, CameraAddress, FakeHomeAssistant.OwnerPassword, FakeHomeAssistant.AdministratorPassword, FakeHomeAssistant.ReaderPassword, "access-", "refresh-", "private", "code-" })
-        {
-            transcript.ShouldNotContain(value, StringComparison.Ordinal);
-        }
-
-        if (!Appliance.RefuseRevocation)
-        {
-            Appliance.Outstanding.ShouldBeEmpty();
-        }
-
-        return (run.ExitCode, transcript);
+        var screening = new Screening([transcript], [AlexPassword, BlakePassword, CameraPassword, CameraAddress, FakeHomeAssistant.OwnerPassword, FakeHomeAssistant.AdministratorPassword, FakeHomeAssistant.ReaderPassword, "access-", "refresh-", "private", "code-"]);
+        return new ApplianceRun(run.ExitCode, transcript, screening, [.. Appliance.Outstanding], Appliance.RefuseRevocation);
     }
 
     /// <summary>Removes the temporary declaration and stops the appliance.</summary>

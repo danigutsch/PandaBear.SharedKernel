@@ -11,6 +11,8 @@ public sealed class HomeAssistantCallerTests
 
         // Act, Assert
         var planned = await f.Run("accounts", "plan");
+        planned.ShouldNotLeakSecrets();
+        planned.ShouldHaveRevokedEveryGrant();
         planned.ExitCode.ShouldBe(0);
 
         f.SecretReads.ShouldContain("ADMIN_CREDENTIAL");
@@ -25,6 +27,8 @@ public sealed class HomeAssistantCallerTests
 
         // Act, Assert
         var applied = await f.Run("accounts", "apply");
+        applied.ShouldNotLeakSecrets();
+        applied.ShouldHaveRevokedEveryGrant();
         applied.ExitCode.ShouldBe(0);
 
         f.SecretReads.ShouldContain("ADMIN_CREDENTIAL");
@@ -39,6 +43,8 @@ public sealed class HomeAssistantCallerTests
 
         // Act, Assert
         var applied = await f.Run("accounts", "apply", reset: true);
+        applied.ShouldNotLeakSecrets();
+        applied.ShouldHaveRevokedEveryGrant();
         applied.ExitCode.ShouldBe(0);
 
         f.SecretReads.ShouldContain("OWNER_CREDENTIAL");
@@ -54,9 +60,12 @@ public sealed class HomeAssistantCallerTests
         f.Secrets["ADMIN_CREDENTIAL"] = "second-secret";
 
         // Act
-        var (code, output) = await f.Run("accounts", "plan", f.Declaration().Replace($"username: {FakeHomeAssistant.AdministratorLogin}", "username: second-owner", StringComparison.Ordinal));
+        var run = await f.Run("accounts", "plan", f.Declaration().Replace($"username: {FakeHomeAssistant.AdministratorLogin}", "username: second-owner", StringComparison.Ordinal));
+        var (code, output) = run;
 
         // Assert
+        run.ShouldNotLeakSecrets();
+        run.ShouldHaveRevokedEveryGrant();
         code.ShouldBe(2);
         output.ShouldContain("Refused: Home Assistant account 'second-owner' is the owner, but this command needs only an administrator.", StringComparison.Ordinal);
         f.Appliance.Writes.ShouldBeEmpty();
@@ -71,9 +80,12 @@ public sealed class HomeAssistantCallerTests
         f.Secrets["ADMIN_CREDENTIAL"] = "ordinary-secret";
 
         // Act
-        var (code, output) = await f.Run("accounts", "plan", f.Declaration().Replace($"username: {FakeHomeAssistant.AdministratorLogin}", "username: ordinary", StringComparison.Ordinal));
+        var run = await f.Run("accounts", "plan", f.Declaration().Replace($"username: {FakeHomeAssistant.AdministratorLogin}", "username: ordinary", StringComparison.Ordinal));
+        var (code, output) = run;
 
         // Assert
+        run.ShouldNotLeakSecrets();
+        run.ShouldHaveRevokedEveryGrant();
         code.ShouldBe(2);
         output.ShouldContain("Refused: Home Assistant account 'ordinary' is not an administrator, which this command needs.", StringComparison.Ordinal);
     }
@@ -87,9 +99,12 @@ public sealed class HomeAssistantCallerTests
         f.Secrets["OWNER_CREDENTIAL"] = "plain-secret";
 
         // Act
-        var (code, output) = await f.Run("accounts", "apply", f.Declaration().Replace($"username: {FakeHomeAssistant.OwnerLogin}", "username: plain", StringComparison.Ordinal), reset: true);
+        var run = await f.Run("accounts", "apply", f.Declaration().Replace($"username: {FakeHomeAssistant.OwnerLogin}", "username: plain", StringComparison.Ordinal), reset: true);
+        var (code, output) = run;
 
         // Assert
+        run.ShouldNotLeakSecrets();
+        run.ShouldHaveRevokedEveryGrant();
         code.ShouldBe(2);
         output.ShouldContain("Refused: Home Assistant account 'plain' is not the owner, but this command resets passwords, which only the owner may do.", StringComparison.Ordinal);
         f.Appliance.Writes.ShouldBeEmpty();
@@ -103,9 +118,12 @@ public sealed class HomeAssistantCallerTests
         f.Appliance.Users.First(static user => user.Username == FakeHomeAssistant.AdministratorLogin).Name = "Someone else";
 
         // Act
-        var (code, output) = await f.Run("accounts", "plan");
+        var run = await f.Run("accounts", "plan");
+        var (code, output) = run;
 
         // Assert
+        run.ShouldNotLeakSecrets();
+        run.ShouldHaveRevokedEveryGrant();
         code.ShouldBe(2);
         output.ShouldContain($"Refused: the Home Assistant token for account '{FakeHomeAssistant.AdministratorLogin}' belongs to a user named 'Someone else', but the declaration names 'Declared administrator'.", StringComparison.Ordinal);
     }
@@ -118,11 +136,15 @@ public sealed class HomeAssistantCallerTests
 
         // Act, Assert
         var planned = await f.Run("camera", "plan");
+        planned.ShouldNotLeakSecrets();
+        planned.ShouldHaveRevokedEveryGrant();
         planned.ExitCode.ShouldBe(0);
         f.SecretReads.ShouldContain("READER_CREDENTIAL");
         f.SecretReads.ShouldNotContain("ADMIN_CREDENTIAL");
         f.SecretReads.Clear();
         var applied = await f.Run("camera", "apply");
+        applied.ShouldNotLeakSecrets();
+        applied.ShouldHaveRevokedEveryGrant();
         applied.ExitCode.ShouldBe(0);
         f.SecretReads.ShouldContain("ADMIN_CREDENTIAL");
         f.SecretReads.ShouldNotContain("READER_CREDENTIAL");
@@ -137,9 +159,12 @@ public sealed class HomeAssistantCallerTests
         f.Secrets["READER_CREDENTIAL"] = "elevated-secret";
 
         // Act
-        var (code, output) = await f.Run("camera", "plan", f.Declaration().Replace($"username: {FakeHomeAssistant.ReaderLogin}", "username: elevated", StringComparison.Ordinal));
+        var run = await f.Run("camera", "plan", f.Declaration().Replace($"username: {FakeHomeAssistant.ReaderLogin}", "username: elevated", StringComparison.Ordinal));
+        var (code, output) = run;
 
         // Assert
+        run.ShouldNotLeakSecrets();
+        run.ShouldHaveRevokedEveryGrant();
         code.ShouldBe(2);
         output.ShouldContain("Refused: Home Assistant account 'elevated' is an administrator, but this command only reads and needs an ordinary account.", StringComparison.Ordinal);
     }
@@ -155,6 +180,8 @@ public sealed class HomeAssistantCallerTests
         var planned = await f.Run("accounts", "plan", declaration);
 
         // Assert
+        planned.ShouldNotLeakSecrets();
+        planned.ShouldHaveRevokedEveryGrant();
         planned.ExitCode.ShouldBe(2);
 
         f.Appliance.Writes.ShouldBeEmpty();

@@ -60,6 +60,8 @@ public sealed class JellyfinDeclarationTests
         foreach (var verb in new[] { "plan", "apply", "verify" })
         {
             var result = await fixture.Run(verb, data);
+            result.ShouldNotLeakSecrets();
+            result.ShouldNotHaveWrittenUnlessApplying();
             result.ExitCode.ShouldBe(2);
             result.Output.ShouldContain("Invalid Jellyfin site declaration", StringComparison.Ordinal);
         }
@@ -79,6 +81,8 @@ public sealed class JellyfinDeclarationTests
         var result = await fixture.Run("plan", JellyfinFixture.Declaration.Replace(source, valid, StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("is not one of its folders", StringComparison.Ordinal);
     }
@@ -94,6 +98,8 @@ public sealed class JellyfinDeclarationTests
         var planned = await fixture.Run("plan", data);
 
         // Assert
+        planned.ShouldNotLeakSecrets();
+        planned.ShouldNotHaveWrittenUnlessApplying();
         planned.Output.ShouldContain("Invalid Jellyfin site declaration", StringComparison.Ordinal);
         fixture.Transports.ShouldBe(0);
     }
@@ -109,6 +115,8 @@ public sealed class JellyfinDeclarationTests
         var planned = await fixture.Run("plan", data);
 
         // Assert
+        planned.ShouldNotLeakSecrets();
+        planned.ShouldNotHaveWrittenUnlessApplying();
         planned.ExitCode.ShouldBe(2);
         fixture.Transports.ShouldBe(0);
     }
@@ -121,6 +129,8 @@ public sealed class JellyfinDeclarationTests
 
         // Act, Assert
         var planned = await fixture.Run("plan", JellyfinFixture.Declaration + new string('#', 300_000));
+        planned.ShouldNotLeakSecrets();
+        planned.ShouldNotHaveWrittenUnlessApplying();
         planned.ExitCode.ShouldBe(2);
         using var empty = new TemporaryDirectory();
         var root = new System.CommandLine.RootCommand { JellyfinCommandLine.Create() };
@@ -140,6 +150,8 @@ public sealed class JellyfinDeclarationTests
         var verified = await fixture.Run("verify", data);
 
         // Assert
+        verified.ShouldNotLeakSecrets();
+        verified.ShouldNotHaveWrittenUnlessApplying();
         verified.ExitCode.ShouldBe(0);
     }
 
@@ -155,6 +167,8 @@ public sealed class JellyfinDeclarationTests
         var result = await fixture.Run("verify", data);
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
         fixture.Server.Requests.Select(static request => request.Path).ShouldNotContain("/System/Configuration/network");
         fixture.Server.Requests.Select(static request => request.Path).ShouldNotContain("/Users");
@@ -172,6 +186,8 @@ public sealed class JellyfinDeclarationTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("BOB_REF is not set", StringComparison.Ordinal);
         fixture.Transports.ShouldBe(0);
@@ -202,6 +218,8 @@ public sealed class JellyfinDeclarationTests
             var data = JellyfinFixture.Declaration.Replace(source, invalid, StringComparison.Ordinal);
             data.ShouldNotBe(JellyfinFixture.Declaration, source);
             var planned = await fixture.Run("plan", data);
+            planned.ShouldNotLeakSecrets();
+            planned.ShouldNotHaveWrittenUnlessApplying();
             planned.Output.ShouldContain("Invalid Jellyfin site declaration", StringComparison.Ordinal);
         }
 

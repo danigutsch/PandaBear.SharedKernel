@@ -19,6 +19,7 @@ public sealed class PostgresTlsTests
         var minted = await f.Mint("out");
 
         // Assert
+        minted.ShouldNotLeakSecrets();
         minted.ExitCode.ShouldBe(0, minted.Output);
         minted.Output.ShouldContain("OK wrote server.crt (public) and server.key (private, owner-only)", StringComparison.Ordinal);
         minted.Output.ShouldContain("OK TLS pair consistent", StringComparison.Ordinal);
@@ -28,6 +29,7 @@ public sealed class PostgresTlsTests
         f.Text("out/server.key").StartsWith("-----BEGIN PRIVATE KEY-----", StringComparison.Ordinal).ShouldBeTrue();
         f.Text("out/server.crt").StartsWith("-----BEGIN CERTIFICATE-----", StringComparison.Ordinal).ShouldBeTrue();
         var again = await f.Verify("out");
+        again.ShouldNotLeakSecrets();
         again.ExitCode.ShouldBe(0, again.Output);
         again.Output.ShouldContain(OperatingSystem.IsWindows() ? "OK server.key permissions are not checked on this platform" : "OK server.key is readable by its owner only", StringComparison.Ordinal);
     }
@@ -40,8 +42,10 @@ public sealed class PostgresTlsTests
 
         // Act, Assert
         var mintedA = await f.Mint("a", "version: 1\nsubject: pg-primary\nnames: [192.0.2.34, db.example.test, '2001:db8::34']\ndays: 30\n");
+        mintedA.ShouldNotLeakSecrets();
         mintedA.ExitCode.ShouldBe(0);
         var mintedB = await f.Mint("b");
+        mintedB.ShouldNotLeakSecrets();
         mintedB.ExitCode.ShouldBe(0);
         using var certificate = f.Certificate("a/server.crt");
         certificate.Subject.ShouldBe("CN=pg-primary");
@@ -72,6 +76,7 @@ public sealed class PostgresTlsTests
 
         // Act, Assert
         var minted = await f.Mint("out");
+        minted.ShouldNotLeakSecrets();
         minted.ExitCode.ShouldBe(0);
         f.Mode("out/server.key").ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
         f.Mode("out").ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
@@ -88,10 +93,12 @@ public sealed class PostgresTlsTests
 
         // Act, Assert
         var minted = await f.Mint("out");
+        minted.ShouldNotLeakSecrets();
         minted.ExitCode.ShouldBe(0);
         f.Delete($"out/{removed}");
         var before = f.Snapshot("out");
         var refused = await f.Mint("out");
+        refused.ShouldNotLeakSecrets();
         refused.ExitCode.ShouldBe(2);
         refused.Output.ShouldContain($"Refusing to mint: {existing} already exist", StringComparison.Ordinal);
         refused.Output.ShouldContain("mint --rotate replaces BOTH halves, and every standby that pins the old certificate must then be re-seeded.", StringComparison.Ordinal);
@@ -108,9 +115,11 @@ public sealed class PostgresTlsTests
 
         // Act, Assert
         var minted = await f.Mint("out");
+        minted.ShouldNotLeakSecrets();
         minted.ExitCode.ShouldBe(0);
 
         var refused = await f.Mint("out");
+        refused.ShouldNotLeakSecrets();
 
         refused.ExitCode.ShouldBe(2);
         refused.Output.ShouldContain("Refusing to mint: server.crt and server.key already exist", StringComparison.Ordinal);
@@ -124,14 +133,17 @@ public sealed class PostgresTlsTests
 
         // Act, Assert
         var minted = await f.Mint("out");
+        minted.ShouldNotLeakSecrets();
         minted.ExitCode.ShouldBe(0);
         var before = f.Snapshot("out");
         var rotated = await f.Mint("out", rotate: true);
+        rotated.ShouldNotLeakSecrets();
         rotated.ExitCode.ShouldBe(0, rotated.Output);
         var after = f.Snapshot("out");
         after["server.key"].ShouldNotBe(before["server.key"]);
         after["server.crt"].ShouldNotBe(before["server.crt"]);
         var verified = await f.Verify("out");
+        verified.ShouldNotLeakSecrets();
         verified.ExitCode.ShouldBe(0);
     }
 
@@ -144,9 +156,11 @@ public sealed class PostgresTlsTests
 
         // Act, Assert
         var minted = await f.Mint("out");
+        minted.ShouldNotLeakSecrets();
         minted.ExitCode.ShouldBe(0);
         f.SetMode("out/server.key", UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.OtherRead);
         var rotated = await f.Mint("out", rotate: true);
+        rotated.ShouldNotLeakSecrets();
         rotated.ExitCode.ShouldBe(0);
         f.Mode("out/server.key").ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
     }
@@ -159,11 +173,14 @@ public sealed class PostgresTlsTests
 
         // Act, Assert
         var mintedA = await f.Mint("a");
+        mintedA.ShouldNotLeakSecrets();
         mintedA.ExitCode.ShouldBe(0);
         var mintedB = await f.Mint("b");
+        mintedB.ShouldNotLeakSecrets();
         mintedB.ExitCode.ShouldBe(0);
         f.Copy("server.key", "b", "a");
         var result = await f.Verify("a");
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL TLS pair mismatch: the certificate's public key is not the private key's", StringComparison.Ordinal);
         result.Output.ShouldNotContain("validity window", StringComparison.Ordinal);
@@ -177,11 +194,14 @@ public sealed class PostgresTlsTests
 
         // Act, Assert
         var mintedA = await f.Mint("a");
+        mintedA.ShouldNotLeakSecrets();
         mintedA.ExitCode.ShouldBe(0);
         var mintedB = await f.Mint("b");
+        mintedB.ShouldNotLeakSecrets();
         mintedB.ExitCode.ShouldBe(0);
         f.Copy("server.crt", "b", "a");
         var verified = await f.Verify("a");
+        verified.ShouldNotLeakSecrets();
         verified.Output.ShouldContain("FAIL TLS pair mismatch", StringComparison.Ordinal);
     }
 
@@ -195,13 +215,16 @@ public sealed class PostgresTlsTests
 
         // Act, Assert
         var minted = await f.Mint("out");
+        minted.ShouldNotLeakSecrets();
         minted.ExitCode.ShouldBe(0);
         f.Delete($"out/{missing}");
         var half = await f.Verify("out");
+        half.ShouldNotLeakSecrets();
         half.ExitCode.ShouldBe(1);
         half.Output.ShouldContain($"FAIL half-entered TLS pair: {missing} missing or unreadable", StringComparison.Ordinal);
         f.Delete("out");
         var none = await f.Verify("out");
+        none.ShouldNotLeakSecrets();
         none.ExitCode.ShouldBe(1);
         none.Output.ShouldContain("server.key missing", StringComparison.Ordinal);
         none.Output.ShouldContain("server.crt missing", StringComparison.Ordinal);
@@ -215,9 +238,11 @@ public sealed class PostgresTlsTests
 
         // Act, Assert
         var minted = await f.Mint("out");
+        minted.ShouldNotLeakSecrets();
         minted.ExitCode.ShouldBe(0);
         f.Empty("out/server.crt");
         var result = await f.Verify("out");
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL half-entered TLS pair: server.crt is empty", StringComparison.Ordinal);
     }
@@ -233,9 +258,11 @@ public sealed class PostgresTlsTests
 
         // Act, Assert
         var minted = await f.Mint("out");
+        minted.ShouldNotLeakSecrets();
         minted.ExitCode.ShouldBe(0);
         f.Replace($"out/{file}", content);
         var result = await f.Verify("out");
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain(message, StringComparison.Ordinal);
         result.Output.ShouldNotContain("AAAA", StringComparison.Ordinal);
@@ -249,9 +276,11 @@ public sealed class PostgresTlsTests
 
         // Act, Assert
         var minted = await f.Mint("out");
+        minted.ShouldNotLeakSecrets();
         minted.ExitCode.ShouldBe(0);
         f.Tamper("out/server.crt");
         var result = await f.Verify("out");
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL the certificate is not self-signed by its own key, or its signature is damaged", StringComparison.Ordinal);
     }
@@ -264,14 +293,18 @@ public sealed class PostgresTlsTests
 
         // Act, Assert
         var minted = await f.Mint("out", Ten);
+        minted.ShouldNotLeakSecrets();
         minted.ExitCode.ShouldBe(0);
         var late = await f.Verify("out", Ten, f.Now.AddDays(11));
+        late.ShouldNotLeakSecrets();
         late.ExitCode.ShouldBe(1);
         late.Output.ShouldContain("FAIL the certificate has expired (valid ", StringComparison.Ordinal);
         var early = await f.Verify("out", Ten, f.Now.AddDays(-1));
+        early.ShouldNotLeakSecrets();
         early.ExitCode.ShouldBe(1);
         early.Output.ShouldContain("FAIL the certificate is not valid yet (valid ", StringComparison.Ordinal);
         var current = await f.Verify("out", Ten, f.Now.AddDays(5));
+        current.ShouldNotLeakSecrets();
         current.ExitCode.ShouldBe(0);
     }
 
@@ -283,11 +316,14 @@ public sealed class PostgresTlsTests
 
         // Act, Assert
         var minted = await f.Mint("out");
+        minted.ShouldNotLeakSecrets();
         minted.ExitCode.ShouldBe(0);
         var result = await f.Verify("out", "version: 1\nsubject: pg-primary\nnames: [192.0.2.34, 192.0.2.35, other.example.test]\ndays: 30\n");
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL the certificate does not cover 192.0.2.35, other.example.test; a client with sslmode=verify-full would refuse it", StringComparison.Ordinal);
         var differentCase = await f.Verify("out", "version: 1\nsubject: pg-primary\nnames: [DB.Example.Test]\ndays: 30\n");
+        differentCase.ShouldNotLeakSecrets();
         differentCase.ExitCode.ShouldBe(0);
     }
 
@@ -300,13 +336,16 @@ public sealed class PostgresTlsTests
 
         // Act, Assert
         var minted = await f.Mint("out");
+        minted.ShouldNotLeakSecrets();
         minted.ExitCode.ShouldBe(0);
         f.SetMode("out/server.key", UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead);
         var result = await f.Verify("out");
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL server.key is accessible to its group or to others", StringComparison.Ordinal);
         f.SetMode("out/server.key", UnixFileMode.UserRead | UnixFileMode.UserWrite);
         var repaired = await f.Verify("out");
+        repaired.ShouldNotLeakSecrets();
         repaired.ExitCode.ShouldBe(0);
     }
 
@@ -319,6 +358,7 @@ public sealed class PostgresTlsTests
 
         // Act, Assert
         var minted = await f.Mint("out");
+        minted.ShouldNotLeakSecrets();
         minted.ExitCode.ShouldBe(0);
         f.SetMode("out/server.key", UnixFileMode.None);
         if (f.CanRead("out/server.key"))
@@ -327,6 +367,7 @@ public sealed class PostgresTlsTests
         }
 
         var result = await f.Verify("out");
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL half-entered TLS pair: server.key missing or unreadable", StringComparison.Ordinal);
     }
@@ -340,9 +381,11 @@ public sealed class PostgresTlsTests
 
         // Act, Assert
         var minted = await f.Mint("out");
+        minted.ShouldNotLeakSecrets();
         minted.ExitCode.ShouldBe(0);
         f.MoveAndLink("out/server.key", "elsewhere.key");
         var result = await f.Verify("out");
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("half-entered TLS pair: server.key missing or unreadable", StringComparison.Ordinal);
     }
@@ -370,11 +413,13 @@ public sealed class PostgresTlsTests
         var mint = await f.Mint("out", declaration);
 
         // Assert
+        mint.ShouldNotLeakSecrets();
         mint.ExitCode.ShouldBe(2);
         mint.Output.ShouldContain("Invalid PostgreSQL TLS declaration: ", StringComparison.Ordinal);
         mint.Output.Trim().Split('\n').Length.ShouldBe(1);
         Directory.Exists(f.PathOf("out")).ShouldBeFalse();
         var verify = await f.Verify("out", declaration);
+        verify.ShouldNotLeakSecrets();
         verify.ExitCode.ShouldBe(2);
         verify.Output.Trim().Split('\n').Length.ShouldBe(1);
     }
@@ -389,6 +434,7 @@ public sealed class PostgresTlsTests
         var result = await f.VerifyWithoutDeclaration("out");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid PostgreSQL TLS declaration.", StringComparison.Ordinal);
         result.Output.Trim().Split('\n').Length.ShouldBe(1);
@@ -405,6 +451,7 @@ public sealed class PostgresTlsTests
         var result = await f.Mint("blocker/out");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("Minting stopped: The output directory cannot be created.", StringComparison.Ordinal);
     }
@@ -426,6 +473,7 @@ public sealed class PostgresTlsTests
         var result = await f.Mint("out");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("Minting stopped: server.crt cannot be written.", StringComparison.Ordinal);
     }
@@ -455,6 +503,7 @@ public sealed class PostgresTlsTests
         var result = await f.Verify("out");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("self-signed and can be pinned", StringComparison.Ordinal);
     }
@@ -468,17 +517,21 @@ public sealed class PostgresTlsTests
 
         // Act, Assert
         var mintedEc = await f.Mint("ec");
+        mintedEc.ShouldNotLeakSecrets();
         mintedEc.ExitCode.ShouldBe(0);
         f.Create("rsa");
         f.Put("rsa/server.crt", rsaCertificate);
         f.Replace("rsa/server.key", rsaKey);
         f.Copy("server.key", "rsa", "ec");
         var ecCheck = await f.Verify("ec");
+        ecCheck.ShouldNotLeakSecrets();
         ecCheck.Output.ShouldContain("FAIL TLS pair mismatch", StringComparison.Ordinal);
         var mintedSecondEc = await f.Mint("ec2");
+        mintedSecondEc.ShouldNotLeakSecrets();
         mintedSecondEc.ExitCode.ShouldBe(0);
         f.Copy("server.key", "ec2", "rsa");
         var rsaCheck = await f.Verify("rsa");
+        rsaCheck.ShouldNotLeakSecrets();
         rsaCheck.Output.ShouldContain("FAIL TLS pair mismatch", StringComparison.Ordinal);
     }
 
@@ -496,6 +549,7 @@ public sealed class PostgresTlsTests
         var result = await f.Verify("out");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL the certificate does not cover 192.0.2.34, db.example.test", StringComparison.Ordinal);
     }
@@ -514,6 +568,7 @@ public sealed class PostgresTlsTests
         var result = await f.Verify("out");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL the certificate is not self-signed by its own key, or its signature is damaged", StringComparison.Ordinal);
     }
@@ -533,6 +588,7 @@ public sealed class PostgresTlsTests
         });
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("The minted pair does not match; nothing was written.", StringComparison.Ordinal);
         Directory.Exists(f.PathOf("out")).ShouldBeFalse();

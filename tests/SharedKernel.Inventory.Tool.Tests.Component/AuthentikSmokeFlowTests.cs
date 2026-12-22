@@ -19,6 +19,7 @@ public sealed class AuthentikSmokeFlowTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("UNPROVEN the flow executor answered HTTP 500, not a challenge", StringComparison.Ordinal);
     }
@@ -34,6 +35,7 @@ public sealed class AuthentikSmokeFlowTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("UNPROVEN the flow executor answered HTTP 200, not a challenge", StringComparison.Ordinal);
     }
@@ -51,6 +53,7 @@ public sealed class AuthentikSmokeFlowTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain($"FAIL the flow was denied at {component}", StringComparison.Ordinal);
     }
@@ -68,6 +71,7 @@ public sealed class AuthentikSmokeFlowTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL authentik asked for the akadmin password again instead of advancing", StringComparison.Ordinal);
     }
@@ -84,6 +88,7 @@ public sealed class AuthentikSmokeFlowTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL authentik refused the akadmin credential in the flow (identification stage)", StringComparison.Ordinal);
     }
@@ -99,6 +104,7 @@ public sealed class AuthentikSmokeFlowTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL the flow asks for 'ak-stage-consent', a stage this check never answers", StringComparison.Ordinal);
     }
@@ -114,6 +120,7 @@ public sealed class AuthentikSmokeFlowTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("UNPROVEN A request would have left the declared origin.", StringComparison.Ordinal);
     }
@@ -132,6 +139,7 @@ public sealed class AuthentikSmokeFlowTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL the flow completed but the session identifies '', not 'akadmin'", StringComparison.Ordinal);
         f.Server.Requests.ShouldNotContain(static request => request.Path == "/if/user/");
@@ -149,6 +157,7 @@ public sealed class AuthentikSmokeFlowTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("UNPROVEN akadmin was not signed in: the flow executor gave no answer within the deadline", StringComparison.Ordinal);
     }
@@ -164,6 +173,7 @@ public sealed class AuthentikSmokeFlowTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL the flow completed but the session identifies 'intruder', not 'akadmin'", StringComparison.Ordinal);
         f.Server.Sessions.ShouldBe(0);
@@ -180,6 +190,7 @@ public sealed class AuthentikSmokeFlowTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("the authorization endpoint, token endpoint or signing keys are not on the declared origin 'https://auth.test/'", StringComparison.Ordinal);
     }
@@ -194,6 +205,7 @@ public sealed class AuthentikSmokeFlowTests
         var result = await f.Run(AuthentikSmokeFixture.Declaration.Replace("https://app.test/\n", "https://app.test/\n  - https://other.test/\n", StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("OK https://app.test/ -> 302", StringComparison.Ordinal);
         result.Output.ShouldContain("FAIL https://other.test/: an anonymous request got HTTP 404", StringComparison.Ordinal);

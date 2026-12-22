@@ -56,7 +56,7 @@ internal sealed class DrillFixture : IDisposable
     public static string[] PlanArguments(string at, params string[] more) => ["plan", "--at", at, .. more];
 
     /// <summary>Runs one command and returns the exit code and both streams; a report gets a lookback of 12h unless it names one or <c>withoutWindow</c> is set.</summary>
-    public async Task<CommandRun> Run(string[] arguments, string declaration = Declaration, bool missing = false, bool withoutWindow = false)
+    public async Task<ScreenedRun> Run(string[] arguments, string declaration = Declaration, bool missing = false, bool withoutWindow = false)
     {
         string[] given = arguments is ["report", ..] && !withoutWindow && !arguments.Contains("--window") ? [.. arguments, "--window", "12h"] : arguments;
         var path = Path.Join(directory.Path, "private-drill.yml");
@@ -67,10 +67,7 @@ internal sealed class DrillFixture : IDisposable
 
         var root = new RootCommand { MetricCommandLine.Create(RealTransport ? null : () => handler, SystemClock ? null : new FixedLocalClock(Now)) };
         var run = await InventoryCommandHarness.Capture(root.Parse(["metrics", "drill", .. given, "--site", path]));
-        var transcript = run.Output + run.Error;
-        transcript.ShouldNotContain("private-drill", StringComparison.Ordinal);
-        transcript.ShouldNotContain("metrics.example.test", StringComparison.Ordinal);
-        return run;
+        return new ScreenedRun(run.ExitCode, run.Output, run.Error, new Screening([run.Output + run.Error], ["private-drill", "metrics.example.test"]));
     }
 
     /// <summary>Releases the transport and the temporary directory.</summary>

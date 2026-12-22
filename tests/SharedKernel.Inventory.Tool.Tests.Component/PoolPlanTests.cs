@@ -14,6 +14,7 @@ public sealed class PoolPlanTests
         var result = await Run(Create());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceedQuietly();
         result.Output.ShouldBe("""{"version":1,"pool":"archive","action":"create","reason":"no pool of this name exists and every declared disk is blank","topology":{"data":[{"type":"mirror","disks":[{"id":"bay-a","device":"sda","serial":"serial-a"},{"id":"bay-b","device":"sdb","serial":"serial-b"}]}],"cache":[],"log":[],"special":[],"dedup":[]}}""" + "\n");
     }
@@ -32,6 +33,7 @@ public sealed class PoolPlanTests
         var plan = JsonNode.Parse(run.Output)!;
 
         // Assert
+        run.ShouldNotLeakSecrets();
         plan["action"]!.GetValue<string>().ShouldBe("create");
         plan["topology"]!.AsObject().Select(pair => pair.Key).ToArray().ShouldBe(["data", "cache", "log", "special", "dedup"]);
         plan["topology"]!["data"]![0]!["type"]!.GetValue<string>().ShouldBe("raidz2");
@@ -50,6 +52,7 @@ public sealed class PoolPlanTests
         var plan = JsonNode.Parse(run.Output)!;
 
         // Assert
+        run.ShouldNotLeakSecrets();
         plan["action"]!.GetValue<string>().ShouldBe("create");
         plan["reason"]!.GetValue<string>().ShouldBe("the declared pool is gone and its recreation is declared");
         plan.AsObject().ContainsKey("guid").ShouldBeFalse();
@@ -62,6 +65,7 @@ public sealed class PoolPlanTests
         var result = await Run(Imported());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         var plan = JsonNode.Parse(result.Output)!;
         plan["action"]!.GetValue<string>().ShouldBe("none");
@@ -78,6 +82,7 @@ public sealed class PoolPlanTests
 
         // Act, Assert
         var run = await Run(site);
+        run.ShouldNotLeakSecrets();
         run.Output.ShouldContain("\"action\":\"none\"", StringComparison.Ordinal);
     }
 
@@ -94,6 +99,7 @@ public sealed class PoolPlanTests
         var result = await Run(site);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         var plan = JsonNode.Parse(result.Output)!;
         plan["action"]!.GetValue<string>().ShouldBe("import");
@@ -110,6 +116,7 @@ public sealed class PoolPlanTests
 
         // Act, Assert
         var run = await Run(site);
+        run.ShouldNotLeakSecrets();
         JsonNode.Parse(run.Output)!["guid"]!.GetValue<string>().ShouldBe("9187");
     }
 
@@ -125,6 +132,7 @@ public sealed class PoolPlanTests
         var result = await Run(site);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeRefusedWithoutStandardOutput();
         result.Error.ShouldStartWith("Invalid pool plan input: ", StringComparison.Ordinal);
         result.Error.ShouldContain(message, StringComparison.Ordinal);
@@ -138,7 +146,9 @@ public sealed class PoolPlanTests
     {
         // Act, Assert
         var firstRun = await Run(Imported());
+        firstRun.ShouldNotLeakSecrets();
         var secondRun = await Run(Imported());
+        secondRun.ShouldNotLeakSecrets();
         firstRun.Output.ShouldBe(secondRun.Output);
     }
 

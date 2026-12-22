@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>Runs <c>monitoring heartbeat</c> against a fake Gatus with a fixed clock and rejects any transcript that discloses the token.</summary>
+/// <summary>Runs <c>monitoring heartbeat</c> against a fake Gatus with a fixed clock and returns results that name what no transcript may disclose: the token.</summary>
 internal sealed class HeartbeatFixture : IDisposable
 {
     /// <summary>The moment the clock reports.</summary>
@@ -31,7 +31,7 @@ internal sealed class HeartbeatFixture : IDisposable
     /// <param name="result"><c>success</c>, <c>failure</c> or <see langword="null"/> for the controller heartbeat.</param>
     /// <param name="token">The token the environment holds.</param>
     /// <param name="declaration">The declaration text.</param>
-    public async Task<(int Exit, JsonObject? Report, string Error)> Run(string service = "vaultwarden", string? result = null, string? token = FakeGatus.Token, string declaration = Declaration)
+    public async Task<ScreenedReport> Run(string service = "vaultwarden", string? result = null, string? token = FakeGatus.Token, string declaration = Declaration)
     {
         var path = Path.Join(directory.Path, "private-heartbeat.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);
@@ -44,13 +44,8 @@ internal sealed class HeartbeatFixture : IDisposable
         }
 
         var run = await InventoryCommandHarness.Capture(root.Parse([.. args]));
-        var transcript = run.Output + run.Error;
-        foreach (var secret in new[] { FakeGatus.Token, "wrong-token", "private-heartbeat" })
-        {
-            transcript.ShouldNotContain(secret, StringComparison.Ordinal);
-        }
-
-        return (run.ExitCode, run.Output.StartsWith('{', StringComparison.Ordinal) ? JsonNode.Parse(run.Output)!.AsObject() : null, run.Error);
+        var screening = new Screening([run.Output + run.Error], [FakeGatus.Token, "wrong-token", "private-heartbeat"]);
+        return new ScreenedReport(run.ExitCode, run.Output.StartsWith('{', StringComparison.Ordinal) ? JsonNode.Parse(run.Output)!.AsObject() : null, run.Error, screening);
     }
 
     /// <summary>Removes the temporary declaration and releases the transport.</summary>

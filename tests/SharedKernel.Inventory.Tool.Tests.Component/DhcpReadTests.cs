@@ -15,6 +15,7 @@ public sealed class DhcpReadTests
         var result = await fixture.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         result.Report!["ok"]!.GetValue<bool>().ShouldBeFalse();
         result.Report!.ActionList("planned_actions").ShouldBe(["create_scope", "add_reservation:00:11:22:33:44:56", "add_reservation:00:11:22:33:44:58"]);
@@ -29,11 +30,13 @@ public sealed class DhcpReadTests
         using var fixture = DhcpFixture.Converged();
 
         var plan = await fixture.Run("plan");
+        plan.ShouldNotLeakSecrets();
 
         // Act
         var verify = await fixture.Run("verify");
 
         // Assert
+        verify.ShouldNotLeakSecrets();
         plan.Exit.ShouldBe(0);
         verify.Exit.ShouldBe(0, verify.Error);
         plan.Report!.ActionList("planned_actions").ShouldBeEmpty();
@@ -52,6 +55,7 @@ public sealed class DhcpReadTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(1);
         result.Report!["problems"]!.AsArray().ShouldHaveSingleItem();
         result.Report!.Macs("missing_reservations").Length.ShouldBe(2);
@@ -68,6 +72,7 @@ public sealed class DhcpReadTests
         var result = await fixture.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Report!.ActionList("planned_actions").ShouldBe(["add_reservation:00:11:22:33:44:58"]);
         result.Report!["changes"]!.GetValue<int>().ShouldBe(1);
     }
@@ -86,6 +91,7 @@ public sealed class DhcpReadTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(1);
         result.Report!.DifferenceFields("scope_differences").ShouldBe(["routerAddress", "useThisDnsServer", "dnsServers"]);
         var drift = result.Report!["drifted_reservations"]!.AsArray().ShouldHaveSingleItem()!;
@@ -104,6 +110,7 @@ public sealed class DhcpReadTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         result.Report!.Macs("unmanaged_reservations").ShouldBe(["00:11:22:33:44:60"]);
         result.Report!["changes"]!.GetValue<int>().ShouldBe(0);
@@ -120,6 +127,7 @@ public sealed class DhcpReadTests
         var result = await fixture.Run("verify", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         result.Report!["state"]!.GetValue<string>().ShouldBe("pre-cutover");
         fixture.Server.Requests.Select(request => request.Path).ShouldBe(["user/login", "dhcp/scopes/list", "user/logout"]);
@@ -133,11 +141,13 @@ public sealed class DhcpReadTests
         var declaration = DhcpFixture.Declaration.Replace("cutover: true", "cutover: false", StringComparison.Ordinal);
 
         var verify = await fixture.Run("verify", declaration);
+        verify.ShouldNotLeakSecrets();
 
         // Act
         var plan = await fixture.Run("plan", declaration);
 
         // Assert
+        plan.ShouldNotLeakSecrets();
         verify.Exit.ShouldBe(1);
         verify.Report!["problems"]!.AsArray().ShouldHaveSingleItem();
         plan.Exit.ShouldBe(0);
@@ -155,6 +165,7 @@ public sealed class DhcpReadTests
         var result = await fixture.Run("verify", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(1);
         result.Report!["problems"]!.AsArray().ShouldHaveSingleItem()!.GetValue<string>().ShouldContain("67/udp", StringComparison.Ordinal);
     }
@@ -171,6 +182,7 @@ public sealed class DhcpReadTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
     }
 
@@ -181,12 +193,15 @@ public sealed class DhcpReadTests
         using var fixture = new DhcpFixture();
 
         var missing = await fixture.Run("apply", password: null);
+        missing.ShouldNotLeakSecrets();
         var wrong = await fixture.Run("apply", password: "wrong-value");
+        wrong.ShouldNotLeakSecrets();
 
         // Act
         var retried = await fixture.Run("apply");
 
         // Assert
+        retried.ShouldNotLeakSecrets();
         missing.Exit.ShouldBe(2);
         wrong.Exit.ShouldBe(2);
         retried.Exit.ShouldBe(0, retried.Error);
@@ -204,6 +219,7 @@ public sealed class DhcpReadTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(2);
         result.Error.ShouldNotContain("private transport failure", StringComparison.Ordinal);
     }
@@ -229,6 +245,7 @@ public sealed class DhcpReadTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(2);
         result.Report!.ShouldBeNull();
     }
@@ -248,6 +265,7 @@ public sealed class DhcpReadTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(2);
         result.Report!.ShouldBeNull();
     }

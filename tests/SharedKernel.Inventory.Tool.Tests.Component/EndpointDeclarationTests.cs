@@ -39,6 +39,7 @@ public sealed class EndpointDeclarationTests
         foreach (var kind in Kinds)
         {
             var (result, transports) = await EndpointInvalidRun.Run(kind, declaration);
+            result.ShouldNotLeakSecrets();
             result.ExitCode.ShouldBe(2, kind + ": " + result.Output);
             result.Output.ShouldContain("Invalid endpoints declaration", StringComparison.Ordinal);
             transports.ShouldBe(0);
@@ -65,6 +66,7 @@ public sealed class EndpointDeclarationTests
         var result = await f.Run(kind, declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain($"The declaration has no {kind} section, so nothing is proven.", StringComparison.Ordinal);
     }
@@ -77,8 +79,10 @@ public sealed class EndpointDeclarationTests
 
         // Act, Assert
         var links = await f.Run("links", string.Empty, missing: true);
+        links.ShouldNotLeakSecrets();
         links.ExitCode.ShouldBe(2);
         var result = await f.Run("links", EndpointDeclarations.Links("    - url: https://a.example.test/"), "NaN");
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Supply a finite per-request timeout", StringComparison.Ordinal);
     }
@@ -95,10 +99,12 @@ public sealed class EndpointDeclarationTests
         var missing = await f.Run("certificates", EndpointDeclarations.Certificate(server.Port));
 
         // Assert
+        missing.ShouldNotLeakSecrets();
         missing.ExitCode.ShouldBe(2);
         missing.Output.ShouldContain("Invalid endpoints declaration input", StringComparison.Ordinal);
         f.Write("pki/ca.pem", "this is not a certificate");
         var notPem = await f.Run("certificates", EndpointDeclarations.Certificate(server.Port));
+        notPem.ShouldNotLeakSecrets();
         notPem.ExitCode.ShouldBe(2);
         notPem.Output.ShouldContain("The declared CA bundle holds no certificate.", StringComparison.Ordinal);
         server.Handshakes.ShouldBe(0);

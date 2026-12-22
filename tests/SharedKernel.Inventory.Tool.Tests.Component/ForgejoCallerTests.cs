@@ -23,6 +23,7 @@ public sealed class ForgejoCallerTests
         var result = await f.Run(group, verb);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuseBeforeAnyOtherRequest(f, NotAdmin);
     }
 
@@ -39,6 +40,7 @@ public sealed class ForgejoCallerTests
         var result = await f.Run(group, verb);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuseBeforeAnyOtherRequest(f, "Refused: the Forgejo token belongs to account 'someone-else', but the declaration names 'operator-example'. Nothing was changed.");
     }
 
@@ -53,6 +55,7 @@ public sealed class ForgejoCallerTests
         var result = await f.Run("protection", "plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
     }
 
@@ -67,6 +70,7 @@ public sealed class ForgejoCallerTests
         var result = await f.Run("protection", "audit");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuseBeforeAnyOtherRequest(f, Admin);
     }
 
@@ -82,6 +86,7 @@ public sealed class ForgejoCallerTests
         var result = await ForgejoRunnerSteps.Mint(f, "acme", "ci", Path.Join(dir.Path, "token"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuseBeforeAnyOtherRequest(f, Admin);
         File.Exists(Path.Join(dir.Path, "token")).ShouldBeFalse();
     }
@@ -97,6 +102,7 @@ public sealed class ForgejoCallerTests
         var result = await ForgejoRunnerSteps.Mint(f, "acme", "ci", Path.Join(dir.Path, "token"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Forge.Requests.Take(2).All(static r => r.Authorization == "token " + FakeForgejo.DelegateToken).ShouldBeTrue();
         f.Forge.Requests.Any(static r => r.Path.StartsWith("/api/v1/admin/", StringComparison.Ordinal)).ShouldBeFalse();
@@ -122,6 +128,7 @@ public sealed class ForgejoCallerTests
         };
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuseBeforeAnyOtherRequest(f, NotAdmin);
     }
 
@@ -138,6 +145,7 @@ public sealed class ForgejoCallerTests
         var result = await ForgejoRunnerSteps.Mint(f, owner, name, Path.Join(dir.Path, "token"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("The declaration has no registration with that owner and name.", StringComparison.Ordinal);
         f.Forge.ShouldHaveBeenAskedOnlyForTheAccount();
@@ -155,6 +163,7 @@ public sealed class ForgejoCallerTests
         var result = await f.Run("protection", "audit", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("has no delegate section", StringComparison.Ordinal);
         f.Forge.Requests.ShouldBeEmpty();
@@ -170,6 +179,7 @@ public sealed class ForgejoCallerTests
         var result = await f.Run("protection", "plan", ForgejoFixture.Declaration.Replace("account: delegate-example", "account: Operator-Example", StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("delegate must name a different account than operator", StringComparison.Ordinal);
         f.Forge.Requests.ShouldBeEmpty();
@@ -191,6 +201,7 @@ public sealed class ForgejoCallerTests
         var result = await f.Run("protection", "plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldNotHaveConfirmed();
     }
 }

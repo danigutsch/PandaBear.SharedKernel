@@ -13,6 +13,7 @@ public sealed class RecoveryVaultwardenRequestTests
         var result = await f.Run("vaultwarden");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(static line => line.TrimEnd()).ToArray().ShouldBe([
             "OK the test account signed in and is the declared account",
@@ -25,7 +26,8 @@ public sealed class RecoveryVaultwardenRequestTests
     {
         // Arrange
         using var f = new RecoveryFixture();
-        await f.Run("vaultwarden");
+        var vaultwardenRun = await f.Run("vaultwarden");
+        vaultwardenRun.ShouldNotLeakSecrets();
 
         // Act
         var captured = f.Vault.Captured;
@@ -57,6 +59,7 @@ public sealed class RecoveryVaultwardenRequestTests
         var result = await f.Run("vaultwarden");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.Trim().ShouldBe("FAIL the test account's API key was not accepted (HTTP 400)");
         f.Vault.Captured.ShouldHaveSingleItem();
@@ -77,6 +80,7 @@ public sealed class RecoveryVaultwardenRequestTests
         var result = await f.Run("vaultwarden");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Vault.Captured.Where(static request => request.Uri.Host != "vault.test" || request.Uri.Port != 443 || request.Uri.Scheme != "https").ToArray().ShouldBeEmpty();
         f.Vault.Captured[^1].Uri.AbsoluteUri.ShouldBe($"https://vault.test/attachments/{FakeRecoveryVault.CipherId}/{FakeRecoveryVault.AttachmentId}?token=signed-value");
@@ -93,6 +97,7 @@ public sealed class RecoveryVaultwardenRequestTests
         var result = await f.Run("vaultwarden");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Vault.Captured[^1].Uri.AbsoluteUri.ShouldBe($"https://vault.test/attachments/{FakeRecoveryVault.CipherId}/{FakeRecoveryVault.AttachmentId}?token=signed-value");
     }
@@ -108,6 +113,7 @@ public sealed class RecoveryVaultwardenRequestTests
         var result = await f.Run("vaultwarden");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain("FAIL the declared attachment is listed with an address that is not its own download path", StringComparison.Ordinal);
         f.Vault.Captured.Count.ShouldBe(3);
     }
@@ -121,9 +127,11 @@ public sealed class RecoveryVaultwardenRequestTests
 
         // Act, Assert
         var outcome = await f.Run("vaultwarden");
+        outcome.ShouldNotLeakSecrets();
         outcome.ExitCode.ShouldBe(0);
         f.Vault.Email = "other@example.test";
         var result = await f.Run("vaultwarden");
+        result.ShouldNotLeakSecrets();
         result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(static line => line.TrimEnd()).ToArray().ShouldBe([
             "OK the test account's API key was accepted",
             "FAIL the signed-in profile is not the declared account (HTTP 200)"]);
@@ -140,6 +148,7 @@ public sealed class RecoveryVaultwardenRequestTests
         var result = await f.Run("vaultwarden");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeUnprovenReporting("UNPROVEN an answer did not have the shape that a vault answer must have\n");
     }
 
@@ -150,7 +159,8 @@ public sealed class RecoveryVaultwardenRequestTests
         int total;
         using (var healthy = new RecoveryFixture())
         {
-            await healthy.Run("vaultwarden");
+            var healthyRun = await healthy.Run("vaultwarden");
+            healthyRun.ShouldNotLeakSecrets();
             total = healthy.Vault.Requests.Count;
         }
 
@@ -160,6 +170,7 @@ public sealed class RecoveryVaultwardenRequestTests
             using var f = new RecoveryFixture();
             f.Vault.DownAfter = silentFrom;
             var result = await f.Run("vaultwarden");
+            result.ShouldNotLeakSecrets();
             result.ExitCode.ShouldBe(2, $"silent from request {silentFrom + 1}: {result.Output}");
             result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Any(static line => line.StartsWith("FAIL", StringComparison.Ordinal)).ShouldBeFalse($"silent from request {silentFrom + 1}: {result.Output}");
         }
@@ -174,6 +185,7 @@ public sealed class RecoveryVaultwardenRequestTests
 
         // Act, Assert
         var outcome = await f.Run("vaultwarden");
+        outcome.ShouldNotLeakSecrets();
         outcome.Output.ShouldContain("FAIL the declared vault item is not served (HTTP 404)", StringComparison.Ordinal);
     }
 
@@ -189,6 +201,7 @@ public sealed class RecoveryVaultwardenRequestTests
         var result = await f.Run("vaultwarden");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain("UNPROVEN A request would have left the declared origin.\n", StringComparison.Ordinal);
         f.Vault.Captured.Count.ShouldBe(3);
     }

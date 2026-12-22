@@ -19,9 +19,11 @@ public sealed class ImmichResponseTests
 
         // Act, Assert
         var applied = await f.Run("admin", "apply");
+        applied.ShouldNotLeakSecrets();
         applied.ExitCode.ShouldBe(0);
         f.Server.Replace(path, body);
         var result = await f.Run("admin", "verify");
+        result.ShouldNotLeakSecrets();
         result.ShouldBeUnconfirmedByImmich();
         f.Server.Logouts.ShouldBe(f.Server.Logins);
     }
@@ -41,9 +43,11 @@ public sealed class ImmichResponseTests
         var window = await photo.Verify(f);
 
         // Assert
+        window.ShouldNotLeakSecrets();
         window.ExitCode.ShouldBe(2);
         ImmichImportFiles.Seed(f);
         var import = await ImmichImportFiles.Import(f, execute: true);
+        import.ShouldNotLeakSecrets();
         import.ExitCode.ShouldBe(2);
     }
 
@@ -61,6 +65,7 @@ public sealed class ImmichResponseTests
         var result = await ImmichImportFiles.Import(f, execute: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeUnconfirmedByImmich();
         f.Server.Logouts.ShouldBe(f.Server.Logins);
     }
@@ -82,6 +87,7 @@ public sealed class ImmichResponseTests
         var result = await photo.Verify(f);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain(expected, StringComparison.Ordinal);
     }
@@ -96,9 +102,11 @@ public sealed class ImmichResponseTests
 
         // Act, Assert
         var accepted = await photo.Verify(f);
+        accepted.ShouldNotLeakSecrets();
         accepted.ExitCode.ShouldBe(0);
         f.Server.VerdictFor = id => new JsonObject { ["id"] = id, ["action"] = "reject", ["reason"] = "duplicate", ["isTrashed"] = "no" };
         var malformed = await photo.Verify(f, "w.txt");
+        malformed.ShouldNotLeakSecrets();
         malformed.ExitCode.ShouldBe(2);
         File.Exists(Path.Join(f.Root, "w.txt")).ShouldBeFalse();
     }
@@ -111,13 +119,17 @@ public sealed class ImmichResponseTests
 
         // Act, Assert
         var directorySite = await f.RunWith(ImmichFixture.Declaration, ["admin", "plan", "--site", f.Root], CancellationToken.None);
+        directorySite.ShouldNotLeakSecrets();
         directorySite.Output.ShouldContain("Invalid Immich site declaration.", StringComparison.Ordinal);
         var overlongSite = await f.RunWith(ImmichFixture.Declaration, ["admin", "plan", "--site", Path.Join(f.Root, new string('a', 5000))], CancellationToken.None);
+        overlongSite.ShouldNotLeakSecrets();
         overlongSite.ExitCode.ShouldBe(2);
         var invalidDeclaration = await f.RunWith("version: 1\nserver: [", ["admin", "plan", "--site", "{site}"], CancellationToken.None);
+        invalidDeclaration.ShouldNotLeakSecrets();
         invalidDeclaration.ExitCode.ShouldBe(2);
         f.Server.Replace("server/config", "{not json");
         var result = await f.Run("admin", "plan");
+        result.ShouldNotLeakSecrets();
         result.ShouldBeUnconfirmedByImmich();
     }
 
@@ -132,6 +144,7 @@ public sealed class ImmichResponseTests
         var result = await f.Run("admin", "plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeUnconfirmedByImmich();
     }
 
@@ -147,13 +160,16 @@ public sealed class ImmichResponseTests
         var refused = await f.Run("admin", "verify");
 
         // Assert
+        refused.ShouldNotLeakSecrets();
         refused.ExitCode.ShouldBe(2);
         refused.Output.ShouldContain("(HTTP 500)", StringComparison.Ordinal);
         f.Server.Fail("POST", "auth/login", HttpStatusCode.OK);
         var tokenless = await f.Run("admin", "verify");
+        tokenless.ShouldNotLeakSecrets();
         tokenless.ExitCode.ShouldBe(2);
         f.Server.Drop("POST", "auth/login");
         var dropped = await f.Run("admin", "verify");
+        dropped.ShouldNotLeakSecrets();
         dropped.ExitCode.ShouldBe(2);
         dropped.Output.ShouldNotContain("(HTTP", StringComparison.Ordinal);
         f.Server.Logins.ShouldBe(0);
@@ -174,6 +190,7 @@ public sealed class ImmichResponseTests
         var result = await f.Run("admin", "verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeUnconfirmedByImmich();
         result.Output.ShouldNotContain("   at ", StringComparison.Ordinal);
     }
@@ -190,6 +207,7 @@ public sealed class ImmichResponseTests
         var result = await f.Run("admin", "plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("COULD NOT END the Immich session; it expires on its own.", StringComparison.Ordinal);
     }
@@ -207,6 +225,7 @@ public sealed class ImmichResponseTests
         var result = await photo.Verify(f);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         new FileInfo(output).Length.ShouldBe(16_777_217);
         File.Exists(output + ".tmp").ShouldBeFalse();
@@ -225,6 +244,7 @@ public sealed class ImmichResponseTests
         var result = await ImmichWindowFiles.Verify(f, candidates, [report], Path.Join(f.Root, "v.txt"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         f.Server.Requests.ShouldBeEmpty();
     }

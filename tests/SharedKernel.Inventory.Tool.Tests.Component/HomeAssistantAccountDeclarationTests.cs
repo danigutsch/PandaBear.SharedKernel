@@ -31,6 +31,8 @@ public sealed class HomeAssistantAccountDeclarationTests
         var applyRun = await f.Run("accounts", "apply", f.Declaration(people));
 
         // Assert
+        applyRun.ShouldNotLeakSecrets();
+        applyRun.ShouldHaveRevokedEveryGrant();
         applyRun.ExitCode.ShouldBe(2);
         f.SecretReads.ShouldBeEmpty();
         f.Appliance.Requests.ShouldBeEmpty();
@@ -79,6 +81,8 @@ public sealed class HomeAssistantAccountDeclarationTests
         var planRun = await f.Run("accounts", "plan", f.Declaration(people));
 
         // Assert
+        planRun.ShouldNotLeakSecrets();
+        planRun.ShouldHaveRevokedEveryGrant();
         planRun.ExitCode.ShouldBe(2);
         f.Appliance.Requests.ShouldBeEmpty();
     }
@@ -94,9 +98,13 @@ public sealed class HomeAssistantAccountDeclarationTests
         var planRun = await f.Run("accounts", "plan", declaration);
 
         // Assert
+        planRun.ShouldNotLeakSecrets();
+        planRun.ShouldHaveRevokedEveryGrant();
         planRun.ExitCode.ShouldBe(2);
         f.Appliance.Requests.ShouldBeEmpty();
         var secondPlanRun = await f.Run("camera", "plan", declaration);
+        secondPlanRun.ShouldNotLeakSecrets();
+        secondPlanRun.ShouldHaveRevokedEveryGrant();
         secondPlanRun.ExitCode.ShouldBe(0);
     }
 

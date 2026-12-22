@@ -13,6 +13,8 @@ public sealed class HomeAssistantAccountsTests
         var result = await f.Run("accounts", "plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("create: alex", StringComparison.Ordinal);
         result.Output.ShouldContain("create: blake", StringComparison.Ordinal);
@@ -28,10 +30,16 @@ public sealed class HomeAssistantAccountsTests
 
         // Act, Assert
         var unapplied = await f.Run("accounts", "verify");
+        unapplied.ShouldNotLeakSecrets();
+        unapplied.ShouldHaveRevokedEveryGrant();
         unapplied.ExitCode.ShouldBe(1);
         var applied = await f.Run("accounts", "apply");
+        applied.ShouldNotLeakSecrets();
+        applied.ShouldHaveRevokedEveryGrant();
         applied.ExitCode.ShouldBe(0);
         var settled = await f.Run("accounts", "verify");
+        settled.ShouldNotLeakSecrets();
+        settled.ShouldHaveRevokedEveryGrant();
         settled.ExitCode.ShouldBe(0, settled.Output);
         settled.Output.ShouldContain("No changes.", StringComparison.Ordinal);
     }
@@ -46,12 +54,16 @@ public sealed class HomeAssistantAccountsTests
         var result = await f.Run("accounts", "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("Accounts verified.", StringComparison.Ordinal);
         f.Appliance.Login("alex", HomeAssistantApplianceFixture.AlexPassword).ShouldNotBeNull().Groups.ShouldBe(["system-admin"]);
         f.Appliance.Login("blake", HomeAssistantApplianceFixture.BlakePassword).ShouldNotBeNull().Name.ShouldBe("Blake Example");
         f.Appliance.Grants.Count(static grant => grant.User.Username == "alex").ShouldBe(1);
         var planned = await f.Run("accounts", "plan");
+        planned.ShouldNotLeakSecrets();
+        planned.ShouldHaveRevokedEveryGrant();
         planned.Output.ShouldContain("No changes.", StringComparison.Ordinal);
         f.Appliance.Writes.Count(static type => type == "config/auth/create").ShouldBe(2);
     }
@@ -68,15 +80,23 @@ public sealed class HomeAssistantAccountsTests
         var kept = await f.Run("accounts", "apply");
 
         // Assert
+        kept.ShouldNotLeakSecrets();
+        kept.ShouldHaveRevokedEveryGrant();
         kept.ExitCode.ShouldBe(0, kept.Output);
         f.Appliance.Login("alex", "chosen-by-the-person").ShouldNotBeNull();
         f.Appliance.Writes.ShouldBeEmpty();
         var verification = await f.Run("accounts", "verify");
+        verification.ShouldNotLeakSecrets();
+        verification.ShouldHaveRevokedEveryGrant();
         verification.ExitCode.ShouldBe(0);
 
         var resetVerification = await f.Run("accounts", "verify", reset: true);
+        resetVerification.ShouldNotLeakSecrets();
+        resetVerification.ShouldHaveRevokedEveryGrant();
         resetVerification.ExitCode.ShouldBe(1);
         var forced = await f.Run("accounts", "apply", reset: true);
+        forced.ShouldNotLeakSecrets();
+        forced.ShouldHaveRevokedEveryGrant();
         forced.ExitCode.ShouldBe(0, forced.Output);
         f.Appliance.Login("alex", "chosen-by-the-person").ShouldBeNull();
         f.Appliance.Login("alex", HomeAssistantApplianceFixture.AlexPassword).ShouldNotBeNull();
@@ -95,6 +115,8 @@ public sealed class HomeAssistantAccountsTests
         var result = await f.Run("accounts", "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("promote: alex", StringComparison.Ordinal);
         f.Appliance.Writes.ShouldBe(["config/auth/update"]);
@@ -113,6 +135,8 @@ public sealed class HomeAssistantAccountsTests
         var result = await f.Run("accounts", "apply", reset: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("undeclared: guest", StringComparison.Ordinal);
         result.Output.ShouldNotContain("undeclared: emergency", StringComparison.Ordinal);
@@ -136,6 +160,8 @@ public sealed class HomeAssistantAccountsTests
         var result = await f.Run("accounts", verb);
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(expected, result.Output);
         result.Output.ShouldContain("refuse-owner: alex", StringComparison.Ordinal);
         f.Appliance.Writes.ShouldBeEmpty();
@@ -152,6 +178,8 @@ public sealed class HomeAssistantAccountsTests
         var result = await f.Run("accounts", "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(2, result.Output);
         result.Output.ShouldContain("refuse-owner: blake", StringComparison.Ordinal);
         result.Output.ShouldContain("A declared login is the permanent owner. Nothing was changed.", StringComparison.Ordinal);
@@ -172,6 +200,8 @@ public sealed class HomeAssistantAccountsTests
         var result = await f.Run("accounts", "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(1, result.Output);
         f.Appliance.Login("alex", "chosen-by-the-person").ShouldNotBeNull().Groups.ShouldNotContain("system-admin");
     }
@@ -187,6 +217,8 @@ public sealed class HomeAssistantAccountsTests
         var result = await f.Run("accounts", "apply", reset: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldNotContain("wrong-owner-secret", StringComparison.Ordinal);
         f.Appliance.Commands.ShouldBeEmpty();
@@ -202,6 +234,8 @@ public sealed class HomeAssistantAccountsTests
 
         // Act, Assert
         var refused = await f.Run("accounts", "apply");
+        refused.ShouldNotLeakSecrets();
+        refused.ShouldHaveRevokedEveryGrant();
         refused.ExitCode.ShouldBe(2);
         f.Appliance.Writes.ShouldBeEmpty();
         f.Appliance.Commands.ShouldNotBeEmpty();
@@ -209,6 +243,8 @@ public sealed class HomeAssistantAccountsTests
         f.Appliance.Commands.Clear();
         f.Secrets.Remove("ADMIN_CREDENTIAL");
         var refusedAgain = await f.Run("accounts", "apply");
+        refusedAgain.ShouldNotLeakSecrets();
+        refusedAgain.ShouldHaveRevokedEveryGrant();
         refusedAgain.ExitCode.ShouldBe(2);
         f.Appliance.Commands.ShouldBeEmpty();
     }
@@ -222,6 +258,8 @@ public sealed class HomeAssistantAccountsTests
 
         // Act, Assert
         var partial = await f.Run("accounts", "apply");
+        partial.ShouldNotLeakSecrets();
+        partial.ShouldHaveRevokedEveryGrant();
         partial.ExitCode.ShouldBe(1);
     }
 
@@ -236,6 +274,8 @@ public sealed class HomeAssistantAccountsTests
 
         // Act, Assert
         var resetApply = await f.Run("accounts", "apply", reset: true);
+        resetApply.ShouldNotLeakSecrets();
+        resetApply.ShouldHaveRevokedEveryGrant();
         resetApply.ExitCode.ShouldBe(2);
         f.Appliance.Login("alex", HomeAssistantApplianceFixture.AlexPassword).ShouldBeNull();
     }
@@ -255,6 +295,8 @@ public sealed class HomeAssistantAccountsTests
         var result = await f.Run("accounts", "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(2);
         result.Output.Contains("could not be removed", StringComparison.Ordinal).ShouldBe(!removable);
         f.Appliance.Users.Count.ShouldBe(removable ? 3 : 4);
@@ -270,10 +312,14 @@ public sealed class HomeAssistantAccountsTests
 
         // Act, Assert
         var refused = await f.Run("accounts", "apply");
+        refused.ShouldNotLeakSecrets();
+        refused.ShouldHaveRevokedEveryGrant();
         refused.ExitCode.ShouldBe(2);
         f.Appliance.Refused.Clear();
         f.Appliance.Refused.Add("auth/current_user");
         var refusedAgain = await f.Run("accounts", "apply");
+        refusedAgain.ShouldNotLeakSecrets();
+        refusedAgain.ShouldHaveRevokedEveryGrant();
         refusedAgain.ExitCode.ShouldBe(2);
         f.Appliance.Writes.ShouldBeEmpty();
     }
@@ -289,6 +335,8 @@ public sealed class HomeAssistantAccountsTests
         var result = await f.Run("accounts", "plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(2);
         f.Appliance.Outstanding.ShouldNotBeEmpty();
     }

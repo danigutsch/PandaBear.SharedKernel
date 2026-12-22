@@ -30,14 +30,14 @@ internal sealed class PostgresTlsFixture : IDisposable
     /// <param name="declaration">The declaration text.</param>
     /// <param name="rotate">Whether <c>--rotate</c> is passed.</param>
     /// <param name="at">The clock, or <see langword="null"/> for <see cref="Now"/>.</param>
-    public async Task<(int ExitCode, string Output)> Mint(string output, string declaration = Declaration, bool rotate = false, DateTimeOffset? at = null)
+    public async Task<ScreenedRun> Mint(string output, string declaration = Declaration, bool rotate = false, DateTimeOffset? at = null)
         => await Run(["mint", "--site", PathOf("private-pg.yml"), "--output", PathOf(output), .. rotate ? RotateArgument : []], declaration, at);
 
     /// <summary>Verifies the material in <paramref name="material"/>.</summary>
     /// <param name="material">The directory, relative to the temporary directory.</param>
     /// <param name="declaration">The declaration text.</param>
     /// <param name="at">The clock, or <see langword="null"/> for <see cref="Now"/>.</param>
-    public async Task<(int ExitCode, string Output)> Verify(string material, string declaration = Declaration, DateTimeOffset? at = null)
+    public async Task<ScreenedRun> Verify(string material, string declaration = Declaration, DateTimeOffset? at = null)
         => await Run(["verify", "--site", PathOf("private-pg.yml"), "--material", PathOf(material)], declaration, at);
 
     /// <summary>Copies one file between two material directories.</summary>
@@ -171,19 +171,19 @@ internal sealed class PostgresTlsFixture : IDisposable
 
     /// <summary>Verifies against a declaration file that does not exist, with the operator that the real tool uses.</summary>
     /// <param name="material">The directory, relative to the temporary directory.</param>
-    public async Task<(int ExitCode, string Output)> VerifyWithoutDeclaration(string material)
+    public async Task<ScreenedRun> VerifyWithoutDeclaration(string material)
         => await Run(["verify", "--site", PathOf("private-pg.yml"), "--material", PathOf(material)], null, null, useDefaultOperator: true);
 
     /// <summary>Mints with an operator that creates the identity the test supplies.</summary>
     /// <param name="output">The output directory, relative to the temporary directory.</param>
     /// <param name="create">Creates the identity.</param>
-    public async Task<(int ExitCode, string Output)> MintWith(string output, Func<PostgresTlsDeclaration, DateTimeOffset, PostgresTlsIdentity> create)
+    public async Task<ScreenedRun> MintWith(string output, Func<PostgresTlsDeclaration, DateTimeOffset, PostgresTlsIdentity> create)
         => await Run(["mint", "--site", PathOf("private-pg.yml"), "--output", PathOf(output)], Declaration, null, create);
 
     /// <summary>Mints with the site's credentials options, so that the store options can be given.</summary>
     /// <param name="store">The synthetic site store.</param>
     /// <param name="destination">The destination options.</param>
-    public async Task<(int ExitCode, string Output)> MintInto(CustodyStore store, params string[] destination)
+    public async Task<ScreenedRun> MintInto(CustodyStore store, params string[] destination)
     {
         this.store = store;
         return await Run(["mint", "--site", PathOf("private-pg.yml"), .. destination, "--credentials", Path.Join(store.Root, "credentials.yml"), "--credentials-identity", store.Identity], Declaration, null);
@@ -191,18 +191,18 @@ internal sealed class PostgresTlsFixture : IDisposable
 
     /// <summary>Mints with a store option but without the credentials options.</summary>
     /// <param name="destination">The destination options.</param>
-    public async Task<(int ExitCode, string Output)> MintWithoutCredentials(params string[] destination)
+    public async Task<ScreenedRun> MintWithoutCredentials(params string[] destination)
         => await Run(["mint", "--site", PathOf("private-pg.yml"), .. destination], Declaration, null);
 
     /// <summary>Verifies with a store source but without the credentials options.</summary>
     /// <param name="source">The source options.</param>
-    public async Task<(int ExitCode, string Output)> VerifyWithoutCredentials(params string[] source)
+    public async Task<ScreenedRun> VerifyWithoutCredentials(params string[] source)
         => await Run(["verify", "--site", PathOf("private-pg.yml"), .. source], Declaration, null);
 
     /// <summary>Verifies a pair that the store holds, with the site's credentials options.</summary>
     /// <param name="store">The synthetic site store.</param>
     /// <param name="source">The source options.</param>
-    public async Task<(int ExitCode, string Output)> VerifyFromStore(CustodyStore store, params string[] source)
+    public async Task<ScreenedRun> VerifyFromStore(CustodyStore store, params string[] source)
     {
         this.store = store;
         return await Run(["verify", "--site", PathOf("private-pg.yml"), .. source, "--credentials", Path.Join(store.Root, "credentials.yml"), "--credentials-identity", store.Identity], Declaration, null);
@@ -210,7 +210,7 @@ internal sealed class PostgresTlsFixture : IDisposable
 
     private CustodyStore? store;
 
-    private async Task<(int ExitCode, string Output)> Run(string[] arguments, string? declaration, DateTimeOffset? at, Func<PostgresTlsDeclaration, DateTimeOffset, PostgresTlsIdentity>? create = null, bool useDefaultOperator = false)
+    private async Task<ScreenedRun> Run(string[] arguments, string? declaration, DateTimeOffset? at, Func<PostgresTlsDeclaration, DateTimeOffset, PostgresTlsIdentity>? create = null, bool useDefaultOperator = false)
     {
         if (declaration is null)
         {
@@ -229,15 +229,13 @@ internal sealed class PostgresTlsFixture : IDisposable
 
         var run = await InventoryCommandHarness.Capture(root.Parse(["postgres", "tls", .. arguments]));
         var transcript = run.Output + run.Error;
-        transcript.ShouldNotContain("PRIVATE KEY", StringComparison.Ordinal);
-        transcript.ShouldNotContain("private-pg", StringComparison.Ordinal);
-        transcript.ShouldNotContain(directory.Path, StringComparison.Ordinal);
-        ShouldHoldNoKey(transcript);
-        return (run.ExitCode, transcript);
+        var screening = new Screening([transcript], ["PRIVATE KEY", "private-pg", directory.Path, .. ServerKeyLines()]);
+        return new ScreenedRun(run.ExitCode, transcript, string.Empty, screening);
     }
 
-    private void ShouldHoldNoKey(string transcript)
+    private List<string> ServerKeyLines()
     {
+        List<string> lines = [];
         foreach (var path in System.IO.Directory.GetFiles(directory.Path, "server.key", SearchOption.AllDirectories))
         {
             if (!CanRead(Path.GetRelativePath(directory.Path, path)))
@@ -245,11 +243,10 @@ internal sealed class PostgresTlsFixture : IDisposable
                 continue;
             }
 
-            foreach (var line in File.ReadAllLines(path).Where(static l => l.Length > 8 && !l.StartsWith("-----", StringComparison.Ordinal)))
-            {
-                transcript.ShouldNotContain(line, StringComparison.Ordinal);
-            }
+            lines.AddRange(File.ReadAllLines(path).Where(static l => l.Length > 8 && !l.StartsWith("-----", StringComparison.Ordinal)));
         }
+
+        return lines;
     }
 
     /// <inheritdoc/>

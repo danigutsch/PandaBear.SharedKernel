@@ -17,6 +17,7 @@ public sealed class StandbyAccessTests
         var result = await f.Standby(StandbyDeclaration(), StandbyObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("OK policy proxy_http stacks[proxy].env.PROXY_HTTP_BIND: bind=0.0.0.0:80 tls=none remoteHumanAccess=vpn_only publicIngress=disabled", StringComparison.Ordinal);
         result.Output.ShouldContain("OK policy node node_bind: bind=192.0.2.9:9100", StringComparison.Ordinal);
@@ -36,6 +37,7 @@ public sealed class StandbyAccessTests
         var result = await f.Standby(StandbyDeclaration(), observation);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFailVerificationReporting("FAIL policy proxy_https stacks[proxy].env.PROXY_HTTPS_BIND: bind mismatch, actual=192.0.2.9:4443 expected=192.0.2.9:443");
     }
 
@@ -52,6 +54,7 @@ public sealed class StandbyAccessTests
         var result = await f.Standby(StandbyDeclaration(), observation);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFailVerificationReporting("FAIL coverage watch:SNEAKY_BIND: bind=0.0.0.0:9999: published bind has no policy entry", "FAIL coverage watch:SNEAKY_BIND12: bind=:9998");
     }
 
@@ -67,6 +70,7 @@ public sealed class StandbyAccessTests
         var result = await f.Standby(declaration, StandbyObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldNotContain("coverage watch:WATCH_BIND2", StringComparison.Ordinal);
         result.Output.ShouldContain("FAIL policy watch stacks[watch].env.WATCH_BIND2: no WATCH_BIND2 in the watch stack env", StringComparison.Ordinal);
     }
@@ -89,6 +93,7 @@ public sealed class StandbyAccessTests
         var result = await f.Standby(declaration, StandbyObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFailVerificationReporting($"FAIL policy watch: {message}");
     }
 
@@ -105,6 +110,7 @@ public sealed class StandbyAccessTests
         var result = await f.Standby(declaration, StandbyObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain("FAIL policy daemon: type: direct_protocol needs a reason", StringComparison.Ordinal);
         result.Output.ShouldContain("FAIL policy proxy_https: type: browser needs publishedAs", StringComparison.Ordinal);
     }
@@ -122,6 +128,7 @@ public sealed class StandbyAccessTests
         var result = await f.Standby(declaration, StandbyObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain("FAIL policy watch: policy entry is not a mapping", StringComparison.Ordinal);
         result.Output.ShouldContain("FAIL policy node: entry names no stack, variable or file to read the bind from", StringComparison.Ordinal);
     }
@@ -136,12 +143,15 @@ public sealed class StandbyAccessTests
 
         // Act, Assert
         var standbyRun = await f.Standby(StandbyDeclaration(), observation);
+        standbyRun.ShouldNotLeakSecrets();
         standbyRun.Output.ShouldContain("FAIL policy node node_bind: the observation declares no variable node_bind", StringComparison.Ordinal);
         Set(observation, "variables", """{"node_bind": "0.0.0.0:9100"}""");
         var secondStandbyRun = await f.Standby(StandbyDeclaration(), observation);
+        secondStandbyRun.ShouldNotLeakSecrets();
         secondStandbyRun.Output.ShouldContain("bind mismatch, actual=0.0.0.0:9100 expected=192.0.2.9:9100", StringComparison.Ordinal);
         Set(observation, "variables", """{"node_bind": 5}""");
         var thirdStandbyRun = await f.Standby(StandbyDeclaration(), observation);
+        thirdStandbyRun.ShouldNotLeakSecrets();
         thirdStandbyRun.Output.ShouldContain("bind mismatch", StringComparison.Ordinal);
     }
 
@@ -157,6 +167,7 @@ public sealed class StandbyAccessTests
         var result = await f.Standby(declaration, StandbyObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain("FAIL policy watch stacks[bare].env.WATCH_BIND2: no WATCH_BIND2 in the bare stack env", StringComparison.Ordinal);
     }
 
@@ -169,9 +180,11 @@ public sealed class StandbyAccessTests
 
         // Act, Assert
         var standbyRun = await f.Standby(StandbyDeclaration(), StandbyObservation());
+        standbyRun.ShouldNotLeakSecrets();
         standbyRun.Output.ShouldContain("FAIL policy daemon launchd/daemon.plist: bind mismatch, actual=192.0.2.9:7001 expected=192.0.2.9:7000", StringComparison.Ordinal);
         f.Write("launchd/daemon.plist", "<plist><string>--other=1</string></plist>");
         var secondStandbyRun = await f.Standby(StandbyDeclaration(), StandbyObservation());
+        secondStandbyRun.ShouldNotLeakSecrets();
         secondStandbyRun.Output.ShouldContain("OK policy daemon launchd/daemon.plist", StringComparison.Ordinal);
     }
 
@@ -190,6 +203,7 @@ public sealed class StandbyAccessTests
         var result = await f.Standby(declaration, StandbyObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFailVerificationReporting(message);
     }
 
@@ -203,6 +217,7 @@ public sealed class StandbyAccessTests
 
         // Act, Assert
         var standbyRun = await f.Standby(declaration, StandbyObservation());
+        standbyRun.ShouldNotLeakSecrets();
         standbyRun.Output.ShouldContain("listenFlag must name the flag that sets the listen address", StringComparison.Ordinal);
     }
 
@@ -220,9 +235,11 @@ public sealed class StandbyAccessTests
         var hidden = await f.Standby(declaration, observation);
 
         // Assert
+        hidden.ShouldNotLeakSecrets();
         hidden.Output.ShouldNotContain("fixture-token", StringComparison.Ordinal);
         Entry(declaration, "node")["variable"] = "node_bind";
         var shown = await f.Standby(declaration, observation);
+        shown.ShouldNotLeakSecrets();
         shown.Output.ShouldContain("actual=<not an address>", StringComparison.Ordinal);
         shown.Output.ShouldNotContain("fixture-token", StringComparison.Ordinal);
     }
@@ -245,6 +262,7 @@ public sealed class StandbyAccessTests
         var result = await f.Standby(StandbyDeclaration(), observation);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain($"actual={(bind.StartsWith(':', StringComparison.Ordinal) ? "0.0.0.0" + bind : bind)}", StringComparison.Ordinal);
     }
 
@@ -266,6 +284,7 @@ public sealed class StandbyAccessTests
         var result = await f.Standby(StandbyDeclaration(), observation);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain($"actual={shown}", StringComparison.Ordinal);
     }
 
@@ -284,6 +303,7 @@ public sealed class StandbyAccessTests
         var result = await f.RunText("standby", YamlWriter.Write(StandbyDeclaration()), observation);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeRefusedReporting("Invalid standby observation: " + message);
     }
 
@@ -302,6 +322,7 @@ public sealed class StandbyAccessTests
         var result = await f.Standby(declaration, StandbyObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeRefusedReporting($"Invalid access policy declaration: {message}");
     }
 
@@ -315,6 +336,7 @@ public sealed class StandbyAccessTests
 
         // Act, Assert
         var standbyRun = await f.Standby(declaration, StandbyObservation());
+        standbyRun.ShouldNotLeakSecrets();
         standbyRun.Output.ShouldContain("A policy entry has the unknown name 'plist'.", StringComparison.Ordinal);
     }
 }

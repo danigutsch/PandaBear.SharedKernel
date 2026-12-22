@@ -20,6 +20,7 @@ public sealed class AuthentikPeopleOffboardTests
         var result = await f.Run("offboard", Gone, ["--person", "bob"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("people offboard report: bob", StringComparison.Ordinal);
         result.Output.ShouldContain("OK: the declaration no longer declares them.", StringComparison.Ordinal);
@@ -43,6 +44,7 @@ public sealed class AuthentikPeopleOffboardTests
         var result = await f.Run("offboard", Gone, ["--person", "bob", "--ack"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Server.Writes.ToArray().ShouldBe([$"PATCH /api/v3/core/users/{bobPk}/", "POST /api/v3/core/groups/g-family/remove_user/"]);
         f.Server.Writes.ShouldNotContain(static write => write.StartsWith("DELETE", StringComparison.Ordinal));
@@ -65,6 +67,7 @@ public sealed class AuthentikPeopleOffboardTests
         var result = await f.Run("offboard", extra: ["--person", "bob", "--ack"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("STILL DECLARED", StringComparison.Ordinal);
         result.Output.ShouldContain("bob is still declared, refusing to revoke", StringComparison.Ordinal);
@@ -81,6 +84,7 @@ public sealed class AuthentikPeopleOffboardTests
         var result = await f.Run("offboard", Gone, ["--person", "root", "--ack"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("owns the API token in use, refusing to revoke", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
@@ -98,6 +102,7 @@ public sealed class AuthentikPeopleOffboardTests
         var result = await f.Run("offboard", Gone, ["--person", "dave", "--ack"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("already disabled", StringComparison.Ordinal);
         f.Server.Writes.ShouldNotContain(static write => write.StartsWith("PATCH", StringComparison.Ordinal));
@@ -114,6 +119,7 @@ public sealed class AuthentikPeopleOffboardTests
         var result = await f.Run("offboard", Gone, ["--person", "nobody", "--ack"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("no live Authentik user by that name", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
@@ -130,6 +136,7 @@ public sealed class AuthentikPeopleOffboardTests
         var result = await f.Run("offboard", Gone, ["--person", "bob", "--ack"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL bob: read back, the account is still active or still holds groups", StringComparison.Ordinal);
     }
@@ -146,6 +153,7 @@ public sealed class AuthentikPeopleOffboardTests
         var result = await f.Run("offboard", Gone, ["--person", "dave", "--ack"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("WARN dave: unknown group archive, left in place", StringComparison.Ordinal);
         f.Server.GroupsOf("dave").ShouldBe(["archive"]);
@@ -161,6 +169,7 @@ public sealed class AuthentikPeopleOffboardTests
         var result = await f.Run("offboard", Gone);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldNotBe(0);
         f.Server.Requests.ShouldBeEmpty();
     }
@@ -176,6 +185,7 @@ public sealed class AuthentikPeopleOffboardTests
         var result = await f.RunStreams("offboard", Gone, ["--person", "bob", "--ack"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Error.ShouldBe("FAIL bob: read back, the account is still active or still holds groups\n");
         result.Output.ShouldContain("OK bob: account disabled (not deleted, for the audit trail)", StringComparison.Ordinal);

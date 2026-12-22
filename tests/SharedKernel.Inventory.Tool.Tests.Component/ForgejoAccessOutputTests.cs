@@ -13,6 +13,7 @@ public sealed class ForgejoAccessOutputTests
         var result = await f.Run("access", "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldStartWith("OK alice: added to acme/Owners\nOK bob: added to acme/Owners\n--- re-verify ---\n", StringComparison.Ordinal);
         result.Output.ShouldEndWith("OK: every declared person with an account is in acme/Owners\n", StringComparison.Ordinal);
@@ -29,6 +30,7 @@ public sealed class ForgejoAccessOutputTests
         var result = await f.Run("access", "plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         var notes = result.Output.Split('\n').Where(static line => line.Contains("in acme/Owners but not declared", StringComparison.Ordinal)).Select(static line => line.Split(':')[0]).ToArray();
         notes.ShouldBe(["NOTE amy", "NOTE Mike", "NOTE zed"]);
@@ -47,6 +49,7 @@ public sealed class ForgejoAccessOutputTests
         var result = await f.Run("access", "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldNotHaveConfirmed();
         f.Forge.Writes.ShouldBeEmpty();
     }

@@ -18,6 +18,7 @@ public sealed class RecoveryAuthentikRequestTests
         var result = await f.Run("authentik");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(static line => line.TrimEnd()).ToArray().ShouldBe([
             Pass,
@@ -34,7 +35,8 @@ public sealed class RecoveryAuthentikRequestTests
     {
         // Arrange
         using var f = new RecoveryFixture();
-        await f.Run("authentik");
+        var authentikRun = await f.Run("authentik");
+        authentikRun.ShouldNotLeakSecrets();
 
         // Act
         var gets = f.Authentik.Captured;
@@ -59,7 +61,8 @@ public sealed class RecoveryAuthentikRequestTests
     {
         // Arrange
         using var f = new RecoveryFixture();
-        await f.Run("authentik");
+        var authentikRun = await f.Run("authentik");
+        authentikRun.ShouldNotLeakSecrets();
 
         // Act
         var authorize = f.Authentik.Captured.Where(static request => request.Uri.AbsolutePath == "/application/o/authorize/").ShouldHaveSingleItem();
@@ -81,7 +84,8 @@ public sealed class RecoveryAuthentikRequestTests
     {
         // Arrange
         using var f = new RecoveryFixture();
-        await f.Run("authentik");
+        var authentikRun = await f.Run("authentik");
+        authentikRun.ShouldNotLeakSecrets();
 
         // Act
         var token = f.Authentik.Captured.Where(static request => request.Uri.AbsolutePath == "/application/o/token/").ShouldHaveSingleItem();
@@ -102,7 +106,8 @@ public sealed class RecoveryAuthentikRequestTests
     {
         // Arrange
         using var f = new RecoveryFixture();
-        await f.Run("authentik");
+        var authentikRun = await f.Run("authentik");
+        authentikRun.ShouldNotLeakSecrets();
 
         // Act
         var forward = f.Authentik.Captured.Where(static request => request.Uri.AbsolutePath == "/outpost.goauthentik.io/auth/caddy").ShouldHaveSingleItem();
@@ -132,6 +137,7 @@ public sealed class RecoveryAuthentikRequestTests
         var result = await f.Run("authentik");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         if (admitted)
         {
             result.Output.ShouldContain("OK forward authentication: https://app.test/ admits tester", StringComparison.Ordinal);
@@ -152,6 +158,7 @@ public sealed class RecoveryAuthentikRequestTests
         var result = await f.Run("authentik");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         f.Authentik.Requests.ShouldNotContain(static request => request.Path == "/outpost.goauthentik.io/auth/caddy");
     }
@@ -179,6 +186,7 @@ public sealed class RecoveryAuthentikRequestTests
         var result = await f.Run("authentik", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFailVerificationReporting($"FAIL authentik refused the {(key.StartsWith("username", StringComparison.Ordinal) ? "nobody" : "tester")} credential in the flow ({stage} stage)");
     }
 
@@ -193,6 +201,7 @@ public sealed class RecoveryAuthentikRequestTests
         var result = await f.Run("authentik");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain(Pass, StringComparison.Ordinal);
         f.Authentik.Captured.Count(static request => request.Method == "POST" && request.Body.Contains("ak-stage-authenticator-validate", StringComparison.Ordinal)).ShouldBe(2);
     }
@@ -208,11 +217,13 @@ public sealed class RecoveryAuthentikRequestTests
         var result = await f.Run("authentik");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         f.Authentik.Posts.ShouldBe(1);
         result.Output.ShouldContain("(password stage)", StringComparison.Ordinal);
         using var other = new RecoveryFixture();
         other.Authentik.ExecutorBody = "{}";
         var authentikRun = await other.Run("authentik");
+        authentikRun.ShouldNotLeakSecrets();
         authentikRun.Output.ShouldContain("FAIL the flow asks for '', a stage this check never answers: it enrolls no device, grants nothing and spends no printed code", StringComparison.Ordinal);
         other.Authentik.Posts.ShouldBe(0);
     }
@@ -226,6 +237,7 @@ public sealed class RecoveryAuthentikRequestTests
 
         // Act, Assert
         var authentikRun = await f.Run("authentik");
+        authentikRun.ShouldNotLeakSecrets();
         authentikRun.Output.ShouldContain("UNPROVEN the flow executor answered HTTP 200, not a challenge", StringComparison.Ordinal);
     }
 
@@ -242,6 +254,7 @@ public sealed class RecoveryAuthentikRequestTests
         var result = await f.Run("authentik");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeUnprovenReporting("UNPROVEN an answer did not have the shape that the flow, the discovery document or a token must have\n");
     }
 
@@ -254,6 +267,7 @@ public sealed class RecoveryAuthentikRequestTests
 
         // Act, Assert
         var authentikRun = await f.Run("authentik");
+        authentikRun.ShouldNotLeakSecrets();
         authentikRun.Output.ShouldContain("FAIL the ID token of client-one is not bound to this request: its nonce, expiry, audience, authorized party or issuer differ", StringComparison.Ordinal);
     }
 
@@ -264,7 +278,8 @@ public sealed class RecoveryAuthentikRequestTests
         int total;
         using (var healthy = new RecoveryFixture())
         {
-            await healthy.Run("authentik");
+            var healthyRun = await healthy.Run("authentik");
+            healthyRun.ShouldNotLeakSecrets();
             total = healthy.Authentik.Requests.Count;
         }
 
@@ -274,6 +289,7 @@ public sealed class RecoveryAuthentikRequestTests
             using var f = new RecoveryFixture();
             f.Authentik.DownAfter = silentFrom;
             var result = await f.Run("authentik");
+            result.ShouldNotLeakSecrets();
             result.ExitCode.ShouldBe(2, $"silent from request {silentFrom + 1}: {result.Output}");
             var lines = result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries);
             lines.Any(static line => line.StartsWith("FAIL", StringComparison.Ordinal)).ShouldBeFalse($"silent from request {silentFrom + 1}: {result.Output}");
@@ -287,7 +303,8 @@ public sealed class RecoveryAuthentikRequestTests
         int index;
         using (var healthy = new RecoveryFixture())
         {
-            await healthy.Run("authentik");
+            var healthyRun = await healthy.Run("authentik");
+            healthyRun.ShouldNotLeakSecrets();
             index = healthy.Authentik.Requests.FindIndex(static request => request.Path == "/api/v3/flows/executor/default-provider-authorization-implicit-consent/");
         }
 
@@ -296,6 +313,7 @@ public sealed class RecoveryAuthentikRequestTests
 
         // Act, Assert
         var authentikRun = await f.Run("authentik");
+        authentikRun.ShouldNotLeakSecrets();
         authentikRun.Output.ShouldContain("UNPROVEN the provider flow of app-one gave no answer within the deadline, or the connection failed\n", StringComparison.Ordinal);
     }
 }

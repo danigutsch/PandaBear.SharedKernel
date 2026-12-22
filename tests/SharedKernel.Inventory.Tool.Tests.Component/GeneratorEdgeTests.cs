@@ -20,6 +20,7 @@ public sealed class GeneratorEdgeTests
         var run = await fixture.Run(GeneratorCommands.Words(command));
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldRefuse("has no ");
         fixture.Exists("tmp/ada.mobileconfig").ShouldBeFalse();
     }
@@ -36,11 +37,13 @@ public sealed class GeneratorEdgeTests
         var noRoster = await fixture.Run("profile", "dav", "--person", "ada");
 
         // Assert
+        noRoster.ShouldNotLeakSecrets();
         noRoster.ShouldRefuse("has no people section");
 
         using var other = GeneratorFixture.For(AlphaSite.Create());
         other.Write("site.yaml", other.Read("site.yaml").Replace("domain:\n  file: inventory/group_vars/nas/apps.yml\n  key: truenas_app_domain\n", string.Empty, StringComparison.Ordinal));
         var noDomain = await other.Run("profile", "dav", "--person", "ada");
+        noDomain.ShouldNotLeakSecrets();
         noDomain.ShouldRefuse("has no domain section");
     }
 
@@ -54,8 +57,10 @@ public sealed class GeneratorEdgeTests
 
         // Act, Assert
         var davProfile = await fixture.Run("profile", "dav", "--person", "ada");
+        davProfile.ShouldNotLeakSecrets();
         davProfile.Exit.ShouldBe(0);
         var bookmarkProfile = await fixture.Run("profile", "bookmarks", "--person", "ada");
+        bookmarkProfile.ShouldNotLeakSecrets();
         bookmarkProfile.Exit.ShouldBe(0);
 
         fixture.Exists("out/profiles/ada.mobileconfig").ShouldBeTrue();
@@ -72,9 +77,11 @@ public sealed class GeneratorEdgeTests
 
         // Act, Assert
         var catalog = await fixture.Run("catalog", "clients");
+        catalog.ShouldNotLeakSecrets();
         catalog.Exit.ShouldBe(0);
 
         var unknown = await fixture.Run("profile", "dav", "--person", "nobody");
+        unknown.ShouldNotLeakSecrets();
 
         unknown.ShouldRefuse("the roster has: [ada, ben]");
     }
@@ -88,11 +95,13 @@ public sealed class GeneratorEdgeTests
 
         // Act, Assert
         var unnamedStacks = await fixture.Run("catalog", "clients");
+        unnamedStacks.ShouldNotLeakSecrets();
         unnamedStacks.Exit.ShouldBe(0);
         fixture.Read("docs/architecture/client-matrix.md").ShouldContain("| Files (OpenCloud) | TrueNAS + standby |", StringComparison.Ordinal);
 
         fixture.Write("inventory/group_vars/standby/main.yml", "other: 1\n");
         var missingStacks = await fixture.Run("catalog", "clients");
+        missingStacks.ShouldNotLeakSecrets();
         missingStacks.Exit.ShouldBe(0);
         fixture.Read("docs/architecture/client-matrix.md").ShouldContain("| Files (OpenCloud) | TrueNAS |", StringComparison.Ordinal);
     }
@@ -115,6 +124,7 @@ public sealed class GeneratorEdgeTests
         var run = await fixture.Run("catalog", "portal");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldRefuse(reason);
     }
 
@@ -129,6 +139,7 @@ public sealed class GeneratorEdgeTests
         var run = await fixture.Run("catalog", "portal");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Exit.ShouldBe(2);
         run.Error.ShouldBe("A file cannot be read or written.\n");
     }
@@ -144,6 +155,7 @@ public sealed class GeneratorEdgeTests
         var run = await fixture.Run("catalog", "portal");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldRefuse("The file is not UTF-8 text.");
     }
 
@@ -182,6 +194,7 @@ public sealed class GeneratorEdgeTests
         var result = await fixture.Run("profile", "bookmarks", "--person", site.Person);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuse(message);
     }
 
@@ -197,6 +210,7 @@ public sealed class GeneratorEdgeTests
         var result = await fixture.Run("profile", "dav", "--person", site.Person);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuse("dav lacks the field 'outputDirectory'");
     }
 
@@ -212,6 +226,7 @@ public sealed class GeneratorEdgeTests
 
         // Act, Assert
         var catalog = await fixture.Run("catalog", "clients");
+        catalog.ShouldNotLeakSecrets();
         catalog.Exit.ShouldBe(0);
 
         var page = fixture.Read("docs/architecture/client-matrix.md");
@@ -230,6 +245,7 @@ public sealed class GeneratorEdgeTests
         var run = await fixture.Run("catalog", "portal");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldRefuse("must hold a mapping");
     }
 
@@ -245,6 +261,7 @@ public sealed class GeneratorEdgeTests
         var run = await fixture.Run("catalog", "clients");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldRefuse("not deployed by either file");
     }
 }

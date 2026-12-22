@@ -5,7 +5,7 @@ internal static class HomeAssistantShouldExtensions
 {
     /// <summary>Asserts that the command exited 2 because the site declaration is invalid.</summary>
     /// <param name="result">The exit code and transcript of the command.</param>
-    public static void ShouldRejectTheDeclaration(this (int ExitCode, string Output) result)
+    public static void ShouldRejectTheDeclaration(this ScreenedRun result)
     {
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid Home Assistant site declaration.", StringComparison.Ordinal);

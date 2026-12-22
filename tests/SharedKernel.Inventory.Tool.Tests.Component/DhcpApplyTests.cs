@@ -14,6 +14,7 @@ public sealed class DhcpApplyTests
         var result = await fixture.Run("apply", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuse("cutover: false");
         fixture.ShouldNotHaveBeenContacted();
         fixture.Server.Present.ShouldBeFalse();
@@ -30,6 +31,7 @@ public sealed class DhcpApplyTests
         var result = await fixture.Run("apply", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuse("67/udp");
         fixture.ShouldNotHaveBeenContacted();
     }
@@ -46,6 +48,7 @@ public sealed class DhcpApplyTests
         var result = await fixture.Run("apply", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
     }
 
@@ -59,6 +62,7 @@ public sealed class DhcpApplyTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         result.Report!.ActionList("actions").ShouldBe(["create_scope", "add_reservation:00:11:22:33:44:56", "add_reservation:00:11:22:33:44:58"]);
         fixture.Server.Present.ShouldBeTrue();
@@ -83,6 +87,7 @@ public sealed class DhcpApplyTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         result.Report!.ActionList("actions").ShouldBeEmpty();
         fixture.Server.Writes.ShouldBe(["user/login"]);
@@ -99,6 +104,7 @@ public sealed class DhcpApplyTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         result.Report!.ActionList("actions").ShouldBe(["add_reservation:00:11:22:33:44:58"]);
         fixture.Server.Writes.ShouldBe(["user/login", "dhcp/scopes/addReservedLease"]);
@@ -116,6 +122,7 @@ public sealed class DhcpApplyTests
         var result = await fixture.Run("apply", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         result.Report!.Macs("unmanaged_reservations").ShouldBe(["00:11:22:33:44:58"]);
         fixture.Server.Leases.Count.ShouldBe(2);
@@ -133,6 +140,7 @@ public sealed class DhcpApplyTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         result.Report!.ActionList("actions").ShouldBe(["replace_reservation:00:11:22:33:44:56"]);
         fixture.Server.Writes.ShouldBe(["user/login", "dhcp/scopes/removeReservedLease", "dhcp/scopes/addReservedLease"]);
@@ -151,6 +159,7 @@ public sealed class DhcpApplyTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         result.Report!.ActionList("actions").ShouldBe(["update_scope"]);
         result.Report!["actions"]![0]!["fields"]!.AsArray().ShouldHaveSingleItem()!.GetValue<string>().ShouldBe("routerAddress");
@@ -171,6 +180,7 @@ public sealed class DhcpApplyTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(1);
         result.Report!["ok"]!.GetValue<bool>().ShouldBeFalse();
         result.Report!.Macs("missing_reservations").ShouldBe(["00:11:22:33:44:58"]);
@@ -187,6 +197,7 @@ public sealed class DhcpApplyTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(2);
         result.Error.ShouldNotContain("private native text", StringComparison.Ordinal);
         fixture.Server.Present.ShouldBeFalse();

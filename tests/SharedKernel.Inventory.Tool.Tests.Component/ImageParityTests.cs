@@ -15,6 +15,7 @@ public sealed class ImageParityTests
         var result = await f.CheckStack(ImagesDeclarations.Service($"    volumes:\n      - ${{DATA_ROOT}}/web:/data\n    environment:\n      DB_PASSWORD: {ImagesDeclarations.Secret}\n"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldBe("OK app\n");
         f.Transports.ShouldBe(0);
@@ -35,9 +36,11 @@ public sealed class ImageParityTests
         var failing = await f.CheckStack(ImagesDeclarations.Service(string.Empty, image));
 
         // Assert
+        failing.ShouldNotLeakSecrets();
         failing.ExitCode.ShouldBe(1);
         failing.Output.ShouldContain($"FAIL {expected}", StringComparison.Ordinal);
         var digestOnly = await f.CheckStack(ImagesDeclarations.Service(string.Empty, "registry.example.test/team/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));
+        digestOnly.ShouldNotLeakSecrets();
         digestOnly.ExitCode.ShouldBe(0, digestOnly.Output);
     }
 
@@ -51,6 +54,7 @@ public sealed class ImageParityTests
         var result = await f.CheckStack("volumes:\n  data: {}\nservices:\n  web:\n    build: .\n  other:\n    restart: always\n  odd: nope\n");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL app: declares named volumes; service data must be bind mounts under ${DATA_ROOT}", StringComparison.Ordinal);
         result.Output.ShouldContain("FAIL app/web: uses build:, which is not reproducible on a standby host", StringComparison.Ordinal);
@@ -74,6 +78,7 @@ public sealed class ImageParityTests
         var result = await f.CheckStack(ImagesDeclarations.Service($"    volumes:\n      - \"{mount}\"\n"), "DATA_ROOT=.\nABS=/etc\n");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFailTheWebService(expected);
     }
 
@@ -93,6 +98,7 @@ public sealed class ImageParityTests
         var result = await f.CheckStack(ImagesDeclarations.Service($"    volumes:\n      - \"{mount}\"\n"), "DATA_ROOT=/srv/portable\nCONF=./config\nABS=/srv/portable/web\n");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
     }
 
@@ -106,6 +112,7 @@ public sealed class ImageParityTests
         var result = await f.CheckStack(ImagesDeclarations.Service("    volumes:\n      - type: bind\n        source: ./x\n        target: /x\n      - \"${ESC}/web:/data\"\n"), "DATA_ROOT=/srv/portable\nESC=/srv/portable/../other\n");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFailTheWebService("non-string volume entry");
         result.Output.ShouldContain("absolute host path '${ESC}/web' is not portable", StringComparison.Ordinal);
     }
@@ -126,6 +133,7 @@ public sealed class ImageParityTests
         var result = await f.CheckStack(ImagesDeclarations.Service(body, image));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFailTheWebService(expected);
     }
 
@@ -144,6 +152,7 @@ public sealed class ImageParityTests
         var result = await f.CheckStack(ImagesDeclarations.Service(body, image));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
     }
 
@@ -160,10 +169,13 @@ public sealed class ImageParityTests
         var result = await f.CheckStack(compose, extra: layout);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFailTheWebService("postgres major 18 does not match the counterpart's 17");
         var stack = await f.CheckStack(compose.Replace("18.4", "17.4", StringComparison.Ordinal), extra: layout);
+        stack.ShouldNotLeakSecrets();
         stack.ExitCode.ShouldBe(0);
         var unreadable = await f.CheckStack(compose, extra: layout.Replace("catalog.yml", "absent.yml", StringComparison.Ordinal));
+        unreadable.ShouldNotLeakSecrets();
         unreadable.ExitCode.ShouldBe(2);
         unreadable.Output.ShouldContain("the stacks or the catalog cannot be read. The file does not exist.", StringComparison.Ordinal);
     }
@@ -185,13 +197,16 @@ public sealed class ImageParityTests
         var mismatch = await f.Run("parity verify", ImagesDeclarations.Parity(layout));
 
         // Assert
+        mismatch.ShouldNotLeakSecrets();
         mismatch.ShouldFailTheWebService("postgres major 17 does not match the counterpart's 16");
         mismatch.Output.ShouldContain("FAIL app-app/web: postgres major 17 does not match the counterpart's 16", StringComparison.Ordinal);
         f.Write("compose/app/compose.yaml", compose.Replace("17.4", "16.4", StringComparison.Ordinal));
         f.Write("compose/app-app/compose.yaml", compose.Replace("17.4", "16.4", StringComparison.Ordinal));
         var parity = await f.Run("parity verify", ImagesDeclarations.Parity(layout));
+        parity.ShouldNotLeakSecrets();
         parity.ExitCode.ShouldBe(0);
         var appsParity = await f.Run("parity verify", ImagesDeclarations.Parity(layout.Replace("list: deployments", "list: apps", StringComparison.Ordinal)));
+        appsParity.ShouldNotLeakSecrets();
         appsParity.ExitCode.ShouldBe(0);
     }
 
@@ -209,6 +224,7 @@ public sealed class ImageParityTests
         var result = await f.CheckStack(ImagesDeclarations.Service(string.Empty), extra: "  catalog:\n    file: catalog.yml\n    list: deployments\n    name: title\n    sections: blocks\n    selector: db_hint\n");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("The catalog selector of app 'shop' holds no number of one to four digits.", StringComparison.Ordinal);
     }
@@ -225,10 +241,12 @@ public sealed class ImageParityTests
         var failing = await f.Run("parity verify", ImagesDeclarations.Parity());
 
         // Assert
+        failing.ShouldNotLeakSecrets();
         failing.ExitCode.ShouldBe(1);
         failing.Output.ShouldContain("FAIL gatus: no compose.yaml", StringComparison.Ordinal);
         failing.Output.ShouldContain("FAIL other: no compose.yaml", StringComparison.Ordinal);
         var declared = await f.Run("parity verify", ImagesDeclarations.Parity("  configOnly:\n    - name: gatus\n      reason: catalog app, no standby\n    - name: other\n      reason: notes only\n"));
+        declared.ShouldNotLeakSecrets();
         declared.ExitCode.ShouldBe(0, declared.Output);
         declared.Output.ShouldContain("OK gatus (config only: catalog app, no standby)", StringComparison.Ordinal);
     }
@@ -243,20 +261,26 @@ public sealed class ImageParityTests
         var missing = await f.CheckStack(ImagesDeclarations.Service(string.Empty), env: string.Empty);
 
         // Assert
+        missing.ShouldNotLeakSecrets();
         missing.Output.ShouldContain("FAIL app: no .env.example: the stack's inputs are undocumented", StringComparison.Ordinal);
         var unreadable = await f.CheckStack("services: [\n");
+        unreadable.ShouldNotLeakSecrets();
         unreadable.ExitCode.ShouldBe(1);
         unreadable.Output.ShouldContain("FAIL app: the stack cannot be read:", StringComparison.Ordinal);
         var noServices = await f.CheckStack("services: {}\n");
+        noServices.ShouldNotLeakSecrets();
         noServices.Output.ShouldContain("FAIL app: declares no services", StringComparison.Ordinal);
         var list = await f.CheckStack("- a\n");
+        list.ShouldNotLeakSecrets();
         list.Output.ShouldContain("FAIL app: compose.yaml did not parse to a mapping", StringComparison.Ordinal);
         Directory.Delete(Path.Join(f.Directory, "compose", "app"), recursive: true);
         var empty = await f.Run("parity verify", ImagesDeclarations.Parity());
+        empty.ShouldNotLeakSecrets();
         empty.ExitCode.ShouldBe(2);
         empty.Output.ShouldContain("compose: no stack directory found, so nothing is proven", StringComparison.Ordinal);
         Directory.Delete(Path.Join(f.Directory, "compose"));
         var unreadableParity = await f.Run("parity verify", ImagesDeclarations.Parity());
+        unreadableParity.ShouldNotLeakSecrets();
         unreadableParity.Output.ShouldContain("the stacks or the catalog cannot be read.", StringComparison.Ordinal);
     }
 
@@ -270,8 +294,10 @@ public sealed class ImageParityTests
 
         // Act, Assert
         var first = await f.CheckStack(one);
+        first.ShouldNotLeakSecrets();
         first.Output.ShouldBe("OK app\n");
         var second = await f.CheckStack(other);
+        second.ShouldNotLeakSecrets();
         second.Output.ShouldBe("OK app\n");
     }
 
@@ -288,6 +314,7 @@ public sealed class ImageParityTests
         var result = await f.Run("parity verify", ImagesDeclarations.Parity());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("compose/linked is a symbolic link.", StringComparison.Ordinal);
     }
@@ -309,6 +336,7 @@ public sealed class ImageParityTests
         var result = await f.CheckStack(section + ImagesDeclarations.Service(string.Empty));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(exit, result.Output);
     }
 
@@ -323,6 +351,7 @@ public sealed class ImageParityTests
         var result = await f.Run("parity verify", ImagesDeclarations.Parity());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("the stacks or the catalog cannot be read.", StringComparison.Ordinal);
     }
@@ -340,6 +369,7 @@ public sealed class ImageParityTests
         var result = await f.Run("parity verify", ImagesDeclarations.Parity());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("compose cannot be read.", StringComparison.Ordinal);
     }

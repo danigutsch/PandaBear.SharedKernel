@@ -3,7 +3,7 @@ using SharedKernel.Testing.Http;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>Runs <c>radicale smoke</c> against an in-memory Radicale and rejects any transcript that discloses a credential.</summary>
+/// <summary>Runs <c>radicale smoke</c> against an in-memory Radicale and returns results that name what no transcript may disclose: a credential.</summary>
 internal sealed class RadicaleSmokeFixture : IDisposable
 {
     /// <summary>The synthetic declaration.</summary>
@@ -49,19 +49,15 @@ internal sealed class RadicaleSmokeFixture : IDisposable
     /// <param name="declaration">The declaration to write.</param>
     /// <param name="timeout">The per-request deadline argument.</param>
     /// <param name="real">Uses the real transport and environment, which the caller must make harmless.</param>
-    public async Task<(int ExitCode, string Output)> Run(string declaration = Declaration, string timeout = "5", bool real = false)
+    public async Task<ScreenedRun> Run(string declaration = Declaration, string timeout = "5", bool real = false)
     {
         var path = Path.Join(directory.Path, "private-radicale-smoke.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);
         var root = new RootCommand { RadicaleCommandLine.Create(real ? new RadicaleSmokeOperator() : new RadicaleSmokeOperator(Open, Secret)) };
         var run = await InventoryCommandHarness.Capture(root.Parse(["radicale", "smoke", "--site", path, "--timeout", timeout]));
         var transcript = run.Output + run.Error;
-        foreach (var secret in new[] { "alice-fixture-word", "bob-fixture-word", "private-radicale-smoke" })
-        {
-            transcript.ShouldNotContain(secret, StringComparison.Ordinal);
-        }
-
-        return (run.ExitCode, transcript);
+        var screening = new Screening([transcript], ["alice-fixture-word", "bob-fixture-word", "private-radicale-smoke"]);
+        return new ScreenedRun(run.ExitCode, transcript, string.Empty, screening);
 
         string? Secret(string reference)
         {

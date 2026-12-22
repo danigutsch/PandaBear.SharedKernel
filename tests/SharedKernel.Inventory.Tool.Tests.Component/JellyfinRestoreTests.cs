@@ -15,6 +15,7 @@ public sealed class JellyfinRestoreTests
         var run = await backup.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldSucceed();
         run.Output.ShouldBe("OK 2 account(s) in jellyfin-backup-20260831024500.zip, written by Jellyfin 10.11.11 on 2026-08-31T02:45:00+02:00\n");
     }
@@ -30,6 +31,7 @@ public sealed class JellyfinRestoreTests
         var run = await backup.Verify(deployed: null);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldSucceed();
         run.Output.ShouldContain("written by Jellyfin 10.12.0", StringComparison.Ordinal);
     }
@@ -44,11 +46,13 @@ public sealed class JellyfinRestoreTests
         var empty = await backup.Verify();
 
         // Assert
+        empty.ShouldNotLeakSecrets();
         empty.ExitCode.ShouldBe(1);
         empty.Error.ShouldStartWith("FAIL no .zip in the restore directory: restic exits 0 having restored nothing", StringComparison.Ordinal);
 
         Directory.Delete(backup.Root);
         var absent = await backup.Verify();
+        absent.ShouldNotLeakSecrets();
         absent.ExitCode.ShouldBe(1);
         absent.Error.ShouldStartWith("FAIL the restore directory is not a directory", StringComparison.Ordinal);
     }
@@ -65,10 +69,12 @@ public sealed class JellyfinRestoreTests
         var verification = await backup.Verify();
 
         // Assert
+        verification.ShouldNotLeakSecrets();
         verification.Error.ShouldBe("FAIL empty.zip is empty\n");
 
         await File.WriteAllBytesAsync(path, "this is not an archive"u8.ToArray(), TestContext.Current.CancellationToken);
         var run = await backup.Verify();
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(1);
         run.Error.ShouldStartWith("FAIL empty.zip is not a readable zip archive", StringComparison.Ordinal);
     }
@@ -83,6 +89,7 @@ public sealed class JellyfinRestoreTests
         var run = await backup.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(1);
         run.Error.ShouldBe("FAIL jellyfin-backup-20260831024500.zip: member 'Database/Users.json' fails its CRC\n");
     }
@@ -97,6 +104,7 @@ public sealed class JellyfinRestoreTests
         var run = await backup.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(1);
         run.Error.ShouldStartWith("FAIL jellyfin-backup-20260831024500.zip is not a readable zip archive", StringComparison.Ordinal);
     }
@@ -112,6 +120,7 @@ public sealed class JellyfinRestoreTests
         var run = await backup.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(1);
         run.Error.ShouldBe("FAIL empty-members.zip holds no member\n");
     }
@@ -126,6 +135,7 @@ public sealed class JellyfinRestoreTests
         var verification = await backup.Verify();
 
         // Assert
+        verification.ShouldNotLeakSecrets();
         verification.ExitCode.ShouldBe(1);
     }
 
@@ -145,6 +155,7 @@ public sealed class JellyfinRestoreTests
         var run = await backup.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(accepted ? 0 : 1, run.Error);
         if (!accepted)
         {
@@ -167,6 +178,7 @@ public sealed class JellyfinRestoreTests
         var run = await backup.Verify(deployed: deployed);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldFail(1, "is not a version this drill can compare");
     }
 
@@ -179,14 +191,17 @@ public sealed class JellyfinRestoreTests
 
         // Act, Assert
         var withoutDatabase = await backup.Verify();
+        withoutDatabase.ShouldNotLeakSecrets();
         withoutDatabase.Error.ShouldContain("written without the database", StringComparison.Ordinal);
 
         backup.Write(users: 0);
         var run = await backup.Verify();
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(1);
         run.Error.ShouldStartWith("FAIL 0 account(s) in Database/Users.json, expected at least 1", StringComparison.Ordinal);
 
         var emptyAccepted = await backup.Verify(minimum: 0);
+        emptyAccepted.ShouldNotLeakSecrets();
         emptyAccepted.ExitCode.ShouldBe(0);
     }
 
@@ -203,6 +218,7 @@ public sealed class JellyfinRestoreTests
         var run = await backup.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldFail(1, member);
         run.Error.ShouldContain("absent", StringComparison.Ordinal);
     }
@@ -216,18 +232,22 @@ public sealed class JellyfinRestoreTests
 
         // Act, Assert
         var notAnObject = await backup.Verify();
+        notAnObject.ShouldNotLeakSecrets();
         notAnObject.Error.ShouldContain("did not parse to an object", StringComparison.Ordinal);
 
         backup.Write("bad.zip", ("manifest.json", """{"serverVersion":"10.11.11","options":{"database":true}}"""), ("Database/Users.json", "{}"));
         var notAnArray = await backup.Verify();
+        notAnArray.ShouldNotLeakSecrets();
         notAnArray.Error.ShouldContain("did not parse to an array", StringComparison.Ordinal);
 
         backup.Write("bad.zip", ("manifest.json", "{not json"), ("Database/Users.json", "[]"));
         var unparseable = await backup.Verify();
+        unparseable.ShouldNotLeakSecrets();
         unparseable.ExitCode.ShouldBe(1);
 
         backup.Write("bad.zip", ("manifest.json", """{"options":{"database":true}}"""), ("Database/Users.json", "[]"));
         var withoutVersion = await backup.Verify();
+        withoutVersion.ShouldNotLeakSecrets();
         withoutVersion.Error.ShouldContain("names no server version", StringComparison.Ordinal);
     }
 
@@ -256,6 +276,7 @@ public sealed class JellyfinRestoreTests
         var run = await backup.Verify(deployed: null);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(exit, run.Error);
         var transcript = run.Output + run.Error;
         transcript.ShouldContain(expected, StringComparison.Ordinal);
@@ -272,6 +293,7 @@ public sealed class JellyfinRestoreTests
         var run = await backup.Verify(deployed: null);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(1);
         run.Error.ShouldBe("FAIL large.zip: Database/Users.json is absent, too large, or did not parse to an array\n");
     }
@@ -287,6 +309,7 @@ public sealed class JellyfinRestoreTests
         var run = await backup.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldSucceed();
         run.Output.ShouldBe("OK 1 account(s) in win.zip, written by Jellyfin 10.11.11 on an unrecorded date\n");
     }
@@ -304,6 +327,7 @@ public sealed class JellyfinRestoreTests
         var run = await backup.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Output.ShouldStartWith("OK 2 account(s) in jellyfin-backup-20260831024500.zip", StringComparison.Ordinal);
     }
 
@@ -321,6 +345,7 @@ public sealed class JellyfinRestoreTests
         var archive = await backup.Verify();
 
         // Assert
+        archive.ShouldNotLeakSecrets();
         archive.ExitCode.ShouldBe(1);
         archive.Error.ShouldStartWith("FAIL no .zip", StringComparison.Ordinal);
 

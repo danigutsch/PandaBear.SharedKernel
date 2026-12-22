@@ -21,6 +21,8 @@ public sealed class HomeAssistantConfigDeclarationTests
         var result = await f.Run("config", "check", f.Declaration(null, null, section));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ShouldRejectTheDeclaration();
         f.SecretReads.ShouldBeEmpty();
         f.Appliance.Requests.ShouldBeEmpty();
@@ -36,10 +38,14 @@ public sealed class HomeAssistantConfigDeclarationTests
         foreach (var group in new[] { "config", "backup-target", "restore" })
         {
             var result = await f.Run(group, group == "config" ? "check" : group == "restore" ? "confirm" : "plan", f.Declaration(), false, group == "restore" ? ["abc12345"] : group == "backup-target" ? ["--live", "x"] : []);
+            result.ShouldNotLeakSecrets();
+            result.ShouldHaveRevokedEveryGrant();
             result.ShouldRejectTheDeclaration();
         }
 
         var planRun = await f.Run("accounts", "plan");
+        planRun.ShouldNotLeakSecrets();
+        planRun.ShouldHaveRevokedEveryGrant();
         planRun.ExitCode.ShouldBe(0);
         f.Appliance.Requests.ShouldNotBeEmpty();
     }
@@ -56,6 +62,8 @@ public sealed class HomeAssistantConfigDeclarationTests
         var result = await f.Run("config", "stage", f.Declaration(null, null, section), false, "--output", output, "--http-settings-output", f.Scratch("http.json"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(0, result.Output);
         var staged = await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken);
         staged.ShouldContain("# >>> begin here", StringComparison.Ordinal);

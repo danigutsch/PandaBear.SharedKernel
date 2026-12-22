@@ -15,6 +15,7 @@ public sealed class AuthentikPeopleMfaResetTests
         var result = await f.Run("mfa-reset", extra: ["--person", "alice"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("DRY-RUN alice: WOULD delete 2 device(s)", StringComparison.Ordinal);
         result.Output.ShouldContain("WARN alice: this also deletes their paper-code device", StringComparison.Ordinal);
@@ -37,6 +38,7 @@ public sealed class AuthentikPeopleMfaResetTests
         var result = await f.Run("mfa-reset", extra: ["--person", "alice", "--ack"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("OK alice: deleted", StringComparison.Ordinal);
         result.Output.ShouldContain("OK alice: reset done", StringComparison.Ordinal);
@@ -54,6 +56,7 @@ public sealed class AuthentikPeopleMfaResetTests
         var result = await f.Run("mfa-reset", extra: ["--person", "bob", "--ack"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("no authenticator devices, nothing to delete", StringComparison.Ordinal);
     }
@@ -70,6 +73,7 @@ public sealed class AuthentikPeopleMfaResetTests
         var result = await f.Run("mfa-reset", extra: ["--person", "bob", "--ack"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("WARN bob: unknown authenticator class authentik_stages_authenticator_hologram.hologramdevice", StringComparison.Ordinal);
         result.Output.ShouldContain("refusing to reset while a device of an unknown class exists", StringComparison.Ordinal);
@@ -87,6 +91,7 @@ public sealed class AuthentikPeopleMfaResetTests
         var result = await f.Run("mfa-reset", extra: ["--person", "root", "--ack"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("not declared, refusing", StringComparison.Ordinal);
         f.Server.DevicesOf("root").Length.ShouldBe(1);
@@ -102,6 +107,7 @@ public sealed class AuthentikPeopleMfaResetTests
         var result = await f.Run("mfa-reset", extra: ["--person", "alice", "--ack"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("declared but not in Authentik", StringComparison.Ordinal);
     }
@@ -118,6 +124,7 @@ public sealed class AuthentikPeopleMfaResetTests
         var result = await f.Run("mfa-reset", extra: ["--person", "alice", "--ack"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         f.Server.Writes.ShouldBeEmpty();
         f.Server.DevicesOf("alice").Length.ShouldBe(1);
@@ -135,6 +142,7 @@ public sealed class AuthentikPeopleMfaResetTests
         var result = await f.Run("mfa-reset", extra: ["--person", "bob", "--ack"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL bob: 1 device(s) remain after the reset", StringComparison.Ordinal);
     }
@@ -151,6 +159,7 @@ public sealed class AuthentikPeopleMfaResetTests
         var result = await f.RunStreams("mfa-reset", extra: ["--person", "bob", "--ack"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Error.ShouldBe("FAIL bob: 1 device(s) remain after the reset\n");
         result.Output.ShouldContain("OK bob: deleted", StringComparison.Ordinal);

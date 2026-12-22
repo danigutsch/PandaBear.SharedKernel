@@ -20,6 +20,8 @@ public sealed class HomeAssistantRestoreTests
         var result = await f.Run("restore", "verify", f.Declaration(null, null, Section), false, "--archive-root", root);
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("OK backup_id 22222222 dated 2026-08-30T03:30:00+00:00 was accepted by Home Assistant onto backup.local", StringComparison.Ordinal);
         f.Appliance.Core.Uploads.ShouldBe(["backup.local"]);
@@ -40,6 +42,8 @@ public sealed class HomeAssistantRestoreTests
         var result = await f.Run("restore", "verify", f.Declaration(null, null, Section), false, "--archive-root", root);
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("No .tar came out of the repository", StringComparison.Ordinal);
         f.ShouldNotHaveBeenContacted();
@@ -63,6 +67,8 @@ public sealed class HomeAssistantRestoreTests
         var result = await f.Run("restore", "verify", f.Declaration(null, null, Section), false, "--archive-root", root);
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain(reason, StringComparison.Ordinal);
         f.ShouldNotHaveBeenContacted();
@@ -81,12 +87,16 @@ public sealed class HomeAssistantRestoreTests
         var verified = await f.Run("restore", "verify", f.Declaration(null, null, Section), false, "--archive-root", root);
 
         // Assert
+        verified.ShouldNotLeakSecrets();
+        verified.ShouldHaveRevokedEveryGrant();
         verified.ExitCode.ShouldBe(1);
 
         File.Delete(Path.Join(root, "bad.tar"));
         await HomeAssistantRestoreArchiveBuilder.Write(root, "good.tar");
         f.Appliance.Core.UploadRefused = true;
         var refused = await f.Run("restore", "verify", f.Declaration(null, null, Section), false, "--archive-root", root);
+        refused.ShouldNotLeakSecrets();
+        refused.ShouldHaveRevokedEveryGrant();
         refused.ExitCode.ShouldBe(1);
         refused.Output.ShouldContain("status 400", StringComparison.Ordinal);
         f.Appliance.Core.Backups.ShouldBeEmpty();
@@ -103,10 +113,14 @@ public sealed class HomeAssistantRestoreTests
 
         // Act, Assert
         var refused = await f.Run("restore", "verify", f.Declaration(null, null, Section), false, "--archive-root", root);
+        refused.ShouldNotLeakSecrets();
+        refused.ShouldHaveRevokedEveryGrant();
         refused.ExitCode.ShouldBe(1);
         f.Appliance.Core.Uploads.ShouldBeEmpty();
         f.Secrets["ADMIN_CREDENTIAL"] = FakeHomeAssistant.AdministratorPassword;
         var verified = await f.Run("restore", "verify", f.Declaration(null, null, Section), false, "--archive-root", root);
+        verified.ShouldNotLeakSecrets();
+        verified.ShouldHaveRevokedEveryGrant();
         verified.ExitCode.ShouldBe(0);
     }
 
@@ -121,11 +135,15 @@ public sealed class HomeAssistantRestoreTests
         var empty = await f.Run("restore", "confirm", declaration, false, "abc12345");
 
         // Assert
+        empty.ShouldNotLeakSecrets();
+        empty.ShouldHaveRevokedEveryGrant();
         empty.ExitCode.ShouldBe(1);
         empty.Output.ShouldContain("is not listed", StringComparison.Ordinal);
 
         f.Appliance.Core.Hold("abc12345", "backup.local");
         var listed = await f.Run("restore", "confirm", declaration, false, "abc12345");
+        listed.ShouldNotLeakSecrets();
+        listed.ShouldHaveRevokedEveryGrant();
         listed.ExitCode.ShouldBe(0, listed.Output);
         listed.Output.ShouldContain("OK abc12345: Home Assistant lists it at backup.local; the drill's copy was left in place.", StringComparison.Ordinal);
         f.Appliance.Commands.ShouldNotContain("backup/delete");
@@ -143,6 +161,8 @@ public sealed class HomeAssistantRestoreTests
         var result = await f.Run("restore", "confirm", f.Declaration(null, null, Section), false, "abc12345");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("not listed at backup.local", StringComparison.Ordinal);
     }
@@ -160,6 +180,8 @@ public sealed class HomeAssistantRestoreTests
         var refused = await f.Run("restore", "confirm", declaration, false, "abc12345", "--remove-drill-copy");
 
         // Assert
+        refused.ShouldNotLeakSecrets();
+        refused.ShouldHaveRevokedEveryGrant();
         refused.ExitCode.ShouldBe(2);
         refused.Output.ShouldContain("nothing was deleted", StringComparison.Ordinal);
         f.Appliance.Commands.ShouldNotContain("backup/delete");
@@ -167,6 +189,8 @@ public sealed class HomeAssistantRestoreTests
 
         f.Appliance.Core.Backups["abc12345"].Remove("hassio.nas_backups");
         var removed = await f.Run("restore", "confirm", declaration, false, "abc12345", "--remove-drill-copy");
+        removed.ShouldNotLeakSecrets();
+        removed.ShouldHaveRevokedEveryGrant();
         removed.ExitCode.ShouldBe(0, removed.Output);
         removed.Output.ShouldContain("the drill's copy on backup.local was removed", StringComparison.Ordinal);
         f.Appliance.Core.Backups.ShouldBeEmpty();
@@ -184,6 +208,8 @@ public sealed class HomeAssistantRestoreTests
         var result = await f.Run("restore", "confirm", f.Declaration(null, null, Section), false, "abc12345", "--remove-drill-copy");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("is still on backup.local", StringComparison.Ordinal);
     }
@@ -200,6 +226,8 @@ public sealed class HomeAssistantRestoreTests
         var result = await f.Run("restore", "confirm", f.Declaration(null, null, Section), false, id);
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(2);
         f.Appliance.Requests.ShouldBeEmpty();
     }
@@ -213,6 +241,8 @@ public sealed class HomeAssistantRestoreTests
 
         // Act, Assert
         var confirmed = await f.Run("restore", "confirm", f.Declaration(null, null, Section), false, "abc12345");
+        confirmed.ShouldNotLeakSecrets();
+        confirmed.ShouldHaveRevokedEveryGrant();
         confirmed.ExitCode.ShouldBe(2);
     }
 
@@ -228,6 +258,8 @@ public sealed class HomeAssistantRestoreTests
         var result = await f.Run("restore", "confirm", f.Declaration(null, null, LocalSection), false, "abc12345", "--remove-drill-copy");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("the drill's copy on hassio.local was removed; still held by [hassio.nas_backups]", StringComparison.Ordinal);
         f.Appliance.Commands.ShouldNotContain("backup/delete");
@@ -252,6 +284,8 @@ public sealed class HomeAssistantRestoreTests
         var result = await f.Run("restore", "confirm", f.Declaration(null, null, LocalSection), false, "abc12345", "--remove-drill-copy");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("is held by [] where [hassio.nas_backups] was expected", StringComparison.Ordinal);
     }
@@ -269,6 +303,8 @@ public sealed class HomeAssistantRestoreTests
         var result = await f.Run("restore", "confirm", f.Declaration(null, null, LocalSection), false, "abc12345", "--remove-drill-copy");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("is still on hassio.local", StringComparison.Ordinal);
         f.Appliance.Core.SupervisorRequests.ShouldHaveSingleItem();
@@ -287,6 +323,8 @@ public sealed class HomeAssistantRestoreTests
         var result = await f.Run("restore", "confirm", f.Declaration(null, null, LocalSection), false, "abc12345", "--remove-drill-copy");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("was refused or its outcome is unknown, and it was not retried", StringComparison.Ordinal);
         f.Appliance.Commands.ShouldNotContain("backup/delete");
@@ -305,6 +343,8 @@ public sealed class HomeAssistantRestoreTests
         var alone = await f.Run("restore", "confirm", f.Declaration(null, null, LocalSection), false, "abc12345", "--remove-drill-copy");
 
         // Assert
+        alone.ShouldNotLeakSecrets();
+        alone.ShouldHaveRevokedEveryGrant();
         alone.ExitCode.ShouldBe(0, alone.Output);
         alone.Output.ShouldNotContain("still held", StringComparison.Ordinal);
         f.Appliance.Core.SupervisorRequests.ShouldBeEmpty();

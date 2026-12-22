@@ -14,7 +14,8 @@ public sealed class VaultwardenTranscriptTests
         using var f = new VaultwardenFixture();
 
         // Act
-        await f.Expect("apply", 0, "CONVERGED account registered\nCONVERGED organization 'Home' created\nOK collection 'Shared'\nPENDING item 'alpha token': create\nPENDING item 'beta login': create\nCONVERGED every declared item matches after a fresh read\n");
+        var applyRun = await f.Run("apply");
+        applyRun.ShouldPrintExactly(0, "CONVERGED account registered\nCONVERGED organization 'Home' created\nOK collection 'Shared'\nPENDING item 'alpha token': create\nPENDING item 'beta login': create\nCONVERGED every declared item matches after a fresh read\n");
     }
 
     [Theory]
@@ -28,7 +29,8 @@ public sealed class VaultwardenTranscriptTests
 
         // Act, Assert
         f.Server.Writes.Clear();
-        await f.Expect(verb, exit, Converged);
+        var run = await f.Run(verb);
+        run.ShouldPrintExactly(exit, Converged);
         f.Server.Writes.ShouldBeEmpty();
     }
 
@@ -41,7 +43,8 @@ public sealed class VaultwardenTranscriptTests
         using var f = new VaultwardenFixture();
 
         // Act
-        await f.Expect(verb, exit, "PENDING account: the server announces other key derivation settings than declared; apply registers the account when it does not exist and stops when it does\n");
+        var run = await f.Run(verb);
+        run.ShouldPrintExactly(exit, "PENDING account: the server announces other key derivation settings than declared; apply registers the account when it does not exist and stops when it does\n");
     }
 
     [Theory]
@@ -53,7 +56,8 @@ public sealed class VaultwardenTranscriptTests
         using var f = new VaultwardenFixture();
 
         // Act
-        await f.Expect(verb, VaultwardenFixture.Declaration.Replace("register: true", "register: false", StringComparison.Ordinal), 1, "FAILED the server announces other key derivation settings than declared; nothing derived from the master password was sent\n");
+        var run = await f.Run(verb, VaultwardenFixture.Declaration.Replace("register: true", "register: false", StringComparison.Ordinal));
+        run.ShouldPrintExactly(1, "FAILED the server announces other key derivation settings than declared; nothing derived from the master password was sent\n");
     }
 
     [Theory]
@@ -70,7 +74,8 @@ public sealed class VaultwardenTranscriptTests
         // Act, Assert
         f.Variables["MASTER_REF"] = "wrong-secret-value";
         var declaration = register ? VaultwardenFixture.Declaration : VaultwardenFixture.Declaration.Replace("register: true", "register: false", StringComparison.Ordinal);
-        await f.Expect(verb, declaration, exit, line);
+        var run = await f.Run(verb, declaration);
+        run.ShouldPrintExactly(exit, line);
     }
 
     [Fact]
@@ -80,7 +85,8 @@ public sealed class VaultwardenTranscriptTests
         using var f = new VaultwardenFixture { Server = { RefuseAllSignIns = true } };
 
         // Act
-        await f.Expect("apply", 1, "CONVERGED account registered\nFAILED the server refused the new account's credential\n");
+        var applyRun = await f.Run("apply");
+        applyRun.ShouldPrintExactly(1, "CONVERGED account registered\nFAILED the server refused the new account's credential\n");
     }
 
     [Fact]
@@ -90,12 +96,16 @@ public sealed class VaultwardenTranscriptTests
         using var f = new VaultwardenFixture();
         var closed = VaultwardenFixture.Declaration.Replace("create: true", "create: false", StringComparison.Ordinal);
         const string line = "FAILED the sync account is not a member of organization 'Home'; invite it as a manager with access to all collections and confirm it, then run again\n";
-        await f.Expect("apply", closed, 1, "CONVERGED account registered\n" + line);
-        await f.Expect("plan", closed, 1, line);
-        await f.Expect("plan", 0, "PENDING organization 'Home': create\n");
+        var applyRun = await f.Run("apply", closed);
+        applyRun.ShouldPrintExactly(1, "CONVERGED account registered\n" + line);
+        var planRun = await f.Run("plan", closed);
+        planRun.ShouldPrintExactly(1, line);
+        var secondPlanRun = await f.Run("plan");
+        secondPlanRun.ShouldPrintExactly(0, "PENDING organization 'Home': create\n");
 
         // Act
-        await f.Expect("verify", 1, "PENDING organization 'Home': create\n");
+        var verifyRun = await f.Run("verify");
+        verifyRun.ShouldPrintExactly(1, "PENDING organization 'Home': create\n");
     }
 
     [Fact]
@@ -106,10 +116,14 @@ public sealed class VaultwardenTranscriptTests
 
         // Act, Assert
         var other = VaultwardenFixture.Declaration.Replace("collection: Shared", "collection: Other", StringComparison.Ordinal);
-        await f.Expect("plan", other, 0, "OK organization 'Home'\nPENDING collection 'Other': create\nPENDING item 'alpha token': create\nPENDING item 'beta login': create\n");
+        var planRun = await f.Run("plan", other);
+        planRun.ShouldPrintExactly(0, "OK organization 'Home'\nPENDING collection 'Other': create\nPENDING item 'alpha token': create\nPENDING item 'beta login': create\n");
         var verified = await f.Run("verify", other);
+        verified.ShouldNotLeakSecrets();
+        verified.ShouldNotHaveWrittenUnlessApplying();
         verified.ExitCode.ShouldBe(1);
-        await f.Expect("apply", other, 0, "OK organization 'Home'\nCONVERGED collection 'Other' created\nPENDING item 'alpha token': create\nPENDING item 'beta login': create\nCONVERGED every declared item matches after a fresh read\n");
+        var applyRun = await f.Run("apply", other);
+        applyRun.ShouldPrintExactly(0, "OK organization 'Home'\nCONVERGED collection 'Other' created\nPENDING item 'alpha token': create\nPENDING item 'beta login': create\nCONVERGED every declared item matches after a fresh read\n");
         f.Server.CollectionNames.Count().ShouldBe(2);
     }
 
@@ -122,10 +136,14 @@ public sealed class VaultwardenTranscriptTests
         // Act, Assert
         var changed = VaultwardenFixture.Declaration.Replace("username: svc", "username: svc2", StringComparison.Ordinal);
         var line = "OK organization 'Home'\nOK collection 'Shared'\nOK item 'alpha token'\nPENDING item 'beta login': update username\n";
-        await f.Expect("plan", changed, 0, line);
-        await f.Expect("verify", changed, 1, line);
-        await f.Expect("apply", changed, 0, line + "CONVERGED every declared item matches after a fresh read\n");
-        await f.Expect("verify", changed, 0, Converged);
+        var planRun = await f.Run("plan", changed);
+        planRun.ShouldPrintExactly(0, line);
+        var verifyRun = await f.Run("verify", changed);
+        verifyRun.ShouldPrintExactly(1, line);
+        var applyRun = await f.Run("apply", changed);
+        applyRun.ShouldPrintExactly(0, line + "CONVERGED every declared item matches after a fresh read\n");
+        var secondVerifyRun = await f.Run("verify", changed);
+        secondVerifyRun.ShouldPrintExactly(0, Converged);
     }
 
     [Fact]
@@ -139,8 +157,10 @@ public sealed class VaultwardenTranscriptTests
         f.Seed("alpha token", 1);
         f.Seed("stray", 2);
         var line = "OK organization 'Home'\nOK collection 'Shared'\nPENDING item 'alpha token': replace, because its type differs; the old item moves to the trash\nOK item 'beta login'\nNOTE undeclared item 'stray' is in the collection and left alone\n";
-        await f.Expect("plan", 0, line);
-        await f.Expect("apply", 0, line + "CONVERGED every declared item matches after a fresh read\n");
+        var planRun = await f.Run("plan");
+        planRun.ShouldPrintExactly(0, line);
+        var applyRun = await f.Run("apply");
+        applyRun.ShouldPrintExactly(0, line + "CONVERGED every declared item matches after a fresh read\n");
         f.Server.Writes.ShouldContain("PUT api/ciphers/" + f.Server.Ciphers.First(static cipher => cipher["deletedDate"] is not null)["id"]!.GetValue<string>() + "/delete-admin");
     }
 
@@ -155,6 +175,8 @@ public sealed class VaultwardenTranscriptTests
         var applied = await f.Run("apply", declaration);
 
         // Assert
+        applied.ShouldNotLeakSecrets();
+        applied.ShouldNotHaveWrittenUnlessApplying();
         applied.ExitCode.ShouldBe(0);
         using var key = f.OrganizationKey();
         var reads = 0;
@@ -172,6 +194,8 @@ public sealed class VaultwardenTranscriptTests
         };
         f.Server.Remove(static cipher => cipher["type"]!.GetValue<int>() == 1);
         var result = await f.Run("apply", declaration);
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldEndWith("FAILED 1 declared item(s) still differ after a fresh read\n", StringComparison.Ordinal);
     }
@@ -181,19 +205,25 @@ public sealed class VaultwardenTranscriptTests
     {
         // Arrange
         using var f = new VaultwardenFixture { Failure = System.Net.HttpStatusCode.InternalServerError };
-        await f.Expect("plan", 2, "The server did not answer as expected (status 500); stopped without further changes.\n");
+        var planRun = await f.Run("plan");
+        planRun.ShouldPrintExactly(2, "The server did not answer as expected (status 500); stopped without further changes.\n");
         f.Failure = null;
         f.Fault = new HttpRequestException("down");
-        await f.Expect("plan", 2, "The server did not answer as expected (status 0); stopped without further changes.\n");
+        var secondPlanRun = await f.Run("plan");
+        secondPlanRun.ShouldPrintExactly(2, "The server did not answer as expected (status 0); stopped without further changes.\n");
         f.Fault = new TimeoutException();
-        await f.Expect("plan", 2, "The server did not confirm the declared state.\n");
+        var thirdPlanRun = await f.Run("plan");
+        thirdPlanRun.ShouldPrintExactly(2, "The server did not confirm the declared state.\n");
         f.Fault = null;
 
         // Act, Assert
         var applied = await f.Run("apply");
+        applied.ShouldNotLeakSecrets();
+        applied.ShouldNotHaveWrittenUnlessApplying();
         applied.ExitCode.ShouldBe(0);
         f.Rewrite = (path, body) => path == "api/sync" ? VaultwardenAnswers.Corrupt("no-profile-id", body) : body;
-        await f.Expect("plan", 2, "The server did not confirm the declared state: The server's profile holds no account id.\n");
+        var fourthPlanRun = await f.Run("plan");
+        fourthPlanRun.ShouldPrintExactly(2, "The server did not confirm the declared state: The server's profile holds no account id.\n");
     }
 
     [Fact]
@@ -214,6 +244,7 @@ public sealed class VaultwardenTranscriptTests
         };
 
         // Act
-        await f.Expect("apply", 2, "CONVERGED account registered\nA cryptographic check failed; stopped without further changes.\n");
+        var applyRun = await f.Run("apply");
+        applyRun.ShouldPrintExactly(2, "CONVERGED account registered\nA cryptographic check failed; stopped without further changes.\n");
     }
 }

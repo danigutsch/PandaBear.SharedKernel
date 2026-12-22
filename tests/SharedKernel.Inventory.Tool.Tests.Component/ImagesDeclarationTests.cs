@@ -41,6 +41,7 @@ public sealed class ImagesDeclarationTests
         var result = await f.Run("pins verify", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid images declaration", StringComparison.Ordinal);
         f.Registry.Requests.ShouldBeEmpty();
@@ -57,6 +58,7 @@ public sealed class ImagesDeclarationTests
         var large = await f.Run("pins verify", "version: 1\n# " + new string('x', 262_200) + "\n");
 
         // Assert
+        large.ShouldNotLeakSecrets();
         large.ExitCode.ShouldBe(2);
         large.Output.ShouldContain("Invalid images declaration: The declaration is larger than 256 KiB.", StringComparison.Ordinal);
     }
@@ -76,6 +78,7 @@ public sealed class ImagesDeclarationTests
         var result = await f.Run(verb, ImagesDeclarations.Published("a.yml"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Supply a finite per-request timeout", StringComparison.Ordinal);
         f.Registry.Requests.ShouldBeEmpty();
@@ -117,6 +120,7 @@ public sealed class ImagesDeclarationTests
         var result = await f.Run("pins verify", Declaration, "--offline");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
     }
 }

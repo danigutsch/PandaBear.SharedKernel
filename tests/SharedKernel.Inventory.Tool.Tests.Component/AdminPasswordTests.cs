@@ -13,6 +13,7 @@ public sealed class AdminPasswordTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         result.Output.ShouldContain("no longer does", StringComparison.Ordinal);
         fixture.Server.Password.ShouldBe(AdminPasswordFixture.Desired);
@@ -27,13 +28,15 @@ public sealed class AdminPasswordTests
     {
         // Arrange
         using var fixture = new AdminPasswordFixture(AdminPasswordFixture.Old);
-        await fixture.Run("apply");
+        var applyRun = await fixture.Run("apply");
+        applyRun.ShouldNotLeakSecrets();
         fixture.Server.Requests.Clear();
 
         // Act
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         result.Output.ShouldContain("nothing was changed", StringComparison.Ordinal);
         fixture.Server.Requests.Select(request => request.Path).ShouldBe(["user/login", "user/logout"]);
@@ -49,6 +52,7 @@ public sealed class AdminPasswordTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         fixture.Server.Password.ShouldBe(AdminPasswordFixture.Desired);
     }
@@ -63,6 +67,7 @@ public sealed class AdminPasswordTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("REFUSED", StringComparison.Ordinal);
         fixture.Server.Password.ShouldBe("fixture-unknown-secret");
@@ -82,6 +87,7 @@ public sealed class AdminPasswordTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         fixture.Server.Requests.Count(request => request.Path == "user/login").ShouldBe(1);
         fixture.Server.Password.ShouldBe(AdminPasswordFixture.Old);
@@ -99,6 +105,7 @@ public sealed class AdminPasswordTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         fixture.Server.Requests.Count(request => request.Path == "user/login").ShouldBe(1);
     }
@@ -114,6 +121,7 @@ public sealed class AdminPasswordTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -129,6 +137,7 @@ public sealed class AdminPasswordTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         fixture.Server.Password.ShouldBe(AdminPasswordFixture.Old);
     }
@@ -144,6 +153,7 @@ public sealed class AdminPasswordTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Error.ShouldContain("does not log in", StringComparison.Ordinal);
     }
@@ -159,6 +169,7 @@ public sealed class AdminPasswordTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Error.ShouldContain("still authenticates", StringComparison.Ordinal);
         fixture.Server.OpenSessions.ShouldBe(0);
@@ -175,6 +186,7 @@ public sealed class AdminPasswordTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         fixture.Server.Password.ShouldBe(AdminPasswordFixture.Desired);
     }
@@ -192,6 +204,7 @@ public sealed class AdminPasswordTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Error.ShouldNotContain("private transport failure", StringComparison.Ordinal);
     }
@@ -211,6 +224,7 @@ public sealed class AdminPasswordTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         fixture.Server.Requests.Select(request => request.Path).ShouldNotContain("user/changePassword");
     }
@@ -221,12 +235,14 @@ public sealed class AdminPasswordTests
         // Arrange
         using var fixture = new AdminPasswordFixture(AdminPasswordFixture.Desired);
         var accepted = await fixture.Run("verify");
+        accepted.ShouldNotLeakSecrets();
         fixture.Server.Password = AdminPasswordFixture.Old;
 
         // Act
         var refused = await fixture.Run("verify");
 
         // Assert
+        refused.ShouldNotLeakSecrets();
         accepted.ShouldSucceed();
         refused.ExitCode.ShouldBe(1);
         fixture.Server.Requests.Select(request => request.Path).ShouldNotContain("user/changePassword");
@@ -254,6 +270,7 @@ public sealed class AdminPasswordTests
         declaration.ShouldNotBe(AdminPasswordFixture.Declaration);
 
         var result = await fixture.Run("apply", declaration);
+        result.ShouldNotLeakSecrets();
 
         result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("Invalid Technitium administrator password declaration", StringComparison.Ordinal);

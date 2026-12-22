@@ -165,15 +165,11 @@ internal sealed class NtfyAuthFile : IDisposable
     /// <param name="declaration">The declaration text.</param>
     /// <param name="topic">The topic argument.</param>
     /// <param name="server">The server argument.</param>
-    public async Task<CommandRun> Verify(string declaration = Declaration, string topic = Topic, string server = "primary")
+    public async Task<ScreenedRun> Verify(string declaration = Declaration, string topic = Topic, string server = "primary")
     {
         await File.WriteAllTextAsync(Site, declaration, TestContext.Current.CancellationToken);
         var run = await InventoryCommandHarness.Invoke(["ntfy", "restore", "verify", "--site", Site, "--database", Database, "--topic", topic, "--server", server]);
-        var transcript = run.Output + run.Error;
-        transcript.ShouldNotContain(Hash, StringComparison.Ordinal);
-        transcript.ShouldNotContain("$2a$", StringComparison.Ordinal);
-        transcript.ShouldNotContain(directory.Path, StringComparison.Ordinal);
-        return run;
+        return new ScreenedRun(run.ExitCode, run.Output, run.Error, new Screening([run.Output + run.Error], [Hash, "$2a$", directory.Path]));
     }
 
     /// <inheritdoc/>

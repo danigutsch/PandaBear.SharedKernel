@@ -77,7 +77,7 @@ internal sealed class RadicaleTree : IDisposable
     /// <summary>Verifies the tree.</summary>
     /// <param name="canary">The canary UID.</param>
     /// <param name="expect">The expected collections.</param>
-    public async Task<CommandRun> Verify(string canary = Canary, params string[] expect)
+    public async Task<ScreenedRun> Verify(string canary = Canary, params string[] expect)
         => await VerifyRoot(Root, canary, expect);
 
     /// <summary>Verifies the tree with declared link names.</summary>
@@ -91,12 +91,10 @@ internal sealed class RadicaleTree : IDisposable
     /// <param name="root">The root.</param>
     /// <param name="canary">The canary UID.</param>
     /// <param name="expect">The expected collections.</param>
-    public async Task<CommandRun> VerifyRoot(string root, string canary, params string[] expect)
+    public async Task<ScreenedRun> VerifyRoot(string root, string canary, params string[] expect)
     {
         var run = await InventoryCommandHarness.Invoke(["radicale", "verify-restore", "--root", root, "--canary-uid", canary, .. expect.SelectMany(static e => new[] { "--expect", e })]);
-        run.Output.ShouldNotContain(directory.Path, StringComparison.Ordinal);
-        run.Error.ShouldNotContain(directory.Path, StringComparison.Ordinal);
-        return run;
+        return new ScreenedRun(run.ExitCode, run.Output, run.Error, new Screening([run.Output, run.Error], [directory.Path]));
     }
 
     /// <inheritdoc/>

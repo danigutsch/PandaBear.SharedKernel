@@ -13,9 +13,13 @@ public sealed class HomeAssistantCameraTests
         var plan = await f.Run("camera", "plan");
 
         // Assert
+        plan.ShouldNotLeakSecrets();
+        plan.ShouldHaveRevokedEveryGrant();
         plan.ExitCode.ShouldBe(0, plan.Output);
         plan.Output.ShouldContain("create: camera entry", StringComparison.Ordinal);
         var verifyRun = await f.Run("camera", "verify");
+        verifyRun.ShouldNotLeakSecrets();
+        verifyRun.ShouldHaveRevokedEveryGrant();
         verifyRun.ExitCode.ShouldBe(1);
         f.Appliance.Requests.ShouldNotContain(static request => request.Contains("/flow", StringComparison.Ordinal));
         f.Appliance.Entries.ShouldBeEmpty();
@@ -31,6 +35,8 @@ public sealed class HomeAssistantCameraTests
         var result = await f.Run("camera", "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("Camera verified.", StringComparison.Ordinal);
         f.Appliance.Entries.ShouldBe([("mjpeg", "Hall camera")]);
@@ -42,10 +48,14 @@ public sealed class HomeAssistantCameraTests
 
         f.Appliance.Requests.Clear();
         var again = await f.Run("camera", "apply");
+        again.ShouldNotLeakSecrets();
+        again.ShouldHaveRevokedEveryGrant();
         again.ExitCode.ShouldBe(0);
         again.Output.ShouldContain("No changes.", StringComparison.Ordinal);
         f.Appliance.Requests.ShouldNotContain(static request => request.StartsWith("POST /api/config", StringComparison.Ordinal));
         var verifyRun = await f.Run("camera", "verify");
+        verifyRun.ShouldNotLeakSecrets();
+        verifyRun.ShouldHaveRevokedEveryGrant();
         verifyRun.ExitCode.ShouldBe(0);
         f.Appliance.Entries.ShouldHaveSingleItem();
     }
@@ -59,6 +69,8 @@ public sealed class HomeAssistantCameraTests
 
         // Act, Assert
         var applyRun = await f.Run("camera", "apply");
+        applyRun.ShouldNotLeakSecrets();
+        applyRun.ShouldHaveRevokedEveryGrant();
         applyRun.ExitCode.ShouldBe(0);
         f.Appliance.Entries.Count.ShouldBe(2);
         f.Appliance.Requests.ShouldNotContain(static request => request.StartsWith("GET /api/config/config_entries/flow", StringComparison.Ordinal));
@@ -77,6 +89,8 @@ public sealed class HomeAssistantCameraTests
         var result = await f.Run("camera", "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(2);
         f.Appliance.Entries.ShouldBeEmpty();
         f.Appliance.Requests.ShouldContain("DELETE /api/config/config_entries/flow/abc123");
@@ -91,6 +105,8 @@ public sealed class HomeAssistantCameraTests
 
         // Act, Assert
         var applyRun = await f.Run("camera", "apply");
+        applyRun.ShouldNotLeakSecrets();
+        applyRun.ShouldHaveRevokedEveryGrant();
         applyRun.ExitCode.ShouldBe(1);
     }
 
@@ -105,6 +121,8 @@ public sealed class HomeAssistantCameraTests
 
         // Act, Assert
         var applyRun = await f.Run("camera", "apply");
+        applyRun.ShouldNotLeakSecrets();
+        applyRun.ShouldHaveRevokedEveryGrant();
         applyRun.ExitCode.ShouldBe(2);
         f.Appliance.Requests.ShouldBeEmpty();
     }
@@ -121,6 +139,8 @@ public sealed class HomeAssistantCameraTests
         var applyRun = await f.Run("camera", "apply", f.Declaration(camera: camera));
 
         // Assert
+        applyRun.ShouldNotLeakSecrets();
+        applyRun.ShouldHaveRevokedEveryGrant();
         applyRun.ExitCode.ShouldBe(0);
         var values = f.Appliance.Submitted.ShouldHaveSingleItem();
         values["mjpeg_url"]!.GetValue<string>().ShouldBe("https://camera.fixture.test:8443/live");
@@ -162,6 +182,8 @@ public sealed class HomeAssistantCameraTests
         var result = await f.Run("camera", "apply", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(2);
         f.SecretReads.ShouldBeEmpty();
         f.Appliance.Requests.ShouldBeEmpty();
@@ -178,9 +200,13 @@ public sealed class HomeAssistantCameraTests
         var applyRun = await f.Run("camera", "apply", declaration);
 
         // Assert
+        applyRun.ShouldNotLeakSecrets();
+        applyRun.ShouldHaveRevokedEveryGrant();
         applyRun.ExitCode.ShouldBe(2);
         f.Appliance.Requests.ShouldBeEmpty();
         var planRun = await f.Run("accounts", "plan", declaration);
+        planRun.ShouldNotLeakSecrets();
+        planRun.ShouldHaveRevokedEveryGrant();
         planRun.ExitCode.ShouldBe(0);
     }
 }

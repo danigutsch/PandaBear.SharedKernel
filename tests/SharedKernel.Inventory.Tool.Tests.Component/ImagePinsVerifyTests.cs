@@ -17,6 +17,7 @@ public sealed class ImagePinsVerifyTests
         var result = await f.Run("pins verify", Pins(ComposeSource(File)));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain($"OK {File}:4 {Web}:1.2.3 serves the pinned digest", StringComparison.Ordinal);
         f.Registry.Requests.ShouldNotContain(request => !request.StartsWith("GET ", StringComparison.Ordinal) && !request.StartsWith("HEAD ", StringComparison.Ordinal));
@@ -41,6 +42,7 @@ public sealed class ImagePinsVerifyTests
         var result = await f.Run("pins verify", Pins(ComposeSource(File)));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain($"FAIL TAG {File}:4 {Web}:{tag}: ", StringComparison.Ordinal);
         result.Output.ShouldContain(reason, StringComparison.Ordinal);
@@ -57,9 +59,11 @@ public sealed class ImagePinsVerifyTests
 
         // Act, Assert
         var tagCheck = await f.Run("pins verify", Pins(ComposeSource(File)));
+        tagCheck.ShouldNotLeakSecrets();
         tagCheck.Output.ShouldContain("FAIL TAG", StringComparison.Ordinal);
         f.Write(File, Compose($"web={Pinned("web", "1.2.3", 'a')}"));
         var pinned = await f.Run("pins verify", Pins(ComposeSource(File)));
+        pinned.ShouldNotLeakSecrets();
         pinned.ExitCode.ShouldBe(0);
     }
 
@@ -73,6 +77,7 @@ public sealed class ImagePinsVerifyTests
         var result = await f.Run("pins verify", Pins(ComposeSource(File)));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain($"FAIL UNPINNED {File}:4 {Web}:1.2.3: registry serves {Digest('a')}", StringComparison.Ordinal);
     }
@@ -88,6 +93,7 @@ public sealed class ImagePinsVerifyTests
         var result = await f.Run("pins verify", Pins(ComposeSource(File)));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("has a digest and no tag", StringComparison.Ordinal);
     }
@@ -104,10 +110,12 @@ public sealed class ImagePinsVerifyTests
         var result = await f.Run("pins verify", Pins(ComposeSource(File)));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain($"FAIL DRIFT {File}:4 {Web}:1.2.3: registry serves {Digest('b')}, repo pins {Digest('a')}.", StringComparison.Ordinal);
         f.Write(File, Compose($"web={Pinned("web", "1.2.3", 'b')}"));
         var pinned = await f.Run("pins verify", Pins(ComposeSource(File)));
+        pinned.ShouldNotLeakSecrets();
         pinned.ExitCode.ShouldBe(0);
     }
 
@@ -125,6 +133,7 @@ public sealed class ImagePinsVerifyTests
         var result = await f.Run("pins verify", Pins(ComposeSource(File)), "--offline");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("UNPINNED", StringComparison.Ordinal);
         result.Output.ShouldContain("64 lowercase hexadecimal digits", StringComparison.Ordinal);
@@ -145,10 +154,12 @@ public sealed class ImagePinsVerifyTests
         var result = await f.Run("pins verify", declaration, "--offline");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain($"FAIL CONFLICT {Web}:1.2.3 is pinned to different digests: compose/app/compose.yaml:4 pins {Digest('a')}; compose/standby/compose.yaml:4 pins {Digest('b')}", StringComparison.Ordinal);
         f.Write("compose/standby/compose.yaml", Compose($"web={Pinned("web", "1.2.3", 'a')}"));
         var declared = await f.Run("pins verify", declaration, "--offline");
+        declared.ShouldNotLeakSecrets();
         declared.ExitCode.ShouldBe(0);
     }
 
@@ -161,6 +172,7 @@ public sealed class ImagePinsVerifyTests
 
         // Act, Assert
         var offline = await f.Run("pins verify", Pins(ComposeSource(File)), "--offline");
+        offline.ShouldNotLeakSecrets();
         offline.ExitCode.ShouldBe(0);
     }
 
@@ -176,11 +188,13 @@ public sealed class ImagePinsVerifyTests
         var result = await f.Run("pins verify", Pins(ComposeSource(File), extra), "--offline");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldNotContain($"FAIL TAG {File}:4 {Web}:14-vectorchord0.4.3", StringComparison.Ordinal);
         result.Output.ShouldContain("registry.example.test/team/other:14-vectorchord0.4.3: tag", StringComparison.Ordinal);
         result.Output.ShouldContain($"OK {File}:4 {Web}:14-vectorchord0.4.3", StringComparison.Ordinal);
         var noReason = await f.Run("pins verify", Pins(ComposeSource(File), $"  exceptions:\n    - repository: {Web}\n"), "--offline");
+        noReason.ShouldNotLeakSecrets();
         noReason.ExitCode.ShouldBe(2);
         noReason.Output.ShouldContain("Invalid images declaration", StringComparison.Ordinal);
     }
@@ -196,16 +210,19 @@ public sealed class ImagePinsVerifyTests
 
         // Act, Assert
         var gone = await f.Run("pins verify", Pins(ComposeSource(File)));
+        gone.ShouldNotLeakSecrets();
         gone.Output.ShouldContain($"FAIL GONE {File}:4 {Web}:1.2.3: registry answered 404 for this tag", StringComparison.Ordinal);
         f.Registry.DigestHeader = "none";
         f.Registry.Serve("registry.example.test/team/web", "1.2.4", Digest('a'));
         f.Write(File, Compose($"web={Pinned("web", "1.2.4", 'a')}"));
         var unusable = await f.Run("pins verify", Pins(ComposeSource(File)));
+        unusable.ShouldNotLeakSecrets();
         unusable.Output.ShouldContain("FAIL UNUSABLE", StringComparison.Ordinal);
         f.Registry.Silent = true;
         f.Timeout = "0.2";
         f.Write(File, Compose($"web={Pinned("web", "1.2.5", 'a')}"));
         var silent = await f.Run("pins verify", Pins(ComposeSource(File)));
+        silent.ShouldNotLeakSecrets();
         silent.ExitCode.ShouldBe(1);
         silent.Output.ShouldContain("FAIL UNREACHABLE", StringComparison.Ordinal);
     }
@@ -221,9 +238,11 @@ public sealed class ImagePinsVerifyTests
         var empty = await f.Run("pins verify", Pins(ComposeSource(File)), "--offline");
 
         // Assert
+        empty.ShouldNotLeakSecrets();
         empty.ExitCode.ShouldBe(2);
         empty.Output.ShouldContain("no image reference was found", StringComparison.Ordinal);
         var missing = await f.Run("pins verify", Pins(ComposeSource("compose/none/compose.yaml")), "--offline");
+        missing.ShouldNotLeakSecrets();
         missing.ExitCode.ShouldBe(2);
         missing.Output.ShouldContain("compose/none/compose.yaml: the file cannot be read. The file does not exist.", StringComparison.Ordinal);
     }
@@ -238,6 +257,7 @@ public sealed class ImagePinsVerifyTests
         var result = await f.Run("pins verify", Published("record.yml"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("The declaration has no pins section, so nothing is proven.", StringComparison.Ordinal);
     }
@@ -253,6 +273,7 @@ public sealed class ImagePinsVerifyTests
         var result = await f.Run("pins verify", Pins(ComposeSource(File)), "--offline");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldNotContain(Secret, StringComparison.Ordinal);
         result.Output.ShouldContain("OK", StringComparison.Ordinal);
@@ -271,6 +292,7 @@ public sealed class ImagePinsVerifyTests
         var result = await f.Run("pins verify", Pins(ComposeSource(File)), "--offline");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain(reason, StringComparison.Ordinal);
     }

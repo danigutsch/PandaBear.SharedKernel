@@ -6,7 +6,7 @@ internal static class MetricsTokenShouldExtensions
     /// <summary>Verifies that the command exited with code 2 before it sent any request.</summary>
     /// <param name="run">The recorded command outcome.</param>
     /// <param name="server">The server that must not have been contacted.</param>
-    public static void ShouldBeRefusedBeforeAnyRequest(this CommandRun run, FakeTechnitiumTokens server)
+    public static void ShouldBeRefusedBeforeAnyRequest(this ScreenedRun run, FakeTechnitiumTokens server)
     {
         run.ExitCode.ShouldBe(2);
         server.Requests.ShouldBeEmpty();

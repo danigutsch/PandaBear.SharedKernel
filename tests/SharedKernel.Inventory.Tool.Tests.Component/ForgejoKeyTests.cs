@@ -18,11 +18,13 @@ public sealed class ForgejoKeyTests
         var result = await f.Run("access", "plan", ForgejoDeclarations.WithKeys(("alice", [Alice]), ("carol", [Bob])));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain($"DRIFT alice: declared ssh key {SshKeys.Fingerprint(Alice)} missing (would add)", StringComparison.Ordinal);
         result.Output.ShouldContain("NOTE carol: declared ssh keys wait for first login", StringComparison.Ordinal);
         f.Forge.Writes.ShouldBeEmpty();
         var verification = await f.Run("access", "verify", ForgejoDeclarations.WithKeys(("alice", [Alice])));
+        verification.ShouldNotLeakSecrets();
         verification.ExitCode.ShouldBe(1);
     }
 
@@ -37,12 +39,14 @@ public sealed class ForgejoKeyTests
         var result = await f.Run("access", "apply", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Forge.KeysOf("alice").ShouldBe([Alice]);
         f.Forge.KeyTitles("alice").ShouldBe(["alice@laptop"]);
         f.Forge.KeyTitles("bob").ShouldBe(["bob-declared"]);
         result.Output.ShouldContain($"OK alice: ssh key {SshKeys.Fingerprint(Alice)} added", StringComparison.Ordinal);
         var again = await f.Run("access", "plan", declaration);
+        again.ShouldNotLeakSecrets();
         again.Output.ShouldNotContain("DRIFT", StringComparison.Ordinal);
         again.Output.ShouldContain("OK: every declared ssh key is present", StringComparison.Ordinal);
         f.Forge.Writes.Count(static w => w.Path.Contains("/keys", StringComparison.Ordinal)).ShouldBe(2);
@@ -60,6 +64,7 @@ public sealed class ForgejoKeyTests
         var result = await f.Run("access", "verify", ForgejoDeclarations.WithKeys(("alice", [Alice]), ("bob", [Bob])));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldNotContain($"alice: declared ssh key", StringComparison.Ordinal);
         result.Output.ShouldContain($"DRIFT bob: declared ssh key {SshKeys.Fingerprint(Bob)} missing", StringComparison.Ordinal);
@@ -78,11 +83,13 @@ public sealed class ForgejoKeyTests
         var result = await f.Run("access", "apply", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain($"NOTE alice: live ssh key {SshKeys.Fingerprint(extra)} not declared (left alone: removal is a human decision)", StringComparison.Ordinal);
         f.Forge.KeysOf("alice").ShouldBe([extra, Alice]);
         f.Forge.Writes.ShouldNotContain(static w => w.Method == "DELETE");
         var verification = await f.Run("access", "verify", declaration);
+        verification.ShouldNotLeakSecrets();
         verification.ExitCode.ShouldBe(0);
     }
 
@@ -98,8 +105,10 @@ public sealed class ForgejoKeyTests
 
         // Assert
         var planned = await f.Run("access", "plan", declaration);
+        planned.ShouldNotLeakSecrets();
         planned.Output.ShouldContain("DRIFT alice: declared ssh key", StringComparison.Ordinal);
         var result = await f.Run("access", "apply", declaration);
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2, result.Output);
         result.Output.ShouldContain($"REFUSED alice: ssh key {SshKeys.Fingerprint(Alice)} was refused by Forgejo and nothing was moved", StringComparison.Ordinal);
         result.Output.ShouldContain("HTTP 422", StringComparison.Ordinal);
@@ -119,13 +128,16 @@ public sealed class ForgejoKeyTests
 
         // Assert
         var applied = await f.Run("access", "apply", declaration);
+        applied.ShouldNotLeakSecrets();
         applied.ExitCode.ShouldBe(0);
         f.Forge.KeysOf("dave").ShouldBe([Alice]);
         f.Forge.KeysOf("carol").ShouldBeEmpty();
         f.Forge.Accounts.Add("carol");
         var drifted = await f.Run("access", "verify", declaration);
+        drifted.ShouldNotLeakSecrets();
         drifted.ExitCode.ShouldBe(1);
         var reapplied = await f.Run("access", "apply", declaration);
+        reapplied.ShouldNotLeakSecrets();
         reapplied.ExitCode.ShouldBe(0);
         f.Forge.KeysOf("carol").ShouldBe([Bob]);
     }
@@ -138,6 +150,7 @@ public sealed class ForgejoKeyTests
 
         // Act, Assert
         var uppercaseApply = await f.Run("access", "apply", ForgejoDeclarations.WithKeys(("ALICE", [Alice])));
+        uppercaseApply.ShouldNotLeakSecrets();
         uppercaseApply.ExitCode.ShouldBe(0);
         f.Forge.KeysOf("alice").ShouldBe([Alice]);
     }
@@ -151,6 +164,7 @@ public sealed class ForgejoKeyTests
 
         // Act, Assert
         var unknownUserApply = await f.Run("access", "apply", ForgejoDeclarations.WithKeys(("dave", [Alice])));
+        unknownUserApply.ShouldNotLeakSecrets();
         unknownUserApply.ExitCode.ShouldBe(1);
     }
 
@@ -166,9 +180,11 @@ public sealed class ForgejoKeyTests
         var first = await f.Run("access", "apply", declaration);
 
         // Assert
+        first.ShouldNotLeakSecrets();
         first.ExitCode.ShouldBe(2);
         first.Output.ShouldContain("HTTP 500", StringComparison.Ordinal);
         var applied = await f.Run("access", "apply", declaration);
+        applied.ShouldNotLeakSecrets();
         applied.ExitCode.ShouldBe(0);
         f.Forge.KeysOf("dave").ShouldBe([Alice, Bob]);
     }
@@ -181,6 +197,7 @@ public sealed class ForgejoKeyTests
 
         // Act, Assert
         var wrongTokenApply = await f.Run("access", "apply", ForgejoDeclarations.WithKeys(("dave", [Alice])), token: "wrong-token");
+        wrongTokenApply.ShouldNotLeakSecrets();
         wrongTokenApply.ExitCode.ShouldBe(2);
         f.Forge.Writes.ShouldBeEmpty();
     }
@@ -195,6 +212,7 @@ public sealed class ForgejoKeyTests
         var result = await f.Run("access", "plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldNotContain("ssh", StringComparison.Ordinal);
         f.Forge.Requests.ShouldNotContain(static r => r.Path.Contains("/keys", StringComparison.Ordinal));
     }
@@ -216,6 +234,7 @@ public sealed class ForgejoKeyTests
 
         // Act, Assert
         var shortKeyPlan = await f.Run("access", "plan", ForgejoDeclarations.WithKeys(("alice", [key])));
+        shortKeyPlan.ShouldNotLeakSecrets();
         shortKeyPlan.ExitCode.ShouldBe(2);
         f.SecretReads.ShouldBe(0);
         f.Transports.ShouldBe(0);
@@ -240,6 +259,7 @@ public sealed class ForgejoKeyTests
         })
         {
             var planned = await f.Run("access", "plan", declaration);
+            planned.ShouldNotLeakSecrets();
             planned.ExitCode.ShouldBe(2);
         }
 
@@ -260,6 +280,7 @@ public sealed class ForgejoKeyTests
         var result = await f.Run("access", "apply", ForgejoDeclarations.WithKeys(("dave", [key])));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Forge.KeysOf("dave").ShouldBe([key]);
     }
@@ -276,6 +297,7 @@ public sealed class ForgejoKeyTests
         var result = await f.Run("access", "verify", ForgejoDeclarations.WithKeys(("dave", [Alice])));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain("NOTE dave: live ssh key unreadable not declared", StringComparison.Ordinal);
     }
@@ -288,6 +310,7 @@ public sealed class ForgejoKeyTests
 
         // Act, Assert
         var longKeyPlan = await f.Run("access", "plan", ForgejoDeclarations.WithKeys(("alice", ["ssh-ed25519 " + new string('A', 4200)])));
+        longKeyPlan.ShouldNotLeakSecrets();
         longKeyPlan.ExitCode.ShouldBe(2);
         f.Transports.ShouldBe(0);
     }

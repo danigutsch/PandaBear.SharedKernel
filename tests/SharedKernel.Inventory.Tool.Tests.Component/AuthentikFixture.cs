@@ -3,7 +3,7 @@ using SharedKernel.Testing.Http;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>Runs the normal Authentik commands against an in-memory instance and rejects any transcript that discloses the token or a raw secret.</summary>
+/// <summary>Runs the normal Authentik commands against an in-memory instance and returns results that name what no transcript may disclose: the token or a raw secret.</summary>
 internal sealed class AuthentikFixture : IDisposable
 {
     /// <summary>Synthetic declaration for both commands.</summary>
@@ -47,16 +47,16 @@ internal sealed class AuthentikFixture : IDisposable
     /// <summary>Gets a path inside the private temporary directory.</summary>
     public string PathOf(string name) => Path.Join(directory.Path, name);
 
-    /// <summary>Runs one command and returns its exit code and complete transcript, which is checked for secrets.</summary>
-    public async Task<(int ExitCode, string Output)> Run(string group, string verb, string declaration = Declaration, string? token = FakeAuthentik.Token,
+    /// <summary>Runs one command and returns its exit code and complete transcript.</summary>
+    public async Task<ScreenedRun> Run(string group, string verb, string declaration = Declaration, string? token = FakeAuthentik.Token,
         string[]? extra = null, bool declared = true)
     {
-        var (exitCode, output, error) = await RunStreams(group, verb, declaration, token, extra, declared);
-        return (exitCode, output + error);
+        var run = await RunStreams(group, verb, declaration, token, extra, declared);
+        return run.Merged();
     }
 
-    /// <summary>Runs one command and returns its exit code, standard output and standard error apart; the transcript is checked for secrets.</summary>
-    public async Task<CommandRun> RunStreams(string group, string verb, string declaration = Declaration, string? token = FakeAuthentik.Token,
+    /// <summary>Runs one command and returns its exit code, standard output and standard error apart; the result carries the secrecy check.</summary>
+    public async Task<ScreenedRun> RunStreams(string group, string verb, string declaration = Declaration, string? token = FakeAuthentik.Token,
         string[]? extra = null, bool declared = true)
     {
         var path = PathOf("private-authentik.yml");
@@ -67,13 +67,8 @@ internal sealed class AuthentikFixture : IDisposable
 
         var root = new RootCommand { AuthentikCommandLine.Create(new AuthentikAuditOperator(Open, Secret), new AuthentikBlueprintOperator(Open, Secret)) };
         var run = await InventoryCommandHarness.Capture(root.Parse(["authentik", group, verb, "--site", path, .. extra ?? []]));
-        var transcript = run.Output + run.Error;
-        transcript.ShouldNotContain(FakeAuthentik.Token, StringComparison.Ordinal);
-        transcript.ShouldNotContain("wrong-token", StringComparison.Ordinal);
-        transcript.ShouldNotContain("private-authentik", StringComparison.Ordinal);
-        transcript.ShouldNotContain(FakeAuthentik.ClientSecret, StringComparison.Ordinal);
-        transcript.ShouldNotContain(FakeAuthentik.Context, StringComparison.Ordinal);
-        return run;
+        var screening = new Screening([run.Output + run.Error], [FakeAuthentik.Token, "wrong-token", "private-authentik", FakeAuthentik.ClientSecret, FakeAuthentik.Context]);
+        return new ScreenedRun(run.ExitCode, run.Output, run.Error, screening);
 
         string? Secret(string reference)
         {

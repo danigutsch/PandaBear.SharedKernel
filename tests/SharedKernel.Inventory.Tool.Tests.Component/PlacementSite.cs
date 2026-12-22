@@ -27,21 +27,19 @@ internal static class PlacementSite
     /// <summary>Runs a <c>placement</c> verb over a declaration.</summary>
     /// <param name="document">The declaration text.</param>
     /// <param name="args">The verb and its options, without <c>--site</c>.</param>
-    public static async Task<CommandRun> Run(string document, params string[] args)
+    public static async Task<ScreenedRun> Run(string document, params string[] args)
     {
         using var directory = new TemporaryDirectory();
         var path = Path.Join(directory.Path, "placement.yml");
         await File.WriteAllTextAsync(path, document, TestContext.Current.CancellationToken);
         var run = await InventoryCommandHarness.Invoke(["placement", .. args, "--site", path]);
-        run.Output.ShouldNotContain(directory.Path, StringComparison.Ordinal);
-        run.Error.ShouldNotContain(directory.Path, StringComparison.Ordinal);
-        return run;
+        return new ScreenedRun(run.ExitCode, run.Output, run.Error, new Screening([run.Output, run.Error], [directory.Path]));
     }
 
     /// <summary>Asks for the answer of one service whose facts are given.</summary>
     /// <param name="flow">The facts as a YAML flow mapping.</param>
     /// <param name="mode">The mode.</param>
-    public static async Task<CommandRun> Advise(string flow, string mode = "unconstrained")
+    public static async Task<ScreenedRun> Advise(string flow, string mode = "unconstrained")
         => await Run(Document(Row("svc", flow)), "advise", "--service", "svc", "--mode", mode);
 
     /// <summary>Checks one declared service whose facts are given.</summary>
@@ -49,6 +47,6 @@ internal static class PlacementSite
     /// <param name="host">The declared host.</param>
     /// <param name="mode">The mode.</param>
     /// <param name="extra">More declared fields, each starting with a comma.</param>
-    public static async Task<CommandRun> Check(string flow, string host, string mode = "unconstrained", string extra = "")
+    public static async Task<ScreenedRun> Check(string flow, string host, string mode = "unconstrained", string extra = "")
         => await Run(Document(Row("svc", flow), $"[{Declares("svc", host, extra)}]"), "check", "--mode", mode);
 }

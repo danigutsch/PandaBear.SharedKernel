@@ -15,6 +15,7 @@ public sealed class EndpointInputFileTests
         var large = await f.Run("listeners", declaration);
 
         // Assert
+        large.ShouldNotLeakSecrets();
         large.ExitCode.ShouldBe(2);
         large.Output.ShouldContain("The file is larger than 1 MiB.", StringComparison.Ordinal);
     }
@@ -31,6 +32,7 @@ public sealed class EndpointInputFileTests
         var result = await f.Run("listeners", EndpointDeclarations.Ports([], [], $"\n  census:\n    file: {directory}/ss.txt\n    format: ss"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("The file cannot be read.", StringComparison.Ordinal);
     }
@@ -46,10 +48,12 @@ public sealed class EndpointInputFileTests
         var census = await f.Run("listeners", EndpointDeclarations.Ports([], [], "\n  census:\n    file: ss.txt\n    format: ss"));
 
         // Assert
+        census.ShouldNotLeakSecrets();
         census.ExitCode.ShouldBe(2);
         census.Output.ShouldContain("The file is not UTF-8 text.", StringComparison.Ordinal);
         f.Write("ca.pem", "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n");
         var pem = await f.Run("certificates", EndpointDeclarations.Certificate(1, trust: "trust: ca.pem"));
+        pem.ShouldNotLeakSecrets();
         pem.ExitCode.ShouldBe(2);
         pem.Output.ShouldContain("The declared CA bundle is not PEM.", StringComparison.Ordinal);
     }
@@ -66,6 +70,7 @@ public sealed class EndpointInputFileTests
         var result = await f.Run("listeners", EndpointDeclarations.Ports([], [], Census));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("census of 127.0.0.1: 3 listening address/port pairs, 2 reachable from the segment (8000, 9100)", StringComparison.Ordinal);
     }

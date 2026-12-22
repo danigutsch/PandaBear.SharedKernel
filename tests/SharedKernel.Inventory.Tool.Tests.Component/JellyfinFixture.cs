@@ -5,7 +5,7 @@ using SharedKernel.Testing.Http;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>Runs the <c>jellyfin</c> commands against an in-memory server and rejects any transcript that discloses a password or a token, and any read verb that writes.</summary>
+/// <summary>Runs the <c>jellyfin</c> commands against an in-memory server and returns results that name what no transcript may disclose: a password or a token, and count the writes of each read verb.</summary>
 internal sealed class JellyfinFixture : IDisposable
 {
     /// <summary>The administrator's password.</summary>
@@ -111,7 +111,7 @@ internal sealed class JellyfinFixture : IDisposable
     }
 
     /// <summary>Runs one verb and returns its exit code and complete transcript.</summary>
-    public async Task<(int ExitCode, string Output)> Run(string verb, string declaration = Declaration)
+    public async Task<WriteCountedRun> Run(string verb, string declaration = Declaration)
     {
         var writesBefore = Server.Writes.Count();
         var path = Path.Join(directory.Path, "private-jellyfin.yml");
@@ -119,17 +119,8 @@ internal sealed class JellyfinFixture : IDisposable
         var root = new RootCommand { JellyfinCommandLine.Create(new JellyfinOperator(Open, Secret)) };
         var run = await InventoryCommandHarness.Capture(root.Parse(["jellyfin", verb, "--site", path]));
         var transcript = run.Output + run.Error;
-        foreach (var secret in new[] { AdminPassword, PreviousPassword, AlicePassword, BobPassword, "fixture-token", "wrong-secret", "private-jellyfin" })
-        {
-            transcript.ShouldNotContain(secret, StringComparison.Ordinal);
-        }
-
-        if (verb != "apply")
-        {
-            Server.Writes.Count().ShouldBe(writesBefore);
-        }
-
-        return (run.ExitCode, transcript);
+        var screening = new Screening([transcript], [AdminPassword, PreviousPassword, AlicePassword, BobPassword, "fixture-token", "wrong-secret", "private-jellyfin"]);
+        return new WriteCountedRun(run.ExitCode, transcript, screening, writesBefore, Server.Writes.Count(), verb == "apply");
 
         string? Secret(string reference)
         {

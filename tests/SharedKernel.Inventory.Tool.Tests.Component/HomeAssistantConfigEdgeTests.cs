@@ -17,6 +17,8 @@ public sealed class HomeAssistantConfigEdgeTests
         var result = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f, ingress: false), false, "--restart");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Appliance.Core.RestartCalls.ShouldBe(1);
     }
@@ -30,6 +32,8 @@ public sealed class HomeAssistantConfigEdgeTests
 
         // Act, Assert
         var planRun = await f.Run("config", "plan", HomeAssistantConfigSetup.Declaration(f));
+        planRun.ShouldNotLeakSecrets();
+        planRun.ShouldHaveRevokedEveryGrant();
         planRun.ExitCode.ShouldBe(2);
     }
 
@@ -46,11 +50,15 @@ public sealed class HomeAssistantConfigEdgeTests
         var stageRun = await f.Run("config", "stage", declaration, false, stage);
 
         // Assert
+        stageRun.ShouldNotLeakSecrets();
+        stageRun.ShouldHaveRevokedEveryGrant();
         stageRun.ExitCode.ShouldBe(2);
         File.Delete(Path.Join(f.ConfigDirectory, "broken.yaml"));
 
         await File.WriteAllTextAsync(Path.Join(f.ConfigDirectory, "large.yaml"), "large:\n  value: " + new string('x', 300_000) + "\n", TestContext.Current.CancellationToken);
         var secondStageRun = await f.Run("config", "stage", declaration, false, stage);
+        secondStageRun.ShouldNotLeakSecrets();
+        secondStageRun.ShouldHaveRevokedEveryGrant();
         secondStageRun.ExitCode.ShouldBe(2);
         File.Delete(Path.Join(f.ConfigDirectory, "large.yaml"));
 
@@ -60,6 +68,8 @@ public sealed class HomeAssistantConfigEdgeTests
         }
 
         var thirdStageRun = await f.Run("config", "stage", declaration, false, stage);
+        thirdStageRun.ShouldNotLeakSecrets();
+        thirdStageRun.ShouldHaveRevokedEveryGrant();
         thirdStageRun.ExitCode.ShouldBe(2);
     }
 
@@ -75,9 +85,13 @@ public sealed class HomeAssistantConfigEdgeTests
         var staged = await f.Run("config", "stage", declaration, false, "--current", large, "--output", f.Scratch("staged.yaml"), "--http-settings-output", f.Scratch("http.json"));
 
         // Assert
+        staged.ShouldNotLeakSecrets();
+        staged.ShouldHaveRevokedEveryGrant();
         staged.ExitCode.ShouldBe(2);
         staged.Output.ShouldContain("exceeds the input limit", StringComparison.Ordinal);
         var planRun = await f.Run("config", "plan", declaration, false, "--appliance-configuration", large);
+        planRun.ShouldNotLeakSecrets();
+        planRun.ShouldHaveRevokedEveryGrant();
         planRun.ExitCode.ShouldBe(2);
         File.Exists(f.Scratch("staged.yaml")).ShouldBeFalse();
     }
@@ -92,6 +106,8 @@ public sealed class HomeAssistantConfigEdgeTests
         var result = await f.Run("config", "plan", HomeAssistantConfigSetup.Declaration(f));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(2);
         f.Appliance.Requests.ShouldBeEmpty();
     }
@@ -111,6 +127,8 @@ public sealed class HomeAssistantConfigEdgeTests
         var result = await f.Run("config", "stage", HomeAssistantConfigSetup.Declaration(f), false, "--output", f.Scratch("staged.yaml"), "--http-settings-output", output);
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(0, result.Output);
         var json = await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken);
         json.ShouldBe(expected);
@@ -135,6 +153,8 @@ public sealed class HomeAssistantConfigEdgeTests
         var result = await f.Run("config", "check", f.Declaration(null, null, section));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(2);
         f.Appliance.Requests.ShouldBeEmpty();
         Encoding.UTF8.GetByteCount(result.Output).ShouldBeLessThan(200);

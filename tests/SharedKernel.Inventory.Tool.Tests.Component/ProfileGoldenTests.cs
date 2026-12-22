@@ -16,6 +16,7 @@ public sealed class ProfileGoldenTests
         var run = await fixture.Run("profile", "dav", "--person", site.Person);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Exit.ShouldBe(0, run.Transcript);
         GeneratorCommands.ShouldMatchGolden(fixture, site, $"tmp/{site.Person}.mobileconfig");
         fixture.Read($"tmp/{site.Person}.mobileconfig").ShouldNotContain("Password</key>", StringComparison.OrdinalIgnoreCase);
@@ -34,6 +35,7 @@ public sealed class ProfileGoldenTests
         var run = await fixture.Run("profile", "bookmarks", "--person", site.Person);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Exit.ShouldBe(0, run.Transcript);
         GeneratorCommands.ShouldMatchGolden(fixture, site, $"tmp/{site.Person}.floccus.export.json");
         fixture.Read($"tmp/{site.Person}.floccus.export.json").ShouldContain("\"password\": \"\"", StringComparison.Ordinal);
@@ -51,6 +53,7 @@ public sealed class ProfileGoldenTests
         var run = await fixture.Run("profile", "dav", "--person", site.Second);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Exit.ShouldBe(0, run.Transcript);
         GeneratorCommands.ShouldMatchGolden(fixture, site, $"tmp/{site.Second}.mobileconfig");
     }
@@ -61,13 +64,15 @@ public sealed class ProfileGoldenTests
         // Arrange
         var site = SyntheticSites.Named("alpha");
         using var fixture = GeneratorFixture.For(site);
-        await fixture.Run("profile", "dav", "--person", site.Person);
+        var davRun = await fixture.Run("profile", "dav", "--person", site.Person);
+        davRun.ShouldNotLeakSecrets();
         var first = fixture.Snapshot();
 
         // Act
         var again = await fixture.Run("profile", "dav", "--person", site.Person);
 
         // Assert
+        again.ShouldNotLeakSecrets();
         again.Exit.ShouldBe(0);
         again.Output.ShouldContain("unchanged", StringComparison.Ordinal);
         fixture.Snapshot().ShouldBe(first);
@@ -82,7 +87,8 @@ public sealed class ProfileGoldenTests
         using var fixture = GeneratorFixture.For(site);
 
         // Act
-        await fixture.Run("profile", "bookmarks", "--person", site.Person);
+        var bookmarksRun = await fixture.Run("profile", "bookmarks", "--person", site.Person);
+        bookmarksRun.ShouldNotLeakSecrets();
 
         // Assert
         if (!OperatingSystem.IsWindows())
@@ -101,8 +107,10 @@ public sealed class ProfileGoldenTests
         fixture.Edit("site.yaml", "hostLabel: cal", "hostLabel: dav");
         fixture.Edit("site.yaml", "webdavPath: remote.php/webdav/", "webdavPath: spaces/me");
 
-        await fixture.Run("profile", "dav", "--person", site.Person);
-        await fixture.Run("profile", "bookmarks", "--person", site.Person);
+        var davRun = await fixture.Run("profile", "dav", "--person", site.Person);
+        davRun.ShouldNotLeakSecrets();
+        var bookmarksRun = await fixture.Run("profile", "bookmarks", "--person", site.Person);
+        bookmarksRun.ShouldNotLeakSecrets();
 
         // Act
         var plist = fixture.Read($"tmp/{site.Person}.mobileconfig");

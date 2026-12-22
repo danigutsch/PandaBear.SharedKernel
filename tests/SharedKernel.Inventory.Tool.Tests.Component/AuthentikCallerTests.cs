@@ -22,6 +22,7 @@ public sealed class AuthentikCallerTests
         var result = await f.Run(verb);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuseCaller(Mismatch);
         f.Server.Requests.Select(static r => r.Method + " " + r.Path).ShouldBe(["GET /api/v3/core/users/me/"]);
     }
@@ -41,6 +42,7 @@ public sealed class AuthentikCallerTests
         var result = await f.Run(verb);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuseCaller(NotSuperuser);
         f.Server.Requests.Select(static r => r.Method + " " + r.Path).ShouldBe(["GET /api/v3/core/users/me/"]);
     }
@@ -56,6 +58,7 @@ public sealed class AuthentikCallerTests
         var result = await f.Run("offboard", extra: ["--person", "bob", "--ack"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuseCaller(NotSuperuser);
         f.Server.Writes.ShouldBeEmpty();
     }
@@ -73,6 +76,7 @@ public sealed class AuthentikCallerTests
         var result = await f.Run(verb, extra: verb == "links" ? ["--person", "alice", "--links-file", f.PathOf("links.txt")] : ["--person", "alice", "--ack"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.Trim().ShouldBe(Superuser);
         f.Server.Requests.Select(static r => r.Method + " " + r.Path).ShouldBe(["GET /api/v3/core/users/me/"]);
@@ -90,6 +94,7 @@ public sealed class AuthentikCallerTests
         var result = await f.Run("links", extra: ["--person", "alice", "--links-file", f.PathOf("links.txt")]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.Trim().ShouldBe(Mismatch.Replace("'operator-example'", "'helper'", StringComparison.Ordinal));
         f.Server.Writes.ShouldBeEmpty();
@@ -105,6 +110,7 @@ public sealed class AuthentikCallerTests
         var result = await f.Run("links", extra: ["--person", "alice", "--links-file", f.PathOf("links.txt")]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Server.Requests.All(static r => r.Authorization == "Bearer " + FakePeopleAuthentik.DelegateToken).ShouldBeTrue();
     }
@@ -119,6 +125,7 @@ public sealed class AuthentikCallerTests
         var result = await f.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Server.Requests.All(static r => r.Authorization == "Bearer " + FakePeopleAuthentik.Token).ShouldBeTrue();
     }
@@ -134,6 +141,7 @@ public sealed class AuthentikCallerTests
         var result = await f.Run("links", declaration, ["--person", "alice", "--links-file", f.PathOf("links.txt")]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("has no delegate section", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
@@ -149,6 +157,7 @@ public sealed class AuthentikCallerTests
         var result = await f.Run("plan", AuthentikPeopleFixture.Declaration.Replace("account: helper", "account: operator-example", StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("delegate must name a different account than operator", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
@@ -170,6 +179,7 @@ public sealed class AuthentikCallerTests
         var result = await f.Run(group, verb, extra: verb == "export" ? ["--output", f.PathOf("export.json")] : null);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuseCaller(NotSuperuser);
         f.Server.Requests.Select(static r => r.Method + " " + r.Path).ShouldBe(["GET /api/v3/core/users/me/"]);
     }
@@ -185,6 +195,7 @@ public sealed class AuthentikCallerTests
         var result = await f.Run("audit", "verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuseCaller(Mismatch);
     }
 
@@ -203,6 +214,7 @@ public sealed class AuthentikCallerTests
         var result = await f.Run("audit", "verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("did not confirm", StringComparison.Ordinal);
     }

@@ -18,6 +18,7 @@ public sealed class ForgejoRunnerResponseShapeTests
         var result = await ForgejoRunnerSteps.Mint(f, "acme", "ci", Path.Join(dir.Path, "token"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain("returned no uuid and token", StringComparison.Ordinal);
         File.Exists(Path.Join(dir.Path, "token")).ShouldBeFalse();
@@ -39,6 +40,7 @@ public sealed class ForgejoRunnerResponseShapeTests
         var result = await ForgejoRunnerSteps.Mint(f, "dave", "personal", Path.Join(dir.Path, "token"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2, result.Output);
         f.Forge.Runners.Named("user:dave", "personal").ShouldBeEmpty();
     }
@@ -55,6 +57,7 @@ public sealed class ForgejoRunnerResponseShapeTests
         var result = await ForgejoRunnerSteps.Mint(f, "acme", "ci", Path.Join(dir.Path, "token"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2, result.Output);
         f.Forge.Writes.ShouldBeEmpty();
     }
@@ -76,6 +79,7 @@ public sealed class ForgejoRunnerResponseShapeTests
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(ForgejoRunnerVerifyTests.OrganizationOnly));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldNotHaveConfirmed();
     }
 
@@ -91,6 +95,7 @@ public sealed class ForgejoRunnerResponseShapeTests
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(ForgejoRunnerVerifyTests.OrganizationOnly));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldNotHaveConfirmed();
     }
 
@@ -106,6 +111,7 @@ public sealed class ForgejoRunnerResponseShapeTests
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(ForgejoRunnerVerifyTests.OrganizationOnly));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain("offers labels [], the declaration has [docker]", StringComparison.Ordinal);
     }
@@ -122,6 +128,7 @@ public sealed class ForgejoRunnerResponseShapeTests
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(ForgejoRunnerVerifyTests.OrganizationOnly));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("status unknown, labels [docker], version unknown", StringComparison.Ordinal);
     }
@@ -137,6 +144,7 @@ public sealed class ForgejoRunnerResponseShapeTests
         var result = await ForgejoRunnerSteps.Queue(f, refuse: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("  waiting ? (run r1, repo_id ?)", StringComparison.Ordinal);
     }
@@ -153,6 +161,7 @@ public sealed class ForgejoRunnerResponseShapeTests
         var result = await ForgejoRunnerSteps.Mint(f, "acme", "ci", Path.Join(dir.Path, "token"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
     }
 }

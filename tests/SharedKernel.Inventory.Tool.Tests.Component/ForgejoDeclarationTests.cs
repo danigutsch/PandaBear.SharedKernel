@@ -65,6 +65,7 @@ public sealed class ForgejoDeclarationTests
         foreach (var group in new[] { "protection", "access" })
         {
             var refused = await fixture.Run(group, "apply", data);
+            refused.ShouldNotLeakSecrets();
             refused.ExitCode.ShouldBe(2);
         }
 
@@ -89,9 +90,11 @@ public sealed class ForgejoDeclarationTests
 
         // Assert
         var planned = await fixture.Run(group, "plan", only);
+        planned.ShouldNotLeakSecrets();
         planned.ExitCode.ShouldBe(0);
         var other = group == "protection" ? "access" : "protection";
         var result = await fixture.Run(other, "plan", only);
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain(group == "protection" ? "no access section" : "no protection section", StringComparison.Ordinal);
     }
 
@@ -106,6 +109,7 @@ public sealed class ForgejoDeclarationTests
 
         // Assert
         var bomPlan = await fixture.Run("access", "plan", declaration, bom: true);
+        bomPlan.ShouldNotLeakSecrets();
         bomPlan.ExitCode.ShouldBe(0);
     }
 
@@ -120,8 +124,10 @@ public sealed class ForgejoDeclarationTests
 
         // Assert
         var localPlan = await fixture.Run("access", "plan", local);
+        localPlan.ShouldNotLeakSecrets();
         localPlan.ExitCode.ShouldBe(0);
         var oversizedPlan = await fixture.Run("access", "plan", ForgejoFixture.Declaration + new string('#', 300_000));
+        oversizedPlan.ShouldNotLeakSecrets();
         oversizedPlan.ExitCode.ShouldBe(2);
     }
 
@@ -133,8 +139,10 @@ public sealed class ForgejoDeclarationTests
 
         // Act, Assert
         var protectionApply = await fixture.Run("protection", "apply", token: null);
+        protectionApply.ShouldNotLeakSecrets();
         protectionApply.ExitCode.ShouldBe(2);
         var accessApply = await fixture.Run("access", "apply", token: "  ");
+        accessApply.ShouldNotLeakSecrets();
         accessApply.ExitCode.ShouldBe(2);
         fixture.Forge.Requests.ShouldBeEmpty();
     }

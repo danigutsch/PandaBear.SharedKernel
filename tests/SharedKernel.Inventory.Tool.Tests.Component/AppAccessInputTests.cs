@@ -18,6 +18,7 @@ public sealed class AppAccessInputTests
         var result = await f.Apps(declaration, AppsObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRejectInput("Invalid access policy declaration: The declaration has no policy entries, so nothing would be proven.");
         result.Output.ShouldNotContain("OK", StringComparison.Ordinal);
     }
@@ -37,6 +38,7 @@ public sealed class AppAccessInputTests
         var result = await f.RunText("apps", declaration, AppsObservation().ToJsonString());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRejectInput(message);
     }
 
@@ -51,6 +53,7 @@ public sealed class AppAccessInputTests
         var result = await f.RunText("apps", YamlWriter.Write(AppsDeclaration()) + line + "\n", AppsObservation().ToJsonString());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRejectInput(message);
     }
 
@@ -64,14 +67,17 @@ public sealed class AppAccessInputTests
 
         // Act, Assert
         var appsRun = await f.Apps(entry, AppsObservation());
+        appsRun.ShouldNotLeakSecrets();
         appsRun.Output.ShouldContain("A policy entry has the unknown name 'surprise'.", StringComparison.Ordinal);
         var schema = AppsDeclaration();
         schema["schema"]!.AsObject().Remove("path");
         var secondAppsRun = await f.Apps(schema, AppsObservation());
+        secondAppsRun.ShouldNotLeakSecrets();
         secondAppsRun.Output.ShouldContain("schema lacks 'path'.", StringComparison.Ordinal);
         var references = AppsDeclaration();
         references["references"]!.AsObject()["other"] = "x";
         var thirdAppsRun = await f.Apps(references, AppsObservation());
+        thirdAppsRun.ShouldNotLeakSecrets();
         thirdAppsRun.Output.ShouldContain("references has the unknown name 'other'.", StringComparison.Ordinal);
     }
 
@@ -88,6 +94,7 @@ public sealed class AppAccessInputTests
 
         // Act, Assert
         var appsRun = await f.Apps(declaration, AppsObservation());
+        appsRun.ShouldNotLeakSecrets();
         appsRun.Output.ShouldContain(message, StringComparison.Ordinal);
     }
 
@@ -111,6 +118,7 @@ public sealed class AppAccessInputTests
         var result = await f.Apps(declaration, AppsObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRejectInput(message);
     }
 
@@ -124,10 +132,12 @@ public sealed class AppAccessInputTests
 
         // Act, Assert
         var appsRun = await f.Apps(tiers, AppsObservation());
+        appsRun.ShouldNotLeakSecrets();
         appsRun.Output.ShouldContain("resilienceTier needs tiers", StringComparison.Ordinal);
         var placements = AppsDeclaration();
         placements.Remove("placements");
         var secondAppsRun = await f.Apps(placements, AppsObservation());
+        secondAppsRun.ShouldNotLeakSecrets();
         secondAppsRun.Output.ShouldContain("placement and dataRoot need placements", StringComparison.Ordinal);
     }
 
@@ -145,6 +155,7 @@ public sealed class AppAccessInputTests
         var result = await f.RunText("apps", YamlWriter.Write(AppsDeclaration()) + tail, AppsObservation().ToJsonString());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRejectInput("Invalid access policy declaration:");
     }
 
@@ -159,6 +170,7 @@ public sealed class AppAccessInputTests
         var appsRun = await f.RunText("apps", text, AppsObservation().ToJsonString());
 
         // Assert
+        appsRun.ShouldNotLeakSecrets();
         appsRun.ExitCode.ShouldBe(0);
     }
 
@@ -172,10 +184,13 @@ public sealed class AppAccessInputTests
         var missing = await f.Raw("access-policy", "apps", "verify", "--site", Path.Join(f.Directory, "private-absent.yml"));
 
         // Assert
+        missing.ShouldNotLeakSecrets();
         missing.ShouldRejectInput("Invalid access policy declaration: The file cannot be read.");
         var large = await f.RunText("apps", new string('#', 262_145), AppsObservation().ToJsonString());
+        large.ShouldNotLeakSecrets();
         large.Output.ShouldContain("The declaration is larger than 256 KiB.", StringComparison.Ordinal);
         var binary = await f.Raw("access-policy", "apps", "verify", "--site", f.Directory);
+        binary.ShouldNotLeakSecrets();
         binary.ExitCode.ShouldBe(2);
     }
 
@@ -191,6 +206,7 @@ public sealed class AppAccessInputTests
         var result = await f.Raw("access-policy", "apps", "verify", "--site", Path.Join(f.Directory, "private-bom.yml"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
     }
 
@@ -218,6 +234,7 @@ public sealed class AppAccessInputTests
         var result = await f.RunText("apps", YamlWriter.Write(AppsDeclaration()), observation);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid app observation: " + message, StringComparison.Ordinal);
         result.Output.ShouldNotContain("OK ", StringComparison.Ordinal);
@@ -234,8 +251,10 @@ public sealed class AppAccessInputTests
         var missing = await f.Raw("access-policy", "apps", "verify", "--site", Path.Join(f.Directory, "private-policy.yml"));
 
         // Assert
+        missing.ShouldNotLeakSecrets();
         missing.Output.ShouldContain("Invalid app observation: The file does not exist.", StringComparison.Ordinal);
         var large = await f.RunText("apps", YamlWriter.Write(AppsDeclaration()), new string(' ', 1_048_577));
+        large.ShouldNotLeakSecrets();
         large.Output.ShouldContain("Invalid app observation: The file is larger than 1 MiB.", StringComparison.Ordinal);
     }
 
@@ -252,6 +271,7 @@ public sealed class AppAccessInputTests
         var result = await f.RunText("apps", declaration, "{}");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRejectInput("Invalid app observation: The file cannot be read.");
     }
 

@@ -59,6 +59,7 @@ public sealed class HomeAssistantOnboardingTests
         var applied = await fixture.Run("apply", data);
 
         // Assert
+        applied.ShouldNotLeakSecrets();
         applied.ExitCode.ShouldBe(2);
         fixture.Http.Requests.ShouldBeEmpty();
     }
@@ -71,6 +72,7 @@ public sealed class HomeAssistantOnboardingTests
 
         // Act, Assert
         var applied = await fixture.Run("apply", password: null);
+        applied.ShouldNotLeakSecrets();
         applied.ExitCode.ShouldBe(2);
         fixture.Http.Requests.ShouldBeEmpty();
     }

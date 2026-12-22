@@ -13,11 +13,15 @@ public sealed class HomeAssistantConfigCheckTests
         var valid = await f.Run("config", "check", HomeAssistantConfigSetup.Declaration(f));
 
         // Assert
+        valid.ShouldNotLeakSecrets();
+        valid.ShouldHaveRevokedEveryGrant();
         valid.ExitCode.ShouldBe(0, valid.Output);
         valid.Output.ShouldContain("Configuration valid.", StringComparison.Ordinal);
 
         f.Appliance.Core.ConfigurationValid = false;
         var invalid = await f.Run("config", "check", HomeAssistantConfigSetup.Declaration(f));
+        invalid.ShouldNotLeakSecrets();
+        invalid.ShouldHaveRevokedEveryGrant();
         invalid.ExitCode.ShouldBe(1);
         invalid.Output.ShouldContain("invalid: configuration", StringComparison.Ordinal);
         invalid.Output.ShouldNotContain("upstream", StringComparison.Ordinal);
@@ -33,10 +37,14 @@ public sealed class HomeAssistantConfigCheckTests
 
         // Act, Assert
         var firstCheck = await f.Run("config", "check", HomeAssistantConfigSetup.Declaration(f));
+        firstCheck.ShouldNotLeakSecrets();
+        firstCheck.ShouldHaveRevokedEveryGrant();
         firstCheck.ExitCode.ShouldBe(2);
         f.Secrets.Remove("ADMIN_CREDENTIAL");
         f.Appliance.Requests.Clear();
         var secondCheck = await f.Run("config", "check", HomeAssistantConfigSetup.Declaration(f));
+        secondCheck.ShouldNotLeakSecrets();
+        secondCheck.ShouldHaveRevokedEveryGrant();
         secondCheck.ExitCode.ShouldBe(2);
         f.Appliance.Requests.ShouldBeEmpty();
     }
@@ -50,9 +58,13 @@ public sealed class HomeAssistantConfigCheckTests
 
         // Act, Assert
         var firstCheck = await f.Run("config", "check", HomeAssistantConfigSetup.Declaration(f));
+        firstCheck.ShouldNotLeakSecrets();
+        firstCheck.ShouldHaveRevokedEveryGrant();
         firstCheck.ExitCode.ShouldBe(2);
         f.Appliance.Replacements["POST /api/config/core/check_config"] = (200, "{}");
         var secondCheck = await f.Run("config", "check", HomeAssistantConfigSetup.Declaration(f));
+        secondCheck.ShouldNotLeakSecrets();
+        secondCheck.ShouldHaveRevokedEveryGrant();
         secondCheck.ExitCode.ShouldBe(2);
     }
 
@@ -66,9 +78,13 @@ public sealed class HomeAssistantConfigCheckTests
         var plan = await f.Run("config", "plan", HomeAssistantConfigSetup.Declaration(f));
 
         // Assert
+        plan.ShouldNotLeakSecrets();
+        plan.ShouldHaveRevokedEveryGrant();
         plan.ExitCode.ShouldBe(0, plan.Output);
         plan.Output.ReplaceLineEndings("\n").ShouldBe("pending: http-settings\npending: ingress\ningress: untrusted (400)\n2 change(s) pending.\n");
         var verification = await f.Run("config", "verify", HomeAssistantConfigSetup.Declaration(f));
+        verification.ShouldNotLeakSecrets();
+        verification.ShouldHaveRevokedEveryGrant();
         verification.ExitCode.ShouldBe(1);
         f.Appliance.Core.ShouldHaveStagedNothingAndNotRestarted();
         f.Appliance.Commands.ShouldNotContain("http/config/configure");
@@ -86,11 +102,17 @@ public sealed class HomeAssistantConfigCheckTests
 
         // Assert
         var applied = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f));
+        applied.ShouldNotLeakSecrets();
+        applied.ShouldHaveRevokedEveryGrant();
         applied.ExitCode.ShouldBe(0);
         var verification = await f.Run("config", "verify", HomeAssistantConfigSetup.Declaration(f));
+        verification.ShouldNotLeakSecrets();
+        verification.ShouldHaveRevokedEveryGrant();
         verification.ExitCode.ShouldBe(0);
         f.Appliance.Core.ConfigurationValid = false;
         var verify = await f.Run("config", "verify", HomeAssistantConfigSetup.Declaration(f));
+        verify.ShouldNotLeakSecrets();
+        verify.ShouldHaveRevokedEveryGrant();
         verify.ExitCode.ShouldBe(1);
         verify.Output.ShouldContain("invalid: configuration", StringComparison.Ordinal);
         verify.Output.ShouldContain("pending", StringComparison.Ordinal);
@@ -108,12 +130,18 @@ public sealed class HomeAssistantConfigCheckTests
         var plan = await f.Run("config", "plan", declaration, false, "--appliance-configuration", stale);
 
         // Assert
+        plan.ShouldNotLeakSecrets();
+        plan.ShouldHaveRevokedEveryGrant();
         plan.Output.ShouldContain("pending: configuration.yaml", StringComparison.Ordinal);
 
         var staged = f.Scratch("staged.yaml");
         var stageRun = await f.Run("config", "stage", declaration, false, "--output", staged, "--http-settings-output", f.Scratch("http.json"));
+        stageRun.ShouldNotLeakSecrets();
+        stageRun.ShouldHaveRevokedEveryGrant();
         stageRun.ExitCode.ShouldBe(0);
         var current = await f.Run("config", "plan", declaration, false, "--appliance-configuration", staged);
+        current.ShouldNotLeakSecrets();
+        current.ShouldHaveRevokedEveryGrant();
         current.Output.ShouldNotContain("configuration.yaml", StringComparison.Ordinal);
     }
 
@@ -128,6 +156,8 @@ public sealed class HomeAssistantConfigCheckTests
         var plan = await f.Run("config", "plan", HomeAssistantConfigSetup.Declaration(f), false, "--appliance-configuration", clash);
 
         // Assert
+        plan.ShouldNotLeakSecrets();
+        plan.ShouldHaveRevokedEveryGrant();
         plan.ExitCode.ShouldBe(2);
         plan.Output.ShouldContain("`recorder:`", StringComparison.Ordinal);
     }
@@ -145,6 +175,8 @@ public sealed class HomeAssistantConfigCheckTests
         foreach (var verb in new[] { "plan", "verify", "apply" })
         {
             var result = await f.Run("config", verb, HomeAssistantConfigSetup.Declaration(f));
+            result.ShouldNotLeakSecrets();
+            result.ShouldHaveRevokedEveryGrant();
             result.ExitCode.ShouldBe(2);
             result.Output.ShouldContain("gateway could not reach the appliance", StringComparison.Ordinal);
         }
@@ -152,6 +184,8 @@ public sealed class HomeAssistantConfigCheckTests
         f.Appliance.Core.GatewayDown = false;
         var unreachable = HomeAssistantConfigSetup.Declaration(f).Replace(f.Appliance.Endpoint + "/ingress/", "http://127.0.0.1:1/", StringComparison.Ordinal);
         var planned = await f.Run("config", "plan", unreachable);
+        planned.ShouldNotLeakSecrets();
+        planned.ShouldHaveRevokedEveryGrant();
         planned.Output.ShouldContain("published address did not answer", StringComparison.Ordinal);
         f.Appliance.Core.ShouldHaveStagedNothingAndNotRestarted();
     }
@@ -165,10 +199,14 @@ public sealed class HomeAssistantConfigCheckTests
 
         // Act, Assert
         var planned = await f.Run("config", "plan", HomeAssistantConfigSetup.Declaration(f));
+        planned.ShouldNotLeakSecrets();
+        planned.ShouldHaveRevokedEveryGrant();
         planned.ExitCode.ShouldBe(2);
         f.Appliance.Core.MalformedStore = false;
         f.Appliance.Refused.Add("http/config");
         var verification = await f.Run("config", "verify", HomeAssistantConfigSetup.Declaration(f));
+        verification.ShouldNotLeakSecrets();
+        verification.ShouldHaveRevokedEveryGrant();
         verification.ExitCode.ShouldBe(2);
     }
 
@@ -182,6 +220,8 @@ public sealed class HomeAssistantConfigCheckTests
         var plan = await f.Run("config", "plan", HomeAssistantConfigSetup.Declaration(f, ingress: false));
 
         // Assert
+        plan.ShouldNotLeakSecrets();
+        plan.ShouldHaveRevokedEveryGrant();
         plan.ExitCode.ShouldBe(0, plan.Output);
         plan.Output.ReplaceLineEndings("\n").ShouldBe("pending: http-settings\n1 change(s) pending.\n");
         f.Appliance.Requests.ShouldNotContain(static request => request.Contains("/ingress/", StringComparison.Ordinal));

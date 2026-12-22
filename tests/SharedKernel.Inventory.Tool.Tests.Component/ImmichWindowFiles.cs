@@ -34,6 +34,6 @@ internal static class ImmichWindowFiles
     }
 
     /// <summary>Runs <c>photos verify-window</c> with the default declaration unless another is given.</summary>
-    public static async Task<(int ExitCode, string Output)> Verify(ImmichFixture f, string candidates, string[] reports, string output, string? declaration = null)
+    public static async Task<ScreenedRun> Verify(ImmichFixture f, string candidates, string[] reports, string output, string? declaration = null)
         => await f.RunWith(declaration ?? ImmichFixture.Declaration, ["photos", "verify-window", "--site", "{site}", "--candidates", candidates, "--reports", .. reports, "--out", output], CancellationToken.None);
 }

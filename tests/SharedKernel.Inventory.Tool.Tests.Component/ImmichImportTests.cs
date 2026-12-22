@@ -16,6 +16,7 @@ public sealed class ImmichImportTests
         var result = await ImmichImportFiles.Import(f, execute: false);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("Scanned 3 media file(s); 1 not media and 0 link(s) left alone. 3 to upload, 0 already on the server, 0 only in its trash.", StringComparison.Ordinal);
         result.Output.ShouldContain("Rehearsed: 0 asset(s) on the server, nothing uploaded. Re-run with --execute.", StringComparison.Ordinal);
@@ -37,6 +38,7 @@ public sealed class ImmichImportTests
         var result = await ImmichImportFiles.Import(f, execute: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("Imported: 0 -> 3 assets (+3); 3 created.", StringComparison.Ordinal);
         f.Server.Assets.Keys.Order(StringComparer.Ordinal).ToArray().ShouldBe([.. media.Values.Select(ImmichSourceFiles.ChecksumOf).Order(StringComparer.Ordinal)]);
@@ -63,12 +65,14 @@ public sealed class ImmichImportTests
         foreach (var execute in new[] { false, true, true })
         {
             var import = await ImmichImportFiles.Import(f, execute);
+            import.ShouldNotLeakSecrets();
             import.ExitCode.ShouldBe(0);
             ImmichSourceFiles.Snapshot(f.Source).ShouldBe(before);
         }
 
         f.Server.Requests.Select(static r => r.Method).ShouldNotContain("DELETE");
         var deletion = await f.RunWith(ImmichFixture.Declaration, ["photos", "import", "--site", "{site}", "--source", f.Source, "--delete"], CancellationToken.None);
+        deletion.ShouldNotLeakSecrets();
         deletion.ExitCode.ShouldNotBe(0);
         ImmichSourceFiles.Snapshot(f.Source).ShouldBe(before);
     }
@@ -81,9 +85,11 @@ public sealed class ImmichImportTests
 
         // Act, Assert
         var import = await ImmichImportFiles.Import(f, execute: true);
+        import.ShouldNotLeakSecrets();
         import.ExitCode.ShouldBe(0);
         var uploads = f.Server.Uploads.Count;
         var again = await ImmichImportFiles.Import(f, execute: true);
+        again.ShouldNotLeakSecrets();
         again.ExitCode.ShouldBe(0, again.Output);
         again.Output.ShouldContain("0 to upload, 3 already on the server", StringComparison.Ordinal);
         again.Output.ShouldContain("Imported: 3 -> 3 assets (+0); 0 created.", StringComparison.Ordinal);
@@ -103,6 +109,7 @@ public sealed class ImmichImportTests
         var result = await ImmichImportFiles.Import(f, execute: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("2 to upload, 1 already on the server", StringComparison.Ordinal);
         f.Server.Uploads.Count.ShouldBe(2);
@@ -120,9 +127,11 @@ public sealed class ImmichImportTests
         var rehearsal = await ImmichImportFiles.Import(f, execute: false);
 
         // Assert
+        rehearsal.ShouldNotLeakSecrets();
         rehearsal.ExitCode.ShouldBe(1);
         rehearsal.Output.ShouldContain("1 only in its trash", StringComparison.Ordinal);
         var result = await ImmichImportFiles.Import(f, execute: true);
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("Not proven on the server: DCIM/100/IMG_0001.JPG", StringComparison.Ordinal);
     }
@@ -138,6 +147,7 @@ public sealed class ImmichImportTests
         var result = await ImmichImportFiles.Import(f, execute: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("The server holds no more assets than before the upload", StringComparison.Ordinal);
         result.Output.ShouldContain("Not proven on the server:", StringComparison.Ordinal);
@@ -154,6 +164,7 @@ public sealed class ImmichImportTests
         var result = await ImmichImportFiles.Import(f, execute: true, declaration: ImmichDeclarations.Replace("deviceId: test-device", "deviceId: test-device\n  maxFileMiB: 1"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Refusing: 1 file(s) exceed the declared size limit, for example DCIM/huge.jpg. Nothing was uploaded.", StringComparison.Ordinal);
         f.Server.Uploads.ShouldBeEmpty();
@@ -170,18 +181,21 @@ public sealed class ImmichImportTests
         var missing = await f.RunWith(ImmichFixture.Declaration, ["photos", "import", "--site", "{site}", "--source", Path.Join(f.Root, "absent"), "--execute"], CancellationToken.None);
 
         // Assert
+        missing.ShouldNotLeakSecrets();
         missing.Output.ShouldContain("No such source folder.", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
         f.SecretReads.ShouldBe(0);
         ImmichImportFiles.Seed(f);
         f.Environment["IMMICH_KEY_REF"] = "wrong-key";
         var wrong = await ImmichImportFiles.Import(f, execute: true);
+        wrong.ShouldNotLeakSecrets();
         wrong.ExitCode.ShouldBe(2);
         wrong.Output.ShouldContain("did not accept the API key of account 'photos@example.test'", StringComparison.Ordinal);
         wrong.Output.ShouldNotContain("wrong-key", StringComparison.Ordinal);
         f.Environment.Remove("IMMICH_KEY_REF");
         var requests = f.Server.Requests.Count;
         var import = await ImmichImportFiles.Import(f, execute: true);
+        import.ShouldNotLeakSecrets();
         import.Output.ShouldContain("API key named by the declaration is missing", StringComparison.Ordinal);
         f.Server.Requests.Count.ShouldBe(requests);
         f.Server.Uploads.ShouldBeEmpty();
@@ -199,6 +213,7 @@ public sealed class ImmichImportTests
         var result = await ImmichImportFiles.Import(f, execute: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Immich did not confirm the declared state (HTTP 500)", StringComparison.Ordinal);
         f.Server.Logouts.ShouldBe(f.Server.Logins);
@@ -216,6 +231,7 @@ public sealed class ImmichImportTests
         var interrupted = await ImmichImportFiles.Import(f, execute: true);
 
         // Assert
+        interrupted.ShouldNotLeakSecrets();
         interrupted.ExitCode.ShouldBe(1);
         interrupted.Output.ShouldContain("Stopped. The import is resumable", StringComparison.Ordinal);
         f.Server.Logouts.ShouldBe(f.Server.Logins);
@@ -223,6 +239,7 @@ public sealed class ImmichImportTests
         f.Server.AfterUpload = null;
         f.ResetStop();
         var resumed = await ImmichImportFiles.Import(f, execute: true);
+        resumed.ShouldNotLeakSecrets();
         resumed.ExitCode.ShouldBe(0, resumed.Output);
         f.Server.Assets.Count.ShouldBe(3);
     }
@@ -249,6 +266,7 @@ public sealed class ImmichImportTests
         var result = await ImmichImportFiles.Import(f, execute: true, declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Server.Uploads.All(static upload => upload.Fields["deviceId"] == "sharedkernel-inventory").ShouldBeTrue();
         f.Server.Uploads.Count.ShouldBe(4);
@@ -265,6 +283,7 @@ public sealed class ImmichImportTests
         var result = await ImmichImportFiles.Import(f, execute: false, declaration: ImmichDeclarations.WithoutPhotos);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("needs a photos section with apiKeyRef and email", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
@@ -286,6 +305,7 @@ public sealed class ImmichImportTests
         var result = await ImmichImportFiles.Import(f, execute: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         f.Server.Uploads.ShouldBeEmpty();
         f.Server.Logouts.ShouldBe(f.Server.Logins);
@@ -305,6 +325,7 @@ public sealed class ImmichImportTests
         var result = await ImmichImportFiles.Import(f, execute: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("2 link(s) left alone", StringComparison.Ordinal);
         f.Server.Assets.ContainsKey(ImmichSourceFiles.ChecksumOf("outside-the-source")).ShouldBeFalse();

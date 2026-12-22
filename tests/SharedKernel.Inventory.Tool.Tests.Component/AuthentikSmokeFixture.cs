@@ -4,7 +4,7 @@ using SharedKernel.Testing.Http;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>Runs <c>authentik smoke</c> against an in-memory Authentik and a forward-authenticated host, and rejects any transcript that discloses a credential.</summary>
+/// <summary>Runs <c>authentik smoke</c> against an in-memory Authentik and a forward-authenticated host, and returns results that name what no transcript may disclose: a credential.</summary>
 internal sealed class AuthentikSmokeFixture : IDisposable
 {
     /// <summary>The break-glass password.</summary>
@@ -68,7 +68,7 @@ internal sealed class AuthentikSmokeFixture : IDisposable
     /// <param name="timeout">The per-request deadline argument.</param>
     /// <param name="real">Uses the real transport and the real environment instead of the in-memory ones.</param>
     /// <param name="missing">Points the command at a declaration that does not exist.</param>
-    public async Task<(int ExitCode, string Output)> Run(string declaration = Declaration, string timeout = "5", bool real = false, bool missing = false)
+    public async Task<ScreenedRun> Run(string declaration = Declaration, string timeout = "5", bool real = false, bool missing = false)
     {
         var path = Path.Join(directory.Path, "private-authentik-smoke.yml");
         if (!missing)
@@ -79,13 +79,8 @@ internal sealed class AuthentikSmokeFixture : IDisposable
         var root = new RootCommand { AuthentikCommandLine.Create(null, null, real ? new AuthentikSmokeOperator() : new AuthentikSmokeOperator(Open, Secret)) };
         var run = await InventoryCommandHarness.Capture(root.Parse(["authentik", "smoke", "--site", path, "--timeout", timeout]));
         var transcript = run.Output + run.Error;
-        foreach (var secret in new[] { FakeStoreProofStore.Bearer, BreakGlassPassword, "wrong-secret", "csrf-", "session-", "authentik_session" })
-        {
-            transcript.ShouldNotContain(secret, StringComparison.Ordinal);
-        }
-
-        transcript.ShouldNotContain("private-authentik-smoke", StringComparison.Ordinal);
-        return (run.ExitCode, transcript);
+        var screening = new Screening([transcript], [FakeStoreProofStore.Bearer, BreakGlassPassword, "wrong-secret", "csrf-", "session-", "authentik_session", "private-authentik-smoke"]);
+        return new ScreenedRun(run.ExitCode, transcript, string.Empty, screening);
 
         string? Secret(string reference)
         {

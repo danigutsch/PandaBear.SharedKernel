@@ -15,6 +15,7 @@ public sealed class AuthentikPeoplePostureTests
         var result = await f.Run("posture");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         var lines = result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries);
         lines.Select(static line => line.Split(' ', StringSplitOptions.RemoveEmptyEntries)[1]).Skip(1).Take(3).ToArray().ShouldBe(["no_second_factor", "recovery_codes_exhausted", "recovery_codes_uncounted"]);
@@ -37,6 +38,7 @@ public sealed class AuthentikPeoplePostureTests
         var result = await f.Run("posture");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("0 findings across 1 administrator(s) and 1 paper-code set(s)", StringComparison.Ordinal);
     }
@@ -53,6 +55,7 @@ public sealed class AuthentikPeoplePostureTests
         var result = await f.Run("posture", AuthentikPeopleFixture.Declaration.Replace("  adminGroup: admins\n", string.Empty, StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("administrator second factors are not checked", StringComparison.Ordinal);
         result.Output.ShouldContain("bob has no paper code left", StringComparison.Ordinal);
@@ -73,6 +76,7 @@ public sealed class AuthentikPeoplePostureTests
         var result = await f.Run("posture");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("? has no paper code left", StringComparison.Ordinal);
     }

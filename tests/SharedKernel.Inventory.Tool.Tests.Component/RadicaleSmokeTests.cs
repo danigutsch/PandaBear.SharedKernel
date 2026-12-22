@@ -13,6 +13,7 @@ public sealed class RadicaleSmokeTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ReplaceLineEndings("\n").ShouldBe("""
             OK https://cal.example.test/shared/ -> 401 anonymously
@@ -44,6 +45,7 @@ public sealed class RadicaleSmokeTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL https://cal.example.test/shared/ answered 200 anonymously - auth is off", StringComparison.Ordinal);
     }
@@ -61,6 +63,7 @@ public sealed class RadicaleSmokeTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain(expected, StringComparison.Ordinal);
     }
@@ -76,6 +79,7 @@ public sealed class RadicaleSmokeTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldNotContain("OK ", StringComparison.Ordinal);
         result.Output.ShouldContain("UNPROVEN https://cal.example.test/shared/: no answer within the deadline", StringComparison.Ordinal);
@@ -95,6 +99,7 @@ public sealed class RadicaleSmokeTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL /.well-known/caldav: HTTP 200", StringComparison.Ordinal);
     }
@@ -110,6 +115,7 @@ public sealed class RadicaleSmokeTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL PROPFIND /bob/ as bob: 401 (207 expected)", StringComparison.Ordinal);
         result.Output.ShouldNotContain("not-the-password", StringComparison.Ordinal);
@@ -128,6 +134,7 @@ public sealed class RadicaleSmokeTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL PROPFIND /alice/appointments/ as alice: 404 (207 expected)", StringComparison.Ordinal);
         result.Output.ShouldContain("OK PROPFIND /alice/family/ -> 207 as alice", StringComparison.Ordinal);
@@ -144,6 +151,7 @@ public sealed class RadicaleSmokeTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL GET /alice/family/restore-canary.ics as alice: HTTP 404 (200 expected) - /alice/family/ does not resolve to /shared/family", StringComparison.Ordinal);
         result.Output.ShouldContain("OK PROPFIND /alice/family/ -> 207 as alice", StringComparison.Ordinal);
@@ -160,6 +168,7 @@ public sealed class RadicaleSmokeTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("UNPROVEN PROPFIND /alice/appointments/: no answer", StringComparison.Ordinal);
         result.Output.ShouldNotContain("GET /alice/", StringComparison.Ordinal);
@@ -181,6 +190,7 @@ public sealed class RadicaleSmokeTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("UNPROVEN the alice login was never tested: the variable ALICE_REF is not set or is a placeholder", StringComparison.Ordinal);
         f.Server.Requests.Count(static r => r.Path.StartsWith("/alice/", StringComparison.Ordinal)).ShouldBe(0);
@@ -219,6 +229,7 @@ public sealed class RadicaleSmokeTests
         data.ShouldNotBe(RadicaleSmokeFixture.Declaration);
 
         var result = await f.Run(data);
+        result.ShouldNotLeakSecrets();
 
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldStartWith("Invalid Radicale smoke declaration", StringComparison.Ordinal);
@@ -237,10 +248,12 @@ public sealed class RadicaleSmokeTests
         var smokeRun = await f.Run(none);
 
         // Assert
+        smokeRun.ShouldNotLeakSecrets();
         smokeRun.ExitCode.ShouldBe(2);
 
         var bare = RadicaleSmokeFixture.Declaration.Replace("collections:\n  - appointments\n", string.Empty, StringComparison.Ordinal);
         var result = await f.Run(bare);
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldNotContain("appointments", StringComparison.Ordinal);
     }
@@ -259,6 +272,7 @@ public sealed class RadicaleSmokeTests
         var result = await f.Run(timeout: timeout);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("finite per-request timeout", StringComparison.Ordinal);
         f.Transports.ShouldBe(0);

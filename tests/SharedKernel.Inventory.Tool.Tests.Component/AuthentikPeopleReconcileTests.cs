@@ -16,6 +16,7 @@ public sealed class AuthentikPeopleReconcileTests
         var result = await f.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("DRIFT alice: missing (would create)", StringComparison.Ordinal);
         result.Output.ShouldContain("DRIFT bob: missing (would create)", StringComparison.Ordinal);
@@ -33,10 +34,13 @@ public sealed class AuthentikPeopleReconcileTests
 
         // Act, Assert
         var beforeApply = await f.Run("verify");
+        beforeApply.ShouldNotLeakSecrets();
         beforeApply.ExitCode.ShouldBe(1);
         var applied = await f.Run("apply", extra: ["--links-file", f.PathOf("links.txt")]);
+        applied.ShouldNotLeakSecrets();
         applied.ExitCode.ShouldBe(0);
         var after = await f.Run("verify");
+        after.ShouldNotLeakSecrets();
         after.ExitCode.ShouldBe(0, after.Output);
         after.Output.ShouldContain("OK live users and groups match the declaration", StringComparison.Ordinal);
     }
@@ -52,6 +56,7 @@ public sealed class AuthentikPeopleReconcileTests
         var result = await f.Run("apply", extra: ["--links-file", links]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Server.GroupsOf("alice").ShouldBe(["admins", "family"]);
         f.Server.GroupsOf("bob").ShouldBe(["family"]);
@@ -83,6 +88,7 @@ public sealed class AuthentikPeopleReconcileTests
         var result = await f.Run("apply", extra: ["--links-file", links]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("OK alice: Authentik emailed the set-password link", StringComparison.Ordinal);
         File.Exists(links).ShouldBeFalse();
@@ -104,6 +110,7 @@ public sealed class AuthentikPeopleReconcileTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("OK alice: updated email, is_active, name", StringComparison.Ordinal);
         f.Server.User("alice")["name"]!.GetValue<string>().ShouldBe("Alice Example");
@@ -125,6 +132,7 @@ public sealed class AuthentikPeopleReconcileTests
         var result = await f.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldNotContain("DRIFT", StringComparison.Ordinal);
         result.Output.ShouldContain("OK live users and groups match the declaration", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
@@ -140,6 +148,7 @@ public sealed class AuthentikPeopleReconcileTests
         var result = await f.Run("plan", AuthentikPeopleFixture.Declaration.Replace("Bob Example", "Robert Example", StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain("DRIFT bob: name 'Bob Example' -> 'Robert Example'", StringComparison.Ordinal);
         result.Output.Split('\n').Count(static line => line.StartsWith("DRIFT", StringComparison.Ordinal)).ShouldBe(1);
     }
@@ -154,6 +163,7 @@ public sealed class AuthentikPeopleReconcileTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("pass --links-file, nothing was changed", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
@@ -169,10 +179,12 @@ public sealed class AuthentikPeopleReconcileTests
         var result = await f.Run("apply", AuthentikPeopleFixture.Declaration.Replace("groups: [family]", "groups: [family, ghost]", StringComparison.Ordinal), ["--links-file", f.PathOf("links.txt")]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("declared groups are missing in Authentik, nothing was changed: ghost", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
         var planned = await f.Run("plan", AuthentikPeopleFixture.Declaration.Replace("groups: [family]", "groups: [family, ghost]", StringComparison.Ordinal));
+        planned.ShouldNotLeakSecrets();
         planned.Output.ShouldContain("WARN group ghost", StringComparison.Ordinal);
     }
 
@@ -187,11 +199,13 @@ public sealed class AuthentikPeopleReconcileTests
         var denied = await f.Run("apply", extra: ["--links-file", links], token: "wrong-token");
 
         // Assert
+        denied.ShouldNotLeakSecrets();
         denied.ExitCode.ShouldBe(2);
         denied.Output.ShouldContain("(HTTP 403)", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
         f.Server.Has("alice").ShouldBeFalse();
         var applied = await f.Run("apply", extra: ["--links-file", links]);
+        applied.ShouldNotLeakSecrets();
         applied.ExitCode.ShouldBe(0);
         f.Server.Has("alice").ShouldBeTrue();
     }
@@ -209,6 +223,7 @@ public sealed class AuthentikPeopleReconcileTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("--- re-verify ---", StringComparison.Ordinal);
         result.Output.ShouldContain("PENDING", StringComparison.Ordinal);
@@ -227,6 +242,7 @@ public sealed class AuthentikPeopleReconcileTests
         var result = await f.Run("apply", extra: ["--links-file", f.PathOf("links.txt")]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL alice: no set-password link, Authentik would not mint one (does the active brand have a recovery flow?)", StringComparison.Ordinal);
         File.Exists(f.PathOf("links.txt")).ShouldBeFalse();
@@ -243,6 +259,7 @@ public sealed class AuthentikPeopleReconcileTests
         var result = await f.Run("apply", extra: ["--links-file", f.PathOf("links.txt")]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldNotConfirm();
     }
 
@@ -256,6 +273,7 @@ public sealed class AuthentikPeopleReconcileTests
         var result = await f.Run("apply", extra: ["--links-file", f.PathOf("missing-directory/links.txt")]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL the links file could not be written", StringComparison.Ordinal);
     }
@@ -271,6 +289,7 @@ public sealed class AuthentikPeopleReconcileTests
         var result = await f.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldNotConfirm();
     }
 
@@ -285,6 +304,7 @@ public sealed class AuthentikPeopleReconcileTests
         var result = await f.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
     }
 
@@ -300,8 +320,10 @@ public sealed class AuthentikPeopleReconcileTests
         var plan = await f.Run("plan");
 
         // Assert
+        plan.ShouldNotLeakSecrets();
         plan.Output.ShouldContain("NOTE alice: no password set yet", StringComparison.Ordinal);
         var result = await f.Run("apply", extra: ["--links-file", f.PathOf("links.txt")]);
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         var card = await File.ReadAllTextAsync(f.PathOf("links.txt"), TestContext.Current.CancellationToken);
         card.ShouldContain("=== alice ===", StringComparison.Ordinal);
@@ -318,6 +340,7 @@ public sealed class AuthentikPeopleReconcileTests
         var result = await f.RunStreams("apply", extra: ["--links-file", f.PathOf("links.txt")]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Error.ShouldBe("FAIL alice: no set-password link, Authentik would not mint one (does the active brand have a recovery flow?)\n");
         result.Output.ShouldContain("OK alice: created", StringComparison.Ordinal);
@@ -334,6 +357,7 @@ public sealed class AuthentikPeopleReconcileTests
         var result = await f.RunStreams("apply", extra: ["--links-file", f.PathOf("missing-directory/links.txt")]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Error.ShouldBe("FAIL the links file could not be written; the minted links were discarded\n");
         result.Output.ShouldNotContain("FAIL", StringComparison.Ordinal);

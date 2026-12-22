@@ -15,6 +15,7 @@ public sealed class PostgresTlsVerdictTests
         using var f = new PostgresTlsFixture();
 
         var minted = await f.Mint("out", Ten);
+        minted.ShouldNotLeakSecrets();
 
         var first = f.Now.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
@@ -34,12 +35,17 @@ public sealed class PostgresTlsVerdictTests
 
         // Act, Assert
         var minted = await f.Mint("out", Ten);
+        minted.ShouldNotLeakSecrets();
         minted.ExitCode.ShouldBe(0);
 
         var atStart = await f.Verify("out", Ten, f.Now);
+        atStart.ShouldNotLeakSecrets();
         var atEnd = await f.Verify("out", Ten, f.Now.AddDays(10));
+        atEnd.ShouldNotLeakSecrets();
         var before = await f.Verify("out", Ten, f.Now.AddSeconds(-1));
+        before.ShouldNotLeakSecrets();
         var after = await f.Verify("out", Ten, f.Now.AddDays(10).AddSeconds(1));
+        after.ShouldNotLeakSecrets();
 
         atStart.ExitCode.ShouldBe(0, atStart.Output);
         atEnd.ExitCode.ShouldBe(0, atEnd.Output);
@@ -57,10 +63,12 @@ public sealed class PostgresTlsVerdictTests
 
         // Act, Assert
         var minted = await f.Mint("out", Ten);
+        minted.ShouldNotLeakSecrets();
         minted.ExitCode.ShouldBe(0);
         f.Replace("out/server.crt", "not a certificate");
 
         var result = await f.Verify("out", Ten);
+        result.ShouldNotLeakSecrets();
 
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL server.crt is not a PEM certificate\n", StringComparison.Ordinal);
@@ -78,12 +86,15 @@ public sealed class PostgresTlsVerdictTests
 
         // Act, Assert
         var firstMint = await f.Mint("one", Ten);
+        firstMint.ShouldNotLeakSecrets();
         firstMint.ExitCode.ShouldBe(0);
         var secondMint = await f.Mint("two", Ten);
+        secondMint.ShouldNotLeakSecrets();
         secondMint.ExitCode.ShouldBe(0);
         f.Copy("server.crt", "two", "one");
 
         var result = await f.Verify("one", Ten);
+        result.ShouldNotLeakSecrets();
 
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL TLS pair mismatch: the certificate's public key is not the private key's;", StringComparison.Ordinal);
@@ -100,9 +111,11 @@ public sealed class PostgresTlsVerdictTests
 
         // Act, Assert
         var minted = await f.Mint("out", Ten);
+        minted.ShouldNotLeakSecrets();
         minted.ExitCode.ShouldBe(0);
 
         var refused = await f.Mint("out", Ten);
+        refused.ShouldNotLeakSecrets();
 
         refused.ExitCode.ShouldBe(2);
         refused.Output.ShouldBe("Refusing to mint: server.crt and server.key already exist; mint --rotate replaces BOTH halves, and every standby that pins the old certificate must then be re-seeded.\n");
@@ -116,6 +129,7 @@ public sealed class PostgresTlsVerdictTests
 
         // Act, Assert
         var minted = await f.Mint("out", Ten);
+        minted.ShouldNotLeakSecrets();
         minted.ExitCode.ShouldBe(0);
 
         using var certificate = f.Certificate("out/server.crt");

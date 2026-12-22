@@ -33,6 +33,7 @@ public sealed class DnsRecoveryDeclarationTests
         declaration.ShouldNotBe(DnsRecoveryFixture.Declaration);
 
         var result = await fixture.Run("plan", declaration: declaration);
+        result.ShouldNotLeakSecrets();
 
         result.ShouldRefuse("Invalid recovery DNS declaration");
         fixture.ShouldNotHaveBeenContacted();
@@ -49,6 +50,7 @@ public sealed class DnsRecoveryDeclarationTests
         var result = await fixture.Run("plan", declaration: declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
     }
 }

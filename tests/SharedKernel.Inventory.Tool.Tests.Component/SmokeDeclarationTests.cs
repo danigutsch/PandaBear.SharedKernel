@@ -43,6 +43,7 @@ public sealed class SmokeDeclarationTests
         // Assert
         data.ShouldNotBe(AuthentikSmokeFixture.Declaration);
         var result = await fixture.Run(data);
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid Authentik smoke declaration", StringComparison.Ordinal);
         fixture.SecretReads.ShouldBe(0);
@@ -76,6 +77,7 @@ public sealed class SmokeDeclarationTests
         // Assert
         data.ShouldNotBe(ForgejoSmokeFixture.Declaration);
         var result = await fixture.Run(data);
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuseForgejoSmokeDeclarationUnused(fixture);
         fixture.Forge.Requests.ShouldBeEmpty();
     }
@@ -90,6 +92,7 @@ public sealed class SmokeDeclarationTests
         var oversized = await fixture.Run("version: 1\n# " + new string('x', 300_000));
 
         // Assert
+        oversized.ShouldNotLeakSecrets();
         oversized.ExitCode.ShouldBe(2);
         oversized.Output.ShouldContain("larger than 256 KiB", StringComparison.Ordinal);
         fixture.Transports.ShouldBe(0);
@@ -105,10 +108,12 @@ public sealed class SmokeDeclarationTests
         var first = await authentik.Run(missing: true);
 
         // Assert
+        first.ShouldNotLeakSecrets();
         first.ExitCode.ShouldBe(2);
         first.Output.ShouldContain("Invalid Authentik smoke declaration.", StringComparison.Ordinal);
         using var forgejo = new ForgejoSmokeFixture();
         var second = await forgejo.Run(missing: true);
+        second.ShouldNotLeakSecrets();
         second.ExitCode.ShouldBe(2);
         second.Output.ShouldContain("Invalid Forgejo smoke declaration.", StringComparison.Ordinal);
         new[] { authentik.Transports, authentik.SecretReads, forgejo.Transports, forgejo.SecretReads }.ShouldBe([0, 0, 0, 0]);
@@ -122,6 +127,7 @@ public sealed class SmokeDeclarationTests
 
         // Act, Assert
         var smokeRun = await fixture.Run("\uFEFF" + ForgejoSmokeFixture.Declaration);
+        smokeRun.ShouldNotLeakSecrets();
         smokeRun.ExitCode.ShouldBe(0);
     }
 
@@ -135,11 +141,13 @@ public sealed class SmokeDeclarationTests
         var first = await authentik.Run(AuthentikSmokeFixture.Declaration.Replace("https://auth.test", "http://127.0.0.1:1", StringComparison.Ordinal), "2", real: true);
 
         // Assert
+        first.ShouldNotLeakSecrets();
         first.ExitCode.ShouldBe(2);
         first.Output.ShouldContain("FAIL http://127.0.0.1:1/-/health/live/: no answer within the deadline", StringComparison.Ordinal);
         first.Output.ShouldContain("UNPROVEN cannot resolve the default flow", StringComparison.Ordinal);
         using var forgejo = new ForgejoSmokeFixture();
         var second = await forgejo.Run(ForgejoSmokeFixture.Declaration.Replace("https://forge.test", "http://127.0.0.1:1", StringComparison.Ordinal), "2", real: true);
+        second.ShouldNotLeakSecrets();
         second.ExitCode.ShouldBe(2);
         second.Output.ShouldContain("the variable ADMIN_REF is not set or is a placeholder", StringComparison.Ordinal);
     }

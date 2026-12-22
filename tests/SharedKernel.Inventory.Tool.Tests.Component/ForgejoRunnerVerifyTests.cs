@@ -29,6 +29,7 @@ public sealed class ForgejoRunnerVerifyTests
         var result = await ForgejoRunnerSteps.Verify(f);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("OK acme/ci: status idle, labels [docker], version v9.9.9, visible to 1 declared repositories", StringComparison.Ordinal);
         result.Output.ShouldContain("OK dave/personal:", StringComparison.Ordinal);
@@ -50,6 +51,7 @@ public sealed class ForgejoRunnerVerifyTests
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(OrganizationOnly));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain("FAIL acme/ci: offers labels", StringComparison.Ordinal);
         result.Output.ShouldContain(expected, StringComparison.Ordinal);
@@ -66,6 +68,7 @@ public sealed class ForgejoRunnerVerifyTests
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(OrganizationOnly));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("NOTE ci: the forge reports 'offline'", StringComparison.Ordinal);
         result.Output.ShouldContain("OK acme/ci: status offline", StringComparison.Ordinal);
@@ -82,6 +85,7 @@ public sealed class ForgejoRunnerVerifyTests
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(OrganizationOnly));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain("FAIL acme/ci: no runner with that name is registered. Registered there: other.", StringComparison.Ordinal);
     }
@@ -98,6 +102,7 @@ public sealed class ForgejoRunnerVerifyTests
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(OrganizationOnly));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain("2 runners carry that name", StringComparison.Ordinal);
     }
@@ -115,6 +120,7 @@ public sealed class ForgejoRunnerVerifyTests
         var result = await ForgejoRunnerSteps.Verify(f, declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain("FAIL acme/ci: dave/notes sees no runner called ci (visible there: nothing)", StringComparison.Ordinal);
     }
@@ -131,6 +137,7 @@ public sealed class ForgejoRunnerVerifyTests
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(OrganizationOnly));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain("FAIL acme/extra has Actions enabled and is not under serves", StringComparison.Ordinal);
         result.Output.ShouldNotContain("acme/scratch", StringComparison.Ordinal);
@@ -149,6 +156,7 @@ public sealed class ForgejoRunnerVerifyTests
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(OrganizationOnly));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
     }
 
@@ -168,6 +176,7 @@ public sealed class ForgejoRunnerVerifyTests
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(declaration));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain(reason, StringComparison.Ordinal);
     }
@@ -186,6 +195,7 @@ public sealed class ForgejoRunnerVerifyTests
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners(OrganizationOnly));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldNotHaveConfirmed();
     }
 
@@ -196,11 +206,13 @@ public sealed class ForgejoRunnerVerifyTests
         using var f = new ForgejoFixture();
 
         var wrong = await ForgejoRunnerSteps.Verify(f, token: "wrong-token");
+        wrong.ShouldNotLeakSecrets();
 
         // Act
         var none = await ForgejoRunnerSteps.Verify(f, ForgejoFixture.Declaration);
 
         // Assert
+        none.ShouldNotLeakSecrets();
         wrong.ExitCode.ShouldBe(2);
         none.ExitCode.ShouldBe(2);
         none.Output.ShouldContain("has no runners section", StringComparison.Ordinal);
@@ -223,6 +235,7 @@ public sealed class ForgejoRunnerVerifyTests
         var result = await ForgejoRunnerSteps.Verify(f, ForgejoDeclarations.WithRunners("\nrunners:\n  " + section));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain(reason, StringComparison.Ordinal);
         f.SecretReads.ShouldBe(0);

@@ -18,6 +18,7 @@ public sealed class EndpointLinkAddressTests
         var result = await f.Run("links", EndpointDeclarations.PinnedLink(server.Port));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain($"OK https://{Name}:{server.Port}/alive: no hop off example.test (connected to 127.0.0.1)", StringComparison.Ordinal);
         server.ServerNames.ShouldHaveSingleItem().ShouldBe(Name);
@@ -37,6 +38,7 @@ public sealed class EndpointLinkAddressTests
         var result = await f.Run("links", EndpointDeclarations.PinnedLink(server.Port));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("unreachable", StringComparison.Ordinal);
         server.Requests.ShouldBeEmpty();
@@ -56,6 +58,7 @@ public sealed class EndpointLinkAddressTests
         var result = await f.Run("links", EndpointDeclarations.PinnedLink(server.Port));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         server.Requests.ShouldBeEmpty();
     }
@@ -73,6 +76,7 @@ public sealed class EndpointLinkAddressTests
         var result = await f.Run("links", EndpointDeclarations.PinnedLink(server.Port));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("the body does not contain the declared marker 'ready'", StringComparison.Ordinal);
     }
@@ -92,6 +96,7 @@ public sealed class EndpointLinkAddressTests
         var result = await f.Run("links", EndpointDeclarations.Links($"    - url: https://{Name}/alive\n      address: {address}"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid endpoints declaration", StringComparison.Ordinal);
     }
@@ -110,9 +115,11 @@ public sealed class EndpointLinkAddressTests
         var conflict = await f.Run("links", EndpointDeclarations.Links($"    - url: https://{Name}/one\n      address: 192.0.2.1\n    - url: https://{Name}/two\n      address: 192.0.2.2"));
 
         // Assert
+        conflict.ShouldNotLeakSecrets();
         conflict.ExitCode.ShouldBe(2);
         conflict.Output.ShouldContain("One host and port is connected to one address.", StringComparison.Ordinal);
         var agreed = await f.Run("links", EndpointDeclarations.Links($"    - url: https://{Name}/one\n      address: 192.0.2.1\n    - url: https://{Name}/two\n      address: 192.0.2.1"));
+        agreed.ShouldNotLeakSecrets();
         agreed.ExitCode.ShouldBe(0, agreed.Output);
     }
 
@@ -131,6 +138,7 @@ public sealed class EndpointLinkAddressTests
         var result = await f.Run("links", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("(connected to 127.0.0.1)", StringComparison.Ordinal);
         pinned.Requests.ShouldHaveSingleItem();
@@ -149,6 +157,7 @@ public sealed class EndpointLinkAddressTests
         var result = await f.Run("links", EndpointDeclarations.Links($"    - url: https://{Name}:{server.Port}/alive\n      address: 127.0.0.1"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("unreachable", StringComparison.Ordinal);
         server.Requests.ShouldBeEmpty();
@@ -172,6 +181,7 @@ public sealed class EndpointLinkAddressTests
         var result = await f.Run("links", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL https://localhost:", StringComparison.Ordinal);
         result.Output.ShouldContain("FAIL https://app.localhost:", StringComparison.Ordinal);

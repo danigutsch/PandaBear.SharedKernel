@@ -10,4 +10,12 @@ internal static class InventoryRefusalShouldExtensions
         run.ExitCode.ShouldBe(2);
         run.Output.ShouldBe(string.Empty);
     }
+
+    /// <summary>Verifies that the command exited with code 2 and wrote nothing to standard output.</summary>
+    /// <param name="run">The screened command outcome.</param>
+    public static void ShouldBeRefusedWithoutStandardOutput(this ScreenedRun run)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        run.Recorded().ShouldBeRefusedWithoutStandardOutput();
+    }
 }

@@ -7,7 +7,7 @@ internal static class ForgejoShouldExtensions
 
     /// <summary>Asserts that the command exited 2 because the instance did not confirm what the tool needed.</summary>
     /// <param name="result">The exit code and transcript of the command.</param>
-    public static void ShouldNotHaveConfirmed(this (int ExitCode, string Output) result)
+    public static void ShouldNotHaveConfirmed(this ScreenedRun result)
     {
         result.ExitCode.ShouldBe(2, result.Output);
         result.Output.ShouldContain("did not confirm", StringComparison.Ordinal);
@@ -17,7 +17,7 @@ internal static class ForgejoShouldExtensions
     /// <param name="result">The exit code and transcript of the command.</param>
     /// <param name="fixture">The fixture that ran the command.</param>
     /// <param name="refusal">The complete refusal, without surrounding white space.</param>
-    public static void ShouldRefuseBeforeAnyOtherRequest(this (int ExitCode, string Output) result, ForgejoFixture fixture, string refusal)
+    public static void ShouldRefuseBeforeAnyOtherRequest(this ScreenedRun result, ForgejoFixture fixture, string refusal)
     {
         result.ExitCode.ShouldBe(2);
         result.Output.Trim().ShouldBe(refusal);

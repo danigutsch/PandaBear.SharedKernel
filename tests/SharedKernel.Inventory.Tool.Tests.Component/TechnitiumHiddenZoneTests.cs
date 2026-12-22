@@ -154,6 +154,7 @@ public sealed class TechnitiumHiddenZoneTests
         var result = await fixture.Run(verb, ack: verb == "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuseTheHiddenChildZone(fixture.Server);
     }
 
@@ -171,6 +172,7 @@ public sealed class TechnitiumHiddenZoneTests
         var result = await fixture.Run(verb, ack: verb == "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuseTheHiddenChildZone(fixture.Server);
     }
 
@@ -185,6 +187,7 @@ public sealed class TechnitiumHiddenZoneTests
         var result = await fixture.Run("apply", ack: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         fixture.Server.Requests.Where(request => request.Path == "zones/create").Select(request => request.Form["zone"]).ShouldBe(["vault.example.test"]);
     }
@@ -199,6 +202,7 @@ public sealed class TechnitiumHiddenZoneTests
         var result = await fixture.Run("apply", ack: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         fixture.Server.Requests.Count(request => request.Path == "zones/create").ShouldBe(1);
     }

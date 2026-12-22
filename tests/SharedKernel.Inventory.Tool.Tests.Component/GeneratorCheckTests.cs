@@ -17,8 +17,10 @@ public sealed class GeneratorCheckTests
 
         // Assert
         var outcome = await fixture.Run(command);
+        outcome.ShouldNotLeakSecrets();
         outcome.Exit.ShouldBe(0);
         var fresh = await fixture.Run([.. command, "--check"]);
+        fresh.ShouldNotLeakSecrets();
         fresh.Exit.ShouldBe(0, fresh.Transcript);
         fresh.Output.ShouldBe($"OK {output} matches the declarations\n");
 
@@ -26,6 +28,7 @@ public sealed class GeneratorCheckTests
         fixture.Write(output, string.Concat(text.AsSpan(0, text.Length / 2), "~", text.AsSpan((text.Length / 2) + 1)));
         var before = fixture.Snapshot();
         var stale = await fixture.Run([.. command, "--check"]);
+        stale.ShouldNotLeakSecrets();
 
         stale.Exit.ShouldBe(1);
         stale.Error.ShouldContain($"{output} is stale", StringComparison.Ordinal);
@@ -42,6 +45,7 @@ public sealed class GeneratorCheckTests
         var run = await fixture.Run("catalog", "portal", "--check");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Exit.ShouldBe(1);
         run.Error.ShouldContain("is missing", StringComparison.Ordinal);
         fixture.Exists("compose/homepage/config/services.yaml").ShouldBeFalse();
@@ -53,19 +57,23 @@ public sealed class GeneratorCheckTests
         // Arrange
         var site = SyntheticSites.Named("alpha");
         using var fixture = GeneratorFixture.For(site);
-        await fixture.Run("profile", "bookmarks", "--person", site.Person);
+        var bookmarksRun = await fixture.Run("profile", "bookmarks", "--person", site.Person);
+        bookmarksRun.ShouldNotLeakSecrets();
         var path = $"tmp/{site.Person}.floccus.export.json";
 
         // Act, Assert
         var check = await fixture.Run("profile", "bookmarks", "--person", site.Person, "--check");
+        check.ShouldNotLeakSecrets();
         check.Exit.ShouldBe(0);
 
         fixture.Edit(path, "\"xbel\"", "\"html\"");
         var stale = await fixture.Run("profile", "bookmarks", "--person", site.Person, "--check");
+        stale.ShouldNotLeakSecrets();
         stale.Exit.ShouldBe(1);
         fixture.Read(path).ShouldContain("\"html\"", StringComparison.Ordinal);
 
         var written = await fixture.Run("profile", "bookmarks", "--person", site.Person);
+        written.ShouldNotLeakSecrets();
         written.Exit.ShouldBe(0);
         GeneratorCommands.ShouldMatchGolden(fixture, site, path);
     }
@@ -75,7 +83,8 @@ public sealed class GeneratorCheckTests
     {
         // Arrange
         using var fixture = GeneratorFixture.For(SyntheticSites.Named("alpha"));
-        await fixture.Run("catalog", "portal");
+        var portalRun = await fixture.Run("catalog", "portal");
+        portalRun.ShouldNotLeakSecrets();
         var before = fixture.Snapshot();
         fixture.Edit("inventory/group_vars/nas/portal-catalog.yml", "    slug: wiki\n", string.Empty);
 
@@ -83,6 +92,7 @@ public sealed class GeneratorCheckTests
         var run = await fixture.Run("catalog", "portal");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Exit.ShouldBe(2);
         fixture.Snapshot().Where(pair => pair.Key.StartsWith("compose", StringComparison.Ordinal)).ShouldBe(before.Where(pair => pair.Key.StartsWith("compose", StringComparison.Ordinal)));
     }

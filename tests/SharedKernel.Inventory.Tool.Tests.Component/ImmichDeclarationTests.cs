@@ -38,6 +38,7 @@ public sealed class ImmichDeclarationTests
         var result = await f.RunWith(ImmichDeclarations.Replace(from, to), ["admin", "plan", "--site", "{site}"], CancellationToken.None);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuseTheImmichDeclarationUnused(f);
     }
 
@@ -51,10 +52,12 @@ public sealed class ImmichDeclarationTests
         var local = await f.RunWith(ImmichDeclarations.Replace("server: https://photos.example.test", "server: http://127.0.0.1:2283"), ["admin", "plan", "--site", "{site}"], CancellationToken.None);
 
         // Assert
+        local.ShouldNotLeakSecrets();
         local.ExitCode.ShouldBe(0, local.Output);
         var path = Path.Join(f.Root, "binary.yml");
         await File.WriteAllBytesAsync(path, [0xFF, 0xFE, 0xFD], TestContext.Current.CancellationToken);
         var binary = await f.RunWith(ImmichFixture.Declaration, ["admin", "plan", "--site", path], CancellationToken.None);
+        binary.ShouldNotLeakSecrets();
         binary.ExitCode.ShouldBe(2);
         binary.Output.ShouldContain("Invalid Immich site declaration: The declaration is not valid UTF-8.", StringComparison.Ordinal);
     }

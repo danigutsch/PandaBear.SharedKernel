@@ -13,6 +13,7 @@ public sealed class ForgejoSmokeTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         foreach (var line in new[] { "OK https://forge.test/api/healthz -> 200", "OK sign-in page offers the idp OIDC source", "OK no local registration link on the sign-in page",
             "OK https://forge.test/metrics -> 401 (the metrics bearer is required)", "OK https://auth.test/application/o/forge/.well-known/openid-configuration issuer=https://auth.test/application/o/forge/",
@@ -39,6 +40,7 @@ public sealed class ForgejoSmokeTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("FAIL https://auth.test/application/o/forge/.well-known/openid-configuration: discovery answered no answer within the deadline", StringComparison.Ordinal);
         result.Output.ShouldContain("UNPROVEN the OIDC credential was never tested: https://auth.test/application/o/token/", StringComparison.Ordinal);
@@ -47,6 +49,7 @@ public sealed class ForgejoSmokeTests
         result.Output.ShouldContain("OK forge-admin break-glass password authenticates", StringComparison.Ordinal);
         f.Provider.Down = false;
         var smokeRun = await f.Run();
+        smokeRun.ShouldNotLeakSecrets();
         smokeRun.ExitCode.ShouldBe(0);
     }
 
@@ -61,11 +64,13 @@ public sealed class ForgejoSmokeTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL the provider refused the forge-client OIDC client credential (invalid_client)", StringComparison.Ordinal);
         result.Output.ShouldContain("OK https://auth.test/application/o/forge/.well-known/openid-configuration", StringComparison.Ordinal);
         f.Provider.RotateSecret("forge-client", ForgejoSmokeFixture.ClientSecret);
         var smokeRun = await f.Run();
+        smokeRun.ShouldNotLeakSecrets();
         smokeRun.ExitCode.ShouldBe(0);
     }
 
@@ -80,10 +85,12 @@ public sealed class ForgejoSmokeTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("issuer is 'https://elsewhere.test/application/o/forge/', not the declared 'https://auth.test/application/o/forge/'", StringComparison.Ordinal);
         f.Provider.Issuer = null;
         var smokeRun = await f.Run();
+        smokeRun.ShouldNotLeakSecrets();
         smokeRun.ExitCode.ShouldBe(0);
     }
 
@@ -98,6 +105,7 @@ public sealed class ForgejoSmokeTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("FAIL https://forge.test/api/healthz: no answer within the deadline", StringComparison.Ordinal);
         result.Output.ShouldContain("UNPROVEN https://forge.test/user/login: no answer within the deadline, or the connection failed, expected 200; the sign-in page and the absence of registration are unproven", StringComparison.Ordinal);
@@ -106,6 +114,7 @@ public sealed class ForgejoSmokeTests
         result.Output.ShouldNotContain("OK no local registration link", StringComparison.Ordinal);
         f.Forge.Down = false;
         var smokeRun = await f.Run();
+        smokeRun.ShouldNotLeakSecrets();
         smokeRun.ExitCode.ShouldBe(0);
     }
 
@@ -120,10 +129,12 @@ public sealed class ForgejoSmokeTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL Forgejo refused HTTP Basic as forge-admin (HTTP 401). Read it two ways, check both: (1) the break-glass password is no longer the live one, or (2) 2FA got enabled", StringComparison.Ordinal);
         f.Forge.ChangePassword("forge-admin", ForgejoSmokeFixture.AdminPassword);
         var smokeRun = await f.Run();
+        smokeRun.ShouldNotLeakSecrets();
         smokeRun.ExitCode.ShouldBe(0);
     }
 
@@ -138,6 +149,7 @@ public sealed class ForgejoSmokeTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("(2) 2FA got enabled on forge-admin", StringComparison.Ordinal);
     }
@@ -153,6 +165,7 @@ public sealed class ForgejoSmokeTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL /api/v1/user authenticated as 'someone-else', expected 'forge-admin'", StringComparison.Ordinal);
     }
@@ -168,6 +181,7 @@ public sealed class ForgejoSmokeTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL https://forge.test/api/healthz: 200, but the answer is not Forgejo's health report", StringComparison.Ordinal);
     }
@@ -184,6 +198,7 @@ public sealed class ForgejoSmokeTests
         var page = await f.Run();
 
         // Assert
+        page.ShouldNotLeakSecrets();
         page.ExitCode.ShouldBe(1);
         page.Output.ShouldContain("FAIL https://forge.test/user/login: status 200, no idp source link", StringComparison.Ordinal);
         page.Output.ShouldContain("FAIL sign-in page still links local registration", StringComparison.Ordinal);
@@ -191,6 +206,7 @@ public sealed class ForgejoSmokeTests
         f.Forge.OffersRegistration = false;
         f.Forge.LoginRedirects = true;
         var redirect = await f.Run();
+        redirect.ShouldNotLeakSecrets();
         redirect.ExitCode.ShouldBe(2);
         redirect.Output.ShouldContain("UNPROVEN https://forge.test/user/login: HTTP 302, expected 200", StringComparison.Ordinal);
         redirect.Output.ShouldNotContain("OK no local registration link", StringComparison.Ordinal);
@@ -207,10 +223,12 @@ public sealed class ForgejoSmokeTests
         var open = await f.Run();
 
         // Assert
+        open.ShouldNotLeakSecrets();
         open.ExitCode.ShouldBe(1);
         open.Output.ShouldContain("an anonymous request got 200, expected 401; the forge serves its metrics to anyone", StringComparison.Ordinal);
         f.Forge.MetricsOpen = false;
         var missing = await f.Run(ForgejoSmokeFixture.Declaration);
+        missing.ShouldNotLeakSecrets();
         missing.ExitCode.ShouldBe(0);
     }
 
@@ -226,6 +244,7 @@ public sealed class ForgejoSmokeTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("UNPROVEN the OIDC client secret was never tested: the variable SSO_SECRET_REF is not set or is a placeholder", StringComparison.Ordinal);
         result.Output.ShouldContain("UNPROVEN could not load the forge-admin password: the variable ADMIN_REF is not set or is a placeholder", StringComparison.Ordinal);
@@ -243,6 +262,7 @@ public sealed class ForgejoSmokeTests
         var result = await f.Run("version: 1\nserver: https://forge.test\n");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.SecretReads.ShouldBe(0);
         f.Provider.Requests.ShouldBeEmpty();
@@ -260,6 +280,7 @@ public sealed class ForgejoSmokeTests
         var result = await f.Run(timeout: "0.2");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("FAIL https://forge.test/api/healthz: no answer within the deadline", StringComparison.Ordinal);
     }
@@ -274,6 +295,7 @@ public sealed class ForgejoSmokeTests
 
         // Act, Assert
         var smokeRun = await f.Run(timeout: timeout);
+        smokeRun.ShouldNotLeakSecrets();
         smokeRun.ExitCode.ShouldBe(2);
         f.Transports.ShouldBe(0);
     }

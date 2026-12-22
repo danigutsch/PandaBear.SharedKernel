@@ -11,7 +11,7 @@ internal static class EndpointRenewerHarness
 
     /// <summary>Serves a healthy certificate, writes <paramref name="log"/> as the renewer log and runs the check.</summary>
     /// <param name="log">The renewer log.</param>
-    public static async Task<(int ExitCode, string Output)> Run(string log)
+    public static async Task<ScreenedRun> Run(string log)
     {
         using var f = new EndpointsFixture();
         using var pki = new EndpointPki("Lab CA", f.Now);

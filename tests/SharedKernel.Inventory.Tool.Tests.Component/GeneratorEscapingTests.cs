@@ -20,6 +20,7 @@ public sealed class GeneratorEscapingTests
         var run = await fixture.Run("profile", "dav", "--person", "ben");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Exit.ShouldBe(0, run.Transcript);
         var text = fixture.Read("tmp/ben.mobileconfig");
         text.ShouldNotContain("<b>", StringComparison.Ordinal);
@@ -41,6 +42,7 @@ public sealed class GeneratorEscapingTests
         var run = await fixture.Run("profile", "bookmarks", "--person", "ada");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Exit.ShouldBe(0, run.Transcript);
         using var document = JsonDocument.Parse(fixture.Read("tmp/ada.floccus.export.json"));
         document.RootElement.EnumerateArray().ShouldHaveSingleItem().GetProperty("label").GetString().ShouldBe("A \"quoted\" \\ back </script> é (alpha.example.test)");
@@ -59,6 +61,7 @@ public sealed class GeneratorEscapingTests
         var run = await fixture.Run("catalog", "portal");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Exit.ShouldBe(0, run.Transcript);
         var page = fixture.Read("compose/homepage/config/services.yaml");
         page.ShouldContain("- 'Yes':\n    - 'a: b # c':\n", StringComparison.Ordinal);
@@ -77,6 +80,7 @@ public sealed class GeneratorEscapingTests
         var run = await fixture.Run("catalog", "clients");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Exit.ShouldBe(0, run.Transcript);
         var page = fixture.Read("docs/architecture/client-matrix.md");
         page.ShouldNotContain("<script>", StringComparison.Ordinal);
@@ -99,6 +103,7 @@ public sealed class GeneratorEscapingTests
         var run = await fixture.Run("catalog", "portal");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Exit.ShouldBe(0, run.Transcript);
         fixture.Read("compose/homepage/config/services.yaml").ShouldContain("    # first\n    # - evil: injected\n    - Status:", StringComparison.Ordinal);
     }
@@ -114,6 +119,7 @@ public sealed class GeneratorEscapingTests
         var run = await fixture.Run("profile", "dav", "--person", "ben");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Exit.ShouldBe(2);
         fixture.Exists("tmp/ben.mobileconfig").ShouldBeFalse();
     }

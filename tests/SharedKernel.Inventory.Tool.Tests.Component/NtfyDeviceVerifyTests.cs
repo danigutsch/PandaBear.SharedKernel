@@ -15,6 +15,8 @@ public sealed class NtfyDeviceVerifyTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("OK phone-one @ primary, standby: own user, reads primary/alerts, standby/alerts", StringComparison.Ordinal);
         result.Output.ShouldContain("OK tablet-two @ primary: own user, reads primary/alerts", StringComparison.Ordinal);
@@ -37,6 +39,8 @@ public sealed class NtfyDeviceVerifyTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL phone-one @ standby: /v1/account -> 401 unauthorized: the user does not exist or the credential is rejected", StringComparison.Ordinal);
         result.Output.ShouldContain("OK tablet-two @ primary", StringComparison.Ordinal);
@@ -53,6 +57,8 @@ public sealed class NtfyDeviceVerifyTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL tablet-two @ primary: /v1/account -> 401", StringComparison.Ordinal);
         f.Primary.Requests.Count(static r => r.Credentialed).ShouldBe(3);
@@ -69,6 +75,8 @@ public sealed class NtfyDeviceVerifyTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL tablet-two @ primary: cannot read alerts -> 403 forbidden: authenticated, but without a read grant", StringComparison.Ordinal);
     }
@@ -84,6 +92,8 @@ public sealed class NtfyDeviceVerifyTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL drill-reader @ standby: cannot read alerts -> 401", StringComparison.Ordinal);
         result.Output.ShouldContain("OK phone-one @ primary, standby", StringComparison.Ordinal);
@@ -100,10 +110,14 @@ public sealed class NtfyDeviceVerifyTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL anonymous @ standby: can read alerts; default access is not deny-all", StringComparison.Ordinal);
         f.Standby.Close(NtfyFixture.Topic);
         var smokeRun = await f.Run();
+        smokeRun.ShouldNotLeakSecrets();
+        smokeRun.ShouldNotHaveWrittenUnlessApplying();
         smokeRun.ExitCode.ShouldBe(0);
     }
 
@@ -118,12 +132,16 @@ public sealed class NtfyDeviceVerifyTests
         var other = await f.Run();
 
         // Assert
+        other.ShouldNotLeakSecrets();
+        other.ShouldNotHaveWrittenUnlessApplying();
         other.ExitCode.ShouldBe(1);
         other.Output.ShouldContain("FAIL phone-one @ primary: the credential authenticates as 'someone-else', not 'phone-one'", StringComparison.Ordinal);
 
         f.Primary.ReportedUser = null;
         f.Primary.AddUser("tablet-two", NtfyFixture.TabletPassword, "admin");
         var admin = await f.Run();
+        admin.ShouldNotLeakSecrets();
+        admin.ShouldNotHaveWrittenUnlessApplying();
         admin.ExitCode.ShouldBe(1);
         admin.Output.ShouldContain("FAIL tablet-two @ primary: role is 'admin', not 'user'", StringComparison.Ordinal);
     }
@@ -140,6 +158,8 @@ public sealed class NtfyDeviceVerifyTests
 
         // Act, Assert
         var smokeRun = await f.Run();
+        smokeRun.ShouldNotLeakSecrets();
+        smokeRun.ShouldNotHaveWrittenUnlessApplying();
         smokeRun.Output.ShouldContain("authenticates as '(anonymous)'", StringComparison.Ordinal);
     }
 
@@ -154,6 +174,8 @@ public sealed class NtfyDeviceVerifyTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("authenticates as '(anonymous)'", StringComparison.Ordinal);
     }
@@ -171,6 +193,8 @@ public sealed class NtfyDeviceVerifyTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("the answer is not an ntfy account document", StringComparison.Ordinal);
     }
@@ -187,6 +211,8 @@ public sealed class NtfyDeviceVerifyTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("the answer is not an ntfy authorization document", StringComparison.Ordinal);
     }
@@ -205,6 +231,8 @@ public sealed class NtfyDeviceVerifyTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain(expected, StringComparison.Ordinal);
         f.Primary.Requests.Count.ShouldBe(3);
@@ -221,6 +249,8 @@ public sealed class NtfyDeviceVerifyTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("UNPROVEN tablet-two @ primary: /v1/account -> unreachable", StringComparison.Ordinal);
         result.Output.ShouldContain("OK drill-reader @ standby", StringComparison.Ordinal);
@@ -237,6 +267,8 @@ public sealed class NtfyDeviceVerifyTests
         var result = await f.Run(timeout: "0.2");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("UNPROVEN drill-reader @ standby: cannot read alerts -> unreachable", StringComparison.Ordinal);
     }
@@ -252,6 +284,8 @@ public sealed class NtfyDeviceVerifyTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("UNPROVEN phone-one @ primary", StringComparison.Ordinal);
     }
@@ -268,6 +302,8 @@ public sealed class NtfyDeviceVerifyTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("UNPROVEN tablet-two: the password variable TABLET_TWO_REF is not set", StringComparison.Ordinal);
         result.Output.ShouldContain("UNPROVEN drill-reader: the password variable DRILL_REF is not set", StringComparison.Ordinal);
@@ -296,6 +332,8 @@ public sealed class NtfyDeviceVerifyTests
         var result = await f.Run(Minimal);
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Standby.Requests.ShouldBeEmpty();
     }
@@ -323,6 +361,8 @@ public sealed class NtfyDeviceVerifyTests
 
         // Act, Assert
         var smokeRun = await f.Run(timeout: timeout);
+        smokeRun.ShouldNotLeakSecrets();
+        smokeRun.ShouldNotHaveWrittenUnlessApplying();
         smokeRun.ExitCode.ShouldBe(2);
         f.ShouldHaveStartedNothing();
     }

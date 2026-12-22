@@ -18,6 +18,7 @@ public sealed class AuthentikAuditTests
         var result = await f.Run("audit", "verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("MANAGED property mapping Default email scope: authentik.io/providers/oauth2/scope-email", StringComparison.Ordinal);
         result.Output.ShouldContain("LIVE-ONLY brand console.test: made in the console before blueprints existed", StringComparison.Ordinal);
@@ -35,11 +36,13 @@ public sealed class AuthentikAuditTests
         var failed = await f.Run("audit", "verify");
 
         // Assert
+        failed.ShouldNotLeakSecrets();
         failed.ExitCode.ShouldBe(1);
         failed.Output.ShouldContain("UNACCOUNTED group hand-made", StringComparison.Ordinal);
         failed.Output.ShouldContain("FAIL 4 declared, 1 managed by authentik, 1 recorded live-only, 1 unaccounted", StringComparison.Ordinal);
         var declared = AuthentikFixture.Declaration.Replace("- ops-team", "- ops-team\n      - hand-made", StringComparison.Ordinal);
         var verifyRun = await f.Run("audit", "verify", declared);
+        verifyRun.ShouldNotLeakSecrets();
         verifyRun.ExitCode.ShouldBe(0);
     }
 
@@ -51,6 +54,7 @@ public sealed class AuthentikAuditTests
 
         // Act, Assert
         var verifyRun = await f.Run("audit", "verify");
+        verifyRun.ShouldNotLeakSecrets();
         verifyRun.ExitCode.ShouldBe(0);
         f.Server.Requests.Count.ShouldBe(AuthentikKind.All.Count + 1);
         f.Server.Requests.Where(static request => !request.Path.EndsWith("/core/users/me/", StringComparison.Ordinal)).All(static request => request.Method == "GET" && request.Authorization == "Bearer " + FakeAuthentik.Token && request.Path.Contains("page=1&page_size=200", StringComparison.Ordinal)).ShouldBeTrue();
@@ -70,6 +74,7 @@ public sealed class AuthentikAuditTests
         var result = await f.Run("audit", "verify", AuthentikFixture.Declaration.Replace("- ops-team", "- ops-team\n      - also-declared", StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("UNACCOUNTED group late-and-undeclared", StringComparison.Ordinal);
         f.Server.Requests.ShouldContain(static request => request.Path.Contains("page=3", StringComparison.Ordinal));
@@ -87,6 +92,7 @@ public sealed class AuthentikAuditTests
         var result = await f.Run("audit", "verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("UNACCOUNTED stage <no name: pk 5>", StringComparison.Ordinal);
         result.Output.ShouldContain("UNACCOUNTED policy empty-managed", StringComparison.Ordinal);
@@ -121,6 +127,7 @@ public sealed class AuthentikAuditTests
         var result = await f.Run("audit", "verify", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("LIVE-ONLY property mapping Default email scope: recorded and also owned by authentik", StringComparison.Ordinal);
         result.Output.ShouldNotContain("MANAGED", StringComparison.Ordinal);
@@ -138,6 +145,7 @@ public sealed class AuthentikAuditTests
         var result = await f.Run("audit", "export");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         var rows = JsonNode.Parse(result.Output)!.AsArray();
         rows.Count.ShouldBe(6);
@@ -158,6 +166,7 @@ public sealed class AuthentikAuditTests
         var result = await f.Run("audit", "export", extra: ["--output", path]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("OK exported 6 objects", StringComparison.Ordinal);
         var written = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
@@ -183,6 +192,7 @@ public sealed class AuthentikAuditTests
         var result = await f.Run("audit", "export", extra: ["--output", path]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("The export file could not be written.", StringComparison.Ordinal);
         File.Exists(path).ShouldBeFalse();
@@ -202,6 +212,7 @@ public sealed class AuthentikAuditTests
         var result = await f.Run("audit", "verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain($"(HTTP {(int)status})", StringComparison.Ordinal);
         result.Output.ShouldNotContain("OK ", StringComparison.Ordinal);
@@ -225,6 +236,7 @@ public sealed class AuthentikAuditTests
         var result = await f.Run("audit", "verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Authentik did not confirm the declared state", StringComparison.Ordinal);
         result.Output.ShouldNotContain("OK ", StringComparison.Ordinal);
@@ -239,6 +251,7 @@ public sealed class AuthentikAuditTests
 
         // Act, Assert
         var verifyRun = await f.Run("audit", "verify");
+        verifyRun.ShouldNotLeakSecrets();
         verifyRun.ExitCode.ShouldBe(2);
         f.Server.Requests.Count.ShouldBe(501);
     }
@@ -258,6 +271,7 @@ public sealed class AuthentikAuditTests
         var result = await f.Run("audit", "verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(expected, result.Output);
     }
 
@@ -273,6 +287,7 @@ public sealed class AuthentikAuditTests
         var result = await f.Run("audit", "verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("UNACCOUNTED stage <no name: pk 7>", StringComparison.Ordinal);
         result.Output.ShouldContain("UNACCOUNTED stage <no name: pk 8>", StringComparison.Ordinal);
@@ -289,6 +304,7 @@ public sealed class AuthentikAuditTests
         var result = await f.Run("audit", "export");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         JsonNode.Parse(result.Output)!.AsArray().Where(static row => row!["verdict"]!.GetValue<string>() == "unaccounted").ShouldHaveSingleItem()!["identity"]!.GetValue<string>().ShouldBe("hand-made-flow");
     }
@@ -304,6 +320,7 @@ public sealed class AuthentikAuditTests
         var result = await f.Run("audit", "verify", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("UNACCOUNTED brand console.test", StringComparison.Ordinal);
     }
@@ -320,6 +337,7 @@ public sealed class AuthentikAuditTests
         var result = await f.Run("audit", "verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Authentik did not confirm the declared state.", StringComparison.Ordinal);
     }
@@ -357,6 +375,7 @@ public sealed class AuthentikAuditTests
 
         // Act, Assert
         var verifyRun = await f.Run("audit", "verify", token: token);
+        verifyRun.ShouldNotLeakSecrets();
         verifyRun.Output.ShouldContain("missing or malformed", StringComparison.Ordinal);
         f.Transports.ShouldBe(0);
     }
@@ -372,10 +391,12 @@ public sealed class AuthentikAuditTests
         var verifyRun = await f.Run("audit", "verify", declared: false);
 
         // Assert
+        verifyRun.ShouldNotLeakSecrets();
         verifyRun.Output.ShouldContain("Invalid Authentik site declaration: The declaration is not valid UTF-8.", StringComparison.Ordinal);
         File.Delete(f.PathOf("private-authentik.yml"));
         Directory.CreateDirectory(f.PathOf("private-authentik.yml"));
         var secondVerifyRun = await f.Run("audit", "verify", declared: false);
+        secondVerifyRun.ShouldNotLeakSecrets();
         secondVerifyRun.Output.ShouldContain("Invalid Authentik site declaration.", StringComparison.Ordinal);
         f.SecretReads.ShouldBe(0);
     }
@@ -402,6 +423,7 @@ public sealed class AuthentikAuditTests
 
         // Act, Assert
         var verifyRun = await f.Run("audit", "verify", AuthentikFixture.Declaration.Replace("https://auth.test", "http://127.0.0.1:9000", StringComparison.Ordinal));
+        verifyRun.ShouldNotLeakSecrets();
         verifyRun.ExitCode.ShouldBe(0);
     }
 
@@ -414,6 +436,7 @@ public sealed class AuthentikAuditTests
 
         // Act, Assert
         var verifyRun = await f.Run("audit", "verify");
+        verifyRun.ShouldNotLeakSecrets();
         verifyRun.ExitCode.ShouldBe(0);
     }
 
@@ -427,10 +450,12 @@ public sealed class AuthentikAuditTests
         var refused = await f.Run("audit", "verify", token: "wrong-token");
 
         // Assert
+        refused.ShouldNotLeakSecrets();
         refused.ExitCode.ShouldBe(2);
         refused.Output.ShouldContain("(HTTP 403)", StringComparison.Ordinal);
         f.Server.Requests.Count.ShouldBe(1);
         var verifyRun = await f.Run("audit", "verify");
+        verifyRun.ShouldNotLeakSecrets();
         verifyRun.ExitCode.ShouldBe(0);
     }
 
@@ -442,12 +467,15 @@ public sealed class AuthentikAuditTests
 
         // Act, Assert
         var verifyRun = await f.Run("audit", "verify", token: " ");
+        verifyRun.ShouldNotLeakSecrets();
         verifyRun.Output.ShouldContain("token named by the declaration is missing", StringComparison.Ordinal);
         var blueprintsOnly = AuthentikFixture.Declaration[..AuthentikFixture.Declaration.IndexOf("audit:", StringComparison.Ordinal)] + AuthentikFixture.Declaration[AuthentikFixture.Declaration.IndexOf("blueprints:", StringComparison.Ordinal)..];
         var secondVerifyRun = await f.Run("audit", "verify", blueprintsOnly);
+        secondVerifyRun.ShouldNotLeakSecrets();
         secondVerifyRun.Output.ShouldContain("has no audit section", StringComparison.Ordinal);
         using var empty = new AuthentikFixture();
         var thirdVerifyRun = await empty.Run("audit", "verify", declared: false);
+        thirdVerifyRun.ShouldNotLeakSecrets();
         thirdVerifyRun.Output.ShouldContain("Invalid Authentik site declaration.", StringComparison.Ordinal);
         f.Transports.ShouldBe(0);
         f.Server.Requests.ShouldBeEmpty();
@@ -464,6 +492,7 @@ public sealed class AuthentikAuditTests
         var result = await f.RunStreams("audit", "verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Error.ShouldBe("FAIL 4 declared, 1 managed by authentik, 1 recorded live-only, 1 unaccounted\n");
         result.Output.ShouldContain("UNACCOUNTED group hand-made", StringComparison.Ordinal);
