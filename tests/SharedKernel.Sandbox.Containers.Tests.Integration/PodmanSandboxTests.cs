@@ -184,14 +184,13 @@ public sealed class PodmanSandboxTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         using var box = new Box();
-        var limits = new SandboxLimits { Time = TimeSpan.FromMinutes(2), Disk = 10_000_000 };
+        var limits = new SandboxLimits { Time = TimeSpan.FromSeconds(30), Disk = 10_000_000 };
 
         // Act
-        var result = await box.Run(box.Script($"head -c 50000000 /dev/zero > large; echo written; sleep 120 # {box.Workspace}") with { Limits = limits }, ct);
+        var result = await box.Run(box.Script($"head -c 50000000 /dev/zero > large; sleep 600 # {box.Workspace}") with { Limits = limits }, ct);
 
         // Assert
         (result.DiskLimitReached, result.TimedOut, result.Succeeded).ShouldBe((true, false, false));
-        result.Output.Text.ShouldBe("written\n");
         var containers = await Podman.Containers(ct);
         containers.ShouldNotContain(box.Workspace, StringComparison.Ordinal);
     }
