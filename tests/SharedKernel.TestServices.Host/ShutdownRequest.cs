@@ -29,7 +29,7 @@ internal sealed class ShutdownRequest : IDisposable
     {
         _registrations = [.. signals.Select(signal => PosixSignalRegistration.Create(signal, OnSignal))];
 
-        // A read of standard input cannot be cancelled, so a background thread waits for the end without keeping the process alive.
+        // WHY: A read of standard input cannot be cancelled, so a background thread waits for the end without keeping the process alive.
         if (standardInput is not null)
         {
             new Thread(() => WaitForEndOfFile(standardInput)) { IsBackground = true }.Start();
@@ -63,7 +63,7 @@ internal sealed class ShutdownRequest : IDisposable
     /// <param name="context">The signal that arrived.</param>
     public void OnSignal(PosixSignalContext context)
     {
-        // Only signals count: a hangup also fails standard input, and the owner closing it is no impatient second request.
+        // WHY: Only signals count: a hangup also fails standard input, and the owner closing it is no impatient second request.
         context.Cancel = Interlocked.Increment(ref _signals) == 1;
         Request(context.Signal.ToString());
     }
@@ -78,14 +78,14 @@ internal sealed class ShutdownRequest : IDisposable
         {
             while (standardInput.Read(buffer) > 0)
             {
-                // Input is not a command; only its end is.
+                // WHY: Input is not a command; only its end is.
             }
 
             Request("standard input reached end-of-file");
         }
         catch (Exception failure) when (failure is IOException or ObjectDisposedException)
         {
-            // A terminal that hangs up fails the read (EIO) instead of ending it. An exception on this thread would end the
+            // WHY: A terminal that hangs up fails the read (EIO) instead of ending it. An exception on this thread would end the
             // process before the server stopped, so the failure is a stop request like the hangup signal that follows it.
             Request("standard input could not be read");
         }
@@ -95,7 +95,7 @@ internal sealed class ShutdownRequest : IDisposable
     {
         if (Interlocked.CompareExchange(ref _reason, reason, null) is null)
         {
-            // The callbacks of the token run on the thread pool, not on the signal or input thread that got here.
+            // WHY: The callbacks of the token run on the thread pool, not on the signal or input thread that got here.
             _ = _requested.CancelAsync();
         }
     }

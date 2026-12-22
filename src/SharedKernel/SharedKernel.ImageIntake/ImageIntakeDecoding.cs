@@ -45,7 +45,7 @@ internal static class ImageIntakeDecoding
 
     private static ImageProbeResult Probe(SanitizedImage image, ImageIntakeOptions options)
     {
-        // The probe needs a seekable stream; the sanitized bytes live in one array, so the stream reads them in place.
+        // WHY: The probe needs a seekable stream; the sanitized bytes live in one array, so the stream reads them in place.
         using var stream = MemoryMarshal.TryGetArray(image.Bytes, out var segment)
             ? new MemoryStream(segment.Array!, segment.Offset, segment.Count, writable: false)
             : new MemoryStream(image.Bytes.ToArray(), writable: false);

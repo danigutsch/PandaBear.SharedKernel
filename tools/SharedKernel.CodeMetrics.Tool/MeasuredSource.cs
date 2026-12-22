@@ -78,7 +78,7 @@ internal sealed class MeasuredSource
         var location = node.GetLocation();
         var span = Span(location);
 
-        // A template in component code becomes many generated lines, so the declaration ends where its last written part does.
+        // WHY: A template in component code becomes many generated lines, so the declaration ends where its last written part does.
         var lastLine = _generated.Contains(node.SyntaxTree)
             ? Span(node.DescendantTokens().Select(static token => token.GetLocation()).Last(IsWritten)).EndLinePosition.Line
             : span.EndLinePosition.Line;

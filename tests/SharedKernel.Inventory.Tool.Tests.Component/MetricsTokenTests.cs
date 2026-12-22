@@ -293,7 +293,7 @@ public sealed class MetricsTokenTests
         var result = await fixture.Mint();
 
         // Assert
-        // The same override answers the token's privileged probe, so the run proceeds past the existence check and then fails there.
+        // WHY: the same override answers the token's privileged probe, so the run proceeds past the existence check and then fails there.
         result.ExitCode.ShouldBe(1);
         result.Error.ShouldContain("Settings or Administration", StringComparison.Ordinal);
     }

@@ -117,7 +117,7 @@ public sealed class ListDelete<TKey>
         ArgumentNullException.ThrowIfNull(reload);
         ArgumentNullException.ThrowIfNull(removeLocal);
 
-        // Leave the confirmation first, so a confirm click made while another deletion runs does not leave its row waiting.
+        // WHY: Leave the confirmation first, so a confirm click made while another deletion runs does not leave its row waiting.
         _confirmation.Close();
 
         if (IsRunning)

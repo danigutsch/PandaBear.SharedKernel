@@ -60,7 +60,7 @@ public sealed class VaultwardenWriterTests
     {
         // Arrange
         using var key = Key();
-        // A space never occurs in "2.<base64>|<base64>|<base64>", so the password can only appear if it was not encrypted.
+        // WHY: A space never occurs in "2.<base64>|<base64>|<base64>", so the password can only appear if it was not encrypted.
         const string password = "pass word";
         var item = new VaultwardenItem("name", VaultwardenItemKind.Login, "f#k", "svc", "https://a", "n", null, false);
         var first = VaultwardenCipherWriter.Create(item, password, "o", "u", key);

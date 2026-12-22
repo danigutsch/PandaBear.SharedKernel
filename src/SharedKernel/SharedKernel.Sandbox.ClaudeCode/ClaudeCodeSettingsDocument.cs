@@ -146,7 +146,7 @@ internal sealed class ClaudeCodeSettingsDocument : ISandboxSettingsDocument
         }
         catch (Exception exception) when (exception is InvalidOperationException or ArgumentException)
         {
-            // A string with a lone surrogate escape parses but cannot be written back.
+            // WHY: A string with a lone surrogate escape parses but cannot be written back.
             throw new InvalidOperationException($"{Name} contains a string that is not valid Unicode text (a lone surrogate escape), so the tool cannot rewrite it. Fix that string first.", exception);
         }
     }

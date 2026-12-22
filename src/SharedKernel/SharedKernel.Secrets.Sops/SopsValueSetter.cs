@@ -29,7 +29,7 @@ internal sealed class SopsValueSetter(IToolRunner runner, ProcessSopsTool tool)
             return Result.Invalid<string>("The value must be valid UTF-8.", "value", "The value must be valid UTF-8.");
         }
 
-        // set rewrites the file it is given in place, so it gets a private copy. The value is a JSON string on standard input (--value-stdin), never an argument.
+        // WHY: set rewrites the file it is given in place, so it gets a private copy. The value is a JSON string on standard input (--value-stdin), never an argument.
         var directory = Directory.CreateTempSubdirectory("sops-");
         try
         {

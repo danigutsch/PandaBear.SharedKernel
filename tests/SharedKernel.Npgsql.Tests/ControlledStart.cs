@@ -32,7 +32,7 @@ internal sealed class ControlledStart<T>(Exception? cancellationCallbackFailure 
         _ = ct.Register(static state => ((TaskCompletionSource)state!).TrySetResult(), _tokenCancelled);
         if (cancellationCallbackFailure is not null)
         {
-            // A throwing callback does not stop the other callbacks of the same token from running.
+            // WHY: A throwing callback does not stop the other callbacks of the same token from running.
             _ = ct.Register(static state => throw (Exception)state!, cancellationCallbackFailure);
         }
 

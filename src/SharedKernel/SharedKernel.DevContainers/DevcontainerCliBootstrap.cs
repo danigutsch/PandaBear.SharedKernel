@@ -30,7 +30,7 @@ internal static class DevcontainerCliBootstrap
             Path.Combine(prefix, "node", "v" + pins.NodeVersion, "bin", "node"),
             Path.Combine(prefix, "cli", pins.CliVersion, "package", "devcontainer.js"));
 
-        // The cache directory appears only through the move below, so an existing one is complete.
+        // WHY: The cache directory appears only through the move below, so an existing one is complete.
         if (Directory.Exists(prefix))
         {
             return cli;
@@ -42,7 +42,7 @@ internal static class DevcontainerCliBootstrap
             var nodeArchive = await Download(
                 httpClient, pins.NodeArchive, HashAlgorithmName.SHA256, Convert.FromHexString(pins.NodeSha256), "Node.js archive", "SHA-256", ct).ConfigureAwait(false);
 
-            // An integrity value in another format has no digest to compare, so it matches nothing.
+            // WHY: An integrity value in another format has no digest to compare, so it matches nothing.
             var cliDigest = pins.CliIntegrity.StartsWith(IntegrityPrefix, StringComparison.Ordinal)
                 ? Convert.FromBase64String(pins.CliIntegrity[IntegrityPrefix.Length..])
                 : [];
@@ -97,7 +97,7 @@ internal static class DevcontainerCliBootstrap
         }
         catch (HttpRequestException exception)
         {
-            // The transport message can carry request details, so it is not echoed.
+            // WHY: The transport message can carry request details, so it is not echoed.
             throw new InvalidOperationException($"Downloading {uri} failed.", exception);
         }
         catch (InvalidDataException exception)

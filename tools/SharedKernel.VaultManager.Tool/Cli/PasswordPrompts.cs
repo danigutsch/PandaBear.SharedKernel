@@ -51,7 +51,7 @@ internal sealed class PasswordPrompts
         Volatile.Write(ref asking, true);
         try
         {
-            // Checked once the prompt counts as waiting, so Ctrl+C either finds the run at a prompt or ends it here.
+            // WHY: Checked once the prompt counts as waiting, so Ctrl+C either finds the run at a prompt or ends it here.
             ct.ThrowIfCancellationRequested();
             answer = read(PrintableText.OneLine(prompt));
         }
@@ -65,7 +65,7 @@ internal sealed class PasswordPrompts
             Volatile.Write(ref asking, false);
         }
 
-        // Ctrl+C during a prompt ends the run before the answer is used.
+        // WHY: Ctrl+C during a prompt ends the run before the answer is used.
         ct.ThrowIfCancellationRequested();
         return answer;
     }

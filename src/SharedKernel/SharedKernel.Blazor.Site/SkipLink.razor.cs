@@ -29,7 +29,7 @@ public sealed partial class SkipLink
     {
         get
         {
-            // Only the path and query of the page are used: the request's host is attacker-controlled when the host does not enforce
+            // WHY: Only the path and query of the page are used: the request's host is attacker-controlled when the host does not enforce
             // allowed hosts, and a leading "//" would make the link scheme-relative.
             var pathAndQuery = new Uri(Navigation.Uri, UriKind.Absolute).PathAndQuery;
             return "/" + pathAndQuery.TrimStart('/') + "#" + Uri.EscapeDataString(TargetId);

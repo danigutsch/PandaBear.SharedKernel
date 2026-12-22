@@ -107,13 +107,13 @@ public sealed class ConsumerVerifier(IProcessRunner processRunner, IExecutableRe
                 var environment = new Dictionary<string, string?>(StringComparer.Ordinal)
                 {
                     ["DOTNET_CLI_HOME"] = Path.Combine(scratch, "dotnet-home"),
-                    // NuGet records the folder as it is spelled here in project.assets.json, project.nuget.cache and the dgspec, and
+                    // WHY: NuGet records the folder as it is spelled here in project.assets.json, project.nuget.cache and the dgspec, and
                     // MSBuild spells it with a trailing separator; another spelling would make the next restore run again.
                     ["NUGET_PACKAGES"] = Path.Combine(scratch, "packages") + Path.DirectorySeparatorChar,
                     ["NUGET_HTTP_CACHE_PATH"] = Path.Combine(scratch, "http-cache"),
                     ["NUGET_FALLBACK_PACKAGES"] = null,
                 };
-                // Every command and recipe step gets these, so a restore or build in the clone leaves no compiler server, MSBuild
+                // WHY: Every command and recipe step gets these, so a restore or build in the clone leaves no compiler server, MSBuild
                 // node or MSBuild server behind; variables that differ only in case are removed so they cannot override them.
                 foreach (var name in Environment.GetEnvironmentVariables().Keys.Cast<string>()
                     .Where(static name => ProcessEnvironment.BuildServerOptOut.Keys.Contains(name, StringComparer.OrdinalIgnoreCase)))

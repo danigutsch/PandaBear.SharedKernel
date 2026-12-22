@@ -39,7 +39,7 @@ public sealed class SystemProcessRunner : IProcessRunner
         }
         catch (Win32Exception exception)
         {
-            // Reported as ProcessTree.Start reports it, so every start failure is the documented InvalidOperationException.
+            // WHY: Reported as ProcessTree.Start reports it, so every start failure is the documented InvalidOperationException.
             throw new InvalidOperationException($"Failed to start {startInfo.FileName}: {exception.Message}", exception);
         }
 
@@ -48,7 +48,7 @@ public sealed class SystemProcessRunner : IProcessRunner
             process.StandardInput.Close();
         }
 
-        // The two streams are read concurrently, and a TextWriter is not thread-safe, so their lines share one lock.
+        // WHY: The two streams are read concurrently, and a TextWriter is not thread-safe, so their lines share one lock.
         Func<string, Task>? writeLine = forward is null ? null : TextWriter.Synchronized(forward).WriteLineAsync;
         var standardOutput = startInfo.RedirectStandardOutput
             ? Read(process.StandardOutput, writeLine)
@@ -63,7 +63,7 @@ public sealed class SystemProcessRunner : IProcessRunner
         }
         catch (OperationCanceledException)
         {
-            // Preserve cancellation so the caller can force-remove the named container.
+            // WHY: Preserve cancellation so the caller can force-remove the named container.
             await ProcessTree.Terminate(process, TimeSpan.FromSeconds(2)).ConfigureAwait(false);
 
             var outputDrain = Task.WhenAll(standardOutput, standardError);

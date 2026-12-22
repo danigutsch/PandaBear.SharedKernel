@@ -25,7 +25,7 @@ public sealed class SyncthingStorageTests
             await File.WriteAllTextAsync(sentinel, "retain", token);
         }
 
-        // The unprivileged fixture supplies uid/gid only. The actual mode, file contents and empty-directory checks use the filesystem.
+        // WHY: the unprivileged fixture supplies uid/gid only. The actual mode, file contents and empty-directory checks use the filesystem.
         const string inspect = GuestServiceFiles.Files + "\n" + """
             state=$1; data=$1/store; service_owner=$2; marker=$3
             trusted_tree() { [ ! -L "$1" ]; }

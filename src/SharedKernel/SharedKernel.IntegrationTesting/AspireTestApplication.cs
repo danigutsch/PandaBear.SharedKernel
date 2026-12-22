@@ -439,14 +439,14 @@ public sealed class AspireTestApplication : IAsyncDisposable
 
             await app.StartAsync(startupCt).ConfigureAwait(false);
 
-            // Follow every resource instance's log lines once the orchestrator named it; the log service replays what came before.
+            // WHY: Follow every resource instance's log lines once the orchestrator named it; the log service replays what came before.
             logs = ResourceLogTail.Watch(
                 app.Services.GetRequiredService<ResourceLoggerService>(),
                 app.Services.GetRequiredService<ResourceNotificationService>(),
                 app.Services.GetRequiredService<DistributedApplicationModel>().Resources);
             if (buildTurn is not null)
             {
-                // The rest of the start, from launching the built projects to their health, runs while another application builds.
+                // WHY: The rest of the start, from launching the built projects to their health, runs while another application builds.
                 await WaitForCoordinatedBuilds(app, logs, timeout, deadline, startupCt, ct).ConfigureAwait(false);
                 buildTurn.Pass();
                 buildTurn = null;
@@ -459,7 +459,7 @@ public sealed class AspireTestApplication : IAsyncDisposable
         {
             var teardownFailures = await Teardown(app, builder, logs).ConfigureAwait(false);
 
-            // A failed or cancelled start passes the gate on after its teardown stopped any build it had started.
+            // WHY: A failed or cancelled start passes the gate on after its teardown stopped any build it had started.
             buildTurn?.Pass();
             if (teardownFailures.Count > 0)
             {
@@ -516,7 +516,7 @@ public sealed class AspireTestApplication : IAsyncDisposable
         CancellationToken startupCt,
         CancellationToken ct)
     {
-        // A failed build ends too; the projects that wait for it then fail to start, and the health wait reports them.
+        // WHY: A failed build ends too; the projects that wait for it then fail to start, and the health wait reports them.
         string[] builds = [.. app.Services.GetRequiredService<DistributedApplicationModel>().Resources
             .Where(CoordinatedBuildGate.IsBuild)
             .Select(static resource => resource.Name)];
@@ -641,7 +641,7 @@ public sealed class AspireTestApplication : IAsyncDisposable
 
     private static void ConfigureTestResources(IDistributedApplicationTestingBuilder builder)
     {
-        // DCP allows up to two minutes for resource cleanup; the host must not cancel it at 30 seconds.
+        // WHY: DCP allows up to two minutes for resource cleanup; the host must not cancel it at 30 seconds.
         builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = DefaultResourceTeardownTimeout);
         if (TestContext.Current.PipelineStage is not TestPipelineStage.Unknown)
         {
@@ -650,14 +650,14 @@ public sealed class AspireTestApplication : IAsyncDisposable
 
         builder.Eventing.Subscribe<BeforeStartEvent>((beforeStart, _) =>
         {
-            // Aspire allocates proxyless ports outside the OS ephemeral range. Mixing DCP-reserved
+            // WHY: Aspire allocates proxyless ports outside the OS ephemeral range. Mixing DCP-reserved
             // proxy target ports with runtime-assigned container ports lets Podman claim the same port.
             foreach (var container in beforeStart.Model.Resources.OfType<ContainerResource>())
             {
                 builder.CreateResourceBuilder(container).WithEndpointProxySupport(false);
             }
 
-            // Every .NET host watches its appsettings files for changes, one inotify instance per file and host; parallel test runs then
+            // WHY: Every .NET host watches its appsettings files for changes, one inotify instance per file and host; parallel test runs then
             // exhaust the per-user limit (IOException "The configured user limit (128) on the number of inotify instances has been
             // reached"). Tests never reload configuration, so the documented host setting turns the watchers off.
             ConfigurationWatchers.TurnOff(builder, beforeStart.Model);
@@ -743,7 +743,7 @@ public sealed class AspireTestApplication : IAsyncDisposable
 
     private static string[] CreateAppHostArguments(IReadOnlyCollection<string> appHostArguments)
     {
-        // A suffix the caller names (a stack and run id) is kept; it isolates as well as a generated one.
+        // WHY: A suffix the caller names (a stack and run id) is kept; it isolates as well as a generated one.
         if (appHostArguments.Any(static argument =>
                 argument.StartsWith(DcpResourceNameSuffixArgument, StringComparison.OrdinalIgnoreCase)
                 && !string.IsNullOrWhiteSpace(argument[DcpResourceNameSuffixArgument.Length..])))

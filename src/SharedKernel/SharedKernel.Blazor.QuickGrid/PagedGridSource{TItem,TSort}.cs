@@ -144,7 +144,7 @@ public sealed class PagedGridSource<TItem, TSort>
         var page = await Fetch(new PagedGridRequest<TSort>(pageNumber, sort, descending, request.CancellationToken)).ConfigureAwait(true);
         if (before != (Total, ErrorMessage, Failed: ErrorMessage is not null))
         {
-            // The render that follows makes the grid ask for this same page again before it records this result.
+            // WHY: The render that follows makes the grid ask for this same page again before it records this result.
             var current = new Answer(key, page);
             _answer = current;
             try

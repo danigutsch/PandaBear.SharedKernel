@@ -276,7 +276,7 @@ public static class NuGetUpgradeTrial
                     return NuGetAuditAttemptResult.Unavailable;
                 }
 
-                // A rejected attempt must leave no untracked lock before a later one begins.
+                // WHY: A rejected attempt must leave no untracked lock before a later one begins.
                 await workspace.ReviewPatch(propsRelative, cancellation).ConfigureAwait(false);
                 return NuGetAuditAttemptResult.Rejected;
             }

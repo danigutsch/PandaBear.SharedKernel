@@ -45,7 +45,7 @@ internal sealed class RecordVersionDbContext(DbContextOptions<RecordVersionDbCon
             folder.Property(entity => entity.Version).IsRecordVersion();
             if (Database.IsInMemory())
             {
-                // The in-memory provider stores complex properties and cannot read them.
+                // WHY: The in-memory provider stores complex properties and cannot read them.
                 folder.Ignore(entity => entity.Place);
                 folder.Ignore(entity => entity.Visits);
             }

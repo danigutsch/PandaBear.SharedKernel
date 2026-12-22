@@ -86,7 +86,7 @@ internal static class WebpSanitizer
 
                     largestSide = Math.Max(largestSide, Math.Max(streamWidth, streamHeight));
 
-                    // An extended file takes its size from the canvas; a simple file from its only bitstream.
+                    // WHY: An extended file takes its size from the canvas; a simple file from its only bitstream.
                     if (flagsAt < 0)
                     {
                         (width, height) = (streamWidth, streamHeight);
@@ -135,7 +135,7 @@ internal static class WebpSanitizer
         height = 0;
         if (fourCc == FourCc.Vp8L)
         {
-            // A lossless bitstream starts with the signature 0x2F, then 14 bits of width - 1 and 14 bits of height - 1.
+            // WHY: A lossless bitstream starts with the signature 0x2F, then 14 bits of width - 1 and 14 bits of height - 1.
             if (payload.Length < 5 || payload[0] != 0x2F)
             {
                 return false;
@@ -147,7 +147,7 @@ internal static class WebpSanitizer
             return true;
         }
 
-        // A lossy key frame has a three-byte frame tag, the start code 9D 01 2A, then 14 bits of width and of height.
+        // WHY: A lossy key frame has a three-byte frame tag, the start code 9D 01 2A, then 14 bits of width and of height.
         if (payload.Length < 10 || payload[3] != 0x9D || payload[4] != 0x01 || payload[5] != 0x2A)
         {
             return false;

@@ -44,7 +44,7 @@ public sealed class S3UploadTicketTests
         var signedAt = DateTimeOffset.ParseExact(signedAtText, "yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
         var signedLifetime = int.Parse(lifetimeText, CultureInfo.InvariantCulture);
         var signedExpiry = signedAt.AddSeconds(signedLifetime);
-        // The SDK rounds the remaining lifetime and serializes the signing timestamp to whole seconds.
+        // WHY: The SDK rounds the remaining lifetime and serializes the signing timestamp to whole seconds.
         var expiryDifference = (ticket.ExpiresAt - signedExpiry).Duration();
         expiryDifference.ShouldBeLessThanOrEqualTo(TimeSpan.FromSeconds(2));
     }

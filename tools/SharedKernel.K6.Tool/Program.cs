@@ -7,7 +7,7 @@ using SharedKernel.Processes;
 
 var configuration = new InvocationConfiguration
 {
-    // After Ctrl+C or SIGTERM, stopping k6, removing its container, and stopping the host can take up to 17 seconds.
+    // WHY: After Ctrl+C or SIGTERM, stopping k6, removing its container, and stopping the host can take up to 17 seconds.
     // The 2-second default would exit before that cleanup finishes.
     ProcessTerminationTimeout = TimeSpan.FromSeconds(20),
 };

@@ -39,7 +39,7 @@ internal sealed class SopsYamlBlock
         }
         catch (FormatException)
         {
-            // The shared reader refuses the text; the caller reports that the metadata is outside the subset.
+            // WHY: The shared reader refuses the text; the caller reports that the metadata is outside the subset.
             return null;
         }
 
@@ -69,11 +69,11 @@ internal sealed class SopsYamlBlock
 
         if (node.Kind == YamlValueKind.Scalar || node.IsFlow)
         {
-            // A scalar or an empty flow collection stays on the line of its key or dash.
+            // WHY: A scalar or an empty flow collection stays on the line of its key or dash.
             return !StartsLine(node.Start) && (node.Kind == YamlValueKind.Scalar ? Scalar(node, inSequence) : EmptyFlow(node));
         }
 
-        // A nested sequence starts its own line; only a mapping can start on the line of its dash.
+        // WHY: A nested sequence starts its own line; only a mapping can start on the line of its dash.
         return (node.Kind == YamlValueKind.Mapping || StartsLine(node.Start)) && Collection(node, depth);
     }
 
@@ -131,7 +131,7 @@ internal sealed class SopsYamlBlock
     {
         if (node.Start == node.End)
         {
-            // An empty value is null; an empty sequence item is not something SOPS writes.
+            // WHY: An empty value is null; an empty sequence item is not something SOPS writes.
             _writer.WriteNullValue();
             return !inSequence;
         }
@@ -174,7 +174,7 @@ internal sealed class SopsYamlBlock
             return false;
         }
 
-        // The armored age file of a recipient: keep its lines without their indentation, trailing space, or final line break.
+        // WHY: The armored age file of a recipient: keep its lines without their indentation, trailing space, or final line break.
         _textSpans.Add((node.Start, node.End));
         _writer.WriteStringValue(string.Join('\n', node.Text.TrimEnd('\n').Split('\n').Select(static line => line.TrimStart(' ').TrimEnd())));
         return true;

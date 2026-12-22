@@ -130,7 +130,7 @@ public static class LinkVerifier
             return null;
         }
 
-        // An unreadable target has no anchors, so its fragment is reported as missing.
+        // WHY: An unreadable target has no anchors, so its fragment is reported as missing.
         var targetAnchors = anchors;
         if (!string.Equals(resolved, path, PathComparison))
         {
@@ -162,7 +162,7 @@ public static class LinkVerifier
 
         try
         {
-            // Like Python's read_text, a byte order mark stays in the text.
+            // WHY: Like Python's read_text, a byte order mark stays in the text.
             return (StrictUtf8.GetString(content), null);
         }
         catch (DecoderFallbackException)

@@ -113,7 +113,7 @@ internal sealed class WorkspaceReader(AgentWorkspace workspace)
     {
         try
         {
-            // This engine takes linear time, so a limit for the length of a line also limits the time. Its own time limit is not used, because in
+            // WORKAROUND: This engine takes linear time, so a limit for the length of a line also limits the time. Its own time limit is not used, because in
             // .NET 11.0.1 large patterns then miss matches.
             return new Regex(pattern, RegexOptions.NonBacktracking | RegexOptions.CultureInvariant);
         }
@@ -153,7 +153,7 @@ internal sealed class WorkspaceReader(AgentWorkspace workspace)
 
     private static string[] Lines(string text)
     {
-        // Commands and compilers count lines like this too, so a form feed or another rare sign does not start one.
+        // WHY: Commands and compilers count lines like this too, so a form feed or another rare sign does not start one.
         var lines = text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
         return lines[^1].Length == 0 ? lines[..^1] : lines;
     }

@@ -31,7 +31,7 @@ internal static class BufferEditor
                 return ToolExitCodes.NoResult;
             }
 
-            // Resolve every component again before opening the SOPS buffer. Cancellation only closes this handle.
+            // WHY: Resolve every component again before opening the SOPS buffer. Cancellation only closes this handle.
             var path = RepositoryPath.Parse(Path.GetRelativePath(root, file)).ResolveUnder(root);
             using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
             if (stream.Length is > Limit or 0)
@@ -65,7 +65,7 @@ internal static class BufferEditor
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
         {
-            // Child diagnostics must never quote the buffer's path or contents.
+            // WHY: Child diagnostics must never quote the buffer's path or contents.
             return ToolExitCodes.NoResult;
         }
     }

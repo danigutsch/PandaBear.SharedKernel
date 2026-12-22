@@ -95,7 +95,7 @@ internal sealed class BrandingTestHost : IAsyncDisposable
         }
 
         builder.Services.AddBrandingHttp(new ConfigurationBuilder().Build(), options);
-        // The intake the module registers needs a malware scanner; the test replaces it.
+        // WHY: The intake the module registers needs a malware scanner; the test replaces it.
         builder.Services.AddSingleton<IBrandingLogoIntake>(intake);
         var app = builder.Build();
         app.UseRouting();

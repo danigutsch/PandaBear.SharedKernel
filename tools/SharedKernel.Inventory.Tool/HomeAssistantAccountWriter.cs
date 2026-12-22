@@ -50,7 +50,7 @@ internal static class HomeAssistantAccountWriter
         }
         catch (InvalidDataException)
         {
-            // Only the account created a moment ago is removed. Without this a retry would create a second, credential-less duplicate.
+            // WHY: only the account created a moment ago is removed. Without this a retry would create a second, credential-less duplicate.
             if (!await Discard(session, id, ct).ConfigureAwait(false))
             {
                 await output.WriteLineAsync($"Account {person.Username} has no credential and could not be removed; remove it on the appliance.".AsMemory(), ct).ConfigureAwait(false);
@@ -69,7 +69,7 @@ internal static class HomeAssistantAccountWriter
         }
         catch (InvalidDataException)
         {
-            // The original refusal is rethrown by the caller; this only reports whether the cleanup worked.
+            // WHY: the original refusal is rethrown by the caller; this only reports whether the cleanup worked.
             return false;
         }
     }

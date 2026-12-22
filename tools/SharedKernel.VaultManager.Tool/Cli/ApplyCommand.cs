@@ -99,7 +99,7 @@ internal static class ApplyCommand
             return ToolExitCodes.NoResult;
         }
 
-        // A dry run writes no export, so it asks no password for one.
+        // WHY: A dry run writes no export, so it asks no password for one.
         VaultFileFormat?[] formats = InputChecks.Detect(inputs, error);
         if (formats[0] is null
             || !(arguments.DryRun
@@ -165,7 +165,7 @@ internal static class ApplyCommand
             return ToolExitCodes.NoResult;
         }
 
-        // Named only once the vault is written, because they are uploaded after its import.
+        // WHY: Named only once the vault is written, because they are uploaded after its import.
         foreach (VaultItem item in edited.Items)
         {
             foreach (AttachmentRef attachment in item.Attachments)

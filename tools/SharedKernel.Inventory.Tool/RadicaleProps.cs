@@ -34,7 +34,7 @@ internal static class RadicaleProps
                 return;
             }
 
-            // The server rejects any non-string property value on read, which is the same rule the configuration lane's renderer obeys.
+            // WHY: the server rejects any non-string property value on read, which is the same rule the configuration lane's renderer obeys.
             foreach (var property in document.RootElement.EnumerateObject().Where(static p => p.Value.ValueKind != JsonValueKind.String))
             {
                 failures.Add($"{name}: {PlacementText.Clean(property.Name)} is {Kind(property.Value.ValueKind)}, and Radicale rejects any non-string prop value on read");

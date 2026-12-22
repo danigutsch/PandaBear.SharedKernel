@@ -45,7 +45,7 @@ public sealed class VaultwardenSyncTests
     {
         // Arrange
         using var f = new VaultwardenFixture();
-        // Ciphertext is random base64, so short letters occur in it by chance. A space or a hyphen never does: such a text can only appear if it was not encrypted.
+        // WHY: Ciphertext is random base64, so short letters occur in it by chance. A space or a hyphen never does: such a text can only appear if it was not encrypted.
         var declaration = VaultwardenFixture.Declaration
             .Replace("username: svc", "username: svc login", StringComparison.Ordinal)
             .Replace("collection: Shared", "collection: Shared logins", StringComparison.Ordinal);

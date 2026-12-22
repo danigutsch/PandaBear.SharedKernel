@@ -15,7 +15,7 @@ internal static class SkillTools
             return null;
         }
 
-        // Nobody is there to approve a call. Skills come from a trusted copy, and their scripts run in the sandbox.
+        // WHY: Nobody is there to approve a call. Skills come from a trusted copy, and their scripts run in the sandbox.
         var options = new AgentSkillsProviderOptions { DisableLoadSkillApproval = true, DisableReadSkillResourceApproval = true, DisableRunSkillScriptApproval = true };
         return new AgentSkillsProvider(skills.Directory, async (_, script, arguments, _, ct) => await Run(skills, script.FullPath, arguments, ct).ConfigureAwait(false), options: options);
     }

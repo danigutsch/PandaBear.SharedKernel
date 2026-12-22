@@ -14,7 +14,7 @@ internal sealed class SlowCleanupHostedService : IHostedService
     /// <summary>Waits 35 seconds, honoring cancellation, and then marks the shutdown as completed.</summary>
     public async Task StopAsync(CancellationToken cancellationToken)
     {
-        // Exercise real cancellation beyond the generic host's 30-second shutdown budget.
+        // WHY: Exercise real cancellation beyond the generic host's 30-second shutdown budget.
         await Task.Delay(TimeSpan.FromSeconds(35), cancellationToken);
         Completed = true;
     }

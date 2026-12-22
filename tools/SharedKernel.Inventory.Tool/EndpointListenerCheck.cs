@@ -48,7 +48,7 @@ internal sealed class EndpointListenerCheck(EndpointListenerSection section, Tim
         await report.Add(SmokeVerdict.Pass($"census of {section.Address}: {actual.Count} listening address/port pairs, {reachable.Length} reachable from the segment ({ListenerVerdict.Join(reachable)})")).ConfigureAwait(false);
         if (routable.Length > 0)
         {
-            // Printed on every run, declared or not: a declaration says a listener is meant to be there, never that the edge keeps the internet off it.
+            // WHY: Printed on every run, declared or not: a declaration says a listener is meant to be there, never that the edge keeps the internet off it.
             var edge = declared.EdgeAttested is { } date ? $"edge attested {date:yyyy-MM-dd} from off the line" : "edge NEVER attested: nobody has measured whether it denies";
             await report.Add(SmokeVerdict.Pass($"WARNING globally routable IPv6 ports {ListenerVerdict.Join(routable)}: the edge firewall is the only control in front, and no check reads it; {edge}")).ConfigureAwait(false);
         }
@@ -76,7 +76,7 @@ internal sealed class EndpointListenerCheck(EndpointListenerSection section, Tim
             var state = await ListenerProbe.Connect(section.Address, port, deadline, ct).ConfigureAwait(false);
             await report.Add(SmokeVerdict.Pass($"reachability from this host: {ListenerProbe.Label(section.Address, port)} {ListenerProbe.Describe(state)}")).ConfigureAwait(false);
 
-            // Only the pinned direction is a finding: a segment port that does not answer can be v6-only, firewalled or between restarts, and none of those is an exposure.
+            // WHY: Only the pinned direction is a finding: a segment port that does not answer can be v6-only, firewalled or between restarts, and none of those is an exposure.
             if (state == ListenerState.Open && pinned.Contains(port))
             {
                 findings.Add(new("unpinned", ListenerProbe.Label(actual.First(s => s.Port == port).Address, port),

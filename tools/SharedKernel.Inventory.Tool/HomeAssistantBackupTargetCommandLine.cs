@@ -54,7 +54,7 @@ internal static class HomeAssistantBackupTargetCommandLine
         var state = HomeAssistantBackupTargetPlanner.State(live, target.Name);
         if (verb == "confirm" && actions.Count == 0 && state != "active")
         {
-            // A declared but dead backup target is worse than none: the appliance reports a backup mount and writes nowhere.
+            // WHY: A declared but dead backup target is worse than none: the appliance reports a backup mount and writes nowhere.
             await context.Output.WriteLineAsync($"mount state: {(state is { Length: > 0 and <= 32 } && state.All(char.IsAsciiLetterOrDigit) ? state : "unknown")}; it must be active.".AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }

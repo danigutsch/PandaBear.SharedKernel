@@ -37,7 +37,7 @@ internal static class PlaywrightMcpCommandLine
 
         var root = new RootCommand(Description);
 
-        // Consumer caller tests parse command lines with [diagram] without running them.
+        // WHY: Consumer caller tests parse command lines with [diagram] without running them.
         root.Directives.Add(new DiagramDirective());
         root.Subcommands.Add(serve);
         root.Subcommands.Add(prepare);

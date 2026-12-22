@@ -30,7 +30,7 @@ internal sealed class CoverageTestScope : IDisposable
         Patch = "--- /dev/null\n+++ b/src/Core.cs\n@@ -0,0 +1,5 @@\n+one\n+two\n+three\n+four\n+five\n";
         WriteFile("coverage.xml", Report("src/Core.cs", Enumerable.Range(1, 5).Select(number => (number, number <= coveredLines, number == 1 ? conditions : null))));
 
-        // Recording requires a Release symbol file; this one is not a portable PDB, so it never exempts a file.
+        // WHY: Recording requires a Release symbol file; this one is not a portable PDB, so it never exempts a file.
         WriteFile("src/Placeholder/bin/Release/net10.0/Placeholder.pdb", "symbols");
     }
 

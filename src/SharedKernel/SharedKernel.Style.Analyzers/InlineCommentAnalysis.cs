@@ -34,7 +34,7 @@ internal static class InlineCommentAnalysis
         category: "Style",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: false,
-        description: "A comment inside a body tends to restate the code or to rot when the code changes. Express the intent in names, and put a reason that code cannot carry (a workaround, a decision) in the remarks of the member's XML documentation. A comment that starts with a justifying prefix such as 'WHY:' or 'WORKAROUND:' followed by the reason is allowed, and so are the consecutive comment lines that continue it. A block of consecutive comment lines is reported once. Not reported: documentation comments, comments outside bodies, the Arrange, Act and Assert markers of a test, a comment that explains an empty catch block (SKSTYLE023), language hints such as 'lang=regex', and generated code.",
+        description: "A comment inside a body tends to restate the code or to rot when the code changes. Express the intent in names, and put a reason that code cannot carry (a workaround, a decision) in the remarks of the member's XML documentation. A comment that starts with a justifying prefix such as 'WHY:' or 'WORKAROUND:' followed by the reason is allowed, and so are the consecutive comment lines that continue it. A block of consecutive comment lines is reported once. Not reported: documentation comments, comments outside bodies, the Arrange, Act and Assert markers of a test (also combined as 'Act, Assert' or followed by a colon and a reason), a comment that explains an empty catch block (SKSTYLE023), language hints such as 'lang=regex', and generated code.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle031");
 
     /// <summary>Registers the analysis for the compilation.</summary>
@@ -86,9 +86,17 @@ internal static class InlineCommentAnalysis
     private static bool IsExempt(SyntaxTrivia trivia, ImmutableHashSet<string> allowed)
     {
         var comment = JustificationPolicy.CommentText(trivia) ?? string.Empty;
-        return allowed.Contains(comment)
+        return IsMarker(comment, allowed)
             || LanguageHintPrefixes.Any(prefix => comment.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             || ExplainsEmptyCatch(trivia);
+    }
+
+    // "Act, Assert" marks two phases at once, and "Act: …" adds what the act is for.
+    private static bool IsMarker(string comment, ImmutableHashSet<string> allowed)
+    {
+        var colon = comment.IndexOf(':');
+        var markers = colon > 0 && colon < comment.Length - 1 ? comment.Substring(0, colon) : comment;
+        return markers.Split(',').All(marker => allowed.Contains(marker.Trim()));
     }
 
     private static bool IsJustified(SyntaxTrivia trivia, ImmutableArray<string> prefixes)

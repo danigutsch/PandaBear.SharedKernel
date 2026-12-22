@@ -162,7 +162,7 @@ public sealed class Slug : ValueObject
     private static bool TryBuild(string value, out string slug)
     {
         slug = string.Empty;
-        // Reject every surrogate before Normalize, which throws on a lone one; a valid pair is non-ASCII and rejected anyway.
+        // WHY: Reject every surrogate before Normalize, which throws on a lone one; a valid pair is non-ASCII and rejected anyway.
         if (value.Any(char.IsControl) || value.Any(char.IsSurrogate) || value.IndexOfAny(['/', '\\', '?', '#']) >= 0)
         {
             return false;

@@ -23,7 +23,7 @@ internal static class RetiredSignerInputs
             throw new PlatformNotSupportedException("The check needs Linux.");
         }
 
-        // Neither a symbolic link nor a pipe or device is read.
+        // WHY: Neither a symbolic link nor a pipe or device is read.
         using var handle = LinuxRegularFile.OpenRead(path);
         var stream = new FileStream(handle, FileAccess.Read);
         await using (stream.ConfigureAwait(false))

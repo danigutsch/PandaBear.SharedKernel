@@ -54,7 +54,7 @@ internal sealed class RecordingActivityExporter(string? serverAddress = null) : 
         timeout.CancelAfter(RouteTimeout);
         while (true)
         {
-            // Take the next export before looking, so an export between the look and the wait is not missed.
+            // WHY: Take the next export before looking, so an export between the look and the wait is not missed.
             Task nextExport;
             lock (_gate)
             {

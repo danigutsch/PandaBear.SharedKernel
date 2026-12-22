@@ -74,7 +74,7 @@ internal static class AptOfflineInstall
             return Result.Error("Every staged apt archive must be a regular file.");
         }
 
-        // Hash and install the same privileged snapshot even if a login account changes its staging directory.
+        // WHY: Hash and install the same privileged snapshot even if a login account changes its staging directory.
         var copy = await AptBootstrap.Command(runner, "cp", ["--no-dereference", "--target-directory=" + directory, "--", .. sources], token).ConfigureAwait(false);
         if (copy.IsFailure)
         {
@@ -110,7 +110,7 @@ internal static class AptOfflineInstall
     /// <summary>Exposes only the verified local archives to apt in an otherwise empty cache and source set.</summary>
     public static async Task<Result> InstallSnapshot(IProcessRunner runner, string directory, IReadOnlyList<string> paths, IReadOnlyList<string> selectors, CancellationToken token)
     {
-        // Noble apt needs its local file acquisition step even for verified archives. Isolate all repository lists and caches.
+        // WORKAROUND: Noble apt needs its local file acquisition step even for verified archives. Isolate all repository lists and caches.
         var empty = directory + "/sources";
         var parts = await AptBootstrap.Command(runner, "mkdir", ["--parents", "--", empty, directory + "/install-cache/partial"], token).ConfigureAwait(false);
         if (parts.IsFailure)

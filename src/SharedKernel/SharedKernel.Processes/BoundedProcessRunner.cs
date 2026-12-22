@@ -70,7 +70,7 @@ public sealed class BoundedProcessRunner : IProcessRunner
             process.StandardInput.Close();
         }
 
-        // Declared after the process and the token sources, so it is disposed first and waits for the reads.
+        // WHY: Declared after the process and the token sources, so it is disposed first and waits for the reads.
         var readers = ProcessStreamReaders.Start(process.StandardOutput, process.StandardError, forward, overflow, execution.Token);
         await using var readersScope = readers.ConfigureAwait(false);
         var finished = false;
@@ -78,7 +78,7 @@ public sealed class BoundedProcessRunner : IProcessRunner
         {
             await process.WaitForExitAsync(execution.Token).ConfigureAwait(false);
 
-            // A descendant that inherited a pipe can keep it open after the process exited; do not wait for it forever.
+            // WHY: A descendant that inherited a pipe can keep it open after the process exited; do not wait for it forever.
             (string Output, string Error) text;
             try
             {
@@ -110,7 +110,7 @@ public sealed class BoundedProcessRunner : IProcessRunner
         {
             if (!finished)
             {
-                // Stop the process tree and cancel the reads, so disposing the readers cannot wait on an open pipe, then wait
+                // WHY: Stop the process tree and cancel the reads, so disposing the readers cannot wait on an open pipe, then wait
                 // briefly for the tree to exit. A descendant that already left the tree and holds a pipe is not stopped.
                 Stop(process);
                 await execution.CancelAsync().ConfigureAwait(false);
@@ -311,7 +311,7 @@ public sealed class BoundedProcessRunner : IProcessRunner
         {
             process.Dispose();
 
-            // Reported as ProcessTree.Start reports it, so every start failure is the documented InvalidOperationException.
+            // WHY: Reported as ProcessTree.Start reports it, so every start failure is the documented InvalidOperationException.
             throw new InvalidOperationException($"Failed to start {startInfo.FileName}: {exception.Message}", exception);
         }
         catch

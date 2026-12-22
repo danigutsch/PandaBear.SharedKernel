@@ -40,7 +40,7 @@ internal sealed record ImmichSettingsDeclaration(JsonObject Want, string? Client
             throw new FormatException("The settings declare too many values.");
         }
 
-        // Immich has one global switch for the local sign-in form, and the break-glass administrator signs in with it: off would lock that identity out.
+        // WHY: Immich has one global switch for the local sign-in form, and the break-glass administrator signs in with it: off would lock that identity out.
         if (want["passwordLogin"] is JsonObject login && login["enabled"] is JsonValue enabled && enabled.TryGetValue<bool>(out var on) && !on)
         {
             throw new FormatException("passwordLogin.enabled must not be false: the break-glass administrator signs in with it.");

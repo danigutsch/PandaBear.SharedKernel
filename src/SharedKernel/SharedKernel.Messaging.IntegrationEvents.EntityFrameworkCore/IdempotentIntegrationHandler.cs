@@ -83,7 +83,7 @@ public sealed class IdempotentIntegrationHandler<TIntegrationEvent> : IIntegrati
                 }
                 catch (Exception exception) when (exception.ShouldHandleAsFailure(ct))
                 {
-                    // The duplicate is skipped either way; only its observation is lost, and the counter says so.
+                    // WHY: The duplicate is skipped either way; only its observation is lost, and the counter says so.
                     telemetry.CountIdempotency(IntegrationEventHandlingTelemetry.OutcomeDuplicateObservationFailed);
                 }
 

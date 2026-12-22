@@ -163,7 +163,7 @@ public sealed class SharedFixedWindowRateLimiterTests
         var created = Stopwatch.GetTimestamp();
         using var spent = await limiter.AcquireAsync(1, ct);
 
-        // The fallback is the framework's FixedWindowRateLimiter, which reads Stopwatch time and takes no TimeProvider, so the
+        // WHY: The fallback is the framework's FixedWindowRateLimiter, which reads Stopwatch time and takes no TimeProvider, so the
         // window can only end in real time: poll the same clock until the window that started with the limiter is over.
         while (Stopwatch.GetElapsedTime(created) <= window * 2)
         {

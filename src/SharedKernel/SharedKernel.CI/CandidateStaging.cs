@@ -50,7 +50,7 @@ internal static class CandidateStaging
         {
             await Obtain(packages, request.Feed, missing, scratch.FullPath, pin, error, ct).ConfigureAwait(false);
 
-            // Once every package is verified, the moves and the pin write are not interrupted, so a cancellation never
+            // WHY: Once every package is verified, the moves and the pin write are not interrupted, so a cancellation never
             // leaves the pin beside packages that are not all in place.
             ct.ThrowIfCancellationRequested();
             Directory.CreateDirectory(request.Output);

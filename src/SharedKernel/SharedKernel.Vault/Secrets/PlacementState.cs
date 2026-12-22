@@ -46,7 +46,7 @@ internal sealed class PlacementState(VaultItem source, IReadOnlyDictionary<strin
     /// <param name="findingId">Identifier of the finding that created it.</param>
     public void AddNewItem(VaultItem item, string findingId)
     {
-        // One placement can create thousands of items, for example from an attachment, so the search for a free number
+        // WHY: One placement can create thousands of items, for example from an attachment, so the search for a free number
         // resumes where the previous one for the same name stopped.
         string name = item.Name;
         int number = nextNumbers.GetValueOrDefault(item.Name, 2);

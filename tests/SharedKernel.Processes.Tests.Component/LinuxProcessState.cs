@@ -33,7 +33,7 @@ internal static class LinuxProcessState
         }
         catch (IOException)
         {
-            // The process is gone: its /proc entry no longer exists or vanished during the read (ESRCH).
+            // WHY: The process is gone: its /proc entry no longer exists or vanished during the read (ESRCH).
             return false;
         }
     }

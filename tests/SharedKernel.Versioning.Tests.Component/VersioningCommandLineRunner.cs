@@ -58,7 +58,7 @@ internal static class VersioningCommandLineRunner
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
 
-        // Help wraps at the width of the terminal running the tests; unwrapped help keeps assertions independent of it.
+        // WHY: Help wraps at the width of the terminal running the tests; unwrapped help keeps assertions independent of it.
         var help = (HelpAction)command.Options.OfType<HelpOption>().First().Action!;
         help.MaxWidth = int.MaxValue;
         var parseResult = command.Parse(args);
@@ -66,7 +66,7 @@ internal static class VersioningCommandLineRunner
         {
             Output = output,
             Error = error,
-            // Signal handlers are process-wide, so test invocations do not register them.
+            // WHY: Signal handlers are process-wide, so test invocations do not register them.
             ProcessTerminationTimeout = null,
         };
         var exitCode = await parseResult.InvokeAsync(configuration, ct);

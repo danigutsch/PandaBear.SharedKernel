@@ -131,7 +131,7 @@ internal sealed class ManagedHost : IAsyncDisposable
 
     private async Task WaitForHealth(Uri health, HttpMessageHandler healthCheckHandler, TimeProvider time, CancellationToken ct)
     {
-        // The handler belongs to the caller, which configures it to reach only the host: no proxy and no redirect.
+        // WHY: the handler belongs to the caller, which configures it to reach only the host: no proxy and no redirect.
         using var client = new HttpClient(healthCheckHandler, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan };
         var started = time.GetTimestamp();
         while (true)

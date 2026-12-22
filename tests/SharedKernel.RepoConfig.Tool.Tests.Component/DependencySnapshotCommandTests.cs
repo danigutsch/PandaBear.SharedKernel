@@ -54,7 +54,7 @@ public sealed class DependencySnapshotCommandTests
     public async Task Snapshot_completes_a_runtime_section_with_the_packages_of_its_framework()
     {
         // Arrange
-        // NuGet lists only the packages that a runtime adds or changes, so their edges can point into the framework section.
+        // WHY: NuGet lists only the packages that a runtime adds or changes, so their edges can point into the framework section.
         using var repository = await DependencySnapshotTestRepository.Create("""
             {"version":2,"dependencies":{
               "net11.0":{
@@ -91,7 +91,7 @@ public sealed class DependencySnapshotCommandTests
     public async Task Snapshot_rejects_amplified_package_urls_before_publishing_output()
     {
         // Arrange
-        // A small committed lock expands beyond 32 MiB through repeated dependency URLs.
+        // WHY: A small committed lock expands beyond 32 MiB through repeated dependency URLs.
         var graph = new System.Text.StringBuilder("{\"version\":2,\"dependencies\":{\"net10.0\":{");
         graph.Append("\"Long.Package\":{\"type\":\"Transitive\",\"resolved\":\"");
         graph.Append('x', 256 * 1024);

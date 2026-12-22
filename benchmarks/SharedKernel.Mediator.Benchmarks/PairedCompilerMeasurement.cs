@@ -29,7 +29,7 @@ internal static class PairedCompilerMeasurement
         var compilerAndAnalyzer = new ArmSample[PairCount];
         for (var pair = 0; pair < PairCount; pair++)
         {
-            // A blocking collection before the pair keeps garbage from earlier work out of both arms. Nothing is collected between
+            // WHY: a blocking collection before the pair keeps garbage from earlier work out of both arms. Nothing is collected between
             // the arms, so alternating the first arm balances the garbage that the first arm leaves to the second.
             GC.Collect();
             GC.WaitForPendingFinalizers();

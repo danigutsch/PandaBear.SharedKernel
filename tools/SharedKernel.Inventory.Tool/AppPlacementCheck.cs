@@ -34,7 +34,7 @@ internal static class AppPlacementCheck
         var offRoot = root.Length == 0 ? [] : HostPaths(values, pathName).Where(path => !path.StartsWith(root + "/", StringComparison.Ordinal)).ToArray();
         return rule switch
         {
-            // Both promise the app can be moved by its data directory alone, so a bind outside the root contradicts the claim.
+            // WHY: Both promise the app can be moved by its data directory alone, so a bind outside the root contradicts the claim.
             PlacementRule.Travels when offRoot.Length > 0 => SmokeVerdict.Fail($"{label}: app {name} is declared {shown} but binds [{string.Join(", ", offRoot)}], which does not travel with the app"),
             PlacementRule.Pinned when offRoot.Length == 0 => SmokeVerdict.Fail($"{label}: app {name} is pinned {shown} but binds nothing outside {(root.Length == 0 ? "the data root" : root)}"),
             _ => SmokeVerdict.Pass($"{label}: placement={shown}")

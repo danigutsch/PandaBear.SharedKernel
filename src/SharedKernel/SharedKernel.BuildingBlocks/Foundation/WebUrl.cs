@@ -96,7 +96,7 @@ public sealed class WebUrl : ValueObject
         var authority = authorityEnd < 0 ? rest : rest[..authorityEnd];
         var path = authorityEnd < 0 ? string.Empty : rest[authorityEnd..];
 
-        // The sanitizer accepts https only; an http address is checked through its https form, which has the same shape. It
+        // WHY: the sanitizer accepts https only; an http address is checked through its https form, which has the same shape. It
         // refuses user information but lets an empty one ("https://@host") through, so any '@' in the authority is refused here.
         var candidate = HttpsPrefix + rest;
         if (authority.Contains('@', StringComparison.Ordinal)

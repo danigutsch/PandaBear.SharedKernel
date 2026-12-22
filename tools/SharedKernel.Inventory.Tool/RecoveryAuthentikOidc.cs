@@ -120,7 +120,7 @@ internal sealed class RecoveryAuthentikOidc(OriginSession session, RecoveryAuthe
             return [Failed(answer.Status, $"the token request of {application.ClientId} issued no access token and ID token")];
         }
 
-        // Validation of the issuer by the direct, TLS-protected token request is the option OIDC Core 3.1.3.7 step 6 gives; the claims below bind the token to this request.
+        // WHY: Validation of the issuer by the direct, TLS-protected token request is the option OIDC Core 3.1.3.7 step 6 gives; the claims below bind the token to this request.
         var claims = RecoveryIdToken.BoundClaims(id, nonce, issuer, application.ClientId, clock());
         if (claims is null)
         {

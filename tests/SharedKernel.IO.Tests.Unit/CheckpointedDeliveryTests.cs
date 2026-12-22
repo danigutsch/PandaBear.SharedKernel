@@ -101,7 +101,7 @@ public sealed class CheckpointedDeliveryTests(TemporaryDirectory directory) : IC
 
         // Assert
         await attempt.ShouldThrow<IOException>();
-        // Simulate process termination after the atomic cursor rename and before retiring its retained batch.
+        // WHY: Simulate process termination after the atomic cursor rename and before retiring its retained batch.
         await File.WriteAllTextAsync(checkpoint, "next\n", ct);
         var sourceReader = new SyntheticBatchSource(null);
         var preview = await CheckpointedDelivery.Run(state.Path, 1, false, sourceReader.Read, (_, _) => throw new InvalidOperationException(), ct);

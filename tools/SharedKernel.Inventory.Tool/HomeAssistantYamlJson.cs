@@ -65,7 +65,7 @@ internal static partial class HomeAssistantYamlJson
 
         if (WholeNumber().IsMatch(value.Text))
         {
-            // A whole number that no 64-bit integer holds stays text; a float would silently lose digits.
+            // WHY: A whole number that no 64-bit integer holds stays text; a float would silently lose digits.
             return long.TryParse(value.Text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var whole) ? whole : value.Text;
         }
 
@@ -74,7 +74,7 @@ internal static partial class HomeAssistantYamlJson
             return value.Text;
         }
 
-        // The pattern admits only text that parses; an exponent beyond the double range reads as infinity and stays text.
+        // WHY: The pattern admits only text that parses; an exponent beyond the double range reads as infinity and stays text.
         var real = double.Parse(value.Text, NumberStyles.Float, CultureInfo.InvariantCulture);
         return double.IsFinite(real) ? real : value.Text;
     }

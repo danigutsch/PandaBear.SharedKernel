@@ -92,7 +92,7 @@ public static class ForgejoPager
             return read >= total;
         }
 
-        // Without headers a short page proves nothing: the instance can cap limit below PageSize, or a proxy can strip
+        // WHY: Without headers a short page proves nothing: the instance can cap limit below PageSize, or a proxy can strip
         // the headers, so only an empty page ends the list, and maxPages bounds the reading.
         return false;
     }

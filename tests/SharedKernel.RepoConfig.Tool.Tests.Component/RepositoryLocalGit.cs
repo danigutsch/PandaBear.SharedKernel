@@ -42,7 +42,7 @@ internal sealed class RepositoryLocalGit
         var relativeRoot = Path.GetRelativePath(Environment.CurrentDirectory, rootPath);
         Dictionary<string, string?> environmentVariables = new(StringComparer.Ordinal)
         {
-            // A bare "git" would resolve through the relative entry to the fake, and shells read the empty entry as the
+            // WHY: A bare "git" would resolve through the relative entry to the fake, and shells read the empty entry as the
             // current directory.
             ["PATH"] = $"{relativeRoot}{Path.PathSeparator}{Path.PathSeparator}{Environment.GetEnvironmentVariable("PATH")}",
             ["REPO_CONFIG_FAKE_GIT_MARKER"] = markerPath

@@ -65,7 +65,7 @@ internal sealed class GitWork : IDisposable
         _data.Dispose();
         if (!OperatingSystem.IsWindows())
         {
-            // .NET cannot delete what some tests create.
+            // WORKAROUND: .NET cannot delete what some tests create.
             using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("/bin/sh")
             {
                 WorkingDirectory = Files,

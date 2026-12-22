@@ -89,7 +89,7 @@ internal sealed class Blake2b : IDisposable
 
         while (data.Length > 0)
         {
-            // The last block must be compressed with the final flag, so a full buffer waits for more input.
+            // WHY: The last block must be compressed with the final flag, so a full buffer waits for more input.
             if (buffered == BlockLength)
             {
                 Compress(buffer, BlockLength, last: false);

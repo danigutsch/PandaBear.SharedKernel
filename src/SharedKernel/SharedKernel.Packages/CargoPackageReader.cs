@@ -31,7 +31,7 @@ public sealed class CargoPackageReader : IPackageReader
             return PackageReaderSupport.Failure(failure);
         }
 
-        // A crate line is "name vX.Y.Z:" or "name vX.Y.Z (source):"; the indented lines below it list its binaries.
+        // WHY: A crate line is "name vX.Y.Z:" or "name vX.Y.Z (source):"; the indented lines below it list its binaries.
         List<InstalledPackage> packages = [];
         var lineNumber = 0;
         foreach (var line in output!.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries))

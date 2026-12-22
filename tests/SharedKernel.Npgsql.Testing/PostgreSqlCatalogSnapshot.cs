@@ -52,7 +52,7 @@ public sealed class PostgreSqlCatalogSnapshot : IEquatable<PostgreSqlCatalogSnap
         ArgumentNullException.ThrowIfNull(includeSchema);
         await using var connection = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
 
-        // One repeatable-read transaction reads the schema names and the objects from the same catalog state.
+        // WHY: One repeatable-read transaction reads the schema names and the objects from the same catalog state.
         await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct).ConfigureAwait(false);
         var schemaNames = await PostgreSqlCatalogReader.ReadSchemaNames(connection, transaction, ct).ConfigureAwait(false);
         var schemas = schemaNames

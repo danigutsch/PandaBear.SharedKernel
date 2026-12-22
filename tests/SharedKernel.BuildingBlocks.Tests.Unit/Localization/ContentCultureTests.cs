@@ -65,7 +65,7 @@ public sealed class ContentCultureTests
     public void A_well_formed_but_too_long_culture_is_rejected_with_a_fixed_message()
     {
         // Arrange
-        // Every part is well formed, so only the length can reject it; the marker parts would show up if the message echoed it.
+        // WHY: Every part is well formed, so only the length can reject it; the marker parts would show up if the message echoed it.
         const string input = "zz-markerqx-plughzz-xyzzyqq-frobnitz-gruezzz";
 
         // Act

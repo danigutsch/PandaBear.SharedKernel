@@ -83,7 +83,7 @@ internal sealed class ResourceBudgetPodmanCompositionFixture : IAsyncDisposable
             var stopped = WaitForStop(Path.GetDirectoryName(marker)!, deadline.Token);
             if (!cleanupBeforeStop && await Task.WhenAny(engine, stopped) == stopped)
             {
-                // The successor runs in the relay as soon as the guard stops. Launching another test host after the
+                // WHY: The successor runs in the relay as soon as the guard stops. Launching another test host after the
                 // engine exits would spend the guard's bounded relay-exit grace and make the observed exit timing vary.
                 await stopped;
                 await RejectSuccessor(marker, deadline.Token);

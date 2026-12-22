@@ -59,7 +59,7 @@ internal static class VersioningCommandLine
             CreateMergeEvidence(),
             CreateVerifyConsumer(new ConsumerVerifier(processRunner, executableResolver)),
 
-            // [diagram] is not a default directive. Consuming repositories' caller tests parse their command lines with it,
+            // WHY: [diagram] is not a default directive. Consuming repositories' caller tests parse their command lines with it,
             // which prints the parse without running the command and exits 1 when the command line does not parse.
             new DiagramDirective(),
         };
@@ -133,7 +133,7 @@ internal static class VersioningCommandLine
         };
         command.Validators.Add(result =>
         {
-            // Read the token, not the value: an unknown kind already has its own parse error.
+            // WHY: read the token, not the value: an unknown kind already has its own parse error.
             var kind = result.GetResult(versionKind)?.Tokens is [.., var token] ? token.Value : "prerelease";
             if (kind == "prerelease" && string.IsNullOrWhiteSpace(result.GetValue(runNumber)))
             {
@@ -198,7 +198,7 @@ internal static class VersioningCommandLine
     {
         var range = new Argument<string>("git-range") { Description = "Git revision range, such as origin/main..HEAD." };
 
-        // An empty range names no revision, and Git reads a leading '-' as an option: --output=<path> would write a file.
+        // WHY: an empty range names no revision, and Git reads a leading '-' as an option: --output=<path> would write a file.
         range.Validators.Add(static result =>
         {
             var value = result.GetValueOrDefault<string>();
@@ -814,7 +814,7 @@ internal static class VersioningCommandLine
             }
             catch (Exception exception) when (ct.IsCancellationRequested)
             {
-                // Ctrl+C and SIGTERM sent to the process group also stop the running git, dotnet, or sample process, which
+                // WHY: Ctrl+C and SIGTERM sent to the process group also stop the running git, dotnet, or sample process, which
                 // can fail before the token is observed. System.CommandLine exits 1 without output for a cancellation.
                 throw new OperationCanceledException("The command was canceled.", exception, ct);
             }

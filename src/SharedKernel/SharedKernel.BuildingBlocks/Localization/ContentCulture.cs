@@ -151,7 +151,7 @@ public sealed class ContentCulture : ValueObject
 
             var part = parts[index];
 
-            // BCP 47 casing: from the first singleton (an extension or private-use introducer) on, every subtag is lower case.
+            // WHY: BCP 47 casing: from the first singleton (an extension or private-use introducer) on, every subtag is lower case.
             afterSingleton |= index > 0 && part.Length == 1;
             var isRegion = !afterSingleton && index > 0 && part.Length == 2 && part.All(char.IsAsciiLetter);
             var isScript = !afterSingleton && index > 0 && part.Length == 4 && part.All(char.IsAsciiLetter);

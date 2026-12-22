@@ -79,7 +79,7 @@ public sealed class SystemToolRunner : IToolRunner
         ToolOutputBuffer output = new(MaxOutputBytes);
         ToolOutputBuffer error = new(MaxErrorBytes);
 
-        // Declared after the process and the token sources, so it is disposed first and waits for the transfers.
+        // WHY: Declared after the process and the token sources, so it is disposed first and waits for the transfers.
         var streams = ToolStreams.Start(
             process.StandardInput.BaseStream,
             request.StandardInput,
@@ -127,7 +127,7 @@ public sealed class SystemToolRunner : IToolRunner
         {
             if (!finished)
             {
-                // Stop the process tree and cancel the transfers so that disposing the streams cannot wait on an open pipe.
+                // WHY: Stop the process tree and cancel the transfers so that disposing the streams cannot wait on an open pipe.
                 await ProcessTree.Terminate(process, DrainTimeout).ConfigureAwait(false);
                 await execution.CancelAsync().ConfigureAwait(false);
                 output.Clear();

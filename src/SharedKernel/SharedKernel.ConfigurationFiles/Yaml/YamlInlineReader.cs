@@ -89,7 +89,7 @@ internal sealed class YamlInlineReader(string source, int maximumDepth)
 
     private void CheckKeyDepth(YamlValue key, int depth)
     {
-        // A compact mapping becomes apparent only after its complete key has been read.
+        // WHY: A compact mapping becomes apparent only after its complete key has been read.
         CheckDepth(depth);
         foreach (var item in key.Items)
         {

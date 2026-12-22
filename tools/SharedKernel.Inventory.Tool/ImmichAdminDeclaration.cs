@@ -22,7 +22,7 @@ internal sealed record ImmichAdminDeclaration(string Email, string Name, string 
             throw new FormatException("admin.admins lists an address twice.");
         }
 
-        // A person's own address would make that person's single sign-on login link to the break-glass account.
+        // WHY: A person's own address would make that person's single sign-on login link to the break-glass account.
         if (admins.Contains(email, StringComparer.OrdinalIgnoreCase))
         {
             throw new FormatException("admin.email is the break-glass identity and must not also be a person listed in admin.admins.");

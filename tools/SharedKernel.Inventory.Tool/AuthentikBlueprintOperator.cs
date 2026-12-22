@@ -74,7 +74,7 @@ internal sealed class AuthentikBlueprintOperator(Func<HttpMessageHandler>? openT
             return SmokeVerdict.Fail($"{found.Path}: apply refused{(ex.StatusCode is { } code ? $" (HTTP {(int)code})" : string.Empty)}");
         }
 
-        // An accepted call says the task ran, not that the entries landed; a blueprint that fails to import leaves the old values in place.
+        // WHY: An accepted call says the task ran, not that the entries landed; a blueprint that fails to import leaves the old values in place.
         return Judge(AuthentikBlueprint.From(await api.Get($"managed/blueprints/{found.Id}/", ct).ConfigureAwait(false)));
     }
 }

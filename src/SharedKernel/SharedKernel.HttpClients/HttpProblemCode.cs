@@ -57,7 +57,7 @@ internal static class HttpProblemCode
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException)
         {
-            // Invalid JSON, or text that is not valid Unicode: the server sent no usable code, and the outcome keeps its status.
+            // WHY: invalid JSON, or text that is not valid Unicode: the server sent no usable code, and the outcome keeps its status.
             return null;
         }
     }

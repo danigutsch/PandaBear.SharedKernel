@@ -30,7 +30,7 @@ internal static class GitTrackedFiles
         HashSet<string> seen = new(StringComparer.Ordinal);
         foreach (var record in await ReadRecords(git, rootPath, ["ls-files", "-z", "--stage", "--", .. pathspecs], cancellationToken).ConfigureAwait(false))
         {
-            // Each record is "<mode> <object> <stage>\t<path>"; an unmerged path has a record for each stage.
+            // WHY: Each record is "<mode> <object> <stage>\t<path>"; an unmerged path has a record for each stage.
             var separator = record.IndexOf('\t', StringComparison.Ordinal);
             var mode = separator < 0 ? null : record.Split(' ', 2)[0];
             switch (mode)

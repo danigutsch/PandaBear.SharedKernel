@@ -140,7 +140,7 @@ public sealed class MagickImageProcessorPngOutputTests
             new ImageProcessingRequest(firstContent, variants, ImageProcessingLimits.WebDefault),
             TestContext.Current.CancellationToken);
 
-        // ImageMagick stamps whole seconds from the system clock and takes no clock to replace it, so the second run must start in
+        // WHY: ImageMagick stamps whole seconds from the system clock and takes no clock to replace it, so the second run must start in
         // a later second for a leaked timestamp to change the bytes: poll the system clock until that second has begun.
         var firstSecond = TimeProvider.System.GetUtcNow().ToUnixTimeSeconds();
         while (TimeProvider.System.GetUtcNow().ToUnixTimeSeconds() <= firstSecond)

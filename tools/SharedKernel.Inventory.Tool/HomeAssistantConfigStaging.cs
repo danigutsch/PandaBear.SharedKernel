@@ -38,7 +38,7 @@ internal sealed class HomeAssistantConfigStaging(HomeAssistantContext context)
         }
         catch (InvalidDataException ex)
         {
-            // Every message of this tool is a fixed sentence and never carries text from the appliance.
+            // WHY: Every message of this tool is a fixed sentence and never carries text from the appliance.
             await context.Output.WriteLineAsync(ex.Message.AsMemory(), ct).ConfigureAwait(false);
             return ToolExitCodes.NoResult;
         }

@@ -57,7 +57,7 @@ public static partial class DevcontainerVerification
             var upExitCode = await RunCli(cli, root, upArguments, output, upLog, upResult, ct).ConfigureAwait(false);
             var upOutput = await File.ReadAllTextAsync(upLog, ct).ConfigureAwait(false);
 
-            // The two streams interleave in the log in arrival order, so the result on standard output wins over trace
+            // WHY: The two streams interleave in the log in arrival order, so the result on standard output wins over trace
             // lines on standard error.
             containerId = LastContainerId(upResult.ToString()) ?? LastContainerId(upOutput);
             if (containerId is not null)
@@ -65,7 +65,7 @@ public static partial class DevcontainerVerification
                 await WriteMetadata(options, cli, containerId, ct).ConfigureAwait(false);
             }
 
-            // The CLI can report a failed outcome and still exit with 0.
+            // WHY: The CLI can report a failed outcome and still exit with 0.
             if (upExitCode != 0 || upOutput.Contains("\"outcome\":\"error\"", StringComparison.Ordinal))
             {
                 throw new InvalidOperationException($"devcontainer up failed. Inspect '{upLog}' for details.");

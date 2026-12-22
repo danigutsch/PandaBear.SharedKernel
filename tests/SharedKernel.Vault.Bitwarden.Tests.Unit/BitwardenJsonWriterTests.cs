@@ -199,7 +199,7 @@ public sealed class BitwardenJsonWriterTests
     public void Write_warns_when_the_estimated_import_request_of_many_short_values_exceeds_the_vaultwarden_limit()
     {
         // Arrange
-        // Each one-character value becomes a 96-character encrypted string in the import request, so 5,000 items with
+        // WHY: Each one-character value becomes a 96-character encrypted string in the import request, so 5,000 items with
         // 41 such values each need about 26 MB, although their export JSON takes about 14 MB.
         VaultItem[] items =
         [
@@ -291,7 +291,7 @@ public sealed class BitwardenJsonWriterTests
     public void Write_counts_the_encrypted_checksum_that_a_client_sends_with_each_login_URI()
     {
         // Arrange
-        // A client sends the encrypted SHA-256 checksum of each website address with it, 153 bytes in the request. These
+        // WHY: A client sends the encrypted SHA-256 checksum of each website address with it, 153 bytes in the request. These
         // logins stay below the limit without the checksums and exceed it with them.
         VaultItem[] items =
         [
@@ -318,7 +318,7 @@ public sealed class BitwardenJsonWriterTests
     public void Write_estimates_the_import_request_from_compact_JSON_without_the_indentation_of_the_export()
     {
         // Arrange
-        // A client posts compact JSON. These identities hold no value but their name, so the indentation of the export is
+        // WHY: A client posts compact JSON. These identities hold no value but their name, so the indentation of the export is
         // a large part of it; counted, it would push the estimate above the limit.
         VaultItem[] items =
         [

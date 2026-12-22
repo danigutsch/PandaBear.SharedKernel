@@ -30,7 +30,7 @@ internal sealed class RedisRelay : IAsyncDisposable
         _server = options.EndPoints.ShouldHaveSingleItem("the test server is one Redis instance");
         if (options.Ssl && string.IsNullOrEmpty(options.SslHost))
         {
-            // The certificate names the server, not the relay.
+            // WHY: the certificate names the server, not the relay.
             options.SslHost = _server is DnsEndPoint dns ? dns.Host : ((IPEndPoint)_server).Address.ToString();
         }
 

@@ -40,7 +40,7 @@ internal sealed class FakeServiceHost
     /// <summary>Starts the script of the service project that the start information names, in place of <c>dotnet run</c>.</summary>
     public Process Start(ProcessStartInfo startInfo)
     {
-        // The arguments are run --project <project> ...
+        // WHY: The arguments are run --project <project> ...
         var project = startInfo.ArgumentList[2];
         Starts.Add(new StartedService(
             startInfo.FileName,

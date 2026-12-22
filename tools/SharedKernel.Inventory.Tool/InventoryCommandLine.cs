@@ -51,7 +51,7 @@ internal static class InventoryCommandLine
             var result = await InventorySecretVerifier.Verify(inventory.Value, directory, token).ConfigureAwait(false);
             if (result.TryGetError(out var differences))
             {
-                // The declaration was read, so every finding is about an encrypted file that is not as declared.
+                // WHY: The declaration was read, so every finding is about an encrypted file that is not as declared.
                 _ = Report(error, differences);
                 return ToolExitCodes.Failed;
             }

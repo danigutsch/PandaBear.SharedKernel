@@ -24,7 +24,7 @@ internal static class RepositoryToolInvocation
         CandidateStagingServices staging,
         CancellationToken ct)
     {
-        // Only stage-candidate reaches the staging Git; OpenAPI generation reaches the same recorder, and its environment is tested on its own.
+        // WHY: Only stage-candidate reaches the staging Git; OpenAPI generation reaches the same recorder, and its environment is tested on its own.
         var git = args is ["stage-candidate", ..] ? staging.Git : null;
         var runner = new ScriptedProcessRunner(async (startInfo, _, token) => new ProcessOutput(0, await (git is not null && startInfo.FileName == "git"
             ? git([.. startInfo.ArgumentList], startInfo.WorkingDirectory, token)
@@ -78,14 +78,14 @@ internal static class RepositoryToolInvocation
 
     private static async Task<RepositoryToolResult> Invoke(RootCommand command, IReadOnlyList<string> args, CancellationToken ct)
     {
-        // Help wraps at the width of the terminal running the tests; unwrapped help keeps assertions independent of it.
+        // WHY: Help wraps at the width of the terminal running the tests; unwrapped help keeps assertions independent of it.
         var help = (HelpAction)command.Options.OfType<HelpOption>().First().Action!;
         help.MaxWidth = int.MaxValue;
 
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
 
-        // Signal handlers are process-wide, so test invocations leave Ctrl+C and SIGTERM to the test host.
+        // WHY: Signal handlers are process-wide, so test invocations leave Ctrl+C and SIGTERM to the test host.
         var configuration = new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null };
         var exitCode = await command.Parse(args).InvokeAsync(configuration, ct);
         return new RepositoryToolResult(exitCode, output.ToString(), error.ToString());

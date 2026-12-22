@@ -94,7 +94,7 @@ internal static class RepoConfigToolRunner
                 {
                     Output = output,
                     Error = error,
-                    // Signal handlers are process-wide, so tests cancel through the token.
+                    // WHY: Signal handlers are process-wide, so tests cancel through the token.
                     ProcessTerminationTimeout = null,
                 },
                 ct);

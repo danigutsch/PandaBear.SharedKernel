@@ -64,7 +64,7 @@ public static class K6ScenarioResourceExtensions
         Directory.CreateDirectory(results);
         if (created && !OperatingSystem.IsWindows())
         {
-            // The k6 image runs as an unprivileged user that is not the host user. The sticky bit keeps that user
+            // WHY: The k6 image runs as an unprivileged user that is not the host user. The sticky bit keeps that user
             // from deleting or replacing files it does not own.
             File.SetUnixFileMode(results, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
                 | UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute
@@ -158,7 +158,7 @@ public static class K6ScenarioResourceExtensions
     /// </summary>
     private static void PrepareLogFile(string path)
     {
-        // A link is replaced instead of written through.
+        // WHY: A link is replaced instead of written through.
         if (new FileInfo(path).LinkTarget is not null)
         {
             File.Delete(path);

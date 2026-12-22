@@ -17,7 +17,7 @@ internal sealed class WorkspaceWriter(AgentWorkspace workspace)
         var target = Changeable(path);
         var file = await TextFile.Read(target, ct).ConfigureAwait(false);
 
-        // Models write \n. A file that uses \r\n everywhere keeps it.
+        // WHY: Models write \n. A file that uses \r\n everywhere keeps it.
         var usesReturns = file.Text.Contains("\r\n", StringComparison.Ordinal) && !file.Text.Replace("\r\n", "", StringComparison.Ordinal).Contains('\n', StringComparison.Ordinal);
         var (before, after) = usesReturns ? (WithReturns(oldText), WithReturns(newText)) : (oldText, newText);
         if (before.Length == 0)

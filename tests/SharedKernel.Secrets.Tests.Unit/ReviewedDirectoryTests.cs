@@ -56,7 +56,7 @@ public sealed class ReviewedDirectoryTests
         // Arrange
         if (OperatingSystem.IsWindows())
         {
-            return; // Windows denies the directory rename, exercised by the creation-rule entry test.
+            return; // WHY: Windows denies the directory rename, exercised by the creation-rule entry test.
         }
 
         using var root = new TemporaryDirectory();

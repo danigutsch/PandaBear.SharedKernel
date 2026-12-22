@@ -50,13 +50,13 @@ internal static class JoinerContexts
         int after = index + 1;
         if (text[index] == ZeroWidthJoiner)
         {
-            // UTS #51 ED-16: emoji_zwj_element (ZWJ emoji_zwj_element)+. UTS #39 B: /$L $M* $V $M₁* ZWJ (?!$D)/, here
+            // WHY: UTS #51 ED-16: emoji_zwj_element (ZWJ emoji_zwj_element)+. UTS #39 B: /$L $M* $V $M₁* ZWJ (?!$D)/, here
             // also followed by a letter, which a dependent vowel ($D, always a mark) is not.
             return (EndsWithEmoji(text, index) && StartsWithEmoji(text, after))
                 || (EndsWithConjunct(text, index) && TryRuneAt(text, after, out Rune next, out _) && Rune.IsLetter(next));
         }
 
-        // UTS #39 A1: /$LJ $T* ZWNJ $RJ/. A2: /$L $M* $V $M₁* ZWNJ $M₁* $L/.
+        // WHY: UTS #39 A1: /$LJ $T* ZWNJ $RJ/. A2: /$L $M* $V $M₁* ZWNJ $M₁* $L/.
         return (EndsWithLeftJoining(text, index) && TryRuneAt(text, after, out Rune right, out _)
                 && UnicodeProperties.IsRightJoining(right.Value))
             || (EndsWithConjunct(text, index) && StartsWithMarksAndLetter(text, after));

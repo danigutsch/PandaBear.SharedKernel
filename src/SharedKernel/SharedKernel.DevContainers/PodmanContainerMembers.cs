@@ -33,7 +33,7 @@ internal static class PodmanContainerMembers
         var result = await query(["container", "inspect", "--format", MemberFormat, id], ct).ConfigureAwait(false);
         if (result.ExitCode != 0)
         {
-            // A container can be removed between the list and inspect calls.
+            // WHY: A container can be removed between the list and inspect calls.
             var remaining = await Running(query, ct).ConfigureAwait(false);
             return remaining.Contains(id, StringComparer.Ordinal) ? throw new InvalidOperationException(ObservationFailure) : null;
         }

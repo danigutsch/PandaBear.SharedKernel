@@ -37,7 +37,7 @@ internal sealed class HttpRequestJournal
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        // ReadAsStringAsync buffers the content, so later handlers can read it again.
+        // WHY: ReadAsStringAsync buffers the content, so later handlers can read it again.
         var body = request.Content is null
             ? null
             : await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
@@ -51,7 +51,7 @@ internal sealed class HttpRequestJournal
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        // HttpContent has no synchronous buffering API; reading through the buffering path keeps the content re-readable.
+        // WORKAROUND: HttpContent has no synchronous buffering API; reading through the buffering path keeps the content re-readable.
         var body = request.Content?.ReadAsStringAsync(cancellationToken).GetAwaiter().GetResult();
 
         return Add(request, body);

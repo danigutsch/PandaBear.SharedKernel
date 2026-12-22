@@ -33,7 +33,7 @@ internal sealed class ProjectBuild(string project, string framework) : IDisposab
             return built;
         }
 
-        // The arguments come from the design-time form of the compile target, which leaves the outputs of the build alone.
+        // WHY: the arguments come from the design-time form of the compile target, which leaves the outputs of the build alone.
         var result = Path.Combine(_work, "arguments.json");
         var evaluated = Start(["msbuild", project, "-nologo", "-t:Compile", .. SelectedBuild, "-p:BuildProjectReferences=false",
             "-p:SkipCompilerExecution=true", "-p:ProvideCommandLineArgs=true", "-p:NonExistentFile=" + Path.Combine(_work, "missing"),
@@ -67,7 +67,7 @@ internal sealed class ProjectBuild(string project, string framework) : IDisposab
             "/warn:0"
         ]);
 
-        // The compiler server that the build uses keeps the generators loaded, which matters when a scan measures many projects.
+        // WHY: the compiler server that the build uses keeps the generators loaded, which matters when a scan measures many projects.
         var compiled = Start([Path.Combine(compilerDirectory, "bincore", "csc.dll"), "/noconfig", "/nologo", "/shared", "@" + response]);
         GeneratedFiles = [.. Directory.EnumerateFiles(generated, "*.cs", SearchOption.AllDirectories).Order(StringComparer.Ordinal)];
         return compiled == 0 ? 0 : 2;

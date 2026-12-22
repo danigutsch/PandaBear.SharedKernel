@@ -17,7 +17,7 @@ internal sealed class ForgeDrafts(string operation, string repository, Func<Forg
     {
         var answer = await send(create, cancellationToken).ConfigureAwait(false);
 
-        // The number and the draft state are read first, so that a pull request that is ready to merge is closed even when the rest is invalid.
+        // WHY: the number and the draft state are read first, so that a pull request that is ready to merge is closed even when the rest is invalid.
         var (number, isDraft) = _items.DraftState(answer.Content);
         if (isDraft)
         {
@@ -26,7 +26,7 @@ internal sealed class ForgeDrafts(string operation, string repository, Func<Forg
 
         try
         {
-            // A caller that stops now must not leave it open. The time limit of the request still applies.
+            // WHY: a caller that stops now must not leave it open. The time limit of the request still applies.
             await send(close(number) with { Body = ForgeItems.Json(static writer => writer.WriteString("state", "closed")) }, CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is InvalidOperationException or TimeoutException)

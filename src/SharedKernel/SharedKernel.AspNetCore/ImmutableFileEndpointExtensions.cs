@@ -84,7 +84,7 @@ public static class ImmutableFileEndpointExtensions
             return;
         }
 
-        // The provider resolves only paths inside its root and refuses hidden and system files, in addition to the name check above. It is
+        // WHY: The provider resolves only paths inside its root and refuses hidden and system files, in addition to the name check above. It is
         // never watched, so creating one per request costs no file system watcher.
         using var files = new PhysicalFileProvider(root);
         var file = files.GetFileInfo(fileName);

@@ -67,7 +67,7 @@ public static class LiteLlmResourceExtensions
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(address);
 
-        // LiteLLM spreads the requests over models with the same name, so one of them would answer by chance.
+        // WHY: LiteLLM spreads the requests over models with the same name, so one of them would answer by chance.
         var models = builder.Resource.Models;
         if (models.Exists(model => model.Name == name))
         {

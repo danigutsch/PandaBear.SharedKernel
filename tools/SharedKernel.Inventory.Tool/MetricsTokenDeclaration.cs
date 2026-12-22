@@ -19,7 +19,7 @@ internal sealed record MetricsTokenDeclaration(TechnitiumAdmin Admin, string Use
         var user = Text(metrics["user"]);
         var name = Text(metrics["tokenName"]);
 
-        // A token carries the full rights of its user, so the scrape user must never be the administrator.
+        // WHY: A token carries the full rights of its user, so the scrape user must never be the administrator.
         return user.Length <= 64 && user.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c is '.' or '_' or '-')
             && !user.Equals(admin.User, StringComparison.OrdinalIgnoreCase) && !user.Equals("admin", StringComparison.Ordinal) && name == name.Trim() && name.Length <= 64
             ? new(admin, user, name)

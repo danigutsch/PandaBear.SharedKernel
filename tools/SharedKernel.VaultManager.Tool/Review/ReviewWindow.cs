@@ -149,7 +149,7 @@ internal sealed class ReviewWindow : Window
             return;
         }
 
-        // A dialog runs its own loop inside the window's loop, so stopping only the window would wait for the dialog. The
+        // WHY: A dialog runs its own loop inside the window's loop, so stopping only the window would wait for the dialog. The
         // session stack lists the top session first.
         if (app.SessionStack is { } sessions)
         {
@@ -170,7 +170,7 @@ internal sealed class ReviewWindow : Window
     {
         if (!newIsRunning && !stopping && session.IsDirty)
         {
-            // Without the question the decisions would be lost, so the review stays open until the question can be shown
+            // WHY: Without the question the decisions would be lost, so the review stays open until the question can be shown
             // or the decisions are saved.
             if (dialogs.Unavailable is { } unavailable)
             {
@@ -181,7 +181,7 @@ internal sealed class ReviewWindow : Window
             QuitChoice choice = dialogs.AskQuit(workspace.Files.DecisionsPath is not null);
             bool keepOpen = choice == QuitChoice.Cancel || (choice == QuitChoice.Save && !TryRun(SaveDecisions));
 
-            // Stop closes the question, or a problem shown while saving, without an answer; the window stops anyway.
+            // WHY: Stop closes the question, or a problem shown while saving, without an answer; the window stops anyway.
             if (keepOpen && !stopping)
             {
                 Notify("The review stays open.");

@@ -192,7 +192,7 @@ public static class IsolatedPodman
             }
         }
 
-        // Microsoft.Testing.Platform puts its sockets under TMPDIR, which can be too deep for a socket path. A child that does
+        // WORKAROUND: Microsoft.Testing.Platform puts its sockets under TMPDIR, which can be too deep for a socket path. A child that does
         // not choose a pipe directory gets a short private one, checked before the engine starts.
         var pipeParent = runtimeParent ?? TestPlatformPipeDirectory.DefaultParent;
         if (!OperatingSystem.IsWindows() && TestPlatformPipeDirectory.IsNeeded(command))
@@ -228,7 +228,7 @@ public static class IsolatedPodman
             if (await PodmanDnsPreflight.Run(privateHost, quiet: true, output, error, cancellationToken).ConfigureAwait(false) == 0)
             {
                 workspace.SetEnvironment(child);
-                // A compiler server, MSBuild node or MSBuild server that the child started would inherit the private engine
+                // WHY: a compiler server, MSBuild node or MSBuild server that the child started would inherit the private engine
                 // configuration, outlive the child and fail the quiescence check.
                 ProcessEnvironment.DisableBuildServers(child);
                 if (!OperatingSystem.IsWindows() && TestPlatformPipeDirectory.IsNeeded(child))
@@ -260,7 +260,7 @@ public static class IsolatedPodman
         {
             if (verified)
             {
-                // Only a child that ran to its own exit promises a quiescent engine; a stopped one keeps the forced-stop teardown.
+                // WHY: only a child that ran to its own exit promises a quiescent engine; a stopped one keeps the forced-stop teardown.
                 var quiescence = childCompleted ? workspace.Quiescence(host.ProcRoot, host.Time) : null;
                 cleaned = await TryCleanup(
                     workspace, privateHost, output, error, childTimedOut, quiescence,
@@ -347,7 +347,7 @@ public static class IsolatedPodman
                 throw new InvalidOperationException("The private engine still has containers or user-defined networks.");
             }
 
-            // The DNS check below counts a daemon that outlived its containers as stale, so a completed run ends its own first.
+            // WHY: the DNS check below counts a daemon that outlived its containers as stale, so a completed run ends its own first.
             if (quiescence is not null
                 && await quiescence.EndDnsServers(workspace.RunRoot, async (name, pid, ct) => await Signal(host, name, pid, ct).ConfigureAwait(false), deadline.Token)
                     .ConfigureAwait(false) is { } dnsReport)
@@ -364,7 +364,7 @@ public static class IsolatedPodman
             await Query(host, ["image", "rm", "--all"], deadline.Token).ConfigureAwait(false);
             if (quiescence is not null)
             {
-                // A late caller of the private engine, such as an orchestrator that inspects a container while it shuts down,
+                // WHY: a late caller of the private engine, such as an orchestrator that inspects a container while it shuts down,
                 // recreates the engine paths if they are removed under it, so the files stay until every owned process is gone.
                 await quiescence.WaitForOwnedExit(ownedProcessWait, deadline.Token).ConfigureAwait(false);
             }

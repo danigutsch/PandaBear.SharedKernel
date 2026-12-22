@@ -53,7 +53,7 @@ internal sealed class NtfyDeviceOperator(Func<HttpMessageHandler>? openTransport
         var findings = new List<SmokeVerdict>();
         foreach (var group in device.Reads.GroupBy(static read => read.Server))
         {
-            // A credential that fails /v1/account fails every read for the same reason, and each extra failed authentication spends the
+            // WHY: A credential that fails /v1/account fails every read for the same reason, and each extra failed authentication spends the
             // server's rate limit: enough of them and ntfy answers 429 to the rest of the run, turning one finding into noise.
             if (await probe.Identity(group.Key, device.Name, password, ct).ConfigureAwait(false) is { } stranger)
             {

@@ -114,7 +114,7 @@ public static class PrintableText
     {
         if (Rune.DecodeFromUtf16(text.AsSpan(index), out Rune rune, out length) != OperationStatus.Done)
         {
-            // An unpaired surrogate: a high surrogate without a low one after it, or a low one without a high one.
+            // WHY: An unpaired surrogate: a high surrogate without a low one after it, or a low one without a high one.
             length = Math.Max(length, 1);
             return Replacement;
         }

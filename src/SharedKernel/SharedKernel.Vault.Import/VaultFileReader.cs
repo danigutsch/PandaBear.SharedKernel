@@ -58,7 +58,7 @@ public sealed class VaultFileReader : IVaultExportReader
         ArgumentException.ThrowIfNullOrEmpty(path);
         ArgumentNullException.ThrowIfNull(passwordProvider);
 
-        // Opening a directory fails as access denied, which would hide the real mistake.
+        // WHY: opening a directory fails as access denied, which would hide the real mistake.
         if (Directory.Exists(path))
         {
             throw new IOException($"Input file '{Path.GetFullPath(path)}' is a directory. Choose an export file.");

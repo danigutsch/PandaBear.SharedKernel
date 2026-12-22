@@ -33,7 +33,7 @@ public sealed class CoordinatedBuildGateTests : IDisposable
 
         // Act
         var startingSecond = second.Start(gate, Bound, () => GatedApplication.JournalHas(_folder.FullName, "end-first"), ct);
-        // Without the gate the second application starts at once; give it the chance before the first build ends.
+        // WHY: Without the gate the second application starts at once; give it the chance before the first build ends.
         _ = await Task.WhenAny(second.Started, Task.Delay(TimeSpan.FromSeconds(3), ct));
         first.ReleaseBuild();
         await using var firstApplication = await startingFirst.WaitAsync(Bound, ct);

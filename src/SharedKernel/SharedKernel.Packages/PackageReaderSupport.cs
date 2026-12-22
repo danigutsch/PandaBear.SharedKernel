@@ -68,7 +68,7 @@ internal static class PackageReaderSupport
             RedirectStandardInput = true,
             UseShellExecute = false,
         };
-        // LC_ALL wins over the others, and LANGUAGE would override LC_MESSAGES.
+        // WHY: LC_ALL wins over the others, and LANGUAGE would override LC_MESSAGES.
         startInfo.Environment["LC_ALL"] = "C";
         startInfo.Environment["LC_MESSAGES"] = "C";
         startInfo.Environment["LANG"] = "C";

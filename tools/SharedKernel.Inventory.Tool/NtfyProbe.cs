@@ -26,7 +26,7 @@ internal sealed class NtfyProbe(NtfyApi api, IReadOnlyDictionary<string, Uri> se
             return SmokeVerdict.Unproven($"{where}: /v1/account -> the answer is not an ntfy account document");
         }
 
-        // /v1/account is not behind authentication: an anonymous visitor gets a 200 as the user "*", so "200" alone proves nothing.
+        // WHY: /v1/account is not behind authentication: an anonymous visitor gets a 200 as the user "*", so "200" alone proves nothing.
         var actual = Member(answer.Body, "username") is { } name and not "*" ? name : "(anonymous)";
         if (!string.Equals(actual, user, StringComparison.Ordinal))
         {

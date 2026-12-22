@@ -24,11 +24,11 @@ internal static partial class ExclusiveDirectoryMove
         }
         else if (OperatingSystem.IsMacOS())
         {
-            moved = RenameMac(source, destination, 4) == 0; // RENAME_EXCL
+            moved = RenameMac(source, destination, 4) == 0; // WHY: 4 is RENAME_EXCL.
         }
         else if (OperatingSystem.IsLinux())
         {
-            moved = RenameLinux(-100, source, -100, destination, 1) == 0; // AT_FDCWD, RENAME_NOREPLACE
+            moved = RenameLinux(-100, source, -100, destination, 1) == 0; // WHY: -100 is AT_FDCWD and 1 is RENAME_NOREPLACE.
         }
         else
         {

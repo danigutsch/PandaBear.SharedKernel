@@ -41,7 +41,7 @@ internal static class MutationTestRun
             }
         }
 
-        // A directory per version keeps the tool out of the tool manifest, so other tool restores never download it.
+        // WHY: A directory per version keeps the tool out of the tool manifest, so other tool restores never download it.
         var toolPath = Path.Combine(root, "TestResults", "tools", PackageId, mutation.StrykerVersion);
         var stryker = Path.Combine(toolPath, OperatingSystem.IsWindows() ? PackageId + ".exe" : PackageId);
         if (!File.Exists(stryker))

@@ -50,7 +50,7 @@ public sealed class SystemProcessRunnerTests
         timeout.CancelAfter(TimeSpan.FromSeconds(30));
 
         // Act
-        // The child exits only after the release file exists, which is created only after its first line reached the writer.
+        // WHY: The child exits only after the release file exists, which is created only after its first line reached the writer.
         var release = Task.Run(
             async () =>
             {

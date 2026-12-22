@@ -75,7 +75,7 @@ internal sealed class PrintableTextWriter : TextWriter
             return PrintableText.OneLine(text);
         }
 
-        // OneLine can shorten the text, so each line is made printable on its own and the line breaks are kept between.
+        // WHY: OneLine can shorten the text, so each line is made printable on its own and the line breaks are kept between.
         var lines = new StringBuilder(text.Length);
         int start = 0;
         for (int index = 0; index < text.Length; index++)

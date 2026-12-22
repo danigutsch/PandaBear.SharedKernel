@@ -157,7 +157,7 @@ public static class ProjectSelector
             return path + ": matches the full-validation pattern " + pattern + ".";
         }
 
-        // A documentation path that a project includes is classified as any other path, so it selects its owners.
+        // WHY: A documentation path that a project includes is classified as any other path, so it selects its owners.
         var documentation = Match(configuration.Selection.Documentation, path);
         var testPath = (configuration.Selection.TestPaths ?? []).FirstOrDefault(rule => Match(rule.Paths, path) is not null);
         if (documentation is not null && nonInertBuildFile is null && !graph.Includes(path))
@@ -170,7 +170,7 @@ public static class ProjectSelector
             classification.Reasons.Add(path + ": matches the documentation pattern " + documentation + ".");
             if (testPath is not null)
             {
-                // A documentation file builds nothing, but a test path still names the tests that read it.
+                // WHY: A documentation file builds nothing, but a test path still names the tests that read it.
                 classification.Mapped[path] = testPath.Tests;
                 classification.Reasons.Add(path + ": selects " + string.Join(", ", testPath.Tests) + " through $.selection.testPaths.");
             }
@@ -210,7 +210,7 @@ public static class ProjectSelector
 
     private static SelectionPlan Full(CiConfiguration configuration, SolutionGraph graph, string reason)
     {
-        // A listed project that cannot be read is still run, so its failure shows in its slice.
+        // WHY: A listed project that cannot be read is still run, so its failure shows in its slice.
         var tests = graph.Tests.Concat(configuration.Slices.SelectMany(static slice => slice.Projects))
             .Distinct(StringComparer.Ordinal)
             .ToDictionary(static test => test, static IReadOnlyList<string> (_) => [], StringComparer.Ordinal);
@@ -244,7 +244,7 @@ public static class ProjectSelector
             throw CiConfigurationFile.Invalid(path + " names " + project + ", which is not a project of " + graph.Solution + ".");
         }
 
-        // A project that cannot be read leaves the graph uncertain, which selects every test project.
+        // WHY: A project that cannot be read leaves the graph uncertain, which selects every test project.
         if (!graph.Tests.Contains(project) && !graph.Unread.Contains(project))
         {
             throw CiConfigurationFile.Invalid(path + " names " + project + ", which is not a test project.");

@@ -120,7 +120,7 @@ internal sealed class VaultwardenReconciliation(VaultwardenApi api, VaultwardenS
 
     private async Task<VaultwardenSession?> Open(TextWriter output, bool apply, CancellationToken ct)
     {
-        // A server answers for an address it does not know with settings of its own invention, so any shape-valid announcement that differs from the declaration only means "not this account's".
+        // WHY: a server answers for an address it does not know with settings of its own invention, so any shape-valid announcement that differs from the declaration only means "not this account's".
         // The settings are never used to derive anything: a derived value is sent only under the declared settings, which were validated when the declaration was read.
         var announced = await api.Prelogin(site.Email, ct).ConfigureAwait(false);
         var matches = announced == site.Kdf;

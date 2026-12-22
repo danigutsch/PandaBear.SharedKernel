@@ -29,7 +29,7 @@ internal static partial class ListenerCensusParser
 
             var (address, port) = local;
 
-            // Linux ss prints *:port for an IPv6 wildcard that accepts IPv4-mapped connections: it needs approval in both families.
+            // WHY: Linux ss prints *:port for an IPv6 wildcard that accepts IPv4-mapped connections: it needs approval in both families.
             foreach (var host in address == "*" ? new[] { "0.0.0.0", "::" } : [address.Split('%')[0].Trim('[', ']')])
             {
                 found.Add(new(Normal(host), port));
@@ -56,7 +56,7 @@ internal static partial class ListenerCensusParser
 
             var (address, port) = local;
 
-            // `*` is either family, which the protocol column says, and tcp46 is one socket serving both.
+            // WHY: `*` is either family, which the protocol column says, and tcp46 is one socket serving both.
             var hosts = address != "*" ? [address.Split('%')[0].Trim('[', ']')] : fields[0] switch { "tcp4" => ["0.0.0.0"], "tcp6" => ["::"], "tcp46" => ["0.0.0.0", "::"], _ => new[] { "*" } };
             foreach (var host in hosts)
             {

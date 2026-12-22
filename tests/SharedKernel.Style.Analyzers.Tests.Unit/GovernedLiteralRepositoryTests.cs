@@ -27,7 +27,7 @@ public sealed class GovernedLiteralRepositoryTests
             manifests.Add([.. Directory.EnumerateFiles(inventory, "*.inputs").Order(StringComparer.Ordinal)]);
         }
 
-        // A project that builds several frameworks records one manifest per framework. Each framework is checked on its
+        // WHY: A project that builds several frameworks records one manifest per framework. Each framework is checked on its
         // own, with every other project's manifest for that framework or, without one, its first.
         var frameworks = manifests.Where(static files => files.Length > 1).SelectMany(static files => files)
             .Select(static file => Path.GetFileNameWithoutExtension(file)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();

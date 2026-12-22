@@ -75,7 +75,7 @@ public static class JsonVerifier
     {
         ArgumentNullException.ThrowIfNull(exception);
 
-        // The reader ends its message with the zero-based location, which this description gives one-based instead.
+        // WHY: The reader ends its message with the zero-based location, which this description gives one-based instead.
         var message = exception.Message;
         var location = message.IndexOf(" LineNumber: ", StringComparison.Ordinal);
         var description = location < 0 ? message : message[..location];

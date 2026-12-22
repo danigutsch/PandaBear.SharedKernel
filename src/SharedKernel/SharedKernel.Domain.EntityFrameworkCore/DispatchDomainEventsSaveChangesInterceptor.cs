@@ -98,7 +98,7 @@ internal sealed class DispatchDomainEventsSaveChangesInterceptor : SaveChangesIn
         await using var configuredDispatchScope = dispatchScope.ConfigureAwait(false);
         var domainEventDispatcher = dispatchScope.ServiceProvider.GetRequiredService<IDomainEventDispatcher>();
 
-        // A handler can raise further events, and the save clears all of them.
+        // WHY: a handler can raise further events, and the save clears all of them.
         while (domainEvents.Length > 0)
         {
             foreach (var domainEvent in domainEvents)

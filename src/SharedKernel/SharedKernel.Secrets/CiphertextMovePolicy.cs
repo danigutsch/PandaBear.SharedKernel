@@ -33,7 +33,7 @@ internal static class CiphertextMovePolicy
         using var stream = directory.OpenFile(name);
         if (format is null)
         {
-            // A standalone age envelope has no comparable public recipient labels. Identify only its header.
+            // WHY: A standalone age envelope has no comparable public recipient labels. Identify only its header.
             byte[] header = new byte[36];
             int length = await stream.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, token).ConfigureAwait(false);
             if (header.AsSpan(0, length).StartsWith("age-encryption.org/v1\n"u8)

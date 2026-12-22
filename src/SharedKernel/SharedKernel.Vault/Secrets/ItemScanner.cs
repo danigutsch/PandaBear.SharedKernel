@@ -126,7 +126,7 @@ internal sealed class ItemScanner
         var label = new SecretLocation(ItemFieldPaths.FieldName(index), 0, field.Name?.Length ?? 0);
         foreach (SecretFinding finding in ScanField(value, path, context))
         {
-            // A secret that fills a hidden field is reported only when it has a better place: the TOTP slot, an SSH key
+            // WHY: A secret that fills a hidden field is reported only when it has a better place: the TOTP slot, an SSH key
             // item, login fields, or outside the vault. A private key that cannot become an SSH key item would only move
             // to a hidden field again.
             bool whole = value.Trim().Length == finding.Location.Length;
@@ -262,7 +262,7 @@ internal sealed class ItemScanner
         foreach (SecretFinding finding in findings)
         {
             PlacementTarget target = finding.ProposedTarget;
-            // A labeled value, from a named custom field or a labeled line, keeps its label as the name of its field.
+            // WHY: A labeled value, from a named custom field or a labeled line, keeps its label as the name of its field.
             bool labeled = finding.LabelLocation is not null && finding.Kind != SecretKind.SecurityQuestion;
             switch (finding.Kind)
             {

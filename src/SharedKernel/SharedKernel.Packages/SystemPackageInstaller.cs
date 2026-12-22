@@ -106,7 +106,7 @@ public sealed partial class SystemPackageInstaller : IPackageChangeExecutor
             return await bootstrap.Apply(PackageSet.Create([requirement]).Value, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
-        // apt-get reads an unknown name that holds '.' or '+' as a pattern, so the exact package must exist first.
+        // WHY: apt-get reads an unknown name that holds '.' or '+' as a pattern, so the exact package must exist first.
         var name = requirement.Name.Value;
         var shown = await AptBootstrap.Command(_runner, "apt-cache", ["--no-all-versions", "show", "--", name], cancellationToken).ConfigureAwait(false);
         if (shown.IsFailure)

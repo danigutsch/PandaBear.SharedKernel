@@ -92,7 +92,7 @@ internal static class RedisTestServer
         }
         catch (ArgumentException)
         {
-            // The parser's message may repeat a part of the value, so it is dropped rather than wrapped.
+            // WHY: the parser's message may repeat a part of the value, so it is dropped rather than wrapped.
             return false;
         }
     }

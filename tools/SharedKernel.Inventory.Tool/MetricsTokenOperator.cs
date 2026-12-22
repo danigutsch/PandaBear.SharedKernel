@@ -106,7 +106,7 @@ internal sealed class MetricsTokenOperator(Func<HttpMessageHandler>? openTranspo
 
     private async Task<int> Create(InvocationConfiguration io, MetricsTokenApi api, MetricsTokenProbe probe, MetricsTokenDeclaration site, MintDestination destination, CancellationToken ct)
     {
-        // The new user's password is never kept, so an existing user can never be minted for again.
+        // WHY: the new user's password is never kept, so an existing user can never be minted for again.
         if (await api.UserExists(site.User, ct).ConfigureAwait(false))
         {
             await io.Error.WriteLineAsync($"REFUSED User '{site.User}' exists and its password was never kept. Delete it in the administration console and run again.".AsMemory(), ct).ConfigureAwait(false);

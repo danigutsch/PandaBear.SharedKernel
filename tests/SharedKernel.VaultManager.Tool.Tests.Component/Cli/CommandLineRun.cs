@@ -17,14 +17,14 @@ internal sealed record CommandLineRun(int ExitCode, string Output, string Error)
     /// <summary>Parses and invokes a command line on a command tree with every output captured.</summary>
     public static async Task<CommandLineRun> Invoke(RootCommand command, IReadOnlyList<string> args, CancellationToken ct)
     {
-        // Help wraps at the width of the terminal running the tests; unwrapped help keeps assertions independent of it.
+        // WHY: help wraps at the width of the terminal running the tests; unwrapped help keeps assertions independent of it.
         var help = (HelpAction)command.Options.OfType<HelpOption>().First().Action!;
         help.MaxWidth = int.MaxValue;
 
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
 
-        // Signal handlers are process-wide, so test invocations leave Ctrl+C and SIGTERM to the test host.
+        // WHY: signal handlers are process-wide, so test invocations leave Ctrl+C and SIGTERM to the test host.
         var configuration = new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null };
         int exitCode = await VaultCommandLine.Invoke(command, args, configuration, ct);
         return new CommandLineRun(exitCode, output.ToString(), error.ToString());

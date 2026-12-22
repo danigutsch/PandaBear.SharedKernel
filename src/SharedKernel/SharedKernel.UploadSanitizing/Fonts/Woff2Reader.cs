@@ -74,7 +74,7 @@ internal static class Woff2Reader
             }
         }
 
-        // The glyf and loca tables are both absent, both transformed, or both null-transformed.
+        // WHY: the glyf and loca tables are both absent, both transformed, or both null-transformed.
         if (glyf != loca)
         {
             return false;
@@ -121,7 +121,7 @@ internal static class Woff2Reader
         switch (tagIndex)
         {
             case GlyfIndex or LocaIndex:
-                // Version 0 is the glyf/loca transform, version 3 the null transform; 1 and 2 are unknown.
+                // WHY: version 0 is the glyf/loca transform, version 3 the null transform; 1 and 2 are unknown.
                 if (version is 1 or 2)
                 {
                     return false;
@@ -139,7 +139,7 @@ internal static class Woff2Reader
 
                 break;
             case HmtxIndex:
-                // Version 0 is the null transform, version 1 the hmtx transform.
+                // WHY: version 0 is the null transform, version 1 the hmtx transform.
                 if (version > 1)
                 {
                     return false;
@@ -148,7 +148,7 @@ internal static class Woff2Reader
                 transformed = version == 1;
                 break;
             default:
-                // Every other table has only the null transform, version 0.
+                // WHY: every other table has only the null transform, version 0.
                 if (version != 0)
                 {
                     return false;
@@ -163,7 +163,7 @@ internal static class Woff2Reader
             return true;
         }
 
-        // The transform length of a transformed loca table is always zero.
+        // WHY: the transform length of a transformed loca table is always zero.
         return ReadBase128(data, ref offset, out var transformLength) && (tagIndex != LocaIndex || transformLength == 0);
     }
 

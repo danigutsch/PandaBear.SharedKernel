@@ -49,7 +49,7 @@ public static class CandidateArchive
         var target = Path.GetFullPath(archive);
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
 
-        // The archive is written beside its target and moved into place, so a failed run leaves no partial archive.
+        // WHY: The archive is written beside its target and moved into place, so a failed run leaves no partial archive.
         var temporary = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
         long bytes;
         try
@@ -96,7 +96,7 @@ public static class CandidateArchive
             throw new InvalidOperationException($"The candidate directory has no {name}, which {ManifestName} lists.");
         }
 
-        // The package is hashed and written through one handle that refuses writers, so the archive holds the verified bytes.
+        // WHY: The package is hashed and written through one handle that refuses writers, so the archive holds the verified bytes.
         var package = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize, useAsync: true);
         await using (package.ConfigureAwait(false))
         {

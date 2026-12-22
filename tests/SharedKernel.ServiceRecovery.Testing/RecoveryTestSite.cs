@@ -103,7 +103,7 @@ internal sealed class RecoveryTestSite(string folder, string id, string project,
                 }
                 catch (InvalidOperationException)
                 {
-                    // A Docker-compatible runtime can report failure after removing an already stopped container.
+                    // WORKAROUND: A Docker-compatible runtime can report failure after removing an already stopped container.
                     // Accept that outcome only when the project independently reports the selected service as absent.
                     var remaining = await ComposeCommand(ct, "ps", "--all", "--quiet", service);
                     if (remaining.Length != 0)

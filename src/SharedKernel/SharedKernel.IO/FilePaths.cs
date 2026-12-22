@@ -64,7 +64,7 @@ public static class FilePaths
                 throw new IOException($"Path '{fullPath}' holds more than {MaxLinks} symbolic links.");
             }
 
-            // A relative target continues from the link's directory, which is the current path.
+            // WHY: A relative target continues from the link's directory, which is the current path.
             if (Path.IsPathRooted(target))
             {
                 current = Path.GetPathRoot(target) ?? string.Empty;

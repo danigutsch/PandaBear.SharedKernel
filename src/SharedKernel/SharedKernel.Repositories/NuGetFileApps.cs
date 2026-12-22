@@ -18,7 +18,7 @@ internal static class NuGetFileApps
     public static async Task<NuGetFileApp> Evaluate(string root, string file, CancellationToken ct)
     {
         var path = NuGetTrialWorkspace.RepositoryPath(root, file);
-        // A verbose SDK context can print a telemetry preamble before the JSON.
+        // WORKAROUND: A verbose SDK context can print a telemetry preamble before the JSON.
         var result = await NuGetRestoreGraphComparison.RunDotnet(root, new BoundedProcessRunner(),
             ["build", path, "--no-restore", "--nologo", "--disable-build-servers",
                 "-getProperty:ManagePackageVersionsCentrally,TargetFramework,RestorePackagesWithLockFile,NuGetLockFilePath,MSBuildProjectFullPath",

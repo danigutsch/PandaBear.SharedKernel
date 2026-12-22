@@ -30,7 +30,7 @@ internal static class CodeFixRunnerInvocation
     {
         var command = CodeFixRunnerCommandLine.Create(workingDirectory, run);
 
-        // Help wraps at the width of the terminal running the tests; unwrapped help keeps assertions independent of it.
+        // WHY: Help wraps at the width of the terminal running the tests; unwrapped help keeps assertions independent of it.
         var help = (HelpAction)command.Options.OfType<HelpOption>().First().Action!;
         help.MaxWidth = int.MaxValue;
 
@@ -40,7 +40,7 @@ internal static class CodeFixRunnerInvocation
         {
             Output = output,
             Error = error,
-            // Signal handlers are process-wide, so test invocations cancel through the token instead.
+            // WHY: Signal handlers are process-wide, so test invocations cancel through the token instead.
             ProcessTerminationTimeout = null,
         };
 

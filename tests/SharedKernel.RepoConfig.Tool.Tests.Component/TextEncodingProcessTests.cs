@@ -16,7 +16,7 @@ public sealed class TextEncodingProcessTests
         repository.WriteText("valid.txt", "valid\n");
         await repository.Stage("valid.txt", TestContext.Current.CancellationToken);
 
-        // The shim exits once it has written its 65 MiB, so only a verifier that stops reading the output over its limit and then
+        // WHY: The shim exits once it has written its 65 MiB, so only a verifier that stops reading the output over its limit and then
         // waits for the shim to exit can hang. The guard only ends such a hang; a tight bound fails a correct verifier on a loaded host.
         using var hangGuard = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         hangGuard.CancelAfter(TimeSpan.FromMinutes(2));

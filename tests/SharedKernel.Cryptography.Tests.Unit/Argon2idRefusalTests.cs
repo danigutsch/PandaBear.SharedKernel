@@ -139,7 +139,7 @@ public sealed class Argon2idRefusalTests
         recorded.Count(static item => !item.Zero).ShouldBe(0);
         var wiped = recorded.Select(static item => (item.Kind, item.Length)).ToList();
 
-        // Memory, the initial hash and its digest, the first-block buffer, the XOR of the last blocks with its byte form, the three fill buffers, the tag digest and the H' links.
+        // WHY: Memory, the initial hash and its digest, the first-block buffer, the XOR of the last blocks with its byte form, the three fill buffers, the tag digest and the H' links.
         wiped.Count(static item => item == (typeof(ulong[]), 64 * 128)).ShouldBe(1);
         wiped.Count(static item => item == (typeof(byte[]), 72)).ShouldBe(1);
         wiped.Count(static item => item == (typeof(byte[]), 1024)).ShouldBe(2);

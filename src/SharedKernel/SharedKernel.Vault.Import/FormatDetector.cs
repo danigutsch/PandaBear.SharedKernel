@@ -116,7 +116,7 @@ public static class FormatDetector
             return VaultFileFormat.BitwardenCsv;
         }
 
-        // Keeper CSV has no header; every record has at least the six fixed columns.
+        // WHY: Keeper CSV has no header; every record has at least the six fixed columns.
         return records.All(record => record.Fields.Count >= 6 || (record.Fields.Count == 1 && record.Fields[0].Length == 0))
             ? VaultFileFormat.KeeperCsv
             : VaultFileFormat.Unknown;

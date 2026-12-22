@@ -331,7 +331,7 @@ public static class ShouldAssertionExtensions
     public static T ShouldNotBeNull<T>([NotNull] this T? actual, string userMessage)
         where T : class
     {
-        // Assigning the checked value gives the parameter the non-null state that [NotNull] promises the caller.
+        // WHY: Assigning the checked value gives the parameter the non-null state that [NotNull] promises the caller.
         actual = WithUserMessage(userMessage, () => actual.ShouldNotBeNull());
         return actual;
     }
@@ -360,7 +360,7 @@ public static class ShouldAssertionExtensions
     public static T ShouldNotBeNull<T>([NotNull] this T? actual, string userMessage)
         where T : struct
     {
-        // Assigning the checked value gives the parameter the non-null state that [NotNull] promises the caller.
+        // WHY: Assigning the checked value gives the parameter the non-null state that [NotNull] promises the caller.
         actual = WithUserMessage(userMessage, () => actual.ShouldNotBeNull());
         return actual.Value;
     }

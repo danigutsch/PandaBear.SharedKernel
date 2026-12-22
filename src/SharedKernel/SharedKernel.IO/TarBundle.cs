@@ -101,7 +101,7 @@ public static class TarBundle
 
             if (!directory)
             {
-                // Sparse formats can describe more logical content than the physical tar payload.
+                // WHY: Sparse formats can describe more logical content than the physical tar payload.
                 remainingBytes -= entry.Length;
                 verdicts[name] = await CompareFile(entry, expected, name, ct).ConfigureAwait(false);
             }
@@ -113,7 +113,7 @@ public static class TarBundle
 
     private static void CheckParents(Dictionary<string, bool> members)
     {
-        // A trailing slash puts a path immediately before all of its descendants, even when a sibling's name
+        // WHY: A trailing slash puts a path immediately before all of its descendants, even when a sibling's name
         // sorts between "record" and "record/child". Looking at neighbors avoids allocating every possible prefix.
         string? filePrefix = null;
         foreach (var (prefix, directory) in members.Select(member => (Prefix: member.Key + "/", Directory: member.Value)).OrderBy(member => member.Prefix, StringComparer.Ordinal))

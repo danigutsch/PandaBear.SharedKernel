@@ -98,7 +98,7 @@ internal static class ResourceBudgetProcess
 
         if (ReadProcess(expected.Id, read, out var rootReadable) != expected)
         {
-            // A readable entry establishes that the root exited; a failed read establishes nothing.
+            // WHY: A readable entry establishes that the root exited; a failed read establishes nothing.
             return new Observation([], exitedRootIsObserved && rootReadable);
         }
 
@@ -230,7 +230,7 @@ internal static class ResourceBudgetProcess
         }
         catch (IOException exception) when (exception.HResult == NoSuchProcess)
         {
-            // Linux procfs returns ESRCH when the process exits after the file opens.
+            // WHY: Linux procfs returns ESRCH when the process exits after the file opens.
             return null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

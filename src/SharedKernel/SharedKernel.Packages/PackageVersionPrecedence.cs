@@ -68,7 +68,7 @@ internal static partial class PackageVersionPrecedence
 
     private static int CompareNumber(string first, string second)
     {
-        // Canonical numeric identifiers have no leading zeros. Compare length first to avoid integer overflow.
+        // WHY: Canonical numeric identifiers have no leading zeros. Compare length first to avoid integer overflow.
         var comparison = first.Length.CompareTo(second.Length);
         return comparison != 0 ? comparison : string.CompareOrdinal(first, second);
     }

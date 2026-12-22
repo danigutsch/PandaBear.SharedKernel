@@ -177,7 +177,7 @@ public sealed class SignatureProfileCommandTests
         }
         else
         {
-            // Stop Git from discovering an enclosing repository when the temporary root is inside a checkout.
+            // WHY: stop Git from discovering an enclosing repository when the temporary root is inside a checkout.
             await File.WriteAllTextAsync(Path.Combine(checkout.Path, ".git"), "gitdir: ./missing-repository\n", TestContext.Current.CancellationToken);
         }
 

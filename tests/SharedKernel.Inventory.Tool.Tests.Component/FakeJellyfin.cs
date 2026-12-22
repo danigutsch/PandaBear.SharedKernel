@@ -253,7 +253,7 @@ internal sealed class FakeJellyfin
             return Reply(HttpStatusCode.NoContent, null);
         }
 
-        // Changing one's own password needs the current one; an administrator resetting somebody else's does not.
+        // WHY: Changing one's own password needs the current one; an administrator resetting somebody else's does not.
         if (user == caller && body["CurrentPw"]?.GetValue<string>() != user.Password)
         {
             return Reply(HttpStatusCode.Forbidden, null);

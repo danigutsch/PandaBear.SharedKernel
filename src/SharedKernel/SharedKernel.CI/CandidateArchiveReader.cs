@@ -34,7 +34,7 @@ internal static class CandidateArchiveReader
             {
                 while (remaining.Count > 0 && await Next(reader, ct).ConfigureAwait(false) is { } entry)
                 {
-                    // Only an exact wanted name passes, so the entry name is never used as a path with directories.
+                    // WHY: Only an exact wanted name passes, so the entry name is never used as a path with directories.
                     if (entry.EntryType is not (TarEntryType.RegularFile or TarEntryType.V7RegularFile) || !remaining.Remove(entry.Name))
                     {
                         continue;

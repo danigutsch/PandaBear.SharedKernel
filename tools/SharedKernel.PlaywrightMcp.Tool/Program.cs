@@ -5,7 +5,7 @@ using SharedKernel.Processes;
 
 var configuration = new InvocationConfiguration
 {
-    // After Ctrl+C or SIGTERM, stopping the runtime and force-removing its container can take up to
+    // WHY: After Ctrl+C or SIGTERM, stopping the runtime and force-removing its container can take up to
     // 16 seconds. The 2-second default would exit before container removal finishes or reports failure.
     ProcessTerminationTimeout = TimeSpan.FromSeconds(20)
 };

@@ -142,7 +142,7 @@ internal static class ResourceBudgetGuard
         }
         finally
         {
-            // Cancel the interval on natural exit as well, and let command cleanup finish before reporting.
+            // WHY: Cancel the interval on natural exit as well, and let command cleanup finish before reporting.
             await owned.CancelAsync().ConfigureAwait(false);
             child = await running.ConfigureAwait(false);
         }

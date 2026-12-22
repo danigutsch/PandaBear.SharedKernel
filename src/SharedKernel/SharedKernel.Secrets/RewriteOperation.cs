@@ -110,7 +110,7 @@ internal static class RewriteOperation
             throw;
         }
 
-        // A directory that cannot be removed must not discard an edit sops completed, nor hide why sops failed.
+        // WHY: a directory that cannot be removed must not discard an edit sops completed, nor hide why sops failed.
         string? leftover = null;
         try
         {

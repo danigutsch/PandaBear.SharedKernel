@@ -13,7 +13,7 @@ internal sealed class OpenCloudMinter(OpenCloudSwitchRunner switches, OpenCloudA
     /// <summary>Mints a token for <paramref name="user"/> using the administrator's credential.</summary>
     public async Task<OpenCloudMintOutcome> Mint(AuthenticationHeaderValue admin, string user, string expiry, CancellationToken ct)
     {
-        // Turning the switch on restarts the service, so an administrator credential that would be refused is found out before that.
+        // WHY: Turning the switch on restarts the service, so an administrator credential that would be refused is found out before that.
         try
         {
             _ = await api.List(admin, ct).ConfigureAwait(false);

@@ -43,16 +43,16 @@ public sealed class AptPackageReader : IPackageReader
                 return PackageReaderSupport.Failure($"dpkg-query line {lineNumber} does not have a name, a version, and a three-letter status.");
             }
 
-            // Status abbreviation: wanted action, current state, error flag. A held package ("hi ") is installed.
+            // WHY: Status abbreviation: wanted action, current state, error flag. A held package ("hi ") is installed.
             switch (parts[2][1])
             {
                 case 'n' or 'c':
-                    // Not installed, or only its configuration files remain.
+                    // WHY: Not installed, or only its configuration files remain.
                     continue;
                 case 'i' when parts[2][2] == ' ':
                     break;
                 default:
-                    // Half-installed, unpacked, or flagged for reinstallation: report it instead of hiding it.
+                    // WHY: Half-installed, unpacked, or flagged for reinstallation: report it instead of hiding it.
                     return PackageReaderSupport.Failure($"dpkg-query line {lineNumber} reports a package that is only partly installed; repair it with dpkg first.");
             }
 

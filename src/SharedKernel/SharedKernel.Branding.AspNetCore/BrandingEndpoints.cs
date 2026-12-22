@@ -39,7 +39,7 @@ public static class BrandingEndpoints
                 .With(context => !context.HttpContext.Request.Headers.ContainsKey(HeaderNames.IfMatch))
                 .Expire(BrandingHttpCache.PublicFreshness)
                 .SetVaryByQuery([])
-                // Keep the exact address even when the output cache normalizes the request path.
+                // WHY: Keep the exact address even when the output cache normalizes the request path.
                 .SetVaryByRouteValue(BrandingLogoPath.HashParameter)
                 .SetVaryByHeader(HeaderNames.Origin))
             .Produces<FileContentHttpResult>(StatusCodes.Status200OK, contentType: BrandingLogo.EncodedContentType)

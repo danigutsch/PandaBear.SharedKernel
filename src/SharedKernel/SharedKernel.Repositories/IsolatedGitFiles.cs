@@ -27,7 +27,7 @@ internal sealed class IsolatedGitFiles(IsolatedGit git, string directory) : IDis
             throw new InvalidOperationException($"The commit has a submodule, which is not supported: {submodule[(submodule.IndexOf('\t', StringComparison.Ordinal) + 1)..]}");
         }
 
-        // It fails when files differ, which is fine: it only finds out which ones do not.
+        // WHY: It fails when files differ, which is fine: it only finds out which ones do not.
         await git.Succeeds(files, ["update-index", "-q", "--refresh"], ct).ConfigureAwait(false);
     }
 
@@ -47,7 +47,7 @@ internal sealed class IsolatedGitFiles(IsolatedGit git, string directory) : IDis
             var (tree, putBack) = await RecordOnce(parent, canChange, ct).ConfigureAwait(false);
             all.AddRange(putBack);
 
-            // Files that a changed ignore file had hidden are visible now.
+            // WHY: Files that a changed ignore file had hidden are visible now.
             if (!putBack.Any(static path => Path.GetFileName(path) == ".gitignore"))
             {
                 return (tree, [.. all.Order(StringComparer.Ordinal)]);
@@ -59,7 +59,7 @@ internal sealed class IsolatedGitFiles(IsolatedGit git, string directory) : IDis
     {
         File.Delete(index);
 
-        // A Git that was stopped leaves it.
+        // WHY: A Git that was stopped leaves it.
         File.Delete(index + ".lock");
     }
 

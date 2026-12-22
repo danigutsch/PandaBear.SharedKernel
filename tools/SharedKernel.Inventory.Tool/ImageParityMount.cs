@@ -11,14 +11,14 @@ internal static class ImageParityMount
     {
         var source = ComposeInterpolation.VolumeSource(mount);
 
-        // The one absolute source with no portable form is a monitoring agent that measures the machine it runs on and reads it through /host. Read-only only:
+        // WHY: the one absolute source with no portable form is a monitoring agent that measures the machine it runs on and reads it through /host. Read-only only:
         // the exemption is for reading a machine, not for handing a container its disk.
         if (source.StartsWith("${" + dataRootVariable + "}", StringComparison.Ordinal) || mount.StartsWith("/:/host:ro", StringComparison.Ordinal))
         {
             return null;
         }
 
-        // Other variable sources are legitimate when the example file documents a relative local default.
+        // WHY: other variable sources are legitimate when the example file documents a relative local default.
         var resolved = ComposeInterpolation.Substitute(source, values);
         if (resolved.Contains("${", StringComparison.Ordinal))
         {

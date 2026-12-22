@@ -35,7 +35,7 @@ internal static class DnsTransferKeys
             }
             else
             {
-                // Refuse to overwrite a redacted or malformed unrelated entry.
+                // WHY: Refuse to overwrite a redacted or malformed unrelated entry.
                 if (Convert.FromBase64String(secret).Length == 0)
                 {
                     throw Invalid();

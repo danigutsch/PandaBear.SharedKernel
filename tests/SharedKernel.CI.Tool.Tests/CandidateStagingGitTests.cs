@@ -16,7 +16,7 @@ public sealed class CandidateStagingGitTests
         pin["libraryRevision"] = revision;
         scope.WritePin(pin);
 
-        // Git honors GIT_DIR and GIT_WORK_TREE from the environment, which would point every command at the decoy.
+        // WHY: Git honors GIT_DIR and GIT_WORK_TREE from the environment, which would point every command at the decoy.
         var environment = new Dictionary<string, string?>
         {
             ["GIT_DIR"] = Path.Combine(decoy, ".git"),

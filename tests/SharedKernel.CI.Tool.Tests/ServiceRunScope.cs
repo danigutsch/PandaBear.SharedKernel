@@ -124,7 +124,6 @@ internal sealed class ServiceRunScope : IDisposable
     /// <summary>Kills the fake host if a test left it running, then deletes the repository.</summary>
     public void Dispose()
     {
-        // A failed test must not leave its fake host running.
         Host.Kill(DatabaseHost);
         repository.Dispose();
     }

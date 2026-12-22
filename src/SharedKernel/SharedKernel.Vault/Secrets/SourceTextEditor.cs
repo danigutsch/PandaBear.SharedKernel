@@ -50,7 +50,7 @@ internal static class SourceTextEditor
         int next = LineStart(text, lastLine + 1);
         if (next < 0)
         {
-            // Last line of the text: take the newline before the block instead of after it.
+            // WHY: Last line of the text: take the newline before the block instead of after it.
             return (start > 0 ? PrecedingNewline(text, start) : 0, text.Length);
         }
 

@@ -28,7 +28,7 @@ internal sealed class RegistryClient(HttpClient http, TimeSpan deadline)
     /// <param name="ct">Cancels the read.</param>
     public async Task<RegistryAnswer> Digest(string repository, string tag, CancellationToken ct)
     {
-        // The same reference written in several places is asked once, so every place is judged against one answer.
+        // WHY: The same reference written in several places is asked once, so every place is judged against one answer.
         var key = ImageName.Canonical(repository) + ":" + tag;
         if (answers.TryGetValue(key, out var known))
         {
@@ -65,10 +65,10 @@ internal sealed class RegistryClient(HttpClient http, TimeSpan deadline)
             return RegistryAnswer.Unreachable();
         }
 
-        // Docker-Content-Digest is the documented header; quay answers with the digest in ETag instead, quoted, and may weaken it to W/"sha256:...".
+        // WORKAROUND: Docker-Content-Digest is the documented header; quay answers with the digest in ETag instead, quoted, and may weaken it to W/"sha256:...".
         var found = reply.Digest.Length > 0 ? reply.Digest : reply.ETag.StartsWith("W/", StringComparison.Ordinal) ? reply.ETag[2..].Trim('"') : reply.ETag.Trim('"');
         return reply.Status is < 200 or > 299 ? RegistryAnswer.Refused(reply.Status)
-            // A success that carries neither header would otherwise compare equal to an empty pin and read as proof.
+            // WHY: A success that carries neither header would otherwise compare equal to an empty pin and read as proof.
             : ImageName.IsDigest(found) ? RegistryAnswer.Served(found) : RegistryAnswer.Unusable("the registry answered without a usable digest");
     }
 

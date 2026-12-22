@@ -172,7 +172,7 @@ internal sealed class SyncthingRuntime(string network) : IProcessRunner
 
     private static string[] Compose(string project, string directory, bool retained)
     {
-        // Docker publishes host ports on the retained site's own bridge. The other peers connect directly over the shared internal bridge.
+        // WHY: Docker publishes host ports on the retained site's own bridge. The other peers connect directly over the shared internal bridge.
         string[] options = retained ? ["--profile", "app"] : ["--file", Path.Join(directory, "network.yaml")];
         return ["compose", "--project-name", project, "--file", Path.Join(directory, "docker-compose.yaml"), .. options];
     }

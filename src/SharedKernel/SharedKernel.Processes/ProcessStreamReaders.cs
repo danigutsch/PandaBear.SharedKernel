@@ -26,7 +26,7 @@ internal sealed class ProcessStreamReaders : IAsyncDisposable
     /// </summary>
     public static ProcessStreamReaders Start(StreamReader output, StreamReader error, TextWriter? forward, CancellationTokenSource overflow, CancellationToken cancellationToken)
     {
-        // The two streams are read concurrently, and a TextWriter is not thread-safe, so their lines share one lock.
+        // WHY: The two streams are read concurrently, and a TextWriter is not thread-safe, so their lines share one lock.
         var writer = forward is null ? null : TextWriter.Synchronized(forward);
         return new(Read(output, writer, overflow, cancellationToken), Read(error, writer, overflow, cancellationToken), overflow);
     }
@@ -38,7 +38,7 @@ internal sealed class ProcessStreamReaders : IAsyncDisposable
     {
         await Task.WhenAll(_output, _error).WaitAsync(drainTimeout, cancellationToken).ConfigureAwait(false);
 
-        // Reads that already finished ignore the cancelled token above, and a read over the limit ends with an empty text.
+        // WHY: Reads that already finished ignore the cancelled token above, and a read over the limit ends with an empty text.
         return _overflow.IsCancellationRequested
             ? throw new InvalidOperationException("The process wrote more output than the limit allows.")
             : (await _output.ConfigureAwait(false), await _error.ConfigureAwait(false));
@@ -47,7 +47,7 @@ internal sealed class ProcessStreamReaders : IAsyncDisposable
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
-        // A read that was cancelled with the run is expected; a finished read has nothing left to report.
+        // WHY: A read that was cancelled with the run is expected; a finished read has nothing left to report.
         try
         {
             await _output.ConfigureAwait(false);

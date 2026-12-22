@@ -78,7 +78,7 @@ internal static class CreativeCommonsTerms
         version = null;
         jurisdiction = null;
 
-        // WebUrl validates the authority and retains the supplied path. Do not use Uri.AbsolutePath, which resolves dot segments.
+        // WHY: WebUrl validates the authority and retains the supplied path. Do not use Uri.AbsolutePath, which resolves dot segments.
         var address = terms.Value;
         var hostStart = address.IndexOf("://", StringComparison.Ordinal) + 3;
         var pathStart = address.IndexOf('/', hostStart, StringComparison.Ordinal);

@@ -51,7 +51,7 @@ internal static class CandidateFilter
             return true;
         }
 
-        // Masks such as ***, xxxx, ????, or ••••.
+        // WHY: Masks such as ***, xxxx, ????, or •••• are placeholders, not secrets.
         return value.Length >= 3 && value.All(character => character is '*' or 'x' or 'X' or '?' or '.' or '#' or '•' or '-' or '_');
     }
 

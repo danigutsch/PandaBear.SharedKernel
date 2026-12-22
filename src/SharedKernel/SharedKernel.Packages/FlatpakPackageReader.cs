@@ -34,7 +34,7 @@ public sealed class FlatpakPackageReader : IPackageReader
             return PackageReaderSupport.Failure(failure);
         }
 
-        // An application without a version text is identified by its branch, such as "stable".
+        // WHY: An application without a version text is identified by its branch, such as "stable".
         List<InstalledPackage> packages = [];
         var lineNumber = 0;
         foreach (var line in output!.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries))

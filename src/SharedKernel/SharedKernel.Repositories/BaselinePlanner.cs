@@ -45,7 +45,7 @@ internal static partial class BaselinePlanner
             return BaselineStatus.Missing;
         }
 
-        // Line endings are not drift: a checkout may convert them.
+        // WHY: Line endings are not drift: a checkout may convert them.
         var text = existing.Replace("\r\n", "\n", StringComparison.Ordinal);
         if (text == desired)
         {
@@ -118,7 +118,7 @@ internal static partial class BaselinePlanner
             throw new InvalidOperationException($"{path}: the existing file exceeds the 1 MiB limit.");
         }
 
-        // The write batch compares with File.ReadAllText, so the same call supplies the expected content.
+        // WHY: The write batch compares with File.ReadAllText, so the same call supplies the expected content.
         return File.ReadAllText(fullPath);
     }
 

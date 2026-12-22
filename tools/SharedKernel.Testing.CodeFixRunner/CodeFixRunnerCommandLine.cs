@@ -38,7 +38,7 @@ internal static class CodeFixRunnerCommandLine
             DefaultValueFactory = static _ => testinganalyzers::SharedKernel.Testing.Analyzers.TestingDiagnosticIds.XunitTestClassHelperMethod,
         };
 
-        // The runner calls the code-fix provider directly, so only IDs the provider declares fixable reach it.
+        // WHY: The runner calls the code-fix provider directly, so only IDs the provider declares fixable reach it.
         diagnostic.AcceptOnlyFromAmong(fixableDiagnosticIds);
 
         var rootCommand = new RootCommand("Applies SharedKernel testing analyzer code fixes to a project or solution in place.");
@@ -54,7 +54,7 @@ internal static class CodeFixRunnerCommandLine
             }
             catch (Exception exception) when (ct.IsCancellationRequested)
             {
-                // Ctrl+C and SIGTERM sent to the process group also stop the MSBuild build host, so a canceled run can fail with
+                // WHY: Ctrl+C and SIGTERM sent to the process group also stop the MSBuild build host, so a canceled run can fail with
                 // a lost connection instead of a cancellation. System.CommandLine exits 1 without output for a cancellation.
                 throw new OperationCanceledException("The code fix run was canceled.", exception, ct);
             }
@@ -69,7 +69,7 @@ internal static class CodeFixRunnerCommandLine
             return 0;
         });
 
-        // Consumer caller tests run "[diagram] <command line>" to parse a command line without running it.
+        // WHY: Consumer caller tests run "[diagram] <command line>" to parse a command line without running it.
         rootCommand.Directives.Add(new DiagramDirective());
         return rootCommand;
     }
@@ -85,7 +85,7 @@ internal static class CodeFixRunnerCommandLine
             return null;
         }
 
-        // A response file can supply a null character, which Path.GetFullPath rejects with an exception that would escape
+        // WHY: A response file can supply a null character, which Path.GetFullPath rejects with an exception that would escape
         // parsing.
         var target = path.Contains('\0', StringComparison.Ordinal) ? null : new FileInfo(Path.GetFullPath(path, workingDirectory));
         if (target is not { Exists: true })

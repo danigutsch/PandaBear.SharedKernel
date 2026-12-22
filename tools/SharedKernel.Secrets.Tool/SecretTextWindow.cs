@@ -76,7 +76,7 @@ internal sealed class SecretTextWindow : Window
         }
         catch (InvalidOperationException failure)
         {
-            // The provider owns its diagnostic. Finish hands the refusal back outside the terminal run loop.
+            // WHY: the provider owns its diagnostic. Finish hands the refusal back outside the terminal run loop.
             _revealFailure = ExceptionDispatchInfo.Capture(failure);
             App?.RequestStop(this);
             return;

@@ -89,7 +89,7 @@ internal sealed class ServiceHost
         Func<string, CancellationToken, Task<byte[]>>? readReadyFile = null,
         IReadOnlyList<string>? selectedVariables = null)
     {
-        // The directory is created before the process, so the process never finds its ready file's directory missing.
+        // WHY: the directory is created before the process, so the process never finds its ready file's directory missing.
         var directory = Directory.CreateTempSubdirectory(TempPrefix);
         var started = false;
         try
@@ -282,7 +282,7 @@ internal sealed class ServiceHost
         var exited = exitedEarly || await ExitedWithin(stopTimeout).ConfigureAwait(false);
         if (!exited)
         {
-            // The tree dies here, so a service that ignores its input does not outlive the run; its containers can.
+            // WHY: the tree dies here, so a service that ignores its input does not outlive the run; its containers can.
             await ProcessTree.Terminate(_process, TimeSpan.FromSeconds(2)).ConfigureAwait(false);
         }
 
@@ -311,7 +311,7 @@ internal sealed class ServiceHost
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // The ready file holds the value, so a directory that stays is a failure, not a detail.
+            // WHY: the ready file holds the value, so a directory that stays is a failure, not a detail.
             problems.Add($"Could not delete {_directory.FullName}, which held the ready file of the service of slice {Slice}.");
         }
 

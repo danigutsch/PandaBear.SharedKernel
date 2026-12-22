@@ -20,7 +20,7 @@ internal static class AgentLoop
         using var traced = new OpenTelemetryChatClient(borrowed, sourceName: AgentTelemetry.SourceName) { EnableSensitiveData = false };
         using var session = new SessionClient(traced, progress);
 
-        // The session client ends the loop, because this one would end it without saying so.
+        // WHY: The session client ends the loop, because this one would end it without saying so.
         using var loop = new FunctionInvokingChatClient(session, functionInvocationServices: new NoServices())
         {
             MaximumIterationsPerRequest = int.MaxValue,

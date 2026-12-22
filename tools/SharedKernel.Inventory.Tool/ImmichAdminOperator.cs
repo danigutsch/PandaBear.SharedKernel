@@ -73,7 +73,7 @@ internal sealed class ImmichAdminOperator(Func<HttpMessageHandler>? openTranspor
     {
         if (!await ImmichLogin.Open(api, site.Admin!, password, ct).ConfigureAwait(false))
         {
-            // An administrator exists with another identity or another password. Immich lets the first administrator be created once, so there is nothing to bootstrap; nothing is changed.
+            // WHY: an administrator exists with another identity or another password. Immich lets the first administrator be created once, so there is nothing to bootstrap; nothing is changed.
             await io.Error.WriteLineAsync("Immich refused the declared administrator credential. An administrator already exists with another identity or password; nothing was changed.".AsMemory(), ct).ConfigureAwait(false);
             return ToolExitCodes.NoResult;
         }

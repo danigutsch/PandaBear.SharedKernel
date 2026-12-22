@@ -233,7 +233,7 @@ public sealed class MergeDecisionsCommandTests : IDisposable
             .ShouldHaveSingleItem(item => string.Equals(item.OriginKey, CliInputs.GitHubKey, StringComparison.Ordinal)).Findings
             .ShouldHaveSingleItem(finding => finding.Kind == SecretKind.RecoveryCodes).Id;
 
-        // A rejection added by hand above the empty findings section that a merge writes.
+        // WHY: A rejection added by hand above the empty findings section that a merge writes.
         string json = $$"""
             {
               "version": 2,

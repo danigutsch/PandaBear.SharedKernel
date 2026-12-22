@@ -240,7 +240,7 @@ public static class PackageLockInventory
         {
             foreach (var entry in target.Value.EnumerateObject())
             {
-                // Entries are "Id/Version"; project references have the type "project".
+                // WHY: Entries are "Id/Version"; project references have the type "project".
                 if (!entry.Value.TryGetProperty("type", out var type) || type.GetString() != "package")
                 {
                     continue;

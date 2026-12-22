@@ -53,7 +53,7 @@ public sealed class RecoveryTotpTests
     public void A_longer_secret_decodes_to_the_full_key_for_the_code()
     {
         // Act, Assert
-        // Reference values computed independently with the standard library of another language: a 10-byte key and a 40-byte key.
+        // WHY: Reference values computed independently with the standard library of another language: a 10-byte key and a 40-byte key.
         RecoveryTotp.Code("JBSWY3DPEHPK3PXP", DateTimeOffset.FromUnixTimeSeconds(1_700_000_000)).ShouldBe("324550");
         RecoveryTotp.Code(Rfc6238Secret + Rfc6238Secret, DateTimeOffset.FromUnixTimeSeconds(59)).ShouldBe("440963");
     }

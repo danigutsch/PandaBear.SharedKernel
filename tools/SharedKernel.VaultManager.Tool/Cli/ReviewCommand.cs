@@ -92,7 +92,7 @@ internal static class ReviewCommand
 
         var prompts = new PasswordPrompts(environment, ct);
 
-        // The checks, the password prompts, and reading the inputs block on the terminal and the file system. They run on
+        // WHY: The checks, the password prompts, and reading the inputs block on the terminal and the file system. They run on
         // the thread pool, so Ctrl+C ends the command at once, as it does for the other commands.
         (int exitCode, ReviewWorkspace? workspace) = await Task.Run(
             () => CommandAction.Guard(error, prompts, () => Prepare(arguments, prompts, error, ct), static code => (code, null), ct),
@@ -102,7 +102,7 @@ internal static class ReviewCommand
             return exitCode;
         }
 
-        // The UI restores the terminal before it returns, also when the token is canceled, so the command waits for it
+        // WHY: The UI restores the terminal before it returns, also when the token is canceled, so the command waits for it
         // instead of ending with the terminal still in the UI's mode.
         exitCode = await Task.Run(() => CommandAction.Guard(error, prompts, () => terminal.Run(workspace, ct), static code => code, ct), CancellationToken.None).ConfigureAwait(false);
         Summarize(invocation.Output, error, workspace);
@@ -128,7 +128,7 @@ internal static class ReviewCommand
         var workspace = new ReviewWorkspace(prompts.Environment, scanned, decisions, new ReviewFiles(arguments.Decisions, output));
         var session = workspace.Session;
 
-        // Shown before the UI takes over the screen, so they are on the terminal again after the review ends.
+        // WHY: Shown before the UI takes over the screen, so they are on the terminal again after the review ends.
         foreach (string warning in session.Result.ReadWarnings)
         {
             error.WriteLine("Warning: " + PrintableText.OneLine(warning));

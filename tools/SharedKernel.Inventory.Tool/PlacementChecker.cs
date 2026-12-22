@@ -14,7 +14,7 @@ internal static class PlacementChecker
             results.Add(Declared(service, declaration, mode));
         }
 
-        // Rows nothing declares still have to be facts the gates can read: a proposal is decided before it is built, so a contradiction in it is a
+        // WHY: Rows nothing declares still have to be facts the gates can read: a proposal is decided before it is built, so a contradiction in it is a
         // failure now, not when someone finally declares it.
         foreach (var service in declaration.Facts.Keys.Where(name => !declaration.Declared.ContainsKey(name)).Order(StringComparer.Ordinal))
         {
@@ -54,9 +54,9 @@ internal static class PlacementChecker
 
     private static PlacementResult Agreement(PlacementResult known, PlacementDeclared row, string decided, PlacementMode mode)
         => known.Advised == row.Host ? Copy(known, ok: true)
-            // A planned row is a decision about a service that does not run yet; during a rollback it waits for memory instead of failing.
+            // WHY: A planned row is a decision about a service that does not run yet; during a rollback it waits for memory instead of failing.
             : row.Planned && mode == PlacementMode.Constrained && decided == row.Host ? Copy(known, ok: true, held: true)
-            // Movable is the declared class for "nothing pins it and it is still here": the report says so out loud without failing a tree that never claimed otherwise.
+            // WHY: Movable is the declared class for "nothing pins it and it is still here": the report says so out loud without failing a tree that never claimed otherwise.
             : row.Movable ? Copy(known, ok: true, move: true)
             : Copy(known, error: $"{known.Service} is declared on {row.Host} but its facts put it on {known.Advised} (gate {known.Gate})");
 

@@ -44,7 +44,7 @@ internal static class RepoConfigToolApplication
         }
         catch (HttpRequestException)
         {
-            // The transport message can carry request details, so it is never echoed.
+            // WHY: The transport message can carry request details, so it is never echoed.
             await error.WriteLineAsync("repo: GitHub sync request failed.".AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }
@@ -120,7 +120,7 @@ internal static class RepoConfigToolApplication
     /// <exception cref="InvalidOperationException">The queried roadmap item ID is unknown.</exception>
     public static int Get(string rootPath, string query, string? value, string? type, int limit, TextWriter output)
     {
-        // The command tree accepts only known queries and requires a value exactly for blockers-of, by-tag, and by-label.
+        // WHY: The command tree accepts only known queries and requires a value exactly for blockers-of, by-tag, and by-label.
         var project = RoadmapProject.Load(rootPath);
         switch (query)
         {
@@ -257,7 +257,7 @@ internal static class RepoConfigToolApplication
         TextWriter output,
         CancellationToken ct)
     {
-        // The CLI names the option; the store's ArgumentException names its parameter.
+        // WHY: The CLI names the option; the store's ArgumentException names its parameter.
         if (!ForgejoRepositoryName.TryParse(repository, out _, out _))
         {
             throw new InvalidOperationException("--repository must name a Forgejo repository as owner/name.");
@@ -653,7 +653,7 @@ internal static class RepoConfigToolApplication
             return 0;
         }
 
-        // Without these files a published pull request would go unreported, so they are required before any write.
+        // WHY: Without these files a published pull request would go unreported, so they are required before any write.
         _ = RequireEnvironmentVariable("GITHUB_OUTPUT");
         _ = RequireEnvironmentVariable("GITHUB_STEP_SUMMARY");
         var publication = await service.PublishResult(

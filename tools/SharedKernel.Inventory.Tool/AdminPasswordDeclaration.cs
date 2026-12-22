@@ -16,7 +16,7 @@ internal sealed record AdminPasswordDeclaration(TechnitiumAdmin Admin, IReadOnly
         var admin = TechnitiumAdmin.Read(root["endpoint"], root["admin"]);
         var previous = Items(root["previous"]).Select(Reference).ToList();
 
-        // Technitium locks an account after repeated failures, so the number of values that may be tried is bounded.
+        // WHY: Technitium locks an account after repeated failures, so the number of values that may be tried is bounded.
         return previous.Count is 1 or 2 && previous.Append(admin.PasswordRef).Distinct(StringComparer.Ordinal).Count() == previous.Count + 1
             ? new(admin, previous) : throw Invalid();
     }

@@ -77,7 +77,7 @@ internal sealed class ResourceLogTail : IAsyncDisposable
         await _stop.CancelAsync().ConfigureAwait(false);
         try
         {
-            // The discovery adds no watcher once it has ended, so the watchers are complete after it.
+            // WHY: The discovery adds no watcher once it has ended, so the watchers are complete after it.
             await _discovery.ConfigureAwait(false);
         }
         catch (OperationCanceledException)
@@ -104,7 +104,7 @@ internal sealed class ResourceLogTail : IAsyncDisposable
     /// <returns>A task that ends when the tail is disposed.</returns>
     private async Task FollowEachInstance(ResourceLoggerService logs, ResourceNotificationService notifications, CancellationToken ct)
     {
-        // Each instance reports its state under the name the orchestrator gave it (the resource name with a suffix), and its log stream
+        // WHY: Each instance reports its state under the name the orchestrator gave it (the resource name with a suffix), and its log stream
         // has the same name. The watch of one name stops when it is cancelled; the watch of a whole resource with several instances
         // does not, so it is never used.
         await foreach (var resourceEvent in notifications.WatchAsync(ct).ConfigureAwait(false))

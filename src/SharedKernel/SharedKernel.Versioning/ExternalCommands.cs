@@ -48,7 +48,7 @@ internal sealed class ExternalCommands
     {
         ct.ThrowIfCancellationRequested();
         var argumentList = arguments.ToArray();
-        // A start failure is the InvalidOperationException that IProcessRunner documents. SystemProcessRunner and
+        // WHY: A start failure is the InvalidOperationException that IProcessRunner documents. SystemProcessRunner and
         // BoundedProcessRunner put the file name and the operating system's reason in its message; another runner may not.
         var result = await RunWithExitCode(fileName, argumentList, workingDirectory, ct).ConfigureAwait(false);
         if (result.ExitCode == 0)

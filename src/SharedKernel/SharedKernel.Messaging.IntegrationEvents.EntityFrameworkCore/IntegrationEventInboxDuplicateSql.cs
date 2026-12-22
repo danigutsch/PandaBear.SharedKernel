@@ -39,7 +39,7 @@ internal static class IntegrationEventInboxDuplicateSql
         var count = Column(observation, nameof(IntegrationEventInboxDuplicateObservation.DuplicateCount), destination, sql);
         var time = Column(observation, nameof(IntegrationEventInboxDuplicateObservation.LastObservedAt), destination, sql);
 
-        // Take the parent lock before writing the dependent row, in the same order as retention.
+        // WHY: Take the parent lock before writing the dependent row, in the same order as retention.
         return $$"""
             INSERT INTO {{observationTable}} AS observation ({{scope}}, {{key}}, {{consumer}}, {{eventId}}, {{count}}, {{time}})
             SELECT entry.{{sourceScope}}, entry.{{sourceKey}}, {2}, {3}, 1, {4}

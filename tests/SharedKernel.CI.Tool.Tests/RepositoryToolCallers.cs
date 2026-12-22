@@ -22,7 +22,7 @@ internal static partial class RepositoryToolCallers
     /// <summary>Reads the workflow files and the tool README under <paramref name="root"/> and returns each tool command line, expanding a bash argument array into the bare line and one line per appended value list.</summary>
     public static IEnumerable<RepositoryToolCaller> Find(string root)
     {
-        // Documentation-only changes skip these tests, so only files whose changes run them are read.
+        // WHY: Documentation-only changes skip these tests, so only files whose changes run them are read.
         var files = Directory.EnumerateFiles(Path.Combine(root, ".github", "workflows"), "*.yml")
             .Append(Path.Combine(root, "tools", "SharedKernel.CI.Tool", "README.md"));
         foreach (var file in files)
@@ -39,7 +39,7 @@ internal static partial class RepositoryToolCallers
                     continue;
                 }
 
-                // A bash array expands to nothing or to the values appended to it.
+                // WHY: a bash array expands to nothing or to the values appended to it.
                 yield return new RepositoryToolCaller(relativePath, [.. arguments.Where(static argument => argument != ArrayExpansion)]);
                 foreach (var values in appendedArguments)
                 {

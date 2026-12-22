@@ -134,7 +134,7 @@ public sealed class PostgreSqlEventStore : IEventStore, IAsyncDisposable
         {
             await using var connection = await dataSource.OpenConnectionAsync(ct);
             await using var transaction = await connection.BeginTransactionAsync(ct);
-            // One append at a time: positions follow the commit order, so a reader that stores its last position misses nothing.
+            // WHY: One append at a time: positions follow the commit order, so a reader that stores its last position misses nothing.
             await PostgreSqlTransactionAdvisoryLock.Acquire(connection, transaction, appendLockKey, ct);
 
             var recordedAt = timeProvider.GetUtcNow();

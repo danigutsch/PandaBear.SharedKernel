@@ -80,7 +80,7 @@ public sealed class MSBuildCodeFixRunner
         using var workspace = MSBuildWorkspace.Create();
         var solution = await openSolution(workspace, targetPath, ct).ConfigureAwait(false);
 
-        // Ctrl+C and SIGTERM sent to the process group also stop the MSBuild build host. When that happens as loading ends,
+        // WHY: Ctrl+C and SIGTERM sent to the process group also stop the MSBuild build host. When that happens as loading ends,
         // the workspace reports the lost build host as a load failure instead of throwing.
         ct.ThrowIfCancellationRequested();
         if (await ReportLoadFailures(workspace, error).ConfigureAwait(false))
@@ -148,7 +148,7 @@ public sealed class MSBuildCodeFixRunner
 
     private static async Task<bool> ReportLoadFailures(MSBuildWorkspace workspace, TextWriter error)
     {
-        // MSBuildWorkspace reports MSBuild errors and warnings, missing projects, and unsupported project types with the
+        // WHY: MSBuildWorkspace reports MSBuild errors and warnings, missing projects, and unsupported project types with the
         // same kind, so a harmless warning cannot be told apart from a project loaded without its sources or references.
         var failed = false;
         foreach (var diagnostic in workspace.Diagnostics.Where(static diagnostic => diagnostic.Kind == WorkspaceDiagnosticKind.Failure))
@@ -193,10 +193,10 @@ public sealed class MSBuildCodeFixRunner
     /// <returns>A one-line error when no SDK provides MSBuild, or <see langword="null"/> when MSBuild can be used.</returns>
     private static string? RegisterMSBuild()
     {
-        // Runs in one process, such as parallel tests, must not interleave checking and registering.
+        // WHY: Runs in one process, such as parallel tests, must not interleave checking and registering.
         lock (MSBuildRegistrationLock)
         {
-            // MSBuild is already registered, or its assemblies are already loaded and cannot be replaced.
+            // WHY: MSBuild is already registered, or its assemblies are already loaded and cannot be replaced.
             if (!MSBuildLocator.CanRegister)
             {
                 return null;
@@ -209,7 +209,7 @@ public sealed class MSBuildCodeFixRunner
             }
             catch (InvalidOperationException exception)
             {
-                // The message can span lines, such as the .NET host's report of a global.json that names a missing SDK.
+                // WHY: The message can span lines, such as the .NET host's report of a global.json that names a missing SDK.
                 var details = string.Join(' ', exception.Message.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
                 return $"No fixes were applied because MSBuild could not be loaded from a .NET SDK: {details}";
             }
@@ -293,7 +293,7 @@ public sealed class MSBuildCodeFixRunner
 
     private static async Task<Solution> ApplyChanges(Workspace workspace, Solution before, Solution after, CancellationToken ct)
     {
-        // MSBuildWorkspace adds an unconditional Compile item for a new document. Once we own the disk writes,
+        // WHY: MSBuildWorkspace adds an unconditional Compile item for a new document. Once we own the disk writes,
         // continue from the last applied solution because the original workspace snapshot has no new document.
         if (!ReferenceEquals(workspace.CurrentSolution, before)
             || after.GetChanges(before).GetProjectChanges().Any(static changes => changes.GetAddedDocuments().Any()))

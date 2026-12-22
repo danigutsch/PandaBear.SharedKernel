@@ -172,7 +172,7 @@ public static class SopsMetadataReader
 
             if (field.Name.Equals("shamir_threshold", StringComparison.OrdinalIgnoreCase))
             {
-                // The YAML subset represents scalar values as text. JSON preserves their original type.
+                // WHY: The YAML subset represents scalar values as text. JSON preserves their original type.
                 var direct = format == SopsFormat.Yaml ? value.ValueKind == JsonValueKind.String && value.GetString() is "0" or "1" :
                     value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var threshold) && threshold is 0 or 1;
                 if (!direct)

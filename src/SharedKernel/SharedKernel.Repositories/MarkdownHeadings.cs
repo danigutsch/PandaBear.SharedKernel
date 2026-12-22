@@ -105,7 +105,7 @@ internal static partial class MarkdownHeadings
 
     private static string HeadingText(string heading)
     {
-        // Code spans render their content literally; elsewhere a pair of underscore runs around text is emphasis.
+        // WHY: Code spans render their content literally; elsewhere a pair of underscore runs around text is emphasis.
         var text = new StringBuilder(heading.Length);
         var start = 0;
         foreach (Match span in CodeSpanPattern().Matches(heading))

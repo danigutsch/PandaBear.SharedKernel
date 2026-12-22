@@ -143,7 +143,7 @@ public sealed class ReadyFileTests : IDisposable
         // Arrange
         var path = Path.Combine(DirectoryPath, "ready.txt");
 
-        // The temporary file cannot be created, which stands for a write that fails half way.
+        // WHY: the temporary file cannot be created, which stands for a write that fails half way.
         _ = Directory.CreateDirectory(path + ".tmp");
         Action publish = () => ReadyFile.Publish(path, [("APP_DATABASE", "Host=127.0.0.1;Password=owner-secret")]);
 

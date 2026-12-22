@@ -52,7 +52,7 @@ public sealed class CoordinatedBuildGate
         }
         catch (OperationCanceledException)
         {
-            // The next caller waits for this turn; pass it on once the previous one passes.
+            // WHY: The next caller waits for this turn; pass it on once the previous one passes.
             _ = previous.ContinueWith(_ => turn.Pass(), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
             throw;
         }

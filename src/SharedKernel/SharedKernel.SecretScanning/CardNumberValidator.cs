@@ -54,7 +54,7 @@ public static class CardNumberValidator
         int three = Prefix(digits, 3);
         int four = Prefix(digits, 4);
 
-        // Maestro and Discover prefixes overlap broader ranges, so the narrow ones are checked first.
+        // WHY: Maestro and Discover prefixes overlap broader ranges, so the narrow ones are checked first.
         if (four is 5018 or 5020 or 5038 or 5893 or 6304 or 6759 or (>= 6761 and <= 6763) && length is >= 12 and <= 19)
         {
             return "Maestro";

@@ -240,7 +240,7 @@ public sealed class ConsumerVerificationTests
         using var scope = new ConsumerVerificationScope();
         await scope.Commit(ct);
         var marker = Path.Combine(scope.CandidateDirectory, "started.txt");
-        // Publish the marker after closing the file so Windows readers can open it.
+        // WHY: Publish the marker after closing the file so Windows readers can open it.
         const string publishAndWait = """alias.wait=!publish() { pwd > "$1.pending" && mv "$1.pending" "$1" && sleep 60; }; publish""";
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var run = scope.Verify(["git", "-c", publishAndWait, "wait", marker.Replace('\\', '/')], cancellation.Token);

@@ -16,7 +16,7 @@ internal static class LibraryCheckout
             throw new InvalidOperationException($"The library root does not exist: {libraryRoot}.");
         }
 
-        // At the top level, git prints "true" and then an empty prefix; in a subdirectory the prefix names it, and in a
+        // WHY: At the top level, git prints "true" and then an empty prefix; in a subdirectory the prefix names it, and in a
         // .git directory or a bare repository it prints "false".
         var location = Lines(await git(["rev-parse", "--is-inside-work-tree", "--show-prefix"], libraryRoot, ct).ConfigureAwait(false));
         if (location is not ["true", "", ..])

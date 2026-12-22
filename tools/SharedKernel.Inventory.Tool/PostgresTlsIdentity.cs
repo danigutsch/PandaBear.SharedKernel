@@ -35,7 +35,7 @@ internal sealed class PostgresTlsIdentity : IDisposable
         request.CertificateExtensions.Add(PostgresTlsNames.Extension(declaration.Names));
         request.CertificateExtensions.Add(new X509SubjectKeyIdentifierExtension(request.PublicKey, false));
 
-        // A positive serial of 127 random bits, with the top bit set below the sign bit so that its length is fixed.
+        // WHY: A positive serial of 127 random bits, with the top bit set below the sign bit so that its length is fixed.
         var serial = RandomNumberGenerator.GetBytes(16);
         serial[0] = (byte)((serial[0] & 0x3F) | 0x40);
         var from = DateTimeOffset.FromUnixTimeSeconds(now.ToUnixTimeSeconds());

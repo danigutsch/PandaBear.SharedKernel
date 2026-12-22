@@ -159,7 +159,7 @@ public sealed class PasswordProtectedExportTests
     public void Argon2id_library_matches_rfc_9106_test_vector()
     {
         // Arrange
-        // RFC 9106 section 5.3.
+        // WHY: RFC 9106 section 5.3.
         using var argon2 = new Argon2id(Enumerable.Repeat((byte)0x01, 32).ToArray())
         {
             Salt = Enumerable.Repeat((byte)0x02, 16).ToArray(),

@@ -60,7 +60,7 @@ public sealed class ShutdownRequestTests
         await input.Waiting.WaitAsync(Patience, ct);
 
         // Act
-        // A terminal that hangs up fails the blocked read; an exception on the reader thread would end the process before the server stopped.
+        // WHY: A terminal that hangs up fails the blocked read; an exception on the reader thread would end the process before the server stopped.
         input.Fail(new IOException("Input/output error"));
         await request.Wait().WaitAsync(Patience, ct);
 

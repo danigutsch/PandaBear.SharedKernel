@@ -99,7 +99,7 @@ public sealed class ConvergenceRun
 
             if (!apply)
             {
-                // A preview cannot know what applying would do, so pending changes do not hold back the steps that follow.
+                // WHY: a preview cannot know what applying would do, so pending changes do not hold back the steps that follow.
                 reports.Add(new StepReport(name, observed, [], null));
                 met[index] = true;
                 unsatisfied |= observed.Kind != ObservationKind.Satisfied;

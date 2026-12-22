@@ -24,7 +24,7 @@ internal sealed class OpenResponsesProtocol : IModelProtocol
             ["input"] = new JsonArray([.. call.Messages.SelectMany(message => message.Contents.Select(content => Item(call, message.Role, content)).OfType<JsonNode>())]),
             ["store"] = false,
 
-            // A server that cuts off the start of a long conversation would drop the rules of the agent, so it has to refuse instead.
+            // WHY: a server that cuts off the start of a long conversation would drop the rules of the agent, so it has to refuse instead.
             ["truncation"] = "disabled",
             ["include"] = new JsonArray("reasoning.encrypted_content"),
         };

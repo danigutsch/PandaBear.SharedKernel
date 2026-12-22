@@ -55,7 +55,7 @@ internal static class DevcontainerProcess
             }
         }
 
-        // Like a shell pipe, the copy ends when every process holding the output has closed it.
+        // WHY: Like a shell pipe, the copy ends when every process holding the output has closed it.
         await copy.ConfigureAwait(false);
         await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();

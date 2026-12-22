@@ -57,7 +57,7 @@ internal sealed class AppPolicyCheck(AppAccessDeclaration declaration, AppAccess
         var everyAddress = PolicyNodes.Get(entry, "everyAddressReason");
         if (PolicyNodes.Truthy(everyAddress))
         {
-            // A listener that must answer on every address is declared, not omitted, so that it is a decision on the page and not an absence nobody notices.
+            // WHY: a listener that must answer on every address is declared, not omitted, so that it is a decision on the page and not an absence nobody notices.
             return PolicyNodes.Stated(everyAddress)
                 ? SmokeVerdict.Pass($"{label} host network, every address by declared design{Statement(entry)}")
                 : SmokeVerdict.Fail($"{label}: everyAddressReason needs a reason");

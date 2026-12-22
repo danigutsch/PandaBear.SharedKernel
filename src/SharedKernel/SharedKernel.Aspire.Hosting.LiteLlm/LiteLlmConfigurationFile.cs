@@ -38,11 +38,11 @@ internal static class LiteLlmConfigurationFile
             ["model"] = "openai/" + model.ServerName,
             ["api_base"] = FromEnvironment + AddressVariable(number),
 
-            // Without a key LiteLLM refuses to start a request, also for a server that needs none.
+            // WHY: Without a key LiteLLM refuses to start a request, also for a server that needs none.
             ["api_key"] = model.Key is null ? "none" : FromEnvironment + ModelKeyVariable(number),
         },
 
-        // Requests in this format stay in it. Otherwise LiteLLM can translate them to chat completions.
+        // WHY: Requests in this format stay in it. Otherwise LiteLLM can translate them to chat completions.
         ["model_info"] = new JsonObject { ["supported_endpoints"] = new JsonArray("/v1/responses") },
     };
 }

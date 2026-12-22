@@ -44,7 +44,7 @@ public sealed class SlugLenientTests
     public void Surrogates_separate_words_instead_of_throwing()
     {
         // Arrange
-        // Lone surrogates are built in code: attribute arguments are stored as UTF-8 and would arrive as U+FFFD.
+        // WHY: Lone surrogates are built in code: attribute arguments are stored as UTF-8 and would arrive as U+FFFD.
         string[] inputs = ["a\uD800b", "\uDC00tour", "tour \uD83D\uDE00 42"];
 
         // Act

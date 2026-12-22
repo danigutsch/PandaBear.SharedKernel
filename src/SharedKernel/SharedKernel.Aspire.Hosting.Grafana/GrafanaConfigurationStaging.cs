@@ -100,7 +100,7 @@ internal static class GrafanaConfigurationStaging
             }
         }
 
-        // Keep the folder itself so a running container keeps its mount; only drop files that are no longer wanted.
+        // WHY: Keep the folder itself so a running container keeps its mount; only drop files that are no longer wanted.
         foreach (var existing in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
         {
             if (!files.ContainsKey(Path.GetRelativePath(root, existing).Replace('\\', '/')))

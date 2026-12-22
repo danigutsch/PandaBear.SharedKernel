@@ -191,7 +191,7 @@ internal sealed partial class IdentityProviderClient(
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         if (_options.ClientAuthentication == TokenEndpointClientAuthentication.BasicHeader && client.ClientSecret is not null)
         {
-            // RFC 6749 section 2.3.1: the identifier and secret are form-encoded before they are joined and Base64-encoded.
+            // WHY: RFC 6749 section 2.3.1: the identifier and secret are form-encoded before they are joined and Base64-encoded.
             var credentials = string.Concat(FormEncode(client.ClientId!), ":", FormEncode(client.ClientSecret));
             request.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(credentials)));
         }

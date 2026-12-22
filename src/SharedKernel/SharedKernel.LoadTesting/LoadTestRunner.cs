@@ -118,7 +118,7 @@ public sealed class LoadTestRunner
         Directory.CreateDirectory(runDirectory);
         if (container is not null && !OperatingSystem.IsWindows())
         {
-            // The generator image can run as an unprivileged user that is not the host user. Only the run directory that
+            // WHY: The generator image can run as an unprivileged user that is not the host user. Only the run directory that
             // this call created is shared; the sticky bit keeps that user from deleting or replacing files it does not own.
             File.SetUnixFileMode(
                 runDirectory,
@@ -196,7 +196,7 @@ public sealed class LoadTestRunner
         }
         catch (InvalidOperationException exception) when (run.Secrets.Count > 0)
         {
-            // The generator's message can repeat what it was given, so it is redacted and the original is not chained.
+            // WHY: The generator's message can repeat what it was given, so it is redacted and the original is not chained.
             throw new InvalidOperationException(ScenarioSecrets.Redact(exception.Message, run.Secrets));
         }
     }

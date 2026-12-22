@@ -36,7 +36,7 @@ public sealed class ForgejoReleaseStoreTests
     public async Task Listing_without_a_link_header_reads_pages_until_the_total_count()
     {
         // Arrange
-        // Forgejo 17 answers some lists, such as the labels of a repository, with X-Total-Count and no Link header.
+        // WHY: Forgejo 17 answers some lists, such as the labels of a repository, with X-Total-Count and no Link header.
         using var handler = new TestHttpMessageHandler();
         handler.Enqueue(Releases.Counted(Releases.Page(1, 50), 60));
         handler.Enqueue(Releases.Counted(Releases.Page(51, 10), 60));
@@ -58,7 +58,7 @@ public sealed class ForgejoReleaseStoreTests
     public async Task Without_paging_headers_the_list_ends_at_an_empty_page()
     {
         // Arrange
-        // A short page proves nothing without headers: the instance can page by fewer than 50, so an empty page ends the list.
+        // WHY: A short page proves nothing without headers: the instance can page by fewer than 50, so an empty page ends the list.
         using var handler = new TestHttpMessageHandler();
         handler.EnqueueJson(HttpStatusCode.OK, Releases.Page(1, 3));
         handler.EnqueueJson(HttpStatusCode.OK, "[]");

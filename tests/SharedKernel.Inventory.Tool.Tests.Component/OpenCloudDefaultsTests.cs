@@ -40,7 +40,7 @@ public sealed class OpenCloudDefaultsTests
     {
         // Arrange
         using var fixture = new OpenCloudFixture();
-        // A variable of its own: the process environment is shared with every test that runs in parallel.
+        // WHY: A variable of its own: the process environment is shared with every test that runs in parallel.
         using var variable = new ScopedEnvironmentVariable("OPENCLOUD_DEFAULTS_ADMIN_TOKEN", "fixture-admin");
         var site = await fixture.Write("token.yml", OpenCloudFixture.Declaration.Replace("switchctl", "no-such-switch-command-here", StringComparison.Ordinal)
             .Replace("OC_ADMIN_TOKEN", "OPENCLOUD_DEFAULTS_ADMIN_TOKEN", StringComparison.Ordinal));

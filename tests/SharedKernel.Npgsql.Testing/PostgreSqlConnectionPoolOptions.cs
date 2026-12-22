@@ -121,7 +121,7 @@ public sealed record PostgreSqlConnectionPoolOptions
         }
         catch (ArgumentException)
         {
-            // The parser's message may repeat a part of the value, which can carry a password, so it is dropped rather than wrapped.
+            // WHY: The parser's message may repeat a part of the value, which can carry a password, so it is dropped rather than wrapped.
             throw new ArgumentException("The value is not a PostgreSQL connection string.", nameof(connectionString));
         }
     }

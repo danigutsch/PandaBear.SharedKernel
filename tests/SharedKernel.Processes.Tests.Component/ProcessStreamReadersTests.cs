@@ -53,7 +53,8 @@ public sealed class ProcessStreamReadersTests
     [InlineData(false)]
     public async Task A_stream_a_little_over_the_limit_is_an_error_even_when_the_reads_finished_before_completed_was_called(bool onOutput)
     {
-        // Arrange: the read over the limit cancels overflow as it stops, so waiting for that cancellation means every read has
+        // Arrange
+        // WHY: The read over the limit cancels overflow as it stops, so waiting for that cancellation means every read has
         // finished before Completed is called; the empty stream ended first.
         using var overflow = new CancellationTokenSource();
         var overflowed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

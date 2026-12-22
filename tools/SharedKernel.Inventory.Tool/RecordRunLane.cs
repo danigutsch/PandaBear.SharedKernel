@@ -35,7 +35,7 @@ internal static class RecordRunLane
             }
             else if (!argument.StartsWith('-', StringComparison.Ordinal) && (argument.EndsWith(".yml", StringComparison.Ordinal) || argument.EndsWith(".yaml", StringComparison.Ordinal)))
             {
-                // The inventory is passed with -i and skipped above, so the first bare playbook-shaped argument is the playbook.
+                // WHY: The inventory is passed with -i and skipped above, so the first bare playbook-shaped argument is the playbook.
                 playbook ??= argument;
             }
         }

@@ -22,7 +22,7 @@ internal static class SavepointSaveExtensions
             return;
         }
 
-        // In a System.Transactions transaction EF Core otherwise closes the connection after each statement, and PostgreSQL refuses the
+        // WORKAROUND: In a System.Transactions transaction EF Core otherwise closes the connection after each statement, and PostgreSQL refuses the
         // return to the savepoint on the reopened connection, so it stays open until the savepoint is released.
         await dbContext.Database.OpenConnectionAsync(ct).ConfigureAwait(false);
         try

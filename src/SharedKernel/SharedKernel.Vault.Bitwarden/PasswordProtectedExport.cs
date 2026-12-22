@@ -25,7 +25,7 @@ public static class PasswordProtectedExport
         KdfConfig kdf = Kdf(envelope);
         using SymmetricKeys keys = BitwardenKeyDerivation.Derive(password, envelope.Salt!, kdf);
 
-        // Validation entry first: a wrong password fails here before the large payload is processed.
+        // WHY: Validation entry first: a wrong password fails here before the large payload is processed.
         _ = EncString.Decrypt(envelope.EncKeyValidation!, keys);
         byte[] plaintext = EncString.Decrypt(envelope.Data!, keys);
         try

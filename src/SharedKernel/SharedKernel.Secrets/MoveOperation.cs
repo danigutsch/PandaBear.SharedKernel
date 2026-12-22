@@ -53,11 +53,11 @@ internal static class MoveOperation
             return Result.Error<string>("The destination already exists.");
         }
 
-        // Reject invalid sources and rule changes before displacing anything.
+        // WHY: reject invalid sources and rule changes before displacing anything.
         await CiphertextMovePolicy.Check(root, source, destination, from, name, format, token).ConfigureAwait(false);
         await from.RenameChecked(source, to, newName, async pending =>
         {
-            // Validate the captured file, not just the previously observed source name.
+            // WHY: validate the captured file, not just the previously observed source name.
             await CiphertextMovePolicy.Check(root, source, destination, from, pending, format, token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
         }).ConfigureAwait(false);

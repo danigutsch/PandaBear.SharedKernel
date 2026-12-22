@@ -78,7 +78,7 @@ internal static class CompileMembership
         string dotnet, string projectPath, string? configuration, string? platform, string? framework, bool includeItems, CancellationToken ct)
     {
         var start = new ProcessStartInfo(dotnet) { WorkingDirectory = Path.GetDirectoryName(projectPath)! };
-        // The SDK must write only the requested MSBuild JSON, even when CI enables CLI diagnostics.
+        // WHY: The SDK must write only the requested MSBuild JSON, even when CI enables CLI diagnostics.
         start.Environment["DOTNET_CLI_CONTEXT_VERBOSE"] = "false";
         start.Environment["DOTNET_NOLOGO"] = "true";
         start.ArgumentList.Add("msbuild");

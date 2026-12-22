@@ -22,7 +22,7 @@ internal static class IdempotencyEntryRemoval
         }
         catch (DbUpdateConcurrencyException exception) when (exception.Entries.Any(candidate => ReferenceEquals(candidate.Entity, entry)))
         {
-            // A concurrent caller removed the row between the read and the delete; the entry is gone either way.
+            // WHY: A concurrent caller removed the row between the read and the delete; the entry is gone either way.
             dbContext.Entry(entry).State = EntityState.Detached;
             return false;
         }

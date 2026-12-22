@@ -94,7 +94,7 @@ public static class CulturePathRedirectExtensions
                 SameSite = SameSiteMode.Lax,
                 Secure = response.HttpContext.Request.IsHttps,
                 MaxAge = CookieLifetime,
-                // The browser matches the cookie path against the escaped request path.
+                // WHY: The browser matches the cookie path against the escaped request path.
                 Path = response.HttpContext.Request.PathBase.HasValue ? response.HttpContext.Request.PathBase.ToUriComponent() : "/",
                 IsEssential = true
             });
@@ -119,7 +119,7 @@ public static class CulturePathRedirectExtensions
 
         if (CulturePath.TryParseNonCanonical(request.Path, supportedCultures, out var named, out var remainder))
         {
-            // Same page, other spelling of the culture segment: one permanent, preference-independent redirect to the
+            // WHY: Same page, other spelling of the culture segment: one permanent, preference-independent redirect to the
             // canonical URL. The target is built like the one below, so it cannot leave the site either.
             // An empty remainder keeps the trailing slash, because the canonical home of a culture is /{culture}/.
             var canonical = request.PathBase + CulturePath.Prepend(remainder.HasValue ? remainder : new PathString("/"), named, supportedCultures) + request.QueryString;
@@ -131,7 +131,7 @@ public static class CulturePathRedirectExtensions
             ?? FromAcceptLanguage(request, supportedCultures)
             ?? supportedCultures.Default;
 
-        // The target is the path base plus a supported culture plus the original local path, so it always starts with
+        // WHY: The target is the path base plus a supported culture plus the original local path, so it always starts with
         // the site's own path base and a supported culture and can never be a scheme-relative or absolute URL.
         var location = request.PathBase + CulturePath.Prepend(request.Path, culture, supportedCultures) + request.QueryString;
         context.Response.Headers.Append(Microsoft.Net.Http.Headers.HeaderNames.Vary, "Accept-Language, Cookie");

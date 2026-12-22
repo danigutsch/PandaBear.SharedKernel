@@ -14,13 +14,13 @@ internal static class PlacementMarker
         var service = known.Service;
         if (row.Planned)
         {
-            // A planned service runs nowhere; its declared host IS the decision, so a marker could only hide a wrong one.
+            // WHY: A planned service runs nowhere; its declared host IS the decision, so a marker could only hide a wrong one.
             return Fail(known, $"{service} is planned and runs nowhere, so there is nothing for pending_move to move - declare the planned host instead");
         }
 
         if (row.Host == target)
         {
-            // The move landed. A marker that outlives its move would excuse the next real drift on this service.
+            // WHY: The move landed. A marker that outlives its move would excuse the next real drift on this service.
             return Fail(known, $"{service} is already declared on {target}, the host its pending_move names; the move is done, drop the marker");
         }
 
@@ -29,7 +29,7 @@ internal static class PlacementMarker
             return With(known, move: true);
         }
 
-        // Rolled back to constrained: memory puts it back where it runs, and the decision is still the destination. Held, not erased.
+        // WHY: Rolled back to constrained: memory puts it back where it runs, and the decision is still the destination. Held, not erased.
         return mode == PlacementMode.Constrained && known.Advised == row.Host && decided == target
             ? With(known, held: true)
             : Fail(known, $"{service}: pending_move names {target}, but its facts put it on {known.Advised} in {PlacementModes.Name(mode)} and on {decided} once memory allows - nothing would act on the marker");

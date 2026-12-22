@@ -72,7 +72,7 @@ public static class SettingsMerger
         var location = document.LocationOf(SandboxSetting.AllowAllUnixSockets);
         if (document.GetFlag(SandboxSetting.AllowAllUnixSockets) is not { } enabled)
         {
-            // Never replace a value of another type silently.
+            // WHY: Never replace a value of another type silently.
             if (wanted)
             {
                 throw new InvalidOperationException($"{document.Name}: {location} must be a boolean.");

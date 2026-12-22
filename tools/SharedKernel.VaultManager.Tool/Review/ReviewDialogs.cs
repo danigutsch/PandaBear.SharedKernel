@@ -26,7 +26,7 @@ internal sealed class ReviewDialogs(IApplication app) : IReviewDialogs
     /// <inheritdoc/>
     public QuitChoice AskQuit(bool canSave)
     {
-        // The last button is the default, so Enter saves, or keeps the review open when there is nothing to save to.
+        // WHY: The last button is the default, so Enter saves, or keeps the review open when there is nothing to save to.
         if (canSave)
         {
             return MessageBox.Query(app, "Unsaved decisions", "Save the decisions before quitting?", "Cancel", "Discard", "Save") switch

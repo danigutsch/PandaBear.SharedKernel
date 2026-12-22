@@ -198,7 +198,7 @@ public sealed class ChildProcessEnvironmentTests
             "{\"version\":2,\"dependencies\":{\"net10.0\":{\"A\":{\"type\":\"Direct\",\"resolved\":\"1.0.0\",\"contentHash\":\"HASH\"}}}}");
         var fakeGit = await RepositoryLocalGit.Create(repository.RootPath, TestContext.Current.CancellationToken);
 
-        // The snapshot requires a clean checkout, so the reviewed commit carries the fake.
+        // WHY: The snapshot requires a clean checkout, so the reviewed commit carries the fake.
         await repository.Commit();
 
         // Act

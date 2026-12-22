@@ -15,7 +15,7 @@ internal static class ScriptProgram
     /// <param name="script">The path of the script.</param>
     public static string[] Find(string script)
     {
-        // Like Linux does it: one program, and all the rest of the line is one argument.
+        // WHY: Like Linux does it: one program, and all the rest of the line is one argument.
         var parts = FirstLine(script) is var line && line.StartsWith(Marker, StringComparison.Ordinal)
             ? line[Marker.Length..].Trim().Split([' ', '\t'], 2, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
             : [];

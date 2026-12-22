@@ -224,7 +224,7 @@ public sealed class SecureFileTests : IDisposable
     public void WriteAllText_with_a_canceled_token_stops_before_it_creates_the_temporary_file()
     {
         // Arrange
-        // Creating the temporary file in a missing directory would fail, so only a write that stops first reports the
+        // WHY: creating the temporary file in a missing directory would fail, so only a write that stops first reports the
         // cancellation.
         var path = Path.Combine(DirectoryPath, "missing", "out.json");
         using var cancellation = new CancellationTokenSource();

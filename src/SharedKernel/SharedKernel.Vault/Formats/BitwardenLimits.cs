@@ -36,7 +36,7 @@ public static class BitwardenLimits
 
         int plaintextBytes = Encoding.UTF8.GetByteCount(value);
         int ciphertextBytes = ((plaintextBytes / 16) + 1) * 16;
-        // "2." + base64(16-byte IV) + "|" + base64(ciphertext) + "|" + base64(32-byte MAC)
+        // WHY: The layout is "2." + base64(16-byte IV) + "|" + base64(ciphertext) + "|" + base64(32-byte MAC).
         return 2 + 24 + 1 + Base64Length(ciphertextBytes) + 1 + 44;
     }
 

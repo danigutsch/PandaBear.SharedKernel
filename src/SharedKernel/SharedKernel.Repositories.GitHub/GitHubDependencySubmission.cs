@@ -137,7 +137,7 @@ public static class GitHubDependencySubmission
                 requestCancellation.Token).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
-                // Only the status code is reported; the response can echo request details.
+                // WHY: Only the status code is reported; the response can echo request details.
                 throw new InvalidOperationException(string.Create(
                     CultureInfo.InvariantCulture,
                     $"GitHub dependency submission failed with HTTP {(int)response.StatusCode}."));
@@ -163,7 +163,7 @@ public static class GitHubDependencySubmission
         }
         catch (HttpRequestException)
         {
-            // The transport message can carry request details, so it is never echoed.
+            // WHY: The transport message can carry request details, so it is never echoed.
             throw new InvalidOperationException("GitHub dependency submission request failed.");
         }
     }

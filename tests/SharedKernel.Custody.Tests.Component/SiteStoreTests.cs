@@ -256,6 +256,6 @@ public sealed class SiteStoreTests
         // Assert
         var keepException = await keep.ShouldThrow<CustodyRefusalException>();
         keepException.Message.ShouldBe("An encrypted file exceeds the supported size.");
-        await edge.ShouldThrow<FormatException>(); // the fake sops cannot parse the filler, so the size check let the file through
+        await edge.ShouldThrow<FormatException>(); // WHY: the fake sops cannot parse the filler, so the size check let the file through
     }
 }

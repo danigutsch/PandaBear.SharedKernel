@@ -171,7 +171,7 @@ internal sealed class IsolatedPodmanQuiescence(string procRoot, IEnumerable<stri
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            // A daemon that exits while it is read leaves a partial record; the next sample decides.
+            // WHY: A daemon that exits while it is read leaves a partial record; the next sample decides.
             return [];
         }
     }
@@ -209,7 +209,7 @@ internal sealed class IsolatedPodmanQuiescence(string procRoot, IEnumerable<stri
     {
         foreach (var (pid, startTime) in daemons)
         {
-            // The identity is read again right before the signal, so a reused process ID never receives it.
+            // WHY: The identity is read again right before the signal, so a reused process ID never receives it.
             if (FindDnsServers(runRoot, _procRoot).TryGetValue(pid, out var current) && current == startTime)
             {
                 _ = await signal(name, pid, ct).ConfigureAwait(false);
@@ -245,7 +245,7 @@ internal sealed class IsolatedPodmanQuiescence(string procRoot, IEnumerable<stri
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // The process exited, or it belongs to another user and so cannot inherit the private engine.
+            // WHY: The process exited, or it belongs to another user and so cannot inherit the private engine.
             return [];
         }
     }

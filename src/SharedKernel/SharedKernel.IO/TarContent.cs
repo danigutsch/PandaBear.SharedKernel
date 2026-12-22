@@ -36,7 +36,7 @@ public static class TarContent
         var reader = new TarReader(archive, leaveOpen: true);
         await using (reader.ConfigureAwait(false))
         {
-            // The scan continues after the match, so a second entry of the same name cannot replace the verified one later.
+            // WHY: The scan continues after the match, so a second entry of the same name cannot replace the verified one later.
             while (await Next(reader, ct).ConfigureAwait(false) is { } entry)
             {
                 if (!string.Equals(entry.Name, member, StringComparison.Ordinal))

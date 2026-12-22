@@ -142,7 +142,7 @@ internal sealed class GroupMerger
 
     private VaultItem MergeFolder(VaultItem result)
     {
-        // The folder is a single value: a folder on one side is kept, and different folders go through the policy. A folder
+        // WHY: The folder is a single value: a folder on one side is kept, and different folders go through the policy. A folder
         // that is not used is listed in the additional folders field.
         var values = new List<(string Key, List<VaultItem> Holders)>();
         foreach (var member in newestFirst.Where(member => !string.IsNullOrWhiteSpace(member.FolderPath)))
@@ -209,7 +209,7 @@ internal sealed class GroupMerger
 
     private VaultItem MergeScalar(VaultItem result, ScalarField field)
     {
-        // Distinct present values, newest holder first. Each entry keeps every member holding that value.
+        // WHY: Distinct present values, newest holder first. Each entry keeps every member holding that value.
         var values = new List<(string Key, List<VaultItem> Holders)>();
         foreach (var member in newestFirst)
         {
@@ -282,7 +282,7 @@ internal sealed class GroupMerger
 
     private (VaultItem Winner, ResolutionKind Resolution) PickWinner(List<(string Key, List<VaultItem> Holders)> values)
     {
-        // values[0] holds the newest present value, or the first member's value when no holder has a timestamp.
+        // WHY: values[0] holds the newest present value, or the first member's value when no holder has a timestamp.
         var provisional = values[0].Holders[0];
         if (policy.Kind == MergePolicyKind.Ask)
         {
@@ -323,7 +323,7 @@ internal sealed class GroupMerger
 
     private VaultItem PreserveForeignScalar(VaultItem result, ScalarField field)
     {
-        // The field belongs to another item type: keep every distinct value as a hidden field.
+        // WHY: The field belongs to another item type: keep every distinct value as a hidden field.
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var member in newestFirst)
         {
@@ -415,7 +415,7 @@ internal sealed class GroupMerger
             }
         }
 
-        // A decision naming a member that is no longer in the group is stale and ignored.
+        // WHY: A decision naming a member that is no longer in the group is stale and ignored.
         return null;
     }
 

@@ -96,7 +96,7 @@ internal static class PrereleasePruning
             inner = exception;
         }
 
-        // The release may or may not be gone after a timeout or a lost connection, so it is not counted as deleted.
+        // WHY: The release may or may not be gone after a timeout or a lost connection, so it is not counted as deleted.
         throw new HttpRequestException(
             $"{inner.Message} The release was {Tag(release)}.{Environment.NewLine}"
             + $"Deleted before the failure: {(deleted.Count == 0 ? "none" : string.Join(", ", deleted))}.{Environment.NewLine}"

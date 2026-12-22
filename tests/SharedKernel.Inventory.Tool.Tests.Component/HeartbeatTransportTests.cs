@@ -13,7 +13,7 @@ public sealed class HeartbeatTransportTests
         using var handler = HeartbeatTransport.Open(IPAddress.Loopback);
         using var http = new HttpClient(handler, disposeHandler: false);
 
-        // The listener only answers its own host name, so the request keeps the unresolvable host in its URL and presents the listener's name in the Host header.
+        // WHY: The listener only answers its own host name, so the request keeps the unresolvable host in its URL and presents the listener's name in the Host header.
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri($"http://pinned.example.test:{responder.Port}/probe")) { Content = new ByteArrayContent([]) };
         request.Headers.Host = $"127.0.0.1:{responder.Port}";
 

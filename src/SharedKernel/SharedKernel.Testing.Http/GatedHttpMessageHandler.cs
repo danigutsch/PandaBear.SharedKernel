@@ -81,7 +81,7 @@ public sealed class GatedHttpMessageHandler(HttpMessageHandler innerHandler)
             return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
         }
 
-        // Count the request as held before recording it, so a completed wait observes it as pending.
+        // WHY: Count the request as held before recording it, so a completed wait observes it as pending.
         Interlocked.Increment(ref _pendingCount);
         try
         {
@@ -118,7 +118,7 @@ public sealed class GatedHttpMessageHandler(HttpMessageHandler innerHandler)
             return base.Send(request, cancellationToken);
         }
 
-        // Count the request as held before recording it, so a completed wait observes it as pending.
+        // WHY: Count the request as held before recording it, so a completed wait observes it as pending.
         Interlocked.Increment(ref _pendingCount);
         try
         {

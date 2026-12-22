@@ -147,7 +147,7 @@ public static class SiteThemeStylesheet
         css.Append(sample).Append(" .site-card p {\n    margin: 0;\n    color: var(--site-color-muted);\n}\n");
         css.Append(scope).Append(" .site-theme-preview__swatch {\n    display: inline-block;\n    min-width: 2.5em;\n    margin-inline-end: 0.5em;\n    padding: 0 0.25em;\n    border: 1px solid currentColor;\n    text-align: center;\n}\n");
 
-        // The swatches take their colours from these rules, not from style attributes, which a policy without 'unsafe-inline' blocks.
+        // WHY: The swatches take their colours from these rules, not from style attributes, which a policy without 'unsafe-inline' blocks.
         foreach (var role in Enum.GetValues<ThemeColorRole>())
         {
             var name = ThemeNames.Css(role);

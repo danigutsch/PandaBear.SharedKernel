@@ -59,7 +59,7 @@ internal static class CodeFixRunnerProcess
     public static ProcessStartInfo CompileItemsStartInfo(string projectPath, string configuration)
     {
         var startInfo = Dotnet(Path.GetDirectoryName(projectPath)!);
-        // Keep the independent compile-membership assertion on the SDK's JSON output.
+        // WHY: Keep the independent compile-membership assertion on the SDK's JSON output.
         startInfo.Environment["DOTNET_CLI_CONTEXT_VERBOSE"] = "false";
         startInfo.Environment["DOTNET_NOLOGO"] = "true";
         startInfo.ArgumentList.Add("msbuild");
@@ -85,7 +85,7 @@ internal static class CodeFixRunnerProcess
         var started = Stopwatch.GetTimestamp();
         try
         {
-            // The runner ends the process tree on a timeout, on cancellation and on output above its limit.
+            // WHY: The runner ends the process tree on a timeout, on cancellation and on output above its limit.
             var result = await new BoundedProcessRunner(exitTimeout).Run(startInfo, forward: null, ct);
             return new CodeFixRunnerInvocationResult(result.ExitCode, result.StandardOutput, result.StandardError);
         }

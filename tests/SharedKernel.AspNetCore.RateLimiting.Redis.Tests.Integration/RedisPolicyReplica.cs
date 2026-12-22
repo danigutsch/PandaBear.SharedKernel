@@ -30,7 +30,7 @@ internal sealed class RedisPolicyReplica : IAsyncDisposable
                 .AddSharedRemoteIpFixedWindowPolicy(PolicyName, permitLimit: 2, window: TimeSpan.FromMinutes(1))
                 .UseNoStoreRetryAfterRejection());
 
-            // The tests set the client address on each request themselves; outside Development the host must say so to start.
+            // WHY: The tests set the client address on each request themselves; outside Development the host must say so to start.
             builder.Services.Configure<ClientAddressTrustOptions>(static options => options.DirectClientConnections = true);
         });
         var app = new ApplicationBuilder(_host.Services);

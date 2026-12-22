@@ -81,7 +81,7 @@ public static class GeneratedProtectionMaterialExtensions
         CreatePrivateDirectory(root);
         if (!HasUsableCertificate(certificatePath))
         {
-            // A key ring is only readable with the certificate that protected it, so a replaced certificate
+            // WHY: A key ring is only readable with the certificate that protected it, so a replaced certificate
             // orphans its keys. They are moved aside rather than deleted so nothing is lost irreversibly.
             if (Directory.Exists(keyDirectory))
             {
@@ -130,7 +130,7 @@ public static class GeneratedProtectionMaterialExtensions
             options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
         }
 
-        // Written to a new file and moved into place, so a concurrent AppHost or an interrupted write never
+        // WHY: Written to a new file and moved into place, so a concurrent AppHost or an interrupted write never
         // exposes a partial certificate, and the final file always gets the owner-only mode of a new file.
         var temporaryPath = $"{path}.{Guid.NewGuid():N}.tmp";
         using (var stream = new FileStream(temporaryPath, options))
@@ -146,7 +146,7 @@ public static class GeneratedProtectionMaterialExtensions
         Directory.CreateDirectory(path);
         if (!OperatingSystem.IsWindows())
         {
-            // Also tightens a directory that already existed with broader permissions.
+            // WHY: Also tightens a directory that already existed with broader permissions.
             File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         }
     }

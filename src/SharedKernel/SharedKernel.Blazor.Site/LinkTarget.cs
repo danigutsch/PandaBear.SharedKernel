@@ -93,7 +93,7 @@ public sealed class LinkTarget : ValueObject
     {
         if (value[0] != '/')
         {
-            // A path, query or fragment relative to the current page, for example "tours", "?page=2" or "#top".
+            // WHY: a path, query or fragment relative to the current page, for example "tours", "?page=2" or "#top".
             return Result.Ok(new LinkTarget(value, false));
         }
 
@@ -104,7 +104,7 @@ public sealed class LinkTarget : ValueObject
 
     private static Result<LinkTarget> Web(string value, string scheme)
     {
-        // WebUrl canonicalizes the scheme and host; the target keeps the address exactly as supplied.
+        // WHY: WebUrl canonicalizes the scheme and host; the target keeps the address exactly as supplied.
         var url = WebUrl.Create(value, field: "href", label: "An http or https link address");
         return url.IsSuccess
             ? Result.Ok(new LinkTarget(value, string.Equals(scheme, HttpsScheme, StringComparison.OrdinalIgnoreCase)))

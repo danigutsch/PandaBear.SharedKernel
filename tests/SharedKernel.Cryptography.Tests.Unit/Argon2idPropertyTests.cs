@@ -84,7 +84,7 @@ public sealed class Argon2idPropertyTests
     public void Memory_is_rounded_down_to_a_multiple_of_four_times_the_lanes_but_still_bound_into_the_tag()
     {
         // Act, Assert
-        // 35 KiB and 32 KiB use the same 32 blocks with two lanes, yet the requested size is part of the initial hash.
+        // WHY: 35 KiB and 32 KiB use the same 32 blocks with two lanes, yet the requested size is part of the initial hash.
         CryptographyVectors.Tag(Password, Salt, 2, 35, 2, 32, [], []).ShouldNotBe(CryptographyVectors.Tag(Password, Salt, 2, 32, 2, 32, [], []));
     }
 

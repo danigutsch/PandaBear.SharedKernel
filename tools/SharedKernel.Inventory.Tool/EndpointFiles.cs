@@ -22,7 +22,7 @@ internal static class EndpointFiles
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException)
         {
-            // The message of a framework exception names the full path, which a transcript does not need.
+            // WHY: the message of a framework exception names the full path, which a transcript does not need.
             throw new IOException(ex is FileNotFoundException or DirectoryNotFoundException ? "The file does not exist." : "The file cannot be read.", ex);
         }
 

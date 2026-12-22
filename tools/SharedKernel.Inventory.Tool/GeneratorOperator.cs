@@ -30,7 +30,7 @@ internal static class GeneratorOperator
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or NotSupportedException or DecoderFallbackException)
         {
-            // A framework message names a full path, which a transcript does not need; only the fixed messages of the bounded reader are repeated.
+            // WHY: a framework message names a full path, which a transcript does not need; only the fixed messages of the bounded reader are repeated.
             await io.Error.WriteLineAsync((ex is IOException && KnownReadFailures.Contains(ex.Message) ? ex.Message : "A file cannot be read or written.").AsMemory(), ct).ConfigureAwait(false);
             return ToolExitCodes.NoResult;
         }

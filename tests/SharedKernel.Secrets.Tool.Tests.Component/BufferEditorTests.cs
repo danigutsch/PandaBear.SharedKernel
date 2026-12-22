@@ -97,7 +97,7 @@ public sealed class BufferEditorTests
         // Act
         int result = BufferEditor.Run(file, root.Path, root.Path, true, (_, reveal) =>
         {
-            // A native writer can change the held Unix file independently of .NET's FileShare flags.
+            // WHY: a native writer can change the held Unix file independently of .NET's FileShare flags.
             var request = new ToolRequest("/usr/bin/truncate", ["-s", size.ToString(System.Globalization.CultureInfo.InvariantCulture), file]);
             using var resize = new SystemToolRunner().Run(request, TestContext.Current.CancellationToken).GetAwaiter().GetResult();
             resize.ExitCode.ShouldBe(0);

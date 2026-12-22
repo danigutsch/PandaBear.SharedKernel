@@ -128,7 +128,7 @@ internal static class ProjectSelectionPlan
             || await CandidateApplicability.RequiresCandidate(root, candidateExcludedSource, selection, changes, Git, ct).ConfigureAwait(false);
         Directory.CreateDirectory(directory);
 
-        // A filter left by an earlier plan in the same directory must not look selected.
+        // WHY: A filter left by an earlier plan in the same directory must not look selected.
         foreach (var stale in Directory.EnumerateFiles(directory, "*.slnf"))
         {
             File.Delete(stale);
@@ -187,7 +187,7 @@ internal static class ProjectSelectionPlan
             await outputs.Write(values, ct).ConfigureAwait(false);
         }
 
-        // Changed paths come from the pull request, so each reason line is escaped.
+        // WHY: Changed paths come from the pull request, so each reason line is escaped.
         foreach (var reason in selection.Reasons)
         {
             await output.WriteLineAsync(ControlCharacters.Escape(reason)).ConfigureAwait(false);

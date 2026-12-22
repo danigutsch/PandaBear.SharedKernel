@@ -55,7 +55,7 @@ public sealed class SlugTests
     public void A_lone_surrogate_is_rejected_instead_of_throwing()
     {
         // Arrange
-        // Lone surrogates are built in code: attribute arguments are stored as UTF-8 and would arrive as U+FFFD.
+        // WHY: lone surrogates are built in code: attribute arguments are stored as UTF-8 and would arrive as U+FFFD.
         string[] inputs = ["a\uD800", "\uDC00a", "tour \uD83D"];
 
         // Act

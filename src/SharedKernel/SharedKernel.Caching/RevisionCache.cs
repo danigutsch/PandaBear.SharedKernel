@@ -72,7 +72,7 @@ public sealed class RevisionCache<TKey, TValue>
         var loaded = await _load(key, generation.Revision, ct).ConfigureAwait(false);
         lock (_gate)
         {
-            // A load that finished after a newer revision was seen belongs to a dropped generation: answer it, do not store it.
+            // WHY: A load that finished after a newer revision was seen belongs to a dropped generation: answer it, do not store it.
             return ReferenceEquals(generation, _current) ? generation.Values.GetOrAdd(key, loaded) : loaded;
         }
     }

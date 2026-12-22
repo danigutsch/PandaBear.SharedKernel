@@ -30,7 +30,7 @@ internal sealed class IsolatedGit(string directory)
             File.Delete(file);
         }
 
-        // Git creates this last.
+        // WHY: Git creates this last, so its absence means the repository is missing or incomplete.
         if (!Directory.Exists(Path.Join(directory, "objects", "info")))
         {
             Directory.CreateDirectory(directory);
@@ -139,7 +139,7 @@ internal sealed class IsolatedGit(string directory)
         start.Environment["LC_ALL"] = "C";
         start.Environment["GIT_DIR"] = directory;
 
-        // The home directory can have a file with logins.
+        // WHY: The home directory can have a file with logins.
         start.Environment["HOME"] = directory;
         start.Environment["USERPROFILE"] = directory;
         start.Environment["GIT_CONFIG_NOSYSTEM"] = "1";
@@ -157,7 +157,7 @@ internal sealed class IsolatedGit(string directory)
             }
         }
 
-        // The environment keeps the token out of the list of processes, and these settings win over those of the repository.
+        // WHY: The environment keeps the token out of the list of processes, and these settings win over those of the repository.
         IReadOnlyList<(string Key, string Value)> all =
         [
             ("core.bare", files is null ? "true" : "false"),

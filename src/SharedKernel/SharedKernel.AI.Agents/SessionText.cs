@@ -41,7 +41,7 @@ internal static class SessionText
         }
         catch (Exception exception) when (exception is JsonException or ArgumentException or InvalidOperationException or NotSupportedException)
         {
-            // A model can cut a character in half. The tool will refuse it, so the session goes on.
+            // WHY: A model can cut a character in half. The tool will refuse it, so the session goes on.
             return "(The arguments are not valid text.)";
         }
     }

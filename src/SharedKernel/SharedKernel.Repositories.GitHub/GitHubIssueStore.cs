@@ -84,7 +84,7 @@ public sealed class GitHubIssueStore(string repository, GitHubConnection connect
             return;
         }
 
-        // GitHub answers 404 for an issue without the label, and also for an issue that is missing or that the account cannot see.
+        // WHY: GitHub answers 404 for an issue without the label, and also for an issue that is missing or that the account cannot see.
         var issue = await Find(number, cancellationToken).ConfigureAwait(false);
         if (issue is null || issue.HasLabel(label))
         {

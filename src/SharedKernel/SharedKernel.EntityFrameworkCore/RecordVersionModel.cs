@@ -53,7 +53,7 @@ internal sealed class RecordVersionModel
             .SelectMany(entityType => entityType.GetForeignKeys().Where(key => IsOwner(entityType, key)).Select(key => (Part: entityType, Key: key)))
             .ToList();
 
-        // A part can be reached through another part, so every pass over the candidates can make more of them parts.
+        // WHY: A part can be reached through another part, so every pass over the candidates can make more of them parts.
         var versioned = new HashSet<IEntityType>(versions.Keys);
         int known;
         do

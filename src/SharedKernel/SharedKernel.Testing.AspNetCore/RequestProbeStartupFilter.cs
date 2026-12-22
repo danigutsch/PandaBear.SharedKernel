@@ -45,7 +45,7 @@ public sealed class RequestProbeStartupFilter(RequestLifetimeProbe probe) : ISta
                         }
                         catch (Microsoft.AspNetCore.Connections.ConnectionResetException)
                         {
-                            // Kestrel cancels the request token on another thread, so the reset can be seen first.
+                            // WHY: Kestrel cancels the request token on another thread, so the reset can be seen first.
                             probe.OnAborted();
                             throw;
                         }

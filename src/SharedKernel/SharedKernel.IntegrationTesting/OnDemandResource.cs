@@ -79,7 +79,7 @@ public sealed class OnDemandResource<T> : IAsyncDisposable
     [RuleExemption(RuleIds.SKSTYLE021, "A keyed demand retries synchronous refusal of a released entry. Failures from the start delegate must stay on the returned task.")]
     public Task<T> Get(CancellationToken ct)
     {
-        // Lock is recursive and nothing is published until the delegate returns, so a nested call would start again, forever.
+        // WHY: Lock is recursive and nothing is published until the delegate returns, so a nested call would start again, forever.
         if (_gate.IsHeldByCurrentThread)
         {
             throw new InvalidOperationException("The start delegate of an on-demand resource must not call Get on the same instance.");
@@ -92,7 +92,7 @@ public sealed class OnDemandResource<T> : IAsyncDisposable
         {
             ObjectDisposedException.ThrowIf(_disposal is not null, this);
 
-            // ponytail: the gate is held while the delegate runs its synchronous part, so disposal cannot interleave
+            // WHY: ponytail: the gate is held while the delegate runs its synchronous part, so disposal cannot interleave
             // with the first start and concurrent callers wait for that part. Publish a TaskCompletionSource first and
             // run the delegate outside the gate if the synchronous part ever becomes slow enough to matter.
             started = _started ??= Begin(_start, _startCancellation.Token);
@@ -142,7 +142,7 @@ public sealed class OnDemandResource<T> : IAsyncDisposable
         }
         catch (OperationCanceledException cancellation) when (!token.IsCancellationRequested)
         {
-            // Only disposal cancels this token. Any other cancellation, such as the start's own startup timeout,
+            // WHY: Only disposal cancels this token. Any other cancellation, such as the start's own startup timeout,
             // would reach every caller as a bare "A task was canceled." that names no cause.
             throw new InvalidOperationException(
                 "The on-demand resource start was cancelled although disposal did not request it, for example by its own startup timeout.",
@@ -158,7 +158,7 @@ public sealed class OnDemandResource<T> : IAsyncDisposable
         }
         catch when (started.IsCompleted && !started.IsCompletedSuccessfully)
         {
-            // The caller is about to receive the failure of the start, so disposal does not report it again.
+            // WHY: The caller is about to receive the failure of the start, so disposal does not report it again.
             Volatile.Write(ref _startFailureReported, true);
             throw;
         }
@@ -177,7 +177,7 @@ public sealed class OnDemandResource<T> : IAsyncDisposable
         {
             _startCancellation.Dispose();
 
-            // Overlapping calls wait for this outcome but never repeat its failure, so this task never faults.
+            // WHY: Overlapping calls wait for this outcome but never repeat its failure, so this task never faults.
             released.SetResult();
         }
     }
@@ -194,14 +194,14 @@ public sealed class OnDemandResource<T> : IAsyncDisposable
             }
             catch (Exception failure)
             {
-                // A callback registered on the start token threw. The token is cancelled all the same, so the start is
+                // WHY: A callback registered on the start token threw. The token is cancelled all the same, so the start is
                 // still awaited and its value released before this failure is reported.
                 failures.Add(failure);
             }
         }
         else if (started.IsFaulted && Volatile.Read(ref _startFailureReported))
         {
-            // A caller of Get already received this failure.
+            // WHY: A caller of Get already received this failure.
             return;
         }
 

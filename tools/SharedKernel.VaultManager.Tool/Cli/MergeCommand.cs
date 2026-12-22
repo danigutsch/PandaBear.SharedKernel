@@ -173,7 +173,7 @@ internal static class MergeCommand
         (MergeDecisions Decisions, BriefDocument Brief)? agent = null;
         if (arguments.AgentDecisions is { } agentPath)
         {
-            // Read once, before any password is asked, so the files checked are the files merged.
+            // WHY: Read once, before any password is asked, so the files checked are the files merged.
             var fromAgent = (Decisions: ReadAgentDecisions(agentPath), Brief: BriefFile.Read(arguments.Brief!));
             bool sameInputs = SameInputs(arguments, fromAgent.Brief, error);
             if (!Report(agentPath, AgentDecisions.Check(fromAgent.Decisions, fromAgent.Brief), "decides what an agent may not", error) || !sameInputs)
@@ -188,7 +188,7 @@ internal static class MergeCommand
         ScannedVault scanned = VaultPipeline.Scan(pipeline.Load(arguments.Inputs, ct), ct);
         var request = new MergeRequest { Policy = arguments.Policy, Decisions = decisions };
 
-        // The first merge requests no output, so the new export password is asked only when the vault will be written. The
+        // WHY: The first merge requests no output, so the new export password is asked only when the vault will be written. The
         // last merge writes the vault once nothing is pending. Every merge uses the same scanned vault, so each input is read
         // and each password asked once.
         PipelineResult result;
@@ -219,7 +219,7 @@ internal static class MergeCommand
             result = pipeline.Merge(scanned, request, ct);
             if (arguments.Brief is { } briefPath)
             {
-                // Written before the vault, so a brief that cannot be written stops the merge before anything else is written.
+                // WHY: Written before the vault, so a brief that cannot be written stops the merge before anything else is written.
                 ct.ThrowIfCancellationRequested();
                 BriefFile.Write(briefPath, BriefBuilder.Build(BriefInputs(arguments), scanned, result, decisions), ct);
             }
@@ -280,7 +280,7 @@ internal static class MergeCommand
     // Each file is checked against the inputs and the files checked before it, so no two of them are one file.
     private static bool CanWriteFiles(MergeArguments arguments, TextWriter error)
     {
-        // With agent decisions, the brief and the agent's file are read, never written.
+        // WHY: With agent decisions, the brief and the agent's file are read, never written.
         List<(string Path, string Name)> written = arguments.AgentDecisions is { } agentPath
             ? [(agentPath, AgentDecisionsFileName), (arguments.Brief!, BriefFileName)]
             : [];
@@ -341,7 +341,7 @@ internal static class MergeCommand
         int exitCode;
         if (result.OutputWritten)
         {
-            // Said before the report is written, so a report that cannot be written never hides the written vault.
+            // WHY: Said before the report is written, so a report that cannot be written never hides the written vault.
             string outputPath = PrintableText.OneLine(arguments.Output);
             output.WriteLine(arguments.Plaintext
                 ? $"Wrote the merged vault to {outputPath} as unencrypted JSON. Delete it after the import."

@@ -126,7 +126,7 @@ public sealed class CiMachine
         }
 
         configure(startInfo);
-        // Without a timeout the runner gets the caller's token itself, and no timer is created.
+        // WHY: Without a timeout the runner gets the caller's token itself, and no timer is created.
         using var timeoutSource = timeout == Timeout.InfiniteTimeSpan ? null : new CancellationTokenSource(timeout, TimeProvider);
         using var linked = timeoutSource is null ? null : CancellationTokenSource.CreateLinkedTokenSource(ct, timeoutSource.Token);
         using var transcript = echo is null ? null : new TimestampedTranscript(echo, TimeProvider);
@@ -142,7 +142,7 @@ public sealed class CiMachine
                 exception);
         }
 
-        // A forwarding runner returns no output, so the transcript holds it; a runner that ignores the writer returns it.
+        // WHY: A forwarding runner returns no output, so the transcript holds it; a runner that ignores the writer returns it.
         var output = transcript is null ? result.StandardOutput : transcript.Text + result.StandardOutput;
         if (result.ExitCode != 0)
         {

@@ -70,7 +70,7 @@ public abstract class AspireSystemFixture : IAsyncDisposable
     [SuppressMessage(RuleCategories.Design, RuleIds.CA1031, Justification = "The workspace is removed before stop failures are reported.")]
     public async ValueTask DisposeAsync()
     {
-        // The workspace removal below takes every profile folder with it.
+        // WHY: The workspace removal below takes every profile folder with it.
         _disposing = true;
         Exception? stopFailure = null;
         try
@@ -125,7 +125,7 @@ public abstract class AspireSystemFixture : IAsyncDisposable
         var folder = Workspace.Folder(profile);
         if (Directory.EnumerateFileSystemEntries(folder).Any())
         {
-            // A start that failed before its profile was stopped can leave files behind; only a restart ever finds them.
+            // WHY: A start that failed before its profile was stopped can leave files behind; only a restart ever finds them.
             await Workspace.RemoveFolder(profile).ConfigureAwait(false);
             folder = Workspace.Folder(profile);
         }

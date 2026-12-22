@@ -60,7 +60,7 @@ public sealed partial class PostgreSqlJobScheduler
 
     private async Task VerifyRunningJobIndex(NpgsqlTransaction transaction, CancellationToken ct)
     {
-        // Match PostgreSQL's non-pretty deparse of the partial predicate defined by CreateSchemaSql.
+        // WHY: Match PostgreSQL's non-pretty deparse of the partial predicate defined by CreateSchemaSql.
         await using var command = CreateCommand(
             """
             SELECT EXISTS (
@@ -195,7 +195,7 @@ public sealed partial class PostgreSqlJobScheduler
             return null;
         }
 
-        // Re-read after grabbing the row. A previous holder can change executions without changing the job row.
+        // WHY: Re-read after grabbing the row. A previous holder can change executions without changing the job row.
         var work = await ReadReadyWork(jobName, transaction, ct).ConfigureAwait(false);
         if (work is null)
         {

@@ -23,7 +23,7 @@ internal sealed record DrillPlan(DateTime StopAt, DateTime RestartAt, DateTime L
         var today = now.Date + drill.WindowStart;
         var yesterday = today - TimeSpan.FromDays(1);
 
-        // Yesterday's window always opened before now, so it holds the moment exactly when it has not closed yet; otherwise today's window is the one to judge.
+        // WHY: Yesterday's window always opened before now, so it holds the moment exactly when it has not closed yet; otherwise today's window is the one to judge.
         var opens = now < yesterday + length ? yesterday : today;
         var (closes, latest, restart) = (opens + length, opens + length - down, now + down);
         var window = $"{Format(drill.WindowStart)}-{Format(drill.WindowEnd)}";

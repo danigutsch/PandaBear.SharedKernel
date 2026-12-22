@@ -62,7 +62,7 @@ public sealed class MutationTestRunTests : IDisposable
         var log = Path.Combine(scope.Root, "processes.log");
         var fakeBin = Path.Combine(scope.Root, "fake-bin");
 
-        // The fake dotnet installs a fake dotnet-stryker that fails for the failing config.
+        // WHY: The fake dotnet installs a fake dotnet-stryker that fails for the failing config.
         FakeExecutable.WriteScript(Path.Combine(fakeBin, "dotnet"), """
             printf '%s|dotnet %s\n' "$PWD" "$*" >> "$FAKE_LOG"
             [ "$1 $2 $3 $4 $5 $6" = "tool install dotnet-stryker --version 4.15.0 --tool-path" ] || exit 9

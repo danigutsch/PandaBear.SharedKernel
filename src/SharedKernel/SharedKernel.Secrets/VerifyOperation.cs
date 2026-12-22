@@ -98,7 +98,7 @@ internal static class VerifyOperation
 
         if (rule is not null && !named)
         {
-            // The structural rule: nothing in a rule's scope is skipped because of what it contains. A file that is not named *.sops.* is not judged, and that fails the run.
+            // WHY: The structural rule: nothing in a rule's scope is skipped because of what it contains. A file that is not named *.sops.* is not judged, and that fails the run.
             tally.Unjudgeable++;
             await EscapedOutput.Line(error, $"{relative}: not judged: name does not mark it as SOPS-encrypted (rename it to *.sops.<ext>, or move it out of the rule's scope)", cancellationToken).ConfigureAwait(false);
             return;
@@ -123,7 +123,7 @@ internal static class VerifyOperation
 
         if (rule is null)
         {
-            // Best effort outside every rule: a file that looks like SOPS (by a heuristic that cannot be complete) is listed as uncovered.
+            // WHY: Best effort outside every rule: a file that looks like SOPS (by a heuristic that cannot be complete) is listed as uncovered.
             var sniffed = SopsSniffer.Classify(bytes, out _, out _);
             if (named || sniffed == SniffResult.Sops)
             {

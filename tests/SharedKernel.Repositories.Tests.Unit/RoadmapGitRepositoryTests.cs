@@ -49,7 +49,7 @@ public sealed class RoadmapGitRepositoryTests
     public async Task Git_queries_start_nothing_when_no_absolute_path_entry_holds_git()
     {
         // Arrange
-        // The current directory and an empty entry are the only PATH entries.
+        // WHY: the current directory and an empty entry are the only PATH entries.
         using var pathScope = new EnvironmentVariableScope("PATH", "." + Path.PathSeparator);
         var started = false;
         var repository = new RoadmapGitRepository((_, _) =>

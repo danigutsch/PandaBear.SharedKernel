@@ -19,7 +19,7 @@ internal sealed class HtmlDocumentWriter(int? remainingBytes, CancellationToken 
         ct.ThrowIfCancellationRequested();
         if (_remainingBytes is { } remaining)
         {
-            // UTF-8 never uses fewer bytes than the number of UTF-16 code units.
+            // WHY: UTF-8 never uses fewer bytes than the number of UTF-16 code units.
             var length = value.Length > remaining ? value.Length : Encoding.UTF8.GetByteCount(value);
             if (length > remaining)
             {
@@ -49,7 +49,7 @@ internal sealed class HtmlDocumentWriter(int? remainingBytes, CancellationToken 
         {
             ct.ThrowIfCancellationRequested();
             var length = Math.Min(EncodingChunkLength, text.Length);
-            // Preserve WebUtility's handling of supplementary Unicode characters at chunk boundaries.
+            // WHY: Preserve WebUtility's handling of supplementary Unicode characters at chunk boundaries.
             if (length < text.Length && char.IsSurrogatePair(text[length - 1], text[length]))
             {
                 length--;

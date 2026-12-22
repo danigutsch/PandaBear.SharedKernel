@@ -46,7 +46,7 @@ public sealed class TestRequestBindingDefaultsTests
         using var response = await client.PostAsync(new Uri("/", UriKind.Relative), body, TestContext.Current.CancellationToken);
 
         // Assert
-        // The status of a thrown binding exception depends on the ASP.NET Core runtime: ASP.NET Core 11 preserves
+        // WHY: The status of a thrown binding exception depends on the ASP.NET Core runtime: ASP.NET Core 11 preserves
         // BadHttpRequestException.StatusCode (400) in UseExceptionHandler, earlier runtimes answer 500.
         // https://learn.microsoft.com/aspnet/core/fundamentals/error-handling-api#problem-details
         var expected = !expectBindingException || Environment.Version.Major >= 11

@@ -109,7 +109,7 @@ public sealed class ProcessSopsTool : ISopsTool
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(recipients);
 
-        // updatekeys rewrites the file it is given and takes the recipients only from a configuration file, so it gets a
+        // WHY: updatekeys rewrites the file it is given and takes the recipients only from a configuration file, so it gets a
         // private copy and a configuration that lists exactly the recipients and nothing else.
         var directory = Directory.CreateTempSubdirectory("sops-");
         try
@@ -215,7 +215,7 @@ public sealed class ProcessSopsTool : ISopsTool
             arguments.AddRange(["--rm-age", AgeList(removed)]);
         }
 
-        // rotate writes the new version to standard output; the copy only gives sops a file to read.
+        // WHY: rotate writes the new version to standard output; the copy only gives sops a file to read.
         var directory = Directory.CreateTempSubdirectory("sops-");
         try
         {
@@ -335,7 +335,7 @@ public sealed class ProcessSopsTool : ISopsTool
 
         var completed = await RunSops(arguments, identity, default, cancellationToken).ConfigureAwait(false);
 
-        // The output moves out of the result; the caller now owns and disposes the bytes.
+        // WHY: The output moves out of the result; the caller now owns and disposes the bytes.
         return completed.IsFailure ? Result.Error<SecretBytes>(completed.ErrorDetails?.Detail ?? "The program failed.") : Result.Ok(completed.Value.StandardOutput);
     }
 }

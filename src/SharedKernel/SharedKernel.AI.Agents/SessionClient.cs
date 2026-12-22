@@ -71,7 +71,7 @@ internal sealed class SessionClient(IChatClient model, SessionProgress progress)
             await progress.AddResult(new AgentEvent(0, default, AgentEventKind.ToolResult, SessionText.Of(result.Result)) { Tool = call?.Name, CallId = result.CallId, IsError = true }, ct).ConfigureAwait(false);
         }
 
-        // Some providers use the same identifiers again in the next round.
+        // WHY: some providers use the same identifiers again in the next round.
         _answered.Clear();
     }
 }

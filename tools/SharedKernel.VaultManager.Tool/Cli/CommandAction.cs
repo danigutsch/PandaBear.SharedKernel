@@ -59,7 +59,7 @@ internal static class CommandAction
         }
         catch (Exception exception) when (exception.ShouldHandleAsFailure(ct))
         {
-            // System.CommandLine's default handler prints the exception with its message, and a message can quote the
+            // WHY: System.CommandLine's default handler prints the exception with its message, and a message can quote the
             // text that failed, such as a vault value. Print the type and stack trace only.
             error.WriteLine($"Unexpected error ({exception.GetType().FullName}). Its message is not shown because it can contain vault values.");
             error.WriteLine(exception.StackTrace);
@@ -69,7 +69,7 @@ internal static class CommandAction
 
     private static async Task<int> Run(ParseResult parseResult, VaultCommandEnvironment environment, Func<ParseResult, PasswordPrompts, CancellationToken, int> work, CancellationToken ct)
     {
-        // The pipeline is synchronous and a password prompt blocks on the terminal, so the work runs on the thread pool.
+        // WHY: the pipeline is synchronous and a password prompt blocks on the terminal, so the work runs on the thread pool.
         // A canceled command exits 1, as System.CommandLine does for a canceled action.
         var prompts = new PasswordPrompts(environment, ct);
         TextWriter error = parseResult.InvocationConfiguration.Error;
@@ -80,7 +80,7 @@ internal static class CommandAction
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested && !prompts.IsAsking)
         {
-            // Ctrl+C at a prompt ends the command at once: nothing is being written, and the run writes nothing after the
+            // WHY: Ctrl+C at a prompt ends the command at once: nothing is being written, and the run writes nothing after the
             // prompt. Elsewhere it can arrive while a file is written, so the command waits for the work to stop at its
             // next cancellation check instead of ending the process in the middle of a write, which would leave a hidden
             // temporary file behind. Work that does not stop in time ends with the process.

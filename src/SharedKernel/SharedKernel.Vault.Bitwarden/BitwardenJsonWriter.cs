@@ -44,7 +44,7 @@ internal static class BitwardenJsonWriter
         Dictionary<string, string> folderIds = folderPaths.ToDictionary(path => path, _ => Guid.NewGuid().ToString(), StringComparer.Ordinal);
         var items = new List<BitwardenItemDto>(export.Items.Count);
 
-        // Bytes the import request adds to the compact export JSON.
+        // WHY: Counts the bytes the import request adds to the compact export JSON.
         long requestGrowth = 0;
         foreach (VaultItem item in export.Items)
         {
@@ -67,7 +67,7 @@ internal static class BitwardenJsonWriter
         };
         string json = JsonSerializer.Serialize(document, BitwardenJsonContext.Default.BitwardenExportDto);
 
-        // The client posts compact JSON and sends each value as an encrypted string, which adds the IV, the MAC, the
+        // WHY: The client posts compact JSON and sends each value as an encrypted string, which adds the IV, the MAC, the
         // padding, and base64 to it: about 95 bytes for a short value. Folder names are encrypted too.
         long requestBytes = CompactLength(document) + requestGrowth + folderIds.Keys.Sum(EncryptionGrowth);
         if (requestBytes > BitwardenLimits.VaultwardenImportBytes)

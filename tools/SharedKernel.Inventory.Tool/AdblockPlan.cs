@@ -24,7 +24,7 @@ internal sealed class AdblockPlan
             (typeDiffers, "blockingType"), (bypass.Missing.Count + bypass.Unmanaged.Count > 0, "blockingBypassList")
         }.Where(item => item.Item1).Select(item => item.Item2)];
 
-        // A bypass entry exempts a client from blocking, so an undeclared one is drift in every posture, like an undeclared URL.
+        // WHY: A bypass entry exempts a client from blocking, so an undeclared one is drift in every posture, like an undeclared URL.
         AddDrift("unexpected_blocklist_urls", urls.Unmanaged.Select(Display), urls.Unmanaged.Count > 0);
         AddDrift("unexpected_blocking_bypass_entries", bypass.Unmanaged, bypass.Unmanaged.Count > 0);
         if (site.Enabled)

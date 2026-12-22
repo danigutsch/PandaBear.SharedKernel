@@ -149,7 +149,7 @@ public static class RepositoryScaffold
         var baseline = NewRepositoryCatalog.Build(repositoryName, defaultBranch, repoLanguage, features, forge);
         if (baseline.FindError() is { } problem)
         {
-            // The shared validation names JSON paths; this command takes options.
+            // WHY: The shared validation names JSON paths; this command takes options.
             var message = problem
                 .Replace("$.baseline.repositoryName", "--name (the repository name)", StringComparison.Ordinal)
                 .Replace("$.baseline.defaultBranch", "--branch", StringComparison.Ordinal);

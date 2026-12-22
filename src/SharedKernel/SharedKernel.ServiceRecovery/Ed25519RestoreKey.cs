@@ -62,7 +62,7 @@ internal static class Ed25519RestoreKey
             return default;
         }
 
-        // RFC 8410 wraps CurvePrivateKey inside the PKCS#8 privateKey OCTET STRING. Both views borrow the DER buffer.
+        // WHY: RFC 8410 wraps CurvePrivateKey inside the PKCS#8 privateKey OCTET STRING. Both views borrow the DER buffer.
         var inner = new AsnReader(wrapped, AsnEncodingRules.DER);
         if (!inner.TryReadPrimitiveOctetString(out var seed) || inner.HasData || !ValidOptionalFields(key, version))
         {
@@ -106,7 +106,7 @@ internal static class Ed25519RestoreKey
 
     private static void CheckValueBounds(ReadOnlyMemory<byte> encoded)
     {
-        // Attribute values are defined by their OID. Validate the boundaries of every nested element while leaving
+        // WHY: attribute values are defined by their OID. Validate the boundaries of every nested element while leaving
         // their application-specific meanings alone. The heap stack permits deep, bounded input without recursion.
         var pending = new Stack<ReadOnlyMemory<byte>>();
         pending.Push(encoded);

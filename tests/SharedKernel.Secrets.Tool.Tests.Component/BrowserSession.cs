@@ -42,7 +42,7 @@ internal sealed class BrowserSession
     {
         var oldDriverIo = Environment.GetEnvironmentVariable("DisableRealDriverIO");
         Environment.SetEnvironmentVariable("DisableRealDriverIO", "1");
-        // Terminal.Gui's two lifecycle events are thread-local. Follow only this command's execution
+        // WHY: Terminal.Gui's two lifecycle events are thread-local. Follow only this command's execution
         // context when a native read or write resumes its next window on a thread-pool thread.
         var active = new AsyncLocal<bool>(change =>
         {
