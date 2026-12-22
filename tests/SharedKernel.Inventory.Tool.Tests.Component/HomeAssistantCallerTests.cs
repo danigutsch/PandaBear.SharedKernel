@@ -10,7 +10,8 @@ public sealed class HomeAssistantCallerTests
         using var f = new HomeAssistantApplianceFixture();
 
         // Act, Assert
-        (await f.Run("accounts", "plan")).ExitCode.ShouldBe(0);
+        var planned = await f.Run("accounts", "plan");
+        planned.ExitCode.ShouldBe(0);
 
         f.SecretReads.ShouldContain("ADMIN_CREDENTIAL");
         f.SecretReads.ShouldNotContain("OWNER_CREDENTIAL");
@@ -23,7 +24,8 @@ public sealed class HomeAssistantCallerTests
         using var f = new HomeAssistantApplianceFixture();
 
         // Act, Assert
-        (await f.Run("accounts", "apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("accounts", "apply");
+        applied.ExitCode.ShouldBe(0);
 
         f.SecretReads.ShouldContain("ADMIN_CREDENTIAL");
         f.SecretReads.ShouldNotContain("OWNER_CREDENTIAL");
@@ -36,7 +38,8 @@ public sealed class HomeAssistantCallerTests
         using var f = new HomeAssistantApplianceFixture();
 
         // Act, Assert
-        (await f.Run("accounts", "apply", reset: true)).ExitCode.ShouldBe(0);
+        var applied = await f.Run("accounts", "apply", reset: true);
+        applied.ExitCode.ShouldBe(0);
 
         f.SecretReads.ShouldContain("OWNER_CREDENTIAL");
         f.SecretReads.ShouldNotContain("ADMIN_CREDENTIAL");
@@ -114,11 +117,13 @@ public sealed class HomeAssistantCallerTests
         using var f = new HomeAssistantApplianceFixture();
 
         // Act, Assert
-        (await f.Run("camera", "plan")).ExitCode.ShouldBe(0);
+        var planned = await f.Run("camera", "plan");
+        planned.ExitCode.ShouldBe(0);
         f.SecretReads.ShouldContain("READER_CREDENTIAL");
         f.SecretReads.ShouldNotContain("ADMIN_CREDENTIAL");
         f.SecretReads.Clear();
-        (await f.Run("camera", "apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("camera", "apply");
+        applied.ExitCode.ShouldBe(0);
         f.SecretReads.ShouldContain("ADMIN_CREDENTIAL");
         f.SecretReads.ShouldNotContain("READER_CREDENTIAL");
     }
@@ -147,9 +152,10 @@ public sealed class HomeAssistantCallerTests
 
         // Act
         var declaration = f.Declaration().Replace("administrator:\n  username: operations\n  name: Declared administrator\n  passwordRef: ADMIN_CREDENTIAL\n", string.Empty, StringComparison.Ordinal);
+        var planned = await f.Run("accounts", "plan", declaration);
 
         // Assert
-        (await f.Run("accounts", "plan", declaration)).ExitCode.ShouldBe(2);
+        planned.ExitCode.ShouldBe(2);
 
         f.Appliance.Writes.ShouldBeEmpty();
     }

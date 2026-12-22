@@ -234,9 +234,10 @@ public sealed class RadicaleSmokeTests
 
         // Act
         var none = RadicaleSmokeFixture.Declaration.Replace("accounts:", "accounts: []\nignored:", StringComparison.Ordinal);
+        var smokeRun = await f.Run(none);
 
         // Assert
-        (await f.Run(none)).ExitCode.ShouldBe(2);
+        smokeRun.ExitCode.ShouldBe(2);
 
         var bare = RadicaleSmokeFixture.Declaration.Replace("collections:\n  - appointments\n", string.Empty, StringComparison.Ordinal);
         var result = await f.Run(bare);

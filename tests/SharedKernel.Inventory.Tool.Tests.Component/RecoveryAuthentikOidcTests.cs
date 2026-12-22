@@ -18,7 +18,8 @@ public sealed class RecoveryAuthentikOidcTests
         f.Authentik.AuthorizeRedirectCode = (HttpStatusCode)status;
 
         // Act, Assert
-        (await f.Run("authentik")).ExitCode.ShouldBe(0);
+        var outcome = await f.Run("authentik");
+        outcome.ExitCode.ShouldBe(0);
     }
 
     [Theory]
@@ -71,11 +72,13 @@ public sealed class RecoveryAuthentikOidcTests
         foreign.Authentik.ProviderFlow = "foreign";
 
         // Act, Assert
-        (await foreign.Run("authentik")).Output.ShouldContain(NotEnded, StringComparison.Ordinal);
+        var foreignRun = await foreign.Run("authentik");
+        foreignRun.Output.ShouldContain(NotEnded, StringComparison.Ordinal);
         foreign.Authentik.Requests.ShouldNotContain(static request => request.Path == "/api/v3/flows/executor/x/");
         using var own = new RecoveryFixture();
         own.Authentik.ProviderFlow = "ownother";
-        (await own.Run("authentik")).Output.ShouldContain(NotEnded, StringComparison.Ordinal);
+        var ownRun = await own.Run("authentik");
+        ownRun.Output.ShouldContain(NotEnded, StringComparison.Ordinal);
         own.Authentik.Requests.ShouldNotContain(static request => request.Path == "/somewhere/");
     }
 
@@ -87,7 +90,8 @@ public sealed class RecoveryAuthentikOidcTests
         f.Authentik.ProviderFlow = "emptyerrors";
 
         // Act, Assert
-        (await f.Run("authentik")).ExitCode.ShouldBe(0);
+        var outcome = await f.Run("authentik");
+        outcome.ExitCode.ShouldBe(0);
     }
 
     [Theory]
@@ -118,10 +122,12 @@ public sealed class RecoveryAuthentikOidcTests
         f.Authentik.CallbackQuery = "error=access_denied&state={state}&code=code-value";
 
         // Act, Assert
-        (await f.Run("authentik")).Output.ShouldContain(NotEnded + " (access_denied)\n", StringComparison.Ordinal);
+        var denied = await f.Run("authentik");
+        denied.Output.ShouldContain(NotEnded + " (access_denied)\n", StringComparison.Ordinal);
         using var plain = new RecoveryFixture();
         plain.Authentik.CallbackQuery = "state={state}";
-        (await plain.Run("authentik")).Output.ShouldContain(NotEnded + "\n", StringComparison.Ordinal);
+        var plainRun = await plain.Run("authentik");
+        plainRun.Output.ShouldContain(NotEnded + "\n", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -133,7 +139,8 @@ public sealed class RecoveryAuthentikOidcTests
         f.Authentik.TokenStatus = HttpStatusCode.InternalServerError;
 
         // Act, Assert
-        (await f.Run("authentik")).Output.ShouldContain("FAIL the token request of client-one issued no access token and ID token (HTTP 500)\n", StringComparison.Ordinal);
+        var outcome = await f.Run("authentik");
+        outcome.Output.ShouldContain("FAIL the token request of client-one issued no access token and ID token (HTTP 500)\n", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -144,7 +151,8 @@ public sealed class RecoveryAuthentikOidcTests
         f.Authentik.UserInfoStatus = HttpStatusCode.ServiceUnavailable;
 
         // Act, Assert
-        (await f.Run("authentik")).Output.ShouldContain("FAIL the user-info answer does not name the signed-in identity and the ID token's subject (HTTP 503)\n", StringComparison.Ordinal);
+        var outcome = await f.Run("authentik");
+        outcome.Output.ShouldContain("FAIL the user-info answer does not name the signed-in identity and the ID token's subject (HTTP 503)\n", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -178,6 +186,7 @@ public sealed class RecoveryAuthentikOidcTests
         f.Authentik.IdToken = "issuer";
 
         // Act, Assert
-        (await f.Run("authentik")).Output.ShouldContain("FAIL the ID token of client-one is not bound to this request: its nonce, expiry, audience, authorized party or issuer differ", StringComparison.Ordinal);
+        var outcome = await f.Run("authentik");
+        outcome.Output.ShouldContain("FAIL the ID token of client-one is not bound to this request: its nonce, expiry, audience, authorized party or issuer differ", StringComparison.Ordinal);
     }
 }

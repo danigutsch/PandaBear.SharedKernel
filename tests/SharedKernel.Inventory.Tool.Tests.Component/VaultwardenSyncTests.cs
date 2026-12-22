@@ -51,7 +51,8 @@ public sealed class VaultwardenSyncTests
             .Replace("collection: Shared", "collection: Shared logins", StringComparison.Ordinal);
 
         // Act, Assert
-        (await f.Run("apply", declaration)).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply", declaration);
+        applied.ExitCode.ShouldBe(0);
         var everything = f.Server.Account!.ToJsonString() + string.Concat(f.Server.Ciphers.Select(static item => item.ToJsonString())) + string.Concat(f.Server.CollectionNames);
         foreach (var plaintext in new[] { VaultwardenFixture.MasterPassword, VaultwardenFixture.AlphaValue, VaultwardenFixture.BetaValue, "alpha token", "beta login", "svc login", "beta.example.test", "Shared logins" })
         {
@@ -77,7 +78,8 @@ public sealed class VaultwardenSyncTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         f.Server.WrappedOrganizationKey!.ShouldStartWith("4.", StringComparison.Ordinal);
         foreach (var cipher in f.Server.Ciphers)
         {
@@ -93,15 +95,18 @@ public sealed class VaultwardenSyncTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         f.Server.Writes.Clear();
         var again = await f.Run("apply");
         again.ExitCode.ShouldBe(0, again.Output);
         again.Output.ShouldContain("OK item 'alpha token'", StringComparison.Ordinal);
         again.Output.ShouldContain("OK item 'beta login'", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
-        (await f.Run("verify")).ExitCode.ShouldBe(0);
-        (await f.Run("plan")).Output.ShouldNotContain("PENDING", StringComparison.Ordinal);
+        var verification = await f.Run("verify");
+        verification.ExitCode.ShouldBe(0);
+        var planned = await f.Run("plan");
+        planned.Output.ShouldNotContain("PENDING", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -111,15 +116,18 @@ public sealed class VaultwardenSyncTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         f.Server.Writes.Clear();
         f.Stored["app.sops.yaml#vault.beta"] = "beta-rotated-value";
         var plan = await f.Run("plan");
         plan.Output.ShouldContain("PENDING item 'beta login': update value", StringComparison.Ordinal);
         plan.Output.ShouldContain("OK item 'alpha token'", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
-        (await f.Run("verify")).ExitCode.ShouldBe(1);
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var drifted = await f.Run("verify");
+        drifted.ExitCode.ShouldBe(1);
+        var reapplied = await f.Run("apply");
+        reapplied.ExitCode.ShouldBe(0);
         f.Server.Writes.Count(static line => line.Contains("PUT", StringComparison.Ordinal)).ShouldBe(1);
         f.Server.Writes.Count.ShouldBe(1);
         using var key = f.OrganizationKey();
@@ -134,9 +142,12 @@ public sealed class VaultwardenSyncTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("verify")).ExitCode.ShouldBe(1);
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
-        (await f.Run("verify")).ExitCode.ShouldBe(0);
+        var drifted = await f.Run("verify");
+        drifted.ExitCode.ShouldBe(1);
+        var reapplied = await f.Run("apply");
+        reapplied.ExitCode.ShouldBe(0);
+        var verification = await f.Run("verify");
+        verification.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -146,11 +157,13 @@ public sealed class VaultwardenSyncTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         f.Server.Writes.Clear();
         f.Server.OrganizationRole = 4;
         var declaration = VaultwardenFixture.Declaration.Replace("register: true", "register: false", StringComparison.Ordinal).Replace("create: true", "create: false", StringComparison.Ordinal);
-        (await f.Run("apply", declaration)).ExitCode.ShouldBe(0);
+        var declaredApply = await f.Run("apply", declaration);
+        declaredApply.ExitCode.ShouldBe(0);
         f.Server.Registrations.ShouldBe(1);
         f.Server.Writes.ShouldBeEmpty();
     }
@@ -162,7 +175,8 @@ public sealed class VaultwardenSyncTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         var declaration = VaultwardenFixture.Declaration.Replace("collection: Shared", "collection: Second", StringComparison.Ordinal);
         var plan = await f.Run("plan", declaration);
         plan.Output.ShouldContain("PENDING collection 'Second': create", StringComparison.Ordinal);
@@ -179,7 +193,8 @@ public sealed class VaultwardenSyncTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         f.Server.AddCollection(f.Server.CollectionNames.ToList().ShouldHaveSingleItem());
         var result = await f.Run("apply");
         result.ExitCode.ShouldBe(2);

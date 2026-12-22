@@ -35,7 +35,8 @@ internal sealed class JellyfinPlanner(JellyfinApi api, JellyfinSite site, IReadO
 
     private async Task<IEnumerable<JellyfinChange>> Libraries(JellyfinSession session, CancellationToken ct)
     {
-        var live = (await api.List("Library/VirtualFolders", session, ct).ConfigureAwait(false)).GroupBy(static folder => (string?)folder["Name"] ?? string.Empty, StringComparer.OrdinalIgnoreCase)
+        var folders = await api.List("Library/VirtualFolders", session, ct).ConfigureAwait(false);
+        var live = folders.GroupBy(static folder => (string?)folder["Name"] ?? string.Empty, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(static group => group.Key, static group => group.First(), StringComparer.OrdinalIgnoreCase);
         return site.Libraries.Select(library => live.TryGetValue(library.Name, out var folder) ? Existing(library, folder) : Create(library, session)).OfType<JellyfinChange>();
     }

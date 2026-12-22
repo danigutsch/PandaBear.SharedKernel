@@ -28,7 +28,8 @@ public sealed class VaultwardenDeadlineTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.TransportDisposals.ShouldBe(f.Transports);
     }
 }

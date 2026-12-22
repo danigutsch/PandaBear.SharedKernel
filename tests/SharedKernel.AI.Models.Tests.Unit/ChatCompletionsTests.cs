@@ -135,12 +135,14 @@ public sealed class ChatCompletionsTests
         // Assert
         if (isRead)
         {
-            var call = (await act()).Messages.ShouldHaveSingleItem().Contents.ShouldHaveSingleItem().ShouldBeOfType<FunctionCallContent>();
+            var response = await act();
+            var call = response.Messages.ShouldHaveSingleItem().Contents.ShouldHaveSingleItem().ShouldBeOfType<FunctionCallContent>();
             call.Arguments.ShouldNotBeNull()["path"].ShouldBeOfType<JsonElement>().GetString().ShouldBe("README.md");
         }
         else
         {
-            (await act.ShouldThrow<ModelRequestException>()).Problem.ShouldBe(ModelProblem.InvalidAnswer);
+            var exception = await act.ShouldThrow<ModelRequestException>();
+            exception.Problem.ShouldBe(ModelProblem.InvalidAnswer);
         }
     }
 

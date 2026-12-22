@@ -43,7 +43,8 @@ internal static class StaticTypeForDynamicScenario
     /// <param name="workspace">The workspace to analyze.</param>
     public static async Task<IReadOnlyList<Microsoft.CodeAnalysis.CodeActions.CodeAction>> Actions(CodeFixWorkspace workspace)
     {
-        var diagnostic = (await workspace.GetAnalyzerDiagnostics(new StyleAnalyzer()))
+        var analyzerDiagnostics = await workspace.GetAnalyzerDiagnostics(new StyleAnalyzer());
+        var diagnostic = analyzerDiagnostics
             .Where(static item => item.Id == DiagnosticId)
             .OrderBy(static item => item.Location.SourceSpan.Start)
             .First();

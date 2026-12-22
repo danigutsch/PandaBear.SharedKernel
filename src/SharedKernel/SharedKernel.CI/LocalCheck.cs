@@ -58,7 +58,7 @@ internal static partial class LocalCheck
         string inside;
         try
         {
-            inside = (await run("git", ["rev-parse", "--is-inside-work-tree"], root, ct).ConfigureAwait(false)).Trim();
+            inside = await Trimmed(run("git", ["rev-parse", "--is-inside-work-tree"], root, ct)).ConfigureAwait(false);
         }
         catch (InvalidOperationException exception) when (!ct.IsCancellationRequested)
         {
@@ -80,7 +80,7 @@ internal static partial class LocalCheck
 
             try
             {
-                baseId = (await run("git", ["rev-parse", "--verify", "--quiet", requested + "^{commit}"], root, ct).ConfigureAwait(false)).Trim();
+                baseId = await Trimmed(run("git", ["rev-parse", "--verify", "--quiet", requested + "^{commit}"], root, ct)).ConfigureAwait(false);
             }
             catch (InvalidOperationException exception) when (!ct.IsCancellationRequested)
             {
@@ -412,4 +412,10 @@ internal static partial class LocalCheck
 
     [GeneratedRegex(@"^(?<file>.+?)\(\d+,\d+\): error WHITESPACE", RegexOptions.CultureInvariant | RegexOptions.Multiline)]
     private static partial Regex WhitespaceFinding();
+
+    private static async Task<string> Trimmed(Task<string> output)
+    {
+        var text = await output.ConfigureAwait(false);
+        return text.Trim();
+    }
 }

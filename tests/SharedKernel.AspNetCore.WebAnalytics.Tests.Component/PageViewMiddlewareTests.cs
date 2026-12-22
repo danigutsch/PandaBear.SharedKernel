@@ -127,16 +127,26 @@ public sealed class PageViewMiddlewareTests
         await using var site = await PageViewTestApp.Start(umami, UmamiConnections.Default);
 
         // Act
-        (await site.Visit(HttpMethod.Head, "/pt")).Dispose();
-        (await site.Visit(HttpMethod.Post, "/form")).Dispose();
-        (await site.Visit(HttpMethod.Get, "/site.css")).Dispose();
-        (await site.Visit(HttpMethod.Get, "/missing")).Dispose();
-        (await site.Visit(HttpMethod.Get, "/moved")).Dispose();
-        (await site.Visit(HttpMethod.Get, "/pt", ("Sec-Purpose", "prefetch;prerender"))).Dispose();
-        (await site.Visit(HttpMethod.Get, "/pt", ("Purpose", "prefetch"))).Dispose();
-        (await site.Visit(HttpMethod.Get, "/pt", ("Sec-GPC", "1"))).Dispose();
-        (await site.Visit(HttpMethod.Get, "/pt", ("DNT", "1"))).Dispose();
-        (await site.Visit(HttpMethod.Get, "/marker")).Dispose();
+        var headResponse = await site.Visit(HttpMethod.Head, "/pt");
+        headResponse.Dispose();
+        var postResponse = await site.Visit(HttpMethod.Post, "/form");
+        postResponse.Dispose();
+        var stylesheetResponse = await site.Visit(HttpMethod.Get, "/site.css");
+        stylesheetResponse.Dispose();
+        var missingResponse = await site.Visit(HttpMethod.Get, "/missing");
+        missingResponse.Dispose();
+        var movedResponse = await site.Visit(HttpMethod.Get, "/moved");
+        movedResponse.Dispose();
+        var prerenderResponse = await site.Visit(HttpMethod.Get, "/pt", ("Sec-Purpose", "prefetch;prerender"));
+        prerenderResponse.Dispose();
+        var prefetchResponse = await site.Visit(HttpMethod.Get, "/pt", ("Purpose", "prefetch"));
+        prefetchResponse.Dispose();
+        var privacyControlResponse = await site.Visit(HttpMethod.Get, "/pt", ("Sec-GPC", "1"));
+        privacyControlResponse.Dispose();
+        var doNotTrackResponse = await site.Visit(HttpMethod.Get, "/pt", ("DNT", "1"));
+        doNotTrackResponse.Dispose();
+        var markerResponse = await site.Visit(HttpMethod.Get, "/marker");
+        markerResponse.Dispose();
         var arrived = await umami.WaitForRequests(1, TestContext.Current.CancellationToken);
 
         // Assert

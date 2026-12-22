@@ -12,7 +12,8 @@ public sealed class VaultwardenShapeTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Rewrite = (path, body) =>
         {
             if (path.StartsWith("api/sync", StringComparison.Ordinal) && body?["profile"] is JsonObject profile)
@@ -35,7 +36,8 @@ public sealed class VaultwardenShapeTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Rewrite = (path, body) =>
         {
             if (!path.StartsWith("api/sync", StringComparison.Ordinal) || body?["profile"] is not JsonObject profile)
@@ -81,7 +83,8 @@ public sealed class VaultwardenShapeTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Rewrite = (path, body) =>
         {
             if (path != "api/ciphers/organization-details")
@@ -151,7 +154,8 @@ public sealed class VaultwardenShapeTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Rewrite = (path, body) =>
         {
             if (!path.StartsWith(route, StringComparison.Ordinal) || (route == "api/organizations/" && !path.EndsWith("/collections", StringComparison.Ordinal)))
@@ -197,7 +201,8 @@ public sealed class VaultwardenShapeTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Rewrite = (path, body) =>
         {
             if (path == "identity/connect/token" && body is JsonObject answer)
@@ -217,7 +222,8 @@ public sealed class VaultwardenShapeTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Rewrite = (path, body) => path.EndsWith("/collections", StringComparison.Ordinal) && body?["id"] is not null ? new JsonArray() : body;
         await f.Expect("apply", VaultwardenSites.With("collection: Shared", "collection: Other"), 2, "OK organization 'Home'\nThe server did not confirm the declared state: The server created no collection.\n");
     }

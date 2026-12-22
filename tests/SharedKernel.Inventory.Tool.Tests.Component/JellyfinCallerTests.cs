@@ -49,6 +49,7 @@ public sealed class JellyfinCallerTests
         f.Converge();
 
         // Act, Assert
-        (await f.Run("verify")).ExitCode.ShouldBe(0);
+        var verification = await f.Run("verify");
+        verification.ExitCode.ShouldBe(0);
     }
 }

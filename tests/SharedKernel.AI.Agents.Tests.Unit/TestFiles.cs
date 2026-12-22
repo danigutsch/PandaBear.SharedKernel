@@ -47,7 +47,8 @@ internal sealed class TestFiles : IDisposable
     public async Task<string> Refusal(string tool, AIFunctionArguments arguments)
     {
         Func<Task> call = async () => await Call(tool, arguments);
-        return (await call.ShouldThrow<AgentToolException>()).Message;
+        var exception = await call.ShouldThrow<AgentToolException>();
+        return exception.Message;
     }
 
     /// <inheritdoc />

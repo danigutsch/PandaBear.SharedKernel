@@ -32,7 +32,8 @@ public static partial class CiBaseRevision
         var revision = string.Empty;
         if (string.Equals(eventName, "pull_request", StringComparison.Ordinal))
         {
-            revision = (await machine.RunGit(["rev-parse", "--verify", "HEAD^1"], root, ct).ConfigureAwait(false)).Trim();
+            var firstParent = await machine.RunGit(["rev-parse", "--verify", "HEAD^1"], root, ct).ConfigureAwait(false);
+            revision = firstParent.Trim();
         }
         else if (string.Equals(eventName, "push", StringComparison.Ordinal))
         {

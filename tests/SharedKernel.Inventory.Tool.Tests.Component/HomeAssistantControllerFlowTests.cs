@@ -144,7 +144,8 @@ public sealed class HomeAssistantControllerFlowTests
         { f.Reply(result); }
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(2);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(2);
         f.Sessions.ShouldBeEmpty();
         f.Http.Requests.Count.ShouldBe(result is null ? 2 : 3);
         f.Http.Requests.ShouldNotContain(r => r.PathAndQuery == "/auth/token");
@@ -183,7 +184,8 @@ public sealed class HomeAssistantControllerFlowTests
         f.Reply(upstream);
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(2);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(2);
         f.Http.Requests.Count.ShouldBe(1);
     }
 }

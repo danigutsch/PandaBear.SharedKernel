@@ -27,9 +27,11 @@ public sealed class ImagePinsUpdateTests
         result.Output.ShouldContain($"OK PINNED {File}:4 {Web}:1.2.3 -> {Digest('a')}", StringComparison.Ordinal);
         f.Read(File).ShouldBe(original.Replace($"{Web}:1.2.3", $"{Web}:1.2.3@{Digest('a')}", StringComparison.Ordinal));
         f.Read(File).ShouldContain("# Why these images.", StringComparison.Ordinal);
-        (await f.Run("pins verify", Pins(ComposeSource(File)))).ExitCode.ShouldBe(0);
+        var verified = await f.Run("pins verify", Pins(ComposeSource(File)));
+        verified.ExitCode.ShouldBe(0);
         var again = f.Read(File);
-        (await f.Run("pins update", Pins(ComposeSource(File)))).ExitCode.ShouldBe(0);
+        var repeated = await f.Run("pins update", Pins(ComposeSource(File)));
+        repeated.ExitCode.ShouldBe(0);
         f.Read(File).ShouldBe(again);
         f.Registry.Requests.ShouldNotContain(request => !request.StartsWith("GET ", StringComparison.Ordinal) && !request.StartsWith("HEAD ", StringComparison.Ordinal));
     }
@@ -89,9 +91,10 @@ public sealed class ImagePinsUpdateTests
 
         // Act
         var sources = ComposeSource(File) + "\n    - kind: catalog\n      file: catalog.yml\n    - kind: containerfile\n      file: Containerfile";
+        var updated = await f.Run("pins update", Pins(sources));
 
         // Assert
-        (await f.Run("pins update", Pins(sources))).ExitCode.ShouldBe(0);
+        updated.ExitCode.ShouldBe(0);
         f.Read(File).ShouldBe($"services:\n  web:\n    image: '{Web}:1.2.3@{Digest('a')}' # keep\n");
         f.Read("catalog.yml").ShouldContain($"        tag: \"3.4.5@{Digest('b')}\"  # why\n        pull: missing\n", StringComparison.Ordinal);
         f.Read("Containerfile").ShouldBe($"# base\nFROM registry.example.test/team/base:4.5.6@{Digest('c')} AS build\nRUN true\n");
@@ -107,9 +110,10 @@ public sealed class ImagePinsUpdateTests
 
         // Act
         await System.IO.File.WriteAllBytesAsync(path, [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes($"services:\r\n  web:\r\n    image: {Web}:1.2.3\r\n")], TestContext.Current.CancellationToken);
+        var updated = await f.Run("pins update", Pins(ComposeSource("compose.yaml")));
 
         // Assert
-        (await f.Run("pins update", Pins(ComposeSource("compose.yaml")))).ExitCode.ShouldBe(0);
+        updated.ExitCode.ShouldBe(0);
         var rewritten = await System.IO.File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken);
         rewritten.ShouldBe([.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes($"services:\r\n  web:\r\n    image: {Web}:1.2.3@{Digest('a')}\r\n")]);
     }
@@ -126,7 +130,8 @@ public sealed class ImagePinsUpdateTests
         System.IO.File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
 
         // Act, Assert
-        (await f.Run("pins update", Pins(ComposeSource(File)))).ExitCode.ShouldBe(0);
+        var updated = await f.Run("pins update", Pins(ComposeSource(File)));
+        updated.ExitCode.ShouldBe(0);
         System.IO.File.GetUnixFileMode(path).ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
     }
 

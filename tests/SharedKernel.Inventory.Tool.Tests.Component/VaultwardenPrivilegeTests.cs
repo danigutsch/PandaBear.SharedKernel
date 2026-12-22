@@ -17,7 +17,8 @@ public sealed class VaultwardenPrivilegeTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Server.Writes.Clear();
         var closed = VaultwardenSites.With("create: true", "create: false");
         await f.Expect(verb, closed, exit, "FAILED the sync account is an owner of organization 'Home', which is more than sync needs; " + Remedy);
@@ -35,7 +36,8 @@ public sealed class VaultwardenPrivilegeTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Server.Writes.Clear();
         f.Server.OrganizationRole = role;
         var declaration = create ? VaultwardenFixture.Declaration : VaultwardenSites.With("create: true", "create: false");
@@ -58,7 +60,8 @@ public sealed class VaultwardenPrivilegeTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Server.Writes.Clear();
         f.Server.OrganizationRole = role;
         f.Server.EditAnyCollection = permission switch
@@ -81,7 +84,8 @@ public sealed class VaultwardenPrivilegeTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Server.OrganizationRole = role;
         var result = await f.Run("verify", VaultwardenSites.With("create: true", "create: false"));
         result.ExitCode.ShouldBe(0, result.Output);
@@ -94,7 +98,8 @@ public sealed class VaultwardenPrivilegeTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("apply");
+        applyRun.ExitCode.ShouldBe(0);
         var result = await f.Run("plan");
         result.ExitCode.ShouldBe(0, result.Output);
     }

@@ -45,6 +45,7 @@ public sealed class StyleCodeFixProvider : CodeFixProvider
         [StyleDiagnosticIds.DelayWithoutTimeProvider] = PassTimeProviderCodeFix.Register,
         [StyleDiagnosticIds.InternalMemberOfInternalType] = DeclarePublicCodeFix.Register,
         [StyleDiagnosticIds.SuppressionLiteral] = UseSuppressionConstantCodeFix.Register,
+        [StyleDiagnosticIds.AwaitMemberAccess] = NameAwaitedResultCodeFix.Register,
     };
 
     /// <inheritdoc />
@@ -67,7 +68,8 @@ public sealed class StyleCodeFixProvider : CodeFixProvider
             StyleDiagnosticIds.DynamicType,
             StyleDiagnosticIds.DelayWithoutTimeProvider,
             StyleDiagnosticIds.InternalMemberOfInternalType,
-            StyleDiagnosticIds.SuppressionLiteral
+            StyleDiagnosticIds.SuppressionLiteral,
+            StyleDiagnosticIds.AwaitMemberAccess
         ];
 
     /// <inheritdoc />

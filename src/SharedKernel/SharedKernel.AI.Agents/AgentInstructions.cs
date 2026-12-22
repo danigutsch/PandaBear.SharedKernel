@@ -19,7 +19,8 @@ public static class AgentInstructions
         var left = MostCharacters;
         foreach (var file in files)
         {
-            var text = (await TextFile.Read(file, cancellationToken).ConfigureAwait(false)).Text.Trim();
+            var content = await TextFile.Read(file, cancellationToken).ConfigureAwait(false);
+            var text = content.Text.Trim();
             if (text.Length > left)
             {
                 text = "This file is too long to include. Read it before you change files it applies to.";

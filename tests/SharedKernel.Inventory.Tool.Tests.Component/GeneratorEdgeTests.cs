@@ -56,8 +56,10 @@ public sealed class GeneratorEdgeTests
         fixture.Edit("site.yaml", "bookmarks:\n  outputDirectory: tmp\n", "bookmarks:\n  outputDirectory: out/marks\n");
 
         // Act, Assert
-        (await fixture.Run("profile", "dav", "--person", "ada")).Exit.ShouldBe(0);
-        (await fixture.Run("profile", "bookmarks", "--person", "ada")).Exit.ShouldBe(0);
+        var davProfile = await fixture.Run("profile", "dav", "--person", "ada");
+        davProfile.Exit.ShouldBe(0);
+        var bookmarkProfile = await fixture.Run("profile", "bookmarks", "--person", "ada");
+        bookmarkProfile.Exit.ShouldBe(0);
 
         fixture.Exists("out/profiles/ada.mobileconfig").ShouldBeTrue();
         fixture.Exists("out/marks/ada.floccus.export.json").ShouldBeTrue();
@@ -72,7 +74,8 @@ public sealed class GeneratorEdgeTests
         fixture.Edit("site.yaml", "  familyGroup: Family\n  portalCatalog: inventory/group_vars/nas/portal-catalog.yml\n", string.Empty);
 
         // Act, Assert
-        (await fixture.Run("catalog", "clients")).Exit.ShouldBe(0);
+        var catalog = await fixture.Run("catalog", "clients");
+        catalog.Exit.ShouldBe(0);
 
         var unknown = await fixture.Run("profile", "dav", "--person", "nobody");
 
@@ -88,11 +91,13 @@ public sealed class GeneratorEdgeTests
         fixture.Write("inventory/group_vars/standby/main.yml", "standby_stacks:\n  - plain\n  - state: running\n  - name: opencloud\n");
 
         // Act, Assert
-        (await fixture.Run("catalog", "clients")).Exit.ShouldBe(0);
+        var unnamedStacks = await fixture.Run("catalog", "clients");
+        unnamedStacks.Exit.ShouldBe(0);
         fixture.Read("docs/architecture/client-matrix.md").ShouldContain("| Files (OpenCloud) | TrueNAS + standby |", StringComparison.Ordinal);
 
         fixture.Write("inventory/group_vars/standby/main.yml", "other: 1\n");
-        (await fixture.Run("catalog", "clients")).Exit.ShouldBe(0);
+        var missingStacks = await fixture.Run("catalog", "clients");
+        missingStacks.Exit.ShouldBe(0);
         fixture.Read("docs/architecture/client-matrix.md").ShouldContain("| Files (OpenCloud) | TrueNAS |", StringComparison.Ordinal);
     }
 
@@ -214,7 +219,8 @@ public sealed class GeneratorEdgeTests
         fixture.Edit("inventory/group_vars/nas/client-catalog.yml", "app: reader", "app: quoted");
 
         // Act, Assert
-        (await fixture.Run("catalog", "clients")).Exit.ShouldBe(0);
+        var catalog = await fixture.Run("catalog", "clients");
+        catalog.Exit.ShouldBe(0);
 
         var page = fixture.Read("docs/architecture/client-matrix.md");
         page.ShouldContain("| Files (OpenCloud) | TrueNAS + standby |", StringComparison.Ordinal);

@@ -39,8 +39,11 @@ public sealed class GitHubLabelStore : IRepositoryLabelStore
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">No token is available, or GitHub rejects the request or returns an invalid response.</exception>
     /// <exception cref="TimeoutException">GitHub does not answer a request within the request timeout.</exception>
-    public async Task<IReadOnlyList<RepositoryLabel>> List(CancellationToken cancellationToken) =>
-        [.. (await ReadLabels(cancellationToken).ConfigureAwait(false)).Values];
+    public async Task<IReadOnlyList<RepositoryLabel>> List(CancellationToken cancellationToken)
+    {
+        var labels = await ReadLabels(cancellationToken).ConfigureAwait(false);
+        return [.. labels.Values];
+    }
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="label"/> is <see langword="null"/>.</exception>

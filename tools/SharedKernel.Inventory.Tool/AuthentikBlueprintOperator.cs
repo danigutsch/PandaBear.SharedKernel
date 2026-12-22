@@ -28,7 +28,8 @@ internal sealed class AuthentikBlueprintOperator(Func<HttpMessageHandler>? openT
 
     private static async Task<int> Execute(InvocationConfiguration io, AuthentikApi api, AuthentikBlueprintDeclaration declaration, string verb, CancellationToken ct)
     {
-        var live = (await api.List("managed/blueprints/", ct).ConfigureAwait(false)).Select(AuthentikBlueprint.From)
+        var listed = await api.List("managed/blueprints/", ct).ConfigureAwait(false);
+        var live = listed.Select(AuthentikBlueprint.From)
             .Where(blueprint => blueprint.Path.StartsWith(declaration.Prefix, StringComparison.Ordinal)).ToArray();
         var report = new SmokeReport(io, ct);
         var failures = 0;

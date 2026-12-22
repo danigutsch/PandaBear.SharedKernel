@@ -44,7 +44,8 @@ public static class ReferenceVerifier
     {
         var root = Path.GetFullPath(rootPath);
         var matched = new bool[configuration.Exclude.Count];
-        var files = (await TextFiles(root, cancellationToken).ConfigureAwait(false))
+        var textFiles = await TextFiles(root, cancellationToken).ConfigureAwait(false);
+        var files = textFiles
             .Where(file => Matches(configuration.Include, file) && !Excluded(configuration.Exclude, file, matched))
             .Order(StringComparer.Ordinal)
             .ToArray();

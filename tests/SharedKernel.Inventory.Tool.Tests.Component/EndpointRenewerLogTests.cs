@@ -64,7 +64,8 @@ public sealed class EndpointRenewerLogTests
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("no renewer decision in the last 200 log lines", StringComparison.Ordinal);
         f.Write("logs/renewer.log", "cycle complete\n");
-        (await f.Run("certificates", declaration)).ExitCode.ShouldBe(0);
+        var certificates = await f.Run("certificates", declaration);
+        certificates.ExitCode.ShouldBe(0);
     }
 
     [Fact]

@@ -34,7 +34,8 @@ public sealed class JellyfinSettingsTests
         result.ExitCode.ShouldBe(0);
         var lines = result.Output.ReplaceLineEndings("\n").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         lines.ShouldHaveSingleItem().ShouldStartWith("PENDING network.KnownProxies: server has [], declared [\"192.0.2.10\"]", StringComparison.Ordinal);
-        (await f.Run("verify")).ExitCode.ShouldBe(1);
+        var verification = await f.Run("verify");
+        verification.ExitCode.ShouldBe(1);
     }
 
     [Fact]
@@ -46,9 +47,11 @@ public sealed class JellyfinSettingsTests
         f.Server.Network["KnownProxies"] = new JsonArray("192.0.2.10", "10.255.255.1");
 
         // Act, Assert
-        (await f.Run("plan")).Output.ShouldContain("network.KnownProxies", StringComparison.Ordinal);
+        var planned = await f.Run("plan");
+        planned.Output.ShouldContain("network.KnownProxies", StringComparison.Ordinal);
         f.Server.Network["KnownProxies"] = new JsonArray("192.0.2.10", "192.0.2.10");
-        (await f.Run("plan")).Output.ShouldContain("network.KnownProxies", StringComparison.Ordinal);
+        var replanned = await f.Run("plan");
+        replanned.Output.ShouldContain("network.KnownProxies", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -103,12 +106,14 @@ public sealed class JellyfinSettingsTests
         f.Server.Network["InternalHttpPort"] = 9096;
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         f.Server.Writes.ShouldBeEmpty();
         var data = JellyfinFixture.Declaration.Replace("encoding:\n  enableThrottling: true\n  enableSegmentDeletion: true\n  hardwareDecodingCodecs: [h264, hevc]\n", string.Empty, StringComparison.Ordinal);
         data.ShouldNotBe(JellyfinFixture.Declaration);
         f.Server.EncodingDocument["EnableThrottling"] = false;
-        (await f.Run("apply", data)).ExitCode.ShouldBe(0);
+        var dataApply = await f.Run("apply", data);
+        dataApply.ExitCode.ShouldBe(0);
         f.Server.EncodingDocument["EnableThrottling"]!.GetValue<bool>().ShouldBeFalse();
         f.Server.Writes.ShouldBeEmpty();
     }
@@ -145,10 +150,12 @@ public sealed class JellyfinSettingsTests
         data.ShouldNotBe(JellyfinFixture.Declaration);
         var plan = await f.Run("plan", data);
         plan.Output.ShouldContain("encoding.HardwareAccelerationType: server has absent, declared \"qsv\"", StringComparison.Ordinal);
-        (await f.Run("apply", data)).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply", data);
+        applied.ExitCode.ShouldBe(0);
         f.Server.EncodingDocument["QsvDevice"]!.GetValue<string>().ShouldBe("/dev/dri/renderD128");
         f.Server.EncodingDocument["EnableHardwareEncoding"]!.GetValue<bool>().ShouldBeTrue();
-        (await f.Run("verify", data)).ExitCode.ShouldBe(0);
+        var verification = await f.Run("verify", data);
+        verification.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -162,9 +169,11 @@ public sealed class JellyfinSettingsTests
         var data = JellyfinFixture.Declaration.Replace("knownProxies: [192.0.2.10]", "knownProxies: []", StringComparison.Ordinal);
 
         // Assert
-        (await f.Run("plan", data)).Output.ShouldContain("network.KnownProxies: server has [\"192.0.2.10\"], declared []", StringComparison.Ordinal);
+        var declaredEmpty = await f.Run("plan", data);
+        declaredEmpty.Output.ShouldContain("network.KnownProxies: server has [\"192.0.2.10\"], declared []", StringComparison.Ordinal);
         f.Server.Network["KnownProxies"] = new JsonArray(JsonValue.Create<string?>(null));
-        (await f.Run("plan", data)).Output.ShouldContain("network.KnownProxies", StringComparison.Ordinal);
+        var replanned = await f.Run("plan", data);
+        replanned.Output.ShouldContain("network.KnownProxies", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -176,7 +185,8 @@ public sealed class JellyfinSettingsTests
         f.Server.Network["EnableUPnP"] = null;
 
         // Act, Assert
-        (await f.Run("plan")).Output.ShouldContain("network.EnableUPnP: server has absent, declared false", StringComparison.Ordinal);
+        var absent = await f.Run("plan");
+        absent.Output.ShouldContain("network.EnableUPnP: server has absent, declared false", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -188,7 +198,8 @@ public sealed class JellyfinSettingsTests
         f.Server.Network["EnableUPnP"] = new JsonArray();
 
         // Act, Assert
-        (await f.Run("plan")).Output.ShouldContain("network.EnableUPnP", StringComparison.Ordinal);
+        var planned = await f.Run("plan");
+        planned.Output.ShouldContain("network.EnableUPnP", StringComparison.Ordinal);
     }
 
     [Fact]

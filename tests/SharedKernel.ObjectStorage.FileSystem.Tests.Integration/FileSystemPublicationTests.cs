@@ -46,7 +46,11 @@ public sealed class FileSystemPublicationTests
 
         // Act
         var inventory = await store.ListObjects("", ct);
-        Func<Task> read = async () => (await store.OpenRead("linked/poster.webp", ct)).Dispose();
+        Func<Task> read = async () =>
+        {
+            var opened = await store.OpenRead("linked/poster.webp", ct);
+            opened.Dispose();
+        };
 
         // Assert
         inventory.ShouldBeEmpty();

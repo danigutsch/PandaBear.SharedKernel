@@ -31,7 +31,8 @@ public sealed class HomeAssistantConfigEdgeTests
         f.Appliance.Core.MalformedPending = true;
 
         // Act, Assert
-        (await f.Run("config", "plan", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(2);
+        var planRun = await f.Run("config", "plan", HomeAssistantConfigSetup.Declaration(f));
+        planRun.ExitCode.ShouldBe(2);
     }
 
     [Fact]
@@ -45,13 +46,15 @@ public sealed class HomeAssistantConfigEdgeTests
 
         // Act
         await File.WriteAllBytesAsync(Path.Join(f.ConfigDirectory, "broken.yaml"), [0xC3, 0x28], TestContext.Current.CancellationToken);
+        var stageRun = await f.Run("config", "stage", declaration, false, stage);
 
         // Assert
-        (await f.Run("config", "stage", declaration, false, stage)).ExitCode.ShouldBe(2);
+        stageRun.ExitCode.ShouldBe(2);
         File.Delete(Path.Join(f.ConfigDirectory, "broken.yaml"));
 
         await File.WriteAllTextAsync(Path.Join(f.ConfigDirectory, "large.yaml"), "large:\n  value: " + new string('x', 300_000) + "\n", TestContext.Current.CancellationToken);
-        (await f.Run("config", "stage", declaration, false, stage)).ExitCode.ShouldBe(2);
+        var secondStageRun = await f.Run("config", "stage", declaration, false, stage);
+        secondStageRun.ExitCode.ShouldBe(2);
         File.Delete(Path.Join(f.ConfigDirectory, "large.yaml"));
 
         foreach (var number in Enumerable.Range(0, 65))
@@ -59,7 +62,8 @@ public sealed class HomeAssistantConfigEdgeTests
             await File.WriteAllTextAsync(Path.Join(f.ConfigDirectory, $"key{number}.yaml"), $"key{number}:\n", TestContext.Current.CancellationToken);
         }
 
-        (await f.Run("config", "stage", declaration, false, stage)).ExitCode.ShouldBe(2);
+        var thirdStageRun = await f.Run("config", "stage", declaration, false, stage);
+        thirdStageRun.ExitCode.ShouldBe(2);
     }
 
     [Fact]
@@ -77,7 +81,8 @@ public sealed class HomeAssistantConfigEdgeTests
         // Assert
         staged.ExitCode.ShouldBe(2);
         staged.Output.ShouldContain("exceeds the input limit", StringComparison.Ordinal);
-        (await f.Run("config", "plan", declaration, false, "--appliance-configuration", large)).ExitCode.ShouldBe(2);
+        var planRun = await f.Run("config", "plan", declaration, false, "--appliance-configuration", large);
+        planRun.ExitCode.ShouldBe(2);
         File.Exists(f.Scratch("staged.yaml")).ShouldBeFalse();
     }
 

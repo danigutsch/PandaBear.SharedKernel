@@ -143,7 +143,8 @@ public sealed class GitHubIssueStoreTests
         Func<Task> missing = async () => await store.RemoveLabel(5, "agent: ready", TestContext.Current.CancellationToken);
 
         // Assert
-        (await missing.ShouldThrow<InvalidOperationException>()).Message.ShouldContain("404", StringComparison.Ordinal);
+        var missingException = await missing.ShouldThrow<InvalidOperationException>();
+        missingException.Message.ShouldContain("404", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -186,7 +187,8 @@ public sealed class GitHubIssueStoreTests
         Func<Task> list = async () => await store.ListOpen("agent: ready", TestContext.Current.CancellationToken);
 
         // Assert
-        (await list.ShouldThrow<InvalidOperationException>()).Message.ShouldBe(message);
+        var statusException = await list.ShouldThrow<InvalidOperationException>();
+        statusException.Message.ShouldBe(message);
     }
 
     [Fact]
@@ -271,7 +273,8 @@ public sealed class GitHubIssueStoreTests
         Func<Task> list = async () => await store.ListOpen("agent: ready", TestContext.Current.CancellationToken);
 
         // Assert
-        (await list.ShouldThrow<InvalidOperationException>()).Message.ShouldBe("GitHub issues of owner/name with the label agent: ready span more than 100 pages.");
+        var pagingException = await list.ShouldThrow<InvalidOperationException>();
+        pagingException.Message.ShouldBe("GitHub issues of owner/name with the label agent: ready span more than 100 pages.");
     }
 
     [Fact]
@@ -290,6 +293,7 @@ public sealed class GitHubIssueStoreTests
         Func<Task> list = async () => await store.ListOpen("agent: ready", caller.Token);
 
         // Assert
-        (await list.ShouldThrow<OperationCanceledException>()).CancellationToken.ShouldBe(caller.Token);
+        var cancellation = await list.ShouldThrow<OperationCanceledException>();
+        cancellation.CancellationToken.ShouldBe(caller.Token);
     }
 }

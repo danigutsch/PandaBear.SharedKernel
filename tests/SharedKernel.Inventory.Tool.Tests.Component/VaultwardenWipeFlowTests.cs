@@ -48,7 +48,8 @@ public sealed class VaultwardenWipeFlowTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("apply");
+        applyRun.ExitCode.ShouldBe(0);
         using var organization = f.OrganizationKey();
         f.Rewrite = (path, body) =>
         {
@@ -86,11 +87,13 @@ public sealed class VaultwardenWipeFlowTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Server.OrganizationRole = role;
         var wipes = new List<(int Length, bool Zero)>();
         using var watch = VaultwardenWipe.Watch(buffer => wipes.Add((buffer.Length, buffer.All(static b => b == 0))));
-        (await f.Run("plan")).ExitCode.ShouldBe(1);
+        var planRun = await f.Run("plan");
+        planRun.ExitCode.ShouldBe(1);
         wipes.Any(static item => !item.Zero).ShouldBeFalse();
         VaultwardenSites.Summary(wipes).ShouldBe("17x1,18x1,19x1,32x1,64x4,bigx1");
     }
@@ -102,7 +105,8 @@ public sealed class VaultwardenWipeFlowTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Rewrite = (path, body) =>
         {
             if (path == "identity/connect/token" && body is JsonObject answer)
@@ -130,7 +134,8 @@ public sealed class VaultwardenWipeFlowTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applyRun = await f.Run("apply");
+        applyRun.ExitCode.ShouldBe(0);
         f.Rewrite = (path, body) =>
         {
             if (path == "identity/connect/token" && body is JsonObject answer)

@@ -28,7 +28,8 @@ internal static class UnrestoredPragmaScenario
         var diagnostic = diagnostics.ShouldHaveSingleItem(static item => item.Id == DiagnosticId);
         var actions = await workspace.GetCodeActions(new StyleCodeFixProvider(), diagnostic);
         await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem(action => action.Title.StartsWith(title, StringComparison.Ordinal)));
-        var errors = (await workspace.GetCompilationDiagnostics()).Where(static item => item.Severity == DiagnosticSeverity.Error);
+        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
+        var errors = compilationDiagnostics.Where(static item => item.Severity == DiagnosticSeverity.Error);
         errors.ShouldBeEmpty();
         var remaining = await workspace.GetAnalyzerDiagnostics(new StyleAnalyzer());
         remaining.ShouldNotContain(static item => item.Id == DiagnosticId);

@@ -107,8 +107,11 @@ internal sealed class IsolatedGit(string directory)
         return new GitDiff(Encoding.UTF8.GetString(output.ToArray()), isShortened);
     }
 
-    private static async Task<bool> Succeeds(ProcessStartInfo start, CancellationToken ct) =>
-        (await new BoundedProcessRunner(LocalTime).Capture(start, default, MaxOutputBytes, MaxErrorBytes, ct).ConfigureAwait(false)).ExitCode == 0;
+    private static async Task<bool> Succeeds(ProcessStartInfo start, CancellationToken ct)
+    {
+        var output = await new BoundedProcessRunner(LocalTime).Capture(start, default, MaxOutputBytes, MaxErrorBytes, ct).ConfigureAwait(false);
+        return output.ExitCode == 0;
+    }
 
     private static async Task<string> Output(string problem, ProcessStartInfo start, ReadOnlyMemory<byte> input, TimeSpan time, CancellationToken ct)
     {

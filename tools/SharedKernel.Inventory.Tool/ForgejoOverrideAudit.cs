@@ -21,7 +21,8 @@ internal static class ForgejoOverrideAudit
     {
         var repo = wanted.Repository;
         var required = wanted.Contexts.ToHashSet(StringComparer.Ordinal);
-        var rule = (await api.Array($"repos/{repo}/branch_protections", ct).ConfigureAwait(false)).FirstOrDefault(candidate => ForgejoApi.OptionalText(candidate, "branch_name") == wanted.Branch);
+        var rules = await api.Array($"repos/{repo}/branch_protections", ct).ConfigureAwait(false);
+        var rule = rules.FirstOrDefault(candidate => ForgejoApi.OptionalText(candidate, "branch_name") == wanted.Branch);
         var since = Time(rule is null ? string.Empty : ForgejoApi.OptionalText(rule, "created_at"));
         var audited = new List<(JsonObject Pull, DateTimeOffset MergedAt, IReadOnlyList<(string Context, string State, DateTimeOffset At)> Statuses)>();
         var first = required.ToDictionary(static context => context, static _ => default(DateTimeOffset?), StringComparer.Ordinal);

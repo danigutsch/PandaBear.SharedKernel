@@ -241,7 +241,8 @@ public sealed class ImageGridBrowserTests(ChromiumFixture chromium) : IClassFixt
         foreach (var width in widths)
         {
             await page.Page.SetViewportSizeAsync(width, 900);
-            var tile = (await page.Box(".site-section .site-image-grid img")).Width;
+            var imageBox = await page.Box(".site-section .site-image-grid img");
+            var tile = imageBox.Width;
             var slot = await page.Page.EvaluateAsync<double>(
                 """
                 (sizes) => {

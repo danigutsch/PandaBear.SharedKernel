@@ -139,11 +139,14 @@ public sealed class StandbyAccessTests
         observation.Remove("variables");
 
         // Act, Assert
-        (await f.Standby(StandbyDeclaration(), observation)).Output.ShouldContain("FAIL policy node node_bind: the observation declares no variable node_bind", StringComparison.Ordinal);
+        var standbyRun = await f.Standby(StandbyDeclaration(), observation);
+        standbyRun.Output.ShouldContain("FAIL policy node node_bind: the observation declares no variable node_bind", StringComparison.Ordinal);
         Set(observation, "variables", """{"node_bind": "0.0.0.0:9100"}""");
-        (await f.Standby(StandbyDeclaration(), observation)).Output.ShouldContain("bind mismatch, actual=0.0.0.0:9100 expected=192.0.2.9:9100", StringComparison.Ordinal);
+        var secondStandbyRun = await f.Standby(StandbyDeclaration(), observation);
+        secondStandbyRun.Output.ShouldContain("bind mismatch, actual=0.0.0.0:9100 expected=192.0.2.9:9100", StringComparison.Ordinal);
         Set(observation, "variables", """{"node_bind": 5}""");
-        (await f.Standby(StandbyDeclaration(), observation)).Output.ShouldContain("bind mismatch", StringComparison.Ordinal);
+        var thirdStandbyRun = await f.Standby(StandbyDeclaration(), observation);
+        thirdStandbyRun.Output.ShouldContain("bind mismatch", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -169,9 +172,11 @@ public sealed class StandbyAccessTests
         f.Write("launchd/daemon.plist", "<plist><string>--listen=192.0.2.9:7001</string></plist>");
 
         // Act, Assert
-        (await f.Standby(StandbyDeclaration(), StandbyObservation())).Output.ShouldContain("FAIL policy daemon launchd/daemon.plist: bind mismatch, actual=192.0.2.9:7001 expected=192.0.2.9:7000", StringComparison.Ordinal);
+        var standbyRun = await f.Standby(StandbyDeclaration(), StandbyObservation());
+        standbyRun.Output.ShouldContain("FAIL policy daemon launchd/daemon.plist: bind mismatch, actual=192.0.2.9:7001 expected=192.0.2.9:7000", StringComparison.Ordinal);
         f.Write("launchd/daemon.plist", "<plist><string>--other=1</string></plist>");
-        (await f.Standby(StandbyDeclaration(), StandbyObservation())).Output.ShouldContain("OK policy daemon launchd/daemon.plist", StringComparison.Ordinal);
+        var secondStandbyRun = await f.Standby(StandbyDeclaration(), StandbyObservation());
+        secondStandbyRun.Output.ShouldContain("OK policy daemon launchd/daemon.plist", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -202,7 +207,8 @@ public sealed class StandbyAccessTests
         Entry(declaration, "daemon").Remove("listenFlag");
 
         // Act, Assert
-        (await f.Standby(declaration, StandbyObservation())).Output.ShouldContain("listenFlag must name the flag that sets the listen address", StringComparison.Ordinal);
+        var standbyRun = await f.Standby(declaration, StandbyObservation());
+        standbyRun.Output.ShouldContain("listenFlag must name the flag that sets the listen address", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -315,6 +321,7 @@ public sealed class StandbyAccessTests
         Entry(declaration, "watch")["plist"] = "x";
 
         // Act, Assert
-        (await f.Standby(declaration, StandbyObservation())).Output.ShouldContain("A policy entry has the unknown name 'plist'.", StringComparison.Ordinal);
+        var standbyRun = await f.Standby(declaration, StandbyObservation());
+        standbyRun.Output.ShouldContain("A policy entry has the unknown name 'plist'.", StringComparison.Ordinal);
     }
 }

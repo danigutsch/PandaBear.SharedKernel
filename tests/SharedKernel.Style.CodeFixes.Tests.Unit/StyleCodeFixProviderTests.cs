@@ -1733,7 +1733,8 @@ public sealed class StyleCodeFixProviderTests
                 Analyzers.StyleDiagnosticIds.DynamicType,
                 Analyzers.StyleDiagnosticIds.DelayWithoutTimeProvider,
                 Analyzers.StyleDiagnosticIds.InternalMemberOfInternalType,
-                Analyzers.StyleDiagnosticIds.SuppressionLiteral
+                Analyzers.StyleDiagnosticIds.SuppressionLiteral,
+                Analyzers.StyleDiagnosticIds.AwaitMemberAccess
             ]);
     }
 

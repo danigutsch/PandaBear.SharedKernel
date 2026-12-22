@@ -406,7 +406,8 @@ public static class IsolatedPodman
         }
 
         ProcessEnvironment.RemoveForgeTokens(startInfo);
-        return (await host.RunProcess(startInfo, cancellationToken).ConfigureAwait(false)).ExitCode == 0;
+        var completed = await host.RunProcess(startInfo, cancellationToken).ConfigureAwait(false);
+        return completed.ExitCode == 0;
     }
 
     private static async Task RemoveContainers(

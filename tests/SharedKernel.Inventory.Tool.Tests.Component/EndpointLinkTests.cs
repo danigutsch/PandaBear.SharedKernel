@@ -39,7 +39,8 @@ public sealed class EndpointLinkTests
         f.Transport = site.Open;
 
         // Act, Assert
-        (await f.Run("links", EndpointDeclarations.Links(One))).ExitCode.ShouldBe(0);
+        var links = await f.Run("links", EndpointDeclarations.Links(One));
+        links.ExitCode.ShouldBe(0);
     }
 
     [Theory]
@@ -177,7 +178,8 @@ public sealed class EndpointLinkTests
         site.Redirect("https://app.example.test/target", 302, "/login");
         site.Answer("https://app.example.test/login", 200, "login");
         site.Answer("https://app.example.test/marker", 200, "Welcome home");
-        (await f.Run("links", declaration)).ExitCode.ShouldBe(0);
+        var links = await f.Run("links", declaration);
+        links.ExitCode.ShouldBe(0);
     }
 
     [Fact]

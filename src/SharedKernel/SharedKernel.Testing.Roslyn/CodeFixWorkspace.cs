@@ -190,8 +190,11 @@ public sealed class CodeFixWorkspace
     /// <summary>Compiles the main project and returns the compiler's own diagnostics.</summary>
     /// <returns>The compilation diagnostics.</returns>
     /// <exception cref="InvalidOperationException">The project could not be compiled.</exception>
-    public async Task<IReadOnlyList<Diagnostic>> GetCompilationDiagnostics() =>
-        (await GetCompilation().ConfigureAwait(false)).GetDiagnostics();
+    public async Task<IReadOnlyList<Diagnostic>> GetCompilationDiagnostics()
+    {
+        var compilation = await GetCompilation().ConfigureAwait(false);
+        return compilation.GetDiagnostics();
+    }
 
     /// <summary>Applies <paramref name="action"/>, which must change the solution exactly once, to the workspace.</summary>
     /// <param name="action">The code action to apply.</param>
@@ -216,8 +219,11 @@ public sealed class CodeFixWorkspace
 
     /// <summary>Returns the current text of the main document, default usings included.</summary>
     /// <returns>The text.</returns>
-    public async Task<string> GetDocumentText() =>
-        (await Document.GetTextAsync().ConfigureAwait(false)).ToString();
+    public async Task<string> GetDocumentText()
+    {
+        var text = await Document.GetTextAsync().ConfigureAwait(false);
+        return text.ToString();
+    }
 
     /// <summary>Returns the current text of the document with the given identifier.</summary>
     /// <param name="documentId">The document to read.</param>
@@ -229,7 +235,8 @@ public sealed class CodeFixWorkspace
         ArgumentNullException.ThrowIfNull(documentId);
         var document = Workspace.CurrentSolution.GetDocument(documentId)
             ?? throw new InvalidOperationException("The workspace has no document with that identifier.");
-        return (await document.GetTextAsync().ConfigureAwait(false)).ToString();
+        var text = await document.GetTextAsync().ConfigureAwait(false);
+        return text.ToString();
     }
 
     /// <summary>Returns the current text of the document of any project with the given file name, such as one a code fix added.</summary>
@@ -237,8 +244,11 @@ public sealed class CodeFixWorkspace
     /// <returns>The text.</returns>
     /// <exception cref="ArgumentException"><paramref name="documentName"/> is <see langword="null"/>, empty, or white space.</exception>
     /// <exception cref="InvalidOperationException">No single document has that name.</exception>
-    public async Task<string> GetDocumentText(string documentName) =>
-        (await FindDocument(documentName).GetTextAsync().ConfigureAwait(false)).ToString();
+    public async Task<string> GetDocumentText(string documentName)
+    {
+        var text = await FindDocument(documentName).GetTextAsync().ConfigureAwait(false);
+        return text.ToString();
+    }
 
     private async Task<Compilation> GetCompilation() =>
         await Project.GetCompilationAsync().ConfigureAwait(false)
@@ -264,7 +274,8 @@ public sealed class CodeFixWorkspace
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(diagnosticId);
         ArgumentNullException.ThrowIfNull(markerText);
-        var text = (await document.GetTextAsync().ConfigureAwait(false)).ToString();
+        var source = await document.GetTextAsync().ConfigureAwait(false);
+        var text = source.ToString();
         var start = text.IndexOf(markerText, StringComparison.Ordinal);
         if (start < 0)
         {

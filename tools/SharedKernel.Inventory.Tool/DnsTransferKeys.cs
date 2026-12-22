@@ -13,7 +13,8 @@ internal static class DnsTransferKeys
     /// <exception cref="InvalidDataException">The native administration response is incomplete or invalid.</exception>
     public static async Task<string?> Replacement(TechnitiumApi api, string key, string encoded, CancellationToken ct)
     {
-        var settings = (await api.Post("settings/get", [], ct).ConfigureAwait(false))["response"]?.AsObject() ?? throw Invalid();
+        var reply = await api.Post("settings/get", [], ct).ConfigureAwait(false);
+        var settings = reply["response"]?.AsObject() ?? throw Invalid();
         var entries = settings["tsigKeys"]?.AsArray() ?? throw Invalid();
         var retained = new List<string>();
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

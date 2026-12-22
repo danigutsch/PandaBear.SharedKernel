@@ -34,7 +34,8 @@ public sealed class AppAccessPlacementTests
         Set(declaration["resilienceTier"]!.AsObject(), "web", "\"1\"");
 
         // Act, Assert
-        (await f.Apps(declaration, AppsObservation())).Output.ShouldContain("FAIL tier web: tier \"1\" is not one of [1, 2, 3]", StringComparison.Ordinal);
+        var apps = await f.Apps(declaration, AppsObservation());
+        apps.Output.ShouldContain("FAIL tier web: tier \"1\" is not one of [1, 2, 3]", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -80,7 +81,8 @@ public sealed class AppAccessPlacementTests
         Set(Values(observation, "web")["storage"]!.AsObject(), "path", "\"/srv/appdata-other/web\"");
 
         // Act, Assert
-        (await f.Apps(AppsDeclaration(), observation)).Output.ShouldContain("FAIL placement web", StringComparison.Ordinal);
+        var apps = await f.Apps(AppsDeclaration(), observation);
+        apps.Output.ShouldContain("FAIL placement web", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -92,10 +94,12 @@ public sealed class AppAccessPlacementTests
         Set(Values(observation, "notes")["storage"]!.AsObject(), "path", "\"/srv/appdata/notes\"");
 
         // Act, Assert
-        (await f.Apps(AppsDeclaration(), observation)).Output.ShouldContain("FAIL placement notes: app notes is pinned pool_data but binds nothing outside /srv/appdata", StringComparison.Ordinal);
+        var outsideAppData = await f.Apps(AppsDeclaration(), observation);
+        outsideAppData.Output.ShouldContain("FAIL placement notes: app notes is pinned pool_data but binds nothing outside /srv/appdata", StringComparison.Ordinal);
         var declaration = AppsDeclaration();
         declaration.Remove("dataRoot");
-        (await f.Apps(declaration, AppsObservation())).Output.ShouldContain("FAIL placement notes: app notes is pinned pool_data but binds nothing outside the data root", StringComparison.Ordinal);
+        var outsideDataRoot = await f.Apps(declaration, AppsObservation());
+        outsideDataRoot.Output.ShouldContain("FAIL placement notes: app notes is pinned pool_data but binds nothing outside the data root", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -107,7 +111,8 @@ public sealed class AppAccessPlacementTests
         Set(Values(observation, "web"), "mounts", """[{"path": "/mnt/pool/x"}, {"path": 5}]""");
 
         // Act, Assert
-        (await f.Apps(AppsDeclaration(), observation)).Output.ShouldContain("binds [/mnt/pool/x]", StringComparison.Ordinal);
+        var apps = await f.Apps(AppsDeclaration(), observation);
+        apps.Output.ShouldContain("binds [/mnt/pool/x]", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -146,7 +151,8 @@ public sealed class AppAccessPlacementTests
         result.Output.ShouldContain("FAIL placement-crosscheck ghost: 'ghost' is placed \"movable\" but is absent from the observed active apps", StringComparison.Ordinal);
         result.Output.ShouldContain("OK placement-crosscheck web: placement=movable", StringComparison.Ordinal);
         App(observation, "web")["active"] = false;
-        (await f.Apps(declaration, observation)).Output.ShouldContain("FAIL placement-crosscheck web: 'web' is placed \"movable\" but is absent", StringComparison.Ordinal);
+        var inactive = await f.Apps(declaration, observation);
+        inactive.Output.ShouldContain("FAIL placement-crosscheck web: 'web' is placed \"movable\" but is absent", StringComparison.Ordinal);
     }
 
     [Fact]

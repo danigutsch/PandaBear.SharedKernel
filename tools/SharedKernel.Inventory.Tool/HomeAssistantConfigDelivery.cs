@@ -68,7 +68,8 @@ internal sealed class HomeAssistantConfigDelivery(HomeAssistantContext context, 
         await using (session.ConfigureAwait(false))
         {
             // Asked of the appliance rather than assumed from the earlier answer: promoting nothing is refused with an error.
-            if ((await HomeAssistantHttpStore.Get(session, ct).ConfigureAwait(false)).Pending is not null)
+            var store = await HomeAssistantHttpStore.Get(session, ct).ConfigureAwait(false);
+            if (store.Pending is not null)
             {
                 await HomeAssistantHttpStore.Confirm(session, ct).ConfigureAwait(false);
                 await context.Output.WriteLineAsync("confirmed: http-settings".AsMemory(), ct).ConfigureAwait(false);

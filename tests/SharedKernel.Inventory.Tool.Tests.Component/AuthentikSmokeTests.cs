@@ -100,7 +100,8 @@ public sealed class AuthentikSmokeTests
         // Assert
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL app-one authorize answered HTTP 400, not a redirect to the login flow: <html>Redirect URI Error</html>", StringComparison.Ordinal);
-        (await f.Run()).ExitCode.ShouldBe(0);
+        var smoke = await f.Run();
+        smoke.ExitCode.ShouldBe(0);
     }
 
     [Theory]
@@ -142,7 +143,8 @@ public sealed class AuthentikSmokeTests
         page.ExitCode.ShouldBe(1);
         page.Output.ShouldContain("the answer is not an OpenID discovery document", StringComparison.Ordinal);
         f.Server.DiscoveryIsHtml = false;
-        (await f.Run()).ExitCode.ShouldBe(0);
+        var smoke = await f.Run();
+        smoke.ExitCode.ShouldBe(0);
     }
 
     [Fact]

@@ -10,7 +10,9 @@ internal static class AuthentikMfa
     /// <exception cref="InvalidDataException">A listing is not in the documented shape.</exception>
     public static async Task<IReadOnlyList<string>> MissingAdmins(AuthentikApi api, AuthentikPeopleDeclaration declaration, IReadOnlyList<AuthentikAccount> live, CancellationToken ct)
     {
-        var devices = (await api.List("authenticators/admin/totp/", ct).ConfigureAwait(false)).Concat(await api.List("authenticators/admin/webauthn/", ct).ConfigureAwait(false));
+        var totp = await api.List("authenticators/admin/totp/", ct).ConfigureAwait(false);
+        var webauthn = await api.List("authenticators/admin/webauthn/", ct).ConfigureAwait(false);
+        var devices = totp.Concat(webauthn);
         var enrolled = devices.Where(static device => device["confirmed"] is not JsonValue { } flag || !flag.TryGetValue<bool>(out var confirmed) || confirmed)
             .Select(static device => OwnerKey(device["user"])).OfType<long>().ToHashSet();
         var keys = live.ToDictionary(static account => account.Username, static account => account.Pk, StringComparer.Ordinal);

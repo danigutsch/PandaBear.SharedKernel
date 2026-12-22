@@ -34,7 +34,8 @@ public sealed class EndpointListenerTests
         // Assert
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain($"FAIL 127.0.0.1:{stopped} must be open: closed (refused)", StringComparison.Ordinal);
-        (await f.Run("listeners", EndpointDeclarations.Ports([sockets.Open()], []))).ExitCode.ShouldBe(0);
+        var listenersRun = await f.Run("listeners", EndpointDeclarations.Ports([sockets.Open()], []));
+        listenersRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -51,7 +52,8 @@ public sealed class EndpointListenerTests
         // Assert
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain($"FAIL 127.0.0.1:{opened} must be closed, but it accepts connections", StringComparison.Ordinal);
-        (await f.Run("listeners", EndpointDeclarations.Ports([], [sockets.Closed()]))).ExitCode.ShouldBe(0);
+        var listenersRun = await f.Run("listeners", EndpointDeclarations.Ports([], [sockets.Closed()]));
+        listenersRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]

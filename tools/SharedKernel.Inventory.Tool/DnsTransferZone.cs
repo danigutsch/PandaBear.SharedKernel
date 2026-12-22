@@ -91,8 +91,11 @@ internal sealed record DnsTransferZone(string Name, bool Blocked, bool Configure
     }
 
     private static async Task<JsonObject> Options(TechnitiumApi api, string name, CancellationToken ct)
-        => (await api.Post("zones/options/get", new() { ["zone"] = name }, ct).ConfigureAwait(false))["response"]?.AsObject()
+    {
+        var reply = await api.Post("zones/options/get", new() { ["zone"] = name }, ct).ConfigureAwait(false);
+        return reply["response"]?.AsObject()
             ?? throw new InvalidDataException("Missing DNS zone options.");
+    }
 
     private static bool Flag(JsonNode node, string key) => (bool?)node[key] ?? throw new InvalidDataException("Missing DNS zone status.");
 

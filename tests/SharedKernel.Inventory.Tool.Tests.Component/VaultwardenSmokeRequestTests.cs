@@ -55,7 +55,8 @@ public sealed class VaultwardenSmokeRequestTests
         f.Vault.RefusalBody = "REGISTRATION NOT ALLOWED";
 
         // Act, Assert
-        (await f.Run()).Output.ShouldContain("OK self-registration refused", StringComparison.Ordinal);
+        var smoke = await f.Run();
+        smoke.Output.ShouldContain("OK self-registration refused", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -88,7 +89,8 @@ public sealed class VaultwardenSmokeRequestTests
         f.Vault.SsoBody = "{}";
 
         // Act, Assert
-        (await f.Run()).Output.ShouldContain("HTTP 200 and no token: single sign-on is off or not configured ()\n", StringComparison.Ordinal);
+        var smoke = await f.Run();
+        smoke.Output.ShouldContain("HTTP 200 and no token: single sign-on is off or not configured ()\n", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -99,7 +101,8 @@ public sealed class VaultwardenSmokeRequestTests
         f.Vault.Sso = false;
 
         // Act, Assert
-        (await f.Run()).Output.ShouldContain("FAIL https://vault.test/identity/sso/prevalidate: HTTP 400 and no token: single sign-on is off or not configured (SSO sign-in is not available)", StringComparison.Ordinal);
+        var smoke = await f.Run();
+        smoke.Output.ShouldContain("FAIL https://vault.test/identity/sso/prevalidate: HTTP 400 and no token: single sign-on is off or not configured (SSO sign-in is not available)", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -126,7 +129,8 @@ public sealed class VaultwardenSmokeRequestTests
         f.Vault.Domain = "https://moved.test";
 
         // Act, Assert
-        (await f.Run()).Output.ShouldContain("The browser refuses to prompt and the login screen hangs on 'verify your identity' forever while the server logs only '2FA token not provided'. Sign in with another two-step method, re-enroll every key from the live host, then declare the live host.", StringComparison.Ordinal);
+        var smoke = await f.Run();
+        smoke.Output.ShouldContain("The browser refuses to prompt and the login screen hangs on 'verify your identity' forever while the server logs only '2FA token not provided'. Sign in with another two-step method, re-enroll every key from the live host, then declare the live host.", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -162,7 +166,8 @@ public sealed class VaultwardenSmokeRequestTests
 
         // Assert
         missing.Output.Trim().ShouldBe("Invalid Vaultwarden smoke declaration.");
-        (await f.Run(timeout: "0")).Output.Trim().ShouldBe("Supply a finite per-request timeout inside the supported timer range.");
+        var smoke = await f.Run(timeout: "0");
+        smoke.Output.Trim().ShouldBe("Supply a finite per-request timeout inside the supported timer range.");
         f.Transports.ShouldBe(0);
     }
 

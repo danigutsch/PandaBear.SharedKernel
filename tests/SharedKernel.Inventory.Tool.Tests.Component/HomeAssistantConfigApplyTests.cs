@@ -39,7 +39,8 @@ public sealed class HomeAssistantConfigApplyTests
         again.ExitCode.ShouldBe(0, again.Output);
         again.Output.ShouldContain("No changes.", StringComparison.Ordinal);
         core.Staged.Count.ShouldBe(1);
-        (await f.Run("config", "verify", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(0);
+        var verified = await f.Run("config", "verify", HomeAssistantConfigSetup.Declaration(f));
+        verified.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -75,14 +76,17 @@ public sealed class HomeAssistantConfigApplyTests
         f.Secrets["ADMIN_CREDENTIAL"] = "synthetic-wrong";
 
         // Act, Assert
-        (await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(2);
+        var wrongPassword = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f));
+        wrongPassword.ExitCode.ShouldBe(2);
         f.Secrets.Remove("OWNER_CREDENTIAL");
-        (await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(2);
+        var withoutOwner = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f));
+        withoutOwner.ExitCode.ShouldBe(2);
         f.Appliance.Core.Staged.ShouldBeEmpty();
         f.Appliance.Commands.ShouldNotContain("http/config/configure");
 
         f.Secrets["ADMIN_CREDENTIAL"] = FakeHomeAssistant.AdministratorPassword;
-        (await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(0);
+        var applied = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f));
+        applied.ExitCode.ShouldBe(0);
         f.Appliance.Core.Staged.ShouldHaveSingleItem();
     }
 
@@ -119,9 +123,10 @@ public sealed class HomeAssistantConfigApplyTests
 
         // Act
         await HomeAssistantConfigSetup.Files(f);
+        var applied = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f));
 
         // Assert
-        (await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f))).ExitCode.ShouldBe(0);
+        applied.ExitCode.ShouldBe(0);
         var result = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f, ingress: false), false, "--restart");
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("restarted: Home Assistant answers again", StringComparison.Ordinal);
@@ -190,7 +195,8 @@ public sealed class HomeAssistantConfigApplyTests
         core.Active = core.Pending.DeepClone().AsObject();
 
         // Act, Assert
-        (await f.Run("config", "verify", HomeAssistantConfigSetup.Declaration(f))).Output.ShouldContain("pending: promote-http", StringComparison.Ordinal);
+        var verified = await f.Run("config", "verify", HomeAssistantConfigSetup.Declaration(f));
+        verified.Output.ShouldContain("pending: promote-http", StringComparison.Ordinal);
         var result = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f));
         result.ExitCode.ShouldBe(0, result.Output);
         core.Staged.ShouldBeEmpty();
@@ -234,7 +240,8 @@ public sealed class HomeAssistantConfigApplyTests
         f.Appliance.Core.RestartCalls.ShouldBe(0);
 
         var staged = f.Scratch("staged.yaml");
-        (await f.Run("config", "stage", declaration, false, "--output", staged, "--http-settings-output", f.Scratch("http.json"))).ExitCode.ShouldBe(0);
+        var stagedRun = await f.Run("config", "stage", declaration, false, "--output", staged, "--http-settings-output", f.Scratch("http.json"));
+        stagedRun.ExitCode.ShouldBe(0);
         var proceeds = await f.Run("config", "apply", declaration, false, "--appliance-configuration", staged);
         proceeds.ExitCode.ShouldBe(0, proceeds.Output);
         f.Appliance.Core.Staged.ShouldHaveSingleItem();

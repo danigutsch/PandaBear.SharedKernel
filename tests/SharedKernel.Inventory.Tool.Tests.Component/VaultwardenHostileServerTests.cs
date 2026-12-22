@@ -27,7 +27,8 @@ public sealed class VaultwardenHostileServerTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         f.Rewrite = (requested, body) => requested.EndsWith(path, StringComparison.Ordinal) ? VaultwardenAnswers.Corrupt(shape, body) : body;
         var writes = f.Server.Writes.Count;
         var result = await f.Run("plan");
@@ -49,9 +50,10 @@ public sealed class VaultwardenHostileServerTests
 
         // Act
         var declaration = VaultwardenFixture.Declaration.Replace("username: svc,", "username: svc, notes: declared note,", StringComparison.Ordinal);
+        var applied = await f.Run("apply", declaration);
 
         // Assert
-        (await f.Run("apply", declaration)).ExitCode.ShouldBe(0);
+        applied.ExitCode.ShouldBe(0);
         using var key = f.OrganizationKey();
         f.Rewrite = (requested, body) =>
         {
@@ -77,7 +79,8 @@ public sealed class VaultwardenHostileServerTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         f.Rewrite = (requested, body) =>
         {
             if (requested == "api/ciphers/organization-details")

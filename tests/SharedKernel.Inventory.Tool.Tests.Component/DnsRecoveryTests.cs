@@ -32,8 +32,10 @@ public sealed class DnsRecoveryTests
         using var fixture = new DnsRecoveryFixture();
 
         // Act, Assert
-        (await fixture.Run("verify")).Exit.ShouldBe(1);
-        (await fixture.Run("apply", ack: true)).Exit.ShouldBe(0);
+        var drifted = await fixture.Run("verify");
+        drifted.Exit.ShouldBe(1);
+        var applied = await fixture.Run("apply", ack: true);
+        applied.Exit.ShouldBe(0);
         var verified = await fixture.Run("verify");
 
         verified.Exit.ShouldBe(0, verified.Error);
@@ -69,7 +71,8 @@ public sealed class DnsRecoveryTests
         using var fixture = new DnsRecoveryFixture();
 
         // Act, Assert
-        (await fixture.Run("apply", ack: true)).Exit.ShouldBe(0);
+        var applied = await fixture.Run("apply", ack: true);
+        applied.Exit.ShouldBe(0);
         var before = fixture.Server.Requests.Count(request => request.Path.StartsWith("zones/records/a", StringComparison.Ordinal) || request.Path == "zones/create");
 
         var result = await fixture.Run("apply", ack: true);
@@ -85,7 +88,8 @@ public sealed class DnsRecoveryTests
         using var fixture = new DnsRecoveryFixture();
 
         // Act, Assert
-        (await fixture.Run("apply", ack: true)).Exit.ShouldBe(0);
+        var applied = await fixture.Run("apply", ack: true);
+        applied.Exit.ShouldBe(0);
         fixture.Server.AddOverride("auth.example.test", "192.0.2.33");
 
         var released = await fixture.Run("apply", target: "primary", ack: true);
@@ -232,8 +236,10 @@ public sealed class DnsRecoveryTests
         other.Server.AddOverride("vault.example.test", "192.0.2.33").Address.Name = "www.vault.example.test";
 
         // Act, Assert
-        (await fixture.Run("apply", ack: true)).Exit.ShouldBe(2);
-        (await other.Run("apply", ack: true)).Exit.ShouldBe(2);
+        var applied = await fixture.Run("apply", ack: true);
+        applied.Exit.ShouldBe(2);
+        var otherApplied = await other.Run("apply", ack: true);
+        otherApplied.Exit.ShouldBe(2);
     }
 
     [Fact]

@@ -21,7 +21,8 @@ public sealed class ImmichWindowTests
         // Assert
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("1 of 1 candidate(s) verified; the output file now lists 1", StringComparison.Ordinal);
-        var listed = (await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken)).ReplaceLineEndings("\n");
+        var listing = await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken);
+        var listed = listing.ReplaceLineEndings("\n");
         listed.ShouldBe("id-a\n");
         var check = f.Server.Requests.Where(static r => r.Path == "assets/bulk-upload-check").ShouldHaveSingleItem();
         check.Key.ShouldBe(FakeImmich.ApiKey);
@@ -49,7 +50,8 @@ public sealed class ImmichWindowTests
         result.Output.ShouldContain("id-a: ", StringComparison.Ordinal);
         result.Output.ShouldContain(": not on the server", StringComparison.Ordinal);
         result.Output.ShouldContain("1 of 2 candidate(s) verified", StringComparison.Ordinal);
-        var listed = (await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken)).ReplaceLineEndings("\n");
+        var listing = await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken);
+        var listed = listing.ReplaceLineEndings("\n");
         listed.ShouldBe("id-b\n");
     }
 
@@ -124,7 +126,8 @@ public sealed class ImmichWindowTests
         // Assert
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("id-ghost: in no report; never exported", StringComparison.Ordinal);
-        var listed = (await File.ReadAllTextAsync(Path.Join(f.Root, "v.txt"), TestContext.Current.CancellationToken)).ReplaceLineEndings("\n");
+        var listing = await File.ReadAllTextAsync(Path.Join(f.Root, "v.txt"), TestContext.Current.CancellationToken);
+        var listed = listing.ReplaceLineEndings("\n");
         listed.ShouldBe("id-a\n");
     }
 
@@ -195,14 +198,17 @@ public sealed class ImmichWindowTests
         await File.WriteAllTextAsync(output, "id-old\nid-b\n", TestContext.Current.CancellationToken);
 
         // Assert
-        (await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [ImmichWindowFiles.Report(f.Root, "r1.json", ImmichWindowFiles.Record(one, "id-a"))], output)).ExitCode.ShouldBe(0);
-        var listed = (await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken)).ReplaceLineEndings("\n");
+        var verification = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [ImmichWindowFiles.Report(f.Root, "r1.json", ImmichWindowFiles.Record(one, "id-a"))], output);
+        verification.ExitCode.ShouldBe(0);
+        var verifiedListing = await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken);
+        var listed = verifiedListing.ReplaceLineEndings("\n");
         listed.ShouldBe("id-a\nid-b\nid-old\n");
         File.Delete(one);
         File.Delete(two);
         var empty = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [ImmichWindowFiles.Report(f.Root, "r1.json", ImmichWindowFiles.Record(one, "id-a"))], output);
         empty.ExitCode.ShouldBe(1);
-        listed = (await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken)).ReplaceLineEndings("\n");
+        var reverifiedListing = await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken);
+        listed = reverifiedListing.ReplaceLineEndings("\n");
         listed.ShouldBe("id-a\nid-b\nid-old\n");
         File.Exists(output + ".tmp").ShouldBeFalse();
     }
@@ -278,11 +284,15 @@ public sealed class ImmichWindowTests
         f.Environment.Remove("IMMICH_KEY_REF");
 
         // Act, Assert
-        (await ImmichWindowFiles.Verify(f, candidates, [report], output)).Output.ShouldContain("The API key named by the declaration is missing", StringComparison.Ordinal);
+        var missingKey = await ImmichWindowFiles.Verify(f, candidates, [report], output);
+        missingKey.Output.ShouldContain("The API key named by the declaration is missing", StringComparison.Ordinal);
         f.Environment["IMMICH_KEY_REF"] = FakeImmich.ApiKey;
-        (await ImmichWindowFiles.Verify(f, candidates, [report, Path.Join(f.Root, "absent.json")], output)).Output.ShouldContain("No such report:", StringComparison.Ordinal);
-        (await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root), [report], output)).Output.ShouldContain("lists no identifiers", StringComparison.Ordinal);
-        (await f.RunWith(ImmichDeclarations.Replace("  apiKeyRef: IMMICH_KEY_REF\n  email: photos@example.test\n", string.Empty), ["photos", "verify-window", "--site", "{site}", "--candidates", candidates, "--reports", report, "--out", output], CancellationToken.None)).Output.ShouldContain("has no photos.apiKeyRef.", StringComparison.Ordinal);
+        var missingReport = await ImmichWindowFiles.Verify(f, candidates, [report, Path.Join(f.Root, "absent.json")], output);
+        missingReport.Output.ShouldContain("No such report:", StringComparison.Ordinal);
+        var noIdentifiers = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root), [report], output);
+        noIdentifiers.Output.ShouldContain("lists no identifiers", StringComparison.Ordinal);
+        var unconfigured = await f.RunWith(ImmichDeclarations.Replace("  apiKeyRef: IMMICH_KEY_REF\n  email: photos@example.test\n", string.Empty), ["photos", "verify-window", "--site", "{site}", "--candidates", candidates, "--reports", report, "--out", output], CancellationToken.None);
+        unconfigured.Output.ShouldContain("has no photos.apiKeyRef.", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
     }
 

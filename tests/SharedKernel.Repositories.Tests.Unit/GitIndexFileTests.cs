@@ -13,7 +13,8 @@ public sealed class GitIndexFileTests
         var ct = TestContext.Current.CancellationToken;
         await repository.Initialize(ct);
         await repository.Commit("policy.txt", "committed", "Initial file", ct);
-        var blob = (await repository.RunGit(["rev-parse", source], ct)).Trim();
+        var blobOutput = await repository.RunGit(["rev-parse", source], ct);
+        var blob = blobOutput.Trim();
         await repository.RunGit(["update-index", "--add", "--cacheinfo", $"{mode},{blob},link"], ct);
 
         // Act
@@ -41,10 +42,12 @@ public sealed class GitIndexFileTests
 
         // Assert
         var file = files.ShouldHaveSingleItem();
-        var stagedId = (await repository.RunGit(["rev-parse", ":policy.txt"], ct)).Trim();
+        var stagedOutput = await repository.RunGit(["rev-parse", ":policy.txt"], ct);
+        var stagedId = stagedOutput.Trim();
         await File.WriteAllTextAsync(path, "replacement", ct);
         await repository.RunGit(["add", "--", "policy.txt"], ct);
-        var replacement = (await repository.RunGit(["rev-parse", ":policy.txt"], ct)).Trim();
+        var replacementOutput = await repository.RunGit(["rev-parse", ":policy.txt"], ct);
+        var replacement = replacementOutput.Trim();
         await repository.RunGit(["replace", stagedId, replacement], ct);
         await File.WriteAllTextAsync(path, "unstaged", ct);
 
@@ -111,7 +114,8 @@ public sealed class GitIndexFileTests
         var ct = TestContext.Current.CancellationToken;
         await repository.Initialize(ct);
         await repository.Commit("file.txt", "base", "Base", ct);
-        var commit = (await repository.RunGit(["rev-parse", "HEAD"], ct)).Trim();
+        var commitOutput = await repository.RunGit(["rev-parse", "HEAD"], ct);
+        var commit = commitOutput.Trim();
         await repository.RunGit(["update-index", "--add", "--cacheinfo", $"100644,{commit},nonblob"], ct);
 
         // Act

@@ -39,7 +39,8 @@ internal sealed class WebDavStore(string mutation = "", CancellationTokenSource?
         if (method == "PROPFIND")
         {
             request.Headers.GetValues("Depth").ShouldBe(["0"]);
-            (await request.Content!.ReadAsStringAsync(cancellationToken)).ShouldContain("DAV:", StringComparison.Ordinal);
+            var query = await request.Content!.ReadAsStringAsync(cancellationToken);
+            query.ShouldContain("DAV:", StringComparison.Ordinal);
             return Reply(request.Headers.Authorization is null
                 ? mutation switch { "public" => 207, "challenge-error" => throw new HttpRequestException("private"), _ => 401 }
                 : mutation == "unauthorized" ? 401 : 207);

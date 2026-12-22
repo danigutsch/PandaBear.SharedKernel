@@ -109,7 +109,8 @@ public sealed class CandidateValidator
         var root = options.RepoRoot;
         var version = options.Version;
         var baselineVersion = options.BaselineVersion;
-        if ((await _commands.Run("git", ["status", "--porcelain"], root, ct).ConfigureAwait(false)).Length != 0)
+        var status = await _commands.Run("git", ["status", "--porcelain"], root, ct).ConfigureAwait(false);
+        if (status.Length != 0)
         {
             throw new ArgumentException("Commit library changes before creating candidate evidence.");
         }
@@ -132,7 +133,8 @@ public sealed class CandidateValidator
             }
         }
 
-        var revision = (await _commands.Run("git", ["rev-parse", "HEAD"], root, ct).ConfigureAwait(false)).Trim();
+        var head = await _commands.Run("git", ["rev-parse", "HEAD"], root, ct).ConfigureAwait(false);
+        var revision = head.Trim();
         var configured = XDocument.Load(Path.Combine(root, "Directory.Build.props")).Descendants("ComputedSemVer").First().Value;
         version ??= DefaultVersion(configured, _timeProvider.GetUtcNow(), revision);
         await ApiCompatibilityCheck.Run(

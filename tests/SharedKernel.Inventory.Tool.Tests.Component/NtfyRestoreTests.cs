@@ -45,7 +45,8 @@ public sealed class NtfyRestoreTests
         db.Create(false, "phone", "tablet");
 
         // Act, Assert
-        (await db.Verify()).ExitCode.ShouldBe(0);
+        var verification = await db.Verify();
+        verification.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -81,7 +82,8 @@ public sealed class NtfyRestoreTests
         using var admin = new NtfyAuthFile();
         admin.Create(true, "phone");
         admin.AddUser("tablet", NtfyAuthFile.Hash, "admin", null);
-        (await admin.Verify()).ExitCode.ShouldBe(0);
+        var verification = await admin.Verify();
+        verification.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -130,7 +132,8 @@ public sealed class NtfyRestoreTests
         absent.Error.ShouldContain("no such file - the restore produced nothing", StringComparison.Ordinal);
 
         await File.WriteAllBytesAsync(db.Database, [], TestContext.Current.CancellationToken);
-        (await db.Verify()).Error.ShouldContain("zero bytes", StringComparison.Ordinal);
+        var verification = await db.Verify();
+        verification.Error.ShouldContain("zero bytes", StringComparison.Ordinal);
 
         await File.WriteAllBytesAsync(db.Database, "SQLite format 3\0 a truncated pack from a broken repository"u8.ToArray(), TestContext.Current.CancellationToken);
         var garbage = await db.Verify();
@@ -254,7 +257,8 @@ public sealed class NtfyRestoreTests
         await File.WriteAllBytesAsync(db.PathOf("auth.db-wal"), [], TestContext.Current.CancellationToken);
 
         // Assert
-        (await db.Verify()).ExitCode.ShouldBe(0);
+        var verification = await db.Verify();
+        verification.ExitCode.ShouldBe(0);
     }
 
     [UnixFact]

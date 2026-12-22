@@ -53,7 +53,8 @@ public sealed class TechnitiumConnectionTests
         Func<Task> change = async () => await new TechnitiumConnection(http).ChangePassword("session-1", "current", "replacement", TestContext.Current.CancellationToken);
 
         // Assert
-        (await change.ShouldThrow<InvalidDataException>()).Message.ShouldBe("The server refused the password change.");
+        var changeError = await change.ShouldThrow<InvalidDataException>();
+        changeError.Message.ShouldBe("The server refused the password change.");
     }
 
     [Theory]
@@ -69,7 +70,8 @@ public sealed class TechnitiumConnectionTests
         Func<Task> login = async () => await new TechnitiumConnection(http).Login("admin", "candidate", false, TestContext.Current.CancellationToken);
 
         // Assert
-        (await login.ShouldThrow<InvalidDataException>()).Message.ShouldBe("The DNS administration API returned an invalid response.");
+        var loginError = await login.ShouldThrow<InvalidDataException>();
+        loginError.Message.ShouldBe("The DNS administration API returned an invalid response.");
     }
 
     [Theory]
@@ -88,7 +90,8 @@ public sealed class TechnitiumConnectionTests
         Func<Task> login = async () => await new TechnitiumConnection(http).Login("admin", "candidate", false, TestContext.Current.CancellationToken);
 
         // Assert
-        (await login.ShouldThrow<InvalidDataException>()).Message.ShouldBe("The DNS administration API returned an invalid response.");
+        var loginError = await login.ShouldThrow<InvalidDataException>();
+        loginError.Message.ShouldBe("The DNS administration API returned an invalid response.");
     }
 
     [Fact]

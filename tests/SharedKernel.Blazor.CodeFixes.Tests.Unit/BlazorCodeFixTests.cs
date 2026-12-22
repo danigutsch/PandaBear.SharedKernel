@@ -43,7 +43,8 @@ public sealed class BlazorCodeFixTests
         var action = actions.ShouldHaveSingleItem();
         await workspace.ApplyCodeAction(action);
         var text = await workspace.GetDocumentText();
-        var errors = (await workspace.GetCompilationDiagnostics()).Where(static candidate => candidate.Severity == DiagnosticSeverity.Error).ToArray();
+        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
+        var errors = compilationDiagnostics.Where(static candidate => candidate.Severity == DiagnosticSeverity.Error).ToArray();
 
         // Assert
         action.EquivalenceKey.ShouldBe("ResetBusyFlagInFinally");
@@ -162,7 +163,8 @@ public sealed class BlazorCodeFixTests
         var actions = await workspace.GetCodeActions(new BlazorCodeFixProvider(), diagnostic);
         var action = actions.ShouldHaveSingleItem();
         await workspace.ApplyCodeAction(action);
-        var errors = (await workspace.GetCompilationDiagnostics()).Where(static candidate => candidate.Severity == DiagnosticSeverity.Error).ToArray();
+        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
+        var errors = compilationDiagnostics.Where(static candidate => candidate.Severity == DiagnosticSeverity.Error).ToArray();
 
         // Assert
         errors.ShouldBeEmpty();
@@ -192,7 +194,8 @@ public sealed class BlazorCodeFixTests
         var action = actions.ShouldHaveSingleItem();
         await workspace.ApplyCodeAction(action);
         var text = await workspace.GetDocumentText();
-        var errors = (await workspace.GetCompilationDiagnostics()).Where(static candidate => candidate.Severity == DiagnosticSeverity.Error).ToArray();
+        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
+        var errors = compilationDiagnostics.Where(static candidate => candidate.Severity == DiagnosticSeverity.Error).ToArray();
 
         // Assert
         action.EquivalenceKey.ShouldBe("UseScopedSender");
@@ -233,7 +236,8 @@ public sealed class BlazorCodeFixTests
         // Act
         var actions = await workspace.GetCodeActions(new BlazorCodeFixProvider(), diagnostic);
         await workspace.ApplyCodeAction(actions.ShouldHaveSingleItem());
-        var errors = (await workspace.GetCompilationDiagnostics()).Where(static candidate => candidate.Severity == DiagnosticSeverity.Error).ToArray();
+        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
+        var errors = compilationDiagnostics.Where(static candidate => candidate.Severity == DiagnosticSeverity.Error).ToArray();
 
         // Assert
         errors.ShouldBeEmpty();

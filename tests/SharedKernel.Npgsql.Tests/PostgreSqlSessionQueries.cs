@@ -25,6 +25,7 @@ internal static class PostgreSqlSessionQueries
     {
         await using var command = dataSource.CreateCommand("SELECT count(*) FROM pg_stat_activity WHERE datname = @database;");
         command.Parameters.AddWithValue("database", databaseName);
-        return (long)(await command.ExecuteScalarAsync(ct)).ShouldNotBeNull();
+        var count = await command.ExecuteScalarAsync(ct);
+        return (long)count.ShouldNotBeNull();
     }
 }

@@ -175,7 +175,8 @@ public sealed class AgentFailureTests
         Func<Task> run = async () => await session.Run();
 
         // Act, Assert
-        (await run.ShouldThrow<ArgumentException>()).Message.ShouldStartWith("The tool 'ask' waits for an approval, and nobody is there to give it.", StringComparison.Ordinal);
+        var exception = await run.ShouldThrow<ArgumentException>();
+        exception.Message.ShouldStartWith("The tool 'ask' waits for an approval, and nobody is there to give it.", StringComparison.Ordinal);
     }
 
     [Fact]

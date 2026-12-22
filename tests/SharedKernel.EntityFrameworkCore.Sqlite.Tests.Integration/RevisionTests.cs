@@ -33,7 +33,8 @@ public sealed class RevisionTests
         var kept = await database.Store("kept");
         var removed = await database.Store("removed");
         await using var context = database.CreateContext();
-        (await context.Notes.SingleAsync(note => note.Id == kept, TestContext.Current.CancellationToken)).Text = "changed";
+        var keptNote = await context.Notes.SingleAsync(note => note.Id == kept, TestContext.Current.CancellationToken);
+        keptNote.Text = "changed";
         context.Notes.Remove(await context.Notes.SingleAsync(note => note.Id == removed, TestContext.Current.CancellationToken));
         context.Notes.Add(new Note { Text = "added" });
 
@@ -73,7 +74,8 @@ public sealed class RevisionTests
         await database.Store("a");
         await using var context = database.CreateContext();
         context.ChangeTracker.AutoDetectChangesEnabled = false;
-        (await context.Notes.SingleAsync(TestContext.Current.CancellationToken)).Text = "b";
+        var note = await context.Notes.SingleAsync(TestContext.Current.CancellationToken);
+        note.Text = "b";
 
         // Act
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -91,7 +93,8 @@ public sealed class RevisionTests
         // Arrange
         using var database = new NoteDatabase();
         await using var context = database.CreateContext();
-        (await context.Revisions.SingleAsync(TestContext.Current.CancellationToken)).Value = 10;
+        var revisionRow = await context.Revisions.SingleAsync(TestContext.Current.CancellationToken);
+        revisionRow.Value = 10;
 
         // Act
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);

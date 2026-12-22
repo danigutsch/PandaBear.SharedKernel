@@ -101,7 +101,8 @@ internal sealed class PostgreSqlIdempotencyStoreScenario : IAsyncDisposable
             IdempotencyKey.From(Guid.CreateVersion7().ToString("N")));
         await using var scope = serviceProvider.CreateAsyncScope();
         var store = scope.ServiceProvider.GetRequiredService<IIdempotencyStore>();
-        (await store.TryStart(operation, startedAt, TimeSpan.FromMinutes(5), retentionOwner, ct)).Started.ShouldBeTrue();
+        var attempt = await store.TryStart(operation, startedAt, TimeSpan.FromMinutes(5), retentionOwner, ct);
+        attempt.Started.ShouldBeTrue();
         return operation;
     }
 
@@ -220,7 +221,8 @@ internal sealed class PostgreSqlIdempotencyStoreScenario : IAsyncDisposable
             command.Transaction = transaction;
             command.CommandText = "SELECT 1 FROM messaging.idempotency_keys WHERE \"Key\" = @key FOR UPDATE";
             command.Parameters.AddWithValue("key", operation.Key.Value);
-            (await command.ExecuteScalarAsync(ct)).ShouldNotBeNull();
+            var storedValue = await command.ExecuteScalarAsync(ct);
+            storedValue.ShouldNotBeNull();
             return new EntryLock(connection, transaction);
         }
         catch

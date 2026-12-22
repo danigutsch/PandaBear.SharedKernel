@@ -33,7 +33,8 @@ internal sealed class RepoConfigScenario : IDisposable
         var scenario = new RepoConfigScenario();
         try
         {
-            (await scenario.Run("init")).ShouldSucceedQuietly("The scenario's starting state needs a successful init.");
+            var initialization = await scenario.Run("init");
+            initialization.ShouldSucceedQuietly("The scenario's starting state needs a successful init.");
             return scenario;
         }
         catch

@@ -83,7 +83,8 @@ public sealed class GuestDatabaseCredentialsTests
         });
 
         // Act, Assert
-        (await GuestDatabaseCredentials.Check(spy, passwords, [GuestDatabaseCredentials.From(database)], new Dictionary<string, string> { [database.Id] = "c" }, TestContext.Current.CancellationToken)).IsSuccess.ShouldBeTrue();
+        var checkedCredentials = await GuestDatabaseCredentials.Check(spy, passwords, [GuestDatabaseCredentials.From(database)], new Dictionary<string, string> { [database.Id] = "c" }, TestContext.Current.CancellationToken);
+        checkedCredentials.IsSuccess.ShouldBeTrue();
 
         passwordBytes.ShouldBe([GuestDatabaseSamples.Approved]);
     }
@@ -192,8 +193,10 @@ public sealed class GuestDatabaseCredentialsTests
         });
 
         // Act, Assert
-        (await GuestDatabaseCredentials.Check(guest, passwords, [], new Dictionary<string, string>(), TestContext.Current.CancellationToken)).IsSuccess.ShouldBeTrue();
-        (await GuestDatabaseCredentials.Check(guest, passwords, [GuestDatabaseCredentials.From(database), GuestDatabaseCredentials.From(database)], new Dictionary<string, string>(), TestContext.Current.CancellationToken)).IsFailure.ShouldBeTrue();
+        var noDatabases = await GuestDatabaseCredentials.Check(guest, passwords, [], new Dictionary<string, string>(), TestContext.Current.CancellationToken);
+        noDatabases.IsSuccess.ShouldBeTrue();
+        var duplicateDatabases = await GuestDatabaseCredentials.Check(guest, passwords, [GuestDatabaseCredentials.From(database), GuestDatabaseCredentials.From(database)], new Dictionary<string, string>(), TestContext.Current.CancellationToken);
+        duplicateDatabases.IsFailure.ShouldBeTrue();
         sends.ShouldBe(0);
     }
 }

@@ -66,13 +66,16 @@ public sealed class AppAccessInputTests
         Entry(entry, "web_ui")["surprise"] = 1;
 
         // Act, Assert
-        (await f.Apps(entry, AppsObservation())).Output.ShouldContain("A policy entry has the unknown name 'surprise'.", StringComparison.Ordinal);
+        var appsRun = await f.Apps(entry, AppsObservation());
+        appsRun.Output.ShouldContain("A policy entry has the unknown name 'surprise'.", StringComparison.Ordinal);
         var schema = AppsDeclaration();
         schema["schema"]!.AsObject().Remove("path");
-        (await f.Apps(schema, AppsObservation())).Output.ShouldContain("schema lacks 'path'.", StringComparison.Ordinal);
+        var secondAppsRun = await f.Apps(schema, AppsObservation());
+        secondAppsRun.Output.ShouldContain("schema lacks 'path'.", StringComparison.Ordinal);
         var references = AppsDeclaration();
         references["references"]!.AsObject()["other"] = "x";
-        (await f.Apps(references, AppsObservation())).Output.ShouldContain("references has the unknown name 'other'.", StringComparison.Ordinal);
+        var thirdAppsRun = await f.Apps(references, AppsObservation());
+        thirdAppsRun.Output.ShouldContain("references has the unknown name 'other'.", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -87,7 +90,8 @@ public sealed class AppAccessInputTests
         Set(declaration, "serviceTypes", json);
 
         // Act, Assert
-        (await f.Apps(declaration, AppsObservation())).Output.ShouldContain(message, StringComparison.Ordinal);
+        var appsRun = await f.Apps(declaration, AppsObservation());
+        appsRun.Output.ShouldContain(message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -123,10 +127,12 @@ public sealed class AppAccessInputTests
         tiers.Remove("tiers");
 
         // Act, Assert
-        (await f.Apps(tiers, AppsObservation())).Output.ShouldContain("resilienceTier needs tiers", StringComparison.Ordinal);
+        var appsRun = await f.Apps(tiers, AppsObservation());
+        appsRun.Output.ShouldContain("resilienceTier needs tiers", StringComparison.Ordinal);
         var placements = AppsDeclaration();
         placements.Remove("placements");
-        (await f.Apps(placements, AppsObservation())).Output.ShouldContain("placement and dataRoot need placements", StringComparison.Ordinal);
+        var secondAppsRun = await f.Apps(placements, AppsObservation());
+        secondAppsRun.Output.ShouldContain("placement and dataRoot need placements", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -155,9 +161,10 @@ public sealed class AppAccessInputTests
 
         // Act
         var text = YamlWriter.Write(AppsDeclaration()).Replace("expect:\n      - \"0.0.0.0\"", "expect: &all\n      - \"0.0.0.0\"", StringComparison.Ordinal);
+        var appsRun = await f.RunText("apps", text, AppsObservation().ToJsonString());
 
         // Assert
-        (await f.RunText("apps", text, AppsObservation().ToJsonString())).ExitCode.ShouldBe(0);
+        appsRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]

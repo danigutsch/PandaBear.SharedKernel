@@ -18,7 +18,8 @@ public sealed class ModelRulesTests
         var act = async () => await TestProviders.Custom(handler).Ask(model, new ModelMode(freeOnly, required), [new(ChatRole.User, "Hi")], null, TestContext.Current.CancellationToken);
 
         // Assert
-        (await act.ShouldThrow<ModelRequestException>()).Problem.ShouldBe(expected);
+        var exception = await act.ShouldThrow<ModelRequestException>();
+        exception.Problem.ShouldBe(expected);
         handler.Requests.ShouldBeEmpty();
     }
 

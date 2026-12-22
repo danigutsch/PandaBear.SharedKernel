@@ -388,4 +388,43 @@ public sealed class OptionAsyncCompositionTests
         // Assert
         exception.ParamName.ShouldBe("whenSome");
     }
+
+    [Fact]
+    public async Task Maps_an_asynchronous_Task_option_with_a_ValueTask_delegate()
+    {
+        // Arrange
+        var optionTask = Task.FromResult(Option.Some("porto"));
+
+        // Act
+        var mapped = await optionTask.Map(static value => ValueTask.FromResult(value.Length));
+
+        // Assert
+        mapped.ShouldBe(Option.Some(5));
+    }
+
+    [Fact]
+    public async Task Binds_an_asynchronous_Task_option_with_a_sync_delegate()
+    {
+        // Arrange
+        var optionTask = Task.FromResult(Option.Some("porto"));
+
+        // Act
+        var bound = await optionTask.Bind(static value => Option.Some(value.Length));
+
+        // Assert
+        bound.ShouldBe(Option.Some(5));
+    }
+
+    [Fact]
+    public async Task Matches_an_asynchronous_Task_option_with_sync_delegates()
+    {
+        // Arrange
+        var optionTask = Task.FromResult(Option.None<string>());
+
+        // Act
+        var matched = await optionTask.Match(static value => value.ToUpperInvariant(), static () => "EMPTY");
+
+        // Assert
+        matched.ShouldBe("EMPTY");
+    }
 }

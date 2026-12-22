@@ -34,7 +34,8 @@ public sealed class SuppressionConstantCodeFixTests
         var changed = await workspace.GetDocumentText();
         changed.ShouldContain("""[SuppressMessage("Design", RuleIds.CA1031, Justification = "The host logs it.")]""", StringComparison.Ordinal);
         changed.ShouldContain("using SharedKernel.CodeAnalysis;", StringComparison.Ordinal);
-        var errors = (await workspace.GetCompilationDiagnostics()).Where(static item => item.Severity == DiagnosticSeverity.Error);
+        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
+        var errors = compilationDiagnostics.Where(static item => item.Severity == DiagnosticSeverity.Error);
         errors.ShouldBeEmpty();
     }
 
@@ -80,7 +81,8 @@ public sealed class SuppressionConstantCodeFixTests
         changed.Split("using SharedKernel.CodeAnalysis;").Length.ShouldBe(2);
         var remaining = await SuppressionConstantScenario.Diagnostics(workspace);
         remaining.ShouldBeEmpty();
-        var errors = (await workspace.GetCompilationDiagnostics()).Where(static item => item.Severity == DiagnosticSeverity.Error);
+        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
+        var errors = compilationDiagnostics.Where(static item => item.Severity == DiagnosticSeverity.Error);
         errors.ShouldBeEmpty();
     }
 
@@ -108,7 +110,8 @@ public sealed class SuppressionConstantCodeFixTests
         // Assert
         var changed = await workspace.GetDocumentText();
         changed.ShouldBe(expectedDirectives + declaration.Replace("\"CA1031\"", expectedRule, StringComparison.Ordinal));
-        var errors = (await workspace.GetCompilationDiagnostics()).Where(static item => item.Severity == DiagnosticSeverity.Error);
+        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
+        var errors = compilationDiagnostics.Where(static item => item.Severity == DiagnosticSeverity.Error);
         errors.ShouldBeEmpty();
     }
 

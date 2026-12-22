@@ -164,7 +164,7 @@ public static class RepositoryScaffold
             return 1;
         }
 
-        var entries = (await BaselinePlanner.Plan(root, baseline, cancellationToken).ConfigureAwait(false)).ToList();
+        var entries = await PlanEntries(root, baseline, cancellationToken).ConfigureAwait(false);
         var gitPath = Path.Combine(root, ".git");
         var hasRepository = Directory.Exists(gitPath) || File.Exists(gitPath);
         var settings = baseline.GitSettings.Count == 0
@@ -192,7 +192,7 @@ public static class RepositoryScaffold
         }
 
         var policyFiles = await NewRepositoryPolicyFiles.Render(policySources, baseline, cancellationToken).ConfigureAwait(false);
-        var seedFiles = (await NewRepositorySeeds.RenderWithSources(repositoryName, features, sdk, policySources, cancellationToken).ConfigureAwait(false)).Concat(policyFiles);
+        var seedFiles = await RenderSeeds(repositoryName, features, sdk, policySources, policyFiles, cancellationToken).ConfigureAwait(false);
         if (devcontainerConfiguration is not null)
         {
             seedFiles = seedFiles.Append((".devcontainer/devcontainer.json", devcontainerConfiguration));
@@ -257,5 +257,19 @@ public static class RepositoryScaffold
                 : string.Create(CultureInfo.InvariantCulture, $"preview: {changes.Length} files and {settingChanges.Length} git settings would be created; --force writes them.")).AsMemory(),
             cancellationToken).ConfigureAwait(false);
         return 0;
+    }
+
+    private static async Task<List<BaselineEntry>> PlanEntries(string root, BaselineConfiguration baseline, CancellationToken cancellationToken)
+    {
+        var planned = await BaselinePlanner.Plan(root, baseline, cancellationToken).ConfigureAwait(false);
+        return planned.ToList();
+    }
+
+    private static async Task<IEnumerable<(string Path, string Content)>> RenderSeeds(
+        string repositoryName, IReadOnlyCollection<RepositoryFeature> features, SdkVersion? sdk, RepositoryPolicySources? sources,
+        IEnumerable<(string Path, string Content)> policyFiles, CancellationToken cancellationToken)
+    {
+        var rendered = await NewRepositorySeeds.RenderWithSources(repositoryName, features, sdk, sources, cancellationToken).ConfigureAwait(false);
+        return rendered.Concat(policyFiles);
     }
 }

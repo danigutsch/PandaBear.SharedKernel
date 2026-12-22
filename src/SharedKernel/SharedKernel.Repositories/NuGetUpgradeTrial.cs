@@ -572,9 +572,15 @@ public static class NuGetUpgradeTrial
             }
         }
 
-        return !options.Test || (await Step(steps, root, "test",
+        if (!options.Test)
+        {
+            return true;
+        }
+
+        var test = await Step(steps, root, "test",
             ["test", "--solution", solution, "--no-build", "--no-restore", "-c", "Release", "-v", "quiet"], ct)
-            .ConfigureAwait(false)).ExitCode == 0;
+            .ConfigureAwait(false);
+        return test.ExitCode == 0;
     }
 
     private static async Task<NuGetTrialStep> Step(

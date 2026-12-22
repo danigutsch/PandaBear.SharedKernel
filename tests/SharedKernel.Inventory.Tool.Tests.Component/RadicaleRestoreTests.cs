@@ -303,7 +303,8 @@ public sealed class RadicaleRestoreTests
         // Assert
         run.ShouldSucceed();
         run.Output.ShouldBe("OK 1 collection(s), 2 item(s), canary restore-canary present: shared/family\n");
-        (await tree.Verify(RadicaleTree.Canary, "shared/family")).Error.ShouldBe("FAIL users/alice/family: is a symbolic link, which a restore is not followed through\n");
+        var verification = await tree.Verify(RadicaleTree.Canary, "shared/family");
+        verification.Error.ShouldBe("FAIL users/alice/family: is a symbolic link, which a restore is not followed through\n");
     }
 
     [UnixTheory]

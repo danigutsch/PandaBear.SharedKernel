@@ -118,7 +118,8 @@ public sealed class BrowserReviewSessionTests
         var runner = new SystemToolRunner();
         var provider = new ProcessAgeTool(runner, RealPrograms.Find("age")!, RealPrograms.Find("age-keygen")!);
         var key = AgeIdentityRef.Create(Path.Join(keys.Path, "viewer.key")).Value;
-        var recipient = (await provider.GenerateIdentity(key, token)).Value;
+        var generated = await provider.GenerateIdentity(key, token);
+        var recipient = generated.Value;
         const string original = "standalone.age";
         const string moved = "moved.age";
 
@@ -225,7 +226,8 @@ public sealed class BrowserReviewSessionTests
         code.ShouldBe(0, errors.ToString());
         File.Exists(Path.Join(root.Path, original)).ShouldBeFalse();
         var encrypted = await File.ReadAllBytesAsync(Path.Join(root.Path, moved), token);
-        using var clear = (await provider.Decrypt(key, encrypted, token)).Value;
+        var decrypted = await provider.Decrypt(key, encrypted, token);
+        using var clear = decrypted.Value;
         clear.RevealUtf8().ShouldBe("reviewed note");
         string unchangedRules = await ReadText(root.Path, SecretsConfigurationFile.RelativePath);
         unchangedRules.ShouldBe(previousRules);

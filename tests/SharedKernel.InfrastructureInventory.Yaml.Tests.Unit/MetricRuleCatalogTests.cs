@@ -46,8 +46,10 @@ public sealed class MetricRuleCatalogTests
 
         // Assert
         result.IsSuccess.ShouldBe(ok);
-        (await MetricRuleCatalog.Read(root.Path, "missing", TestContext.Current.CancellationToken)).IsFailure.ShouldBeTrue();
-        (await MetricRuleCatalog.Read(root.Path, "../rules", TestContext.Current.CancellationToken)).IsFailure.ShouldBeTrue();
+        var missingCatalog = await MetricRuleCatalog.Read(root.Path, "missing", TestContext.Current.CancellationToken);
+        missingCatalog.IsFailure.ShouldBeTrue();
+        var escapingCatalog = await MetricRuleCatalog.Read(root.Path, "../rules", TestContext.Current.CancellationToken);
+        escapingCatalog.IsFailure.ShouldBeTrue();
     }
 
     [Theory]

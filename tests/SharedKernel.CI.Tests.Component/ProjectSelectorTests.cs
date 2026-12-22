@@ -605,7 +605,8 @@ public sealed class ProjectSelectorTests : IDisposable
         Func<Task> select = async () => await scope.Select(["config/settings.json"]);
 
         // Assert
-        (await select.ShouldThrow<InvalidOperationException>()).Message.ShouldBe(".config/sharedkernel-ci.json: " + error);
+        var exception = await select.ShouldThrow<InvalidOperationException>();
+        exception.Message.ShouldBe(".config/sharedkernel-ci.json: " + error);
     }
 
     [Theory]
@@ -625,11 +626,13 @@ public sealed class ProjectSelectorTests : IDisposable
         // Assert
         if (error is null)
         {
-            (await scope.Select(["src/Core/Changed.cs"])).Slices[0].Tests.ShouldHaveSingleItem();
+            var selected = await scope.Select(["src/Core/Changed.cs"]);
+            selected.Slices[0].Tests.ShouldHaveSingleItem();
         }
         else
         {
-            (await select.ShouldThrow<InvalidOperationException>()).Message.ShouldBe(".config/sharedkernel-ci.json: " + error);
+            var selectException = await select.ShouldThrow<InvalidOperationException>();
+            selectException.Message.ShouldBe(".config/sharedkernel-ci.json: " + error);
         }
     }
 
@@ -650,11 +653,13 @@ public sealed class ProjectSelectorTests : IDisposable
         // Assert
         if (error is null)
         {
-            (await scope.Select(["src/Core/Changed.cs"])).Slices[0].Tests.ShouldHaveSingleItem();
+            var selected = await scope.Select(["src/Core/Changed.cs"]);
+            selected.Slices[0].Tests.ShouldHaveSingleItem();
         }
         else
         {
-            (await select.ShouldThrow<InvalidOperationException>()).Message.ShouldBe(".config/sharedkernel-ci.json: " + error);
+            var selectException = await select.ShouldThrow<InvalidOperationException>();
+            selectException.Message.ShouldBe(".config/sharedkernel-ci.json: " + error);
         }
     }
 

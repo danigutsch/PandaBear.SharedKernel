@@ -21,6 +21,7 @@ internal static class PostgreSqlTableInsertLockTestsHelpers
     public static async Task<long> Count(NpgsqlDataSource dataSource, string table, CancellationToken ct)
     {
         await using var command = dataSource.CreateCommand($"SELECT count(*) FROM public.{table};");
-        return (long)(await command.ExecuteScalarAsync(ct)).ShouldNotBeNull();
+        var count = await command.ExecuteScalarAsync(ct);
+        return (long)count.ShouldNotBeNull();
     }
 }

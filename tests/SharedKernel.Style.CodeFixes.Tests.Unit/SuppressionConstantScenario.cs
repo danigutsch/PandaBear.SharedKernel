@@ -46,8 +46,14 @@ internal static class SuppressionConstantScenario
 
     /// <summary>Returns the SKSTYLE033 diagnostics in source order.</summary>
     /// <param name="workspace">The workspace to analyze.</param>
-    public static async Task<IReadOnlyList<Diagnostic>> Diagnostics(CodeFixWorkspace workspace) =>
-        [.. (await workspace.GetAnalyzerDiagnostics(new StyleAnalyzer()))
-            .Where(static diagnostic => diagnostic.Id == "SKSTYLE033")
-            .OrderBy(static diagnostic => diagnostic.Location.SourceSpan.Start)];
+    public static async Task<IReadOnlyList<Diagnostic>> Diagnostics(CodeFixWorkspace workspace)
+    {
+        var analyzerDiagnostics = await workspace.GetAnalyzerDiagnostics(new StyleAnalyzer());
+        return
+        [
+            .. analyzerDiagnostics
+                .Where(static diagnostic => diagnostic.Id == "SKSTYLE033")
+                .OrderBy(static diagnostic => diagnostic.Location.SourceSpan.Start),
+        ];
+    }
 }

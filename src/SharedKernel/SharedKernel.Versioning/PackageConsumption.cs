@@ -138,7 +138,8 @@ internal static class PackageConsumption
             ];
             foreach (var command in commands)
             {
-                await error.WriteAsync((await processes.Run("dotnet", command, target, ct).ConfigureAwait(false)).AsMemory(), CancellationToken.None).ConfigureAwait(false);
+                var commandOutput = await processes.Run("dotnet", command, target, ct).ConfigureAwait(false);
+                await error.WriteAsync(commandOutput.AsMemory(), CancellationToken.None).ConfigureAwait(false);
             }
 
             if (aot)

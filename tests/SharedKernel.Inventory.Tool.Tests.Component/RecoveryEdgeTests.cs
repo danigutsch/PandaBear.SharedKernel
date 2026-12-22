@@ -74,10 +74,12 @@ public sealed class RecoveryEdgeTests
         f.Authentik.AuthorizeStatus = HttpStatusCode.InternalServerError;
 
         // Act, Assert
-        (await f.Run("authentik")).Output.ShouldContain("FAIL app-one authorization did not redirect (HTTP 500)", StringComparison.Ordinal);
+        var authentikRun = await f.Run("authentik");
+        authentikRun.Output.ShouldContain("FAIL app-one authorization did not redirect (HTTP 500)", StringComparison.Ordinal);
         f.Authentik.AuthorizeStatus = null;
         f.Authentik.DiscoveryIsHtml = true;
-        (await f.Run("authentik")).Output.ShouldContain("FAIL the discovery document is not this origin's", StringComparison.Ordinal);
+        var secondAuthentikRun = await f.Run("authentik");
+        secondAuthentikRun.Output.ShouldContain("FAIL the discovery document is not this origin's", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -134,10 +136,12 @@ public sealed class RecoveryEdgeTests
         f.Authentik.FlowStatus = HttpStatusCode.InternalServerError;
 
         // Act, Assert
-        (await f.Run("authentik")).Output.ShouldContain("UNPROVEN the flow executor answered HTTP 500, not a challenge", StringComparison.Ordinal);
+        var authentikRun = await f.Run("authentik");
+        authentikRun.Output.ShouldContain("UNPROVEN the flow executor answered HTTP 500, not a challenge", StringComparison.Ordinal);
         f.Authentik.FlowStatus = null;
         f.Authentik.FlowRedirect = "/if/flow/elsewhere-inside/";
-        (await f.Run("authentik")).Output.ShouldContain("FAIL the flow completed without a password, so the identity's password was never proven", StringComparison.Ordinal);
+        var secondAuthentikRun = await f.Run("authentik");
+        secondAuthentikRun.Output.ShouldContain("FAIL the flow completed without a password, so the identity's password was never proven", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -195,10 +199,12 @@ public sealed class RecoveryEdgeTests
         f.Authentik.ForwardDown = true;
 
         // Act, Assert
-        (await f.Run("authentik")).Output.ShouldContain("UNPROVEN forward authentication for https://app.test/: no answer within the deadline", StringComparison.Ordinal);
+        var authentikRun = await f.Run("authentik");
+        authentikRun.Output.ShouldContain("UNPROVEN forward authentication for https://app.test/: no answer within the deadline", StringComparison.Ordinal);
         f.Authentik.ForwardDown = false;
         f.Authentik.InvalidationPath = "https://elsewhere.test/out";
-        (await f.Run("authentik")).Output.ShouldContain("UNPROVEN A request would have left the declared origin.", StringComparison.Ordinal);
+        var secondAuthentikRun = await f.Run("authentik");
+        secondAuthentikRun.Output.ShouldContain("UNPROVEN A request would have left the declared origin.", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -209,7 +215,8 @@ public sealed class RecoveryEdgeTests
         f.Vault.ProfileEmailIsNumber = true;
 
         // Act, Assert
-        (await f.Run("vaultwarden")).Output.ShouldContain("UNPROVEN an answer did not have the shape that a vault answer must have", StringComparison.Ordinal);
+        var vaultwardenRun = await f.Run("vaultwarden");
+        vaultwardenRun.Output.ShouldContain("UNPROVEN an answer did not have the shape that a vault answer must have", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -267,7 +274,8 @@ public sealed class RecoveryEdgeTests
         f.Vault.Key = null;
 
         // Act, Assert
-        (await f.Run("vaultwarden")).Output.ShouldContain("its name, notes or key is not a well-formed encrypted string", StringComparison.Ordinal);
+        var vaultwardenRun = await f.Run("vaultwarden");
+        vaultwardenRun.Output.ShouldContain("its name, notes or key is not a well-formed encrypted string", StringComparison.Ordinal);
     }
 
     [Fact]

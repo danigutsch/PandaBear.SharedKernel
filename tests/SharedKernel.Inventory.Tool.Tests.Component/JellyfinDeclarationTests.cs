@@ -94,9 +94,10 @@ public sealed class JellyfinDeclarationTests
 
         // Act
         var data = JellyfinFixture.Declaration.Replace("hardwareDecodingCodecs: [h264, hevc]", "qsvDevice: " + new string('d', 300), StringComparison.Ordinal);
+        var planned = await fixture.Run("plan", data);
 
         // Assert
-        (await fixture.Run("plan", data)).Output.ShouldContain("Invalid Jellyfin site declaration", StringComparison.Ordinal);
+        planned.Output.ShouldContain("Invalid Jellyfin site declaration", StringComparison.Ordinal);
         fixture.Transports.ShouldBe(0);
     }
 
@@ -108,9 +109,10 @@ public sealed class JellyfinDeclarationTests
 
         // Act
         var data = JellyfinFixture.Declaration[..JellyfinFixture.Declaration.IndexOf("wizard:", StringComparison.Ordinal)];
+        var planned = await fixture.Run("plan", data);
 
         // Assert
-        (await fixture.Run("plan", data)).ExitCode.ShouldBe(2);
+        planned.ExitCode.ShouldBe(2);
         fixture.Transports.ShouldBe(0);
     }
 
@@ -121,7 +123,8 @@ public sealed class JellyfinDeclarationTests
         using var fixture = new JellyfinFixture();
 
         // Act, Assert
-        (await fixture.Run("plan", JellyfinFixture.Declaration + new string('#', 300_000))).ExitCode.ShouldBe(2);
+        var planned = await fixture.Run("plan", JellyfinFixture.Declaration + new string('#', 300_000));
+        planned.ExitCode.ShouldBe(2);
         using var empty = new TemporaryDirectory();
         var root = new System.CommandLine.RootCommand { JellyfinCommandLine.Create() };
         var run = await InventoryCommandHarness.Capture(root.Parse(["jellyfin", "plan", "--site", Path.Join(empty.Path, "absent-jellyfin-site.yml")]));
@@ -139,9 +142,10 @@ public sealed class JellyfinDeclarationTests
 
         // Act
         var data = "﻿" + JellyfinFixture.Declaration.Replace("https://media.example.test", "http://127.0.0.1:8096", StringComparison.Ordinal);
+        var verified = await fixture.Run("verify", data);
 
         // Assert
-        (await fixture.Run("verify", data)).ExitCode.ShouldBe(0);
+        verified.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -203,7 +207,8 @@ public sealed class JellyfinDeclarationTests
         {
             var data = JellyfinFixture.Declaration.Replace(source, invalid, StringComparison.Ordinal);
             data.ShouldNotBe(JellyfinFixture.Declaration, source);
-            (await fixture.Run("plan", data)).Output.ShouldContain("Invalid Jellyfin site declaration", StringComparison.Ordinal);
+            var planned = await fixture.Run("plan", data);
+            planned.Output.ShouldContain("Invalid Jellyfin site declaration", StringComparison.Ordinal);
         }
 
         // Assert

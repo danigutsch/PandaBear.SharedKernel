@@ -15,7 +15,8 @@ public sealed class JellyfinTransportTests
         f.Converge();
 
         // Act, Assert
-        (await f.Run("verify")).ExitCode.ShouldBe(0);
+        var verified = await f.Run("verify");
+        verified.ExitCode.ShouldBe(0);
         f.Server.Requests.ShouldNotBeEmpty();
         foreach (var request in f.Server.Requests)
         {
@@ -111,7 +112,8 @@ public sealed class JellyfinTransportTests
         f.Server.Garbage = "{\"Items\":[]}";
 
         // Act, Assert
-        (await f.Run("verify")).ExitCode.ShouldBe(2);
+        var verified = await f.Run("verify");
+        verified.ExitCode.ShouldBe(2);
     }
 
     [Fact]
@@ -168,9 +170,11 @@ public sealed class JellyfinTransportTests
         f.Server.Garbage = new string('x', 5_000_000);
 
         // Act, Assert
-        (await f.Run("verify")).ExitCode.ShouldBe(2);
+        var oversized = await f.Run("verify");
+        oversized.ExitCode.ShouldBe(2);
         f.Server.Garbage = string.Empty;
-        (await f.Run("verify")).ExitCode.ShouldBe(2);
+        var emptyAnswer = await f.Run("verify");
+        emptyAnswer.ExitCode.ShouldBe(2);
     }
 
     [Fact]

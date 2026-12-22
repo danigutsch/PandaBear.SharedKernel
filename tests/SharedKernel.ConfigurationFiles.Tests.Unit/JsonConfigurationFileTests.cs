@@ -32,7 +32,8 @@ public sealed class JsonConfigurationFileTests
         var optional = await JsonConfigurationFile.ReadOptional(root.Path, RelativePath, SampleConfigurationJsonContext.Default.SampleConfiguration, TestContext.Current.CancellationToken);
 
         // Assert
-        (await read.ShouldThrow<InvalidOperationException>()).Message.ShouldBe(".config/sample.json does not exist.");
+        var missingException = await read.ShouldThrow<InvalidOperationException>();
+        missingException.Message.ShouldBe(".config/sample.json does not exist.");
         optional.ShouldBeNull();
     }
 
@@ -47,7 +48,8 @@ public sealed class JsonConfigurationFileTests
         Func<Task> read = async () => await JsonConfigurationFile.Read(root.Path, RelativePath, SampleConfigurationJsonContext.Default.SampleConfiguration, TestContext.Current.CancellationToken);
 
         // Assert
-        (await read.ShouldThrow<InvalidOperationException>()).Message.ShouldBe(".config/sample.json is larger than 1 MiB.");
+        var oversizedException = await read.ShouldThrow<InvalidOperationException>();
+        oversizedException.Message.ShouldBe(".config/sample.json is larger than 1 MiB.");
     }
 
     [UnixFact]
@@ -63,7 +65,8 @@ public sealed class JsonConfigurationFileTests
         Func<Task> read = async () => await JsonConfigurationFile.Read(root.Path, RelativePath, SampleConfigurationJsonContext.Default.SampleConfiguration, TestContext.Current.CancellationToken);
 
         // Assert
-        (await read.ShouldThrow<InvalidOperationException>()).Message.ShouldBe(".config/sample.json: Symbolic links are not followed in repository paths.");
+        var linkException = await read.ShouldThrow<InvalidOperationException>();
+        linkException.Message.ShouldBe(".config/sample.json: Symbolic links are not followed in repository paths.");
     }
 
     [Theory]

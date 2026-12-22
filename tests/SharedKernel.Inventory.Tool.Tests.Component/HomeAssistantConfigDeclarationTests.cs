@@ -41,7 +41,8 @@ public sealed class HomeAssistantConfigDeclarationTests
             result.Output.ShouldContain("Invalid Home Assistant site declaration.", StringComparison.Ordinal);
         }
 
-        (await f.Run("accounts", "plan")).ExitCode.ShouldBe(0);
+        var planRun = await f.Run("accounts", "plan");
+        planRun.ExitCode.ShouldBe(0);
         f.Appliance.Requests.ShouldNotBeEmpty();
     }
 

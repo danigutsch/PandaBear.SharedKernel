@@ -59,8 +59,10 @@ public sealed class PostgreSqlRecordVersionTests(PostgreSqlFixture fixture) : IA
         var id = await FolderChanges.Seed(RecordVersionDbContext.Create(DataSource), ct);
         await using var first = RecordVersionDbContext.Create(DataSource);
         await using var second = RecordVersionDbContext.Create(DataSource);
-        (await first.Load(id, ct)).Apply(change);
-        (await second.Load(id, ct)).Apply(FolderChange.DeclaredPart);
+        var firstFolder = await first.Load(id, ct);
+        firstFolder.Apply(change);
+        var secondFolder = await second.Load(id, ct);
+        secondFolder.Apply(FolderChange.DeclaredPart);
 
         // Act
         var thrown = await OverlappingSaves.ExpectConflict(DataSource, first, second, Parser, ct);
@@ -80,7 +82,8 @@ public sealed class PostgreSqlRecordVersionTests(PostgreSqlFixture fixture) : IA
         var id = await FolderChanges.Seed(RecordVersionDbContext.Create(DataSource), ct);
         await using var first = RecordVersionDbContext.Create(DataSource);
         await using var second = RecordVersionDbContext.Create(DataSource);
-        (await first.Load(id, ct)).Apply(FolderChange.Part);
+        var firstFolder = await first.Load(id, ct);
+        firstFolder.Apply(FolderChange.Part);
         second.Entry(await second.Load(id, ct)).RequireUnchanged();
         second.Add(new RecordVersionDbContext.Shelf());
 
@@ -124,7 +127,8 @@ public sealed class PostgreSqlRecordVersionTests(PostgreSqlFixture fixture) : IA
         var id = await FolderChanges.Seed(RecordVersionDbContext.Create(DataSource), ct);
         await using var first = RecordVersionDbContext.Create(DataSource);
         await using var second = RecordVersionDbContext.Create(DataSource);
-        (await first.Load(id, ct)).Apply(FolderChange.Root);
+        var firstFolder = await first.Load(id, ct);
+        firstFolder.Apply(FolderChange.Root);
         second.Remove(await second.Load(id, ct));
 
         // Act
@@ -147,7 +151,8 @@ public sealed class PostgreSqlRecordVersionTests(PostgreSqlFixture fixture) : IA
         await using var first = RecordVersionDbContext.Create(DataSource);
         await using var second = RecordVersionDbContext.Create(DataSource);
         first.Remove(await first.Load(id, ct));
-        (await second.Load(id, ct)).Apply(change);
+        var secondFolder = await second.Load(id, ct);
+        secondFolder.Apply(change);
 
         // Act
         _ = await OverlappingSaves.ExpectConflict(DataSource, first, second, Parser, ct);

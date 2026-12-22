@@ -30,7 +30,8 @@ internal static class AuthentikOffboardOperator
     private static async Task<int> Offboard(InvocationConfiguration io, AuthentikApi api, AuthentikPeopleDeclaration declaration, string username, bool ack, CancellationToken ct)
     {
         var output = io.Output;
-        var account = (await AuthentikDirectory.Users(api, ct).ConfigureAwait(false)).FirstOrDefault(user => user.Username == username);
+        var users = await AuthentikDirectory.Users(api, ct).ConfigureAwait(false);
+        var account = users.FirstOrDefault(user => user.Username == username);
         var plan = new AuthentikOffboardPlan(username, account, declaration.Members.Any(person => person.Username == username), account is not null && await OwnsToken(api, account.Pk, ct).ConfigureAwait(false));
         await AuthentikOffboardReport.Write(output, declaration, plan, ack, ct).ConfigureAwait(false);
         if (!ack)
@@ -76,7 +77,8 @@ internal static class AuthentikOffboardOperator
             await output.WriteLineAsync($"OK {account.Username}: -{name}".AsMemory(), ct).ConfigureAwait(false);
         }
 
-        var after = (await AuthentikDirectory.Users(api, ct).ConfigureAwait(false)).FirstOrDefault(user => user.Username == account.Username);
+        var readback = await AuthentikDirectory.Users(api, ct).ConfigureAwait(false);
+        var after = readback.FirstOrDefault(user => user.Username == account.Username);
         var done = after is { IsActive: false, Groups.Count: 0 };
         var report = new SmokeReport(io, ct);
         await report.Add(done
@@ -86,5 +88,8 @@ internal static class AuthentikOffboardOperator
     }
 
     private static async Task<bool> OwnsToken(AuthentikApi api, long pk, CancellationToken ct)
-        => (await api.Get("core/users/me/", ct).ConfigureAwait(false))["user"] is JsonObject { } user && user["pk"] is JsonValue { } value && value.TryGetValue<long>(out var key) && key == pk;
+    {
+        var me = await api.Get("core/users/me/", ct).ConfigureAwait(false);
+        return me["user"] is JsonObject { } user && user["pk"] is JsonValue { } value && value.TryGetValue<long>(out var key) && key == pk;
+    }
 }

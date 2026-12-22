@@ -62,11 +62,14 @@ public sealed class ImagePinSourcesTests
         f.Write("multi.yaml", $"services:\n  web:\n    image: {pinned}\n---\nservices: {{}}\n");
 
         // Act, Assert
-        (await f.Run("pins verify", Pins(ComposeSource("alias.yaml")), "--offline")).ExitCode.ShouldBe(0);
+        var aliased = await f.Run("pins verify", Pins(ComposeSource("alias.yaml")), "--offline");
+        aliased.ExitCode.ShouldBe(0);
         var merge = await f.Run("pins verify", Pins(ComposeSource("merge.yaml")), "--offline");
         merge.Output.ShouldContain("merge.yaml: the file cannot be read. The file uses a YAML merge key (<<), which the in-house reader leaves unresolved.", StringComparison.Ordinal);
-        (await f.Run("pins verify", Pins(ComposeSource("tagged.yaml")), "--offline")).Output.ShouldContain("uses an explicit YAML tag", StringComparison.Ordinal);
-        (await f.Run("pins verify", Pins(ComposeSource("multi.yaml")), "--offline")).Output.ShouldContain("Expected a single complete YAML document.", StringComparison.Ordinal);
+        var tagged = await f.Run("pins verify", Pins(ComposeSource("tagged.yaml")), "--offline");
+        tagged.Output.ShouldContain("uses an explicit YAML tag", StringComparison.Ordinal);
+        var multiDocument = await f.Run("pins verify", Pins(ComposeSource("multi.yaml")), "--offline");
+        multiDocument.Output.ShouldContain("Expected a single complete YAML document.", StringComparison.Ordinal);
     }
 
     [Fact]

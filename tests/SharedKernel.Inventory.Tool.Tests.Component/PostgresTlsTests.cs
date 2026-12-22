@@ -39,8 +39,10 @@ public sealed class PostgresTlsTests
         using var f = new PostgresTlsFixture();
 
         // Act, Assert
-        (await f.Mint("a", "version: 1\nsubject: pg-primary\nnames: [192.0.2.34, db.example.test, '2001:db8::34']\ndays: 30\n")).ExitCode.ShouldBe(0);
-        (await f.Mint("b")).ExitCode.ShouldBe(0);
+        var mintedA = await f.Mint("a", "version: 1\nsubject: pg-primary\nnames: [192.0.2.34, db.example.test, '2001:db8::34']\ndays: 30\n");
+        mintedA.ExitCode.ShouldBe(0);
+        var mintedB = await f.Mint("b");
+        mintedB.ExitCode.ShouldBe(0);
         using var certificate = f.Certificate("a/server.crt");
         certificate.Subject.ShouldBe("CN=pg-primary");
         certificate.Issuer.ShouldBe(certificate.Subject);
@@ -69,7 +71,8 @@ public sealed class PostgresTlsTests
         using var f = new PostgresTlsFixture();
 
         // Act, Assert
-        (await f.Mint("out")).ExitCode.ShouldBe(0);
+        var minted = await f.Mint("out");
+        minted.ExitCode.ShouldBe(0);
         f.Mode("out/server.key").ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
         f.Mode("out").ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         f.Snapshot("out").Count.ShouldBe(2);
@@ -84,7 +87,8 @@ public sealed class PostgresTlsTests
         using var f = new PostgresTlsFixture();
 
         // Act, Assert
-        (await f.Mint("out")).ExitCode.ShouldBe(0);
+        var minted = await f.Mint("out");
+        minted.ExitCode.ShouldBe(0);
         f.Delete($"out/{removed}");
         var before = f.Snapshot("out");
         var refused = await f.Mint("out");
@@ -103,7 +107,8 @@ public sealed class PostgresTlsTests
         using var f = new PostgresTlsFixture();
 
         // Act, Assert
-        (await f.Mint("out")).ExitCode.ShouldBe(0);
+        var minted = await f.Mint("out");
+        minted.ExitCode.ShouldBe(0);
 
         var refused = await f.Mint("out");
 
@@ -118,14 +123,16 @@ public sealed class PostgresTlsTests
         using var f = new PostgresTlsFixture();
 
         // Act, Assert
-        (await f.Mint("out")).ExitCode.ShouldBe(0);
+        var minted = await f.Mint("out");
+        minted.ExitCode.ShouldBe(0);
         var before = f.Snapshot("out");
         var rotated = await f.Mint("out", rotate: true);
         rotated.ExitCode.ShouldBe(0, rotated.Output);
         var after = f.Snapshot("out");
         after["server.key"].ShouldNotBe(before["server.key"]);
         after["server.crt"].ShouldNotBe(before["server.crt"]);
-        (await f.Verify("out")).ExitCode.ShouldBe(0);
+        var verified = await f.Verify("out");
+        verified.ExitCode.ShouldBe(0);
     }
 
     [UnixFact]
@@ -136,9 +143,11 @@ public sealed class PostgresTlsTests
         using var f = new PostgresTlsFixture();
 
         // Act, Assert
-        (await f.Mint("out")).ExitCode.ShouldBe(0);
+        var minted = await f.Mint("out");
+        minted.ExitCode.ShouldBe(0);
         f.SetMode("out/server.key", UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.OtherRead);
-        (await f.Mint("out", rotate: true)).ExitCode.ShouldBe(0);
+        var rotated = await f.Mint("out", rotate: true);
+        rotated.ExitCode.ShouldBe(0);
         f.Mode("out/server.key").ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
     }
 
@@ -149,8 +158,10 @@ public sealed class PostgresTlsTests
         using var f = new PostgresTlsFixture();
 
         // Act, Assert
-        (await f.Mint("a")).ExitCode.ShouldBe(0);
-        (await f.Mint("b")).ExitCode.ShouldBe(0);
+        var mintedA = await f.Mint("a");
+        mintedA.ExitCode.ShouldBe(0);
+        var mintedB = await f.Mint("b");
+        mintedB.ExitCode.ShouldBe(0);
         f.Copy("server.key", "b", "a");
         var result = await f.Verify("a");
         result.ExitCode.ShouldBe(1);
@@ -165,10 +176,13 @@ public sealed class PostgresTlsTests
         using var f = new PostgresTlsFixture();
 
         // Act, Assert
-        (await f.Mint("a")).ExitCode.ShouldBe(0);
-        (await f.Mint("b")).ExitCode.ShouldBe(0);
+        var mintedA = await f.Mint("a");
+        mintedA.ExitCode.ShouldBe(0);
+        var mintedB = await f.Mint("b");
+        mintedB.ExitCode.ShouldBe(0);
         f.Copy("server.crt", "b", "a");
-        (await f.Verify("a")).Output.ShouldContain("FAIL TLS pair mismatch", StringComparison.Ordinal);
+        var verified = await f.Verify("a");
+        verified.Output.ShouldContain("FAIL TLS pair mismatch", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -180,7 +194,8 @@ public sealed class PostgresTlsTests
         using var f = new PostgresTlsFixture();
 
         // Act, Assert
-        (await f.Mint("out")).ExitCode.ShouldBe(0);
+        var minted = await f.Mint("out");
+        minted.ExitCode.ShouldBe(0);
         f.Delete($"out/{missing}");
         var half = await f.Verify("out");
         half.ExitCode.ShouldBe(1);
@@ -199,7 +214,8 @@ public sealed class PostgresTlsTests
         using var f = new PostgresTlsFixture();
 
         // Act, Assert
-        (await f.Mint("out")).ExitCode.ShouldBe(0);
+        var minted = await f.Mint("out");
+        minted.ExitCode.ShouldBe(0);
         f.Empty("out/server.crt");
         var result = await f.Verify("out");
         result.ExitCode.ShouldBe(1);
@@ -216,7 +232,8 @@ public sealed class PostgresTlsTests
         using var f = new PostgresTlsFixture();
 
         // Act, Assert
-        (await f.Mint("out")).ExitCode.ShouldBe(0);
+        var minted = await f.Mint("out");
+        minted.ExitCode.ShouldBe(0);
         f.Replace($"out/{file}", content);
         var result = await f.Verify("out");
         result.ExitCode.ShouldBe(1);
@@ -231,7 +248,8 @@ public sealed class PostgresTlsTests
         using var f = new PostgresTlsFixture();
 
         // Act, Assert
-        (await f.Mint("out")).ExitCode.ShouldBe(0);
+        var minted = await f.Mint("out");
+        minted.ExitCode.ShouldBe(0);
         f.Tamper("out/server.crt");
         var result = await f.Verify("out");
         result.ExitCode.ShouldBe(1);
@@ -245,14 +263,16 @@ public sealed class PostgresTlsTests
         using var f = new PostgresTlsFixture();
 
         // Act, Assert
-        (await f.Mint("out", Ten)).ExitCode.ShouldBe(0);
+        var minted = await f.Mint("out", Ten);
+        minted.ExitCode.ShouldBe(0);
         var late = await f.Verify("out", Ten, f.Now.AddDays(11));
         late.ExitCode.ShouldBe(1);
         late.Output.ShouldContain("FAIL the certificate has expired (valid ", StringComparison.Ordinal);
         var early = await f.Verify("out", Ten, f.Now.AddDays(-1));
         early.ExitCode.ShouldBe(1);
         early.Output.ShouldContain("FAIL the certificate is not valid yet (valid ", StringComparison.Ordinal);
-        (await f.Verify("out", Ten, f.Now.AddDays(5))).ExitCode.ShouldBe(0);
+        var current = await f.Verify("out", Ten, f.Now.AddDays(5));
+        current.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -262,11 +282,13 @@ public sealed class PostgresTlsTests
         using var f = new PostgresTlsFixture();
 
         // Act, Assert
-        (await f.Mint("out")).ExitCode.ShouldBe(0);
+        var minted = await f.Mint("out");
+        minted.ExitCode.ShouldBe(0);
         var result = await f.Verify("out", "version: 1\nsubject: pg-primary\nnames: [192.0.2.34, 192.0.2.35, other.example.test]\ndays: 30\n");
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL the certificate does not cover 192.0.2.35, other.example.test; a client with sslmode=verify-full would refuse it", StringComparison.Ordinal);
-        (await f.Verify("out", "version: 1\nsubject: pg-primary\nnames: [DB.Example.Test]\ndays: 30\n")).ExitCode.ShouldBe(0);
+        var differentCase = await f.Verify("out", "version: 1\nsubject: pg-primary\nnames: [DB.Example.Test]\ndays: 30\n");
+        differentCase.ExitCode.ShouldBe(0);
     }
 
     [UnixFact]
@@ -277,13 +299,15 @@ public sealed class PostgresTlsTests
         using var f = new PostgresTlsFixture();
 
         // Act, Assert
-        (await f.Mint("out")).ExitCode.ShouldBe(0);
+        var minted = await f.Mint("out");
+        minted.ExitCode.ShouldBe(0);
         f.SetMode("out/server.key", UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead);
         var result = await f.Verify("out");
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL server.key is accessible to its group or to others", StringComparison.Ordinal);
         f.SetMode("out/server.key", UnixFileMode.UserRead | UnixFileMode.UserWrite);
-        (await f.Verify("out")).ExitCode.ShouldBe(0);
+        var repaired = await f.Verify("out");
+        repaired.ExitCode.ShouldBe(0);
     }
 
     [UnixFact]
@@ -294,7 +318,8 @@ public sealed class PostgresTlsTests
         using var f = new PostgresTlsFixture();
 
         // Act, Assert
-        (await f.Mint("out")).ExitCode.ShouldBe(0);
+        var minted = await f.Mint("out");
+        minted.ExitCode.ShouldBe(0);
         f.SetMode("out/server.key", UnixFileMode.None);
         if (f.CanRead("out/server.key"))
         {
@@ -314,7 +339,8 @@ public sealed class PostgresTlsTests
         using var f = new PostgresTlsFixture();
 
         // Act, Assert
-        (await f.Mint("out")).ExitCode.ShouldBe(0);
+        var minted = await f.Mint("out");
+        minted.ExitCode.ShouldBe(0);
         f.MoveAndLink("out/server.key", "elsewhere.key");
         var result = await f.Verify("out");
         result.ExitCode.ShouldBe(1);
@@ -441,15 +467,19 @@ public sealed class PostgresTlsTests
         var (rsaCertificate, rsaKey) = PostgresTlsKeys.Rsa(f.Now, HashAlgorithmName.SHA256);
 
         // Act, Assert
-        (await f.Mint("ec")).ExitCode.ShouldBe(0);
+        var mintedEc = await f.Mint("ec");
+        mintedEc.ExitCode.ShouldBe(0);
         f.Create("rsa");
         f.Put("rsa/server.crt", rsaCertificate);
         f.Replace("rsa/server.key", rsaKey);
         f.Copy("server.key", "rsa", "ec");
-        (await f.Verify("ec")).Output.ShouldContain("FAIL TLS pair mismatch", StringComparison.Ordinal);
-        (await f.Mint("ec2")).ExitCode.ShouldBe(0);
+        var ecCheck = await f.Verify("ec");
+        ecCheck.Output.ShouldContain("FAIL TLS pair mismatch", StringComparison.Ordinal);
+        var mintedSecondEc = await f.Mint("ec2");
+        mintedSecondEc.ExitCode.ShouldBe(0);
         f.Copy("server.key", "ec2", "rsa");
-        (await f.Verify("rsa")).Output.ShouldContain("FAIL TLS pair mismatch", StringComparison.Ordinal);
+        var rsaCheck = await f.Verify("rsa");
+        rsaCheck.Output.ShouldContain("FAIL TLS pair mismatch", StringComparison.Ordinal);
     }
 
     [Fact]

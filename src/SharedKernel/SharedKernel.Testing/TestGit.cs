@@ -105,6 +105,7 @@ public static class TestGit
             directory,
             ["-c", $"user.name={Identity}", "-c", $"user.email={IdentityEmail}", "-c", "commit.gpgsign=false", "commit", "--quiet", "--message", message],
             ct).ConfigureAwait(false);
-        return (await Run(directory, ["rev-parse", "HEAD"], ct).ConfigureAwait(false)).Trim();
+        var head = await Run(directory, ["rev-parse", "HEAD"], ct).ConfigureAwait(false);
+        return head.Trim();
     }
 }

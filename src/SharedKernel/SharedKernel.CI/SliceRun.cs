@@ -60,7 +60,7 @@ internal static class SliceRun
             {
                 configuration = await CiConfigurationFile.Read(root, ct).ConfigureAwait(false);
                 var plan = await SelectionPlanFile.Read(selection, ct).ConfigureAwait(false);
-                revision = (await run("git", ["rev-parse", "HEAD"], root, ct).ConfigureAwait(false)).Trim();
+                revision = await Trimmed(run("git", ["rev-parse", "HEAD"], root, ct)).ConfigureAwait(false);
                 if (plan.Revision != revision)
                 {
                     throw new ArgumentException("Selection revision does not match the checkout revision.");
@@ -328,5 +328,11 @@ internal static class SliceRun
                 throw;
             }
         }
+    }
+
+    private static async Task<string> Trimmed(Task<string> output)
+    {
+        var text = await output.ConfigureAwait(false);
+        return text.Trim();
     }
 }

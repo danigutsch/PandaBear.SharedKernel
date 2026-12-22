@@ -13,10 +13,12 @@ public sealed class RecoveryBranchTests
         f.Authentik.UserInfoStatus = HttpStatusCode.Forbidden;
 
         // Act, Assert
-        (await f.Run("authentik")).Output.ShouldContain("FAIL the user-info answer does not name the signed-in identity and the ID token's subject (HTTP 403)", StringComparison.Ordinal);
+        var forbidden = await f.Run("authentik");
+        forbidden.Output.ShouldContain("FAIL the user-info answer does not name the signed-in identity and the ID token's subject (HTTP 403)", StringComparison.Ordinal);
         f.Authentik.UserInfoStatus = null;
         f.Authentik.UserInfoUser = "someone-else";
-        (await f.Run("authentik")).Output.ShouldContain("FAIL the user-info answer does not name the signed-in identity", StringComparison.Ordinal);
+        var unnamed = await f.Run("authentik");
+        unnamed.Output.ShouldContain("FAIL the user-info answer does not name the signed-in identity", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -34,7 +36,8 @@ public sealed class RecoveryBranchTests
         f.Authentik.TokenBody = body;
 
         // Act, Assert
-        (await f.Run("authentik")).Output.ShouldContain("FAIL the token request of client-one issued no access token and ID token (HTTP 200)", StringComparison.Ordinal);
+        var outcome = await f.Run("authentik");
+        outcome.Output.ShouldContain("FAIL the token request of client-one issued no access token and ID token (HTTP 200)", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -45,17 +48,22 @@ public sealed class RecoveryBranchTests
         f.Authentik.DiscoveryStatus = HttpStatusCode.NotFound;
 
         // Act, Assert
-        (await f.Run("authentik")).Output.ShouldContain("FAIL the discovery document is not this origin's", StringComparison.Ordinal);
+        var first = await f.Run("authentik");
+        first.Output.ShouldContain("FAIL the discovery document is not this origin's", StringComparison.Ordinal);
         f.Authentik.DiscoveryStatus = HttpStatusCode.OK;
         f.Authentik.TokenEndpoint = "https://auth.test/other/token/";
-        (await f.Run("authentik")).Output.ShouldContain("FAIL the discovery document is not this origin's", StringComparison.Ordinal);
+        var second = await f.Run("authentik");
+        second.Output.ShouldContain("FAIL the discovery document is not this origin's", StringComparison.Ordinal);
         f.Authentik.TokenEndpoint = "https://auth.test/application/o/token/";
         f.Authentik.Issuer = "http://auth.test/application/o/app-one/";
-        (await f.Run("authentik")).Output.ShouldContain("FAIL the discovery document is not this origin's", StringComparison.Ordinal);
+        var third = await f.Run("authentik");
+        third.Output.ShouldContain("FAIL the discovery document is not this origin's", StringComparison.Ordinal);
         f.Authentik.Issuer = "https://auth.test:8443/application/o/app-one/";
-        (await f.Run("authentik")).Output.ShouldContain("FAIL the discovery document is not this origin's", StringComparison.Ordinal);
+        var fourth = await f.Run("authentik");
+        fourth.Output.ShouldContain("FAIL the discovery document is not this origin's", StringComparison.Ordinal);
         f.Authentik.Issuer = "not a uri";
-        (await f.Run("authentik")).Output.ShouldContain("FAIL the discovery document is not this origin's", StringComparison.Ordinal);
+        var fifth = await f.Run("authentik");
+        fifth.Output.ShouldContain("FAIL the discovery document is not this origin's", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -86,7 +94,8 @@ public sealed class RecoveryBranchTests
         f.Authentik.MeStatus = HttpStatusCode.InternalServerError;
 
         // Act, Assert
-        (await f.Run("authentik")).Output.ShouldContain("FAIL the flow completed but the session identifies ''", StringComparison.Ordinal);
+        var outcome = await f.Run("authentik");
+        outcome.Output.ShouldContain("FAIL the flow completed but the session identifies ''", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -118,7 +127,8 @@ public sealed class RecoveryBranchTests
         f.Vault.TokenBody = body;
 
         // Act, Assert
-        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL the test account's API key was not accepted (HTTP 200)", StringComparison.Ordinal);
+        var outcome = await f.Run("vaultwarden");
+        outcome.Output.ShouldContain("FAIL the test account's API key was not accepted (HTTP 200)", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -129,10 +139,12 @@ public sealed class RecoveryBranchTests
         f.Vault.ServedId = "44444444-4444-4444-8444-444444444444";
 
         // Act, Assert
-        (await f.Run("vaultwarden")).Output.ShouldContain("not the account's own live item", StringComparison.Ordinal);
+        var first = await f.Run("vaultwarden");
+        first.Output.ShouldContain("not the account's own live item", StringComparison.Ordinal);
         f.Vault.ServedId = FakeRecoveryVault.CipherId;
         f.Vault.Name = "plain";
-        (await f.Run("vaultwarden")).Output.ShouldContain("its name, notes or key is not a well-formed encrypted string", StringComparison.Ordinal);
+        var second = await f.Run("vaultwarden");
+        second.Output.ShouldContain("its name, notes or key is not a well-formed encrypted string", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -143,10 +155,12 @@ public sealed class RecoveryBranchTests
         f.Vault.NoAttachments = true;
 
         // Act, Assert
-        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL the declared attachment is not listed exactly once on the item", StringComparison.Ordinal);
+        var first = await f.Run("vaultwarden");
+        first.Output.ShouldContain("FAIL the declared attachment is not listed exactly once on the item", StringComparison.Ordinal);
         f.Vault.NoAttachments = false;
         f.Vault.AttachmentWithoutUrl = true;
-        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL the declared attachment is not listed exactly once on the item", StringComparison.Ordinal);
+        var second = await f.Run("vaultwarden");
+        second.Output.ShouldContain("FAIL the declared attachment is not listed exactly once on the item", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -159,8 +173,10 @@ public sealed class RecoveryBranchTests
         var only = RecoveryFixture.Declaration[..RecoveryFixture.Declaration.IndexOf("authentik:", StringComparison.Ordinal)] + RecoveryFixture.Declaration[RecoveryFixture.Declaration.IndexOf("vaultwarden:", StringComparison.Ordinal)..];
 
         // Assert
-        (await f.Run("vaultwarden", only)).ExitCode.ShouldBe(0);
-        (await f.Run("authentik", only)).Output.ShouldContain("The declaration has no authentik section.", StringComparison.Ordinal);
+        var vaultwarden = await f.Run("vaultwarden", only);
+        vaultwarden.ExitCode.ShouldBe(0);
+        var authentik = await f.Run("authentik", only);
+        authentik.Output.ShouldContain("The declaration has no authentik section.", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -192,9 +208,11 @@ public sealed class RecoveryBranchTests
         var accepted = RecoveryFixture.Declaration.Replace("username: tester", "username: a-b_c.d@e+f", StringComparison.Ordinal).Replace("email: tester@example.test", $"email: {new string('x', 240)}@example.test", StringComparison.Ordinal);
 
         // Assert
-        (await f.Run("vaultwarden", accepted)).Output.ShouldNotContain("Invalid recovery declaration", StringComparison.Ordinal);
+        var acceptedRun = await f.Run("vaultwarden", accepted);
+        acceptedRun.Output.ShouldNotContain("Invalid recovery declaration", StringComparison.Ordinal);
         var tooLong = RecoveryFixture.Declaration.Replace("email: tester@example.test", $"email: {new string('x', 250)}@example.test", StringComparison.Ordinal);
-        (await f.Run("vaultwarden", tooLong)).Output.ShouldContain("Invalid recovery declaration", StringComparison.Ordinal);
+        var tooLongRun = await f.Run("vaultwarden", tooLong);
+        tooLongRun.Output.ShouldContain("Invalid recovery declaration", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -211,7 +229,8 @@ public sealed class RecoveryBranchTests
         var declaration = System.Text.RegularExpressions.Regex.Replace(RecoveryFixture.Declaration, "sha256: .*", $"sha256: {digest}");
 
         // Assert
-        (await f.Run("vaultwarden", declaration)).Output.ShouldContain("attachment.sha256 must be 64 lower-case hexadecimal digits.", StringComparison.Ordinal);
+        var outcome = await f.Run("vaultwarden", declaration);
+        outcome.Output.ShouldContain("attachment.sha256 must be 64 lower-case hexadecimal digits.", StringComparison.Ordinal);
     }
 
     [Fact]

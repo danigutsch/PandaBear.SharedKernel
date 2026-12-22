@@ -76,7 +76,8 @@ public sealed class EndpointDeclarationTests
         using var f = new EndpointsFixture();
 
         // Act, Assert
-        (await f.Run("links", string.Empty, missing: true)).ExitCode.ShouldBe(2);
+        var links = await f.Run("links", string.Empty, missing: true);
+        links.ExitCode.ShouldBe(2);
         var result = await f.Run("links", EndpointDeclarations.Links("    - url: https://a.example.test/"), "NaN");
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Supply a finite per-request timeout", StringComparison.Ordinal);

@@ -48,13 +48,16 @@ public sealed partial class RecoveryDeclarationTests
 
         // Act
         var declaration = RecoveryFixture.Declaration.Replace(service == "authentik" ? "server: https://auth.test\n" : "server: https://vault.test\n", string.Empty, StringComparison.Ordinal);
+        var smokeRun = await f.Run(service, declaration);
 
         // Assert
-        (await f.Run(service, declaration)).Output.ShouldStartWith("Invalid recovery declaration: ", StringComparison.Ordinal);
+        smokeRun.Output.ShouldStartWith("Invalid recovery declaration: ", StringComparison.Ordinal);
         var noApplication = Regex.Replace(RecoveryFixture.Declaration, @"^  application:\n(    .*\n)+", string.Empty, RegexOptions.Multiline | RegexOptions.NonBacktracking);
-        (await f.Run("authentik", noApplication)).Output.ShouldStartWith("Invalid recovery declaration: ", StringComparison.Ordinal);
+        var authentikRun = await f.Run("authentik", noApplication);
+        authentikRun.Output.ShouldStartWith("Invalid recovery declaration: ", StringComparison.Ordinal);
         var noAttachment = Regex.Replace(RecoveryFixture.Declaration, @"^  attachment:\n(    .*\n?)+", string.Empty, RegexOptions.Multiline | RegexOptions.NonBacktracking);
-        (await f.Run("vaultwarden", noAttachment)).Output.ShouldStartWith("Invalid recovery declaration: ", StringComparison.Ordinal);
+        var vaultwardenRun = await f.Run("vaultwarden", noAttachment);
+        vaultwardenRun.Output.ShouldStartWith("Invalid recovery declaration: ", StringComparison.Ordinal);
         f.Transports.ShouldBe(0);
     }
 
@@ -66,10 +69,12 @@ public sealed partial class RecoveryDeclarationTests
 
         // Act
         var declaration = RecoveryFixture.Declaration.Replace("server: https://auth.test", "server: https://auth.test\n  address: 192.0.2.8", StringComparison.Ordinal).Replace("server: https://vault.test", "server: https://vault.test\n  address: 2001:db8::9", StringComparison.Ordinal);
+        var authentikRun = await f.Run("authentik", declaration);
 
         // Assert
-        (await f.Run("authentik", declaration)).ExitCode.ShouldBe(0);
-        (await f.Run("vaultwarden", declaration)).ExitCode.ShouldBe(0);
+        authentikRun.ExitCode.ShouldBe(0);
+        var vaultwardenRun = await f.Run("vaultwarden", declaration);
+        vaultwardenRun.ExitCode.ShouldBe(0);
         f.Pins.ShouldBe([IPAddress.Parse("192.0.2.8"), IPAddress.Parse("2001:db8::9")]);
         var without = Regex.Replace(RecoveryFixture.Declaration, @"^  forwardAuth: .*\n", string.Empty, RegexOptions.Multiline | RegexOptions.NonBacktracking);
         using var plain = new RecoveryFixture();
@@ -120,9 +125,10 @@ public sealed partial class RecoveryDeclarationTests
 
         // Act
         var declaration = Regex.Replace(RecoveryFixture.Declaration, $@"^(\s+){key}: .*$", $"$1{key}: '{value}'", RegexOptions.Multiline | RegexOptions.NonBacktracking);
+        var vaultwardenRun = await f.Run("vaultwarden", declaration);
 
         // Assert
-        (await f.Run("vaultwarden", declaration)).Output.Trim().ShouldBe($"Invalid recovery declaration: {key} must be a lower-case UUID.");
+        vaultwardenRun.Output.Trim().ShouldBe($"Invalid recovery declaration: {key} must be a lower-case UUID.");
     }
 
     [Fact]
@@ -148,11 +154,13 @@ public sealed partial class RecoveryDeclarationTests
 
         // Act
         var onlyVault = RecoveryFixture.Declaration[..RecoveryFixture.Declaration.IndexOf("authentik:", StringComparison.Ordinal)] + RecoveryFixture.Declaration[RecoveryFixture.Declaration.IndexOf("vaultwarden:", StringComparison.Ordinal)..];
+        var authentikRun = await f.Run("authentik", onlyVault);
 
         // Assert
-        (await f.Run("authentik", onlyVault)).Output.Trim().ShouldBe("The declaration has no authentik section.");
+        authentikRun.Output.Trim().ShouldBe("The declaration has no authentik section.");
         var onlyAuthentik = RecoveryFixture.Declaration[..RecoveryFixture.Declaration.IndexOf("vaultwarden:", StringComparison.Ordinal)];
-        (await f.Run("vaultwarden", onlyAuthentik)).Output.Trim().ShouldBe("The declaration has no vaultwarden section.");
+        var vaultwardenRun = await f.Run("vaultwarden", onlyAuthentik);
+        vaultwardenRun.Output.Trim().ShouldBe("The declaration has no vaultwarden section.");
     }
 
     [Fact]
@@ -172,8 +180,10 @@ public sealed partial class RecoveryDeclarationTests
         unknown.Output.ShouldContain("Argument 'opencloud' not recognized. Must be one of:", StringComparison.Ordinal);
         f.Transports.ShouldBe(0);
         using var none = new RecoveryFixture();
-        (await none.Run("authentik", missing: true, timeout: null)).Output.Trim().ShouldBe("Invalid recovery declaration.");
-        (await f.Run("authentik", timeout: "0")).Output.Trim().ShouldBe("Supply a finite per-request timeout inside the supported timer range.");
+        var authentikRun = await none.Run("authentik", missing: true, timeout: null);
+        authentikRun.Output.Trim().ShouldBe("Invalid recovery declaration.");
+        var secondAuthentikRun = await f.Run("authentik", timeout: "0");
+        secondAuthentikRun.Output.Trim().ShouldBe("Supply a finite per-request timeout inside the supported timer range.");
     }
 
     [Fact]

@@ -20,7 +20,8 @@ internal static class OpenCloudRestoreCredential
                 return null;
             }
 
-            var token = (await File.ReadAllTextAsync(path, ct).ConfigureAwait(false)).Trim();
+            var content = await File.ReadAllTextAsync(path, ct).ConfigureAwait(false);
+            var token = content.Trim();
             return token.Length == 0 ? null : token;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

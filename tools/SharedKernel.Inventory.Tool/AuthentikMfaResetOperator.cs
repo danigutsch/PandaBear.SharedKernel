@@ -27,7 +27,8 @@ internal static class AuthentikMfaResetOperator
     {
         var output = io.Output;
         var declared = declaration.Members.FirstOrDefault(person => person.Username == username);
-        var account = (await AuthentikDirectory.Users(api, ct).ConfigureAwait(false)).FirstOrDefault(user => user.Username == username);
+        var users = await AuthentikDirectory.Users(api, ct).ConfigureAwait(false);
+        var account = users.FirstOrDefault(user => user.Username == username);
         if (declared is null || account is null)
         {
             await output.WriteLineAsync((declared is null ? $"REFUSED {username}: not declared, refusing (declared people only)" : $"REFUSED {username}: declared but not in Authentik, run apply first").AsMemory(), ct).ConfigureAwait(false);
@@ -58,7 +59,8 @@ internal static class AuthentikMfaResetOperator
             await output.WriteLineAsync($"OK {username}: deleted {device.Type} \"{device.Name}\"".AsMemory(), ct).ConfigureAwait(false);
         }
 
-        var left = (await AuthentikDevices.Read(api, account.Pk, ct).ConfigureAwait(false)).Devices.Count;
+        var remaining = await AuthentikDevices.Read(api, account.Pk, ct).ConfigureAwait(false);
+        var left = remaining.Devices.Count;
         var report = new SmokeReport(io, ct);
         await report.Add(left == 0 ? SmokeVerdict.Pass($"{username}: reset done, they enroll a new device at their next login") : SmokeVerdict.Fail($"{username}: {left} device(s) remain after the reset")).ConfigureAwait(false);
         return report.ExitCode;

@@ -30,7 +30,8 @@ public sealed class SnapshotPlanTests
         var payload = SnapshotInputs.Payload(Desired, string.Empty);
 
         // Act
-        var plan = JsonNode.Parse((await SnapshotInputs.Run("plan", payload)).Output)!;
+        var run = await SnapshotInputs.Run("plan", payload);
+        var plan = JsonNode.Parse(run.Output)!;
 
         // Assert
         plan["actions"]![0]!["action"]!.GetValue<string>().ShouldBe("create");
@@ -62,7 +63,8 @@ public sealed class SnapshotPlanTests
         }
 
         // Act
-        var plan = JsonNode.Parse((await SnapshotInputs.Run("plan", SnapshotInputs.Payload(Desired, live.ToJsonString()))).Output)!;
+        var run = await SnapshotInputs.Run("plan", SnapshotInputs.Payload(Desired, live.ToJsonString()));
+        var plan = JsonNode.Parse(run.Output)!;
 
         // Assert
         plan["actions"]![0]!["action"]!.GetValue<string>().ShouldBe("update");
@@ -80,7 +82,8 @@ public sealed class SnapshotPlanTests
         var desired = Desired.Replace("\"day\"", "\"Days\"", StringComparison.Ordinal).Replace("\"minute\": \"0\"", "\"minute\": 0", StringComparison.Ordinal);
 
         // Act
-        var plan = JsonNode.Parse((await SnapshotInputs.Run("plan", SnapshotInputs.Payload(desired, SnapshotInputs.Live()))).Output)!;
+        var run = await SnapshotInputs.Run("plan", SnapshotInputs.Payload(desired, SnapshotInputs.Live()));
+        var plan = JsonNode.Parse(run.Output)!;
 
         // Assert
         plan["changes_needed"]!.AsArray().ShouldBeEmpty();
@@ -94,12 +97,14 @@ public sealed class SnapshotPlanTests
         var payload = SnapshotInputs.Payload(Desired + "," + other, SnapshotInputs.Live() + "," + SnapshotInputs.Live().Replace("auto-%Y%m%d", "hourly-%H", StringComparison.Ordinal).Replace("\"id\":7", "\"id\":8", StringComparison.Ordinal));
 
         // Act
-        var plan = JsonNode.Parse((await SnapshotInputs.Run("plan", payload)).Output)!;
+        var run = await SnapshotInputs.Run("plan", payload);
+        var plan = JsonNode.Parse(run.Output)!;
 
         // Assert
         plan["actions"]!.AsArray().Select(action => action!["action"]!.GetValue<string>()).ToArray().ShouldBe(["noop", "noop"]);
         var third = SnapshotInputs.Payload(Desired + "," + other, SnapshotInputs.Live());
-        JsonNode.Parse((await SnapshotInputs.Run("plan", third)).Output)!["changes_needed"]!.AsArray().ShouldHaveSingleItem()!["action"]!.GetValue<string>().ShouldBe("create");
+        var thirdRun = await SnapshotInputs.Run("plan", third);
+        JsonNode.Parse(thirdRun.Output)!["changes_needed"]!.AsArray().ShouldHaveSingleItem()!["action"]!.GetValue<string>().ShouldBe("create");
     }
 
     [Fact]
@@ -109,9 +114,11 @@ public sealed class SnapshotPlanTests
         var desired = Desired.Replace("\"lifetime_value\": 14", "\"lifetime_value\": \" 14 \"", StringComparison.Ordinal);
 
         // Assert
-        JsonNode.Parse((await SnapshotInputs.Run("plan", SnapshotInputs.Payload(desired, SnapshotInputs.Live()))).Output)!["changes_needed"]!.AsArray().ShouldBeEmpty();
+        var unchangedRun = await SnapshotInputs.Run("plan", SnapshotInputs.Payload(desired, SnapshotInputs.Live()));
+        JsonNode.Parse(unchangedRun.Output)!["changes_needed"]!.AsArray().ShouldBeEmpty();
         var missing = SnapshotInputs.Live().Replace("\"lifetime_value\":14,", string.Empty, StringComparison.Ordinal);
-        JsonNode.Parse((await SnapshotInputs.Run("plan", SnapshotInputs.Payload(Desired, missing))).Output)!["actions"]![0]!["reason"]!.GetValue<string>().ShouldBe("lifetime_value");
+        var missingRun = await SnapshotInputs.Run("plan", SnapshotInputs.Payload(Desired, missing));
+        JsonNode.Parse(missingRun.Output)!["actions"]![0]!["reason"]!.GetValue<string>().ShouldBe("lifetime_value");
     }
 
     [Theory]
@@ -159,7 +166,8 @@ public sealed class SnapshotPlanTests
     public async Task A_version_is_accepted_and_an_input_that_is_missing_is_refused_without_a_path()
     {
         // Act, Assert
-        (await SnapshotInputs.Run("plan", """{"version": 1, "desired": [], "live": []}""")).ExitCode.ShouldBe(0);
+        var emptyRun = await SnapshotInputs.Run("plan", """{"version": 1, "desired": [], "live": []}""");
+        emptyRun.ExitCode.ShouldBe(0);
         var missing = await Invoke("storage", "snapshots", "plan", "--input", "private-absent.json");
         missing.ExitCode.ShouldBe(2);
         missing.Error.ShouldContain("Invalid snapshot input: The file cannot be read.", StringComparison.Ordinal);
@@ -173,12 +181,14 @@ public sealed class SnapshotPlanTests
         var notEnabled = Desired.Replace("\"enabled\": true", "\"enabled\": null", StringComparison.Ordinal);
 
         // Assert
-        JsonNode.Parse((await SnapshotInputs.Run("plan", SnapshotInputs.Payload(notEnabled, SnapshotInputs.Live()))).Output)!["actions"]![0]!["reason"]!.GetValue<string>().ShouldBe("enabled");
+        var disabledRun = await SnapshotInputs.Run("plan", SnapshotInputs.Payload(notEnabled, SnapshotInputs.Live()));
+        JsonNode.Parse(disabledRun.Output)!["actions"]![0]!["reason"]!.GetValue<string>().ShouldBe("enabled");
         var unscheduled = Desired.Replace("\"enabled\": true, ", string.Empty, StringComparison.Ordinal);
         var live = JsonNode.Parse(SnapshotInputs.Live())!.AsObject();
         live["schedule"] = "none";
         live.Remove("id");
-        var plan = JsonNode.Parse((await SnapshotInputs.Run("plan", SnapshotInputs.Payload(unscheduled, live.ToJsonString()))).Output)!;
+        var run = await SnapshotInputs.Run("plan", SnapshotInputs.Payload(unscheduled, live.ToJsonString()));
+        var plan = JsonNode.Parse(run.Output)!;
         plan["actions"]![0]!["reason"]!.GetValue<string>().ShouldBe("schedule.minute, schedule.hour, schedule.dom, schedule.month, schedule.dow");
         plan["actions"]![0]!.AsObject().ContainsKey("id").ShouldBeTrue();
         SnapshotPlanner.NormalizeUnit(null).ShouldBe(string.Empty);

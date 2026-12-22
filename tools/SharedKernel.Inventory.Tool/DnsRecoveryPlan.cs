@@ -20,7 +20,8 @@ internal sealed record DnsRecoveryPlan(string Zone, bool Create, AuthoritativeDn
     public static async Task<DnsRecoveryPlan> Read(DnsRecoveryApi api, AuthoritativeDnsRecord record, CancellationToken ct)
     {
         var zone = record.Name;
-        if (!(await api.Zones(ct).ConfigureAwait(false)).TryGetValue(zone, out var native))
+        var zones = await api.Zones(ct).ConfigureAwait(false);
+        if (!zones.TryGetValue(zone, out var native))
         {
             await api.ConfirmAbsent(zone, ct).ConfigureAwait(false);
             return new(zone, true, record, null);

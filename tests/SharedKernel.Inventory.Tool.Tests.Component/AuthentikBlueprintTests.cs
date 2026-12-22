@@ -179,7 +179,8 @@ public sealed class AuthentikBlueprintTests
         f.Server.AddRawBlueprint(System.Text.Json.Nodes.JsonNode.Parse(instance)!.AsObject());
 
         // Act, Assert
-        (await f.Run("blueprints", "plan")).ExitCode.ShouldBe(2);
+        var planned = await f.Run("blueprints", "plan");
+        planned.ExitCode.ShouldBe(2);
     }
 
     [Fact]
@@ -205,10 +206,12 @@ public sealed class AuthentikBlueprintTests
         using var f = new AuthentikFixture();
 
         // Act, Assert
-        (await f.Run("blueprints", "apply", token: "wrong-token")).ExitCode.ShouldBe(2);
+        var refused = await f.Run("blueprints", "apply", token: "wrong-token");
+        refused.ExitCode.ShouldBe(2);
         f.Server.Applied.ShouldBeEmpty();
         f.Server.Requests.Count.ShouldBe(1);
-        (await f.Run("blueprints", "apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("blueprints", "apply");
+        applied.ExitCode.ShouldBe(0);
         f.Server.Applied.Count.ShouldBe(2);
     }
 
@@ -230,7 +233,8 @@ public sealed class AuthentikBlueprintTests
         var verify = await f.Run("blueprints", "verify", declaration);
         verify.ExitCode.ShouldBe(1);
         verify.Output.ShouldContain("FAIL custom/broken.yaml: error", StringComparison.Ordinal);
-        (await f.Run("blueprints", "verify")).Output.ShouldContain("OK 2 blueprint(s) verified", StringComparison.Ordinal);
+        var verification = await f.Run("blueprints", "verify");
+        verification.Output.ShouldContain("OK 2 blueprint(s) verified", StringComparison.Ordinal);
         f.Server.Requests.ShouldNotContain(static r => r.Method == "POST");
     }
 

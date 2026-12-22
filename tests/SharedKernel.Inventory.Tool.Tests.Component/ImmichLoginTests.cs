@@ -87,7 +87,8 @@ public sealed class ImmichLoginTests
         Func<Task> open = async () => await ImmichLogin.Open(api, Admin, "fixture-password", TestContext.Current.CancellationToken);
 
         // Assert
-        (await open.ShouldThrow<InvalidDataException>()).Message.ShouldBe("The Immich response was incomplete or not in the documented shape.");
+        var exception = await open.ShouldThrow<InvalidDataException>();
+        exception.Message.ShouldBe("The Immich response was incomplete or not in the documented shape.");
         api.Bearer.ShouldBeNull();
     }
 
@@ -126,7 +127,8 @@ public sealed class ImmichLoginTests
         Func<Task> read = async () => await ImmichLogin.IsInitialized(api, TestContext.Current.CancellationToken);
 
         // Assert
-        (await read.ShouldThrow<InvalidDataException>()).Message.ShouldBe("The Immich response was incomplete or not in the documented shape.");
+        var exception = await read.ShouldThrow<InvalidDataException>();
+        exception.Message.ShouldBe("The Immich response was incomplete or not in the documented shape.");
     }
 
     [Fact]

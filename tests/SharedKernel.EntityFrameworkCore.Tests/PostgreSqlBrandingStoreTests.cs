@@ -198,7 +198,8 @@ public sealed class PostgreSqlBrandingStoreTests(PostgreSqlFixture fixture) : IA
         // Assert
         var observed7 = await reader.GetCurrent(TestContext.Current.CancellationToken);
         observed7.ShouldBe(state);
-        (await reader.GetRecovery(TestContext.Current.CancellationToken)).IsReady.ShouldBeFalse();
+        var recovery = await reader.GetRecovery(TestContext.Current.CancellationToken);
+        recovery.IsReady.ShouldBeFalse();
         var observed8 = await reader.WasProcessed(eventId, TestContext.Current.CancellationToken);
         observed8.ShouldBeTrue();
         var observed9 = await reader.IsRetiredEpoch(state.SourceEpoch, TestContext.Current.CancellationToken);

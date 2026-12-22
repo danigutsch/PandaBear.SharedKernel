@@ -34,7 +34,8 @@ public sealed class PlaywrightInstallationTests : IDisposable
             TimeSpan.FromMilliseconds(100));
 
         // Assert
-        (await action.ShouldThrow<TimeoutException>()).Message.ShouldContain("did not finish within", StringComparison.Ordinal);
+        var exception = await action.ShouldThrow<TimeoutException>();
+        exception.Message.ShouldContain("did not finish within", StringComparison.Ordinal);
     }
 
     /// <inheritdoc />

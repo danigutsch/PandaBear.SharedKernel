@@ -15,7 +15,8 @@ public sealed class ServicePasswordFramingTests
             ["vault.sops.yaml#other"] = ServicePasswordSamples.Utf8("o\"t\n"),
             ["vault.sops.yaml#token"] = ServicePasswordSamples.Utf8("tk")
         };
-        using var passwords = (await ServicePasswords.Read([ServicePasswordSamples.Identity()], ServicePasswordSamples.Decrypting(values), TestContext.Current.CancellationToken)).Value;
+        var read = await ServicePasswords.Read([ServicePasswordSamples.Identity()], ServicePasswordSamples.Decrypting(values), TestContext.Current.CancellationToken);
+        using var passwords = read.Value;
 
         // Act
         var frame = passwords.Frame("compose\n"u8, [[(byte)'A', (byte)'B'], [(byte)'C']]);
@@ -28,7 +29,8 @@ public sealed class ServicePasswordFramingTests
     public async Task The_frame_without_assets_has_the_exact_length_even_when_nothing_is_escaped()
     {
         // Arrange
-        using var passwords = (await ServicePasswordSamples.ReadLogs(ServicePasswordSamples.Utf8("plain"))).Value;
+        var read = await ServicePasswordSamples.ReadLogs(ServicePasswordSamples.Utf8("plain"));
+        using var passwords = read.Value;
 
         // Act
         var frame = passwords.Frame("x"u8);
@@ -42,7 +44,8 @@ public sealed class ServicePasswordFramingTests
     public async Task The_frame_holds_values_whose_every_byte_needs_an_escape()
     {
         // Act
-        using var passwords = (await ServicePasswordSamples.ReadLogs(ServicePasswordSamples.Utf8("$$$$"))).Value;
+        var read = await ServicePasswordSamples.ReadLogs(ServicePasswordSamples.Utf8("$$$$"));
+        using var passwords = read.Value;
 
         // Assert
         Encoding.UTF8.GetString(passwords.Frame([])).ShouldBe("LOG_PASS=\"$$$$$$$$\"\n");
@@ -52,7 +55,8 @@ public sealed class ServicePasswordFramingTests
     public async Task The_logs_header_is_one_basic_authorization_line_for_the_declared_user()
     {
         // Arrange
-        using var passwords = (await ServicePasswordSamples.ReadLogs(ServicePasswordSamples.Utf8("pw:1"))).Value;
+        var read = await ServicePasswordSamples.ReadLogs(ServicePasswordSamples.Utf8("pw:1"));
+        using var passwords = read.Value;
 
         // Act
         var header = passwords.ForLogs(ServicePasswordSamples.Logs);
@@ -65,7 +69,8 @@ public sealed class ServicePasswordFramingTests
     public async Task A_copied_password_is_an_independent_buffer_of_the_exact_bytes()
     {
         // Arrange
-        using var passwords = (await ServicePasswordSamples.ReadLogs(ServicePasswordSamples.Utf8("abc"))).Value;
+        var read = await ServicePasswordSamples.ReadLogs(ServicePasswordSamples.Utf8("abc"));
+        using var passwords = read.Value;
 
         var first = passwords.Copy(ServicePasswordSamples.Logs.Password);
 
@@ -90,7 +95,8 @@ public sealed class ServicePasswordFramingTests
         var identity = ServicePasswordSamples.Identity();
 
         // Act
-        using var passwords = (await ServicePasswords.Read([identity], ServicePasswordSamples.Decrypting(values), TestContext.Current.CancellationToken)).Value;
+        var read = await ServicePasswords.Read([identity], ServicePasswordSamples.Decrypting(values), TestContext.Current.CancellationToken);
+        using var passwords = read.Value;
 
         // Assert
         passwords.OperatorToken(identity).RevealUtf8().ShouldBe("the-token");

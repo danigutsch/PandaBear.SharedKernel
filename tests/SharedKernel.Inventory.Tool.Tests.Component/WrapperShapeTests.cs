@@ -70,7 +70,8 @@ public sealed class WrapperShapeTests
         const string Credentials = "version: 1\ncredentials:\n  HA_PERSON_*:\n    secret: users.sops.yaml#homeassistant_password_{name}\n    optional: true\n";
 
         store.Write("people.sops.yaml", People + "\n");
-        using var scope = (await store.Prepare(Credentials)).Enter();
+        var prepared = await store.Prepare(Credentials);
+        using var scope = prepared.Enter();
         var json = TemplateRun.JsonWithoutCustody(Declaration);
         var present = SiteCustody.Read("HA_PERSON_alice");
 
@@ -125,7 +126,8 @@ public sealed class WrapperShapeTests
         using var store = new CustodyStore();
         store.Write("users.sops.yaml", "short_x: short\nlong_x: long\n");
         const string Credentials = "version: 1\ncredentials:\n  P_*:\n    secret: users.sops.yaml#short_{name}\n  P_Q_*:\n    secret: users.sops.yaml#long_{name}\n  P_BAD*:\n    secret: users.sops.yaml#short_{name}\n";
-        using var scope = (await store.Prepare(Credentials)).Enter();
+        var prepared = await store.Prepare(Credentials);
+        using var scope = prepared.Enter();
 
         // Act
         Func<string?> hostile = () => SiteCustody.Read("P_BAD../x");

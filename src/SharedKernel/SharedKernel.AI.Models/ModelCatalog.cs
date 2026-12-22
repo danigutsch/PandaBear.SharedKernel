@@ -65,7 +65,8 @@ internal sealed class ModelCatalog(ModelProviderSettings settings, Uri address, 
         var offers = new List<ModelOffer>();
         foreach (var id in list.Body.RequiredItems("models").Where(RunsHere).Select(model => model.RequiredText("model")))
         {
-            var details = (await http.Send(new Uri(address, "../api/show"), new JsonObject { ["model"] = id }, ct).ConfigureAwait(false)).Body;
+            var response = await http.Send(new Uri(address, "../api/show"), new JsonObject { ["model"] = id }, ct).ConfigureAwait(false);
+            var details = response.Body;
             var information = details.Get("model_info");
             offers.Add(new ModelOffer(id)
             {

@@ -39,7 +39,8 @@ public sealed class JellyfinCredentialTests
         f.Secrets["ADMIN_REF"] = "wrong-secret";
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(2);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(2);
         f.Secrets["ADMIN_REF"] = JellyfinFixture.AdminPassword;
         var retry = await f.Run("apply");
         retry.ExitCode.ShouldBe(0, retry.Output);
@@ -60,7 +61,8 @@ public sealed class JellyfinCredentialTests
         // Assert
         plan.ExitCode.ShouldBe(0);
         plan.Output.ShouldContain("PENDING administrator password: the server still holds the previous generation", StringComparison.Ordinal);
-        (await f.Run("verify")).ExitCode.ShouldBe(1);
+        var verification = await f.Run("verify");
+        verification.ExitCode.ShouldBe(1);
         f.Server.User("keeper").Password.ShouldBe(JellyfinFixture.PreviousPassword);
     }
 
@@ -126,7 +128,8 @@ public sealed class JellyfinCredentialTests
         f.Secrets["PREVIOUS_REF"] = JellyfinFixture.AdminPassword;
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(2);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(2);
         f.Server.Requests.Count(static request => request.Path == "/Users/AuthenticateByName").ShouldBe(1);
     }
 
@@ -156,6 +159,7 @@ public sealed class JellyfinCredentialTests
         f.Secrets["PREVIOUS_REF"] = string.Empty;
 
         // Act, Assert
-        (await f.Run("verify")).ExitCode.ShouldBe(0);
+        var verification = await f.Run("verify");
+        verification.ExitCode.ShouldBe(0);
     }
 }

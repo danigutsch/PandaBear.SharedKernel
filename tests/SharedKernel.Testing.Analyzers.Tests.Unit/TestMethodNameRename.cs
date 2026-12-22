@@ -15,7 +15,8 @@ internal static class TestMethodNameRename
         var workspace = CodeFixTestWorkspace.Create(TestMethodNameTestSource.Create(methodName));
         var provider = new testingcodefixes::SharedKernel.Testing.CodeFixes.TestingCodeFixProvider();
         var diagnostic = await workspace.CreateDocumentDiagnostic(TestingDiagnosticIds.XunitTestMethodNaming, methodName + "()", properties).ConfigureAwait(false);
-        var codeAction = (await workspace.GetCodeActions(provider, diagnostic).ConfigureAwait(false)).ShouldHaveSingleItem();
+        var codeActions = await workspace.GetCodeActions(provider, diagnostic).ConfigureAwait(false);
+        var codeAction = codeActions.ShouldHaveSingleItem();
         await workspace.ApplyCodeAction(codeAction).ConfigureAwait(false);
 
         return await workspace.GetDocumentText().ConfigureAwait(false);

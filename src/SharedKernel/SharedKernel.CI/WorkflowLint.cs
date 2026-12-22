@@ -103,7 +103,8 @@ public sealed class WorkflowLint
                 return ("full", "unverified-checkout", []);
             }
 
-            var mergeBase = (await machine.RunGit(["merge-base", "--all", baseRevision, headRevision], root, ct).ConfigureAwait(false)).Trim();
+            var mergeBases = await machine.RunGit(["merge-base", "--all", baseRevision, headRevision], root, ct).ConfigureAwait(false);
+            var mergeBase = mergeBases.Trim();
             if (!ProjectSelectionPlan.IsObjectId(mergeBase))
             {
                 return ("full", "ambiguous-merge-base", []);

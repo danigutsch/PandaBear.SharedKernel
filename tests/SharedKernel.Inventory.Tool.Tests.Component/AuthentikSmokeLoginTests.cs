@@ -18,7 +18,8 @@ public sealed class AuthentikSmokeLoginTests
         result.Output.ShouldContain("FAIL authentik refused the akadmin credential in the flow (password stage)", StringComparison.Ordinal);
         f.Server.Sessions.ShouldBe(0);
         f.Secrets["BREAK_GLASS_REF"] = AuthentikSmokeFixture.BreakGlassPassword;
-        (await f.Run()).ExitCode.ShouldBe(0);
+        var smoke = await f.Run();
+        smoke.ExitCode.ShouldBe(0);
         f.Server.Sessions.ShouldBe(0);
     }
 

@@ -10,7 +10,8 @@ public sealed class VaultwardenRequestTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         var prelogin = f.Server.Bodies.First(static item => item.Line == "POST identity/accounts/prelogin").Body;
         prelogin.ToJsonString().ShouldBe("""{"email":"sync@example.test"}""");
         var verification = f.Server.Bodies.First(static item => item.Line == "POST identity/accounts/register/send-verification-email").Body;
@@ -52,7 +53,8 @@ public sealed class VaultwardenRequestTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         var organization = f.Server.Bodies.First(static item => item.Line == "POST api/organizations").Body;
         VaultwardenSites.Names(organization).ShouldBe("billingEmail,collectionName,key,keys,name,planType");
         (organization["name"]!.GetValue<string>(), organization["billingEmail"]!.GetValue<string>(), organization["planType"]!.GetValue<int>()).ShouldBe(("Home", "sync@example.test", 0));
@@ -82,7 +84,8 @@ public sealed class VaultwardenRequestTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         await f.Run("apply", VaultwardenFixture.Declaration.Replace("username: svc", "username: svc2", StringComparison.Ordinal));
         var update = f.Server.Bodies.Where(static item => item.Line.StartsWith("PUT api/ciphers/", StringComparison.Ordinal) && item.Line.EndsWith("/admin", StringComparison.Ordinal)).ShouldHaveSingleItem().Body;
         update["encryptedFor"]!.GetValue<string>().ShouldBe(f.Server.Account!["id"]!.GetValue<string>());
@@ -99,7 +102,8 @@ public sealed class VaultwardenRequestTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply", line + VaultwardenFixture.Declaration)).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply", line + VaultwardenFixture.Declaration);
+        applied.ExitCode.ShouldBe(0);
         f.Server.DeviceIds.ShouldBe([expected]);
     }
 

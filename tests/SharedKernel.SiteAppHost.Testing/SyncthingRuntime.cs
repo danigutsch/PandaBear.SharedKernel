@@ -21,7 +21,8 @@ internal sealed class SyncthingRuntime(string network) : IProcessRunner
     /// <summary>Creates an isolated bridge and makes the pinned image available.</summary>
     public async Task Prepare(CancellationToken ct)
     {
-        if ((await Execute(["image", "inspect", SyncthingComposeProfile.Image], null, ct)).ExitCode != 0)
+        var inspection = await Execute(["image", "inspect", SyncthingComposeProfile.Image], null, ct);
+        if (inspection.ExitCode != 0)
         {
             await Run(["pull", SyncthingComposeProfile.Image], null, ct);
         }
@@ -38,16 +39,19 @@ internal sealed class SyncthingRuntime(string network) : IProcessRunner
         _volumes.Add(volume);
         await Run(["run", "--rm", "--network=none", "--volume", volume + ":/data", "--entrypoint", "/bin/chown",
             SyncthingComposeProfile.Image, "1000:1000", "/data"], null, ct);
-        return (await Run(["volume", "inspect", "--format", "{{.Mountpoint}}", volume], null, ct)).Trim();
+        var volumeOutput = await Run(["volume", "inspect", "--format", "{{.Mountpoint}}", volume], null, ct);
+        return volumeOutput.Trim();
     }
 
     /// <summary>Captures a stopped native process for later independent inspection of its exit code and mounted data.</summary>
     public async Task<string> Refusal(string[] create, IReadOnlyDictionary<string, string> environment, CancellationToken ct)
     {
-        var container = (await Run(["create", .. create], environment, ct)).Trim();
+        var createOutput = await Run(["create", .. create], environment, ct);
+        var container = createOutput.Trim();
         _auxiliary.Add(container);
         await Run(["start", container], null, ct);
-        if ((await Run(["wait", container], null, ct)).Trim() != "65")
+        var waitOutput = await Run(["wait", container], null, ct);
+        if (waitOutput.Trim() != "65")
         {
             throw new InvalidOperationException("The native service accepted a mismatched identity.");
         }
@@ -58,7 +62,8 @@ internal sealed class SyncthingRuntime(string network) : IProcessRunner
     /// <summary>Starts a test-owned native client and registers it for cleanup even when later readback fails.</summary>
     public async Task StartAuxiliary(string[] arguments, IReadOnlyDictionary<string, string> environment, CancellationToken token)
     {
-        var container = (await Run(["create", .. arguments], environment, token)).Trim();
+        var createOutput = await Run(["create", .. arguments], environment, token);
+        var container = createOutput.Trim();
         _auxiliary.Add(container);
         await Run(["start", container], null, token);
     }
@@ -87,7 +92,8 @@ internal sealed class SyncthingRuntime(string network) : IProcessRunner
         var project = Network + "-" + name;
         var compose = Compose(project, directory, retained);
         await Run([.. compose, "up", "-d", "--force-recreate", "--no-build", "--pull", "never"], secrets, ct);
-        return (await Run([.. compose, "ps", "-q", name + "-sync"], secrets, ct)).Trim();
+        var psOutput = await Run([.. compose, "ps", "-q", name + "-sync"], secrets, ct);
+        return psOutput.Trim();
     }
 
     /// <summary>Runs a successful native operation without printing sensitive output.</summary>

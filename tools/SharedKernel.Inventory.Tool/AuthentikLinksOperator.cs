@@ -30,7 +30,8 @@ internal static class AuthentikLinksOperator
             return ToolExitCodes.NoResult;
         }
 
-        var live = (await AuthentikDirectory.Users(api, ct).ConfigureAwait(false)).ToDictionary(static account => account.Username, static account => account.Pk, StringComparer.Ordinal);
+        var users = await AuthentikDirectory.Users(api, ct).ConfigureAwait(false);
+        var live = users.ToDictionary(static account => account.Username, static account => account.Pk, StringComparer.Ordinal);
         var absent = names.Where(name => !live.ContainsKey(name)).ToArray();
         if (absent.Length > 0)
         {

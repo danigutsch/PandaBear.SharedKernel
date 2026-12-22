@@ -71,7 +71,8 @@ public sealed class ResultProjectionCodeFixTests
         var fixedText = await workspace.Document.GetTextAsync(TestContext.Current.CancellationToken);
         fixedText.ToString().ShouldContain("return input.Map", StringComparison.Ordinal);
         fixedText.ToString().ShouldNotContain("return Result.Ok(input.Value + value);", StringComparison.Ordinal);
-        (await workspace.GetCompilationDiagnostics()).Where(static diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning)
+        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
+        compilationDiagnostics.Where(static diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning)
             .ShouldBeEmpty();
     }
 
@@ -86,7 +87,8 @@ public sealed class ResultProjectionCodeFixTests
         });
         var provider = new StyleCodeFixProvider();
         var analyzer = new styleanalyzers::SharedKernel.Style.Analyzers.StyleAnalyzer();
-        var diagnostics = (await workspace.GetAnalyzerDiagnostics(analyzer, DiagnosticId))
+        var analyzerDiagnostics = await workspace.GetAnalyzerDiagnostics(analyzer, DiagnosticId);
+        var diagnostics = analyzerDiagnostics
             .Where(static diagnostic => diagnostic.Id == DiagnosticId).ToArray();
 
         // Act
@@ -103,9 +105,11 @@ public sealed class ResultProjectionCodeFixTests
         var root = syntax.ShouldNotBeNull();
         root.DescendantNodes().OfType<IfStatementSyntax>().ShouldHaveSingleItem()
             .Condition.ToString().ShouldBe("input.IsFailure");
-        var text = (await workspace.Document.GetTextAsync(TestContext.Current.CancellationToken)).ToString();
+        var sourceText = await workspace.Document.GetTextAsync(TestContext.Current.CancellationToken);
+        var text = sourceText.ToString();
         text.ShouldContain("return input.ConvertError<int, int>();", StringComparison.Ordinal);
-        (await workspace.GetCompilationDiagnostics()).Where(static diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning)
+        var compilationDiagnostics = await workspace.GetCompilationDiagnostics();
+        compilationDiagnostics.Where(static diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning)
             .ShouldBeEmpty();
     }
 

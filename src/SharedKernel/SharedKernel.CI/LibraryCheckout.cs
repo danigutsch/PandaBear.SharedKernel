@@ -24,7 +24,8 @@ internal static class LibraryCheckout
             throw new InvalidOperationException($"The library root is not the top level of a Git work tree: {libraryRoot}.");
         }
 
-        var head = (await git(["rev-parse", "--verify", "HEAD"], libraryRoot, ct).ConfigureAwait(false)).Trim();
+        var verified = await git(["rev-parse", "--verify", "HEAD"], libraryRoot, ct).ConfigureAwait(false);
+        var head = verified.Trim();
         if (!string.Equals(head, revision, StringComparison.Ordinal))
         {
             throw new InvalidOperationException(

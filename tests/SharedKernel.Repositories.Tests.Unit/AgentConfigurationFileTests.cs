@@ -136,6 +136,7 @@ public sealed class AgentConfigurationFileTests
         Func<Task> read = async () => await AgentConfigurationFile.Read(workspace.RootPath, TestContext.Current.CancellationToken);
 
         // Assert
-        (await read.ShouldThrow<InvalidOperationException>()).Message.ShouldBe(".config/sharedkernel-agents.json does not exist.");
+        var exception = await read.ShouldThrow<InvalidOperationException>();
+        exception.Message.ShouldBe(".config/sharedkernel-agents.json does not exist.");
     }
 }

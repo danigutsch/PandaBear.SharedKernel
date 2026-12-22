@@ -71,7 +71,8 @@ public static class RetiredSignerVerifier
             throw new InvalidDataException("Both paths must be fully qualified.");
         }
 
-        var publicLine = (await RetiredSignerInputs.Read(publicKeyPath, MaxKeyBytes, ct).ConfigureAwait(false)).TrimEnd('\n');
+        var publicKey = await RetiredSignerInputs.Read(publicKeyPath, MaxKeyBytes, ct).ConfigureAwait(false);
+        var publicLine = publicKey.TrimEnd('\n');
         if (publicLine.Contains('\n', StringComparison.Ordinal))
         {
             throw new InvalidDataException("Expected one public key.");
@@ -85,7 +86,8 @@ public static class RetiredSignerVerifier
         var validation = new StringBuilder().Append("check ").Append(algorithm).Append(' ').Append(encoded).Append('\n');
         var matches = 0;
         var allBounded = true;
-        foreach (var raw in (await RetiredSignerInputs.Read(allowedSignersPath, RetiredSignerInputs.MaxSignerBytes, ct).ConfigureAwait(false)).Split('\n'))
+        var allowedSigners = await RetiredSignerInputs.Read(allowedSignersPath, RetiredSignerInputs.MaxSignerBytes, ct).ConfigureAwait(false);
+        foreach (var raw in allowedSigners.Split('\n'))
         {
             var line = raw.AsSpan().TrimStart(AllowedSignersSyntax.Separators);
             if (line.IsEmpty || line[0] == '#')

@@ -95,7 +95,8 @@ public sealed class SmokeClientTests
         });
 
         // Act, Assert
-        (await http.Client(TimeSpan.FromSeconds(5)).Get(Url, null, TestContext.Current.CancellationToken)).Cookies.ShouldHaveSingleItem().ShouldBe("session=");
+        var sessionResponse = await http.Client(TimeSpan.FromSeconds(5)).Get(Url, null, TestContext.Current.CancellationToken);
+        sessionResponse.Cookies.ShouldHaveSingleItem().ShouldBe("session=");
     }
 
     [Fact]
@@ -114,9 +115,11 @@ public sealed class SmokeClientTests
             await Task.Delay(Timeout.Infinite, ct);
             return new HttpResponseMessage();
         });
-        (await slow.Client(TimeSpan.FromMilliseconds(50)).Get(Url, null, TestContext.Current.CancellationToken)).Status.ShouldBe(0);
+        var slowResponse = await slow.Client(TimeSpan.FromMilliseconds(50)).Get(Url, null, TestContext.Current.CancellationToken);
+        slowResponse.Status.ShouldBe(0);
         using var truncated = new SmokeClientHarness(static _ => throw new IOException("reset"));
-        (await truncated.Client(TimeSpan.FromSeconds(5)).Get(Url, null, TestContext.Current.CancellationToken)).Status.ShouldBe(0);
+        var truncatedResponse = await truncated.Client(TimeSpan.FromSeconds(5)).Get(Url, null, TestContext.Current.CancellationToken);
+        truncatedResponse.Status.ShouldBe(0);
     }
 
     [Fact]

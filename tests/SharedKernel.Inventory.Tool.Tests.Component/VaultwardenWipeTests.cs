@@ -76,19 +76,26 @@ public sealed class VaultwardenWipeTests
     public async Task A_password_variable_at_the_limit_is_accepted_and_one_beyond_it_is_not()
     {
         // Act, Assert
-        (await VaultwardenValues.Resolve(VaultwardenSites.Site(Alpha), static _ => new string('p', 65_536), VaultwardenSites.Stored(("a.sops.yaml#alpha", "x")), TestContext.Current.CancellationToken)).IsSuccess.ShouldBeTrue();
-        (await VaultwardenValues.Resolve(VaultwardenSites.Site(Alpha), static _ => new string('p', 65_537), VaultwardenSites.Stored(("a.sops.yaml#alpha", "x")), TestContext.Current.CancellationToken)).IsFailure.ShouldBeTrue();
-        (await VaultwardenValues.Resolve(VaultwardenSites.Site(Alpha), static _ => string.Empty, VaultwardenSites.Stored(("a.sops.yaml#alpha", "x")), TestContext.Current.CancellationToken)).IsFailure.ShouldBeTrue();
+        var atLimit = await VaultwardenValues.Resolve(VaultwardenSites.Site(Alpha), static _ => new string('p', 65_536), VaultwardenSites.Stored(("a.sops.yaml#alpha", "x")), TestContext.Current.CancellationToken);
+        atLimit.IsSuccess.ShouldBeTrue();
+        var beyondLimit = await VaultwardenValues.Resolve(VaultwardenSites.Site(Alpha), static _ => new string('p', 65_537), VaultwardenSites.Stored(("a.sops.yaml#alpha", "x")), TestContext.Current.CancellationToken);
+        beyondLimit.IsFailure.ShouldBeTrue();
+        var emptyPassword = await VaultwardenValues.Resolve(VaultwardenSites.Site(Alpha), static _ => string.Empty, VaultwardenSites.Stored(("a.sops.yaml#alpha", "x")), TestContext.Current.CancellationToken);
+        emptyPassword.IsFailure.ShouldBeTrue();
     }
 
     [Fact]
     public async Task A_stored_value_at_the_limit_is_accepted_and_an_empty_or_oversized_one_is_not()
     {
         // Act, Assert
-        (await VaultwardenSites.OfLength(65_536)).IsSuccess.ShouldBeTrue();
-        (await VaultwardenSites.OfLength(65_537)).IsFailure.ShouldBeTrue();
-        (await VaultwardenSites.OfLength(0)).IsFailure.ShouldBeTrue();
-        (await VaultwardenSites.OfLength(1)).IsSuccess.ShouldBeTrue();
+        var atLimit = await VaultwardenSites.OfLength(65_536);
+        atLimit.IsSuccess.ShouldBeTrue();
+        var beyondLimit = await VaultwardenSites.OfLength(65_537);
+        beyondLimit.IsFailure.ShouldBeTrue();
+        var emptyValue = await VaultwardenSites.OfLength(0);
+        emptyValue.IsFailure.ShouldBeTrue();
+        var singleByte = await VaultwardenSites.OfLength(1);
+        singleByte.IsSuccess.ShouldBeTrue();
     }
 
     [Fact]
@@ -164,11 +171,13 @@ public sealed class VaultwardenWipeTests
         using var watch = VaultwardenWipe.Watch(buffer => wipes.Add((buffer.Length, buffer.All(static b => b == 0))));
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         wipes.Any(static item => !item.Zero).ShouldBeFalse();
         VaultwardenSites.Summary(wipes).ShouldBe("17x1,18x1,19x1,32x2,64x3,bigx3");
         wipes.Clear();
-        (await f.Run("plan")).ExitCode.ShouldBe(0);
+        var planned = await f.Run("plan");
+        planned.ExitCode.ShouldBe(0);
         VaultwardenSites.Summary(wipes).ShouldBe("17x1,18x1,19x1,32x1,64x4,bigx1");
     }
 }

@@ -22,7 +22,8 @@ public sealed class AppConfigTests
         result["mode"]!.GetValue<string>().ShouldBe("paths");
         result["equal"]!.GetValue<bool>().ShouldBeTrue();
         result["differingPaths"]!.AsArray().ShouldBeEmpty();
-        (await AppConfigRunner.Run("verify", Desired, Current, Paths)).ExitCode.ShouldBe(0);
+        var verifyRun = await AppConfigRunner.Run("verify", Desired, Current, Paths);
+        verifyRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -83,8 +84,10 @@ public sealed class AppConfigTests
         plan.ShouldSucceed();
         JsonNode.Parse(plan.Output)!["mode"]!.GetValue<string>().ShouldBe("full");
         JsonNode.Parse(plan.Output)!["equal"]!.GetValue<bool>().ShouldBeFalse();
-        (await AppConfigRunner.Run("verify", Desired, Current, null)).Error.ShouldContain("FAIL whole documents differ", StringComparison.Ordinal);
-        (await AppConfigRunner.Run("verify", Desired, Desired, "[]")).Output.ShouldContain("OK whole documents are equal", StringComparison.Ordinal);
+        var verifyRun = await AppConfigRunner.Run("verify", Desired, Current, null);
+        verifyRun.Error.ShouldContain("FAIL whole documents differ", StringComparison.Ordinal);
+        var secondVerifyRun = await AppConfigRunner.Run("verify", Desired, Desired, "[]");
+        secondVerifyRun.Output.ShouldContain("OK whole documents are equal", StringComparison.Ordinal);
     }
 
     [Theory]

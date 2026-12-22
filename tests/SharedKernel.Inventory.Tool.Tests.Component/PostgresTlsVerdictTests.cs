@@ -33,7 +33,8 @@ public sealed class PostgresTlsVerdictTests
         using var f = new PostgresTlsFixture();
 
         // Act, Assert
-        (await f.Mint("out", Ten)).ExitCode.ShouldBe(0);
+        var minted = await f.Mint("out", Ten);
+        minted.ExitCode.ShouldBe(0);
 
         var atStart = await f.Verify("out", Ten, f.Now);
         var atEnd = await f.Verify("out", Ten, f.Now.AddDays(10));
@@ -55,7 +56,8 @@ public sealed class PostgresTlsVerdictTests
         using var f = new PostgresTlsFixture();
 
         // Act, Assert
-        (await f.Mint("out", Ten)).ExitCode.ShouldBe(0);
+        var minted = await f.Mint("out", Ten);
+        minted.ExitCode.ShouldBe(0);
         f.Replace("out/server.crt", "not a certificate");
 
         var result = await f.Verify("out", Ten);
@@ -75,8 +77,10 @@ public sealed class PostgresTlsVerdictTests
         using var f = new PostgresTlsFixture();
 
         // Act, Assert
-        (await f.Mint("one", Ten)).ExitCode.ShouldBe(0);
-        (await f.Mint("two", Ten)).ExitCode.ShouldBe(0);
+        var firstMint = await f.Mint("one", Ten);
+        firstMint.ExitCode.ShouldBe(0);
+        var secondMint = await f.Mint("two", Ten);
+        secondMint.ExitCode.ShouldBe(0);
         f.Copy("server.crt", "two", "one");
 
         var result = await f.Verify("one", Ten);
@@ -95,7 +99,8 @@ public sealed class PostgresTlsVerdictTests
         using var f = new PostgresTlsFixture();
 
         // Act, Assert
-        (await f.Mint("out", Ten)).ExitCode.ShouldBe(0);
+        var minted = await f.Mint("out", Ten);
+        minted.ExitCode.ShouldBe(0);
 
         var refused = await f.Mint("out", Ten);
 
@@ -110,7 +115,8 @@ public sealed class PostgresTlsVerdictTests
         using var f = new PostgresTlsFixture();
 
         // Act, Assert
-        (await f.Mint("out", Ten)).ExitCode.ShouldBe(0);
+        var minted = await f.Mint("out", Ten);
+        minted.ExitCode.ShouldBe(0);
 
         using var certificate = f.Certificate("out/server.crt");
 

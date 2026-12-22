@@ -84,7 +84,8 @@ internal static class StyleCodeFixProviderTestsHelpers
     public static async Task<string> ReadDocumentText(Solution solution, DocumentId documentId)
     {
         var document = solution.GetDocument(documentId).ShouldBeOfType<Document>();
-        return (await document.GetTextAsync().ConfigureAwait(false)).ToString();
+        var text = await document.GetTextAsync().ConfigureAwait(false);
+        return text.ToString();
     }
 
     private static IEnumerable<MetadataReference> GetMetadataReferences()

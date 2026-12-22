@@ -87,7 +87,8 @@ public sealed class AptBootstrap
         args.AddRange(options);
         args.Add("install");
         args.AddRange(selectors);
-        return (await Command(runner, "env", args, token).ConfigureAwait(false)).ToResult();
+        var installation = await Command(runner, "env", args, token).ConfigureAwait(false);
+        return installation.ToResult();
     }
 
     private async Task<Result> InstallOnline(PackageRequirement[] changes, CancellationToken token)

@@ -30,7 +30,8 @@ internal static class AuthentikPostureOperator
         if (declaration.AdminGroup is { } group)
         {
             admins = declaration.Members.Count(person => person.Groups.Contains(group, StringComparer.Ordinal));
-            findings.AddRange((await AuthentikMfa.MissingAdmins(api, declaration, live, ct).ConfigureAwait(false))
+            var missing = await AuthentikMfa.MissingAdmins(api, declaration, live, ct).ConfigureAwait(false);
+            findings.AddRange(missing
                 .Select(name => new AuthentikPostureFinding(name, "no_second_factor", $"{name} is in {group} with no confirmed second factor -> enroll one")));
             await output.WriteLineAsync($"accounts: {admins} declared {group} member(s), verified via authentik".AsMemory(), ct).ConfigureAwait(false);
         }

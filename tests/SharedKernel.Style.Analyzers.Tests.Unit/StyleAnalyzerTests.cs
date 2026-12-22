@@ -48,6 +48,7 @@ public sealed class StyleAnalyzerTests
             StyleDiagnosticIds.InternalMemberOfInternalType,
             StyleDiagnosticIds.SuppressionLiteral,
             StyleDiagnosticIds.RepeatedJustification,
+            StyleDiagnosticIds.AwaitMemberAccess,
         ];
 
         // Act

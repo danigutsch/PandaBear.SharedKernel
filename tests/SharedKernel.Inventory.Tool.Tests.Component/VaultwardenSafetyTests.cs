@@ -29,11 +29,14 @@ public sealed class VaultwardenSafetyTests
         using var f = new VaultwardenFixture { SelfTest = () => ++runs > 0 };
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var firstApply = await f.Run("apply");
+        firstApply.ExitCode.ShouldBe(0);
+        var secondApply = await f.Run("apply");
+        secondApply.ExitCode.ShouldBe(0);
         runs.ShouldBe(2);
         using var real = new VaultwardenFixture();
-        (await real.Run("apply")).ExitCode.ShouldBe(0);
+        var realApply = await real.Run("apply");
+        realApply.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -43,7 +46,8 @@ public sealed class VaultwardenSafetyTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         f.Variables["MASTER_REF"] = "wrong-secret-value";
         f.Server.Writes.Clear();
         var result = await f.Run("apply");
@@ -80,7 +84,8 @@ public sealed class VaultwardenSafetyTests
         mail.Server.MailVerification = true;
 
         // Act, Assert
-        (await mail.Run("apply")).ExitCode.ShouldBe(1);
+        var applied = await mail.Run("apply");
+        applied.ExitCode.ShouldBe(1);
         mail.Server.Registrations.ShouldBe(0);
         using var closed = new VaultwardenFixture();
         closed.Server.RegistrationClosed = true;
@@ -96,7 +101,8 @@ public sealed class VaultwardenSafetyTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         f.Server.Requests.Clear();
         f.Server.PreloginOverride = new JsonObject { ["kdf"] = 0, ["kdfIterations"] = 100_000 };
         var result = await f.Run("verify");
@@ -148,7 +154,8 @@ public sealed class VaultwardenSafetyTests
         plan.Output.ShouldContain("PENDING account", StringComparison.Ordinal);
         f.Server.Requests.ShouldBe(["POST identity/accounts/prelogin"]);
         f.Server.Registrations.ShouldBe(0);
-        (await f.Run("verify")).ExitCode.ShouldBe(1);
+        var verified = await f.Run("verify");
+        verified.ExitCode.ShouldBe(1);
         f.Server.Requests.ShouldNotContain("POST identity/connect/token");
         f.Server.RefusedSignIns.ShouldBe(0);
     }
@@ -178,14 +185,16 @@ public sealed class VaultwardenSafetyTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         var declaration = VaultwardenFixture.Declaration.Replace("name: Home", "name: Elsewhere", StringComparison.Ordinal).Replace("create: true", "create: false", StringComparison.Ordinal);
         f.Server.Writes.Clear();
         var result = await f.Run("apply", declaration);
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("invite it as a manager with access to all collections", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
-        (await f.Run("plan", declaration)).ExitCode.ShouldBe(1);
+        var planned = await f.Run("plan", declaration);
+        planned.ExitCode.ShouldBe(1);
     }
 
     [Fact]
@@ -229,7 +238,8 @@ public sealed class VaultwardenSafetyTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         f.Server.Account!["userSymmetricKey"] = "2.AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
         var result = await f.Run("verify");
         result.ExitCode.ShouldBe(2);
@@ -243,7 +253,8 @@ public sealed class VaultwardenSafetyTests
         using var f = new VaultwardenFixture();
 
         // Act, Assert
-        (await f.Run("apply")).ExitCode.ShouldBe(0);
+        var applied = await f.Run("apply");
+        applied.ExitCode.ShouldBe(0);
         using var key = f.OrganizationKey();
         var organization = new VaultwardenOrganization("id", key.Bytes);
         organization.ToString().ShouldBe("Vaultwarden organization");

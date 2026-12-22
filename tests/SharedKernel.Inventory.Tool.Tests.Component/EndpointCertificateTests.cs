@@ -64,7 +64,8 @@ public sealed class EndpointCertificateTests
         result.Output.ShouldContain("OK 127.0.0.1", StringComparison.Ordinal);
         result.Output.ShouldContain("the certificate covers", StringComparison.Ordinal);
         server.Certificate = pki.Issue(f.Now.AddDays(-1), f.Now.AddDays(80), Name);
-        (await f.Run("certificates", EndpointDeclarations.Certificate(server.Port))).ExitCode.ShouldBe(0);
+        var certificatesRun = await f.Run("certificates", EndpointDeclarations.Certificate(server.Port));
+        certificatesRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -103,7 +104,8 @@ public sealed class EndpointCertificateTests
         result.Output.ShouldContain("the chain is trusted by the declared CA bundle", StringComparison.Ordinal);
         result.Output.ShouldNotContain("expires in", StringComparison.Ordinal);
         server.Certificate = pki.Issue(f.Now.AddDays(-1), f.Now.AddDays(80), Name);
-        (await f.Run("certificates", EndpointDeclarations.Certificate(server.Port))).ExitCode.ShouldBe(0);
+        var certificatesRun = await f.Run("certificates", EndpointDeclarations.Certificate(server.Port));
+        certificatesRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -142,7 +144,8 @@ public sealed class EndpointCertificateTests
         result.Output.ShouldContain("issuer 'CN=Rogue CA'", StringComparison.Ordinal);
         result.Output.ShouldContain($"the certificate covers {Name}", StringComparison.Ordinal);
         server.Certificate = declared.Issue(f.Now.AddDays(-1), f.Now.AddDays(80), Name);
-        (await f.Run("certificates", EndpointDeclarations.Certificate(server.Port))).ExitCode.ShouldBe(0);
+        var certificatesRun = await f.Run("certificates", EndpointDeclarations.Certificate(server.Port));
+        certificatesRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]

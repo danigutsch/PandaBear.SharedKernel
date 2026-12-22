@@ -27,8 +27,10 @@ public sealed class HomeAssistantAccountsTests
         using var f = new HomeAssistantApplianceFixture();
 
         // Act, Assert
-        (await f.Run("accounts", "verify")).ExitCode.ShouldBe(1);
-        (await f.Run("accounts", "apply")).ExitCode.ShouldBe(0);
+        var unapplied = await f.Run("accounts", "verify");
+        unapplied.ExitCode.ShouldBe(1);
+        var applied = await f.Run("accounts", "apply");
+        applied.ExitCode.ShouldBe(0);
         var settled = await f.Run("accounts", "verify");
         settled.ExitCode.ShouldBe(0, settled.Output);
         settled.Output.ShouldContain("No changes.", StringComparison.Ordinal);
@@ -49,7 +51,8 @@ public sealed class HomeAssistantAccountsTests
         f.Appliance.Login("alex", HomeAssistantApplianceFixture.AlexPassword).ShouldNotBeNull().Groups.ShouldBe(["system-admin"]);
         f.Appliance.Login("blake", HomeAssistantApplianceFixture.BlakePassword).ShouldNotBeNull().Name.ShouldBe("Blake Example");
         f.Appliance.Grants.Count(static grant => grant.User.Username == "alex").ShouldBe(1);
-        (await f.Run("accounts", "plan")).Output.ShouldContain("No changes.", StringComparison.Ordinal);
+        var planned = await f.Run("accounts", "plan");
+        planned.Output.ShouldContain("No changes.", StringComparison.Ordinal);
         f.Appliance.Writes.Count(static type => type == "config/auth/create").ShouldBe(2);
     }
 
@@ -68,9 +71,11 @@ public sealed class HomeAssistantAccountsTests
         kept.ExitCode.ShouldBe(0, kept.Output);
         f.Appliance.Login("alex", "chosen-by-the-person").ShouldNotBeNull();
         f.Appliance.Writes.ShouldBeEmpty();
-        (await f.Run("accounts", "verify")).ExitCode.ShouldBe(0);
+        var verification = await f.Run("accounts", "verify");
+        verification.ExitCode.ShouldBe(0);
 
-        (await f.Run("accounts", "verify", reset: true)).ExitCode.ShouldBe(1);
+        var resetVerification = await f.Run("accounts", "verify", reset: true);
+        resetVerification.ExitCode.ShouldBe(1);
         var forced = await f.Run("accounts", "apply", reset: true);
         forced.ExitCode.ShouldBe(0, forced.Output);
         f.Appliance.Login("alex", "chosen-by-the-person").ShouldBeNull();
@@ -196,13 +201,15 @@ public sealed class HomeAssistantAccountsTests
         f.Secrets.Remove("PERSON_BLAKE");
 
         // Act, Assert
-        (await f.Run("accounts", "apply")).ExitCode.ShouldBe(2);
+        var refused = await f.Run("accounts", "apply");
+        refused.ExitCode.ShouldBe(2);
         f.Appliance.Writes.ShouldBeEmpty();
         f.Appliance.Commands.ShouldNotBeEmpty();
         f.Appliance.Users.Count.ShouldBe(3);
         f.Appliance.Commands.Clear();
         f.Secrets.Remove("ADMIN_CREDENTIAL");
-        (await f.Run("accounts", "apply")).ExitCode.ShouldBe(2);
+        var refusedAgain = await f.Run("accounts", "apply");
+        refusedAgain.ExitCode.ShouldBe(2);
         f.Appliance.Commands.ShouldBeEmpty();
     }
 
@@ -214,7 +221,8 @@ public sealed class HomeAssistantAccountsTests
         f.Appliance.IgnoreWrites = true;
 
         // Act, Assert
-        (await f.Run("accounts", "apply")).ExitCode.ShouldBe(1);
+        var partial = await f.Run("accounts", "apply");
+        partial.ExitCode.ShouldBe(1);
     }
 
     [Fact]
@@ -227,7 +235,8 @@ public sealed class HomeAssistantAccountsTests
         f.Appliance.Refused.Add("config/auth_provider/homeassistant/admin_change_password");
 
         // Act, Assert
-        (await f.Run("accounts", "apply", reset: true)).ExitCode.ShouldBe(2);
+        var resetApply = await f.Run("accounts", "apply", reset: true);
+        resetApply.ExitCode.ShouldBe(2);
         f.Appliance.Login("alex", HomeAssistantApplianceFixture.AlexPassword).ShouldBeNull();
     }
 
@@ -260,10 +269,12 @@ public sealed class HomeAssistantAccountsTests
         f.Appliance.Refused.Add("config/auth/list");
 
         // Act, Assert
-        (await f.Run("accounts", "apply")).ExitCode.ShouldBe(2);
+        var refused = await f.Run("accounts", "apply");
+        refused.ExitCode.ShouldBe(2);
         f.Appliance.Refused.Clear();
         f.Appliance.Refused.Add("auth/current_user");
-        (await f.Run("accounts", "apply")).ExitCode.ShouldBe(2);
+        var refusedAgain = await f.Run("accounts", "apply");
+        refusedAgain.ExitCode.ShouldBe(2);
         f.Appliance.Writes.ShouldBeEmpty();
     }
 

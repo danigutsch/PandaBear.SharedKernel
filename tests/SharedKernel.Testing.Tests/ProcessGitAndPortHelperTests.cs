@@ -61,8 +61,10 @@ public sealed class ProcessGitAndPortHelperTests
         await repository.Tag("v1.0.0", ct);
 
         // Assert
-        (await repository.RunGit(["log", "-1", "--format=%s"], ct)).Trim().ShouldBe("feat: add file");
-        (await repository.RunGit(["tag", "--list"], ct)).Trim().ShouldBe("v1.0.0");
+        var logOutput = await repository.RunGit(["log", "-1", "--format=%s"], ct);
+        logOutput.Trim().ShouldBe("feat: add file");
+        var tagOutput = await repository.RunGit(["tag", "--list"], ct);
+        tagOutput.Trim().ShouldBe("v1.0.0");
     }
 
     [Fact]
@@ -77,8 +79,10 @@ public sealed class ProcessGitAndPortHelperTests
         var commit = await TestGit.CommitAll(directory.Path, ct);
 
         // Assert
-        (await TestGit.Run(directory.Path, ["rev-parse", "HEAD"], ct)).Trim().ShouldBe(commit);
-        (await TestGit.Run(directory.Path, ["ls-files"], ct)).Trim().ShouldBe("a.txt");
+        var headOutput = await TestGit.Run(directory.Path, ["rev-parse", "HEAD"], ct);
+        headOutput.Trim().ShouldBe(commit);
+        var filesOutput = await TestGit.Run(directory.Path, ["ls-files"], ct);
+        filesOutput.Trim().ShouldBe("a.txt");
     }
 
     [Fact]

@@ -78,9 +78,10 @@ public sealed class DrillTests
 
         // Act
         var day = DrillFixture.Declaration.Replace("start: \"23:00\"", "start: \"01:00\"", StringComparison.Ordinal).Replace("end: \"06:00\"", "end: \"13:00\"", StringComparison.Ordinal);
+        var run = await f.Run(DrillFixture.PlanArguments("2026-09-01T02:00", "--refuse-outside-window"), day);
 
         // Assert
-        (await f.Run(DrillFixture.PlanArguments("2026-09-01T02:00", "--refuse-outside-window"), day)).ExitCode.ShouldBe(0);
+        run.ExitCode.ShouldBe(0);
         var full = DrillFixture.Declaration.Replace("start: \"23:00\"", "start: \"06:00\"", StringComparison.Ordinal);
         var result = await f.Run(DrillFixture.PlanArguments("2026-09-01T07:00"), full);
         result.Output.ShouldContain("window        06:00-06:00 local (24h00m)", StringComparison.Ordinal);
@@ -142,7 +143,8 @@ public sealed class DrillTests
         // Assert
         plan.ExitCode.ShouldBe(2);
         plan.Error.ShouldContain("Invalid drill declaration", StringComparison.Ordinal);
-        (await f.Run(["report"], declaration)).ExitCode.ShouldBe(2);
+        var run = await f.Run(["report"], declaration);
+        run.ExitCode.ShouldBe(2);
         f.Queries.ShouldBeEmpty();
     }
 
@@ -298,7 +300,8 @@ public sealed class DrillTests
 
         // Assert
         none.ExitCode.ShouldBe(2);
-        (await f.Run(["report", "--timeout", "0"])).ExitCode.ShouldBe(2);
+        var run = await f.Run(["report", "--timeout", "0"]);
+        run.ExitCode.ShouldBe(2);
         f.Queries.ShouldBeEmpty();
     }
 
@@ -313,9 +316,10 @@ public sealed class DrillTests
 
         // Act
         var declaration = DrillFixture.Declaration.Replace("alert: CanaryStale", alert, StringComparison.Ordinal);
+        var run = await f.Run(DrillFixture.PlanArguments("2026-09-01T12:00"), declaration);
 
         // Assert
-        (await f.Run(DrillFixture.PlanArguments("2026-09-01T12:00"), declaration)).ExitCode.ShouldBe(exitCode);
+        run.ExitCode.ShouldBe(exitCode);
     }
 
     [Theory]
@@ -346,7 +350,8 @@ public sealed class DrillTests
         using var f = new DrillFixture();
 
         // Act, Assert
-        (await f.Run(["report", "--window", window])).ExitCode.ShouldBe(0);
+        var run = await f.Run(["report", "--window", window]);
+        run.ExitCode.ShouldBe(0);
         f.Queries.ShouldContain($"max_over_time(ALERTS{{alertname=\"CanaryStale\",alertstate=\"firing\"}}[{window}])");
     }
 
@@ -469,6 +474,7 @@ public sealed class DrillTests
 
         // Assert
         result.ExitCode.ShouldBe(1);
-        (await f.Run(DrillFixture.PlanArguments("2026-09-01T23:10", "--refuse-outside-window"), short30)).Error.ShouldContain("past the latest start", StringComparison.Ordinal);
+        var run = await f.Run(DrillFixture.PlanArguments("2026-09-01T23:10", "--refuse-outside-window"), short30);
+        run.Error.ShouldContain("past the latest start", StringComparison.Ordinal);
     }
 }

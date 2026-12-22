@@ -175,7 +175,8 @@ public static class SelectionCommandTests
         // Assert
         result.ExitCode.ShouldBe(0, result.Error);
         var selection = Path.Combine(repository.Root, "TestResults", "selection");
-        (await SelectionTestFiles.ReadPlan(selection, ct)).FullValidation.ShouldBeTrue();
+        var plan = await SelectionTestFiles.ReadPlan(selection, ct);
+        plan.FullValidation.ShouldBeTrue();
         File.Exists(Path.Combine(repository.Root, filter)).ShouldBeFalse();
     }
 
@@ -511,7 +512,8 @@ public static class SelectionCommandTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var root = PackagingConventionTestFiles.GetRepositoryRoot();
-        var graph = SolutionGraph.Load(root, (await CiConfigurationFile.Read(root, ct)).Solution);
+        var configuration = await CiConfigurationFile.Read(root, ct);
+        var graph = SolutionGraph.Load(root, configuration.Solution);
         using var scratch = new RepositoryTestScope();
         var selection = Path.Combine(scratch.Root, "plan");
 

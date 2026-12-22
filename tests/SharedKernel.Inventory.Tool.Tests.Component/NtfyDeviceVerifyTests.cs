@@ -103,7 +103,8 @@ public sealed class NtfyDeviceVerifyTests
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL anonymous @ standby: can read alerts; default access is not deny-all", StringComparison.Ordinal);
         f.Standby.Close(NtfyFixture.Topic);
-        (await f.Run()).ExitCode.ShouldBe(0);
+        var smokeRun = await f.Run();
+        smokeRun.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -138,7 +139,8 @@ public sealed class NtfyDeviceVerifyTests
         f.Primary.Body = body;
 
         // Act, Assert
-        (await f.Run()).Output.ShouldContain("authenticates as '(anonymous)'", StringComparison.Ordinal);
+        var smokeRun = await f.Run();
+        smokeRun.Output.ShouldContain("authenticates as '(anonymous)'", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -320,7 +322,8 @@ public sealed class NtfyDeviceVerifyTests
         using var f = new NtfyFixture();
 
         // Act, Assert
-        (await f.Run(timeout: timeout)).ExitCode.ShouldBe(2);
+        var smokeRun = await f.Run(timeout: timeout);
+        smokeRun.ExitCode.ShouldBe(2);
         f.SecretReads.ShouldBe(0);
         f.Transports.ShouldBe(0);
     }

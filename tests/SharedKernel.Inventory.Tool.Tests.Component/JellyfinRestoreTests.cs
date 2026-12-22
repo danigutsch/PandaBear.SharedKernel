@@ -64,9 +64,10 @@ public sealed class JellyfinRestoreTests
 
         // Act
         await File.WriteAllBytesAsync(path, [], TestContext.Current.CancellationToken);
+        var verification = await backup.Verify();
 
         // Assert
-        (await backup.Verify()).Error.ShouldBe("FAIL empty.zip is empty\n");
+        verification.Error.ShouldBe("FAIL empty.zip is empty\n");
 
         await File.WriteAllBytesAsync(path, "this is not an archive"u8.ToArray(), TestContext.Current.CancellationToken);
         var run = await backup.Verify();
@@ -136,9 +137,10 @@ public sealed class JellyfinRestoreTests
 
         // Act
         await File.WriteAllBytesAsync(path, bytes.AsMemory(0, bytes.Length - 40).ToArray(), TestContext.Current.CancellationToken);
+        var verification = await backup.Verify();
 
         // Assert
-        (await backup.Verify()).ExitCode.ShouldBe(1);
+        verification.ExitCode.ShouldBe(1);
     }
 
     [Theory]
@@ -191,14 +193,16 @@ public sealed class JellyfinRestoreTests
         backup.Write(database: false);
 
         // Act, Assert
-        (await backup.Verify()).Error.ShouldContain("written without the database", StringComparison.Ordinal);
+        var withoutDatabase = await backup.Verify();
+        withoutDatabase.Error.ShouldContain("written without the database", StringComparison.Ordinal);
 
         backup.Write(users: 0);
         var run = await backup.Verify();
         run.ExitCode.ShouldBe(1);
         run.Error.ShouldStartWith("FAIL 0 account(s) in Database/Users.json, expected at least 1", StringComparison.Ordinal);
 
-        (await backup.Verify(minimum: 0)).ExitCode.ShouldBe(0);
+        var emptyAccepted = await backup.Verify(minimum: 0);
+        emptyAccepted.ExitCode.ShouldBe(0);
     }
 
     [Theory]
@@ -227,16 +231,20 @@ public sealed class JellyfinRestoreTests
         backup.Write("bad.zip", ("manifest.json", "[1]"), ("Database/Users.json", "[]"));
 
         // Act, Assert
-        (await backup.Verify()).Error.ShouldContain("did not parse to an object", StringComparison.Ordinal);
+        var notAnObject = await backup.Verify();
+        notAnObject.Error.ShouldContain("did not parse to an object", StringComparison.Ordinal);
 
         backup.Write("bad.zip", ("manifest.json", """{"serverVersion":"10.11.11","options":{"database":true}}"""), ("Database/Users.json", "{}"));
-        (await backup.Verify()).Error.ShouldContain("did not parse to an array", StringComparison.Ordinal);
+        var notAnArray = await backup.Verify();
+        notAnArray.Error.ShouldContain("did not parse to an array", StringComparison.Ordinal);
 
         backup.Write("bad.zip", ("manifest.json", "{not json"), ("Database/Users.json", "[]"));
-        (await backup.Verify()).ExitCode.ShouldBe(1);
+        var unparseable = await backup.Verify();
+        unparseable.ExitCode.ShouldBe(1);
 
         backup.Write("bad.zip", ("manifest.json", """{"options":{"database":true}}"""), ("Database/Users.json", "[]"));
-        (await backup.Verify()).Error.ShouldContain("names no server version", StringComparison.Ordinal);
+        var withoutVersion = await backup.Verify();
+        withoutVersion.Error.ShouldContain("names no server version", StringComparison.Ordinal);
     }
 
     [Theory]

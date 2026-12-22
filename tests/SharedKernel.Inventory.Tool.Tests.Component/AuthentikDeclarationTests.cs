@@ -57,7 +57,8 @@ public sealed class AuthentikDeclarationTests
         data.ShouldNotBe(AuthentikFixture.Declaration);
         foreach (var group in new[] { "audit", "blueprints" })
         {
-            (await f.Run(group, group == "audit" ? "verify" : "apply", data)).ExitCode.ShouldBe(2);
+            var run = await f.Run(group, group == "audit" ? "verify" : "apply", data);
+            run.ExitCode.ShouldBe(2);
         }
 
         f.SecretReads.ShouldBe(0);
@@ -76,7 +77,8 @@ public sealed class AuthentikDeclarationTests
         f.Server.AddBlueprint("lab/team-a/some_file.yaml");
 
         // Act, Assert
-        (await f.Run("blueprints", "plan", declared: false)).ExitCode.ShouldBe(0);
+        var planned = await f.Run("blueprints", "plan", declared: false);
+        planned.ExitCode.ShouldBe(0);
     }
 
     [Fact]

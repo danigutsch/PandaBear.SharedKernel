@@ -165,7 +165,8 @@ public sealed class ImageParityTests
         // Assert
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL app/web: postgres major 18 does not match the counterpart's 17", StringComparison.Ordinal);
-        (await f.CheckStack(compose.Replace("18.4", "17.4", StringComparison.Ordinal), extra: layout)).ExitCode.ShouldBe(0);
+        var stack = await f.CheckStack(compose.Replace("18.4", "17.4", StringComparison.Ordinal), extra: layout);
+        stack.ExitCode.ShouldBe(0);
         var unreadable = await f.CheckStack(compose, extra: layout.Replace("catalog.yml", "absent.yml", StringComparison.Ordinal));
         unreadable.ExitCode.ShouldBe(2);
         unreadable.Output.ShouldContain("the stacks or the catalog cannot be read. The file does not exist.", StringComparison.Ordinal);
@@ -193,8 +194,10 @@ public sealed class ImageParityTests
         mismatch.Output.ShouldContain("FAIL app-app/web: postgres major 17 does not match the counterpart's 16", StringComparison.Ordinal);
         f.Write("compose/app/compose.yaml", compose.Replace("17.4", "16.4", StringComparison.Ordinal));
         f.Write("compose/app-app/compose.yaml", compose.Replace("17.4", "16.4", StringComparison.Ordinal));
-        (await f.Run("parity verify", ImagesDeclarations.Parity(layout))).ExitCode.ShouldBe(0);
-        (await f.Run("parity verify", ImagesDeclarations.Parity(layout.Replace("list: deployments", "list: apps", StringComparison.Ordinal)))).ExitCode.ShouldBe(0);
+        var parity = await f.Run("parity verify", ImagesDeclarations.Parity(layout));
+        parity.ExitCode.ShouldBe(0);
+        var appsParity = await f.Run("parity verify", ImagesDeclarations.Parity(layout.Replace("list: deployments", "list: apps", StringComparison.Ordinal)));
+        appsParity.ExitCode.ShouldBe(0);
     }
 
     [Theory]
@@ -258,7 +261,8 @@ public sealed class ImageParityTests
         empty.ExitCode.ShouldBe(2);
         empty.Output.ShouldContain("compose: no stack directory found, so nothing is proven", StringComparison.Ordinal);
         Directory.Delete(Path.Join(f.Directory, "compose"));
-        (await f.Run("parity verify", ImagesDeclarations.Parity())).Output.ShouldContain("the stacks or the catalog cannot be read.", StringComparison.Ordinal);
+        var unreadableParity = await f.Run("parity verify", ImagesDeclarations.Parity());
+        unreadableParity.Output.ShouldContain("the stacks or the catalog cannot be read.", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -270,8 +274,10 @@ public sealed class ImageParityTests
         var other = ImagesDeclarations.Service("    restart: always\n    environment:\n      B: changed-secret-value\n      A: other\n");
 
         // Act, Assert
-        (await f.CheckStack(one)).Output.ShouldBe("OK app\n");
-        (await f.CheckStack(other)).Output.ShouldBe("OK app\n");
+        var first = await f.CheckStack(one);
+        first.Output.ShouldBe("OK app\n");
+        var second = await f.CheckStack(other);
+        second.Output.ShouldBe("OK app\n");
     }
 
     [Fact]

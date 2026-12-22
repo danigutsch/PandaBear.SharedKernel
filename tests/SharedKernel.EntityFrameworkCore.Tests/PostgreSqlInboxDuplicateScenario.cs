@@ -199,7 +199,8 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
             """;
         hold.Parameters.AddWithValue("scope", operation.Scope.Value);
         hold.Parameters.AddWithValue("key", operation.Key.Value);
-        (await hold.ExecuteScalarAsync(ct)).ShouldNotBeNull();
+        var heldValue = await hold.ExecuteScalarAsync(ct);
+        heldValue.ShouldNotBeNull();
 
         using var cancelRecord = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var write = Record(operation.Scope, eventId, observedAt, cancelRecord.Token);

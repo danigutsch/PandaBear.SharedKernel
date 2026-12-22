@@ -59,9 +59,11 @@ public sealed class ImagePinsVerifyTests
         f.Write(File, Compose($"web={Web}:latest"));
 
         // Act, Assert
-        (await f.Run("pins verify", Pins(ComposeSource(File)))).Output.ShouldContain("FAIL TAG", StringComparison.Ordinal);
+        var tagCheck = await f.Run("pins verify", Pins(ComposeSource(File)));
+        tagCheck.Output.ShouldContain("FAIL TAG", StringComparison.Ordinal);
         f.Write(File, Compose($"web={Pinned("web", "1.2.3", 'a')}"));
-        (await f.Run("pins verify", Pins(ComposeSource(File)))).ExitCode.ShouldBe(0);
+        var pinned = await f.Run("pins verify", Pins(ComposeSource(File)));
+        pinned.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -110,7 +112,8 @@ public sealed class ImagePinsVerifyTests
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain($"FAIL DRIFT {File}:4 {Web}:1.2.3: registry serves {Digest('b')}, repo pins {Digest('a')}.", StringComparison.Ordinal);
         f.Write(File, Compose($"web={Pinned("web", "1.2.3", 'b')}"));
-        (await f.Run("pins verify", Pins(ComposeSource(File)))).ExitCode.ShouldBe(0);
+        var pinned = await f.Run("pins verify", Pins(ComposeSource(File)));
+        pinned.ExitCode.ShouldBe(0);
     }
 
     [Theory]
@@ -150,7 +153,8 @@ public sealed class ImagePinsVerifyTests
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain($"FAIL CONFLICT {Web}:1.2.3 is pinned to different digests: compose/app/compose.yaml:4 pins {Digest('a')}; compose/standby/compose.yaml:4 pins {Digest('b')}", StringComparison.Ordinal);
         f.Write("compose/standby/compose.yaml", Compose($"web={Pinned("web", "1.2.3", 'a')}"));
-        (await f.Run("pins verify", declaration, "--offline")).ExitCode.ShouldBe(0);
+        var declared = await f.Run("pins verify", declaration, "--offline");
+        declared.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -161,7 +165,8 @@ public sealed class ImagePinsVerifyTests
         f.Write(File, Compose($"web={Pinned("web", "1.2.3", 'a')}", $"old={Pinned("web", "1.1.0", 'b')}"));
 
         // Act, Assert
-        (await f.Run("pins verify", Pins(ComposeSource(File)), "--offline")).ExitCode.ShouldBe(0);
+        var offline = await f.Run("pins verify", Pins(ComposeSource(File)), "--offline");
+        offline.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -195,11 +200,13 @@ public sealed class ImagePinsVerifyTests
         f.Write(File, Compose($"web={Pinned("web", "1.2.3", 'a')}"));
 
         // Act, Assert
-        (await f.Run("pins verify", Pins(ComposeSource(File)))).Output.ShouldContain($"FAIL GONE {File}:4 {Web}:1.2.3: registry answered 404 for this tag", StringComparison.Ordinal);
+        var gone = await f.Run("pins verify", Pins(ComposeSource(File)));
+        gone.Output.ShouldContain($"FAIL GONE {File}:4 {Web}:1.2.3: registry answered 404 for this tag", StringComparison.Ordinal);
         f.Registry.DigestHeader = "none";
         f.Registry.Serve("registry.example.test/team/web", "1.2.4", Digest('a'));
         f.Write(File, Compose($"web={Pinned("web", "1.2.4", 'a')}"));
-        (await f.Run("pins verify", Pins(ComposeSource(File)))).Output.ShouldContain("FAIL UNUSABLE", StringComparison.Ordinal);
+        var unusable = await f.Run("pins verify", Pins(ComposeSource(File)));
+        unusable.Output.ShouldContain("FAIL UNUSABLE", StringComparison.Ordinal);
         f.Registry.Silent = true;
         f.Timeout = "0.2";
         f.Write(File, Compose($"web={Pinned("web", "1.2.5", 'a')}"));

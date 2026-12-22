@@ -76,7 +76,8 @@ public sealed class MergeBriefCommandTests : IDisposable
         string output = Path.Combine(DirectoryPath, "merged.json");
         string briefPath = Path.Combine(DirectoryPath, "brief.json");
         string[] args = ["merge", .. inputs, "--output", output, "--brief", briefPath];
-        (await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), args, TestContext.Current.CancellationToken)).ExitCode.ShouldBe(3);
+        var merged = await CommandLineRun.Invoke(new TestPrompts(ExportPassword).Environment(), args, TestContext.Current.CancellationToken);
+        merged.ExitCode.ShouldBe(3);
         string text = await File.ReadAllTextAsync(briefPath, TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(briefPath, text, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true), TestContext.Current.CancellationToken);
 

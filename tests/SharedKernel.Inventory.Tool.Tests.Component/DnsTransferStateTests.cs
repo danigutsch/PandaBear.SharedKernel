@@ -183,7 +183,8 @@ public sealed class DnsTransferStateTests
         // Act
         foreach (var (left, right) in new[] { (Index("Forwarder"), Index("Secondary")), (Index("Primary"), Index("Primary")), (Index("Primary", true), Index("Secondary")), (Index("Primary"), Index("Secondary", true)) })
         {
-            (await DnsTransferZone.Read("lab.test", Pair, api, api, left, right, Cancellation)).Blocked.ShouldBeTrue();
+            var zone = await DnsTransferZone.Read("lab.test", Pair, api, api, left, right, Cancellation);
+            zone.Blocked.ShouldBeTrue();
         }
 
         // Assert

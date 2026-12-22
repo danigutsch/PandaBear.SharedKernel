@@ -98,10 +98,12 @@ public sealed class PoolDiscoveryCommandTests
         site["bootDisks"] = JsonNode.Parse("""["primary"]""");
 
         // Act, Assert
-        (await Resolve(site)).ExitCode.ShouldBe(2);
+        var refused = await Resolve(site);
+        refused.ExitCode.ShouldBe(2);
 
         site["bootDisks"] = JsonNode.Parse("""["vdc"]""");
-        (await Resolve(site)).ExitCode.ShouldBe(0);
+        var resolved = await Resolve(site);
+        resolved.ExitCode.ShouldBe(0);
     }
 
     [Theory]
@@ -115,7 +117,8 @@ public sealed class PoolDiscoveryCommandTests
         site["bootDisks"]![0] = name;
 
         // Act, Assert
-        (await Resolve(site)).ExitCode.ShouldBe(2);
+        var refused = await Resolve(site);
+        refused.ExitCode.ShouldBe(2);
     }
 
     [Fact]

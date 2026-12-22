@@ -36,7 +36,8 @@ internal static class ForgejoRunnerMint
 
     private static async Task<int> Register(InvocationConfiguration io, ForgejoRunnerApi api, ForgejoRunnerRegistration registration, MintDestination destination, CancellationToken ct)
     {
-        foreach (var row in (await api.Runners(registration.Scope, ct).ConfigureAwait(false)).Where(row => ForgejoApi.OptionalText(row, "name") == registration.Name))
+        var runners = await api.Runners(registration.Scope, ct).ConfigureAwait(false);
+        foreach (var row in runners.Where(row => ForgejoApi.OptionalText(row, "name") == registration.Name))
         {
             var id = row["id"] is JsonValue { } value && value.TryGetValue<long>(out var number) ? number : throw new InvalidDataException("A runner has no identifier.");
             await api.Delete(registration.Scope, id, ct).ConfigureAwait(false);

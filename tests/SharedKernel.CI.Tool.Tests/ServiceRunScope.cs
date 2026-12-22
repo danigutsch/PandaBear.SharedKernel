@@ -99,8 +99,11 @@ internal sealed class ServiceRunScope : IDisposable
     public async Task<RepositoryToolResult> Run(string[] args, CancellationToken ct) => await RepositoryToolInvocation.Run(repository.Root, args, Processes, Host.Start, ct);
 
     /// <summary>Returns <c>&lt;phase&gt; &lt;status&gt;</c> for each line of the phase timings of <paramref name="execution"/>, the total line included.</summary>
-    public static async Task<string[]> Phases(string execution, CancellationToken ct) =>
-        [.. (await File.ReadAllLinesAsync(Path.Combine(execution, "phase-timings.tsv"), ct)).Skip(1).Select(static line => line.Split('\t')).Select(static fields => fields[0] + " " + fields[3])];
+    public static async Task<string[]> Phases(string execution, CancellationToken ct)
+    {
+        var timingLines = await File.ReadAllLinesAsync(Path.Combine(execution, "phase-timings.tsv"), ct);
+        return [.. timingLines.Skip(1).Select(static line => line.Split('\t')).Select(static fields => fields[0] + " " + fields[3])];
+    }
 
     /// <summary>Returns the files under the plan directory that contain <paramref name="secret"/>, relative to it.</summary>
     public async Task<string[]> FilesWith(string secret, CancellationToken ct)
@@ -108,7 +111,8 @@ internal sealed class ServiceRunScope : IDisposable
         List<string> found = [];
         foreach (var file in Directory.EnumerateFiles(Selection, "*", SearchOption.AllDirectories))
         {
-            if ((await File.ReadAllTextAsync(file, ct)).Contains(secret, StringComparison.Ordinal))
+            var content = await File.ReadAllTextAsync(file, ct);
+            if (content.Contains(secret, StringComparison.Ordinal))
             {
                 found.Add(Path.GetRelativePath(Selection, file));
             }

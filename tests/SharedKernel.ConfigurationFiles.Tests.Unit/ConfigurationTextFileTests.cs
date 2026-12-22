@@ -30,7 +30,8 @@ public sealed class ConfigurationTextFileTests
         Func<Task> read = async () => await ConfigurationTextFile.Read(path, "The declaration", 2048, TestContext.Current.CancellationToken);
 
         // Assert
-        (await read.ShouldThrow<FormatException>()).Message.ShouldBe("The declaration is larger than 2 KiB.");
+        var declarationException = await read.ShouldThrow<FormatException>();
+        declarationException.Message.ShouldBe("The declaration is larger than 2 KiB.");
     }
 
     [Fact]
@@ -45,7 +46,8 @@ public sealed class ConfigurationTextFileTests
         Func<Task> read = async () => await ConfigurationTextFile.Read(path, "The credentials document", 1024, TestContext.Current.CancellationToken);
 
         // Assert
-        (await read.ShouldThrow<FormatException>()).Message.ShouldBe("The credentials document is not valid UTF-8.");
+        var encodingException = await read.ShouldThrow<FormatException>();
+        encodingException.Message.ShouldBe("The credentials document is not valid UTF-8.");
     }
 
     [Theory]

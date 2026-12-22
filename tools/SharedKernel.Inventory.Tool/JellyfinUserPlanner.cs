@@ -10,7 +10,8 @@ internal sealed class JellyfinUserPlanner(JellyfinApi api, JellyfinRoster roster
     /// <param name="ct">Cancels the reads.</param>
     public async Task<IEnumerable<JellyfinChange>> Plan(JellyfinSession session, CancellationToken ct)
     {
-        var live = (await api.List("Users", session, ct).ConfigureAwait(false)).ToLookup(static user => (string?)user["Name"] ?? string.Empty, StringComparer.OrdinalIgnoreCase);
+        var users = await api.List("Users", session, ct).ConfigureAwait(false);
+        var live = users.ToLookup(static user => (string?)user["Name"] ?? string.Empty, StringComparer.OrdinalIgnoreCase);
         var changes = new List<JellyfinChange>();
         foreach (var account in roster.Accounts)
         {
@@ -83,7 +84,8 @@ internal sealed class JellyfinUserPlanner(JellyfinApi api, JellyfinRoster roster
     private async Task Create(JellyfinAccount account, JellyfinSession session, CancellationToken ct)
     {
         await api.Send(HttpMethod.Post, "Users/New", session, new JsonObject { ["Name"] = account.Name, ["Password"] = secrets[account.PasswordRef] }, ct).ConfigureAwait(false);
-        var created = (await api.List("Users", session, ct).ConfigureAwait(false)).FirstOrDefault(user => string.Equals((string?)user["Name"], account.Name, StringComparison.OrdinalIgnoreCase))
+        var users = await api.List("Users", session, ct).ConfigureAwait(false);
+        var created = users.FirstOrDefault(user => string.Equals((string?)user["Name"], account.Name, StringComparison.OrdinalIgnoreCase))
             ?? throw new InvalidDataException("The server did not list the account it created.");
         await Converge((string?)created["Id"] ?? throw new InvalidDataException("A user has no id."), created["Policy"] as JsonObject ?? [], session, ct).ConfigureAwait(false);
     }

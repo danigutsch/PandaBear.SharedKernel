@@ -193,7 +193,8 @@ public sealed class RecoveryTests
         f.Authentik.NoFlow = true;
 
         // Act, Assert
-        (await f.Run("authentik")).Output.ShouldContain("UNPROVEN the default authentication flow could not be resolved", StringComparison.Ordinal);
+        var run = await f.Run("authentik");
+        run.Output.ShouldContain("UNPROVEN the default authentication flow could not be resolved", StringComparison.Ordinal);
         f.Authentik.NoFlow = false;
         f.Authentik.Down = true;
         var down = await f.Run("authentik");
@@ -256,10 +257,12 @@ public sealed class RecoveryTests
         missing.Output.ShouldContain("FAIL the declared vault item is not served (HTTP 404)", StringComparison.Ordinal);
         f.Vault.ItemMissing = false;
         f.Vault.DeletedDate = "2026-01-01T00:00:00Z";
-        (await f.Run("vaultwarden")).Output.ShouldContain("not the account's own live item", StringComparison.Ordinal);
+        var deleted = await f.Run("vaultwarden");
+        deleted.Output.ShouldContain("not the account's own live item", StringComparison.Ordinal);
         f.Vault.DeletedDate = null;
         f.Vault.OrganizationId = "org";
-        (await f.Run("vaultwarden")).Output.ShouldContain("not the account's own live item", StringComparison.Ordinal);
+        var organizationOwned = await f.Run("vaultwarden");
+        organizationOwned.Output.ShouldContain("not the account's own live item", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -287,9 +290,11 @@ public sealed class RecoveryTests
         f.Vault.Email = "other@example.test";
 
         // Act, Assert
-        (await f.Run("vaultwarden")).Output.ShouldContain("the signed-in profile is not the declared account", StringComparison.Ordinal);
+        var otherAccount = await f.Run("vaultwarden");
+        otherAccount.Output.ShouldContain("the signed-in profile is not the declared account", StringComparison.Ordinal);
         f.Vault.ProfileFails = true;
-        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL the signed-in profile is not the declared account (HTTP 500)", StringComparison.Ordinal);
+        var failedProfile = await f.Run("vaultwarden");
+        failedProfile.Output.ShouldContain("FAIL the signed-in profile is not the declared account (HTTP 500)", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -300,12 +305,15 @@ public sealed class RecoveryTests
         f.Vault.Notes = null;
 
         // Act, Assert
-        (await f.Run("vaultwarden")).Output.ShouldContain("its name, notes or key is not a well-formed encrypted string", StringComparison.Ordinal);
+        var missingNotes = await f.Run("vaultwarden");
+        missingNotes.Output.ShouldContain("its name, notes or key is not a well-formed encrypted string", StringComparison.Ordinal);
         f.Vault.Notes = FakeRecoveryVault.Encrypted;
         f.Vault.Key = "plain";
-        (await f.Run("vaultwarden")).Output.ShouldContain("its name, notes or key is not a well-formed encrypted string", StringComparison.Ordinal);
+        var plainKey = await f.Run("vaultwarden");
+        plainKey.Output.ShouldContain("its name, notes or key is not a well-formed encrypted string", StringComparison.Ordinal);
         f.Vault.Key = FakeRecoveryVault.Encrypted;
-        (await f.Run("vaultwarden")).ExitCode.ShouldBe(0);
+        var restored = await f.Run("vaultwarden");
+        restored.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -316,13 +324,16 @@ public sealed class RecoveryTests
         f.Vault.Attachment = "tampered";
 
         // Act, Assert
-        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL the declared attachment is served with other bytes than were recorded", StringComparison.Ordinal);
+        var tampered = await f.Run("vaultwarden");
+        tampered.Output.ShouldContain("FAIL the declared attachment is served with other bytes than were recorded", StringComparison.Ordinal);
         f.Vault.Attachment = FakeRecoveryVault.AttachmentBytes;
         f.Vault.AttachmentMissing = true;
-        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL the declared attachment is not served (HTTP 404)", StringComparison.Ordinal);
+        var notServed = await f.Run("vaultwarden");
+        notServed.Output.ShouldContain("FAIL the declared attachment is not served (HTTP 404)", StringComparison.Ordinal);
         f.Vault.AttachmentMissing = false;
         f.Vault.ListedAttachment = "44444444-4444-4444-8444-444444444444";
-        (await f.Run("vaultwarden")).Output.ShouldContain("FAIL the declared attachment is not listed exactly once on the item", StringComparison.Ordinal);
+        var unlisted = await f.Run("vaultwarden");
+        unlisted.Output.ShouldContain("FAIL the declared attachment is not listed exactly once on the item", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -341,7 +352,8 @@ public sealed class RecoveryTests
         down.Output.ShouldNotContain("OK ", StringComparison.Ordinal);
         f.Vault.Down = false;
         f.Vault.TokenMalformed = true;
-        (await f.Run("vaultwarden")).ExitCode.ShouldBe(1);
+        var run = await f.Run("vaultwarden");
+        run.ExitCode.ShouldBe(1);
     }
 
     [Fact]
@@ -400,10 +412,12 @@ public sealed class RecoveryTests
 
         // Act
         var pinned = RecoveryFixture.Declaration.Replace("server: https://vault.test", "server: https://vault.test\n  address: 192.0.2.7", StringComparison.Ordinal);
+        var pinnedRun = await f.Run("vaultwarden", pinned);
 
         // Assert
-        (await f.Run("vaultwarden", pinned)).ExitCode.ShouldBe(0);
-        (await f.Run("vaultwarden")).ExitCode.ShouldBe(0);
+        pinnedRun.ExitCode.ShouldBe(0);
+        var unpinnedRun = await f.Run("vaultwarden");
+        unpinnedRun.ExitCode.ShouldBe(0);
         f.Pins.ShouldBe([System.Net.IPAddress.Parse("192.0.2.7"), null]);
     }
 
@@ -467,9 +481,12 @@ public sealed class RecoveryTests
         using var f = new RecoveryFixture();
 
         // Act, Assert
-        (await f.Run("authentik", missing: true)).Output.ShouldContain("Invalid recovery declaration.", StringComparison.Ordinal);
-        (await f.Run("authentik", "version: 1\n")).Output.ShouldContain("Declare at least one service section.", StringComparison.Ordinal);
-        (await f.Run("authentik", "version: 1\n# " + new string('x', 300_000))).Output.ShouldContain("Invalid recovery declaration", StringComparison.Ordinal);
+        var missingFile = await f.Run("authentik", missing: true);
+        missingFile.Output.ShouldContain("Invalid recovery declaration.", StringComparison.Ordinal);
+        var noSections = await f.Run("authentik", "version: 1\n");
+        noSections.Output.ShouldContain("Declare at least one service section.", StringComparison.Ordinal);
+        var oversized = await f.Run("authentik", "version: 1\n# " + new string('x', 300_000));
+        oversized.Output.ShouldContain("Invalid recovery declaration", StringComparison.Ordinal);
         f.SecretReads.ShouldBe(0);
         f.Transports.ShouldBe(0);
     }
@@ -483,7 +500,8 @@ public sealed class RecoveryTests
         using var f = new RecoveryFixture();
 
         // Act, Assert
-        (await f.Run("authentik", timeout: timeout)).ExitCode.ShouldBe(2);
+        var run = await f.Run("authentik", timeout: timeout);
+        run.ExitCode.ShouldBe(2);
         f.Transports.ShouldBe(0);
         f.SecretReads.ShouldBe(0);
     }

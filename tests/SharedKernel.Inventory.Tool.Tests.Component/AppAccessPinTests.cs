@@ -120,7 +120,8 @@ public sealed class AppAccessPinTests
         f.Write("compose/resolver.json", """{"services":{"a":{"environment":{"LISTEN_ADDRESS":"[::]:5380"}},"b":{"environment":{"LISTEN_ADDRESS":"192.0.2.5:5380"}},"c":5}}""");
 
         // Act, Assert
-        (await f.Apps(AppsDeclaration(), AppsObservation())).ExitCode.ShouldBe(0);
+        var apps = await f.Apps(AppsDeclaration(), AppsObservation());
+        apps.ExitCode.ShouldBe(0);
     }
 
     [Fact]
@@ -132,12 +133,15 @@ public sealed class AppAccessPinTests
         Pin(declaration, "probe_scrape")["env"] = "LISTEN_ADDRESS";
 
         // Act, Assert
-        (await f.Apps(declaration, AppsObservation())).Output.ShouldContain("probe: pinnedBy names both env and arg; one of them is not the pin", StringComparison.Ordinal);
+        var bothNamed = await f.Apps(declaration, AppsObservation());
+        bothNamed.Output.ShouldContain("probe: pinnedBy names both env and arg; one of them is not the pin", StringComparison.Ordinal);
         Pin(declaration, "probe_scrape").Remove("env");
         Pin(declaration, "probe_scrape").Remove("arg");
-        (await f.Apps(declaration, AppsObservation())).Output.ShouldContain("pinnedBy needs file and one of env or arg", StringComparison.Ordinal);
+        var missingFile = await f.Apps(declaration, AppsObservation());
+        missingFile.Output.ShouldContain("pinnedBy needs file and one of env or arg", StringComparison.Ordinal);
         Entry(declaration, "probe_scrape")["pinnedBy"] = "x";
-        (await f.Apps(declaration, AppsObservation())).Output.ShouldContain("pinnedBy must be a mapping of file, env or arg, expected", StringComparison.Ordinal);
+        var notMapping = await f.Apps(declaration, AppsObservation());
+        notMapping.Output.ShouldContain("pinnedBy must be a mapping of file, env or arg, expected", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -183,9 +187,11 @@ public sealed class AppAccessPinTests
         f.Write("compose/probe.json", new string('x', 1_048_577));
 
         // Act, Assert
-        (await f.Apps(AppsDeclaration(), AppsObservation())).Output.ShouldContain("The file is larger than 1 MiB.", StringComparison.Ordinal);
+        var oversized = await f.Apps(AppsDeclaration(), AppsObservation());
+        oversized.Output.ShouldContain("The file is larger than 1 MiB.", StringComparison.Ordinal);
         File.WriteAllBytes(Path.Join(f.Directory, "compose/probe.json"), [0xFF, 0xFE, 0xFD]);
-        (await f.Apps(AppsDeclaration(), AppsObservation())).Output.ShouldContain("The file is not UTF-8 text.", StringComparison.Ordinal);
+        var notUtf8 = await f.Apps(AppsDeclaration(), AppsObservation());
+        notUtf8.Output.ShouldContain("The file is not UTF-8 text.", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -196,7 +202,8 @@ public sealed class AppAccessPinTests
         f.Write("compose/probe.json", string.Empty);
 
         // Act, Assert
-        (await f.Apps(AppsDeclaration(), AppsObservation())).Output.ShouldContain("passes no --web.listen-address argument", StringComparison.Ordinal);
+        var noListenAddress = await f.Apps(AppsDeclaration(), AppsObservation());
+        noListenAddress.Output.ShouldContain("passes no --web.listen-address argument", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -217,7 +224,8 @@ public sealed class AppAccessPinTests
         var blank = await f.Apps(declaration, AppsObservation());
         blank.Output.ShouldContain("FAIL policy resolver_admin: app=resolver: everyAddressReason needs a reason", StringComparison.Ordinal);
         Entry(declaration, "resolver_admin")["everyAddressReason"] = true;
-        (await f.Apps(declaration, AppsObservation())).Output.ShouldContain("everyAddressReason needs a reason", StringComparison.Ordinal);
+        var noReason = await f.Apps(declaration, AppsObservation());
+        noReason.Output.ShouldContain("everyAddressReason needs a reason", StringComparison.Ordinal);
     }
 
     [Fact]

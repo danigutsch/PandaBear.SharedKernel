@@ -83,13 +83,16 @@ public sealed class MetricQueryTests
 
         // Act
         var query = MetricQuery.Labels();
+        var nativeResult = await query.Read(client, Origin, TestContext.Current.CancellationToken);
 
         // Assert
-        (await query.Read(client, Origin, TestContext.Current.CancellationToken)).Status.ShouldBe(ResultStatus.Unavailable);
+        nativeResult.Status.ShouldBe(ResultStatus.Unavailable);
         using var refused = new HttpClient(TestHttpMessageHandler.FromException(new HttpRequestException("private-body")));
-        (await query.Read(refused, Origin, TestContext.Current.CancellationToken)).Status.ShouldBe(ResultStatus.Unavailable);
+        var refusedResult = await query.Read(refused, Origin, TestContext.Current.CancellationToken);
+        refusedResult.Status.ShouldBe(ResultStatus.Unavailable);
         using var timeout = new HttpClient(TestHttpMessageHandler.FromException(new TaskCanceledException("private-body")));
-        (await query.Read(timeout, Origin, TestContext.Current.CancellationToken)).Status.ShouldBe(ResultStatus.Unavailable);
+        var timeoutResult = await query.Read(timeout, Origin, TestContext.Current.CancellationToken);
+        timeoutResult.Status.ShouldBe(ResultStatus.Unavailable);
     }
 
     [Theory]
