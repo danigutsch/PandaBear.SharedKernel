@@ -101,6 +101,7 @@ dotnet repo verify-devcontainer --exec "dotnet --version" --exec "git --version"
 | `seed-drift` | Compares selected write-once files with the current catalog. See [Comparing write-once files](#comparing-write-once-files). |
 | `check-tracked` | Runs configured check lanes against nonempty Git-index selections. See [Repository checks](#repository-checks). |
 | `verify-commit-signatures --base <ref> --head <ref>` | Verifies the submitted commits with the protected base's SSH signers. See [Verifying signed commits](#verifying-signed-commits). |
+| `verify-retired-signer --allowed-signers <path> --public-key <path>` | With `--lost-before <yyyyMMdd>` or `--compromised`, verifies that a retired SSH signing key is no longer trusted. See [Verifying a retired signing key](#verifying-a-retired-signing-key). |
 | `verify-publication` | Checks a staged policy, Git paths, and index blobs before publication. See [Publication guard](#publication-guard). |
 | `automation <step>` | Runs the integrity-bound GitHub Actions steps `plan-github`, `validate-plan`, `apply-plan`, `seal-result`, `verify-result`, and `publish-result`. `publish-result --force` opens the sealed result as a draft pull request; see [Roadmap publication](#roadmap-publication). |
 | `verify-text-encoding` | Fails when a text blob in the Git index is not valid UTF-8 or contains NUL. |
@@ -880,6 +881,26 @@ The tool reads the protected base's signer file directly from Git and verifies e
 Key lifetime options such as `valid-before` apply at the recorded commit time. The check requires
 Git with SSH signature support and OpenSSH 8.8 or newer for key lifetime options.
 
+### Verifying a retired signing key
+
+`verify-retired-signer` checks an [allowed signers file](https://man.openbsd.org/ssh-keygen#ALLOWED_SIGNERS) after a
+signing key was lost or compromised. Bring the public key and the cutoff date from a trusted record.
+
+```sh
+dotnet repo verify-retired-signer --allowed-signers "$PWD/allowed_signers" --public-key "$PWD/lost.pub" --lost-before 20240102
+dotnet repo verify-retired-signer --allowed-signers "$PWD/allowed_signers" --public-key "$PWD/compromised.pub" --compromised
+```
+
+- Every grant of the key counts, whatever its principal and namespaces, also a certificate authority grant.
+- A lost key needs at least one grant, and each must be direct and carry `valid-before` at UTC midnight of the date.
+  A compromised key must have no grant. A file of comments only grants nothing.
+- The public key is one `ssh-ed25519` or `sk-ssh-ed25519@openssh.com` line. Both paths are fully qualified and name
+  regular files, not symbolic links. Neither file is changed, and no principal or key is written out.
+- The check needs Linux and `/usr/bin/ssh-keygen`, which validates the whole signers file. It does not read Git history
+  or certificates of other authorities: verify commits with `verify-commit-signatures`.
+- Exit code 0 means the file satisfies the rule, 1 that it does not, and 2 that an input cannot be verified, also an
+  empty or missing file. A command-line error exits 1.
+
 ### Publication guard
 
 Select `dotnet repo new --with publication-guard --force` to seed an owner-editable
@@ -1267,7 +1288,8 @@ unverified engine teardown retains the rendezvous for diagnosis.
 | Code | Meaning |
 | --- | --- |
 | 0 | Success, including previews and a healthy or inapplicable Podman state. |
-| 1 | Verification failure or drift, invalid text encoding or JSON, a line-ending, link, Gherkin, or target framework finding, a license exception finding, baseline drift or a baseline conflict (also in a preview), stale or unverifiable Podman DNS state, invalid configuration, a file, Git, or GitHub error, a rejected dependency submission, a failed dev container start, command, or CLI bootstrap, a command-line error, or cancellation. |
+| 1 | Verification failure or drift, a remaining grant for `verify-retired-signer`, invalid text encoding or JSON, a line-ending, link, Gherkin, or target framework finding, a license exception finding, baseline drift or a baseline conflict (also in a preview), stale or unverifiable Podman DNS state, invalid configuration, a file, Git, or GitHub error, a rejected dependency submission, a failed dev container start, command, or CLI bootstrap, a command-line error, or cancellation. |
+| 2 | `verify-retired-signer` cannot verify an input. |
 | 130, 143 | Ctrl+C or SIGTERM during start-up, or the command did not stop within its shutdown window. |
 
 `run-isolated-podman` also returns any nonzero child exit code.

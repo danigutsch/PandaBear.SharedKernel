@@ -823,3 +823,5 @@ static SharedKernel.Repositories.GitDiff.operator ==(SharedKernel.Repositories.G
 SharedKernel.Repositories.RepositoryPolicySources.AgentImage.get -> string?
 SharedKernel.Repositories.RepositoryPolicySources.AgentImage.init -> void
 static readonly SharedKernel.Repositories.RepositoryFeature.AgentWork -> SharedKernel.Repositories.RepositoryFeature!
+SharedKernel.Repositories.RetiredSignerVerifier
+static SharedKernel.Repositories.RetiredSignerVerifier.Run(string! allowedSignersPath, string! publicKeyPath, System.DateOnly? lostBefore, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!

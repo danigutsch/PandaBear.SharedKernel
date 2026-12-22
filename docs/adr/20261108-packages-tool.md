@@ -13,6 +13,9 @@ than one owner. The [packages tool README](../../tools/SharedKernel.Packages.Too
 - **One owner per package is a property of the type.** `DeclaredPackages` cannot be built with a name under two managers or twice under
   one, so every caller of the library gets the rule, not only the tool. The owner is the name: a version pin does not make two
   declarations different, and names are compared as written.
+- **Installing is explicit, per privilege.** `apply` previews by default, installs only with `--execute`, runs `sudo` changes only with
+  `--allow-elevation`, and reads the installed state again. Elevated programs start from fixed system paths. cargo and npm packages
+  need an exact version.
 - **Ambiguous installed state is an error, never a guess.** When Homebrew keeps several versions of a formula installed, the reader
   reports an error instead of picking the highest, as it does for a package listed twice.
 
@@ -30,6 +33,5 @@ than one owner. The [packages tool README](../../tools/SharedKernel.Packages.Too
 
 ## Deferred
 
-- Applying changes from the tool. The library's `PackageConvergence` applies a plan through execution ports that the host supplies; the
-  tool offers `plan`, `updates`, and `review`.
+- Installing Homebrew packages, apt vendor repositories, and downloaded Debian package files from the tool.
 - Reporting a declared package that another manager also installs (an undeclared second owner).

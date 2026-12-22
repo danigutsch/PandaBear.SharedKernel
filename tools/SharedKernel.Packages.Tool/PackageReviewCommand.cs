@@ -8,7 +8,7 @@ namespace SharedKernel.Packages.Tool;
 internal static class PackageReviewCommand
 {
     /// <summary>Builds the package review command.</summary>
-    public static Command Create(string workingDirectory, PackageInventory inventory, Func<UpdateSources> createSources, PackageReviewTerminal terminal)
+    public static Command Create(string workingDirectory, PackageHost host, Func<UpdateSources> createSources, PackageReviewTerminal terminal)
     {
         var rootOption = new RootOption(workingDirectory);
         var networkOption = new Option<bool>("--allow-network")
@@ -28,7 +28,7 @@ internal static class PackageReviewCommand
                 rootOption.GetExistingDirectory(parseResult),
                 parseResult.GetValue(networkOption),
                 parseResult.GetValue(ageOption),
-                inventory,
+                host,
                 createSources,
                 terminal,
                 output,
@@ -42,7 +42,7 @@ internal static class PackageReviewCommand
         string root,
         bool allowNetwork,
         int? minimumAgeDays,
-        PackageInventory inventory,
+        PackageHost host,
         Func<UpdateSources> createSources,
         PackageReviewTerminal terminal,
         TextWriter output,
@@ -52,8 +52,8 @@ internal static class PackageReviewCommand
         if (!terminal.IsInteractive())
         {
             return allowNetwork
-                ? await UpdatesCommand.Run(root, minimumAgeDays, NetworkAccess.Allowed, inventory, createSources, output, error, cancellationToken).ConfigureAwait(false)
-                : await PlanCommand.Run(root, inventory, output, error, cancellationToken).ConfigureAwait(false);
+                ? await UpdatesCommand.Run(root, minimumAgeDays, NetworkAccess.Allowed, host, createSources, output, error, cancellationToken).ConfigureAwait(false)
+                : await PlanCommand.Run(root, host, output, error, cancellationToken).ConfigureAwait(false);
         }
 
         var edit = await PackageConfigurationEdit.Open(root, cancellationToken).ConfigureAwait(false);
@@ -71,6 +71,7 @@ internal static class PackageReviewCommand
             age = minimumAge.Value;
         }
 
+        var inventory = await host.Inventory(configuration, cancellationToken).ConfigureAwait(false);
         var plan = await inventory.Plan(configuration.Packages, cancellationToken).ConfigureAwait(false);
         var updates = age is null
             ? null
