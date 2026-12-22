@@ -3,7 +3,7 @@ using SharedKernel.Testing.Http;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>Runs <c>forgejo smoke</c> against an in-memory Forgejo and an in-memory identity provider, and rejects any transcript that discloses a credential.</summary>
+/// <summary>Runs <c>forgejo smoke</c> against an in-memory Forgejo and an in-memory identity provider, and returns results that name what no transcript may disclose: a credential.</summary>
 internal sealed class ForgejoSmokeFixture : IDisposable
 {
     /// <summary>The break-glass password.</summary>
@@ -70,7 +70,7 @@ internal sealed class ForgejoSmokeFixture : IDisposable
     /// <param name="timeout">The per-request deadline argument.</param>
     /// <param name="real">Uses the real transport and the real environment instead of the in-memory ones.</param>
     /// <param name="missing">Points the command at a declaration that does not exist.</param>
-    public async Task<(int ExitCode, string Output)> Run(string declaration = Declaration, string timeout = "5", bool real = false, bool missing = false)
+    public async Task<ScreenedRun> Run(string declaration = Declaration, string timeout = "5", bool real = false, bool missing = false)
     {
         var path = Path.Join(directory.Path, "private-forgejo-smoke.yml");
         if (!missing)
@@ -81,13 +81,8 @@ internal sealed class ForgejoSmokeFixture : IDisposable
         var root = new RootCommand { ForgejoCommandLine.Create(smoke: real ? new ForgejoSmokeOperator() : new ForgejoSmokeOperator(Open, ThroughCustody ? null : Secret)) };
         var run = await InventoryCommandHarness.Capture(root.Parse(["forgejo", "smoke", "--site", path, "--timeout", timeout]));
         var transcript = run.Output + run.Error;
-        foreach (var secret in new[] { FakeStoreProofStore.Bearer, AdminPassword, ClientSecret, "wrong-secret", Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("forge-admin:" + AdminPassword)) })
-        {
-            transcript.ShouldNotContain(secret, StringComparison.Ordinal);
-        }
-
-        transcript.ShouldNotContain("private-forgejo-smoke", StringComparison.Ordinal);
-        return (run.ExitCode, transcript);
+        var screening = new Screening([transcript], [FakeStoreProofStore.Bearer, AdminPassword, ClientSecret, "wrong-secret", Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("forge-admin:" + AdminPassword)), "private-forgejo-smoke"]);
+        return new ScreenedRun(run.ExitCode, transcript, string.Empty, screening);
 
         string? Secret(string reference)
         {

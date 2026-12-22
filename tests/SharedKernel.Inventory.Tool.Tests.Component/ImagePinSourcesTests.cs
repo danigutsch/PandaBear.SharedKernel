@@ -22,6 +22,7 @@ public sealed class ImagePinSourcesTests
         var result = await f.Run("pins verify", Pins(sources), "--offline");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         var passes = result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries);
         passes.ShouldBe(
@@ -46,6 +47,7 @@ public sealed class ImagePinSourcesTests
         var result = await f.Run("pins verify", Pins("    - kind: composeTree\n      directory: compose"), "--offline");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("compose: no compose.yaml found", StringComparison.Ordinal);
     }
@@ -63,12 +65,16 @@ public sealed class ImagePinSourcesTests
 
         // Act, Assert
         var aliased = await f.Run("pins verify", Pins(ComposeSource("alias.yaml")), "--offline");
+        aliased.ShouldNotLeakSecrets();
         aliased.ExitCode.ShouldBe(0);
         var merge = await f.Run("pins verify", Pins(ComposeSource("merge.yaml")), "--offline");
+        merge.ShouldNotLeakSecrets();
         merge.Output.ShouldContain("merge.yaml: the file cannot be read. The file uses a YAML merge key (<<), which the in-house reader leaves unresolved.", StringComparison.Ordinal);
         var tagged = await f.Run("pins verify", Pins(ComposeSource("tagged.yaml")), "--offline");
+        tagged.ShouldNotLeakSecrets();
         tagged.Output.ShouldContain("uses an explicit YAML tag", StringComparison.Ordinal);
         var multiDocument = await f.Run("pins verify", Pins(ComposeSource("multi.yaml")), "--offline");
+        multiDocument.ShouldNotLeakSecrets();
         multiDocument.Output.ShouldContain("Expected a single complete YAML document.", StringComparison.Ordinal);
     }
 
@@ -85,13 +91,16 @@ public sealed class ImagePinSourcesTests
         var file = await f.Run("pins verify", Pins(ComposeSource("linked.yaml")), "--offline");
 
         // Assert
+        file.ShouldNotLeakSecrets();
         file.ExitCode.ShouldBe(2);
         file.Output.ShouldContain("linked.yaml: the file cannot be read.", StringComparison.Ordinal);
         var tree = await f.Run("pins verify", Pins("    - kind: composeTree\n      directory: tree"), "--offline");
+        tree.ShouldNotLeakSecrets();
         tree.ExitCode.ShouldBe(2);
         tree.Output.ShouldContain("tree: the source cannot be listed. A symbolic link is not followed.", StringComparison.Ordinal);
         Directory.CreateSymbolicLink(Path.Join(f.Directory, "real", "inner"), Path.Join(f.Directory, "real"));
         var nested = await f.Run("pins verify", Pins("    - kind: composeTree\n      directory: real"), "--offline");
+        nested.ShouldNotLeakSecrets();
         nested.Output.ShouldContain("real: the source cannot be listed. real/inner is a symbolic link.", StringComparison.Ordinal);
     }
 
@@ -106,6 +115,7 @@ public sealed class ImagePinSourcesTests
         var result = await f.Run("pins verify", Pins(ComposeSource("big.yaml")), "--offline");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("The file is larger than 1 MiB.", StringComparison.Ordinal);
     }
@@ -138,6 +148,7 @@ public sealed class ImagePinSourcesTests
         var result = await f.Run("pins verify", Pins(sources), "--offline");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length.ShouldBe(2);
         result.Output.ShouldNotContain("ignored", StringComparison.Ordinal);

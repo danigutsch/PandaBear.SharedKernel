@@ -14,7 +14,8 @@ public sealed class VaultwardenDeadlineTests
         var started = System.Diagnostics.Stopwatch.StartNew();
 
         // Act
-        await f.Expect(verb, 2, "The server did not confirm the declared state.\n");
+        var run = await f.Run(verb);
+        run.ShouldPrintExactly(2, "The server did not confirm the declared state.\n");
 
         // Assert
         started.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(30));

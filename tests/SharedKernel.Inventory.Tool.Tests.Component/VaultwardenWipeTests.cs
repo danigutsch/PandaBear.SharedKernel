@@ -166,11 +166,15 @@ public sealed class VaultwardenWipeTests
 
         // Act, Assert
         var applied = await f.Run("apply");
+        applied.ShouldNotLeakSecrets();
+        applied.ShouldNotHaveWrittenUnlessApplying();
         applied.ExitCode.ShouldBe(0);
         wipes.ShouldHaveOnlyZeroedBuffers();
         wipes.ShouldSummarize("17x1,18x1,19x1,32x2,64x3,bigx3");
         wipes.Clear();
         var planned = await f.Run("plan");
+        planned.ShouldNotLeakSecrets();
+        planned.ShouldNotHaveWrittenUnlessApplying();
         planned.ExitCode.ShouldBe(0);
         wipes.ShouldSummarize("17x1,18x1,19x1,32x1,64x4,bigx1");
     }

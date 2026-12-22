@@ -13,6 +13,7 @@ public sealed class DnsRecoveryTests
         var result = await fixture.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         result.Report!["zone"]!.GetValue<string>().ShouldBe("vault.example.test");
         result.Report["create"]!.GetValue<bool>().ShouldBeTrue();
@@ -33,10 +34,13 @@ public sealed class DnsRecoveryTests
 
         // Act, Assert
         var drifted = await fixture.Run("verify");
+        drifted.ShouldNotLeakSecrets();
         drifted.Exit.ShouldBe(1);
         var applied = await fixture.Run("apply", ack: true);
+        applied.ShouldNotLeakSecrets();
         applied.Exit.ShouldBe(0);
         var verified = await fixture.Run("verify");
+        verified.ShouldNotLeakSecrets();
 
         verified.Exit.ShouldBe(0, verified.Error);
         verified.Report!["converged"]!.GetValue<bool>().ShouldBeTrue();
@@ -52,6 +56,7 @@ public sealed class DnsRecoveryTests
         var result = await fixture.Run("apply", ack: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         result.Report!["converged"]!.GetValue<bool>().ShouldBeTrue();
         result.Report["create"]!.GetValue<bool>().ShouldBeFalse();
@@ -72,10 +77,12 @@ public sealed class DnsRecoveryTests
 
         // Act, Assert
         var applied = await fixture.Run("apply", ack: true);
+        applied.ShouldNotLeakSecrets();
         applied.Exit.ShouldBe(0);
         var before = fixture.Server.Requests.Count(request => request.Path.StartsWith("zones/records/a", StringComparison.Ordinal) || request.Path == "zones/create");
 
         var result = await fixture.Run("apply", ack: true);
+        result.ShouldNotLeakSecrets();
 
         result.Exit.ShouldBe(0, result.Error);
         fixture.Server.Requests.Count(request => request.Path.StartsWith("zones/records/a", StringComparison.Ordinal) || request.Path == "zones/create").ShouldBe(before);
@@ -89,10 +96,12 @@ public sealed class DnsRecoveryTests
 
         // Act, Assert
         var applied = await fixture.Run("apply", ack: true);
+        applied.ShouldNotLeakSecrets();
         applied.Exit.ShouldBe(0);
         fixture.Server.AddOverride("auth.example.test", "192.0.2.33");
 
         var released = await fixture.Run("apply", target: "primary", ack: true);
+        released.ShouldNotLeakSecrets();
 
         released.Exit.ShouldBe(0, released.Error);
         fixture.Server.Zones["vault.example.test"].Address.Data.ShouldBe("192.0.2.34");
@@ -110,11 +119,13 @@ public sealed class DnsRecoveryTests
         fixture.Server.AddOverride("vault.example.test", "192.0.2.33", ttl: 3600);
 
         var plan = await fixture.Run("plan");
+        plan.ShouldNotLeakSecrets();
 
         // Act
         var result = await fixture.Run("apply", ack: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         plan.Report!["converged"]!.GetValue<bool>().ShouldBeFalse();
         plan.Report["current"]!["ttl"]!.GetValue<int>().ShouldBe(3600);
         result.Exit.ShouldBe(0, result.Error);
@@ -131,6 +142,7 @@ public sealed class DnsRecoveryTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuse("--ack");
         fixture.ShouldNotHaveBeenContacted();
     }
@@ -148,6 +160,7 @@ public sealed class DnsRecoveryTests
         var result = await fixture.Run("apply", service, target, ack: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(2);
         fixture.ShouldNotHaveBeenContacted();
         fixture.Server.Zones.ShouldBeEmpty();
@@ -164,6 +177,7 @@ public sealed class DnsRecoveryTests
         var result = await fixture.Run("apply", ack: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuse("enabled Primary");
         fixture.Server.Zones["vault.example.test"].Type.ShouldBe("Secondary");
         fixture.Server.Requests.Select(request => request.Path).ShouldNotContain("zones/create");
@@ -181,6 +195,7 @@ public sealed class DnsRecoveryTests
         var result = await fixture.Run("apply", ack: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuse("enabled Primary");
     }
 
@@ -197,6 +212,7 @@ public sealed class DnsRecoveryTests
         var result = await fixture.Run("apply", ack: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuse("does not own");
         fixture.Server.Zones["vault.example.test"].Address.Data.ShouldBe("192.0.2.99");
         fixture.Server.Requests.Select(request => request.Path).ShouldNotContain("zones/records/update");
@@ -215,6 +231,7 @@ public sealed class DnsRecoveryTests
         var result = await fixture.Run("apply", ack: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuse("does not own");
     }
 
@@ -230,8 +247,10 @@ public sealed class DnsRecoveryTests
 
         // Act, Assert
         var applied = await fixture.Run("apply", ack: true);
+        applied.ShouldNotLeakSecrets();
         applied.Exit.ShouldBe(2);
         var otherApplied = await other.Run("apply", ack: true);
+        otherApplied.ShouldNotLeakSecrets();
         otherApplied.Exit.ShouldBe(2);
     }
 
@@ -246,6 +265,7 @@ public sealed class DnsRecoveryTests
         var result = await fixture.Run("apply", ack: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(1);
         result.Error.ShouldContain("Recovery DNS failed", StringComparison.Ordinal);
     }
@@ -257,11 +277,13 @@ public sealed class DnsRecoveryTests
         using var fixture = new DnsRecoveryFixture();
 
         var refused = await fixture.Run("apply", ack: true, password: "wrong-secret");
+        refused.ShouldNotLeakSecrets();
 
         // Act
         var retry = await fixture.Run("apply", ack: true);
 
         // Assert
+        retry.ShouldNotLeakSecrets();
         refused.ShouldRefuse("Recovery DNS failed");
         retry.Exit.ShouldBe(0, retry.Error);
         fixture.Server.Zones.Count.ShouldBe(1);
@@ -279,6 +301,7 @@ public sealed class DnsRecoveryTests
         var result = await fixture.Run("plan", password: password);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuse("credential is missing");
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -294,6 +317,7 @@ public sealed class DnsRecoveryTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(2);
         result.Error.Trim().ShouldBe("Recovery DNS failed; inspect the secondary DNS server securely. No automatic rollback was performed.");
     }
@@ -308,6 +332,7 @@ public sealed class DnsRecoveryTests
         var result = await fixture.Run("plan", declaration: DnsRecoveryFixture.Declaration.Replace("ttl: 30", "ttl: 0", StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuse("Invalid recovery DNS declaration");
         fixture.ShouldNotHaveBeenContacted();
     }
@@ -329,6 +354,7 @@ public sealed class DnsRecoveryTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuse("Recovery DNS failed");
     }
 
@@ -346,6 +372,7 @@ public sealed class DnsRecoveryTests
         var result = await fixture.Run("apply", ack: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuse("does not own");
         fixture.Server.Requests.Select(request => request.Path).ShouldNotContain("zones/records/update");
     }
@@ -363,6 +390,7 @@ public sealed class DnsRecoveryTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
     }
 
@@ -379,6 +407,7 @@ public sealed class DnsRecoveryTests
         var result = await fixture.Run(verb, ack: true, omitTarget: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(1);
         result.Error.ShouldContain("--target", StringComparison.Ordinal);
         fixture.Reads.ShouldBeEmpty();

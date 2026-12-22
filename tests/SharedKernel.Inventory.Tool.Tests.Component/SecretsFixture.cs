@@ -34,7 +34,7 @@ internal sealed class SecretsFixture : IDisposable
     /// <param name="declaration">The declaration to write.</param>
     /// <param name="missing">Points the command at a declaration that does not exist.</param>
     /// <param name="declarationPath">The file the command reads; unless it is the default, the test has written it already.</param>
-    public async Task<(int ExitCode, string Output)> Run(string verb, string declaration, bool missing = false, string declarationPath = "private-secrets.yml")
+    public async Task<ScreenedRun> Run(string verb, string declaration, bool missing = false, string declarationPath = "private-secrets.yml")
     {
         var path = Path.Join(directory.Path, declarationPath);
         if (!missing && declarationPath == "private-secrets.yml")
@@ -45,9 +45,8 @@ internal sealed class SecretsFixture : IDisposable
         var root = new RootCommand { SecretsHygieneCommandLine.Create(new SecretsFilesOperator(Sops, Sops)) };
         var run = await InventoryCommandHarness.Capture(root.Parse(["secrets", .. verb.Split(' '), "--site", path]));
         var transcript = run.Output + run.Error;
-        transcript.ShouldNotContain(Path.GetFileNameWithoutExtension(declarationPath), StringComparison.Ordinal);
-        transcript.ShouldNotContain(directory.Path, StringComparison.Ordinal);
-        return (run.ExitCode, transcript);
+        var screening = new Screening([transcript], [Path.GetFileNameWithoutExtension(declarationPath), directory.Path]);
+        return new ScreenedRun(run.ExitCode, transcript, string.Empty, screening);
     }
 
     /// <summary>Removes the temporary files.</summary>

@@ -18,6 +18,7 @@ public sealed class AppAccessPinTests
         var result = await f.Apps(declaration, AppsObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("app probe runs on the host network, so its published addresses are not applied; declare pinnedBy", StringComparison.Ordinal);
     }
@@ -38,6 +39,7 @@ public sealed class AppAccessPinTests
         var result = await f.Apps(declaration, AppsObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("is a wildcard, not a pin", StringComparison.Ordinal);
     }
@@ -57,6 +59,7 @@ public sealed class AppAccessPinTests
         var result = await f.Apps(declaration, AppsObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain("probe: expected is empty, which the app reads as every address", StringComparison.Ordinal);
     }
 
@@ -73,6 +76,7 @@ public sealed class AppAccessPinTests
         var result = await f.Apps(declaration, AppsObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("probe: compose/probe.json passes --web.listen-address [192.0.2.5:9100], declared \"192.0.2.99:9100\"", StringComparison.Ordinal);
         result.Output.ShouldContain("resolver: LISTEN_ADDRESS is 192.0.2.5:5380, declared \"192.0.2.99:5380\"", StringComparison.Ordinal);
@@ -91,6 +95,7 @@ public sealed class AppAccessPinTests
         var result = await f.Apps(AppsDeclaration(), AppsObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("[::]:9100", StringComparison.Ordinal);
         result.Output.ShouldContain("passes --web.listen-address", StringComparison.Ordinal);
@@ -108,6 +113,7 @@ public sealed class AppAccessPinTests
         var result = await f.Apps(AppsDeclaration(), AppsObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain("probe: compose/probe.json passes no --web.listen-address argument", StringComparison.Ordinal);
         result.Output.ShouldContain("resolver: compose/resolver.json does not set LISTEN_ADDRESS", StringComparison.Ordinal);
     }
@@ -121,6 +127,7 @@ public sealed class AppAccessPinTests
 
         // Act, Assert
         var apps = await f.Apps(AppsDeclaration(), AppsObservation());
+        apps.ShouldNotLeakSecrets();
         apps.ExitCode.ShouldBe(0);
     }
 
@@ -134,13 +141,16 @@ public sealed class AppAccessPinTests
 
         // Act, Assert
         var bothNamed = await f.Apps(declaration, AppsObservation());
+        bothNamed.ShouldNotLeakSecrets();
         bothNamed.Output.ShouldContain("probe: pinnedBy names both env and arg; one of them is not the pin", StringComparison.Ordinal);
         Pin(declaration, "probe_scrape").Remove("env");
         Pin(declaration, "probe_scrape").Remove("arg");
         var missingFile = await f.Apps(declaration, AppsObservation());
+        missingFile.ShouldNotLeakSecrets();
         missingFile.Output.ShouldContain("pinnedBy needs file and one of env or arg", StringComparison.Ordinal);
         Entry(declaration, "probe_scrape")["pinnedBy"] = "x";
         var notMapping = await f.Apps(declaration, AppsObservation());
+        notMapping.ShouldNotLeakSecrets();
         notMapping.Output.ShouldContain("pinnedBy must be a mapping of file, env or arg, expected", StringComparison.Ordinal);
     }
 
@@ -159,6 +169,7 @@ public sealed class AppAccessPinTests
         var result = await f.Apps(declaration, AppsObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain(message, StringComparison.Ordinal);
     }
@@ -176,6 +187,7 @@ public sealed class AppAccessPinTests
         var result = await f.Apps(AppsDeclaration(), AppsObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain(message, StringComparison.Ordinal);
     }
 
@@ -188,9 +200,11 @@ public sealed class AppAccessPinTests
 
         // Act, Assert
         var oversized = await f.Apps(AppsDeclaration(), AppsObservation());
+        oversized.ShouldNotLeakSecrets();
         oversized.Output.ShouldContain("The file is larger than 1 MiB.", StringComparison.Ordinal);
         File.WriteAllBytes(Path.Join(f.Directory, "compose/probe.json"), [0xFF, 0xFE, 0xFD]);
         var notUtf8 = await f.Apps(AppsDeclaration(), AppsObservation());
+        notUtf8.ShouldNotLeakSecrets();
         notUtf8.Output.ShouldContain("The file is not UTF-8 text.", StringComparison.Ordinal);
     }
 
@@ -203,6 +217,7 @@ public sealed class AppAccessPinTests
 
         // Act, Assert
         var noListenAddress = await f.Apps(AppsDeclaration(), AppsObservation());
+        noListenAddress.ShouldNotLeakSecrets();
         noListenAddress.Output.ShouldContain("passes no --web.listen-address argument", StringComparison.Ordinal);
     }
 
@@ -218,13 +233,16 @@ public sealed class AppAccessPinTests
         var passing = await f.Apps(declaration, AppsObservation());
 
         // Assert
+        passing.ShouldNotLeakSecrets();
         passing.ExitCode.ShouldBe(0, passing.Output);
         passing.Output.ShouldContain("host network, every address by declared design", StringComparison.Ordinal);
         Entry(declaration, "resolver_admin")["everyAddressReason"] = "  ";
         var blank = await f.Apps(declaration, AppsObservation());
+        blank.ShouldNotLeakSecrets();
         blank.Output.ShouldContain("FAIL policy resolver_admin: app=resolver: everyAddressReason needs a reason", StringComparison.Ordinal);
         Entry(declaration, "resolver_admin")["everyAddressReason"] = true;
         var noReason = await f.Apps(declaration, AppsObservation());
+        noReason.ShouldNotLeakSecrets();
         noReason.Output.ShouldContain("everyAddressReason needs a reason", StringComparison.Ordinal);
     }
 
@@ -243,6 +261,7 @@ public sealed class AppAccessPinTests
         var result = await f.Apps(declaration, AppsObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("LISTEN_TOKEN is a value that is not shown", StringComparison.Ordinal);
         result.Output.ShouldContain("--api-key a value that is not shown", StringComparison.Ordinal);
@@ -250,6 +269,7 @@ public sealed class AppAccessPinTests
         Pin(declaration, "resolver_admin")["expected"] = "fixture-token";
         Pin(declaration, "probe_scrape")["expected"] = "fixture-token";
         var matching = await f.Apps(declaration, AppsObservation());
+        matching.ShouldNotLeakSecrets();
         matching.Output.ShouldContain("pinned to a value that is not shown", StringComparison.Ordinal);
         matching.Output.ShouldNotContain("fixture-token", StringComparison.Ordinal);
     }

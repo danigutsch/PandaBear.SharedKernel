@@ -26,7 +26,7 @@ internal static class ImmichImportFiles
     public static void Seed(ImmichFixture f) => f.Server.SeedAdministrator(ImmichFixture.AdminEmail, FakeImmich.Password, "Site Admin");
 
     /// <summary>Runs <c>photos import</c> with the default declaration unless another is given; the fixture's stop source interrupts it.</summary>
-    public static async Task<(int ExitCode, string Output)> Import(ImmichFixture f, bool execute, string? declaration = null)
+    public static async Task<ScreenedRun> Import(ImmichFixture f, bool execute, string? declaration = null)
     {
         List<string> arguments = ["photos", "import", "--site", "{site}", "--source", f.Source];
         if (execute)

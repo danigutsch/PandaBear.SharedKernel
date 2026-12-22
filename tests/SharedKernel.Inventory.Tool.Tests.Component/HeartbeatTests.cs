@@ -15,6 +15,7 @@ public sealed class HeartbeatTests
         var result = await fixture.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         result.Report!["Ok"]!.GetValue<bool>().ShouldBeTrue();
         result.Report["ObservedAt"]!.GetValue<double>().ShouldBe(1_800_000_000);
@@ -34,6 +35,7 @@ public sealed class HeartbeatTests
         var result = await fixture.Run("authentik", outcome);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         fixture.Server.Results.ShouldBe(new Dictionary<string, bool> { ["recovery_authentik-result"] = success });
     }
@@ -45,7 +47,8 @@ public sealed class HeartbeatTests
         using var fixture = new HeartbeatFixture();
 
         // Act
-        await fixture.Run("vaultwarden", "success");
+        var vaultwardenRun = await fixture.Run("vaultwarden", "success");
+        vaultwardenRun.ShouldNotLeakSecrets();
 
         // Assert
         var request = fixture.Server.Requests.ShouldHaveSingleItem();
@@ -66,6 +69,7 @@ public sealed class HeartbeatTests
         var result = await fixture.Run("vaultwarden", "failure", "wrong-token-0123456789abcdefghijklmnopqrstuv");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldReportNotOk();
         result.Report!["Error"]!.GetValue<string>().ShouldBe("delivery_unproven");
         fixture.Server.Results.ShouldBeEmpty();
@@ -84,6 +88,7 @@ public sealed class HeartbeatTests
         var result = await fixture.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeUnprovenDelivery();
         fixture.Server.Requests.ShouldHaveSingleItem();
     }
@@ -98,6 +103,7 @@ public sealed class HeartbeatTests
         var result = await fixture.Run("vaultwarden", "failure");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0);
         fixture.Server.Results["recovery_vaultwarden-result"].ShouldBeFalse();
     }
@@ -112,6 +118,7 @@ public sealed class HeartbeatTests
         var result = await fixture.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldReportNotOk();
         result.Error.ShouldBeEmpty();
     }
@@ -126,6 +133,7 @@ public sealed class HeartbeatTests
         var result = await fixture.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeUnprovenDelivery();
     }
 
@@ -141,6 +149,7 @@ public sealed class HeartbeatTests
         var result = await fixture.Run(service);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldReportNotOk();
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -161,6 +170,7 @@ public sealed class HeartbeatTests
         var result = await fixture.Run(token: token);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeUnprovenDelivery();
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -177,6 +187,7 @@ public sealed class HeartbeatTests
         var result = await fixture.Run(token: token);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(2);
         fixture.Server.Requests.ShouldHaveSingleItem().Authorization.ShouldBe("Bearer " + token);
     }
@@ -197,6 +208,7 @@ public sealed class HeartbeatTests
         var result = await fixture.Run(token: token);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuseWithoutSending(fixture);
     }
 
@@ -210,6 +222,7 @@ public sealed class HeartbeatTests
         var result = await fixture.Run(token: new string('a', 257));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuseWithoutSending(fixture);
     }
 
@@ -223,6 +236,7 @@ public sealed class HeartbeatTests
         var result = await fixture.Run(result: "maybe");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldNotBe(0);
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -237,6 +251,7 @@ public sealed class HeartbeatTests
         var result = await fixture.Run(declaration: HeartbeatFixture.Declaration.Replace("group: recovery", "group: standby-recovery", StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         fixture.Server.Results.Keys.ShouldHaveSingleItem().ShouldBe("standby-recovery_vaultwarden-controller");
     }

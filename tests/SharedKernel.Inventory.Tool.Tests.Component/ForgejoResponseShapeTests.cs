@@ -17,6 +17,7 @@ public sealed class ForgejoResponseShapeTests
         var result = await f.Run("protection", "verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
     }
 
@@ -33,6 +34,7 @@ public sealed class ForgejoResponseShapeTests
         var result = await f.Run("protection", "plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain("rule '' for branch '' is not declared", StringComparison.Ordinal);
         result.Output.ShouldContain("would create", StringComparison.Ordinal);
     }
@@ -52,6 +54,7 @@ public sealed class ForgejoResponseShapeTests
         var result = await f.Run("protection", "plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain(expected, StringComparison.Ordinal);
     }
@@ -71,6 +74,7 @@ public sealed class ForgejoResponseShapeTests
         var result = await f.Run("protection", "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("seen instead: []", StringComparison.Ordinal);
         f.Forge.Writes.ShouldBeEmpty();
@@ -85,6 +89,7 @@ public sealed class ForgejoResponseShapeTests
 
         // Act, Assert
         var applyRun = await f.Run("protection", "apply");
+        applyRun.ShouldNotLeakSecrets();
         applyRun.ExitCode.ShouldBe(0);
     }
 
@@ -100,9 +105,11 @@ public sealed class ForgejoResponseShapeTests
         var first = await f.Run("protection", "verify");
 
         // Assert
+        first.ShouldNotLeakSecrets();
         first.ExitCode.ShouldBe(0, first.Output);
         f.Forge.Replace("orgs/acme/repos", """[{"full_name":"acme/widgets","default_branch":"main","default_delete_branch_after_merge":true},{"full_name":"acme/scratch","default_branch":"main"}]""");
         var result = await f.Run("protection", "verify");
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("delete_branch_after_merge expected false, live true", StringComparison.Ordinal);
     }
@@ -118,6 +125,7 @@ public sealed class ForgejoResponseShapeTests
         var result = await f.Run("protection", "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("the API reports no default branch", StringComparison.Ordinal);
     }
@@ -134,6 +142,7 @@ public sealed class ForgejoResponseShapeTests
 
         // Act, Assert
         var planRun = await f.Run("protection", "plan");
+        planRun.ShouldNotLeakSecrets();
         planRun.ExitCode.ShouldBe(2);
     }
 
@@ -151,6 +160,7 @@ public sealed class ForgejoResponseShapeTests
 
         // Act, Assert
         var applyRun = await f.Run("access", "apply");
+        applyRun.ShouldNotLeakSecrets();
         applyRun.ExitCode.ShouldBe(2);
         f.Forge.Writes.ShouldBeEmpty();
     }
@@ -167,6 +177,7 @@ public sealed class ForgejoResponseShapeTests
 
         // Act, Assert
         var planRun = await f.Run("access", "plan");
+        planRun.ShouldNotLeakSecrets();
         planRun.ExitCode.ShouldBe(2);
     }
 

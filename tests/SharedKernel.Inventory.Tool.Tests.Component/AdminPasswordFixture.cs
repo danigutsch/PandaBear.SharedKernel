@@ -2,7 +2,7 @@ using System.CommandLine;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>Runs the normal <c>technitium admin-password</c> commands against a fake server and rejects any transcript that discloses a password.</summary>
+/// <summary>Runs the normal <c>technitium admin-password</c> commands against a fake server and returns results that name what no transcript may disclose: a password.</summary>
 /// <remarks>Creates a fixture whose server holds <paramref name="live"/>.</remarks>
 internal sealed class AdminPasswordFixture(string live) : IDisposable
 {
@@ -42,7 +42,7 @@ internal sealed class AdminPasswordFixture(string live) : IDisposable
     };
 
     /// <summary>Runs one command and returns the exit code and both streams.</summary>
-    public async Task<CommandRun> Run(string verb, string declaration = Declaration)
+    public async Task<ScreenedRun> Run(string verb, string declaration = Declaration)
     {
         var path = Path.Join(directory.Path, "private-password.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);
@@ -54,12 +54,7 @@ internal sealed class AdminPasswordFixture(string live) : IDisposable
         var root = new RootCommand { TechnitiumCommandLine.Create(null, null, null, operation) };
         var run = await InventoryCommandHarness.Capture(root.Parse(["technitium", "admin-password", verb, "--site", path]));
         var transcript = run.Output + run.Error + string.Join('\n', Server.Requests.Select(request => request.Url));
-        foreach (var secret in new[] { Desired, Old, Older, "private-password", "private native text", "fixture-session" })
-        {
-            transcript.ShouldNotContain(secret, StringComparison.Ordinal);
-        }
-
-        return run;
+        return new ScreenedRun(run.ExitCode, run.Output, run.Error, new Screening([transcript], [Desired, Old, Older, "private-password", "private native text", "fixture-session"]));
     }
 
     private async Task<CommandRun> Raw(string[] arguments)

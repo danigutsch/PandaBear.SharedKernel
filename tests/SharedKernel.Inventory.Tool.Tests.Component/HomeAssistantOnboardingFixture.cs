@@ -59,8 +59,8 @@ internal sealed class HomeAssistantOnboardingFixture : IDisposable
     public void Exchange(string id)
         => Reply(new JsonObject { ["access_token"] = "access-" + id, ["refresh_token"] = "refresh-" + id }.ToJsonString());
 
-    /// <summary>Runs one command and rejects any transcript that discloses location, credential or grant values.</summary>
-    public async Task<(int ExitCode, string Output)> Run(string mode, string declaration = Declaration, string? password = "fixture-secret", bool owner = true)
+    /// <summary>Runs one command and returns results that name what no transcript may disclose: location, credential or grant values.</summary>
+    public async Task<ScreenedRun> Run(string mode, string declaration = Declaration, string? password = "fixture-secret", bool owner = true)
     {
         var path = Path.Join(directory.Path, "private-location.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);
@@ -74,11 +74,8 @@ internal sealed class HomeAssistantOnboardingFixture : IDisposable
         var cli = new RootCommand { parent };
         var run = await InventoryCommandHarness.Capture(cli.Parse(["home-assistant", mode, "--site", path]));
         var transcript = run.Output + run.Error;
-        foreach (var value in new[] { "42.34567", "98.45678", "fixture-secret", "private", "access-", "refresh-" })
-        {
-            transcript.ShouldNotContain(value, StringComparison.Ordinal);
-        }
-        return (run.ExitCode, transcript);
+        var screening = new Screening([transcript], ["42.34567", "98.45678", "fixture-secret", "private", "access-", "refresh-"]);
+        return new ScreenedRun(run.ExitCode, transcript, string.Empty, screening);
     }
 
     /// <summary>Removes the temporary declaration and releases the transport.</summary>

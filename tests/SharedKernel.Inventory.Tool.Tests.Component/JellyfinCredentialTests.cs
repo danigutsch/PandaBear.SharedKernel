@@ -21,6 +21,8 @@ public sealed class JellyfinCredentialTests
         var result = await f.Run(verb);
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ShouldReportRefusedAdministrator();
         f.Server.Writes.ShouldBeEmpty();
         f.Server.Network["KnownProxies"]!.AsArray().ShouldBeEmpty();
@@ -37,9 +39,13 @@ public sealed class JellyfinCredentialTests
 
         // Act, Assert
         var applied = await f.Run("apply");
+        applied.ShouldNotLeakSecrets();
+        applied.ShouldNotHaveWrittenUnlessApplying();
         applied.ExitCode.ShouldBe(2);
         f.Secrets["ADMIN_REF"] = JellyfinFixture.AdminPassword;
         var retry = await f.Run("apply");
+        retry.ShouldNotLeakSecrets();
+        retry.ShouldNotHaveWrittenUnlessApplying();
         retry.ExitCode.ShouldBe(0, retry.Output);
         f.Server.Network["KnownProxies"]!.AsArray().ShouldHaveSingleItem();
     }
@@ -55,9 +61,13 @@ public sealed class JellyfinCredentialTests
         var plan = await f.Run("plan");
 
         // Assert
+        plan.ShouldNotLeakSecrets();
+        plan.ShouldNotHaveWrittenUnlessApplying();
         plan.ExitCode.ShouldBe(0);
         plan.Output.ShouldContain("PENDING administrator password: the server still holds the previous generation", StringComparison.Ordinal);
         var verification = await f.Run("verify");
+        verification.ShouldNotLeakSecrets();
+        verification.ShouldNotHaveWrittenUnlessApplying();
         verification.ExitCode.ShouldBe(1);
         f.Server.User("keeper").Password.ShouldBe(JellyfinFixture.PreviousPassword);
     }
@@ -73,6 +83,8 @@ public sealed class JellyfinCredentialTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("CONVERGED administrator password moved to the declared generation", StringComparison.Ordinal);
         f.Server.User("keeper").Password.ShouldBe(JellyfinFixture.AdminPassword);
@@ -90,6 +102,8 @@ public sealed class JellyfinCredentialTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         f.Server.Writes.ShouldBeEmpty();
         f.Server.User("keeper").Password.ShouldBe("something-else");
@@ -107,6 +121,8 @@ public sealed class JellyfinCredentialTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         f.Server.Requests.Count(static request => request.Path == "/Users/AuthenticateByName").ShouldBe(1);
     }
@@ -121,6 +137,8 @@ public sealed class JellyfinCredentialTests
 
         // Act, Assert
         var applied = await f.Run("apply");
+        applied.ShouldNotLeakSecrets();
+        applied.ShouldNotHaveWrittenUnlessApplying();
         applied.ExitCode.ShouldBe(2);
         f.Server.Requests.Count(static request => request.Path == "/Users/AuthenticateByName").ShouldBe(1);
     }
@@ -137,6 +155,8 @@ public sealed class JellyfinCredentialTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ShouldReportRefusedAdministrator();
     }
 
@@ -149,6 +169,8 @@ public sealed class JellyfinCredentialTests
 
         // Act, Assert
         var verification = await f.Run("verify");
+        verification.ShouldNotLeakSecrets();
+        verification.ShouldNotHaveWrittenUnlessApplying();
         verification.ExitCode.ShouldBe(0);
     }
 }

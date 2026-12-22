@@ -15,6 +15,7 @@ public sealed class MetricsTokenVerdictTests
         var result = await fixture.Mint();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldBe("OK The token reads metrics, is refused Settings and Administration and was written to the output file.\n");
         result.Error.ShouldBe(string.Empty);
     }
@@ -30,6 +31,7 @@ public sealed class MetricsTokenVerdictTests
         var result = await fixture.Verify(token);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         result.Output.ShouldBe("OK The token reads metrics and is refused Settings and Administration.\n");
         result.Error.ShouldBe(string.Empty);
@@ -49,6 +51,7 @@ public sealed class MetricsTokenVerdictTests
         var result = await fixture.Mint();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldBe(verdict + "The token was revoked and the user created by this run was deleted.\n");
     }
@@ -68,6 +71,7 @@ public sealed class MetricsTokenVerdictTests
         var result = await fixture.Verify(token);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldBe(string.Empty);
         result.Error.ShouldBe(verdict);
@@ -80,7 +84,8 @@ public sealed class MetricsTokenVerdictTests
         using var fixture = new MetricsTokenFixture();
 
         // Act
-        await fixture.Mint();
+        var mintRun = await fixture.Mint();
+        mintRun.ShouldNotLeakSecrets();
 
         // Assert
         fixture.Server.PasswordOf("metrics").ShouldBe(MetricsTokenFixture.GeneratedPassword);
@@ -98,6 +103,7 @@ public sealed class MetricsTokenVerdictTests
         var result = await fixture.Mint(output: fixture.InDirectory(kind == "empty" ? string.Empty : "missing/metrics.token"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Error.ShouldBe("Supply a new output file in an existing directory; an existing file is never replaced.\n");
         result.Output.ShouldBe(string.Empty);
     }
@@ -112,6 +118,7 @@ public sealed class MetricsTokenVerdictTests
         var result = await fixture.Mint(output: fixture.InDirectory("."));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Error.ShouldBe("Supply a new output file in an existing directory; an existing file is never replaced.\n");
         fixture.Server.Requests.ShouldBeEmpty();
@@ -127,6 +134,7 @@ public sealed class MetricsTokenVerdictTests
         var result = await fixture.Mint(password: null);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Error.ShouldBe("A site credential is missing.\n");
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -142,6 +150,7 @@ public sealed class MetricsTokenVerdictTests
         var result = await fixture.Mint();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Error.ShouldBe("REFUSED User 'metrics' exists and its password was never kept. Delete it in the administration console and run again.\n");
     }
 
@@ -155,6 +164,7 @@ public sealed class MetricsTokenVerdictTests
         var result = await fixture.Verify(null);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Error.ShouldBe("MISSING The token environment reference is unset or empty.\n");
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -170,6 +180,7 @@ public sealed class MetricsTokenVerdictTests
         var result = await fixture.Verify("fixture-unknown");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeRefusedWithoutStandardOutput();
         result.Error.ShouldNotBeEmpty();
     }
@@ -186,6 +197,7 @@ public sealed class MetricsTokenVerdictTests
         var result = await fixture.Raw(command, "--output", fixture.InDirectory("x.token"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldNotBe(0);
         result.Error.ShouldContain("--site", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldBeEmpty();
@@ -201,6 +213,7 @@ public sealed class MetricsTokenVerdictTests
         var result = await fixture.MintWith();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFail(2, "Give --output, --store or both.");
     }
 
@@ -211,11 +224,13 @@ public sealed class MetricsTokenVerdictTests
         using var fixture = new MetricsTokenFixture();
 
         var verify = await fixture.Raw("verify", "--help");
+        verify.ShouldNotLeakSecrets();
 
         // Act
         var mint = await fixture.Raw("mint", "--help");
 
         // Assert
+        mint.ShouldNotLeakSecrets();
         verify.Output.ShouldContain("Require that the token reads metrics and is refused Settings and Administration.", StringComparison.Ordinal);
         verify.Output.ShouldContain("Private versioned metrics token declaration.", StringComparison.Ordinal);
         verify.Output.ShouldContain("Environment variable holding the token to verify.", StringComparison.Ordinal);

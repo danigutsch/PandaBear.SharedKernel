@@ -16,6 +16,7 @@ public sealed class AuthentikPeopleLinksTests
         var result = await f.Run("links", extra: ["--person", "bob", "--person", "alice", "--person", "bob", "--links-file", path]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("OK minted 2 set-password link(s)", StringComparison.Ordinal);
         var card = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
@@ -34,6 +35,7 @@ public sealed class AuthentikPeopleLinksTests
         var result = await f.Run("links", extra: ["--person", "root", "--links-file", f.PathOf("links.txt")]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("REFUSED not declared: root", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
@@ -49,6 +51,7 @@ public sealed class AuthentikPeopleLinksTests
         var result = await f.Run("links", extra: ["--person", "alice", "--links-file", f.PathOf("links.txt")]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("declared but not in Authentik, run apply first: alice", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
@@ -67,6 +70,7 @@ public sealed class AuthentikPeopleLinksTests
         var result = await f.Run("links", extra: ["--person", "alice", "--links-file", f.PathOf("links.txt")]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("does the active brand have a recovery flow?", StringComparison.Ordinal);
     }
@@ -81,6 +85,7 @@ public sealed class AuthentikPeopleLinksTests
         var result = await f.Run("links", extra: ["--person", "alice", "--links-file", f.PathOf("missing-directory/links.txt")]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
     }
 
@@ -95,6 +100,7 @@ public sealed class AuthentikPeopleLinksTests
         var result = await f.RunStreams("links", extra: ["--person", "alice", "--links-file", f.PathOf("links.txt")]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Error.ShouldBe("FAIL alice: no set-password link, Authentik would not mint one (does the active brand have a recovery flow?)\n");
         result.Output.ShouldBeEmpty();
@@ -110,6 +116,7 @@ public sealed class AuthentikPeopleLinksTests
         var result = await f.RunStreams("links", extra: ["--person", "alice", "--links-file", f.PathOf("missing-directory/links.txt")]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Error.ShouldBe("FAIL the links file could not be written; the minted links were discarded\n");
         result.Output.ShouldBeEmpty();

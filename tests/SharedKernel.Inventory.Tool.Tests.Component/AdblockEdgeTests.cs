@@ -19,6 +19,7 @@ public sealed class AdblockEdgeTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(2);
         result.Error.ShouldNotContain("private transport", StringComparison.Ordinal);
         fixture.Server.Requests[^1].Path.ShouldBe("user/logout");
@@ -36,6 +37,7 @@ public sealed class AdblockEdgeTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(1);
         result.Report!.Proof("failed_fqdns").ShouldBe(["media.example.test", "shop.example.test"]);
     }
@@ -51,6 +53,7 @@ public sealed class AdblockEdgeTests
         var result = await fixture.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0);
         result.Report!.Values("allow_fqdns", "unmanaged").ShouldBeEmpty();
     }
@@ -86,6 +89,7 @@ public sealed class AdblockEdgeTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(1);
         result.Report!["drift"]!.AsArray().ShouldHaveSingleItem()!["values"]!.AsArray().ShouldHaveSingleItem()!.GetValue<string>().ShouldBe("<unparseable url>");
     }
@@ -101,6 +105,7 @@ public sealed class AdblockEdgeTests
         var result = await fixture.Run("plan", data);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -116,6 +121,7 @@ public sealed class AdblockEdgeTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Report!.Drift().ShouldBeEmpty();
     }
 
@@ -134,6 +140,7 @@ public sealed class AdblockEdgeTests
         var result = await fixture.Run("plan", data);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
     }
 }

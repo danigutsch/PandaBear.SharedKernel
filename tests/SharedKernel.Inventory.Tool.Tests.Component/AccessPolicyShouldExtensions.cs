@@ -6,7 +6,7 @@ internal static class AccessPolicyShouldExtensions
     /// <summary>Verifies that the command rejected its input with exit code 2 and said why.</summary>
     /// <param name="result">The recorded outcome.</param>
     /// <param name="message">Text that the transcript must contain, compared ordinally.</param>
-    public static void ShouldRejectInput(this (int ExitCode, string Output) result, string message)
+    public static void ShouldRejectInput(this ScreenedRun result, string message)
     {
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain(message, StringComparison.Ordinal);

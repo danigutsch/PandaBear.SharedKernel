@@ -16,6 +16,7 @@ public sealed class AppAccessEntryTests
         var result = await f.Apps(AppsDeclaration(), AppsObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("OK policy web_ui: app=web path=network.web_port.host_ips addresses=[0.0.0.0] remoteHumanAccess=vpn_only publicIngress=disabled", StringComparison.Ordinal);
         result.Output.ShouldContain("OK policy probe_scrape: app=probe host network, pinned to 192.0.2.5:9100", StringComparison.Ordinal);
@@ -35,6 +36,7 @@ public sealed class AppAccessEntryTests
         var result = await f.Apps(AppsDeclaration(), observation);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL policy web_ui: app=web path=network.web_port.host_ips: address mismatch, actual=[::] expected=[0.0.0.0]", StringComparison.Ordinal);
     }
@@ -56,6 +58,7 @@ public sealed class AppAccessEntryTests
         var result = await f.Apps(AppsDeclaration(), observation);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain(reason, StringComparison.Ordinal);
     }
@@ -72,6 +75,7 @@ public sealed class AppAccessEntryTests
         var result = await f.Apps(declaration, AppsObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL policy web_ui: app=ghost: app ghost not found in the observed apps", StringComparison.Ordinal);
     }
@@ -94,6 +98,7 @@ public sealed class AppAccessEntryTests
         var result = await f.Apps(declaration, AppsObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, why);
         result.Output.ShouldContain(message, StringComparison.Ordinal);
     }
@@ -110,16 +115,20 @@ public sealed class AppAccessEntryTests
         var named = await f.Apps(declaration, AppsObservation());
 
         // Assert
+        named.ShouldNotLeakSecrets();
         named.ExitCode.ShouldBe(1);
         named.Output.ShouldContain("publishedAs", StringComparison.Ordinal);
         Entry(declaration, "web_ui")["reason"] = "the ingress itself, served at no name";
         var exempted = await f.Apps(declaration, AppsObservation());
+        exempted.ShouldNotLeakSecrets();
         exempted.ExitCode.ShouldBe(0);
         Entry(declaration, "dns_udp").Remove("reason");
         var unreasoned = await f.Apps(declaration, AppsObservation());
+        unreasoned.ShouldNotLeakSecrets();
         unreasoned.Output.ShouldContain("FAIL policy dns_udp: app=dns: type: direct_protocol needs a reason", StringComparison.Ordinal);
         Entry(declaration, "dns_udp").Remove("type");
         var untyped = await f.Apps(declaration, AppsObservation());
+        untyped.ShouldNotLeakSecrets();
         untyped.Output.ShouldContain("FAIL policy dns_udp: app=dns: type must be one of", StringComparison.Ordinal);
     }
 
@@ -133,16 +142,20 @@ public sealed class AppAccessEntryTests
 
         // Act, Assert
         var booleanSegment = await f.Apps(declaration, AppsObservation());
+        booleanSegment.ShouldNotLeakSecrets();
         booleanSegment.Output.ShouldContain("path must be a list of names and indexes", StringComparison.Ordinal);
         Set(Entry(declaration, "web_ui"), "path", "\"network\"");
         var textPath = await f.Apps(declaration, AppsObservation());
+        textPath.ShouldNotLeakSecrets();
         textPath.Output.ShouldContain("path must be a list of names and indexes", StringComparison.Ordinal);
         Set(Entry(declaration, "web_ui"), "path", """["network", "web_port", "host_ips"]""");
         Set(Entry(declaration, "web_ui"), "expect", "\"0.0.0.0\"");
         var textExpect = await f.Apps(declaration, AppsObservation());
+        textExpect.ShouldNotLeakSecrets();
         textExpect.Output.ShouldContain("expect must be a list", StringComparison.Ordinal);
         Set(Entry(declaration, "web_ui"), "path", """["network", -1]""");
         var negativeIndex = await f.Apps(declaration, AppsObservation());
+        negativeIndex.ShouldNotLeakSecrets();
         negativeIndex.ExitCode.ShouldBe(1);
     }
 
@@ -158,6 +171,7 @@ public sealed class AppAccessEntryTests
         var result = await f.Apps(declaration, AppsObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL policy web_ui: policy entry is not a mapping", StringComparison.Ordinal);
         result.Output.ShouldContain("OK policy dns_udp", StringComparison.Ordinal);
@@ -175,6 +189,7 @@ public sealed class AppAccessEntryTests
         var result = await f.Apps(AppsDeclaration(), observation);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("actual=<not a list of addresses>", StringComparison.Ordinal);
         result.Output.ShouldNotContain("fixture-secret-value", StringComparison.Ordinal);

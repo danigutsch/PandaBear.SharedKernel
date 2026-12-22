@@ -19,6 +19,7 @@ public sealed class RecoveryAuthentikOidcTests
 
         // Act, Assert
         var outcome = await f.Run("authentik");
+        outcome.ShouldNotLeakSecrets();
         outcome.ExitCode.ShouldBe(0);
     }
 
@@ -37,6 +38,7 @@ public sealed class RecoveryAuthentikOidcTests
         var result = await f.Run("authentik");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFailVerificationReporting($"FAIL app-one authorization did not redirect (HTTP {status})");
     }
 
@@ -55,6 +57,7 @@ public sealed class RecoveryAuthentikOidcTests
         var result = await f.Run("authentik");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(completes ? 0 : 1, result.Output);
         if (!completes)
         {
@@ -72,11 +75,13 @@ public sealed class RecoveryAuthentikOidcTests
 
         // Act, Assert
         var foreignRun = await foreign.Run("authentik");
+        foreignRun.ShouldNotLeakSecrets();
         foreignRun.Output.ShouldContain(NotEnded, StringComparison.Ordinal);
         foreign.Authentik.Requests.ShouldNotContain(static request => request.Path == "/api/v3/flows/executor/x/");
         using var own = new RecoveryFixture();
         own.Authentik.ProviderFlow = "ownother";
         var ownRun = await own.Run("authentik");
+        ownRun.ShouldNotLeakSecrets();
         ownRun.Output.ShouldContain(NotEnded, StringComparison.Ordinal);
         own.Authentik.Requests.ShouldNotContain(static request => request.Path == "/somewhere/");
     }
@@ -90,6 +95,7 @@ public sealed class RecoveryAuthentikOidcTests
 
         // Act, Assert
         var outcome = await f.Run("authentik");
+        outcome.ShouldNotLeakSecrets();
         outcome.ExitCode.ShouldBe(0);
     }
 
@@ -109,6 +115,7 @@ public sealed class RecoveryAuthentikOidcTests
         var result = await f.Run("authentik");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFailVerificationReporting(Consent);
     }
 
@@ -121,10 +128,12 @@ public sealed class RecoveryAuthentikOidcTests
 
         // Act, Assert
         var denied = await f.Run("authentik");
+        denied.ShouldNotLeakSecrets();
         denied.Output.ShouldContain(NotEnded + " (access_denied)\n", StringComparison.Ordinal);
         using var plain = new RecoveryFixture();
         plain.Authentik.CallbackQuery = "state={state}";
         var plainRun = await plain.Run("authentik");
+        plainRun.ShouldNotLeakSecrets();
         plainRun.Output.ShouldContain(NotEnded + "\n", StringComparison.Ordinal);
     }
 
@@ -138,6 +147,7 @@ public sealed class RecoveryAuthentikOidcTests
 
         // Act, Assert
         var outcome = await f.Run("authentik");
+        outcome.ShouldNotLeakSecrets();
         outcome.Output.ShouldContain("FAIL the token request of client-one issued no access token and ID token (HTTP 500)\n", StringComparison.Ordinal);
     }
 
@@ -150,6 +160,7 @@ public sealed class RecoveryAuthentikOidcTests
 
         // Act, Assert
         var outcome = await f.Run("authentik");
+        outcome.ShouldNotLeakSecrets();
         outcome.Output.ShouldContain("FAIL the user-info answer does not name the signed-in identity and the ID token's subject (HTTP 503)\n", StringComparison.Ordinal);
     }
 
@@ -169,6 +180,7 @@ public sealed class RecoveryAuthentikOidcTests
         var result = await f.Run("authentik");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(accepted ? 0 : 1, result.Output);
         if (!accepted)
         {
@@ -185,6 +197,7 @@ public sealed class RecoveryAuthentikOidcTests
 
         // Act, Assert
         var outcome = await f.Run("authentik");
+        outcome.ShouldNotLeakSecrets();
         outcome.Output.ShouldContain("FAIL the ID token of client-one is not bound to this request: its nonce, expiry, audience, authorized party or issuer differ", StringComparison.Ordinal);
     }
 }

@@ -22,6 +22,7 @@ public sealed class ForgejoMalformedResponseTests
         foreach (var group in new[] { "protection", "access" })
         {
             var result = await f.Run(group, "apply");
+            result.ShouldNotLeakSecrets();
             result.ExitCode.ShouldBe(2);
             result.Output.ShouldNotContain("not json", StringComparison.Ordinal);
         }
@@ -41,6 +42,7 @@ public sealed class ForgejoMalformedResponseTests
 
         // Act, Assert
         var verifyRun = await f.Run("protection", "verify");
+        verifyRun.ShouldNotLeakSecrets();
         verifyRun.ExitCode.ShouldBe(2);
         f.Forge.Requests.Count.ShouldBe(2);
     }
@@ -54,6 +56,7 @@ public sealed class ForgejoMalformedResponseTests
 
         // Act, Assert
         var planRun = await f.Run("access", "plan");
+        planRun.ShouldNotLeakSecrets();
         planRun.ExitCode.ShouldBe(2);
     }
 
@@ -66,9 +69,11 @@ public sealed class ForgejoMalformedResponseTests
 
         // Act, Assert
         var planRun = await f.Run("access", "plan");
+        planRun.ShouldNotLeakSecrets();
         planRun.ExitCode.ShouldBe(2);
         f.Forge.Override = """[{"name":"Owners","id":7,"login":null}]""";
         var secondPlanRun = await f.Run("access", "plan");
+        secondPlanRun.ShouldNotLeakSecrets();
         secondPlanRun.ExitCode.ShouldBe(2);
     }
 
@@ -81,6 +86,7 @@ public sealed class ForgejoMalformedResponseTests
 
         // Act, Assert
         var planRun = await f.Run("protection", "plan");
+        planRun.ShouldNotLeakSecrets();
         planRun.ExitCode.ShouldBe(2);
     }
 }

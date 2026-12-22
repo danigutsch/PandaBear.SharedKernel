@@ -21,6 +21,7 @@ public sealed class RegistryClientTests
         var result = await f.Run("pins verify", Pins(ComposeSource(File)));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Registry.Requests.Count.ShouldBe(3);
         f.Registry.Requests[0].ShouldBe("GET https://registry.example.test/v2/");
@@ -40,6 +41,7 @@ public sealed class RegistryClientTests
 
         // Act, Assert
         var pins = await f.Run("pins verify", Pins(ComposeSource(File)));
+        pins.ShouldNotLeakSecrets();
         pins.ExitCode.ShouldBe(0);
         f.Registry.Requests.Count.ShouldBe(4);
     }
@@ -57,6 +59,7 @@ public sealed class RegistryClientTests
 
         // Act, Assert
         var pins = await f.Run("pins verify", Pins(ComposeSource(File)));
+        pins.ShouldNotLeakSecrets();
         pins.ExitCode.ShouldBe(0);
     }
 
@@ -76,6 +79,7 @@ public sealed class RegistryClientTests
         var result = await f.Run("pins verify", Pins(ComposeSource(File)));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFailVerificationReporting("FAIL UNUSABLE", "the token realm is not an https address");
         f.Registry.Requests.ShouldHaveSingleItem().ShouldBe("GET https://registry.example.test/v2/");
     }
@@ -94,6 +98,7 @@ public sealed class RegistryClientTests
         var result = await f.Run("pins verify", Pins(ComposeSource(File)));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFailVerificationReporting("FAIL DENIED", "answered 401");
     }
 
@@ -113,6 +118,7 @@ public sealed class RegistryClientTests
         var result = await f.Run("pins update", Pins(ComposeSource(File)));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         f.Registry.Requests.ShouldBeEmpty();
     }
@@ -133,6 +139,7 @@ public sealed class RegistryClientTests
         var result = await f.Run("pins verify", Pins(ComposeSource(File)));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Registry.Requests.ShouldContain($"HEAD {url} accept=" + RegistryClient.Accept.Replace(",", ", ", StringComparison.Ordinal));
     }
@@ -147,6 +154,7 @@ public sealed class RegistryClientTests
 
         // Act, Assert
         var pins = await f.Run("pins verify", Pins(ComposeSource(File)));
+        pins.ShouldNotLeakSecrets();
         pins.ExitCode.ShouldBe(0);
         f.Registry.Requests.ShouldContain(request => request.StartsWith("HEAD http://127.0.0.1:5001/v2/team/web/manifests/1.2.3", StringComparison.Ordinal));
         f.Registry.Requests.ShouldNotContain(request => request.Contains("://registry.example.test", StringComparison.Ordinal));
@@ -165,16 +173,20 @@ public sealed class RegistryClientTests
 
         // Act, Assert
         var unreachable = await f.Run("pins verify", Pins(ComposeSource(File)));
+        unreachable.ShouldNotLeakSecrets();
         unreachable.Output.ShouldContain("FAIL UNREACHABLE", StringComparison.Ordinal);
         f.Registry.SilentContaining = "/manifests/";
         var stillUnreachable = await f.Run("pins verify", Pins(ComposeSource(File)));
+        stillUnreachable.ShouldNotLeakSecrets();
         stillUnreachable.Output.ShouldContain("FAIL UNREACHABLE", StringComparison.Ordinal);
         f.Registry.SilentContaining = null;
         f.Registry.TokenStatus = System.Net.HttpStatusCode.InternalServerError;
         var unusable = await f.Run("pins verify", Pins(ComposeSource(File)));
+        unusable.ShouldNotLeakSecrets();
         unusable.Output.ShouldContain("FAIL UNUSABLE", StringComparison.Ordinal);
         f.Registry.PingStatus = 500;
         var ping = await f.Run("pins verify", Pins(ComposeSource(File)));
+        ping.ShouldNotLeakSecrets();
         ping.ShouldFailVerificationReporting("registry answered 500");
     }
 
@@ -195,6 +207,7 @@ public sealed class RegistryClientTests
 
         // Act, Assert
         var pins = await f.Run("pins verify", Pins(ComposeSource(File)));
+        pins.ShouldNotLeakSecrets();
         pins.ExitCode.ShouldBe(exit);
     }
 
@@ -214,6 +227,7 @@ public sealed class RegistryClientTests
         var result = await f.Run("pins verify", Pins(ComposeSource(File)));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFailVerificationReporting("FAIL DENIED", "registry answered 401");
         f.Registry.Requests.ShouldNotContain(request => request.Contains("auth.example.test", StringComparison.Ordinal));
     }
@@ -230,6 +244,7 @@ public sealed class RegistryClientTests
 
         // Act, Assert
         var pins = await f.Run("pins verify", Pins(ComposeSource(File)));
+        pins.ShouldNotLeakSecrets();
         pins.ExitCode.ShouldBe(0);
         f.Registry.Requests[1].ShouldBe("GET http://127.0.0.1:9/token?account=anonymous&scope=repository%3Ateam%2Fweb%3Apull&service=registry.example.test");
     }
@@ -253,6 +268,7 @@ public sealed class RegistryClientTests
         var result = await f.Run("pins verify", Pins(ComposeSource(File)));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFailVerificationReporting($"FAIL {verdict} ", $"registry answered {status}");
         if (verdict == "DENIED")
         {

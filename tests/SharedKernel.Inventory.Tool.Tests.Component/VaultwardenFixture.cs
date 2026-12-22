@@ -7,7 +7,7 @@ using SharedKernel.Secrets;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>Runs the <c>vaultwarden sync</c> commands against an in-memory server and rejects any transcript that discloses a password, a value, a token or a key, and any read verb that changes the server.</summary>
+/// <summary>Runs the <c>vaultwarden sync</c> commands against an in-memory server and returns results that name what no transcript may disclose: a password, a value, a token or a key, and count the writes of each read verb.</summary>
 internal sealed class VaultwardenFixture : IDisposable
 {
     /// <summary>The sync account's master password.</summary>
@@ -56,7 +56,9 @@ internal sealed class VaultwardenFixture : IDisposable
     public static async Task<VaultwardenFixture> Converged()
     {
         var fixture = new VaultwardenFixture();
-        var (exitCode, output) = await fixture.Run("apply");
+        var run = await fixture.Run("apply");
+        run.ShouldNotLeakSecrets();
+        var (exitCode, output) = run;
         if (exitCode != 0)
         {
             fixture.Dispose();
@@ -115,7 +117,7 @@ internal sealed class VaultwardenFixture : IDisposable
     /// <param name="verb">The verb.</param>
     /// <param name="declaration">The declaration text.</param>
     /// <param name="inventory">The path of a site inventory whose recipient policy is checked, or <see langword="null"/>.</param>
-    public async Task<(int ExitCode, string Output)> Run(string verb, string declaration = Declaration, string? inventory = null)
+    public async Task<WriteCountedRun> Run(string verb, string declaration = Declaration, string? inventory = null)
     {
         var writesBefore = Server.Writes.Count;
         var path = Path.Join(directory.Path, "private-vault.yml");
@@ -125,28 +127,8 @@ internal sealed class VaultwardenFixture : IDisposable
         string[] arguments = inventory is null ? ["vaultwarden", "sync", verb, "--site", path] : ["vaultwarden", "sync", verb, "--site", path, "--inventory", inventory];
         var run = await InventoryCommandHarness.Capture(root.Parse(arguments));
         var transcript = run.Output + run.Error;
-        foreach (var secret in new[] { MasterPassword, AlphaValue, BetaValue, "fixture-token", "fixture-verification-token", "private-vault", "literal-value", "hunter2" }.Concat(Stored.Values.Where(static value => value.Length > 0)))
-        {
-            transcript.ShouldNotContain(secret, StringComparison.Ordinal);
-        }
-
-        if (verb != "apply")
-        {
-            Server.Writes.Count.ShouldBe(writesBefore);
-        }
-
-        return (run.ExitCode, transcript);
-    }
-
-    /// <summary>Runs one verb and requires its exact exit code and transcript.</summary>
-    public async Task Expect(string verb, int exitCode, string output) => await Expect(verb, Declaration, exitCode, output);
-
-    /// <summary>Runs one verb against a declaration and requires its exact exit code and transcript.</summary>
-    public async Task Expect(string verb, string declaration, int exitCode, string output)
-    {
-        var result = await Run(verb, declaration);
-        result.ExitCode.ShouldBe(exitCode, result.Output);
-        result.Output.ShouldBe(output);
+        var screening = new Screening([transcript], [MasterPassword, AlphaValue, BetaValue, "fixture-token", "fixture-verification-token", "private-vault", "literal-value", "hunter2", .. Stored.Values.Where(static value => value.Length > 0)]);
+        return new WriteCountedRun(run.ExitCode, transcript, screening, writesBefore, Server.Writes.Count, verb == "apply");
     }
 
     /// <summary>Opens the sync account's user key the way a signed-in client does.</summary>

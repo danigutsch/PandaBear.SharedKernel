@@ -15,6 +15,7 @@ public sealed class AdblockReadTests
         var result = await fixture.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         var report = result.Report!;
         report["ok"]!.GetValue<bool>().ShouldBeFalse();
@@ -35,6 +36,7 @@ public sealed class AdblockReadTests
         var result = await fixture.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0);
         result.Report!["ok"]!.GetValue<bool>().ShouldBeTrue();
         result.Report["changes"]!.GetValue<int>().ShouldBe(0);
@@ -58,6 +60,7 @@ public sealed class AdblockReadTests
         var result = await fixture.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0);
         string.Join(',', result.Report!.Actions("planned_actions")).ShouldBe(expected);
         fixture.Server.Writes.ShouldBe(["user/login"]);
@@ -73,6 +76,7 @@ public sealed class AdblockReadTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         var proof = result.Report!["resolution_proof"]!;
         proof["ok"]!.GetValue<bool>().ShouldBeTrue();
@@ -101,6 +105,7 @@ public sealed class AdblockReadTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(1);
         result.Report!.Drift().ShouldContain(kind);
         fixture.Server.Writes.ShouldBe(["user/login"]);
@@ -117,11 +122,13 @@ public sealed class AdblockReadTests
         empty.Server.Zones = 0;
 
         var first = await never.Run("verify");
+        first.ShouldNotLeakSecrets();
 
         // Act
         var second = await empty.Run("verify");
 
         // Assert
+        second.ShouldNotLeakSecrets();
         first.Exit.ShouldBe(1);
         first.Report!.Proof("block_lists_never_loaded").ShouldBe(["https://lists.example.test/ads.txt?<query omitted>"]);
         first.Report!.Proof("block_lists_empty").ShouldBeEmpty();
@@ -144,6 +151,7 @@ public sealed class AdblockReadTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(1);
         result.Report!.Proof("block_lists_never_loaded").ShouldHaveSingleItem();
     }
@@ -159,6 +167,7 @@ public sealed class AdblockReadTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(1);
         result.Report!.Proof("failed_fqdns").ShouldBe(["media.example.test"]);
     }
@@ -175,6 +184,7 @@ public sealed class AdblockReadTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(1);
         result.Report!.Proof("failed_fqdns").ShouldBe(["shop.example.test"]);
     }
@@ -190,6 +200,7 @@ public sealed class AdblockReadTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(1);
         result.Report!.Proof("blocking_not_enforced").ShouldBe(["ads.example.test"]);
         result.Report!.Drift().ShouldBeEmpty();
@@ -209,6 +220,7 @@ public sealed class AdblockReadTests
         var result = await fixture.Run("verify", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         result.Report!["resolution_proof"]!["blocked_probe"]!["looks_blocked"]!.GetValue<bool>().ShouldBeTrue();
     }
@@ -225,6 +237,7 @@ public sealed class AdblockReadTests
         var result = await fixture.Run("verify", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         result.Report!["assertion_mode"]!.GetValue<string>().ShouldBe("report_only");
         result.Report["mode"]!.GetValue<string>().ShouldBe("design_only");
@@ -244,6 +257,7 @@ public sealed class AdblockReadTests
         var result = await fixture.Run("verify", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(1);
         result.Report!.Drift().ShouldBe(["unexpected_blocklist_urls"]);
     }
@@ -260,6 +274,7 @@ public sealed class AdblockReadTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         result.Report!.Values("allow_fqdns", "unmanaged").ShouldBe(["deep.sub.tree.example.test", "extra.example.test"]);
         result.Report!.Values("block_fqdns", "unmanaged").ShouldBe(["old.example.test"]);
@@ -272,12 +287,14 @@ public sealed class AdblockReadTests
         using var fixture = AdblockFixture.Converged();
 
         var refused = await fixture.Run("verify", password: "wrong-password");
+        refused.ShouldNotLeakSecrets();
         var requestsAfterRefusal = fixture.Server.Requests.Select(request => request.Path).ToArray();
 
         // Act
         var retried = await fixture.Run("verify");
 
         // Assert
+        retried.ShouldNotLeakSecrets();
         refused.ShouldRefuse("did not confirm");
         requestsAfterRefusal.ShouldBe(["user/login"]);
         retried.Exit.ShouldBe(0);
@@ -295,6 +312,7 @@ public sealed class AdblockReadTests
         var result = await fixture.Run("verify", password: password);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(2);
         fixture.Reads.ShouldBe(["TECHNITIUM_TEST_PASSWORD"]);
         fixture.Server.Requests.ShouldBeEmpty();
@@ -324,6 +342,7 @@ public sealed class AdblockReadTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuse("did not confirm");
         fixture.ShouldHaveOnlySignedInAndOut();
     }
@@ -339,6 +358,7 @@ public sealed class AdblockReadTests
         var result = await fixture.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(2);
         result.Error.ShouldNotContain("private upstream", StringComparison.Ordinal);
     }
@@ -354,6 +374,7 @@ public sealed class AdblockReadTests
         var result = await fixture.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0);
     }
 }

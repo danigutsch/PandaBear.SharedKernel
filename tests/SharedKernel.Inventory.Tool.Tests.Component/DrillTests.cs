@@ -13,6 +13,7 @@ public sealed class DrillTests
         var result = await f.Run(DrillFixture.PlanArguments("2026-09-01T00:30"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         result.Output.ShouldContain("window        23:00-06:00 local (7h00m)", StringComparison.Ordinal);
         result.Output.ShouldContain("down for      6h25m", StringComparison.Ordinal);
@@ -32,6 +33,7 @@ public sealed class DrillTests
         var late = await f.Run(DrillFixture.PlanArguments("2026-08-31T23:10", "--refuse-outside-window"));
 
         // Assert
+        late.ShouldNotLeakSecrets();
         late.ShouldSucceed();
         late.Output.ShouldContain("verdict       PROCEED - stop at 23:10, back at 05:35, 0h25m before the window closes at 06:00.", StringComparison.Ordinal);
         late.Output.ShouldContain("(arm the restart before the stop, unit canary-restart)", StringComparison.Ordinal);
@@ -48,6 +50,7 @@ public sealed class DrillTests
         var result = await f.Run(DrillFixture.PlanArguments("2026-09-01T02:00", "--refuse-outside-window"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Error.ShouldContain("REFUSED: 02:00 is inside the window but past the latest start of 23:35: 6h25m of down time from now brings the source back at 08:25, after the window closes at 06:00.", StringComparison.Ordinal);
     }
@@ -62,9 +65,11 @@ public sealed class DrillTests
         var preview = await f.Run(DrillFixture.PlanArguments("2026-09-01T12:00"));
 
         // Assert
+        preview.ShouldNotLeakSecrets();
         preview.ShouldSucceed();
         preview.Output.ShouldContain("verdict       REFUSE - 12:00 is outside the 23:00-06:00 window, so the drill waits for it.", StringComparison.Ordinal);
         var refused = await f.Run(DrillFixture.PlanArguments("2026-09-01T12:00", "--refuse-outside-window"));
+        refused.ShouldNotLeakSecrets();
         refused.ExitCode.ShouldBe(1);
         refused.Error.ShouldContain("REFUSED: 12:00 is outside the 23:00-06:00 window", StringComparison.Ordinal);
         f.Queries.ShouldBeEmpty();
@@ -81,9 +86,11 @@ public sealed class DrillTests
         var run = await f.Run(DrillFixture.PlanArguments("2026-09-01T02:00", "--refuse-outside-window"), day);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(0);
         var full = DrillFixture.Declaration.Replace("start: \"23:00\"", "start: \"06:00\"", StringComparison.Ordinal);
         var result = await f.Run(DrillFixture.PlanArguments("2026-09-01T07:00"), full);
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain("window        06:00-06:00 local (24h00m)", StringComparison.Ordinal);
     }
 
@@ -97,6 +104,7 @@ public sealed class DrillTests
         var result = await f.Run(["plan", "--refuse-outside-window"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         result.Output.ShouldContain("stop at       23:10", StringComparison.Ordinal);
     }
@@ -114,6 +122,7 @@ public sealed class DrillTests
         var result = await f.Run(DrillFixture.PlanArguments(at));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("--at is a local time", StringComparison.Ordinal);
     }
@@ -141,9 +150,11 @@ public sealed class DrillTests
         var plan = await f.Run(DrillFixture.PlanArguments("2026-09-01T00:30"), declaration);
 
         // Assert
+        plan.ShouldNotLeakSecrets();
         plan.ExitCode.ShouldBe(2);
         plan.Error.ShouldContain("Invalid drill declaration", StringComparison.Ordinal);
         var run = await f.Run(["report"], declaration);
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(2);
         f.Queries.ShouldBeEmpty();
     }
@@ -162,6 +173,7 @@ public sealed class DrillTests
         var result = await f.Run(["report"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         result.Output.ShouldContain("drill record, last 12h", StringComparison.Ordinal);
         result.Output.ShouldContain("CanaryStale reached firing: YES", StringComparison.Ordinal);
@@ -183,6 +195,7 @@ public sealed class DrillTests
         var result = await f.Run(["report"], withoutWindow: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Error.ShouldContain("--window", StringComparison.Ordinal);
     }
@@ -197,6 +210,7 @@ public sealed class DrillTests
         var result = await f.Run(["report", "--window", "6h"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         result.Output.ShouldContain("CanaryStale reached firing: NO - the source was not down long enough", StringComparison.Ordinal);
         result.Output.ShouldContain("ALSO firing in the window: nothing else", StringComparison.Ordinal);
@@ -214,6 +228,7 @@ public sealed class DrillTests
         var result = await f.Run(["report"], DrillFixture.Declaration.Replace("\nnotificationIntegration: webhook", string.Empty, StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         result.Output.ShouldNotContain("notifications", StringComparison.Ordinal);
         f.Queries.Count.ShouldBe(2);
@@ -230,6 +245,7 @@ public sealed class DrillTests
         var result = await f.Run(["report"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         result.Output.ShouldNotContain('\u001b');
         result.Output.ShouldContain("?(?)", StringComparison.Ordinal);
@@ -245,6 +261,7 @@ public sealed class DrillTests
         var result = await f.Run(["report"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("UNPROVEN: The metrics query could not be completed.", StringComparison.Ordinal);
         result.Output.ShouldBeEmpty();
@@ -260,11 +277,13 @@ public sealed class DrillTests
         var refused = await f.Run(["report"]);
 
         // Assert
+        refused.ShouldNotLeakSecrets();
         refused.ExitCode.ShouldBe(2);
         refused.Error.ShouldContain("REJECTED: ", StringComparison.Ordinal);
         using var g = new DrillFixture();
         g.Series("ALERTS{alertname", "{\"not\":\"an array\"}");
         var malformed = await g.Run(["report"]);
+        malformed.ShouldNotLeakSecrets();
         malformed.ExitCode.ShouldBe(2);
         malformed.Error.ShouldContain("UNPROVEN: the native result did not have the expected shape.", StringComparison.Ordinal);
     }
@@ -284,6 +303,7 @@ public sealed class DrillTests
         var result = await f.Run(["report", "--window", window]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("REJECTED", StringComparison.Ordinal);
         f.Queries.ShouldBeEmpty();
@@ -299,8 +319,10 @@ public sealed class DrillTests
         var none = await f.Run(["report"], DrillFixture.Declaration.Replace("\nmetricsUrl: http://metrics.example.test:8428", string.Empty, StringComparison.Ordinal));
 
         // Assert
+        none.ShouldNotLeakSecrets();
         none.ExitCode.ShouldBe(2);
         var run = await f.Run(["report", "--timeout", "0"]);
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(2);
         f.Queries.ShouldBeEmpty();
     }
@@ -319,6 +341,7 @@ public sealed class DrillTests
         var run = await f.Run(DrillFixture.PlanArguments("2026-09-01T12:00"), declaration);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(exitCode);
     }
 
@@ -334,6 +357,7 @@ public sealed class DrillTests
         var result = await f.Run(["report"], DrillFixture.Declaration.Replace("metricsUrl: http://metrics.example.test:8428", endpoint, StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         f.Queries.ShouldBeEmpty();
     }
@@ -351,6 +375,7 @@ public sealed class DrillTests
 
         // Act, Assert
         var run = await f.Run(["report", "--window", window]);
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(0);
         f.Queries.ShouldContain($"max_over_time(ALERTS{{alertname=\"CanaryStale\",alertstate=\"firing\"}}[{window}])");
     }
@@ -365,6 +390,7 @@ public sealed class DrillTests
         var result = await f.Run(DrillFixture.PlanArguments("2026-09-01T00:30"), DrillFixture.Declaration.Replace("\nrestartUnit: canary-restart", string.Empty, StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ReplaceLineEndings("\n").ShouldContain("restart at    06:55\n", StringComparison.Ordinal);
     }
 
@@ -385,6 +411,7 @@ public sealed class DrillTests
         var result = await f.Run(DrillFixture.PlanArguments(at, "--refuse-outside-window"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(allowed ? 0 : 1, result.Output);
     }
 
@@ -398,6 +425,7 @@ public sealed class DrillTests
         var result = await f.Run(["report"], missing: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("Invalid drill declaration.", StringComparison.Ordinal);
     }
@@ -412,6 +440,7 @@ public sealed class DrillTests
         var result = await f.Run(["report", "--timeout", "0.05"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("UNPROVEN: The metrics query timed out.", StringComparison.Ordinal);
     }
@@ -428,6 +457,7 @@ public sealed class DrillTests
         var result = await f.Run(["report"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         result.Output.ShouldContain("Odd(?)", StringComparison.Ordinal);
         result.Output.ShouldContain("0 sent", StringComparison.Ordinal);
@@ -444,6 +474,7 @@ public sealed class DrillTests
         var result = await f.Run(["report"], DrillFixture.Declaration.Replace("metrics.example.test:8428", $"127.0.0.1:{store.Port}", StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         result.Output.ShouldContain("CanaryStale reached firing: NO", StringComparison.Ordinal);
     }
@@ -458,6 +489,7 @@ public sealed class DrillTests
         var result = await f.Run(["plan"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         result.Output.ShouldContain("verdict       ", StringComparison.Ordinal);
     }
@@ -473,8 +505,10 @@ public sealed class DrillTests
         var result = await f.Run(DrillFixture.PlanArguments("2026-09-01T23:45", "--refuse-outside-window"), short30);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         var run = await f.Run(DrillFixture.PlanArguments("2026-09-01T23:10", "--refuse-outside-window"), short30);
+        run.ShouldNotLeakSecrets();
         run.Error.ShouldContain("past the latest start", StringComparison.Ordinal);
     }
 }

@@ -14,6 +14,7 @@ public sealed class PostgresTlsDeclarationTests
         var result = await f.Mint("out", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldNotContain("Invalid PostgreSQL TLS declaration", StringComparison.Ordinal);
     }
@@ -26,11 +27,13 @@ public sealed class PostgresTlsDeclarationTests
         using var f = new PostgresTlsFixture();
 
         var mint = await f.Mint("out", declaration);
+        mint.ShouldNotLeakSecrets();
 
         // Act
         var verify = await f.Verify("out", declaration);
 
         // Assert
+        verify.ShouldNotLeakSecrets();
         mint.ExitCode.ShouldBe(2);
         mint.Output.ShouldBe($"Invalid PostgreSQL TLS declaration: {reason}\n");
         verify.ExitCode.ShouldBe(2);

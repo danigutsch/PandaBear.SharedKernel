@@ -15,6 +15,7 @@ public sealed class FirmwareStatusTests
         var run = await Run(roster, "--today", Today);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldSucceed();
         run.Output.ShouldBe("unknown  router: the router - - [human]\n          the router refuses every authenticated call\nunknown=1\n");
     }
@@ -26,6 +27,7 @@ public sealed class FirmwareStatusTests
         var run = await Run(Roster(Device("a", Reading("5.27", "2026-05-23"), "{version: \"5.27\"}")), "--today", Today);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Output.ShouldStartWith("stale    a: mainboard - 5.27 [human] read 2026-05-23 by lane\n", StringComparison.Ordinal);
     }
 
@@ -38,6 +40,7 @@ public sealed class FirmwareStatusTests
         var run = await Run(Roster(Device("a", Reading("1", readOn), "{version: \"1\"}")), "--today", Today);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Output.ShouldStartWith(mark, StringComparison.Ordinal);
     }
 
@@ -51,6 +54,7 @@ public sealed class FirmwareStatusTests
         var run = await Run(roster, "--today", Today);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Output.ShouldStartWith("stale   ", StringComparison.Ordinal);
     }
 
@@ -61,6 +65,7 @@ public sealed class FirmwareStatusTests
         var run = await Run(Roster(Device("a", Reading("5.27"), "{version: \"5.27\", checkedOn: \"2026-08-31\"}")), "--today", Today);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Output.ShouldBe("ok       a: mainboard - 5.27 [human] read 2026-08-31 by lane\ncurrent=1\n");
     }
 
@@ -71,6 +76,7 @@ public sealed class FirmwareStatusTests
         var run = await Run(Roster(Device("a", Reading("5.26", "2025-01-01"), "{version: \"5.27\"}")), "--today", Today);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Output.ShouldStartWith("BEHIND   a:", StringComparison.Ordinal);
     }
 
@@ -84,6 +90,7 @@ public sealed class FirmwareStatusTests
         var run = await Run(roster, "--today", Today);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Output.ShouldBe("unchecked a: board - M1 [human] read 2026-08-31 by lane\n          unused\nunchecked=1\n");
     }
 
@@ -94,6 +101,7 @@ public sealed class FirmwareStatusTests
         var run = await Run(Roster(Device("a", Reading("1", "2025-01-01"))), "--today", Today);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Output.ShouldStartWith("stale   ", StringComparison.Ordinal);
     }
 
@@ -113,6 +121,7 @@ public sealed class FirmwareStatusTests
         var run = await Run(roster, "--today", Today);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Output.ShouldBe(
             "BEHIND   c: first - 1 [human] read 2026-08-31 by lane\n"
             + "BEHIND   c: second - 1 [human] read 2026-08-31 by lane\n"
@@ -130,6 +139,7 @@ public sealed class FirmwareStatusTests
         var run = await Run("version: 1\nstaleAfterDays: 90\ndevices: []\n", "--today", Today);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldSucceed();
         run.Output.ShouldBe("no devices in the roster\n");
     }
@@ -146,6 +156,7 @@ public sealed class FirmwareStatusTests
         var run = await Run(Roster(Device("a", Reading("1"), "{version: \"2\"}")), ["--today", Today, .. option]);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(exit);
         run.Output.ShouldContain("BEHIND", StringComparison.Ordinal);
     }
@@ -157,6 +168,7 @@ public sealed class FirmwareStatusTests
         var run = await Run(Roster(Device("a", string.Empty), Device("b", Reading("1", "2020-01-01"))), "--today", Today, "--fail-on-behind");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldSucceed();
     }
 
@@ -183,6 +195,7 @@ public sealed class FirmwareStatusTests
         var run = await Run(Roster(Device("a", Reading("1"), "{version: \"1\"}")));
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldSucceed();
         run.Output.ShouldStartWith("stale ", StringComparison.Ordinal);
     }
@@ -198,6 +211,7 @@ public sealed class FirmwareStatusTests
         var run = await Run(Roster(Device("a", Reading("1"))), "--today", today);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(2);
         run.Output.ShouldBeEmpty();
         run.Error.ShouldBe("--today is a date written yyyy-MM-dd.\n");

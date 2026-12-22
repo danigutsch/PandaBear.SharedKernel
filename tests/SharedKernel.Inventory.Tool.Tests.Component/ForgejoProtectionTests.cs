@@ -16,6 +16,7 @@ public sealed class ForgejoProtectionTests
         var result = await f.Run("protection", "plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("DRIFT acme/widgets: no rule for branch 'main' (would create)", StringComparison.Ordinal);
         f.Forge.Writes.ShouldBeEmpty();
@@ -30,9 +31,11 @@ public sealed class ForgejoProtectionTests
 
         // Act, Assert
         var drifted = await f.Run("protection", "verify");
+        drifted.ShouldNotLeakSecrets();
         drifted.ExitCode.ShouldBe(1);
         f.Forge.AddRule("acme/widgets", "main");
         var converged = await f.Run("protection", "verify");
+        converged.ShouldNotLeakSecrets();
         converged.ExitCode.ShouldBe(0, converged.Output);
         converged.Output.ShouldContain("OK acme/widgets", StringComparison.Ordinal);
         converged.Output.ShouldContain("No changes.", StringComparison.Ordinal);
@@ -49,6 +52,7 @@ public sealed class ForgejoProtectionTests
         var result = await f.Run("protection", "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         var rule = f.Forge.Rules("acme/widgets").ShouldHaveSingleItem();
         rule["required_approvals"]!.GetValue<int>().ShouldBe(1);
@@ -56,6 +60,7 @@ public sealed class ForgejoProtectionTests
         rule["status_check_contexts"]!.AsArray().Select(static c => c!.GetValue<string>()).ShouldBe([FakeForgejo.Reported]);
         f.Forge.Writes.ShouldHaveSingleItem().Path.ShouldBe("/api/v1/repos/acme/widgets/branch_protections");
         var planned = await f.Run("protection", "plan");
+        planned.ShouldNotLeakSecrets();
         planned.Output.ShouldContain("No changes.", StringComparison.Ordinal);
     }
 
@@ -70,9 +75,11 @@ public sealed class ForgejoProtectionTests
         var plan = await f.Run("protection", "plan");
 
         // Assert
+        plan.ShouldNotLeakSecrets();
         plan.Output.ShouldContain("required_approvals expected 1, live 0", StringComparison.Ordinal);
         plan.Output.ShouldNotContain("enable_push", StringComparison.Ordinal);
         var applied = await f.Run("protection", "apply");
+        applied.ShouldNotLeakSecrets();
         applied.ExitCode.ShouldBe(0);
         var write = f.Forge.Writes.ShouldHaveSingleItem();
         write.Method.ShouldBe("PATCH");
@@ -92,8 +99,10 @@ public sealed class ForgejoProtectionTests
         var planned = await f.Run("protection", "plan", declaration);
 
         // Assert
+        planned.ShouldNotLeakSecrets();
         planned.Output.ShouldContain("repository setting differs: delete_branch_after_merge expected true, live false", StringComparison.Ordinal);
         var applied = await f.Run("protection", "apply", declaration);
+        applied.ShouldNotLeakSecrets();
         applied.ExitCode.ShouldBe(0);
         f.Forge.Writes.ShouldHaveSingleItem().Path.ShouldBe("/api/v1/repos/acme/widgets");
         f.Forge.Repository("acme/widgets")["default_delete_branch_after_merge"]!.GetValue<bool>().ShouldBeTrue();
@@ -110,6 +119,7 @@ public sealed class ForgejoProtectionTests
         var result = await f.Run("protection", "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("NOTE acme/widgets: rule 'release/*' for branch 'release/*' is not declared", StringComparison.Ordinal);
         f.Forge.Rules("acme/widgets").Select(static r => r["rule_name"]!.GetValue<string>()).ShouldBe(["release/*", "main"]);
@@ -127,11 +137,13 @@ public sealed class ForgejoProtectionTests
         var result = await f.Run("protection", "apply", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("were never reported", StringComparison.Ordinal);
         result.Output.ShouldContain("seen instead: ['ci / build (pull_request)']", StringComparison.Ordinal);
         f.Forge.Writes.ShouldBeEmpty();
         var planned = await f.Run("protection", "plan", declaration);
+        planned.ShouldNotLeakSecrets();
         planned.ExitCode.ShouldBe(1);
     }
 
@@ -146,6 +158,7 @@ public sealed class ForgejoProtectionTests
         var result = await f.Run("protection", "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("no pull request has ever run", StringComparison.Ordinal);
         f.Forge.Writes.ShouldBeEmpty();
@@ -163,6 +176,7 @@ public sealed class ForgejoProtectionTests
         var applied = await f.Run("protection", "apply", declaration);
 
         // Assert
+        applied.ShouldNotLeakSecrets();
         applied.ExitCode.ShouldBe(0);
         f.Forge.Requests.ShouldNotContain(request => request.Path.Contains("/pulls", StringComparison.Ordinal));
         f.Forge.Rules("acme/widgets").ShouldHaveSingleItem()["enable_status_check"]!.GetValue<bool>().ShouldBeFalse();
@@ -179,6 +193,7 @@ public sealed class ForgejoProtectionTests
         var result = await f.Run("protection", "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("The read-back did not match the declaration.", StringComparison.Ordinal);
     }
@@ -194,10 +209,12 @@ public sealed class ForgejoProtectionTests
         var first = await f.Run("protection", "apply");
 
         // Assert
+        first.ShouldNotLeakSecrets();
         first.ExitCode.ShouldBe(2);
         first.Output.ShouldContain("HTTP 500", StringComparison.Ordinal);
         f.Forge.Rules("acme/widgets").ShouldBeEmpty();
         var applied = await f.Run("protection", "apply");
+        applied.ShouldNotLeakSecrets();
         applied.ExitCode.ShouldBe(0);
         f.Forge.Rules("acme/widgets").ShouldHaveSingleItem();
     }
@@ -212,10 +229,12 @@ public sealed class ForgejoProtectionTests
         var refused = await f.Run("protection", "apply", token: "wrong-token");
 
         // Assert
+        refused.ShouldNotLeakSecrets();
         refused.ExitCode.ShouldBe(2);
         refused.Output.ShouldContain("HTTP 401", StringComparison.Ordinal);
         f.Forge.Writes.ShouldBeEmpty();
         var applied = await f.Run("protection", "apply");
+        applied.ShouldNotLeakSecrets();
         applied.ExitCode.ShouldBe(0);
     }
 
@@ -231,6 +250,7 @@ public sealed class ForgejoProtectionTests
         var result = await f.Run("protection", "plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("require_signed_commits expected false, live absent", StringComparison.Ordinal);
         JsonNode.DeepEquals(f.Forge.Rules("acme/widgets")[0]["status_check_contexts"], new JsonArray(FakeForgejo.Reported)).ShouldBeTrue();

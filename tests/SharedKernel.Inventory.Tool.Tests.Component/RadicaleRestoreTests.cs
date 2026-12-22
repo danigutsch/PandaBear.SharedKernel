@@ -15,6 +15,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify(RadicaleTree.Canary, "shared/family");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldSucceed();
         run.Output.ShouldBe("OK 1 collection(s), 2 item(s), canary restore-canary present: shared/family\n");
         run.Error.ShouldBeEmpty();
@@ -33,6 +34,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify(RadicaleTree.Canary, "shared/family", "users/alice/contacts");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Output.ShouldBe("OK 2 collection(s), 4 item(s), canary restore-canary present: shared/family, users/alice/contacts\n");
     }
 
@@ -46,6 +48,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(1);
         run.Output.ShouldBeEmpty();
         run.Error.ShouldContain("FAIL the restore directory does not exist - the restore produced nothing (a --include or --tag that matches no snapshot path exits 0)", StringComparison.Ordinal);
@@ -62,6 +65,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify(RadicaleTree.Canary, "shared/family");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldFail(1, "FAIL not one directory holds a .Radicale.props - this is an empty restore, not a calendar");
         run.Error.ShouldContain("FAIL shared/family: missing from the restored tree (restored: nothing)", StringComparison.Ordinal);
         run.Error.ShouldContain("FAIL restore-canary: the canary event is not in the restored tree", StringComparison.Ordinal);
@@ -77,6 +81,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify(RadicaleTree.Canary, "shared/family", "shared/work");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(1);
         run.Error.ShouldBe("FAIL shared/work: missing from the restored tree (restored: ['shared/family'])\n");
     }
@@ -92,6 +97,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify(RadicaleTree.Canary, "shared/family");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldFail(1, "FAIL not one directory holds a .Radicale.props");
         run.Error.ShouldContain("FAIL shared/family: missing", StringComparison.Ordinal);
     }
@@ -113,6 +119,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldFail(1, $"FAIL shared/family/{failure}");
     }
 
@@ -128,6 +135,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Error.ShouldContain("shared/family/.Radicale.props: unreadable (not valid UTF-8)", StringComparison.Ordinal);
         run.Error.ShouldContain("big/.Radicale.props: larger than 64 KiB", StringComparison.Ordinal);
     }
@@ -143,6 +151,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Error.ShouldContain("FAIL odd/.Radicale.props: is not a regular file", StringComparison.Ordinal);
     }
 
@@ -164,6 +173,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldFail(1, $"FAIL shared/family/{failure}");
     }
 
@@ -179,6 +189,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Error.ShouldContain("shared/family/second.ics: unreadable (not valid UTF-8)", StringComparison.Ordinal);
         run.Error.ShouldContain("shared/family/huge.vcf: larger than 8192 KiB", StringComparison.Ordinal);
     }
@@ -194,6 +205,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Error.ShouldContain("canary.ics: does not end with END:VCALENDAR", StringComparison.Ordinal);
         run.Error.ShouldContain("FAIL restore-canary: the canary event is not in the restored tree. Either the snapshot predates", StringComparison.Ordinal);
     }
@@ -208,6 +220,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify("planted-by-someone-else", "shared/family");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(1);
         run.Error.ShouldStartWith("FAIL planted-by-someone-else: the canary event is not in the restored tree.", StringComparison.Ordinal);
     }
@@ -228,6 +241,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify(uid);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldSucceed();
     }
 
@@ -242,6 +256,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify("part-onepart-two");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldSucceed();
     }
 
@@ -259,6 +274,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldSucceed();
         run.Output.ShouldContain("2 item(s)", StringComparison.Ordinal);
     }
@@ -279,6 +295,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify(RadicaleTree.Canary, "shared/linked");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldFail(1, "FAIL shared/linked: is a symbolic link, which a restore is not followed through");
         run.Error.ShouldContain("FAIL shared/family/via-link.ics: is a symbolic link", StringComparison.Ordinal);
         run.Error.ShouldContain("FAIL shared/linked: missing from the restored tree (restored: ['shared/family'])", StringComparison.Ordinal);
@@ -299,6 +316,7 @@ public sealed class RadicaleRestoreTests
         run.ShouldSucceed();
         run.Output.ShouldBe("OK 1 collection(s), 2 item(s), canary restore-canary present: shared/family\n");
         var verification = await tree.Verify(RadicaleTree.Canary, "shared/family");
+        verification.ShouldNotLeakSecrets();
         verification.Error.ShouldBe("FAIL users/alice/family: is a symbolic link, which a restore is not followed through\n");
     }
 
@@ -348,6 +366,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.VerifyRoot(tree.PathOf("alias"), RadicaleTree.Canary);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(1);
         run.Error.ShouldBe("FAIL the restore directory is a symbolic link, which is not followed\n");
     }
@@ -364,6 +383,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldSucceed();
         run.Output.ShouldBe("OK 1 collection(s), 1 item(s), canary restore-canary present: .\n");
     }
@@ -380,6 +400,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         if (!closed.CanList)
         {
             run.ShouldFail(1, "FAIL .: unreadable");
@@ -398,6 +419,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         if (!closed.CanRead)
         {
             run.ShouldFail(1, "FAIL shared/family/second.ics: unreadable\n");
@@ -415,6 +437,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Error.ShouldContain("shared/family/evil?[2J.ics: starts 'garbage'", StringComparison.Ordinal);
         run.Error.ShouldNotContain("\u001b", StringComparison.Ordinal);
     }
@@ -431,6 +454,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldFail(1, "nested deeper than 64 directories");
     }
 
@@ -447,6 +471,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify();
 
         // Assert
+        run.ShouldNotLeakSecrets();
         if (!closed.CanList)
         {
             run.ShouldFail(1, "FAIL closed: unreadable");
@@ -470,6 +495,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify(RadicaleTree.Canary, expected);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldBeRefusedWithoutStandardOutput();
         run.Error.ShouldStartWith("The canary UID and each expected collection must be nonempty text", StringComparison.Ordinal);
     }
@@ -486,6 +512,7 @@ public sealed class RadicaleRestoreTests
         var run = await tree.Verify(canary);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(2);
         run.Error.ShouldStartWith("The canary UID", StringComparison.Ordinal);
     }

@@ -45,6 +45,8 @@ public sealed class VaultwardenDeclarationTests
         var result = await f.Run("apply", VaultwardenFixture.Declaration.Replace(find, replace, StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain(expected, StringComparison.Ordinal);
         f.StoreReads.ShouldBe(0);
@@ -63,6 +65,8 @@ public sealed class VaultwardenDeclarationTests
         var result = await f.Run("apply", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ShouldBeRefusedBeforeContact(f, "outside the supported ranges");
     }
 
@@ -77,6 +81,8 @@ public sealed class VaultwardenDeclarationTests
         var result = await f.Run("plan", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("between 1 and 500", StringComparison.Ordinal);
     }
@@ -91,6 +97,8 @@ public sealed class VaultwardenDeclarationTests
         var result = await f.Run("plan", VaultwardenFixture.Declaration.Replace("https://vault.example.test", "http://127.0.0.1:8080", StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
     }
 
@@ -104,6 +112,8 @@ public sealed class VaultwardenDeclarationTests
         var result = await f.Run("plan", "version: 1\nunknown: [\n");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         f.Server.Requests.ShouldBeEmpty();
     }
@@ -119,6 +129,8 @@ public sealed class VaultwardenDeclarationTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ShouldBeRefusedBeforeContact(f, "MASTER_REF is not set");
     }
 
@@ -133,6 +145,8 @@ public sealed class VaultwardenDeclarationTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ShouldBeRefusedBeforeContact(f, "item 'beta login'");
     }
 
@@ -145,6 +159,8 @@ public sealed class VaultwardenDeclarationTests
 
         // Act, Assert
         var applyRun = await f.Run("apply");
+        applyRun.ShouldNotLeakSecrets();
+        applyRun.ShouldNotHaveWrittenUnlessApplying();
         applyRun.ExitCode.ShouldBe(2);
         f.Server.Requests.ShouldBeEmpty();
     }
@@ -161,9 +177,13 @@ public sealed class VaultwardenDeclarationTests
         var result = await f.Run("apply", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Variables.Clear();
         var verifyRun = await f.Run("verify", declaration);
+        verifyRun.ShouldNotLeakSecrets();
+        verifyRun.ShouldNotHaveWrittenUnlessApplying();
         verifyRun.ExitCode.ShouldBe(0);
     }
 
@@ -178,6 +198,8 @@ public sealed class VaultwardenDeclarationTests
         var result = await f.Run("apply", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ShouldBeRefusedBeforeContact(f, "master password could not be read");
     }
 
@@ -192,6 +214,8 @@ public sealed class VaultwardenDeclarationTests
         var applyRun = await f.Run("apply", declaration);
 
         // Assert
+        applyRun.ShouldNotLeakSecrets();
+        applyRun.ShouldNotHaveWrittenUnlessApplying();
         applyRun.ExitCode.ShouldBe(0);
         f.Server.Account!["kdf"]!.GetValue<int>().ShouldBe(0);
         f.Server.Account["kdfIterations"]!.GetValue<int>().ShouldBe(100_000);

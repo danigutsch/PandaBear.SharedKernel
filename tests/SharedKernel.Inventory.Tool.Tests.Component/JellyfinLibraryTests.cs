@@ -12,8 +12,12 @@ public sealed class JellyfinLibraryTests
 
         // Act, Assert
         var planned = await f.Run("plan");
+        planned.ShouldNotLeakSecrets();
+        planned.ShouldNotHaveWrittenUnlessApplying();
         planned.Output.ShouldContain("PENDING library Films: missing, declared at /media/Films", StringComparison.Ordinal);
         var result = await f.Run("apply");
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
         var write = f.Server.Writes.ShouldHaveSingleItem();
         write.Path.ShouldBe("/Library/VirtualFolders?name=Films&collectionType=movies&refreshLibrary=true");
@@ -33,6 +37,8 @@ public sealed class JellyfinLibraryTests
 
         // Assert
         var applied = await f.Run("apply", data);
+        applied.ShouldNotLeakSecrets();
+        applied.ShouldNotHaveWrittenUnlessApplying();
         applied.ExitCode.ShouldBe(0);
         f.Server.Writes.ShouldHaveSingleItem().Path.ShouldContain("name=Home%20%26%20Away&", StringComparison.Ordinal);
     }
@@ -51,9 +57,13 @@ public sealed class JellyfinLibraryTests
         var plan = await f.Run("plan");
 
         // Assert
+        plan.ShouldNotLeakSecrets();
+        plan.ShouldNotHaveWrittenUnlessApplying();
         plan.ExitCode.ShouldBe(0);
         plan.Output.ShouldContain(expected, StringComparison.Ordinal);
         var apply = await f.Run("apply");
+        apply.ShouldNotLeakSecrets();
+        apply.ShouldNotHaveWrittenUnlessApplying();
         apply.ExitCode.ShouldBe(1);
         apply.Output.ShouldContain("DRIFT library Films", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
@@ -71,6 +81,8 @@ public sealed class JellyfinLibraryTests
         var result = await f.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
     }
 }

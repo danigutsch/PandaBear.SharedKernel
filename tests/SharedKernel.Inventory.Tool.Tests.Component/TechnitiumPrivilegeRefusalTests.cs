@@ -19,6 +19,7 @@ public sealed class TechnitiumPrivilegeRefusalTests
         var result = await fixture.Run(verb);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(2);
         result.Error.TrimEnd().ShouldBe(Refusal);
         result.Error.ShouldNotContain(FakeTechnitium.AdminPassword, StringComparison.Ordinal);
@@ -39,6 +40,7 @@ public sealed class TechnitiumPrivilegeRefusalTests
         var result = await fixture.Run(verb);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeRefusedAfterSigningOut(fixture.Server, Refusal);
     }
 
@@ -53,6 +55,7 @@ public sealed class TechnitiumPrivilegeRefusalTests
         var result = await fixture.Run("apply", ack: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeRefusedAfterSigningOut(fixture.Server, Refusal);
     }
 
@@ -70,6 +73,7 @@ public sealed class TechnitiumPrivilegeRefusalTests
         var result = await fixture.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(2);
         result.Error.ShouldContain("permission (" + right + ").", StringComparison.Ordinal);
     }
@@ -85,6 +89,7 @@ public sealed class TechnitiumPrivilegeRefusalTests
         var result = await fixture.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeRefusedAfterSigningOut(fixture.Server, "Refused before any change: the DNS server did not report the permissions of account 'admin', so it cannot be shown to hold no Administration permission.");
     }
 
@@ -101,6 +106,7 @@ public sealed class TechnitiumPrivilegeRefusalTests
         var result = await fixture.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(2);
         result.Error.ShouldContain("did not report the permissions", StringComparison.Ordinal);
     }
@@ -153,6 +159,7 @@ public sealed class TechnitiumPrivilegeRefusalTests
         var result = await fixture.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         var login = fixture.Server.Requests[0];
         login.Path.ShouldBe("user/login");
@@ -171,6 +178,7 @@ public sealed class TechnitiumPrivilegeRefusalTests
         var result = await fixture.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(2);
         fixture.Server.Requests.Select(static request => request.Path).ShouldBe(["user/login"]);
     }
@@ -185,6 +193,7 @@ public sealed class TechnitiumPrivilegeRefusalTests
         var result = await fixture.Mint();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         fixture.Server.Requests[0].Form.Keys.Order(StringComparer.Ordinal).ToList().ShouldBe(["includeInfo", "pass", "user"]);
     }
@@ -200,6 +209,7 @@ public sealed class TechnitiumPrivilegeRefusalTests
         var result = await fixture.Mint();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         result.Error.ShouldNotContain("Refused before any change", StringComparison.Ordinal);
     }

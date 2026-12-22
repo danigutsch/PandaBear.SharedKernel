@@ -11,4 +11,12 @@ internal static class SyncthingRestoreShouldExtensions
         run.Output.ShouldBeEmpty();
         run.Error.Trim().ShouldBe("The restored Syncthing files do not establish the declared device and folders.");
     }
+
+    /// <summary>Verifies that the command refused with exit code 1, wrote nothing to standard output, and printed the redacted diagnostic.</summary>
+    /// <param name="run">The screened command outcome.</param>
+    public static void ShouldBeRefusedWithRedactedDiagnostic(this ScreenedRun run)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        run.Recorded().ShouldBeRefusedWithRedactedDiagnostic();
+    }
 }

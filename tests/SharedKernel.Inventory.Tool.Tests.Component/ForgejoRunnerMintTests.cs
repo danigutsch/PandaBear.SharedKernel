@@ -15,6 +15,7 @@ public sealed class ForgejoRunnerMintTests
         var result = await ForgejoRunnerSteps.Mint(f, "acme", "ci", file);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         var row = f.Forge.Runners.Named("org:acme", "ci").ShouldHaveSingleItem();
         result.Output.ShouldContain($"OK acme/ci: registered as {row["uuid"]}", StringComparison.Ordinal);
@@ -41,6 +42,7 @@ public sealed class ForgejoRunnerMintTests
         var result = await ForgejoRunnerSteps.Mint(f, "acme", "ci", Path.Join(dir.Path, "token"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("Deleted the earlier registration of acme/ci", StringComparison.Ordinal);
         var kept = f.Forge.Runners.Named("org:acme", "ci").ShouldHaveSingleItem();
@@ -61,6 +63,7 @@ public sealed class ForgejoRunnerMintTests
         var result = await ForgejoRunnerSteps.Mint(f, "dave", "personal", Path.Join(dir.Path, "token"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Forge.Runners.Named("user:dave", "personal").ShouldHaveSingleItem();
         f.Forge.Runners.TemporaryTokens.ShouldBe(0);
@@ -82,6 +85,7 @@ public sealed class ForgejoRunnerMintTests
         var result = await ForgejoRunnerSteps.Mint(f, "dave", "personal", Path.Join(dir.Path, "token"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2, result.Output);
         f.Forge.Runners.TemporaryTokens.ShouldBe(0);
         File.Exists(Path.Join(dir.Path, "token")).ShouldBeFalse();
@@ -99,6 +103,7 @@ public sealed class ForgejoRunnerMintTests
         var result = await ForgejoRunnerSteps.Mint(f, "dave", "personal", Path.Join(dir.Path, "token"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain("The temporary token runner-register of user dave was not deleted", StringComparison.Ordinal);
     }
@@ -116,6 +121,7 @@ public sealed class ForgejoRunnerMintTests
         var result = await ForgejoRunnerSteps.Mint(f, "acme", "ci", Path.Join(dir.Path, "token"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain("returned no uuid and token. Any earlier registration of that name was already deleted", StringComparison.Ordinal);
         File.Exists(Path.Join(dir.Path, "token")).ShouldBeFalse();
@@ -134,6 +140,7 @@ public sealed class ForgejoRunnerMintTests
         var result = await ForgejoRunnerSteps.Mint(f, "acme", "ci", file);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain("the token could not be written to the output file and is lost", StringComparison.Ordinal);
         var kept = await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken);
@@ -148,6 +155,7 @@ public sealed class ForgejoRunnerMintTests
         using var dir = new TemporaryDirectory();
         f.HostName = "Runner-Host.lan";
         var onHost = await ForgejoRunnerSteps.Mint(f, "acme", "ci", Path.Join(dir.Path, "a"));
+        onHost.ShouldNotLeakSecrets();
         f.HostName = "operator-laptop";
         f.Environment["GITEA_ACTIONS"] = "true";
 
@@ -155,6 +163,7 @@ public sealed class ForgejoRunnerMintTests
         var inCi = await ForgejoRunnerSteps.Mint(f, "acme", "ci", Path.Join(dir.Path, "b"));
 
         // Assert
+        inCi.ShouldNotLeakSecrets();
         onHost.ExitCode.ShouldBe(2);
         onHost.Output.ShouldContain("REFUSING: this host is Runner-Host", StringComparison.Ordinal);
         inCi.ExitCode.ShouldBe(2);
@@ -180,6 +189,7 @@ public sealed class ForgejoRunnerMintTests
         var result = await ForgejoRunnerSteps.Mint(f, "acme", "ci", file);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("an existing file is never replaced", StringComparison.Ordinal);
         f.Forge.Requests.Where(static r => r.Path != "/api/v1/user").ShouldBeEmpty();
@@ -198,11 +208,13 @@ public sealed class ForgejoRunnerMintTests
         using var dir = new TemporaryDirectory();
 
         var unknown = await ForgejoRunnerSteps.Mint(f, "acme", "other", Path.Join(dir.Path, "token"));
+        unknown.ShouldNotLeakSecrets();
 
         // Act
         var none = await ForgejoRunnerSteps.Mint(f, "acme", "ci", Path.Join(dir.Path, "token"), ForgejoFixture.Declaration);
 
         // Assert
+        none.ShouldNotLeakSecrets();
         unknown.ExitCode.ShouldBe(2);
         unknown.Output.ShouldContain("no registration with that owner and name", StringComparison.Ordinal);
         none.ExitCode.ShouldBe(2);
@@ -223,10 +235,12 @@ public sealed class ForgejoRunnerMintTests
         var wrong = await ForgejoRunnerSteps.Mint(f, "acme", "ci", file, delegateToken: "wrong-token");
 
         // Assert
+        wrong.ShouldNotLeakSecrets();
         wrong.ExitCode.ShouldBe(2);
         f.Forge.Runners.Rows.ShouldHaveSingleItem()["id"]!.GetValue<long>().ShouldBe(1);
         File.Exists(file).ShouldBeFalse();
         var retry = await ForgejoRunnerSteps.Mint(f, "acme", "ci", file);
+        retry.ShouldNotLeakSecrets();
         retry.ExitCode.ShouldBe(0, retry.Output);
     }
 }

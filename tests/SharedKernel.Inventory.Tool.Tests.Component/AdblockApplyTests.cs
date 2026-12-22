@@ -16,6 +16,7 @@ public sealed class AdblockApplyTests
         var result = await fixture.Run("apply", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuse("apply refused");
         result.Error.ShouldContain("Review the verify output", StringComparison.Ordinal);
         fixture.ShouldNotHaveBeenContacted();
@@ -32,6 +33,7 @@ public sealed class AdblockApplyTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         result.Report!.Actions("actions").ShouldBe(["set_blocking_settings", "add_allowed_domain:media.example.test", "add_allowed_domain:shop.example.test",
             "add_blocked_domain:tracker.example.test", "force_update_block_lists", "wait_for_block_lists"]);
@@ -55,6 +57,7 @@ public sealed class AdblockApplyTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         result.Report!.Actions("actions").ShouldBeEmpty();
         fixture.Server.Writes.ShouldBe(["user/login"]);
@@ -74,6 +77,7 @@ public sealed class AdblockApplyTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         fixture.Server.Allowed.ShouldContain("extra.example.test");
         fixture.Server.Blocked.ShouldContain("old.example.test");
@@ -94,6 +98,7 @@ public sealed class AdblockApplyTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         fixture.Delays.ShouldBe([TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5)]);
     }
@@ -110,6 +115,7 @@ public sealed class AdblockApplyTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(1);
         fixture.Delays.Count.ShouldBe(35);
         result.Report!["actions"]!.AsArray().Last()!["block_list_zone_count"]!.GetValue<int>().ShouldBe(0);
@@ -129,6 +135,7 @@ public sealed class AdblockApplyTests
         var result = await fixture.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(1);
         result.Report!.Drift().ShouldBe(["blocking_disabled_live"]);
         fixture.Server.Allowed.ShouldContain("media.example.test");
@@ -143,12 +150,14 @@ public sealed class AdblockApplyTests
         fixture.Server.Overrides["blocked/add"] = (HttpStatusCode.InternalServerError, "private upstream error");
 
         var failed = await fixture.Run("apply");
+        failed.ShouldNotLeakSecrets();
         fixture.Server.Overrides.Clear();
 
         // Act
         var retried = await fixture.Run("apply");
 
         // Assert
+        retried.ShouldNotLeakSecrets();
         failed.Exit.ShouldBe(2);
         failed.Error.ShouldNotContain("private upstream", StringComparison.Ordinal);
         failed.Report!.ShouldBeNull();
@@ -165,12 +174,14 @@ public sealed class AdblockApplyTests
         fixture.Server.Listed.UnionWith(["ads.example.test", "shop.example.test"]);
 
         var refused = await fixture.Run("apply", password: "wrong-password");
+        refused.ShouldNotLeakSecrets();
         var stateAfterRefusal = (fixture.Server.Enabled, fixture.Server.Allowed.Count, fixture.Server.Blocked.Count);
 
         // Act
         var retried = await fixture.Run("apply");
 
         // Assert
+        retried.ShouldNotLeakSecrets();
         refused.Exit.ShouldBe(2);
         stateAfterRefusal.ShouldBe((false, 0, 0));
         retried.Exit.ShouldBe(0, retried.Error);
@@ -191,6 +202,7 @@ public sealed class AdblockApplyTests
         var result = await fixture.Run("apply", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
         fixture.Server.Enabled.ShouldBeFalse();
         fixture.Server.Urls.ShouldBeEmpty();

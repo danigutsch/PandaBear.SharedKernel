@@ -48,6 +48,8 @@ public sealed class NtfyDeclarationTests
         // Assert
         data.ShouldNotBe(NtfyFixture.Declaration);
         var result = await fixture.Run(data);
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Invalid ntfy site declaration", StringComparison.Ordinal);
         fixture.ShouldHaveTouchedNothing();
@@ -61,6 +63,8 @@ public sealed class NtfyDeclarationTests
 
         // Act, Assert
         var run = await fixture.Run(NtfyFixture.Declaration + new string('#', 300_000));
+        run.ShouldNotLeakSecrets();
+        run.ShouldNotHaveWrittenUnlessApplying();
         run.ExitCode.ShouldBe(2);
         fixture.Transports.ShouldBe(0);
     }
@@ -78,6 +82,8 @@ public sealed class NtfyDeclarationTests
 
         // Act, Assert
         var run = await fixture.Run("\uFEFF" + declaration);
+        run.ShouldNotLeakSecrets();
+        run.ShouldNotHaveWrittenUnlessApplying();
         run.ExitCode.ShouldBe(0);
     }
 }

@@ -17,6 +17,7 @@ public sealed class ImmichCallerTests
         var result = await ImmichImportFiles.Import(f, execute: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Server.Logins.ShouldBe(0);
         f.Server.Requests.ShouldNotContain(static request => request.Path.StartsWith("auth/", StringComparison.Ordinal));
@@ -35,6 +36,7 @@ public sealed class ImmichCallerTests
         var result = await ImmichImportFiles.Import(f, execute: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain($"Refused: Immich account '{Account}' is an administrator, but photo commands need only asset.upload and asset.statistics.", StringComparison.Ordinal);
         result.Output.ShouldNotContain(FakeImmich.ApiKey, StringComparison.Ordinal);
@@ -53,6 +55,7 @@ public sealed class ImmichCallerTests
         var result = await ImmichImportFiles.Import(f, execute: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain($"Refused: the Immich API key belongs to account 'someone.else@example.test', but the declaration names '{Account}'.", StringComparison.Ordinal);
         f.Server.Uploads.ShouldBeEmpty();
@@ -69,6 +72,7 @@ public sealed class ImmichCallerTests
         var result = await ImmichImportFiles.Import(f, execute: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("so its owner cannot be checked. The key needs exactly asset.upload, asset.statistics and user.read", StringComparison.Ordinal);
         f.Server.Uploads.ShouldBeEmpty();
@@ -85,6 +89,7 @@ public sealed class ImmichCallerTests
         var result = await ImmichImportFiles.Import(f, execute: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("(HTTP 500)", StringComparison.Ordinal);
         f.Server.Uploads.ShouldBeEmpty();
@@ -105,6 +110,7 @@ public sealed class ImmichCallerTests
         var result = await ImmichImportFiles.Import(f, execute: true);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         f.Server.Uploads.ShouldBeEmpty();
     }
@@ -121,6 +127,7 @@ public sealed class ImmichCallerTests
         var result = await photo.Verify(f);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain($"Refused: Immich account '{Account}' is an administrator", StringComparison.Ordinal);
         f.Server.Requests.ShouldNotContain(static request => request.Path.EndsWith("bulk-upload-check", StringComparison.Ordinal));
@@ -139,6 +146,7 @@ public sealed class ImmichCallerTests
         var result = await f.RunWith(ImmichFixture.Declaration.Replace(from, to, StringComparison.Ordinal), ["photos", "import", "--site", "{site}", "--source", f.Source], f.Stop.Token);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         f.Server.Requests.ShouldBeEmpty();
     }

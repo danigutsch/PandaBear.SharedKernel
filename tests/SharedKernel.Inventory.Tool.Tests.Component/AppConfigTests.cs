@@ -17,12 +17,14 @@ public sealed class AppConfigTests
         var plan = await AppConfigRunner.Run("plan", Desired, Current, Paths);
 
         // Assert
+        plan.ShouldNotLeakSecrets();
         plan.ShouldSucceed();
         var result = JsonNode.Parse(plan.Output)!;
         result["mode"]!.GetValue<string>().ShouldBe("paths");
         result["equal"]!.GetValue<bool>().ShouldBeTrue();
         result["differingPaths"]!.AsArray().ShouldBeEmpty();
         var verifyRun = await AppConfigRunner.Run("verify", Desired, Current, Paths);
+        verifyRun.ShouldNotLeakSecrets();
         verifyRun.ExitCode.ShouldBe(0);
     }
 
@@ -36,9 +38,11 @@ public sealed class AppConfigTests
         var plan = await AppConfigRunner.Run("plan", Desired, changed, Paths);
 
         // Assert
+        plan.ShouldNotLeakSecrets();
         plan.ShouldSucceed();
         JsonNode.Parse(plan.Output)!["differingPaths"]!.AsArray().Select(path => path!.GetValue<string>()).ToArray().ShouldBe(["network.web_port.host_ips"]);
         var verify = await AppConfigRunner.Run("verify", Desired, changed, Paths);
+        verify.ShouldNotLeakSecrets();
         verify.ExitCode.ShouldBe(1);
         verify.Error.ShouldContain("FAIL network.web_port.host_ips: values differ", StringComparison.Ordinal);
         verify.Output.ShouldContain("OK network.ssh_port.host_ips: equal", StringComparison.Ordinal);
@@ -51,8 +55,10 @@ public sealed class AppConfigTests
         var desired = await AppConfigRunner.Run("verify", """{"network": {}}""", Current, Paths);
 
         // Assert
+        desired.ShouldNotLeakSecrets();
         desired.Error.ShouldContain("FAIL network.web_port.host_ips: desired: missing key at network.web_port", StringComparison.Ordinal);
         var live = await AppConfigRunner.Run("verify", Desired, """{"network": {}}""", Paths);
+        live.ShouldNotLeakSecrets();
         live.Error.ShouldContain("FAIL network.web_port.host_ips: live: missing key at network.web_port", StringComparison.Ordinal);
     }
 
@@ -61,6 +67,7 @@ public sealed class AppConfigTests
     {
         // Arrange
         var plan = await AppConfigRunner.Run("plan", """{"ports": [{"a": 1}]}""", """{"ports": [{"a": 2}]}""", """[["ports", 0, "a"], ["ports", 3], ["ports", "x"]]""");
+        plan.ShouldNotLeakSecrets();
 
         // Act
         var result = JsonNode.Parse(plan.Output)!;
@@ -71,6 +78,7 @@ public sealed class AppConfigTests
         comparisons[1]!["desiredError"]!.GetValue<string>().ShouldBe("list index out of range at ports.3");
         comparisons[2]!["currentError"]!.GetValue<string>().ShouldBe("expected mapping at ports");
         var root = await AppConfigRunner.Run("plan", """[{"a": 1}]""", """[{"a": 1}]""", """[[0, "a"]]""");
+        root.ShouldNotLeakSecrets();
         JsonNode.Parse(root.Output)!["comparisons"]![0]!["pathString"]!.GetValue<string>().ShouldBe("[0].a");
     }
 
@@ -81,12 +89,15 @@ public sealed class AppConfigTests
         var plan = await AppConfigRunner.Run("plan", Desired, Current, null);
 
         // Assert
+        plan.ShouldNotLeakSecrets();
         plan.ShouldSucceed();
         JsonNode.Parse(plan.Output)!["mode"]!.GetValue<string>().ShouldBe("full");
         JsonNode.Parse(plan.Output)!["equal"]!.GetValue<bool>().ShouldBeFalse();
         var verifyRun = await AppConfigRunner.Run("verify", Desired, Current, null);
+        verifyRun.ShouldNotLeakSecrets();
         verifyRun.Error.ShouldContain("FAIL whole documents differ", StringComparison.Ordinal);
         var secondVerifyRun = await AppConfigRunner.Run("verify", Desired, Desired, "[]");
+        secondVerifyRun.ShouldNotLeakSecrets();
         secondVerifyRun.Output.ShouldContain("OK whole documents are equal", StringComparison.Ordinal);
     }
 
@@ -100,6 +111,7 @@ public sealed class AppConfigTests
         var result = await AppConfigRunner.Run("plan", document, document, paths);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("Invalid app configuration input: " + message, StringComparison.Ordinal);
         result.Output.ShouldBeEmpty();
@@ -112,6 +124,7 @@ public sealed class AppConfigTests
         var invalid = await AppConfigRunner.Run("verify", "{", "{}", null);
 
         // Assert
+        invalid.ShouldNotLeakSecrets();
         invalid.ExitCode.ShouldBe(2);
         invalid.Error.ShouldContain("Invalid app configuration input: The file is not JSON with unique property names.", StringComparison.Ordinal);
         var missing = await Invoke("app-config", "plan", "--desired", "private-absent.json", "--current", "private-absent.json");
@@ -127,6 +140,7 @@ public sealed class AppConfigTests
         var result = await AppConfigRunner.Run("plan", "[\"" + new string('x', 8 * 1024 * 1024) + "\"]", "{}", null);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Error.ShouldContain("The file is larger than 8 MiB.", StringComparison.Ordinal);
     }

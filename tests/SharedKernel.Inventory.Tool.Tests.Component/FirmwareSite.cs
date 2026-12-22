@@ -28,15 +28,13 @@ internal static class FirmwareSite
     /// <summary>Runs <c>firmware status</c>.</summary>
     /// <param name="document">The roster text.</param>
     /// <param name="args">More options.</param>
-    public static async Task<CommandRun> Run(string document, params string[] args)
+    public static async Task<ScreenedRun> Run(string document, params string[] args)
     {
         using var directory = new TemporaryDirectory();
         var path = Path.Join(directory.Path, "roster.yml");
         await File.WriteAllTextAsync(path, document, TestContext.Current.CancellationToken);
         var run = await InventoryCommandHarness.Invoke(["firmware", "status", "--site", path, .. args]);
-        run.Output.ShouldNotContain(directory.Path, StringComparison.Ordinal);
-        run.Error.ShouldNotContain(directory.Path, StringComparison.Ordinal);
-        return run;
+        return new ScreenedRun(run.ExitCode, run.Output, run.Error, new Screening([run.Output, run.Error], [directory.Path]));
     }
 
     /// <summary>Runs <c>firmware status</c> with a clock that reads the given moment.</summary>

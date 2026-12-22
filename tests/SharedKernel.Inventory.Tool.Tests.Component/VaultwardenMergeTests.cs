@@ -15,6 +15,8 @@ public sealed class VaultwardenMergeTests
         f.Stored["app.sops.yaml#vault.beta"] = "beta-rotated-value";
         f.Server.Writes.Clear();
         var result = await f.Run("apply");
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("NOTE undeclared item 'someone else's login' is in the collection and left alone", StringComparison.Ordinal);
         f.Server.Ciphers.First(item => item["id"]!.GetValue<string>() == stranger["id"]!.GetValue<string>()).ToJsonString().ShouldBe(before);
@@ -32,6 +34,8 @@ public sealed class VaultwardenMergeTests
         f.Server.Remove(static item => item["type"]!.GetValue<int>() == 1);
         var person = f.Seed("beta login", 1, "old-value", extras: true);
         var result = await f.Run("apply");
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("update value, username, address", StringComparison.Ordinal);
         using var key = f.OrganizationKey();
@@ -55,6 +59,8 @@ public sealed class VaultwardenMergeTests
         f.Server.Remove(static item => item["type"]!.GetValue<int>() == 2);
         f.Seed("alpha token", 2, extras: true);
         var reapplied = await f.Run("apply");
+        reapplied.ShouldNotLeakSecrets();
+        reapplied.ShouldNotHaveWrittenUnlessApplying();
         reapplied.ExitCode.ShouldBe(0);
         using var key = f.OrganizationKey();
         var note = f.Server.Ciphers.Where(item => item["type"]!.GetValue<int>() == 2).ToList().ShouldHaveSingleItem();
@@ -73,9 +79,13 @@ public sealed class VaultwardenMergeTests
         f.Server.Remove(static item => item["type"]!.GetValue<int>() == 1);
         var old = f.Seed("beta login", 2);
         var plan = await f.Run("plan");
+        plan.ShouldNotLeakSecrets();
+        plan.ShouldNotHaveWrittenUnlessApplying();
         plan.Output.ShouldContain("replace, because its type differs; the old item moves to the trash", StringComparison.Ordinal);
         f.Server.Writes.Clear();
         var reapplied = await f.Run("apply");
+        reapplied.ShouldNotLeakSecrets();
+        reapplied.ShouldNotHaveWrittenUnlessApplying();
         reapplied.ExitCode.ShouldBe(0);
         f.Server.Writes.Count.ShouldBe(2);
         f.Server.Writes.ShouldContain(static line => line.Contains("delete-admin", StringComparison.Ordinal));
@@ -95,6 +105,8 @@ public sealed class VaultwardenMergeTests
 
         // Assert
         var applied = await f.Run("apply", declaration);
+        applied.ShouldNotLeakSecrets();
+        applied.ShouldNotHaveWrittenUnlessApplying();
         applied.ExitCode.ShouldBe(0);
         using var key = f.OrganizationKey();
         var login = f.Server.Ciphers.Where(item => item["type"]!.GetValue<int>() == 1).ToList().ShouldHaveSingleItem();
@@ -102,6 +114,8 @@ public sealed class VaultwardenMergeTests
         f.Stored["app.sops.yaml#vault.beta"] = "a-person-rotated-this-elsewhere";
         f.Server.Writes.Clear();
         var again = await f.Run("apply", declaration);
+        again.ShouldNotLeakSecrets();
+        again.ShouldNotHaveWrittenUnlessApplying();
         again.ExitCode.ShouldBe(0, again.Output);
         f.Server.Writes.ShouldBeEmpty();
         VaultwardenFixture.Text(login["login"]!["password"], key).ShouldBe(VaultwardenFixture.BetaValue);
@@ -117,6 +131,8 @@ public sealed class VaultwardenMergeTests
         f.Seed("beta login", 1);
         f.Server.Writes.Clear();
         var result = await f.Run("apply");
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("2 items in the collection are named 'beta login'", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
@@ -134,6 +150,8 @@ public sealed class VaultwardenMergeTests
         var trashed = f.Seed("beta login", 1);
         trashed["deletedDate"] = "2030-01-01T00:00:00Z";
         var verification = await f.Run("verify");
+        verification.ShouldNotLeakSecrets();
+        verification.ShouldNotHaveWrittenUnlessApplying();
         verification.ExitCode.ShouldBe(0);
     }
 
@@ -147,6 +165,8 @@ public sealed class VaultwardenMergeTests
         var foreign = f.Seed("foreign", 1);
         foreign["name"] = "2.AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
         var result = await f.Run("verify");
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldNotContain("foreign", StringComparison.Ordinal);
     }

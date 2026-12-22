@@ -24,6 +24,7 @@ public sealed class DhcpShapeTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(2);
         result.Report.ShouldBeNull();
     }
@@ -43,6 +44,7 @@ public sealed class DhcpShapeTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(2);
         result.Report.ShouldBeNull();
     }
@@ -60,6 +62,7 @@ public sealed class DhcpShapeTests
         var result = await fixture.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(1);
         result.Report!.DifferenceFields("scope_differences").ShouldBe([reported]);
     }
@@ -75,6 +78,7 @@ public sealed class DhcpShapeTests
         var result = await fixture.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Report!.ActionList("planned_actions").ShouldBe(["add_reservation:00:11:22:33:44:56", "add_reservation:00:11:22:33:44:58"]);
     }
 
@@ -86,6 +90,7 @@ public sealed class DhcpShapeTests
         var minimal = DhcpFixture.Declaration[..DhcpFixture.Declaration.IndexOf("  leaseTimeDays", StringComparison.Ordinal)];
 
         var defaults = await fixture.Run("apply", minimal);
+        defaults.ShouldNotLeakSecrets();
 
         // Act
         var set = fixture.Server.Requests.Where(request => request.Path == "dhcp/scopes/set").ShouldHaveSingleItem();
@@ -99,6 +104,7 @@ public sealed class DhcpShapeTests
 
         var explicitly = minimal + "  dnsUpdates: true\n  allowOnlyReservedLeases: true\n  leaseTimeDays: 7\n";
         var changed = await fixture.Run("apply", explicitly);
+        changed.ShouldNotLeakSecrets();
 
         changed.Exit.ShouldBe(0, changed.Error);
         changed.Report!["actions"]![0]!["fields"]!.AsArray().Select(item => (string)item!).ShouldBe(["dnsUpdates", "leaseTimeDays", "allowOnlyReservedLeases"]);
@@ -123,6 +129,7 @@ public sealed class DhcpShapeTests
         declaration.ShouldNotBe(DhcpFixture.Declaration, reason);
 
         var result = await fixture.Run("summary", declaration);
+        result.ShouldNotLeakSecrets();
 
         result.Exit.ShouldBe(2);
     }
@@ -138,6 +145,7 @@ public sealed class DhcpShapeTests
         var result = await fixture.Run("summary", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(2);
     }
 }

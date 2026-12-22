@@ -25,6 +25,7 @@ public sealed class AccountCredentialTests
         var result = await f.Run("audit", "verify", AuthentikFixture.Declaration.Replace(from, replacement, StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.Trim().ShouldBe("Invalid Authentik site declaration: " + message);
         f.SecretReads.ShouldBe(0);
@@ -49,6 +50,7 @@ public sealed class AccountCredentialTests
         var result = await f.Run("protection", "plan", ForgejoFixture.Declaration.Replace(from, replacement, StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.Trim().ShouldBe("Invalid Forgejo site declaration: " + message);
         f.SecretReads.ShouldBe(0);
@@ -67,11 +69,13 @@ public sealed class AccountCredentialTests
         // Assert
         noAuthentik.ShouldNotBe(AuthentikFixture.Declaration);
         var auditVerification = await authentik.Run("audit", "verify", noAuthentik);
+        auditVerification.ShouldNotLeakSecrets();
         auditVerification.ExitCode.ShouldBe(2);
         using var forgejo = new ForgejoFixture();
         var noForgejo = ForgejoFixture.Declaration.Replace("operator:\n  account: operator-example\n  tokenRef: FORGE_TOKEN_REF\n", string.Empty, StringComparison.Ordinal);
         noForgejo.ShouldNotBe(ForgejoFixture.Declaration);
         var protectionPlan = await forgejo.Run("protection", "plan", noForgejo);
+        protectionPlan.ShouldNotLeakSecrets();
         protectionPlan.ExitCode.ShouldBe(2);
         authentik.Server.Requests.ShouldBeEmpty();
         forgejo.Forge.Requests.ShouldBeEmpty();

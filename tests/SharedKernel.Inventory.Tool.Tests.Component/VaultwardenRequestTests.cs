@@ -36,6 +36,8 @@ public sealed class VaultwardenRequestTests
         var result = await f.Run("apply", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
         var finish = f.Server.Bodies.First(static item => item.Line == "POST identity/accounts/register/finish").Body;
         (finish["kdf"]!.GetValue<int>(), finish["kdfIterations"]!.GetValue<int>()).ShouldBe((0, 600000));
@@ -67,7 +69,8 @@ public sealed class VaultwardenRequestTests
             body["cipher"]!["organizationId"]!.GetValue<string>().ShouldBe(f.Server.OrganizationId);
         }
 
-        await f.Run("apply", VaultwardenFixture.Declaration.Replace("collection: Shared", "collection: Other", StringComparison.Ordinal));
+        var applyRun = await f.Run("apply", VaultwardenFixture.Declaration.Replace("collection: Shared", "collection: Other", StringComparison.Ordinal));
+        applyRun.ShouldNotLeakSecrets();
         var collection = f.Server.Bodies.Last(item => item.Line == $"POST api/organizations/{f.Server.OrganizationId}/collections").Body;
         VaultwardenSites.Names(collection).ShouldBe("externalId,groups,name,users");
         collection["name"]!.GetValue<string>().ShouldStartWith("2.", StringComparison.Ordinal);
@@ -80,7 +83,8 @@ public sealed class VaultwardenRequestTests
         using var f = await VaultwardenFixture.Converged();
 
         // Act, Assert
-        await f.Run("apply", VaultwardenFixture.Declaration.Replace("username: svc", "username: svc2", StringComparison.Ordinal));
+        var applyRun = await f.Run("apply", VaultwardenFixture.Declaration.Replace("username: svc", "username: svc2", StringComparison.Ordinal));
+        applyRun.ShouldNotLeakSecrets();
         var update = f.Server.Bodies.Where(static item => item.Line.StartsWith("PUT api/ciphers/", StringComparison.Ordinal) && item.Line.EndsWith("/admin", StringComparison.Ordinal)).ShouldHaveSingleItem().Body;
         update["encryptedFor"]!.GetValue<string>().ShouldBe(f.Server.Account!["id"]!.GetValue<string>());
         using var key = f.OrganizationKey();
@@ -97,6 +101,8 @@ public sealed class VaultwardenRequestTests
 
         // Act, Assert
         var applied = await f.Run("apply", line + VaultwardenFixture.Declaration);
+        applied.ShouldNotLeakSecrets();
+        applied.ShouldNotHaveWrittenUnlessApplying();
         applied.ExitCode.ShouldBe(0);
         f.Server.DeviceIds.ShouldBe([expected]);
     }
@@ -111,6 +117,8 @@ public sealed class VaultwardenRequestTests
         var result = await f.Run("apply", VaultwardenFixture.Declaration.Replace("https://vault.example.test", "https://vault.example.test:8443/", StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Server.Origins.ShouldBe(["https://vault.example.test:8443"]);
     }

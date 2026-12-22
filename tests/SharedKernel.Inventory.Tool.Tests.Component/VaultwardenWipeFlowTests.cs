@@ -71,6 +71,8 @@ public sealed class VaultwardenWipeFlowTests
 
         using var wipes = VaultwardenWipeLog.Start();
         var result = await f.Run(verb);
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         wipes.ShouldHaveOnlyZeroedBuffers();
         wipes.ShouldSummarize(expected, result.Output);
     }
@@ -87,6 +89,8 @@ public sealed class VaultwardenWipeFlowTests
         f.Server.OrganizationRole = role;
         using var wipes = VaultwardenWipeLog.Start();
         var planRun = await f.Run("plan");
+        planRun.ShouldNotLeakSecrets();
+        planRun.ShouldNotHaveWrittenUnlessApplying();
         planRun.ExitCode.ShouldBe(1);
         wipes.ShouldHaveOnlyZeroedBuffers();
         wipes.ShouldSummarize("17x1,18x1,19x1,32x1,64x4,bigx1");
@@ -110,6 +114,8 @@ public sealed class VaultwardenWipeFlowTests
         };
         using var wipes = VaultwardenWipeLog.Start();
         var result = await f.Run("plan");
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe("The server did not confirm the declared state: The server's keys do not open with the derived key.\n");
         wipes.ShouldHaveOnlyZeroedBuffers();
@@ -135,6 +141,8 @@ public sealed class VaultwardenWipeFlowTests
             return body;
         };
         var result = await f.Run("plan");
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe("The server did not confirm the declared state: The server's answer holds no account keys.\n");
     }

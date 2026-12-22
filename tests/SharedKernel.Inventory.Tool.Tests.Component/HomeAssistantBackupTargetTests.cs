@@ -23,9 +23,13 @@ public sealed class HomeAssistantBackupTargetTests
         var plan = await f.Run("backup-target", "plan", f.Declaration(null, null, Section), false, "--live", path);
 
         // Assert
+        plan.ShouldNotLeakSecrets();
+        plan.ShouldHaveRevokedEveryGrant();
         plan.ExitCode.ShouldBe(0, plan.Output);
         plan.Output.ReplaceLineEndings("\n").TrimEnd().ShouldBe(expected);
         var verify = await f.Run("backup-target", "verify", f.Declaration(null, null, Section), false, "--live", path);
+        verify.ShouldNotLeakSecrets();
+        verify.ShouldHaveRevokedEveryGrant();
         verify.ExitCode.ShouldBe(expected == "No changes." ? 0 : 1, verify.Output);
         f.SecretReads.ShouldBeEmpty();
         f.Appliance.Requests.ShouldBeEmpty();
@@ -47,6 +51,8 @@ public sealed class HomeAssistantBackupTargetTests
         var result = await f.Run("backup-target", "confirm", f.Declaration(null, null, Section), false, "--live", path);
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(exit, result.Output);
         if (exit == 1)
         {
@@ -66,9 +72,13 @@ public sealed class HomeAssistantBackupTargetTests
         var confirmed = await f.Run("backup-target", "confirm", f.Declaration(null, null, Section), false, "--live", path);
 
         // Assert
+        confirmed.ShouldNotLeakSecrets();
+        confirmed.ShouldHaveRevokedEveryGrant();
         confirmed.ExitCode.ShouldBe(1);
         await File.WriteAllTextAsync(path, """{"mounts":[{"name":"nas_backups","type":"nfs","usage":"backup","server":"nas.example.test","path":"/export/ha-backups","state":"active\u001b[31m"}],"default_backup_mount":"nas_backups"}""", TestContext.Current.CancellationToken);
         var hostile = await f.Run("backup-target", "confirm", f.Declaration(null, null, Section), false, "--live", path);
+        hostile.ShouldNotLeakSecrets();
+        hostile.ShouldHaveRevokedEveryGrant();
         hostile.ExitCode.ShouldBe(1);
         hostile.Output.ShouldContain("mount state: unknown", StringComparison.Ordinal);
         hostile.Output.ShouldNotContain("\u001b", StringComparison.Ordinal);
@@ -89,8 +99,12 @@ public sealed class HomeAssistantBackupTargetTests
         var verified = await f.Run("backup-target", "verify", f.Declaration(null, null, Section), false, "--live", path);
 
         // Assert
+        verified.ShouldNotLeakSecrets();
+        verified.ShouldHaveRevokedEveryGrant();
         verified.ExitCode.ShouldBe(2);
         var planned = await f.Run("backup-target", "plan", f.Declaration(null, null, Section), false, "--live", f.Scratch("missing.json"));
+        planned.ShouldNotLeakSecrets();
+        planned.ShouldHaveRevokedEveryGrant();
         planned.ExitCode.ShouldBe(2);
     }
 }

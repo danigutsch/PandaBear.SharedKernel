@@ -17,6 +17,7 @@ public sealed class MintStoreTests
         var result = await fixture.MintInto(store, "--store", Reference);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         result.Output.ShouldContain("written to the site store", StringComparison.Ordinal);
         var token = fixture.Server.Tokens.ShouldHaveSingleItem().Key;
@@ -40,6 +41,7 @@ public sealed class MintStoreTests
         var result = await fixture.MintInto(store, "--store", Reference, "--output", fixture.Output);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         result.Output.ShouldContain("written to the output file and the site store", StringComparison.Ordinal);
         var written = await System.IO.File.ReadAllTextAsync(fixture.Output, TestContext.Current.CancellationToken);
@@ -61,6 +63,7 @@ public sealed class MintStoreTests
         var result = await fixture.MintInto(store, destination);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         var text = result.Output + result.Error;
         text.ShouldContain(malformed == "--output" ? "Give --output, --store or both." : "--store is '<file>#<key path>' with a file named '*.sops.yaml', '*.sops.yml' or '*.sops.json'.", StringComparison.Ordinal);
@@ -87,6 +90,7 @@ public sealed class MintStoreTests
         var result = await fixture.MintInto(store, "--store", Reference);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Error.ShouldNotBeEmpty();
         fixture.Server.Requests.ShouldBeEmpty();
@@ -102,6 +106,7 @@ public sealed class MintStoreTests
         var result = await fixture.MintWith("--store", Reference);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFail(2, "--store needs --credentials");
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -118,6 +123,7 @@ public sealed class MintStoreTests
         store.Sops.WhileSetting = () => System.IO.File.WriteAllText(path, "changed: by-someone-else\n");
 
         var result = await fixture.MintInto(store, "--store", Reference);
+        result.ShouldNotLeakSecrets();
 
         // Act
         var current = await System.IO.File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
@@ -143,6 +149,7 @@ public sealed class MintStoreTests
         var result = await fixture.MintInto(store, "--store", Reference);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         fixture.Server.Tokens.ShouldBeEmpty();
     }
@@ -155,11 +162,13 @@ public sealed class MintStoreTests
         var site = await fixture.Write("token.yml", OpenCloudFixture.Declaration);
 
         var neither = await fixture.Run("token", "mint", "--site", site, "--user", "alice");
+        neither.ShouldNotLeakSecrets();
 
         // Act
         var uncustodied = await fixture.Run("token", "mint", "--site", site, "--user", "alice", "--store", Reference);
 
         // Assert
+        uncustodied.ShouldNotLeakSecrets();
         neither.ShouldFail(2, "Give --output, --store or both.");
         uncustodied.ShouldFail(2, "--store needs --credentials");
         fixture.Server.Requests.ShouldBeEmpty();
@@ -172,11 +181,13 @@ public sealed class MintStoreTests
         using var forge = new ForgejoFixture();
 
         var neither = await forge.Run("runners", "mint", ForgejoDeclarations.WithRunners(), FakeForgejo.Token, arguments: ["--owner", "acme", "--name", "ci"]);
+        neither.ShouldNotLeakSecrets();
 
         // Act
         var uncustodied = await forge.Run("runners", "mint", ForgejoDeclarations.WithRunners(), FakeForgejo.Token, arguments: ["--owner", "acme", "--name", "ci", "--store", Reference]);
 
         // Assert
+        uncustodied.ShouldNotLeakSecrets();
         neither.ExitCode.ShouldBe(2);
         neither.Output.ShouldContain("Give --output, --store or both.", StringComparison.Ordinal);
         uncustodied.ExitCode.ShouldBe(2);

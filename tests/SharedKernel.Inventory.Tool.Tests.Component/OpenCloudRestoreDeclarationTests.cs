@@ -28,6 +28,7 @@ public sealed class OpenCloudRestoreDeclarationTests
         var result = await fixture.Verify(declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFail(2, "Invalid OpenCloud restore declaration");
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -39,11 +40,13 @@ public sealed class OpenCloudRestoreDeclarationTests
         using var fixture = new OpenCloudRestoreFixture();
 
         var result = await fixture.Verify("version: 1\n", "--timeout", "30");
+        result.ShouldNotLeakSecrets();
 
         // Act
         var absent = await fixture.VerifyFile(fixture.InDirectory("absent.yml"));
 
         // Assert
+        absent.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         absent.ExitCode.ShouldBe(2);
     }

@@ -27,6 +27,7 @@ public sealed class CredentialsDocumentTests
         var result = await f.Run(StoreProofSetup.Forgejo());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Store.Requests.Select(static r => r.Authorization).Distinct().ShouldHaveSingleItem().ShouldBe("Bearer " + FakeStoreProofStore.Bearer);
     }
@@ -45,6 +46,7 @@ public sealed class CredentialsDocumentTests
         var result = await f.Run("vaultwarden");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         store.Sops.Asked.ShouldHaveSingleItem().ShouldBe("secrets/recovery.sops.yaml#recovery.apiKey");
     }
@@ -63,6 +65,8 @@ public sealed class CredentialsDocumentTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
         store.Sops.Asked.ShouldHaveSingleItem().ShouldBe("secrets/vault.sops.yaml#vault.master");
     }

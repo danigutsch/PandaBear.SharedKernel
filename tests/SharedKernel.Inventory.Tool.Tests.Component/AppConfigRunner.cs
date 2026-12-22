@@ -2,7 +2,7 @@ using static SharedKernel.Inventory.Tool.Tests.Component.InventoryCommandHarness
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>Runs <c>app-config</c> on documents written to a private directory, and checks that no value or path reaches the transcript.</summary>
+/// <summary>Runs <c>app-config</c> on documents written to a private directory, and returns a result that checks that no value or path reaches the transcript.</summary>
 internal static class AppConfigRunner
 {
     /// <summary>Runs <c>app-config &lt;verb&gt;</c>.</summary>
@@ -10,7 +10,7 @@ internal static class AppConfigRunner
     /// <param name="desired">The desired document.</param>
     /// <param name="current">The live document.</param>
     /// <param name="paths">The paths document, or <see langword="null"/>.</param>
-    public static async Task<CommandRun> Run(string verb, string desired, string current, string? paths)
+    public static async Task<ScreenedRun> Run(string verb, string desired, string current, string? paths)
     {
         using var directory = new TemporaryDirectory();
         await File.WriteAllTextAsync(Path.Join(directory.Path, "desired.json"), desired, TestContext.Current.CancellationToken);
@@ -23,8 +23,6 @@ internal static class AppConfigRunner
         }
 
         var result = await Invoke([.. args]);
-        (result.Output + result.Error).ShouldNotContain("fixture-", StringComparison.Ordinal);
-        (result.Output + result.Error).ShouldNotContain(directory.Path, StringComparison.Ordinal);
-        return result;
+        return new ScreenedRun(result.ExitCode, result.Output, result.Error, new Screening([result.Output + result.Error], ["fixture-", directory.Path]));
     }
 }

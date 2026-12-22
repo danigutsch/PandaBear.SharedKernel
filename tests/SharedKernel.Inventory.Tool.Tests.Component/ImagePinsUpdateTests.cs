@@ -20,14 +20,17 @@ public sealed class ImagePinsUpdateTests
         var result = await f.Run("pins update", Pins(ComposeSource(File)));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain($"OK PINNED {File}:4 {Web}:1.2.3 -> {Digest('a')}", StringComparison.Ordinal);
         f.Read(File).ShouldBe(original.Replace($"{Web}:1.2.3", $"{Web}:1.2.3@{Digest('a')}", StringComparison.Ordinal));
         f.Read(File).ShouldContain("# Why these images.", StringComparison.Ordinal);
         var verified = await f.Run("pins verify", Pins(ComposeSource(File)));
+        verified.ShouldNotLeakSecrets();
         verified.ExitCode.ShouldBe(0);
         var again = f.Read(File);
         var repeated = await f.Run("pins update", Pins(ComposeSource(File)));
+        repeated.ShouldNotLeakSecrets();
         repeated.ExitCode.ShouldBe(0);
         f.Read(File).ShouldBe(again);
         f.Registry.Requests.ShouldNotContain(request => !request.StartsWith("GET ", StringComparison.Ordinal) && !request.StartsWith("HEAD ", StringComparison.Ordinal));
@@ -46,10 +49,12 @@ public sealed class ImagePinsUpdateTests
         var refused = await f.Run("pins update", Pins(ComposeSource(File)));
 
         // Assert
+        refused.ShouldNotLeakSecrets();
         refused.ExitCode.ShouldBe(1);
         refused.Output.ShouldContain("FAIL DRIFT", StringComparison.Ordinal);
         f.Read(File).ShouldBe(original);
         var adopted = await f.Run("pins update", Pins(ComposeSource(File)), "--adopt-drift");
+        adopted.ShouldNotLeakSecrets();
         adopted.ExitCode.ShouldBe(0, adopted.Output);
         adopted.Output.ShouldContain($"OK REPINNED {File}:4 {Web}:1.2.3: {Digest('a')} -> {Digest('b')}", StringComparison.Ordinal);
         f.Read(File).ShouldContain($"{Web}:1.2.3@{Digest('b')}", StringComparison.Ordinal);
@@ -68,6 +73,7 @@ public sealed class ImagePinsUpdateTests
         var result = await f.Run("pins update", Pins(ComposeSource(File)));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain($"FAIL REFUSED {File}:4 {Web}:latest: tag 'latest' floats", StringComparison.Ordinal);
         result.Output.ShouldContain("FAIL GONE", StringComparison.Ordinal);
@@ -91,6 +97,7 @@ public sealed class ImagePinsUpdateTests
         var updated = await f.Run("pins update", Pins(sources));
 
         // Assert
+        updated.ShouldNotLeakSecrets();
         updated.ExitCode.ShouldBe(0);
         f.Read(File).ShouldBe($"services:\n  web:\n    image: '{Web}:1.2.3@{Digest('a')}' # keep\n");
         f.Read("catalog.yml").ShouldContain($"        tag: \"3.4.5@{Digest('b')}\"  # why\n        pull: missing\n", StringComparison.Ordinal);
@@ -110,6 +117,7 @@ public sealed class ImagePinsUpdateTests
         var updated = await f.Run("pins update", Pins(ComposeSource("compose.yaml")));
 
         // Assert
+        updated.ShouldNotLeakSecrets();
         updated.ExitCode.ShouldBe(0);
         var rewritten = await System.IO.File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken);
         rewritten.ShouldBe([.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes($"services:\r\n  web:\r\n    image: {Web}:1.2.3@{Digest('a')}\r\n")]);
@@ -126,6 +134,7 @@ public sealed class ImagePinsUpdateTests
 
         // Act, Assert
         var updated = await f.Run("pins update", Pins(ComposeSource(File)));
+        updated.ShouldNotLeakSecrets();
         updated.ExitCode.ShouldBe(0);
         System.IO.File.GetUnixFileMode(path).ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
     }
@@ -143,6 +152,7 @@ public sealed class ImagePinsUpdateTests
         var result = await f.Run("pins update", Pins(ComposeSource("compose/app/compose.yaml") + "\n" + ComposeSource("compose/standby/compose.yaml")));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL DRIFT compose/standby/compose.yaml:4", StringComparison.Ordinal);
         result.Output.ShouldContain($"FAIL CONFLICT {Web}:1.2.3 is pinned to different digests: compose/app/compose.yaml:4 pins {Digest('b')}; compose/standby/compose.yaml:4 pins {Digest('a')}", StringComparison.Ordinal);
@@ -159,6 +169,7 @@ public sealed class ImagePinsUpdateTests
         var result = await f.Run("pins update", Pins(ComposeSource(File)));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("no image reference was found", StringComparison.Ordinal);
     }
@@ -175,6 +186,7 @@ public sealed class ImagePinsUpdateTests
         var result = await f.Run("pins update", Pins(ComposeSource(File)));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain($"FAIL WRITE {File}: the file was not changed. The file changed while the tool ran.", StringComparison.Ordinal);
         f.Read(File).ShouldBe(edited);
@@ -193,6 +205,7 @@ public sealed class ImagePinsUpdateTests
         var result = await f.Run("pins update", Pins(ComposeSource(File)));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain($"FAIL WRITE {File}: the file was not changed. The file cannot be written.", StringComparison.Ordinal);
         f.Read(File).ShouldBe(original);

@@ -15,6 +15,8 @@ public sealed class HomeAssistantConfigApplyTests
         var result = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("staged: http-settings", StringComparison.Ordinal);
         result.Output.ShouldContain("restarted: Home Assistant answers again", StringComparison.Ordinal);
@@ -35,10 +37,14 @@ public sealed class HomeAssistantConfigApplyTests
         f.Appliance.Requests.IndexOf("POST /api/config/core/check_config").ShouldBe(f.Appliance.Requests.FindIndex(static r => r.StartsWith("POST /api/config", StringComparison.Ordinal)));
 
         var again = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f));
+        again.ShouldNotLeakSecrets();
+        again.ShouldHaveRevokedEveryGrant();
         again.ExitCode.ShouldBe(0, again.Output);
         again.Output.ShouldContain("No changes.", StringComparison.Ordinal);
         core.Staged.Count.ShouldBe(1);
         var verified = await f.Run("config", "verify", HomeAssistantConfigSetup.Declaration(f));
+        verified.ShouldNotLeakSecrets();
+        verified.ShouldHaveRevokedEveryGrant();
         verified.ExitCode.ShouldBe(0);
     }
 
@@ -53,6 +59,8 @@ public sealed class HomeAssistantConfigApplyTests
         var result = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Nothing was changed: Home Assistant reports an invalid configuration.", StringComparison.Ordinal);
         f.Appliance.Core.ShouldHaveStagedNothingAndNotRestarted();
@@ -60,6 +68,8 @@ public sealed class HomeAssistantConfigApplyTests
 
         // WHY: Not even a requested restart gets past an appliance that rejects what it holds.
         var restart = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f), false, "--restart");
+        restart.ShouldNotLeakSecrets();
+        restart.ShouldHaveRevokedEveryGrant();
         restart.ExitCode.ShouldBe(2);
         f.Appliance.Core.RestartCalls.ShouldBe(0);
     }
@@ -73,15 +83,21 @@ public sealed class HomeAssistantConfigApplyTests
 
         // Act, Assert
         var wrongPassword = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f));
+        wrongPassword.ShouldNotLeakSecrets();
+        wrongPassword.ShouldHaveRevokedEveryGrant();
         wrongPassword.ExitCode.ShouldBe(2);
         f.Secrets.Remove("OWNER_CREDENTIAL");
         var withoutOwner = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f));
+        withoutOwner.ShouldNotLeakSecrets();
+        withoutOwner.ShouldHaveRevokedEveryGrant();
         withoutOwner.ExitCode.ShouldBe(2);
         f.Appliance.Core.Staged.ShouldBeEmpty();
         f.Appliance.Commands.ShouldNotContain("http/config/configure");
 
         f.Secrets["ADMIN_CREDENTIAL"] = FakeHomeAssistant.AdministratorPassword;
         var applied = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f));
+        applied.ShouldNotLeakSecrets();
+        applied.ShouldHaveRevokedEveryGrant();
         applied.ExitCode.ShouldBe(0);
         f.Appliance.Core.Staged.ShouldHaveSingleItem();
     }
@@ -99,13 +115,19 @@ public sealed class HomeAssistantConfigApplyTests
         var plan = await f.Run("config", "plan", HomeAssistantConfigSetup.Declaration(f));
 
         // Assert
+        plan.ShouldNotLeakSecrets();
+        plan.ShouldHaveRevokedEveryGrant();
         plan.Output.ReplaceLineEndings("\n").ShouldBe("pending: ingress\ningress: untrusted (400)\n1 change(s) pending.\n");
         var result = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f));
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(0, result.Output);
         core.RestartCalls.ShouldBe(1);
         core.Staged.ShouldBeEmpty();
 
         var settled = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f));
+        settled.ShouldNotLeakSecrets();
+        settled.ShouldHaveRevokedEveryGrant();
         settled.ExitCode.ShouldBe(0, settled.Output);
         core.RestartCalls.ShouldBe(1);
     }
@@ -121,8 +143,12 @@ public sealed class HomeAssistantConfigApplyTests
         var applied = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f));
 
         // Assert
+        applied.ShouldNotLeakSecrets();
+        applied.ShouldHaveRevokedEveryGrant();
         applied.ExitCode.ShouldBe(0);
         var result = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f, ingress: false), false, "--restart");
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("restarted: Home Assistant answers again", StringComparison.Ordinal);
         f.Appliance.Core.RestartCalls.ShouldBe(1);
@@ -141,6 +167,8 @@ public sealed class HomeAssistantConfigApplyTests
         var result = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f), false, "--restart");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("never stopped answering", StringComparison.Ordinal);
         f.Appliance.Core.RestartCalls.ShouldBe(1);
@@ -159,6 +187,8 @@ public sealed class HomeAssistantConfigApplyTests
         var result = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f, ingress: false), false, "--restart");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(2);
     }
 
@@ -174,6 +204,8 @@ public sealed class HomeAssistantConfigApplyTests
         var result = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f), false, "--restart");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("refused to restart", StringComparison.Ordinal);
     }
@@ -189,8 +221,12 @@ public sealed class HomeAssistantConfigApplyTests
 
         // Act, Assert
         var verified = await f.Run("config", "verify", HomeAssistantConfigSetup.Declaration(f));
+        verified.ShouldNotLeakSecrets();
+        verified.ShouldHaveRevokedEveryGrant();
         verified.Output.ShouldContain("pending: promote-http", StringComparison.Ordinal);
         var result = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f));
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(0, result.Output);
         core.Staged.ShouldBeEmpty();
         core.RestartCalls.ShouldBe(0);
@@ -209,6 +245,8 @@ public sealed class HomeAssistantConfigApplyTests
         var result = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("Independent configuration readback did not confirm the change.", StringComparison.Ordinal);
     }
@@ -225,14 +263,20 @@ public sealed class HomeAssistantConfigApplyTests
         var blocked = await f.Run("config", "apply", declaration, false, "--appliance-configuration", stale);
 
         // Assert
+        blocked.ShouldNotLeakSecrets();
+        blocked.ShouldHaveRevokedEveryGrant();
         blocked.ExitCode.ShouldBe(2);
         blocked.Output.ShouldContain("this tool cannot write that file", StringComparison.Ordinal);
         f.Appliance.Core.ShouldHaveStagedNothingAndNotRestarted();
 
         var staged = f.Scratch("staged.yaml");
         var stagedRun = await f.Run("config", "stage", declaration, false, "--output", staged, "--http-settings-output", f.Scratch("http.json"));
+        stagedRun.ShouldNotLeakSecrets();
+        stagedRun.ShouldHaveRevokedEveryGrant();
         stagedRun.ExitCode.ShouldBe(0);
         var proceeds = await f.Run("config", "apply", declaration, false, "--appliance-configuration", staged);
+        proceeds.ShouldNotLeakSecrets();
+        proceeds.ShouldHaveRevokedEveryGrant();
         proceeds.ExitCode.ShouldBe(0, proceeds.Output);
         f.Appliance.Core.Staged.ShouldHaveSingleItem();
     }
@@ -248,6 +292,8 @@ public sealed class HomeAssistantConfigApplyTests
         var result = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(2);
         f.Appliance.Core.Pending.ShouldBeNull();
         f.Appliance.Core.RestartCalls.ShouldBe(0);

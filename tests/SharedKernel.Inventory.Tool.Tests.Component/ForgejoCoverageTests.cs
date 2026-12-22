@@ -14,6 +14,7 @@ public sealed class ForgejoCoverageTests
         var result = await f.Run("protection", "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("acme/surprise: the API lists it and the declaration does not mention it", StringComparison.Ordinal);
         f.Forge.Writes.ShouldBeEmpty();
@@ -30,6 +31,7 @@ public sealed class ForgejoCoverageTests
         var result = await f.Run("protection", "plan", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("acme/typo: declared but not in the API listing", StringComparison.Ordinal);
         result.Output.ShouldContain("acme/gone: exempt from protection but not in the API listing", StringComparison.Ordinal);
@@ -46,6 +48,7 @@ public sealed class ForgejoCoverageTests
         var result = await f.Run("protection", "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("acme/scratch: named under unprotected while it still carries a branch protection rule", StringComparison.Ordinal);
         f.Forge.Writes.ShouldBeEmpty();
@@ -64,6 +67,7 @@ public sealed class ForgejoCoverageTests
         var result = await f.Run("protection", "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain(expected, StringComparison.Ordinal);
         f.Forge.Writes.ShouldBeEmpty();
@@ -80,6 +84,7 @@ public sealed class ForgejoCoverageTests
         var result = await f.Run("protection", "verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("the API listed no repository at all", StringComparison.Ordinal);
     }
@@ -96,6 +101,7 @@ public sealed class ForgejoCoverageTests
         var result = await f.Run("protection", "plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("the API listed no repository at all", StringComparison.Ordinal);
     }

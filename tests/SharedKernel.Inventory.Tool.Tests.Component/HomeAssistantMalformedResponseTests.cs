@@ -22,6 +22,8 @@ public sealed class HomeAssistantMalformedResponseTests
 
         // Act, Assert
         var applyRun = await f.Run("accounts", "apply");
+        applyRun.ShouldNotLeakSecrets();
+        applyRun.ShouldHaveRevokedEveryGrant();
         applyRun.ExitCode.ShouldBe(2);
         f.Appliance.Writes.ShouldBeEmpty();
     }
@@ -37,6 +39,8 @@ public sealed class HomeAssistantMalformedResponseTests
         var result = await f.Run("accounts", "plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("create: alex", StringComparison.Ordinal);
         result.Output.ShouldContain("create: blake", StringComparison.Ordinal);
@@ -51,6 +55,8 @@ public sealed class HomeAssistantMalformedResponseTests
 
         // Act, Assert
         var applyRun = await f.Run("accounts", "apply");
+        applyRun.ShouldNotLeakSecrets();
+        applyRun.ShouldHaveRevokedEveryGrant();
         applyRun.ExitCode.ShouldBe(2);
         f.Appliance.Writes.ShouldBe(["config/auth/create"]);
     }
@@ -64,6 +70,8 @@ public sealed class HomeAssistantMalformedResponseTests
 
         // Act, Assert
         var applyRun = await f.Run("accounts", "apply");
+        applyRun.ShouldNotLeakSecrets();
+        applyRun.ShouldHaveRevokedEveryGrant();
         applyRun.ExitCode.ShouldBe(2);
         f.Appliance.Writes.ShouldBeEmpty();
     }
@@ -77,6 +85,8 @@ public sealed class HomeAssistantMalformedResponseTests
 
         // Act, Assert
         var planRun = await f.Run("accounts", "plan");
+        planRun.ShouldNotLeakSecrets();
+        planRun.ShouldHaveRevokedEveryGrant();
         planRun.ExitCode.ShouldBe(2);
     }
 
@@ -93,6 +103,8 @@ public sealed class HomeAssistantMalformedResponseTests
         var applyRun = await f.Run("accounts", "apply", declaration, reset: true);
 
         // Assert
+        applyRun.ShouldNotLeakSecrets();
+        applyRun.ShouldHaveRevokedEveryGrant();
         applyRun.ExitCode.ShouldBe(2);
         f.Appliance.Writes.ShouldBeEmpty();
     }
@@ -106,6 +118,8 @@ public sealed class HomeAssistantMalformedResponseTests
 
         // Act, Assert
         var planRun = await f.Run("accounts", "plan");
+        planRun.ShouldNotLeakSecrets();
+        planRun.ShouldHaveRevokedEveryGrant();
         planRun.ExitCode.ShouldBe(0);
     }
 
@@ -121,6 +135,8 @@ public sealed class HomeAssistantMalformedResponseTests
         var planRun = await f.Run("accounts", "plan", declaration);
 
         // Assert
+        planRun.ShouldNotLeakSecrets();
+        planRun.ShouldHaveRevokedEveryGrant();
         planRun.ExitCode.ShouldBe(0);
     }
 
@@ -136,6 +152,8 @@ public sealed class HomeAssistantMalformedResponseTests
 
         // Act, Assert
         var applyRun = await f.Run("camera", "apply");
+        applyRun.ShouldNotLeakSecrets();
+        applyRun.ShouldHaveRevokedEveryGrant();
         applyRun.ExitCode.ShouldBe(2);
         f.Appliance.Requests.ShouldNotContain(static request => request.StartsWith("POST /api/config", StringComparison.Ordinal));
     }
@@ -149,6 +167,8 @@ public sealed class HomeAssistantMalformedResponseTests
 
         // Act, Assert
         var planRun = await f.Run("camera", "plan");
+        planRun.ShouldNotLeakSecrets();
+        planRun.ShouldHaveRevokedEveryGrant();
         planRun.ExitCode.ShouldBe(2);
     }
 
@@ -163,6 +183,8 @@ public sealed class HomeAssistantMalformedResponseTests
         var result = await f.Run("camera", "plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(0);
         result.Output.ShouldContain("create: camera entry", StringComparison.Ordinal);
     }
@@ -181,6 +203,8 @@ public sealed class HomeAssistantMalformedResponseTests
 
         // Act, Assert
         var applyRun = await f.Run("camera", "apply");
+        applyRun.ShouldNotLeakSecrets();
+        applyRun.ShouldHaveRevokedEveryGrant();
         applyRun.ExitCode.ShouldBe(2);
         f.Appliance.Entries.ShouldBeEmpty();
     }

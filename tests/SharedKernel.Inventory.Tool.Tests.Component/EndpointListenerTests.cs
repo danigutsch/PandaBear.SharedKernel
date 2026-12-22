@@ -15,6 +15,7 @@ public sealed class EndpointListenerTests
         var result = await f.Run("listeners", EndpointDeclarations.Ports([open], [closed]));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain($"OK 127.0.0.1:{open} accepts connections", StringComparison.Ordinal);
         result.Output.ShouldContain($"OK 127.0.0.1:{closed} refuses connections, as declared", StringComparison.Ordinal);
@@ -32,9 +33,11 @@ public sealed class EndpointListenerTests
         var result = await f.Run("listeners", EndpointDeclarations.Ports([stopped], []));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain($"FAIL 127.0.0.1:{stopped} must be open: closed (refused)", StringComparison.Ordinal);
         var listenersRun = await f.Run("listeners", EndpointDeclarations.Ports([sockets.Open()], []));
+        listenersRun.ShouldNotLeakSecrets();
         listenersRun.ExitCode.ShouldBe(0);
     }
 
@@ -50,9 +53,11 @@ public sealed class EndpointListenerTests
         var result = await f.Run("listeners", EndpointDeclarations.Ports([], [opened]));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain($"FAIL 127.0.0.1:{opened} must be closed, but it accepts connections", StringComparison.Ordinal);
         var listenersRun = await f.Run("listeners", EndpointDeclarations.Ports([], [sockets.Closed()]));
+        listenersRun.ShouldNotLeakSecrets();
         listenersRun.ExitCode.ShouldBe(0);
     }
 
@@ -68,9 +73,11 @@ public sealed class EndpointListenerTests
         var asOpen = await f.Run("listeners", EndpointDeclarations.Ports([silent], []), "0.4");
 
         // Assert
+        asOpen.ShouldNotLeakSecrets();
         asOpen.ExitCode.ShouldBe(1);
         asOpen.Output.ShouldContain($"FAIL 127.0.0.1:{silent} must be open: no answer (filtered or dropped)", StringComparison.Ordinal);
         var asClosed = await f.Run("listeners", EndpointDeclarations.Ports([], [silent]), "0.4");
+        asClosed.ShouldNotLeakSecrets();
         asClosed.ExitCode.ShouldBe(0, asClosed.Output);
         asClosed.Output.ShouldContain("does not answer (filtered or dropped); nothing accepts a connection, but the port is not proven closed", StringComparison.Ordinal);
     }
@@ -85,6 +92,7 @@ public sealed class EndpointListenerTests
         var result = await f.Run("listeners", "version: 1\nlisteners:\n  address: 255.255.255.255\n  closed: [9]\n", "0.4");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL 255.255.255.255:9 must be closed:", StringComparison.Ordinal);
     }
@@ -101,6 +109,7 @@ public sealed class EndpointListenerTests
         var missing = await f.Run("listeners", declaration);
 
         // Assert
+        missing.ShouldNotLeakSecrets();
         missing.ExitCode.ShouldBe(2);
         missing.Output.ShouldContain("UNPROVEN 127.0.0.1: could not read the listener census:", StringComparison.Ordinal);
         missing.Output.ShouldNotContain("accepts connections", StringComparison.Ordinal);
@@ -120,6 +129,7 @@ public sealed class EndpointListenerTests
         var result = await f.Run("listeners", EndpointDeclarations.Ports([], [], census));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain($"reachability from this host: 127.0.0.1:{served} open", StringComparison.Ordinal);
         result.Output.ShouldContain($"reachability from this host: 127.0.0.1:{pinned} closed (refused)", StringComparison.Ordinal);
@@ -127,6 +137,7 @@ public sealed class EndpointListenerTests
         result.Output.ShouldContain("1 finding(s); declare each in the census policy or take the listener away", StringComparison.Ordinal);
         f.Write("census/ss.txt", $"LISTEN 0 4096 0.0.0.0:{served} 0.0.0.0:*\nLISTEN 0 4096 127.0.0.1:{pinned} 0.0.0.0:*\n");
         var repaired = await f.Run("listeners", EndpointDeclarations.Ports([], [], census));
+        repaired.ShouldNotLeakSecrets();
         repaired.ExitCode.ShouldBe(0, repaired.Output);
         repaired.Output.ShouldContain("OK every reachable listener is declared, and every declaration is live", StringComparison.Ordinal);
     }
@@ -144,6 +155,7 @@ public sealed class EndpointListenerTests
         var result = await f.Run("listeners", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL undeclared 0.0.0.0:8080: listening where the segment can reach it, declared nowhere", StringComparison.Ordinal);
         result.Output.ShouldContain("FAIL undeclared_v6 [::]:443:", StringComparison.Ordinal);
@@ -167,6 +179,7 @@ public sealed class EndpointListenerTests
         var result = await f.Run("listeners", "version: 1\nlisteners:\n  address: 127.0.0.1" + Census);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("edge attested 2026-03-01 from off the line", StringComparison.Ordinal);
         result.Output.ShouldContain("OK every reachable listener is declared, and every declaration is live", StringComparison.Ordinal);

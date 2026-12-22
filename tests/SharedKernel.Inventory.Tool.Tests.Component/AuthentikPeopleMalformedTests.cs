@@ -19,6 +19,7 @@ public sealed class AuthentikPeopleMalformedTests
         var result = await f.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldNotConfirm();
     }
 
@@ -33,6 +34,7 @@ public sealed class AuthentikPeopleMalformedTests
         var result = await f.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("NOTE x: account is not declared (left alone)", StringComparison.Ordinal);
     }
@@ -48,6 +50,7 @@ public sealed class AuthentikPeopleMalformedTests
         var result = await f.Run("verify", extra: ["--require-admin-mfa"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("DRIFT alice: admins member without a confirmed second factor", StringComparison.Ordinal);
     }
@@ -63,6 +66,7 @@ public sealed class AuthentikPeopleMalformedTests
         var result = await f.Run("mfa-reset", extra: ["--person", "alice", "--ack"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldNotConfirm();
     }
 
@@ -77,12 +81,14 @@ public sealed class AuthentikPeopleMalformedTests
         var unknown = await f.Run("mfa-reset", extra: ["--person", "bob"]);
 
         // Assert
+        unknown.ShouldNotLeakSecrets();
         unknown.ExitCode.ShouldBe(2);
         unknown.Output.ShouldContain("unknown authenticator class unknown", StringComparison.Ordinal);
         f.Server.Overrides["GET authenticators/admin/all"] = $$"""[{"pk":7,"meta_model_name":"{{Totp}}"}]""";
         var bob = f.Server.UserKey("bob");
         f.Server.Overrides["GET authenticators/admin/totp"] = """{"pagination":{"next":0},"results":[{"pk":7,"user":{"pk":""" + bob + """}}]}""";
         var described = await f.Run("mfa-reset", extra: ["--person", "bob"]);
+        described.ShouldNotLeakSecrets();
         described.ExitCode.ShouldBe(0, described.Output);
         described.Output.ShouldContain("- totp \"(unnamed)\" (created -)", StringComparison.Ordinal);
     }
@@ -102,6 +108,7 @@ public sealed class AuthentikPeopleMalformedTests
         var result = await f.Run("posture");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("? has no paper code left", StringComparison.Ordinal);
     }
@@ -117,6 +124,7 @@ public sealed class AuthentikPeopleMalformedTests
         var result = await f.Run("apply", extra: ["--links-file", f.PathOf("links.txt")]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldNotConfirm();
     }
 
@@ -133,6 +141,7 @@ public sealed class AuthentikPeopleMalformedTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain("OK alice: updated name", StringComparison.Ordinal);
     }

@@ -21,7 +21,8 @@ public sealed class VaultwardenShapeTests
 
             return body;
         };
-        await f.Expect("plan", 2, "The server did not confirm the declared state: The server's profile holds no account id.\n");
+        var planRun = await f.Run("plan");
+        planRun.ShouldPrintExactly(2, "The server did not confirm the declared state: The server's profile holds no account id.\n");
     }
 
     [Theory]
@@ -56,7 +57,8 @@ public sealed class VaultwardenShapeTests
 
             return body;
         };
-        await f.Expect("plan", exit, expected);
+        var planRun = await f.Run("plan");
+        planRun.ShouldPrintExactly(exit, expected);
     }
 
     [Fact]
@@ -67,7 +69,8 @@ public sealed class VaultwardenShapeTests
         f.Rewrite = (path, body) => path == "api/organizations" ? new JsonObject() : body;
 
         // Act
-        await f.Expect("apply", 2, "CONVERGED account registered\nThe server did not confirm the declared state: The server created no organization.\n");
+        var applyRun = await f.Run("apply");
+        applyRun.ShouldPrintExactly(2, "CONVERGED account registered\nThe server did not confirm the declared state: The server created no organization.\n");
     }
 
     [Theory]
@@ -98,7 +101,8 @@ public sealed class VaultwardenShapeTests
 
             return body;
         };
-        await f.Expect("plan", shape == "no-list" ? 2 : 0, shape == "no-list"
+        var planRun = await f.Run("plan");
+        planRun.ShouldPrintExactly(shape == "no-list" ? 2 : 0, shape == "no-list"
             ? "OK organization 'Home'\nOK collection 'Shared'\nThe server did not confirm the declared state: The item list is malformed.\n"
             : "OK organization 'Home'\nOK collection 'Shared'\nPENDING item 'alpha token': create\nPENDING item 'beta login': create\n");
     }
@@ -171,7 +175,8 @@ public sealed class VaultwardenShapeTests
                     return body;
             }
         };
-        await f.Expect("plan", exit, expected);
+        var planRun = await f.Run("plan");
+        planRun.ShouldPrintExactly(exit, expected);
     }
 
     [Theory]
@@ -183,7 +188,8 @@ public sealed class VaultwardenShapeTests
         f.Rewrite = (path, body) => path == route || (route.EndsWith("/collections", StringComparison.Ordinal) && path.EndsWith("/collections", StringComparison.Ordinal) && body?["id"] is not null) ? new JsonArray() : body;
 
         // Act
-        await f.Expect("apply", 2, expected);
+        var applyRun = await f.Run("apply");
+        applyRun.ShouldPrintExactly(2, expected);
     }
 
     [Fact]
@@ -202,7 +208,8 @@ public sealed class VaultwardenShapeTests
 
             return body;
         };
-        await f.Expect("plan", 2, "The server did not confirm the declared state: The server's answer holds no account keys.\n");
+        var planRun = await f.Run("plan");
+        planRun.ShouldPrintExactly(2, "The server did not confirm the declared state: The server's answer holds no account keys.\n");
     }
 
     [Fact]
@@ -213,6 +220,7 @@ public sealed class VaultwardenShapeTests
 
         // Act, Assert
         f.Rewrite = (path, body) => path.EndsWith("/collections", StringComparison.Ordinal) && body?["id"] is not null ? new JsonArray() : body;
-        await f.Expect("apply", VaultwardenSites.With("collection: Shared", "collection: Other"), 2, "OK organization 'Home'\nThe server did not confirm the declared state: The server created no collection.\n");
+        var applyRun = await f.Run("apply", VaultwardenSites.With("collection: Shared", "collection: Other"));
+        applyRun.ShouldPrintExactly(2, "OK organization 'Home'\nThe server did not confirm the declared state: The server created no collection.\n");
     }
 }

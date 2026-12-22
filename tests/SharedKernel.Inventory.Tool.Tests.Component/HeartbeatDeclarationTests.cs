@@ -23,6 +23,7 @@ public sealed class HeartbeatDeclarationTests
         var result = await fixture.Run(declaration: HeartbeatFixture.Declaration.Replace(original, replacement, StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(2);
         result.Error.ShouldContain("Invalid heartbeat declaration", StringComparison.Ordinal);
         fixture.Server.Requests.ShouldBeEmpty();
@@ -41,6 +42,7 @@ public sealed class HeartbeatDeclarationTests
         var result = await fixture.Run(declaration: HeartbeatFixture.Declaration + "\n" + line + "\n");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(2);
         fixture.Server.Requests.ShouldBeEmpty();
     }
@@ -55,6 +57,7 @@ public sealed class HeartbeatDeclarationTests
         var result = await fixture.Run(declaration: HeartbeatFixture.Declaration + "\naddress: 192.0.2.33\n");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Exit.ShouldBe(0, result.Error);
     }
 }

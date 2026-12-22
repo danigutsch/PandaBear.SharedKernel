@@ -14,9 +14,11 @@ public sealed class AuthentikPeopleMfaTests
         var noted = await f.Run("verify");
 
         // Assert
+        noted.ShouldNotLeakSecrets();
         noted.ExitCode.ShouldBe(0, noted.Output);
         noted.Output.ShouldContain("NOTE alice: admins member without a confirmed second factor", StringComparison.Ordinal);
         var required = await f.Run("verify", extra: ["--require-admin-mfa"]);
+        required.ShouldNotLeakSecrets();
         required.ExitCode.ShouldBe(1);
         required.Output.ShouldContain("DRIFT alice: admins member without a confirmed second factor", StringComparison.Ordinal);
     }
@@ -34,6 +36,7 @@ public sealed class AuthentikPeopleMfaTests
         var result = await f.Run("verify", extra: ["--require-admin-mfa"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("OK every admins member has a confirmed second factor", StringComparison.Ordinal);
     }
@@ -48,6 +51,7 @@ public sealed class AuthentikPeopleMfaTests
         var result = await f.Run("verify", AuthentikPeopleFixture.Declaration.Replace("  adminGroup: admins\n", string.Empty, StringComparison.Ordinal), ["--require-admin-mfa"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("needs people.adminGroup", StringComparison.Ordinal);
         f.Server.Requests.Where(static r => r.Method != "GET").ShouldBeEmpty();
@@ -63,6 +67,7 @@ public sealed class AuthentikPeopleMfaTests
         var result = await f.Run("verify", AuthentikPeopleFixture.Declaration.Replace("  adminGroup: admins\n", string.Empty, StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Server.Requests.ShouldNotContain(static r => r.Path.Contains("authenticators", StringComparison.Ordinal));
     }

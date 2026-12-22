@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>Runs the normal <c>dns-records recovery</c> commands against a fake secondary server and rejects any transcript that discloses a secret.</summary>
+/// <summary>Runs the normal <c>dns-records recovery</c> commands against a fake secondary server and returns results that name what no transcript may disclose: a secret.</summary>
 internal sealed class DnsRecoveryFixture : IDisposable
 {
     /// <summary>The comment that marks an override as the recovery's own.</summary>
@@ -42,7 +42,7 @@ internal sealed class DnsRecoveryFixture : IDisposable
     /// <param name="declaration">The declaration text.</param>
     /// <param name="password">The credential the environment holds.</param>
     /// <param name="omitTarget">Whether <c>--target</c> is left out altogether.</param>
-    public async Task<(int Exit, JsonObject? Report, string Error)> Run(string verb, string service = "vault", string? target = null, bool ack = false,
+    public async Task<ScreenedReport> Run(string verb, string service = "vault", string? target = null, bool ack = false,
         string declaration = Declaration, string? password = FakeTechnitium.AdminPassword, bool omitTarget = false)
     {
         var path = Path.Join(directory.Path, "private-recovery.yml");
@@ -65,15 +65,10 @@ internal sealed class DnsRecoveryFixture : IDisposable
         }
 
         var run = await InventoryCommandHarness.Capture(root.Parse([.. args]));
-        var transcript = run.Output + run.Error;
-        foreach (var secret in new[] { FakeTechnitium.AdminPassword, FakeTechnitium.Session, "private-recovery" })
-        {
-            transcript.ShouldNotContain(secret, StringComparison.Ordinal);
-        }
-
+        var screening = new Screening([run.Output + run.Error], [FakeTechnitium.AdminPassword, FakeTechnitium.Session, "private-recovery"]);
         var text = run.Output;
         var isReport = text.Length > 0 && text[0] == '{';
-        return (run.ExitCode, isReport ? JsonNode.Parse(text)!.AsObject() : null, isReport ? run.Error : text + run.Error);
+        return new ScreenedReport(run.ExitCode, isReport ? JsonNode.Parse(text)!.AsObject() : null, isReport ? run.Error : text + run.Error, screening);
     }
 
     /// <summary>Removes the temporary declaration and releases the transport.</summary>

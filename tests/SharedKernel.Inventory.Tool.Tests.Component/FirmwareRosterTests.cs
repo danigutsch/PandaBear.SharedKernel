@@ -27,6 +27,7 @@ public sealed class FirmwareRosterTests
         var run = await Run(Roster(Device("ok", Reading("1")), device), "--today", Today);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldBeRefusedWithoutAReport();
         run.Error.ShouldStartWith("Invalid firmware roster: ", StringComparison.Ordinal);
         run.Error.ShouldContain($"{reason}", StringComparison.Ordinal);
@@ -47,6 +48,7 @@ public sealed class FirmwareRosterTests
         var run = await Run(document, "--today", Today);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldBeRefusedWithoutAReport();
         run.Error.ShouldStartWith("Invalid firmware roster", StringComparison.Ordinal);
     }
@@ -62,6 +64,7 @@ public sealed class FirmwareRosterTests
         var run = await Run(Roster("{" + Good + ", neverReadBecause: " + reason + "}"), "--today", Today);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldBeRefusedWithoutAReport();
         run.Error.ShouldContain("A reason is a nonempty text", StringComparison.Ordinal);
     }
@@ -71,11 +74,13 @@ public sealed class FirmwareRosterTests
     {
         // Arrange
         var reason = await Run(Roster("{" + Good + ", neverReadBecause: " + new string('x', 4097) + "}"), "--today", Today);
+        reason.ShouldNotLeakSecrets();
 
         // Act
         var name = await Run(Roster("{device: " + new string('d', 257) + ", what: w, updatePath: human, reader: x, neverReadBecause: r}"), "--today", Today);
 
         // Assert
+        name.ShouldNotLeakSecrets();
         reason.Error.ShouldContain("A reason is a nonempty text", StringComparison.Ordinal);
         name.Error.ShouldContain("at most 256 characters", StringComparison.Ordinal);
         name.Output.ShouldBeEmpty();
@@ -105,6 +110,7 @@ public sealed class FirmwareRosterTests
         var run = await Run(Roster(device), "--today", Today);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldSucceed();
         run.Output.ShouldStartWith("ok       a: w - 1 [lane] read 2026-08-31 by human\n", StringComparison.Ordinal);
     }

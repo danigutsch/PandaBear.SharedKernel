@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>Runs the normal <c>technitium adblock</c> commands against a stateful fake server and rejects any transcript that discloses a secret.</summary>
+/// <summary>Runs the normal <c>technitium adblock</c> commands against a stateful fake server and returns results that name what no transcript may disclose: a secret.</summary>
 internal sealed class AdblockFixture : IDisposable
 {
     /// <summary>A synthetic enforce declaration with every key present.</summary>
@@ -94,7 +94,7 @@ internal sealed class AdblockFixture : IDisposable
     }
 
     /// <summary>Runs one command and returns the exit code, parsed report and both streams.</summary>
-    public async Task<(int Exit, JsonObject? Report, string Error)> Run(string verb, string declaration = Declaration, string? password = FakeTechnitium.AdminPassword)
+    public async Task<ScreenedReport> Run(string verb, string declaration = Declaration, string? password = FakeTechnitium.AdminPassword)
     {
         var path = Path.Join(directory.Path, "private-adblock.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);
@@ -109,13 +109,8 @@ internal sealed class AdblockFixture : IDisposable
         });
         var root = new RootCommand { TechnitiumCommandLine.Create(operation) };
         var run = await InventoryCommandHarness.Capture(root.Parse(["technitium", "adblock", verb, "--site", path]));
-        var transcript = run.Output + run.Error;
-        foreach (var secret in new[] { FakeTechnitium.AdminPassword, FakeTechnitium.Session, "private-list-key", "private-adblock" })
-        {
-            transcript.ShouldNotContain(secret, StringComparison.Ordinal);
-        }
-
-        return (run.ExitCode, run.Output.Length == 0 ? null : JsonNode.Parse(run.Output)!.AsObject(), run.Error);
+        var screening = new Screening([run.Output + run.Error], [FakeTechnitium.AdminPassword, FakeTechnitium.Session, "private-list-key", "private-adblock"]);
+        return new ScreenedReport(run.ExitCode, run.Output.Length == 0 ? null : JsonNode.Parse(run.Output)!.AsObject(), run.Error, screening);
     }
 
     /// <summary>Runs a command whose declaration file does not exist.</summary>

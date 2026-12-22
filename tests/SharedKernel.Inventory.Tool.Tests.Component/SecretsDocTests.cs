@@ -16,6 +16,7 @@ public sealed class SecretsDocTests
         var result = await f.Run("doc generate", Declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("docs/runbook.md: registry reference re-rendered", StringComparison.Ordinal);
         f.Read("docs/runbook.md").ReplaceLineEndings("\n").ShouldBe($"# Runbook\n\nBefore.\n\n{Rendered.ReplaceLineEndings("\n")}\n\nAfter.\n");
@@ -26,16 +27,19 @@ public sealed class SecretsDocTests
     {
         // Arrange
         using var f = Site();
-        await f.Run("doc generate", Declaration);
+        var docGenerateRun = await f.Run("doc generate", Declaration);
+        docGenerateRun.ShouldNotLeakSecrets();
         var written = f.Read("docs/runbook.md");
 
         // Act
         var again = await f.Run("doc generate", Declaration);
 
         // Assert
+        again.ShouldNotLeakSecrets();
         again.ExitCode.ShouldBe(0);
         again.Output.ShouldContain("already current", StringComparison.Ordinal);
         var verifyRun = await f.Run("doc verify", Declaration);
+        verifyRun.ShouldNotLeakSecrets();
         verifyRun.ExitCode.ShouldBe(0);
         f.Read("docs/runbook.md").ShouldBe(written);
     }
@@ -51,6 +55,7 @@ public sealed class SecretsDocTests
         var result = await f.Run("doc verify", Declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFailVerificationReporting("docs/runbook.md: registry reference is stale");
         f.Read("docs/runbook.md").ShouldBe(before);
     }
@@ -60,16 +65,20 @@ public sealed class SecretsDocTests
     {
         // Arrange
         using var f = Site();
-        await f.Run("doc generate", Declaration);
+        var docGenerateRun = await f.Run("doc generate", Declaration);
+        docGenerateRun.ShouldNotLeakSecrets();
         f.Write("registry.yml", Registry.Replace("origin: external", "origin: vendor", StringComparison.Ordinal));
 
         // Act, Assert
         var verifyRun = await f.Run("doc verify", Declaration);
+        verifyRun.ShouldNotLeakSecrets();
         verifyRun.ExitCode.ShouldBe(1);
         var generateRun = await f.Run("doc generate", Declaration);
+        generateRun.ShouldNotLeakSecrets();
         generateRun.ExitCode.ShouldBe(0);
         f.Read("docs/runbook.md").ShouldContain("| vendor |", StringComparison.Ordinal);
         var secondVerifyRun = await f.Run("doc verify", Declaration);
+        secondVerifyRun.ShouldNotLeakSecrets();
         secondVerifyRun.ExitCode.ShouldBe(0);
     }
 
@@ -81,12 +90,14 @@ public sealed class SecretsDocTests
         var generateRun = await f.Run("doc generate", Declaration);
 
         // Assert
+        generateRun.ShouldNotLeakSecrets();
         generateRun.ExitCode.ShouldBe(0);
         var text = f.Read("docs/runbook.md");
         text.ShouldContain("\r\n### Stored secrets", StringComparison.Ordinal);
         text.Replace("\r\n", "", StringComparison.Ordinal).ShouldNotContain('\n');
         text.ShouldEndWith("After.", StringComparison.Ordinal);
         var verifyRun = await f.Run("doc verify", Declaration);
+        verifyRun.ShouldNotLeakSecrets();
         verifyRun.ExitCode.ShouldBe(0);
     }
 
@@ -106,6 +117,7 @@ public sealed class SecretsDocTests
         var result = await f.Run("doc generate", Declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeRefusedReporting("Registry reference failed: ");
         f.Read("docs/runbook.md").ShouldBe(runbook);
     }
@@ -128,6 +140,7 @@ public sealed class SecretsDocTests
         var result = await f.Run("doc generate", Declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(exitCode, result.Output);
     }
 
@@ -142,6 +155,7 @@ public sealed class SecretsDocTests
         var result = await f.Run("doc generate", Declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeRefusedReporting("The file does not exist.");
     }
 
@@ -166,6 +180,7 @@ public sealed class SecretsDocTests
         var result = await f.Run("doc generate", "version: 1\n" + body);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuseSecretsDeclaration();
     }
 
@@ -179,6 +194,7 @@ public sealed class SecretsDocTests
         var result = await f.Run("doc generate", Declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeRefusedReporting("stored[0] column Origin is not a single value.");
         result.Output.ShouldNotContain("private-text", StringComparison.Ordinal);
     }
@@ -193,6 +209,7 @@ public sealed class SecretsDocTests
         var result = await f.Run("doc verify", "version: 1\nfiles:\n  suffixes: [.sops.yml]\n");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeRefusedReporting("no document section");
     }
 
@@ -207,6 +224,7 @@ public sealed class SecretsDocTests
         var generateRun = await f.Run("doc generate", declaration);
 
         // Assert
+        generateRun.ShouldNotLeakSecrets();
         generateRun.ExitCode.ShouldBe(0);
         f.Read("docs/runbook.md").ReplaceLineEndings("\n").ShouldBe("x\nBEGIN\n\n## Items (1)\n\n| Name | Flags |\n|---|---|\n| a | - |\n\nEND\ny\n");
     }
@@ -260,6 +278,7 @@ public sealed class SecretsDocTests
         var generateRun = await f.Run("doc generate", declaration);
 
         // Assert
+        generateRun.ShouldNotLeakSecrets();
         generateRun.ExitCode.ShouldBe(0);
         f.Read("docs/runbook.md").ShouldContain("## Items (7: 2 tagged, 1 flagged, 4 allowed, 0 nested)", StringComparison.Ordinal);
     }
@@ -279,6 +298,7 @@ public sealed class SecretsDocTests
         var result = await f.Run("doc generate", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuseSecretsDeclaration();
     }
 
@@ -298,6 +318,7 @@ public sealed class SecretsDocTests
         var result = await f.Run("doc generate", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuseSecretsDeclaration();
     }
 
@@ -315,6 +336,7 @@ public sealed class SecretsDocTests
         var result = await f.Run("doc generate", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuseSecretsDeclaration();
     }
 
@@ -330,6 +352,7 @@ public sealed class SecretsDocTests
         var result = await f.Run("doc generate", Declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeRefusedReporting("Registry reference failed: access was denied.");
     }
 

@@ -24,6 +24,8 @@ public sealed class HomeAssistantMalformedAnswerTests
         var result = await f.Run("config", "check", HomeAssistantConfigSetup.Declaration(f));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldNotContain(Private, StringComparison.Ordinal);
         f.Appliance.Core.RestartCalls.ShouldBe(0);
@@ -46,6 +48,8 @@ public sealed class HomeAssistantMalformedAnswerTests
         var result = await f.Run("restore", "confirm", f.Declaration(null, null, Section), false, "abc12345", "--remove-drill-copy");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldNotContain(Private, StringComparison.Ordinal);
         f.Appliance.Core.Backups.Keys.ToArray().ShouldBe(["abc12345"]);
@@ -62,6 +66,8 @@ public sealed class HomeAssistantMalformedAnswerTests
         var result = await f.Run("restore", "confirm", f.Declaration(null, null, Section), false, "abc12345");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("not listed", StringComparison.Ordinal);
     }
@@ -77,6 +83,8 @@ public sealed class HomeAssistantMalformedAnswerTests
         var result = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldNotContain(Private, StringComparison.Ordinal);
         f.Appliance.Core.ShouldHaveStagedNothingAndNotRestarted();
@@ -96,6 +104,8 @@ public sealed class HomeAssistantMalformedAnswerTests
         var result = await f.Run("config", "apply", HomeAssistantConfigSetup.Declaration(f, ingress: false));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.Output.ShouldNotContain(Private, StringComparison.Ordinal);
         f.Appliance.Core.Staged.ShouldHaveSingleItem();
         f.Appliance.Core.RestartCalls.ShouldBe(0);
@@ -113,6 +123,8 @@ public sealed class HomeAssistantMalformedAnswerTests
         var result = await f.Run("restore", "verify", f.Declaration(null, null, Section), false, "--archive-root", f.Scratch("restored"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("(status 0)", StringComparison.Ordinal);
         f.Appliance.Core.Backups.ShouldBeEmpty();
@@ -134,6 +146,8 @@ public sealed class HomeAssistantMalformedAnswerTests
         var result = await f.Run("restore", "verify", f.Declaration(null, null, Section), false, "--archive-root", f.Scratch("restored"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("dated unknown", StringComparison.Ordinal);
     }
@@ -152,6 +166,8 @@ public sealed class HomeAssistantMalformedAnswerTests
         var result = await f.Run("restore", "verify", f.Declaration(null, null, Section), false, "--archive-root", f.Scratch("restored"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(1);
         f.Appliance.Requests.ShouldBeEmpty();
         f.Appliance.Core.Uploads.ShouldBeEmpty();
@@ -171,6 +187,8 @@ public sealed class HomeAssistantMalformedAnswerTests
         var result = await f.Run("backup-target", "plan", f.Declaration(null, null, target), false, "--live", f.Scratch("none.json"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ShouldRejectTheDeclaration();
     }
 
@@ -184,6 +202,8 @@ public sealed class HomeAssistantMalformedAnswerTests
         var result = await f.Run("config", "check", f.Declaration(null, null, "configuration:\n  directory: " + new string('d', 256)));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ShouldRejectTheDeclaration();
         f.Appliance.Requests.ShouldBeEmpty();
     }

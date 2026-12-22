@@ -16,6 +16,7 @@ public sealed class AuthentikBlueprintTests
         var result = await f.Run("blueprints", "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Server.Applied.ShouldBe(["custom/groups.yaml", "custom/apps.yaml"]);
         result.Output.ShouldContain("OK custom/groups.yaml: successful", StringComparison.Ordinal);
@@ -38,6 +39,7 @@ public sealed class AuthentikBlueprintTests
         var result = await f.Run("blueprints", "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL custom/groups.yaml: error", StringComparison.Ordinal);
         result.Output.ShouldContain("OK custom/apps.yaml: successful", StringComparison.Ordinal);
@@ -58,6 +60,7 @@ public sealed class AuthentikBlueprintTests
         var result = await f.RunStreams("blueprints", "apply", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Error.ShouldContain("FAIL custom/groups.yaml: error", StringComparison.Ordinal);
         result.Error.ShouldContain("FAIL custom/absent.yaml: no such blueprint instance", StringComparison.Ordinal);
@@ -79,6 +82,7 @@ public sealed class AuthentikBlueprintTests
         var result = await f.RunStreams("blueprints", "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Error.ShouldContain("FAIL custom/groups.yaml: apply refused (HTTP 500)", StringComparison.Ordinal);
         result.Output.ShouldNotContain("FAIL", StringComparison.Ordinal);
@@ -96,6 +100,7 @@ public sealed class AuthentikBlueprintTests
         var result = await f.RunStreams("blueprints", "plan", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         result.Output.ShouldContain("FOUND custom/broken.yaml: error", StringComparison.Ordinal);
         result.Output.ShouldContain("OK 2 blueprint(s) present", StringComparison.Ordinal);
@@ -115,6 +120,7 @@ public sealed class AuthentikBlueprintTests
         var result = await f.Run("blueprints", "apply", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL custom/stale.yaml: error", StringComparison.Ordinal);
         f.Server.StatusOf("custom/stale.yaml").ShouldBe("error");
@@ -131,6 +137,7 @@ public sealed class AuthentikBlueprintTests
         var result = await f.Run("blueprints", "apply", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL custom/absent.yaml: no such blueprint instance", StringComparison.Ordinal);
         f.Server.Applied.ShouldBe(["custom/groups.yaml", "custom/apps.yaml"]);
@@ -147,6 +154,7 @@ public sealed class AuthentikBlueprintTests
         var result = await f.Run("blueprints", "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL custom/groups.yaml: apply refused (HTTP 500)", StringComparison.Ordinal);
         result.Output.ShouldContain("OK custom/apps.yaml: successful", StringComparison.Ordinal);
@@ -163,6 +171,7 @@ public sealed class AuthentikBlueprintTests
         var result = await f.Run("blueprints", "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL custom/groups.yaml: apply refused", StringComparison.Ordinal);
         result.Output.ShouldNotContain("(HTTP", StringComparison.Ordinal);
@@ -180,6 +189,7 @@ public sealed class AuthentikBlueprintTests
 
         // Act, Assert
         var planned = await f.Run("blueprints", "plan");
+        planned.ShouldNotLeakSecrets();
         planned.ExitCode.ShouldBe(2);
     }
 
@@ -195,6 +205,7 @@ public sealed class AuthentikBlueprintTests
         var result = await f.Run("blueprints", "verify", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL custom/new.yaml: unknown", StringComparison.Ordinal);
     }
@@ -207,10 +218,12 @@ public sealed class AuthentikBlueprintTests
 
         // Act, Assert
         var refused = await f.Run("blueprints", "apply", token: "wrong-token");
+        refused.ShouldNotLeakSecrets();
         refused.ExitCode.ShouldBe(2);
         f.Server.Applied.ShouldBeEmpty();
         f.Server.Requests.Count.ShouldBe(1);
         var applied = await f.Run("blueprints", "apply");
+        applied.ShouldNotLeakSecrets();
         applied.ExitCode.ShouldBe(0);
         f.Server.Applied.Count.ShouldBe(2);
     }
@@ -227,13 +240,16 @@ public sealed class AuthentikBlueprintTests
         var plan = await f.Run("blueprints", "plan", declaration);
 
         // Assert
+        plan.ShouldNotLeakSecrets();
         plan.ExitCode.ShouldBe(0, plan.Output);
         plan.Output.ShouldContain("FOUND custom/broken.yaml: error", StringComparison.Ordinal);
         plan.Output.ShouldContain("OK 2 blueprint(s) present", StringComparison.Ordinal);
         var verify = await f.Run("blueprints", "verify", declaration);
+        verify.ShouldNotLeakSecrets();
         verify.ExitCode.ShouldBe(1);
         verify.Output.ShouldContain("FAIL custom/broken.yaml: error", StringComparison.Ordinal);
         var verification = await f.Run("blueprints", "verify");
+        verification.ShouldNotLeakSecrets();
         verification.Output.ShouldContain("OK 2 blueprint(s) verified", StringComparison.Ordinal);
         f.Server.Requests.ShouldNotContain(static r => r.Method == "POST");
     }
@@ -248,6 +264,7 @@ public sealed class AuthentikBlueprintTests
         var result = await f.Run("blueprints", "plan", AuthentikFixture.Declaration.Replace("- custom/apps.yaml", "- custom/absent.yaml", StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL custom/absent.yaml: no such blueprint instance", StringComparison.Ordinal);
     }
@@ -265,6 +282,7 @@ public sealed class AuthentikBlueprintTests
         var result = await f.Run("blueprints", "plan", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0);
         result.Output.ShouldContain("custom/odd.yaml: unrecognized", StringComparison.Ordinal);
         result.Output.ShouldContain("custom/long.yaml: unrecognized", StringComparison.Ordinal);
@@ -283,6 +301,7 @@ public sealed class AuthentikBlueprintTests
         var result = await f.Run("blueprints", "apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         f.Server.Applied.ShouldBeEmpty();
     }
@@ -298,6 +317,7 @@ public sealed class AuthentikBlueprintTests
         var result = await f.Run("blueprints", "apply", auditOnly);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("has no blueprints section", StringComparison.Ordinal);
         f.Transports.ShouldBe(0);

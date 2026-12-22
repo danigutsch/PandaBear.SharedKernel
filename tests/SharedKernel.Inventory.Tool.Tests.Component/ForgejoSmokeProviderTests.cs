@@ -16,6 +16,7 @@ public sealed class ForgejoSmokeProviderTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("UNPROVEN the provider issued a token for a deliberately invalid code", StringComparison.Ordinal);
     }
@@ -34,6 +35,7 @@ public sealed class ForgejoSmokeProviderTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain($"UNPROVEN the token endpoint answered HTTP {(int)status} with error", StringComparison.Ordinal);
     }
@@ -49,6 +51,7 @@ public sealed class ForgejoSmokeProviderTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("UNPROVEN the token endpoint answered HTTP 302", StringComparison.Ordinal);
         f.Provider.Requests.Count(static request => request.Method == "POST").ShouldBe(1);
@@ -65,6 +68,7 @@ public sealed class ForgejoSmokeProviderTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("not on the declared origin", StringComparison.Ordinal);
         result.Output.ShouldContain("OK the forge-client OIDC client credential is accepted", StringComparison.Ordinal);

@@ -11,14 +11,13 @@ internal static class SnapshotInputs
         => JsonNode.Parse("""{"id": 7, "dataset": "pool/data", "naming_schema": "auto-%Y%m%d", "recursive": false, "lifetime_value": 14, "lifetime_unit": "DAY", "enabled": true, "schedule": {"minute": "0", "hour": "3", "dom": "*", "month": "*", "dow": "*"}}""")!.ToJsonString();
 
     /// <summary>Runs <c>storage snapshots &lt;verb&gt;</c> on an input file.</summary>
-    public static async Task<CommandRun> Run(string verb, string payload)
+    public static async Task<ScreenedRun> Run(string verb, string payload)
     {
         using var directory = new TemporaryDirectory();
         var path = Path.Join(directory.Path, "private-plan.json");
         await File.WriteAllTextAsync(path, payload, TestContext.Current.CancellationToken);
         var result = await Invoke("storage", "snapshots", verb, "--input", path);
-        (result.Output + result.Error).ShouldNotContain("private-plan", StringComparison.Ordinal);
-        return result;
+        return new ScreenedRun(result.ExitCode, result.Output, result.Error, new Screening([result.Output + result.Error], ["private-plan"]));
     }
 
     /// <summary>Returns an input from the JSON of the desired and the live tasks.</summary>

@@ -12,7 +12,7 @@ internal sealed class TechnitiumDefaultsFixture : IDisposable
     public TechnitiumDefaultsFixture(bool present) => Environment.SetEnvironmentVariable(variable, present ? "fixture-default-secret" : null);
 
     /// <summary>Runs <c>technitium</c> with default operators and the given verb arguments, adding the declaration path.</summary>
-    public async Task<(int Exit, string Error)> Run(string group, string verb, params string[] more)
+    public async Task<ScreenedReport> Run(string group, string verb, params string[] more)
     {
         var path = Path.Join(directory.Path, "defaults.yml");
         var declaration = group == "adblock" ? AdblockFixture.Declaration : MetricsTokenFixture.Declaration;
@@ -20,9 +20,8 @@ internal sealed class TechnitiumDefaultsFixture : IDisposable
             .Replace("TECHNITIUM_TEST_PASSWORD", variable, StringComparison.Ordinal), TestContext.Current.CancellationToken);
         var root = new RootCommand { TechnitiumCommandLine.Create() };
         var run = await InventoryCommandHarness.Capture(root.Parse(["technitium", group, verb, "--site", path, .. more]));
-        var transcript = run.Output + run.Error;
-        transcript.ShouldNotContain("fixture-default-secret", StringComparison.Ordinal);
-        return (run.ExitCode, run.Error);
+        var screening = new Screening([run.Output + run.Error], ["fixture-default-secret"]);
+        return new ScreenedReport(run.ExitCode, null, run.Error, screening);
     }
 
     /// <summary>Gets a token output path under the fixture directory.</summary>

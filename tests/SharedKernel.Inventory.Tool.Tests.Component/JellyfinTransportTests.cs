@@ -15,6 +15,8 @@ public sealed class JellyfinTransportTests
 
         // Act, Assert
         var verified = await f.Run("verify");
+        verified.ShouldNotLeakSecrets();
+        verified.ShouldNotHaveWrittenUnlessApplying();
         verified.ExitCode.ShouldBe(0);
         f.Server.Requests.ShouldNotBeEmpty();
         foreach (var request in f.Server.Requests)
@@ -41,6 +43,8 @@ public sealed class JellyfinTransportTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("status 302", StringComparison.Ordinal);
         result.Output.ShouldNotContain("elsewhere", StringComparison.Ordinal);
@@ -62,6 +66,8 @@ public sealed class JellyfinTransportTests
         var result = await f.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain(expected, StringComparison.Ordinal);
     }
@@ -80,6 +86,8 @@ public sealed class JellyfinTransportTests
         var result = await f.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldNotContain("OK ", StringComparison.Ordinal);
     }
@@ -95,6 +103,8 @@ public sealed class JellyfinTransportTests
         var result = await f.Run("verify");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("returned no access token", StringComparison.Ordinal);
     }
@@ -108,6 +118,8 @@ public sealed class JellyfinTransportTests
 
         // Act, Assert
         var verified = await f.Run("verify");
+        verified.ShouldNotLeakSecrets();
+        verified.ShouldNotHaveWrittenUnlessApplying();
         verified.ExitCode.ShouldBe(2);
     }
 
@@ -132,6 +144,8 @@ public sealed class JellyfinTransportTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ReplaceLineEndings("\n").ShouldBe("Jellyfin did not confirm the declared state.\n");
     }
@@ -165,9 +179,13 @@ public sealed class JellyfinTransportTests
 
         // Act, Assert
         var oversized = await f.Run("verify");
+        oversized.ShouldNotLeakSecrets();
+        oversized.ShouldNotHaveWrittenUnlessApplying();
         oversized.ExitCode.ShouldBe(2);
         f.Server.Garbage = string.Empty;
         var emptyAnswer = await f.Run("verify");
+        emptyAnswer.ShouldNotLeakSecrets();
+        emptyAnswer.ShouldNotHaveWrittenUnlessApplying();
         emptyAnswer.ExitCode.ShouldBe(2);
     }
 
@@ -183,6 +201,8 @@ public sealed class JellyfinTransportTests
         var result = await f.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0);
         result.Output.ShouldContain("library Films: /media/Films is not one of its folders", StringComparison.Ordinal);
     }
@@ -203,6 +223,8 @@ public sealed class JellyfinTransportTests
         var result = await f.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ReplaceLineEndings("\n").ShouldBe("No changes.\n");
     }
@@ -218,6 +240,8 @@ public sealed class JellyfinTransportTests
         var result = await f.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("(status 0)", StringComparison.Ordinal);
         result.Output.ShouldNotContain("refused", StringComparison.Ordinal);

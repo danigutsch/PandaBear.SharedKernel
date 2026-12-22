@@ -26,6 +26,7 @@ public sealed class RecoveryEdgeTests
         var result = await f.Run("authentik");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(accepted ? 0 : 1, result.Output);
         if (!accepted)
         {
@@ -44,6 +45,7 @@ public sealed class RecoveryEdgeTests
         var result = await f.Run("authentik");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Authentik.Requests.ShouldContain(("GET", "/api/v3/flows/executor/second-executor/"));
     }
@@ -61,6 +63,7 @@ public sealed class RecoveryEdgeTests
         var result = await f.Run("authentik");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFailVerificationReporting("FAIL ");
         result.Output.ShouldNotContain("OK token exchange", StringComparison.Ordinal);
     }
@@ -74,10 +77,12 @@ public sealed class RecoveryEdgeTests
 
         // Act, Assert
         var authentikRun = await f.Run("authentik");
+        authentikRun.ShouldNotLeakSecrets();
         authentikRun.Output.ShouldContain("FAIL app-one authorization did not redirect (HTTP 500)", StringComparison.Ordinal);
         f.Authentik.AuthorizeStatus = null;
         f.Authentik.DiscoveryIsHtml = true;
         var secondAuthentikRun = await f.Run("authentik");
+        secondAuthentikRun.ShouldNotLeakSecrets();
         secondAuthentikRun.Output.ShouldContain("FAIL the discovery document is not this origin's", StringComparison.Ordinal);
     }
 
@@ -92,6 +97,7 @@ public sealed class RecoveryEdgeTests
         var result = await f.Run("authentik");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
     }
 
@@ -106,6 +112,7 @@ public sealed class RecoveryEdgeTests
         var result = await f.Run("authentik");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFailVerificationReporting("a stage this check never answers: it enrolls no device, grants nothing and spends no printed code");
         f.Authentik.Posts.ShouldBe(0);
     }
@@ -121,6 +128,7 @@ public sealed class RecoveryEdgeTests
         var result = await f.Run("authentik");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeUnprovenReporting("UNPROVEN authentik asked for the account again instead of advancing past tester");
         f.Authentik.Posts.ShouldBe(1);
     }
@@ -134,10 +142,12 @@ public sealed class RecoveryEdgeTests
 
         // Act, Assert
         var authentikRun = await f.Run("authentik");
+        authentikRun.ShouldNotLeakSecrets();
         authentikRun.Output.ShouldContain("UNPROVEN the flow executor answered HTTP 500, not a challenge", StringComparison.Ordinal);
         f.Authentik.FlowStatus = null;
         f.Authentik.FlowRedirect = "/if/flow/elsewhere-inside/";
         var secondAuthentikRun = await f.Run("authentik");
+        secondAuthentikRun.ShouldNotLeakSecrets();
         secondAuthentikRun.Output.ShouldContain("FAIL the flow completed without a password, so the identity's password was never proven", StringComparison.Ordinal);
     }
 
@@ -153,6 +163,7 @@ public sealed class RecoveryEdgeTests
         var result = await f.Run("authentik");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         f.Authentik.Requests.Count(static request => request.Path == "/api/v3/flows/executor/default-authentication-flow/").ShouldBeGreaterThan(1);
     }
@@ -168,6 +179,7 @@ public sealed class RecoveryEdgeTests
         var result = await f.Run("authentik");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeUnprovenReporting("UNPROVEN A request would have left the declared origin.");
         result.Output.ShouldNotContain("OK ", StringComparison.Ordinal);
     }
@@ -183,6 +195,7 @@ public sealed class RecoveryEdgeTests
         var result = await f.Run("authentik");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeUnprovenReporting("UNPROVEN tester was not signed in: the flow executor gave no answer within the deadline");
     }
 
@@ -195,10 +208,12 @@ public sealed class RecoveryEdgeTests
 
         // Act, Assert
         var authentikRun = await f.Run("authentik");
+        authentikRun.ShouldNotLeakSecrets();
         authentikRun.Output.ShouldContain("UNPROVEN forward authentication for https://app.test/: no answer within the deadline", StringComparison.Ordinal);
         f.Authentik.ForwardDown = false;
         f.Authentik.InvalidationPath = "https://elsewhere.test/out";
         var secondAuthentikRun = await f.Run("authentik");
+        secondAuthentikRun.ShouldNotLeakSecrets();
         secondAuthentikRun.Output.ShouldContain("UNPROVEN A request would have left the declared origin.", StringComparison.Ordinal);
     }
 
@@ -211,6 +226,7 @@ public sealed class RecoveryEdgeTests
 
         // Act, Assert
         var vaultwardenRun = await f.Run("vaultwarden");
+        vaultwardenRun.ShouldNotLeakSecrets();
         vaultwardenRun.Output.ShouldContain("UNPROVEN an answer did not have the shape that a vault answer must have", StringComparison.Ordinal);
     }
 
@@ -225,6 +241,7 @@ public sealed class RecoveryEdgeTests
         var result = await f.Run("vaultwarden");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Vault.Requests.Where(static request => request.Path.StartsWith("/attachments/", StringComparison.Ordinal)).ShouldHaveSingleItem();
     }
@@ -240,6 +257,7 @@ public sealed class RecoveryEdgeTests
         var result = await f.Run("vaultwarden");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFailVerificationReporting("FAIL the declared attachment is listed with an address that is not its own download path");
         f.Vault.Requests.ShouldNotContain(static request => request.Path == "/internal/secrets");
     }
@@ -255,6 +273,7 @@ public sealed class RecoveryEdgeTests
         var result = await f.Run("vaultwarden");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeUnprovenReporting("UNPROVEN the declared attachment is larger than the 1 MiB that this check reads, so its digest was not compared");
     }
 
@@ -268,6 +287,7 @@ public sealed class RecoveryEdgeTests
 
         // Act, Assert
         var vaultwardenRun = await f.Run("vaultwarden");
+        vaultwardenRun.ShouldNotLeakSecrets();
         vaultwardenRun.Output.ShouldContain("its name, notes or key is not a well-formed encrypted string", StringComparison.Ordinal);
     }
 

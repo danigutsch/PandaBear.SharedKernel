@@ -15,6 +15,7 @@ public sealed class EndpointRenewerLogTests
         var result = await EndpointRenewerHarness.Run(log);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain(expected, StringComparison.Ordinal);
     }
@@ -31,6 +32,7 @@ public sealed class EndpointRenewerLogTests
         var result = await EndpointRenewerHarness.Run(log);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain(expected, StringComparison.Ordinal);
         result.Output.ShouldContain("the certificate covers", StringComparison.Ordinal);
@@ -43,6 +45,7 @@ public sealed class EndpointRenewerLogTests
         var result = await EndpointRenewerHarness.Run("/bin/sh: lego: not found\nserver responded with a certificate\n");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
     }
 
@@ -61,10 +64,12 @@ public sealed class EndpointRenewerLogTests
         var result = await f.Run("certificates", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("no renewer decision in the last 200 log lines", StringComparison.Ordinal);
         f.Write("logs/renewer.log", "cycle complete\n");
         var certificates = await f.Run("certificates", declaration);
+        certificates.ShouldNotLeakSecrets();
         certificates.ExitCode.ShouldBe(0);
     }
 
@@ -81,6 +86,7 @@ public sealed class EndpointRenewerLogTests
         var result = await f.Run("certificates", EndpointDeclarations.Certificate(server.Port, extra: Renewer));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("the renewer log logs/renewer.log could not be read", StringComparison.Ordinal);
         result.Output.ShouldContain("the renewal loop is unproven", StringComparison.Ordinal);
@@ -101,6 +107,7 @@ public sealed class EndpointRenewerLogTests
         var result = await f.Run("certificates", EndpointDeclarations.Certificate(1, extra: EndpointRenewerHarness.RenewerFile + fragments));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
     }
 }

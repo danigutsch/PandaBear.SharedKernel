@@ -64,9 +64,7 @@ internal sealed class GeneratorFixture : IDisposable
     {
         var root = new RootCommand { ProfileCommandLine.Create(), CatalogCommandLine.Create() };
         var captured = await InventoryCommandHarness.Capture(root.Parse([.. arguments, "--site", Path.Join(Directory, "site.yaml")]));
-        var run = new GeneratorRun(captured.ExitCode, captured.Output, captured.Error);
-        run.Transcript.ShouldNotContain(Directory, StringComparison.Ordinal);
-        return run;
+        return new GeneratorRun(captured.ExitCode, captured.Output, captured.Error, new Screening([captured.Output + captured.Error], [Directory]));
     }
 
     /// <summary>Removes the temporary files.</summary>

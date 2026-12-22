@@ -18,6 +18,7 @@ public sealed class AuthentikFlowSignInTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("UNPROVEN the flow executor answered HTTP 300, not a challenge", StringComparison.Ordinal);
     }
@@ -33,6 +34,7 @@ public sealed class AuthentikFlowSignInTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain("FAIL the flow asks for '', a stage this check never answers", StringComparison.Ordinal);
     }
 
@@ -47,6 +49,7 @@ public sealed class AuthentikFlowSignInTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("UNPROVEN the default authentication flow could not be resolved from the redirect of /flows/-/default/authentication/", StringComparison.Ordinal);
         f.Server.Exchanges.ShouldNotContain(static exchange => exchange.Path.StartsWith("/api/v3/flows/executor/default-authentication", StringComparison.Ordinal));
@@ -58,7 +61,8 @@ public sealed class AuthentikFlowSignInTests
         // Arrange
         using var f = new AuthentikSmokeFixture();
 
-        await f.Run();
+        var run = await f.Run();
+        run.ShouldNotLeakSecrets();
 
         // Act
         var start = f.Server.Exchanges.First(static exchange => exchange.Path.StartsWith("/api/v3/flows/executor/default-authentication", StringComparison.Ordinal));
@@ -76,7 +80,8 @@ public sealed class AuthentikFlowSignInTests
         // Arrange
         using var f = new AuthentikSmokeFixture();
 
-        await f.Run();
+        var run = await f.Run();
+        run.ShouldNotLeakSecrets();
 
         // Act
         var posts = f.Server.Exchanges.Where(static exchange => exchange.Method == "POST").ToList();
@@ -93,7 +98,8 @@ public sealed class AuthentikFlowSignInTests
         using var f = new AuthentikSmokeFixture();
         f.Server.Script.Enqueue(ScriptedAnswer.Reply("""{"component":"ak-stage-identification","password_fields":false}"""));
 
-        await f.Run();
+        var run = await f.Run();
+        run.ShouldNotLeakSecrets();
 
         // Act
         var post = f.Server.Exchanges.Where(static exchange => exchange.Method == "POST").First();
@@ -116,6 +122,7 @@ public sealed class AuthentikFlowSignInTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("UNPROVEN the authentication flow did not converge in 20 steps", StringComparison.Ordinal);
         f.Server.Script.Count.ShouldBe(4);
@@ -132,6 +139,7 @@ public sealed class AuthentikFlowSignInTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("UNPROVEN A request would have left the declared origin.", StringComparison.Ordinal);
         f.Upstream.ShouldHaveSingleItem().Path.ShouldBe("/");
@@ -150,6 +158,7 @@ public sealed class AuthentikFlowSignInTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("UNPROVEN an answer did not have the shape", StringComparison.Ordinal);
     }
@@ -170,6 +179,7 @@ public sealed class AuthentikFlowSignInTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(exitCode);
         result.Output.ShouldContain(expected, StringComparison.Ordinal);
         result.Output.ShouldNotContain("password accepted", StringComparison.Ordinal);
@@ -186,6 +196,7 @@ public sealed class AuthentikFlowSignInTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         var last = f.Server.Exchanges.Last(static exchange => exchange.Path == "/api/v3/core/users/me/");
         last.Cookie.ShouldNotBeNull();

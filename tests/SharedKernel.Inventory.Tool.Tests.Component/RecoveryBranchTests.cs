@@ -14,10 +14,12 @@ public sealed class RecoveryBranchTests
 
         // Act, Assert
         var forbidden = await f.Run("authentik");
+        forbidden.ShouldNotLeakSecrets();
         forbidden.Output.ShouldContain("FAIL the user-info answer does not name the signed-in identity and the ID token's subject (HTTP 403)", StringComparison.Ordinal);
         f.Authentik.UserInfoStatus = null;
         f.Authentik.UserInfoUser = "someone-else";
         var unnamed = await f.Run("authentik");
+        unnamed.ShouldNotLeakSecrets();
         unnamed.Output.ShouldContain("FAIL the user-info answer does not name the signed-in identity", StringComparison.Ordinal);
     }
 
@@ -37,6 +39,7 @@ public sealed class RecoveryBranchTests
 
         // Act, Assert
         var outcome = await f.Run("authentik");
+        outcome.ShouldNotLeakSecrets();
         outcome.Output.ShouldContain("FAIL the token request of client-one issued no access token and ID token (HTTP 200)", StringComparison.Ordinal);
     }
 
@@ -49,20 +52,25 @@ public sealed class RecoveryBranchTests
 
         // Act, Assert
         var first = await f.Run("authentik");
+        first.ShouldNotLeakSecrets();
         first.Output.ShouldContain("FAIL the discovery document is not this origin's", StringComparison.Ordinal);
         f.Authentik.DiscoveryStatus = HttpStatusCode.OK;
         f.Authentik.TokenEndpoint = "https://auth.test/other/token/";
         var second = await f.Run("authentik");
+        second.ShouldNotLeakSecrets();
         second.Output.ShouldContain("FAIL the discovery document is not this origin's", StringComparison.Ordinal);
         f.Authentik.TokenEndpoint = "https://auth.test/application/o/token/";
         f.Authentik.Issuer = "http://auth.test/application/o/app-one/";
         var third = await f.Run("authentik");
+        third.ShouldNotLeakSecrets();
         third.Output.ShouldContain("FAIL the discovery document is not this origin's", StringComparison.Ordinal);
         f.Authentik.Issuer = "https://auth.test:8443/application/o/app-one/";
         var fourth = await f.Run("authentik");
+        fourth.ShouldNotLeakSecrets();
         fourth.Output.ShouldContain("FAIL the discovery document is not this origin's", StringComparison.Ordinal);
         f.Authentik.Issuer = "not a uri";
         var fifth = await f.Run("authentik");
+        fifth.ShouldNotLeakSecrets();
         fifth.Output.ShouldContain("FAIL the discovery document is not this origin's", StringComparison.Ordinal);
     }
 
@@ -82,6 +90,7 @@ public sealed class RecoveryBranchTests
         var result = await f.Run("authentik");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFailVerificationReporting("FAIL app-one authorization did not end in a code at the registered callback with the original state");
     }
 
@@ -94,6 +103,7 @@ public sealed class RecoveryBranchTests
 
         // Act, Assert
         var outcome = await f.Run("authentik");
+        outcome.ShouldNotLeakSecrets();
         outcome.Output.ShouldContain("FAIL the flow completed but the session identifies ''", StringComparison.Ordinal);
     }
 
@@ -112,6 +122,7 @@ public sealed class RecoveryBranchTests
         var result = await f.Run("authentik");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain("UNPROVEN A request would have left the declared origin.", StringComparison.Ordinal);
     }
 
@@ -127,6 +138,7 @@ public sealed class RecoveryBranchTests
 
         // Act, Assert
         var outcome = await f.Run("vaultwarden");
+        outcome.ShouldNotLeakSecrets();
         outcome.Output.ShouldContain("FAIL the test account's API key was not accepted (HTTP 200)", StringComparison.Ordinal);
     }
 
@@ -139,10 +151,12 @@ public sealed class RecoveryBranchTests
 
         // Act, Assert
         var first = await f.Run("vaultwarden");
+        first.ShouldNotLeakSecrets();
         first.Output.ShouldContain("not the account's own live item", StringComparison.Ordinal);
         f.Vault.ServedId = FakeRecoveryVault.CipherId;
         f.Vault.Name = "plain";
         var second = await f.Run("vaultwarden");
+        second.ShouldNotLeakSecrets();
         second.Output.ShouldContain("its name, notes or key is not a well-formed encrypted string", StringComparison.Ordinal);
     }
 
@@ -155,10 +169,12 @@ public sealed class RecoveryBranchTests
 
         // Act, Assert
         var first = await f.Run("vaultwarden");
+        first.ShouldNotLeakSecrets();
         first.Output.ShouldContain("FAIL the declared attachment is not listed exactly once on the item", StringComparison.Ordinal);
         f.Vault.NoAttachments = false;
         f.Vault.AttachmentWithoutUrl = true;
         var second = await f.Run("vaultwarden");
+        second.ShouldNotLeakSecrets();
         second.Output.ShouldContain("FAIL the declared attachment is not listed exactly once on the item", StringComparison.Ordinal);
     }
 
@@ -173,8 +189,10 @@ public sealed class RecoveryBranchTests
 
         // Assert
         var vaultwarden = await f.Run("vaultwarden", only);
+        vaultwarden.ShouldNotLeakSecrets();
         vaultwarden.ExitCode.ShouldBe(0);
         var authentik = await f.Run("authentik", only);
+        authentik.ShouldNotLeakSecrets();
         authentik.Output.ShouldContain("The declaration has no authentik section.", StringComparison.Ordinal);
     }
 
@@ -193,6 +211,7 @@ public sealed class RecoveryBranchTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFailVerificationReporting("and no token: single sign-on is off or not configured");
     }
 
@@ -207,9 +226,11 @@ public sealed class RecoveryBranchTests
 
         // Assert
         var acceptedRun = await f.Run("vaultwarden", accepted);
+        acceptedRun.ShouldNotLeakSecrets();
         acceptedRun.Output.ShouldNotContain("Invalid recovery declaration", StringComparison.Ordinal);
         var tooLong = RecoveryFixture.Declaration.Replace("email: tester@example.test", $"email: {new string('x', 250)}@example.test", StringComparison.Ordinal);
         var tooLongRun = await f.Run("vaultwarden", tooLong);
+        tooLongRun.ShouldNotLeakSecrets();
         tooLongRun.Output.ShouldContain("Invalid recovery declaration", StringComparison.Ordinal);
     }
 
@@ -228,6 +249,7 @@ public sealed class RecoveryBranchTests
 
         // Assert
         var outcome = await f.Run("vaultwarden", declaration);
+        outcome.ShouldNotLeakSecrets();
         outcome.Output.ShouldContain("attachment.sha256 must be 64 lower-case hexadecimal digits.", StringComparison.Ordinal);
     }
 
@@ -256,6 +278,7 @@ public sealed class RecoveryBranchTests
         var result = await f.Run("vaultwarden", RecoveryFixture.Declaration.Replace(source, invalid, StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain("Invalid recovery declaration", StringComparison.Ordinal);
         f.SecretReads.ShouldBe(0);
     }

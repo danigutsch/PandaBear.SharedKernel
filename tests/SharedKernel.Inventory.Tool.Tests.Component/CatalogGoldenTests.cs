@@ -21,6 +21,7 @@ public sealed class CatalogGoldenTests
         var run = await fixture.Run(command);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Exit.ShouldBe(0, run.Transcript);
         run.Output.ShouldBe($"wrote {output}\n");
         GeneratorCommands.ShouldMatchGolden(fixture, site, output);
@@ -34,7 +35,8 @@ public sealed class CatalogGoldenTests
         using var fixture = GeneratorFixture.For(site);
         foreach (var (command, _) in GeneratorCommands.Catalogs)
         {
-            await fixture.Run(command);
+            var run = await fixture.Run(command);
+            run.ShouldNotLeakSecrets();
         }
 
         var first = fixture.Snapshot();
@@ -43,6 +45,7 @@ public sealed class CatalogGoldenTests
         foreach (var (command, _) in GeneratorCommands.Catalogs)
         {
             var again = await fixture.Run(command);
+            again.ShouldNotLeakSecrets();
             again.Output.ShouldStartWith("unchanged", StringComparison.Ordinal);
         }
 
@@ -58,14 +61,16 @@ public sealed class CatalogGoldenTests
         using var fixture = GeneratorFixture.For(site);
 
         // Act
-        await fixture.Run("catalog", "clients");
+        var clientsRun = await fixture.Run("catalog", "clients");
+        clientsRun.ShouldNotLeakSecrets();
 
         // Assert
         fixture.Read("docs/architecture/client-matrix.md").ShouldContain("| Files (OpenCloud) | TrueNAS + standby |", StringComparison.Ordinal);
         fixture.Read("docs/architecture/client-matrix.md").ShouldContain("| Photos (Immich) | TrueNAS |", StringComparison.Ordinal);
 
         fixture.Edit("inventory/group_vars/nas/client-catalog.yml", "app: opencloud", "app: fallback");
-        await fixture.Run("catalog", "clients");
+        var secondClientsRun = await fixture.Run("catalog", "clients");
+        secondClientsRun.ShouldNotLeakSecrets();
 
         fixture.Read("docs/architecture/client-matrix.md").ShouldContain("| Files (OpenCloud) | TrueNAS |", StringComparison.Ordinal);
     }

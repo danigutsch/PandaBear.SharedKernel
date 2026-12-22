@@ -20,10 +20,12 @@ public sealed class ImagePublishedTests
         var drift = await f.Run("published verify", Published("record.yml"));
 
         // Assert
+        drift.ShouldNotLeakSecrets();
         drift.ExitCode.ShouldBe(1);
         drift.Output.ShouldContain($"FAIL DRIFT {Shell}:2026.08.12-a9b3100: registry serves {Digest('b')}, record.yml records {Digest('a')}.", StringComparison.Ordinal);
         f.Write("record.yml", Record(Digest('b')));
         var repaired = await f.Run("published verify", Published("record.yml"));
+        repaired.ShouldNotLeakSecrets();
         repaired.ExitCode.ShouldBe(0, repaired.Output);
         repaired.Output.ShouldContain($"OK {Shell}:2026.08.12-a9b3100", StringComparison.Ordinal);
         f.Registry.Requests.ShouldNotContain(request => !request.StartsWith("GET ", StringComparison.Ordinal) && !request.StartsWith("HEAD ", StringComparison.Ordinal));
@@ -40,6 +42,7 @@ public sealed class ImagePublishedTests
         var result = await f.Run("published verify", Published("record.yml"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain($"FAIL GONE {Shell}:2026.08.12-a9b3100: registry answered 404. The recorded digest {Digest('a')} is no longer reachable", StringComparison.Ordinal);
     }
@@ -59,6 +62,7 @@ public sealed class ImagePublishedTests
         var result = await f.Run("published verify", Published("record.yml"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain($"UNPROVEN DENIED {Shell}:2026.08.12-a9b3100: registry answered {status}", StringComparison.Ordinal);
         result.Output.ShouldNotContain("GONE", StringComparison.Ordinal);
@@ -79,6 +83,7 @@ public sealed class ImagePublishedTests
         var result = await f.Run("published verify", Published("record.yml"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("record.yml: the record cannot be read.", StringComparison.Ordinal);
         f.Registry.Requests.ShouldBeEmpty();
@@ -96,11 +101,14 @@ public sealed class ImagePublishedTests
 
         // Act, Assert
         var verifyRun = await f.Run("published verify", Published("record.yml"));
+        verifyRun.ShouldNotLeakSecrets();
         verifyRun.Output.ShouldContain($"UNPROVEN UNUSABLE {Shell}:2026.08.12-a9b3100: the registry answered without a usable digest", StringComparison.Ordinal);
         f.Registry.Silent = true;
         var secondVerifyRun = await f.Run("published verify", Published("record.yml"));
+        secondVerifyRun.ShouldNotLeakSecrets();
         secondVerifyRun.Output.ShouldContain("UNPROVEN UNREACHABLE", StringComparison.Ordinal);
         var missing = await f.Run("published verify", Published("absent.yml"));
+        missing.ShouldNotLeakSecrets();
         missing.ExitCode.ShouldBe(2);
         missing.Output.ShouldContain("absent.yml: the record cannot be read. The file does not exist.", StringComparison.Ordinal);
     }

@@ -19,6 +19,7 @@ public sealed class AppAccessPlacementTests
         var result = await f.Apps(declaration, AppsObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL tier web: app web declares no resilience tier (rule-13)", StringComparison.Ordinal);
         result.Output.ShouldContain("FAIL tier dns: tier 9 is not one of [1, 2, 3]", StringComparison.Ordinal);
@@ -35,6 +36,7 @@ public sealed class AppAccessPlacementTests
 
         // Act, Assert
         var apps = await f.Apps(declaration, AppsObservation());
+        apps.ShouldNotLeakSecrets();
         apps.Output.ShouldContain("FAIL tier web: tier \"1\" is not one of [1, 2, 3]", StringComparison.Ordinal);
     }
 
@@ -52,6 +54,7 @@ public sealed class AppAccessPlacementTests
         var result = await f.Apps(declaration, AppsObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain("FAIL placement dns: app dns declares no placement (rule-20)", StringComparison.Ordinal);
         result.Output.ShouldContain("FAIL placement probe: placement \"somewhere\" is not one of [appliance, movable, pool_data, standby]", StringComparison.Ordinal);
         result.Output.ShouldContain("FAIL placement resolver: placement 5 is not one of", StringComparison.Ordinal);
@@ -69,6 +72,7 @@ public sealed class AppAccessPlacementTests
         var result = await f.Apps(AppsDeclaration(), observation);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain("FAIL placement web: app web is declared movable but binds [/mnt/pool/web], which does not travel with the app", StringComparison.Ordinal);
     }
 
@@ -82,6 +86,7 @@ public sealed class AppAccessPlacementTests
 
         // Act, Assert
         var apps = await f.Apps(AppsDeclaration(), observation);
+        apps.ShouldNotLeakSecrets();
         apps.Output.ShouldContain("FAIL placement web", StringComparison.Ordinal);
     }
 
@@ -95,10 +100,12 @@ public sealed class AppAccessPlacementTests
 
         // Act, Assert
         var outsideAppData = await f.Apps(AppsDeclaration(), observation);
+        outsideAppData.ShouldNotLeakSecrets();
         outsideAppData.Output.ShouldContain("FAIL placement notes: app notes is pinned pool_data but binds nothing outside /srv/appdata", StringComparison.Ordinal);
         var declaration = AppsDeclaration();
         declaration.Remove("dataRoot");
         var outsideDataRoot = await f.Apps(declaration, AppsObservation());
+        outsideDataRoot.ShouldNotLeakSecrets();
         outsideDataRoot.Output.ShouldContain("FAIL placement notes: app notes is pinned pool_data but binds nothing outside the data root", StringComparison.Ordinal);
     }
 
@@ -112,6 +119,7 @@ public sealed class AppAccessPlacementTests
 
         // Act, Assert
         var apps = await f.Apps(AppsDeclaration(), observation);
+        apps.ShouldNotLeakSecrets();
         apps.Output.ShouldContain("binds [/mnt/pool/x]", StringComparison.Ordinal);
     }
 
@@ -130,6 +138,7 @@ public sealed class AppAccessPlacementTests
         var result = await f.Apps(AppsDeclaration(), observation);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL placement-crosscheck moved: 'moved' is placed on the standby but still actively managed in the observed apps; absent from the standby stacks; no standby access policy entry names its stack; still listed as a replication primary; moving a replication primary reverses the stream", StringComparison.Ordinal);
     }
@@ -148,10 +157,12 @@ public sealed class AppAccessPlacementTests
         var result = await f.Apps(declaration, observation);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain("FAIL placement-crosscheck ghost: 'ghost' is placed \"movable\" but is absent from the observed active apps", StringComparison.Ordinal);
         result.Output.ShouldContain("OK placement-crosscheck web: placement=movable", StringComparison.Ordinal);
         App(observation, "web")["active"] = false;
         var inactive = await f.Apps(declaration, observation);
+        inactive.ShouldNotLeakSecrets();
         inactive.Output.ShouldContain("FAIL placement-crosscheck web: 'web' is placed \"movable\" but is absent", StringComparison.Ordinal);
     }
 
@@ -169,6 +180,7 @@ public sealed class AppAccessPlacementTests
         var result = await f.Apps(declaration, AppsObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ReplaceLineEndings("\n").ShouldContain("FAIL tier web: app web declares no resilience tier" + "\n", StringComparison.Ordinal);
         result.Output.ReplaceLineEndings("\n").ShouldContain("FAIL placement web: app web declares no placement" + "\n", StringComparison.Ordinal);

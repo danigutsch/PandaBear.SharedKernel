@@ -18,6 +18,7 @@ public sealed class EndpointCertificateTests
         var result = await f.Run("certificates", EndpointDeclarations.Certificate(server.Port));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain($"OK 127.0.0.1:{server.Port} ({Name}): certificate issued {f.Now.AddDays(-1):yyyy-MM-dd}, expires {f.Now.AddDays(40).AddHours(12):yyyy-MM-dd} (40 days left)", StringComparison.Ordinal);
         result.Output.ShouldContain($"({Name}): the certificate covers {Name}", StringComparison.Ordinal);
@@ -39,6 +40,7 @@ public sealed class EndpointCertificateTests
         var result = await f.Run("certificates", EndpointDeclarations.Certificate(server.Port, "minDays: 21\n  warnDays: 45"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("OK WARNING 127.0.0.1", StringComparison.Ordinal);
         result.Output.ShouldContain("is inside the warning window of 45 days", StringComparison.Ordinal);
@@ -57,6 +59,7 @@ public sealed class EndpointCertificateTests
         var result = await f.Run("certificates", EndpointDeclarations.Certificate(server.Port));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL 127.0.0.1", StringComparison.Ordinal);
         result.Output.ShouldContain("certificate expires in 10 days (< 21)", StringComparison.Ordinal);
@@ -65,6 +68,7 @@ public sealed class EndpointCertificateTests
         result.Output.ShouldContain("the certificate covers", StringComparison.Ordinal);
         server.Certificate = pki.Issue(f.Now.AddDays(-1), f.Now.AddDays(80), Name);
         var certificatesRun = await f.Run("certificates", EndpointDeclarations.Certificate(server.Port));
+        certificatesRun.ShouldNotLeakSecrets();
         certificatesRun.ExitCode.ShouldBe(0);
     }
 
@@ -81,6 +85,7 @@ public sealed class EndpointCertificateTests
         var result = await f.Run("certificates", EndpointDeclarations.Certificate(server.Port));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("certificate expires in -2 days (< 21)", StringComparison.Ordinal);
         result.Output.ShouldContain("the chain is trusted by the declared CA bundle", StringComparison.Ordinal);
@@ -99,12 +104,14 @@ public sealed class EndpointCertificateTests
         var result = await f.Run("certificates", EndpointDeclarations.Certificate(server.Port));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain($"the certificate does not cover the name {Name}; it covers other.example.test", StringComparison.Ordinal);
         result.Output.ShouldContain("the chain is trusted by the declared CA bundle", StringComparison.Ordinal);
         result.Output.ShouldNotContain("expires in", StringComparison.Ordinal);
         server.Certificate = pki.Issue(f.Now.AddDays(-1), f.Now.AddDays(80), Name);
         var certificatesRun = await f.Run("certificates", EndpointDeclarations.Certificate(server.Port));
+        certificatesRun.ShouldNotLeakSecrets();
         certificatesRun.ExitCode.ShouldBe(0);
     }
 
@@ -121,6 +128,7 @@ public sealed class EndpointCertificateTests
         var result = await f.Run("certificates", EndpointDeclarations.Certificate(server.Port));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain($"does not cover the name {Name}; it covers no subject alternative name", StringComparison.Ordinal);
     }
@@ -139,12 +147,14 @@ public sealed class EndpointCertificateTests
         var result = await f.Run("certificates", EndpointDeclarations.Certificate(server.Port));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("the chain is not trusted by the declared CA bundle (", StringComparison.Ordinal);
         result.Output.ShouldContain("issuer 'CN=Rogue CA'", StringComparison.Ordinal);
         result.Output.ShouldContain($"the certificate covers {Name}", StringComparison.Ordinal);
         server.Certificate = declared.Issue(f.Now.AddDays(-1), f.Now.AddDays(80), Name);
         var certificatesRun = await f.Run("certificates", EndpointDeclarations.Certificate(server.Port));
+        certificatesRun.ShouldNotLeakSecrets();
         certificatesRun.ExitCode.ShouldBe(0);
     }
 
@@ -160,6 +170,7 @@ public sealed class EndpointCertificateTests
         var result = await f.Run("certificates", EndpointDeclarations.Certificate(server.Port, trust: string.Empty));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("the chain is not trusted by the system store", StringComparison.Ordinal);
     }
@@ -175,6 +186,7 @@ public sealed class EndpointCertificateTests
         var result = await f.Run("certificates", EndpointDeclarations.Certificate(sockets.Closed(), trust: string.Empty));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("unreachable, no TLS handshake: SocketException", StringComparison.Ordinal);
         result.Output.ShouldContain("the certificate is unproven", StringComparison.Ordinal);
@@ -192,6 +204,7 @@ public sealed class EndpointCertificateTests
         var result = await f.Run("certificates", EndpointDeclarations.Certificate(sockets.Open(), trust: string.Empty), "0.5");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("no TLS handshake: no answer within the deadline", StringComparison.Ordinal);
     }
@@ -210,6 +223,7 @@ public sealed class EndpointCertificateTests
             await client.GetStream().WriteAsync("HTTP/1.1 400 Bad Request\r\n\r\n"u8.ToArray(), TestContext.Current.CancellationToken);
         }, TestContext.Current.CancellationToken);
         var result = await f.Run("certificates", EndpointDeclarations.Certificate(port, trust: string.Empty));
+        result.ShouldNotLeakSecrets();
 
         // Act
         await serving;

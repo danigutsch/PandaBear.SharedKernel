@@ -14,6 +14,7 @@ public sealed class AuthentikMfaResetWordingTests
         var result = await f.Run("mfa-reset", extra: ["--person", "alice", "--ack"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("APPLY alice: deleting 1 device(s)\n", StringComparison.Ordinal);
         result.Output.ShouldNotContain("DRY-RUN", StringComparison.Ordinal);
@@ -32,6 +33,7 @@ public sealed class AuthentikMfaResetWordingTests
         var result = await f.Run("mfa-reset", extra: ["--person", "alice"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("DRY-RUN alice: WOULD delete 1 device(s)\n", StringComparison.Ordinal);
         result.Output.ShouldNotContain("paper-code", StringComparison.Ordinal);
@@ -48,6 +50,7 @@ public sealed class AuthentikMfaResetWordingTests
         var result = await f.Run("mfa-reset", extra: ["--person", "alice"]);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("WARN alice: this also deletes their paper-code device. Codes already spent must not be issued again: rotate the paper codes before re-issuing a set.\n", StringComparison.Ordinal);
     }

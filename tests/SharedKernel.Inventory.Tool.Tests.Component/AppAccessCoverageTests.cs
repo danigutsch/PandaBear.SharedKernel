@@ -19,6 +19,7 @@ public sealed class AppAccessCoverageTests
         var result = await f.Apps(AppsDeclaration(), observation);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL coverage web: path=network.extra_port.host_ips: published addresses have no policy entry (rule-10)", StringComparison.Ordinal);
         result.Output.ShouldContain("OK coverage web: path=network.web_port.host_ips", StringComparison.Ordinal);
@@ -36,6 +37,7 @@ public sealed class AppAccessCoverageTests
         var result = await f.Apps(AppsDeclaration(), observation);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain("FAIL coverage web: path=network.extra_port.host_ips", StringComparison.Ordinal);
         result.Output.ShouldNotContain("https_port", StringComparison.Ordinal);
     }
@@ -52,6 +54,7 @@ public sealed class AppAccessCoverageTests
         var result = await f.Apps(AppsDeclaration(), observation);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain("FAIL coverage dns: path=ports.2.host_ips", StringComparison.Ordinal);
     }
 
@@ -67,6 +70,7 @@ public sealed class AppAccessCoverageTests
         var result = await f.Apps(declaration, AppsObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain("FAIL coverage dns: path=ports.1.host_ips", StringComparison.Ordinal);
     }
 
@@ -82,6 +86,7 @@ public sealed class AppAccessCoverageTests
         var result = await f.Apps(declaration, AppsObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAIL host-network probe: probe runs on the host network with no pinnedBy policy entry: its listeners are pinned by nothing this check can read", StringComparison.Ordinal);
         result.Output.ShouldContain("OK host-network resolver", StringComparison.Ordinal);
@@ -100,6 +105,7 @@ public sealed class AppAccessCoverageTests
         var result = await f.Apps(declaration, AppsObservation());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain("OK policy resolver_admin", StringComparison.Ordinal);
         result.Output.ShouldContain("FAIL host-network resolver", StringComparison.Ordinal);
     }
@@ -123,6 +129,7 @@ public sealed class AppAccessCoverageTests
         var result = await f.Apps(declaration, observation);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain("published addresses have no policy entry", StringComparison.Ordinal);
         result.Output.ShouldNotContain("(rule-", StringComparison.Ordinal);
         result.Output.ShouldNotContain("tier ", StringComparison.Ordinal);

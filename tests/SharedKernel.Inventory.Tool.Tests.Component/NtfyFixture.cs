@@ -3,7 +3,7 @@ using SharedKernel.Testing.Http;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>Runs <c>ntfy devices verify</c> against two in-memory servers and rejects any transcript that discloses a credential or any request that is not a read.</summary>
+/// <summary>Runs <c>ntfy devices verify</c> against two in-memory servers and returns results that name what no transcript may disclose: a credential, and count the writes of each run.</summary>
 internal sealed class NtfyFixture : IDisposable
 {
     /// <summary>The topic every device reads.</summary>
@@ -78,21 +78,15 @@ internal sealed class NtfyFixture : IDisposable
     public IEnumerable<(string Method, string Path, bool Credentialed)> Writes => Primary.Requests.Concat(Standby.Requests).Where(static request => request.Method != "GET");
 
     /// <summary>Runs the command and returns its exit code and complete transcript.</summary>
-    public async Task<(int ExitCode, string Output)> Run(string declaration = Declaration, string timeout = "5")
+    public async Task<WriteCountedRun> Run(string declaration = Declaration, string timeout = "5")
     {
         var path = Path.Join(directory.Path, "private-ntfy.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);
         var root = new RootCommand { NtfyCommandLine.Create(new NtfyDeviceOperator(Open, Secret)) };
         var run = await InventoryCommandHarness.Capture(root.Parse(["ntfy", "devices", "verify", "--site", path, "--timeout", timeout]));
         var transcript = run.Output + run.Error;
-        foreach (var secret in new[] { PhonePassword, TabletPassword, DrillPassword, "wrong-secret", "Basic " })
-        {
-            transcript.ShouldNotContain(secret, StringComparison.Ordinal);
-        }
-
-        transcript.ShouldNotContain("private-ntfy", StringComparison.Ordinal);
-        Writes.ShouldBeEmpty();
-        return (run.ExitCode, transcript);
+        var screening = new Screening([transcript], [PhonePassword, TabletPassword, DrillPassword, "wrong-secret", "Basic ", "private-ntfy"]);
+        return new WriteCountedRun(run.ExitCode, transcript, screening, 0, Writes.Count(), false);
 
         string? Secret(string reference)
         {

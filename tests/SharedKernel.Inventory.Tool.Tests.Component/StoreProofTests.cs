@@ -13,6 +13,7 @@ public sealed class StoreProofTests
         var result = await f.Run(StoreProofSetup.Forgejo());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         foreach (var name in new[] { "app-scraped", "exporter-login", "wrong-credential-refused" })
         {
@@ -35,6 +36,7 @@ public sealed class StoreProofTests
         var result = await f.Run();
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Store.Requests.ShouldBeEmpty();
         result.Output.ShouldNotContain("store proof", StringComparison.Ordinal);
@@ -51,6 +53,7 @@ public sealed class StoreProofTests
         var result = await f.Run(StoreProofSetup.Forgejo());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFailVerificationReporting("FAIL store proof 'exporter-login': 1 of 1 series do not satisfy == 1 (first value 0): the exporter cannot log in to the database", "OK store proof 'app-scraped'");
     }
 
@@ -65,6 +68,7 @@ public sealed class StoreProofTests
         var result = await f.Run(StoreProofSetup.Forgejo());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeUnprovenReporting("UNPROVEN store proof 'wrong-credential-refused': the query returned no series, so nothing is proven: the database accepted the wrong credential");
         result.Output.ShouldNotContain("OK store proof 'wrong-credential-refused'", StringComparison.Ordinal);
     }
@@ -80,10 +84,12 @@ public sealed class StoreProofTests
         var result = await f.Run(StoreProofSetup.Forgejo());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeUnprovenReporting("UNPROVEN store proof 'app-scraped': The metrics store answered HTTP 401.");
         result.Output.ShouldNotContain("other-bearer-value", StringComparison.Ordinal);
         f.Secrets["STORE_REF"] = FakeStoreProofStore.Bearer;
         var run = await f.Run(StoreProofSetup.Forgejo());
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(0);
     }
 
@@ -101,6 +107,7 @@ public sealed class StoreProofTests
         var result = await f.Run(StoreProofSetup.Forgejo());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeUnprovenReporting("UNPROVEN the store proofs were never run: the variable STORE_REF is not set, is a placeholder or is not a usable bearer credential");
         f.Store.Requests.ShouldBeEmpty();
     }
@@ -116,10 +123,12 @@ public sealed class StoreProofTests
         var result = await f.Run(StoreProofSetup.Forgejo());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeUnprovenReporting("UNPROVEN store proof 'app-scraped': The metrics query could not be completed.", "UNPROVEN store proof 'exporter-login' was not asked", "UNPROVEN store proof 'wrong-credential-refused' was not asked");
         f.Store.Requests.ShouldHaveSingleItem();
         f.Store.Down = false;
         var run = await f.Run(StoreProofSetup.Forgejo());
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(0);
     }
 
@@ -134,6 +143,7 @@ public sealed class StoreProofTests
         var result = await f.Run(StoreProofSetup.Forgejo(), "0.3");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeUnprovenReporting("UNPROVEN store proof 'app-scraped': The metrics query timed out.", "was not asked: The metrics query timed out.");
     }
 
@@ -165,6 +175,7 @@ public sealed class StoreProofTests
         var result = await f.Run(StoreProofSetup.Forgejo());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.Output.ShouldContain(label + " store proof 'app-scraped'", StringComparison.Ordinal);
         result.ExitCode.ShouldBe(exitCode);
     }
@@ -184,6 +195,7 @@ public sealed class StoreProofTests
         var result = await f.Run(StoreProofSetup.Forgejo(StoreProofSetup.Section.Replace("expect: \"== 1\"", expect, StringComparison.Ordinal)));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuseForgejoSmokeDeclarationUnused(f);
         f.Store.Requests.ShouldBeEmpty();
     }
@@ -209,6 +221,7 @@ public sealed class StoreProofTests
         var result = await f.Run(StoreProofSetup.Forgejo(StoreProofSetup.Section.Replace(from, to, StringComparison.Ordinal)));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldRefuseForgejoSmokeDeclarationUnused(f);
     }
 
@@ -220,12 +233,15 @@ public sealed class StoreProofTests
         var noQueries = await f.Run(StoreProofSetup.Forgejo("storeProofs:\n  store: https://metrics.test\n  queries: []"));
 
         // Assert
+        noQueries.ShouldNotLeakSecrets();
         noQueries.ExitCode.ShouldBe(2);
         var many = string.Concat(Enumerable.Range(0, 33).Select(static i => $"    - name: p{i}\n      query: 'up'\n      expect: '> 0'\n      failure: f\n"));
         var tooManyQueries = await f.Run(StoreProofSetup.Forgejo("storeProofs:\n  store: https://metrics.test\n  queries:\n" + many));
+        tooManyQueries.ShouldNotLeakSecrets();
         tooManyQueries.ExitCode.ShouldBe(2);
         var long_ = new string('x', 301);
         var oversizedText = await f.Run(StoreProofSetup.Forgejo($"storeProofs:\n  store: https://metrics.test\n  queries:\n    - name: p\n      query: 'up'\n      expect: '> 0'\n      failure: {long_}"));
+        oversizedText.ShouldNotLeakSecrets();
         oversizedText.ExitCode.ShouldBe(2);
         f.Store.Requests.ShouldBeEmpty();
     }
@@ -242,6 +258,7 @@ public sealed class StoreProofTests
         var result = await f.Run(StoreProofSetup.Forgejo(section));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Store.Requests.Select(static r => r.Authorization).Distinct().ShouldHaveSingleItem().ShouldBeNull();
     }
@@ -261,10 +278,12 @@ public sealed class StoreProofTests
         var result = await f.Run(StoreProofSetup.Authentik());
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldFailVerificationReporting("OK store proof 'app-scraped'", "FAIL store proof 'exporter-login'");
         f.Store.Requests.Count.ShouldBe(3);
         f.Store.Vector(StoreProofSetup.Pg, "1");
         var run = await f.Run(StoreProofSetup.Authentik());
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(0);
         f.Store.Requests.Count.ShouldBe(6);
     }
@@ -308,6 +327,7 @@ public sealed class StoreProofTests
         var loopback = await f.Run(StoreProofSetup.Forgejo(StoreProofSetup.Section.Replace("https://metrics.test", "http://127.0.0.1:9", StringComparison.Ordinal)));
 
         // Assert
+        loopback.ShouldNotLeakSecrets();
         loopback.Output.ShouldNotContain("Invalid Forgejo smoke declaration", StringComparison.Ordinal);
     }
 
@@ -321,6 +341,7 @@ public sealed class StoreProofTests
         var oversized = await f.Run(StoreProofSetup.Forgejo(StoreProofSetup.Section.Replace("count(refused)", new string('q', 2001), StringComparison.Ordinal)));
 
         // Assert
+        oversized.ShouldNotLeakSecrets();
         oversized.ShouldBeRefusedReporting("Invalid Forgejo smoke declaration");
     }
 }

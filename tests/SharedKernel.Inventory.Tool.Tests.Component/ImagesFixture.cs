@@ -52,18 +52,15 @@ internal sealed class ImagesFixture : IDisposable
     /// <param name="verb">The words after <c>images</c>, such as <c>pins verify</c>.</param>
     /// <param name="declaration">The declaration to write.</param>
     /// <param name="extra">Further arguments.</param>
-    public async Task<(int ExitCode, string Output)> Run(string verb, string declaration, params string[] extra)
+    public async Task<ScreenedRun> Run(string verb, string declaration, params string[] extra)
     {
         var path = Path.Join(directory.Path, "private-images.yml");
         await File.WriteAllTextAsync(path, declaration, TestContext.Current.CancellationToken);
         var root = new RootCommand { ImagesCommandLine.Create(new ImagesOperator(Open)) };
         var run = await InventoryCommandHarness.Capture(root.Parse(["images", .. verb.Split(' '), "--site", path, "--timeout", Timeout, .. extra]));
         var transcript = run.Output + run.Error;
-        transcript.ShouldNotContain("private-images", StringComparison.Ordinal);
-        transcript.ShouldNotContain(directory.Path, StringComparison.Ordinal);
-        transcript.ShouldNotContain(FakeRegistry.Token, StringComparison.Ordinal);
-        transcript.ShouldNotContain(ImagesDeclarations.Secret, StringComparison.Ordinal);
-        return (run.ExitCode, transcript);
+        var screening = new Screening([transcript], ["private-images", directory.Path, FakeRegistry.Token, ImagesDeclarations.Secret]);
+        return new ScreenedRun(run.ExitCode, transcript, string.Empty, screening);
 
         HttpMessageHandler Open()
         {
@@ -76,7 +73,7 @@ internal sealed class ImagesFixture : IDisposable
     /// <param name="compose">The compose file.</param>
     /// <param name="env">The example file, or an empty string for none.</param>
     /// <param name="extra">Further lines of the parity section.</param>
-    public async Task<(int ExitCode, string Output)> CheckStack(string compose, string env = "DATA_ROOT=.\n", string extra = "")
+    public async Task<ScreenedRun> CheckStack(string compose, string env = "DATA_ROOT=.\n", string extra = "")
     {
         Write("compose/app/compose.yaml", compose);
         if (env.Length > 0)

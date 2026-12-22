@@ -34,7 +34,7 @@ internal sealed class EndpointsFixture : IDisposable
     /// <param name="declaration">The declaration to write.</param>
     /// <param name="timeout">The deadline argument.</param>
     /// <param name="missing">Points the command at a declaration that does not exist.</param>
-    public async Task<(int ExitCode, string Output)> Run(string kind, string declaration, string timeout = "5", bool missing = false)
+    public async Task<ScreenedRun> Run(string kind, string declaration, string timeout = "5", bool missing = false)
     {
         var path = Path.Join(directory.Path, "private-endpoints.yml");
         if (!missing)
@@ -46,9 +46,8 @@ internal sealed class EndpointsFixture : IDisposable
         var root = new RootCommand { EndpointsCommandLine.Create(operation) };
         var run = await InventoryCommandHarness.Capture(root.Parse(["endpoints", kind, "verify", "--site", path, "--timeout", timeout]));
         var transcript = run.Output + run.Error;
-        transcript.ShouldNotContain("private-endpoints", StringComparison.Ordinal);
-        transcript.ShouldNotContain(directory.Path, StringComparison.Ordinal);
-        return (run.ExitCode, transcript);
+        var screening = new Screening([transcript], ["private-endpoints", directory.Path]);
+        return new ScreenedRun(run.ExitCode, transcript, string.Empty, screening);
 
         HttpMessageHandler Open()
         {

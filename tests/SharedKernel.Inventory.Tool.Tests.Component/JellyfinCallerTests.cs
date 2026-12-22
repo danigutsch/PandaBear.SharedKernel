@@ -17,6 +17,8 @@ public sealed class JellyfinCallerTests
         var result = await f.Run(verb);
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Refused: Jellyfin account 'keeper' is not an administrator", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
@@ -34,6 +36,8 @@ public sealed class JellyfinCallerTests
         var result = await f.Run("plan");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("Refused: the Jellyfin sign-in for account 'keeper' returned a different account.", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
@@ -47,6 +51,8 @@ public sealed class JellyfinCallerTests
 
         // Act, Assert
         var verification = await f.Run("verify");
+        verification.ShouldNotLeakSecrets();
+        verification.ShouldNotHaveWrittenUnlessApplying();
         verification.ExitCode.ShouldBe(0);
     }
 }

@@ -4,7 +4,7 @@ using SharedKernel.Testing.Http;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>Runs the Immich commands against an in-memory instance and rejects any transcript that discloses a password, a key, a client secret or an access token.</summary>
+/// <summary>Runs the Immich commands against an in-memory instance and returns results that name what no transcript may disclose: a password, a key, a client secret or an access token.</summary>
 internal sealed class ImmichFixture : IDisposable
 {
     /// <summary>The address of the break-glass administrator.</summary>
@@ -110,11 +110,11 @@ internal sealed class ImmichFixture : IDisposable
     }
 
     /// <summary>Runs one command with the default declaration and returns its exit code and complete transcript.</summary>
-    public async Task<(int ExitCode, string Output)> Run(string group, string verb, params string[] arguments)
+    public async Task<ScreenedRun> Run(string group, string verb, params string[] arguments)
         => await RunWith(Declaration, [group, verb, "--site", "{site}", .. arguments], CancellationToken.None);
 
     /// <summary>Runs one command against the given declaration text.</summary>
-    public async Task<(int ExitCode, string Output)> RunWith(string declaration, string[] arguments, CancellationToken cancel, bool bom = false)
+    public async Task<ScreenedRun> RunWith(string declaration, string[] arguments, CancellationToken cancel, bool bom = false)
     {
         var path = Path.Join(directory.Path, "private-immich.yml");
         await File.WriteAllBytesAsync(path, [.. (bom ? Encoding.UTF8.Preamble.ToArray() : []), .. Encoding.UTF8.GetBytes(declaration)], TestContext.Current.CancellationToken);
@@ -122,13 +122,8 @@ internal sealed class ImmichFixture : IDisposable
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancel, TestContext.Current.CancellationToken);
         var run = await InventoryCommandHarness.Capture(root.Parse(["immich", .. arguments.Select(argument => argument == "{site}" ? path : argument)]), linked.Token);
         var transcript = run.Output + run.Error;
-        string[] secrets = [FakeImmich.Password, FakeImmich.ClientSecret, FakeImmich.ApiKey, "wrong-password", "private-immich", "literal", .. Server.IssuedTokens];
-        foreach (var secret in secrets)
-        {
-            transcript.ShouldNotContain(secret, StringComparison.Ordinal);
-        }
-
-        return (run.ExitCode, transcript);
+        var screening = new Screening([transcript], [FakeImmich.Password, FakeImmich.ClientSecret, FakeImmich.ApiKey, "wrong-password", "private-immich", "literal", .. Server.IssuedTokens]);
+        return new ScreenedRun(run.ExitCode, transcript, string.Empty, screening);
 
         string? Secret(string reference)
         {

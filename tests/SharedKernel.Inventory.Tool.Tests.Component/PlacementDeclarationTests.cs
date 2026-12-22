@@ -20,6 +20,7 @@ public sealed class PlacementDeclarationTests
         var run = await Run(Document(Row("svc", "{pin: igpu_transcode}"), mode: modeLine), ["advise", "--service", "svc", .. option]);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldBe(exit, run.Error);
         run.Output.ShouldStartWith(answer, StringComparison.Ordinal);
     }
@@ -34,6 +35,7 @@ public sealed class PlacementDeclarationTests
         foreach (var verb in new[] { new[] { "check" }, ["advise", "--service", "svc"] })
         {
             var run = await Run(Document(Row("svc", "{}"), mode: modeLine), verb);
+            run.ShouldNotLeakSecrets();
 
             run.ShouldBeRefusedWithoutStandardOutput();
             run.Error.ShouldContain($"mode must be one of ['constrained', 'unconstrained'], not {shown} (--mode overrides it for one run)", StringComparison.Ordinal);
@@ -47,6 +49,7 @@ public sealed class PlacementDeclarationTests
         var run = await Run(Document(Row("svc", "{}")), "check", "--mode", "someday");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ExitCode.ShouldNotBe(0);
         run.Error.ShouldContain("someday", StringComparison.Ordinal);
     }
@@ -73,6 +76,7 @@ public sealed class PlacementDeclarationTests
         var run = await Run(document, "check", "--mode", "constrained");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldBeRefusedWithoutStandardOutput();
         run.Error.ShouldStartWith("Invalid placement declaration", StringComparison.Ordinal);
     }

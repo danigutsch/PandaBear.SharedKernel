@@ -19,6 +19,7 @@ public sealed class ImmichWindowTests
         var result = await ImmichWindowFiles.Verify(f, candidates, [report], output);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("1 of 1 candidate(s) verified; the output file now lists 1", StringComparison.Ordinal);
         var listing = await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken);
@@ -46,6 +47,7 @@ public sealed class ImmichWindowTests
         var result = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a", "id-b"), [report], output);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("id-a: ", StringComparison.Ordinal);
         result.Output.ShouldContain(": not on the server", StringComparison.Ordinal);
@@ -68,6 +70,7 @@ public sealed class ImmichWindowTests
         var result = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [ImmichWindowFiles.Report(f.Root, "run-1.json", ImmichWindowFiles.Record(path, "id-a"))], output);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("only in the server's trash", StringComparison.Ordinal);
         File.Exists(output).ShouldBeFalse();
@@ -89,6 +92,7 @@ public sealed class ImmichWindowTests
         var result = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [ImmichWindowFiles.Report(f.Root, "run-1.json", ImmichWindowFiles.Record(good, "id-a"), failed)], Path.Join(f.Root, "v.txt"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("id-a: ", StringComparison.Ordinal);
         result.Output.ShouldContain("0 of 1 candidate(s) verified; the output file was left as it was.", StringComparison.Ordinal);
@@ -108,8 +112,10 @@ public sealed class ImmichWindowTests
         var result = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [second, first], Path.Join(f.Root, "v.txt"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         var older = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [first], Path.Join(f.Root, "w.txt"));
+        older.ShouldNotLeakSecrets();
         older.ExitCode.ShouldBe(1);
     }
 
@@ -124,6 +130,7 @@ public sealed class ImmichWindowTests
         var result = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a", "id-ghost"), [ImmichWindowFiles.Report(f.Root, "run-1.json", ImmichWindowFiles.Record(path, "id-a"))], Path.Join(f.Root, "v.txt"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("id-ghost: in no report; never exported", StringComparison.Ordinal);
         var listing = await File.ReadAllTextAsync(Path.Join(f.Root, "v.txt"), TestContext.Current.CancellationToken);
@@ -144,6 +151,7 @@ public sealed class ImmichWindowTests
         var result = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [report], Path.Join(f.Root, "v.txt"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Server.Requests.Where(static r => r.Path == "assets/bulk-upload-check").ShouldHaveSingleItem().Body.ShouldNotContain("excluded-photo", StringComparison.Ordinal);
     }
@@ -160,6 +168,7 @@ public sealed class ImmichWindowTests
         var result = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [report], Path.Join(f.Root, "v.txt"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("failed, no photo attached:", StringComparison.Ordinal);
         result.Output.ShouldContain("A failure nobody owns could belong to any photo here; nothing verified.", StringComparison.Ordinal);
@@ -180,6 +189,7 @@ public sealed class ImmichWindowTests
         var result = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a", "id-b"), [report], Path.Join(f.Root, "v.txt"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("id-a: no media file exported, only sidecars", StringComparison.Ordinal);
         result.Output.ShouldContain("gone from staging, nothing to hash", StringComparison.Ordinal);
@@ -199,6 +209,7 @@ public sealed class ImmichWindowTests
 
         // Assert
         var verification = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [ImmichWindowFiles.Report(f.Root, "r1.json", ImmichWindowFiles.Record(one, "id-a"))], output);
+        verification.ShouldNotLeakSecrets();
         verification.ExitCode.ShouldBe(0);
         var verifiedListing = await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken);
         var listed = verifiedListing.ReplaceLineEndings("\n");
@@ -206,6 +217,7 @@ public sealed class ImmichWindowTests
         File.Delete(one);
         File.Delete(two);
         var empty = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [ImmichWindowFiles.Report(f.Root, "r1.json", ImmichWindowFiles.Record(one, "id-a"))], output);
+        empty.ShouldNotLeakSecrets();
         empty.ExitCode.ShouldBe(1);
         var reverifiedListing = await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken);
         listed = reverifiedListing.ReplaceLineEndings("\n");
@@ -228,6 +240,7 @@ public sealed class ImmichWindowTests
         var result = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, ids), [report], Path.Join(f.Root, "v.txt"), ImmichDeclarations.Replace("deviceId: test-device", "deviceId: test-device\n  maxFileMiB: 1"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("id-big: ", StringComparison.Ordinal);
         result.Output.ShouldContain("larger than the declared limit", StringComparison.Ordinal);
@@ -250,6 +263,7 @@ public sealed class ImmichWindowTests
         var result = await photo.Verify(f);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(exitCode);
         result.Output.ShouldContain(expected, StringComparison.Ordinal);
         File.Exists(Path.Join(f.Root, "v.txt")).ShouldBeFalse();
@@ -269,6 +283,7 @@ public sealed class ImmichWindowTests
         var result = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [report], Path.Join(f.Root, "v.txt"), declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
     }
 
@@ -285,13 +300,17 @@ public sealed class ImmichWindowTests
 
         // Act, Assert
         var missingKey = await ImmichWindowFiles.Verify(f, candidates, [report], output);
+        missingKey.ShouldNotLeakSecrets();
         missingKey.Output.ShouldContain("The API key named by the declaration is missing", StringComparison.Ordinal);
         f.Environment["IMMICH_KEY_REF"] = FakeImmich.ApiKey;
         var missingReport = await ImmichWindowFiles.Verify(f, candidates, [report, Path.Join(f.Root, "absent.json")], output);
+        missingReport.ShouldNotLeakSecrets();
         missingReport.Output.ShouldContain("No such report:", StringComparison.Ordinal);
         var noIdentifiers = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root), [report], output);
+        noIdentifiers.ShouldNotLeakSecrets();
         noIdentifiers.Output.ShouldContain("lists no identifiers", StringComparison.Ordinal);
         var unconfigured = await f.RunWith(ImmichDeclarations.Replace("  apiKeyRef: IMMICH_KEY_REF\n  email: photos@example.test\n", string.Empty), ["photos", "verify-window", "--site", "{site}", "--candidates", candidates, "--reports", report, "--out", output], CancellationToken.None);
+        unconfigured.ShouldNotLeakSecrets();
         unconfigured.Output.ShouldContain("has no photos.apiKeyRef.", StringComparison.Ordinal);
         f.Server.Requests.ShouldBeEmpty();
     }
@@ -311,6 +330,7 @@ public sealed class ImmichWindowTests
         var result = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [report], Path.Join(f.Root, "v.txt"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldBeUnconfirmedByImmich();
         f.Server.Requests.ShouldBeEmpty();
     }
@@ -332,6 +352,7 @@ public sealed class ImmichWindowTests
         var result = await ImmichWindowFiles.Verify(f, ImmichWindowFiles.Candidates(f.Root, "id-a"), [report], Path.Join(f.Root, "v.txt"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("0 of 1 candidate(s) verified", StringComparison.Ordinal);
     }

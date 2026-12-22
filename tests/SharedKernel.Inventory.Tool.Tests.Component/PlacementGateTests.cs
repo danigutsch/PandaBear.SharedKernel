@@ -29,6 +29,7 @@ public sealed class PlacementGateTests
         var run = await PlacementSite.Advise(facts, mode);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldSucceed();
         run.Output.ShouldBe($"svc: {host} ({mode}, gate {gate})\n");
     }
@@ -43,6 +44,7 @@ public sealed class PlacementGateTests
         var run = await PlacementSite.Advise(facts, "constrained");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Output.ShouldBe($"svc: {host} (constrained, gate {gate})\n");
     }
 
@@ -53,6 +55,7 @@ public sealed class PlacementGateTests
         var run = await PlacementSite.Advise("{cpu_heavy: true, addon: community}");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Output.ShouldBe("svc: beta (unconstrained, gate cpu)\n");
     }
 
@@ -67,6 +70,7 @@ public sealed class PlacementGateTests
         var run = await PlacementSite.Advise("{household_facing: true, " + same[1..]);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldSucceed();
     }
 
@@ -99,6 +103,7 @@ public sealed class PlacementGateTests
         var run = await PlacementSite.Advise(facts);
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldBeRefusedWithoutStandardOutput();
         run.Error.ShouldContain(reason, StringComparison.Ordinal);
     }
@@ -117,6 +122,7 @@ public sealed class PlacementGateTests
         foreach (var mode in PlacementModes.Names)
         {
             var run = await PlacementSite.Advise("{cpu_heavy: true, " + clash + "}", mode);
+            run.ShouldNotLeakSecrets();
 
             run.ShouldFail(2, "cpu_heavy cannot be combined with");
             run.Error.ShouldContain("split the CPU half into its own row", StringComparison.Ordinal);
@@ -134,6 +140,7 @@ public sealed class PlacementGateTests
         var run = await PlacementSite.Advise("{household_facing: true, " + clash + "}");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldFail(2, "household_facing cannot be combined with");
         run.Error.ShouldContain(named, StringComparison.Ordinal);
     }
@@ -145,6 +152,7 @@ public sealed class PlacementGateTests
         var run = await PlacementSite.Advise("{cpu_heavy: true, essential: true, pin: pool_data}");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.Error.ShouldContain("['essential', 'pin']", StringComparison.Ordinal);
     }
 
@@ -155,6 +163,7 @@ public sealed class PlacementGateTests
         var run = await PlacementSite.Run(PlacementSite.Document(PlacementSite.Row("known", "{}")), "advise", "--service", "no-such-service\u001b[2J");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldBeRefusedWithoutStandardOutput();
         run.Error.ShouldContain("no-such-service?[2J: no placement facts", StringComparison.Ordinal);
         run.Error.ShouldContain("facts section of the declaration", StringComparison.Ordinal);
@@ -167,6 +176,7 @@ public sealed class PlacementGateTests
         var run = await PlacementSite.Run(PlacementSite.Document(PlacementSite.Row("svc", "{pin: igpu_transcode}"), mode: "mode: constrained"), "advise", "--service", "svc", "--json");
 
         // Assert
+        run.ShouldNotLeakSecrets();
         run.ShouldSucceed();
         run.Output.ShouldBe("{\"service\":\"svc\",\"host\":\"beta\",\"gate\":\"ram:transcode\",\"mode\":\"constrained\"}\n");
     }

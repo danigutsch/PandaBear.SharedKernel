@@ -16,6 +16,7 @@ public sealed class ForgejoAuditTests
         var result = await f.Run("protection", "audit");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain("OVERRIDE acme/widgets#12: merged 2026-03-01T10:00:00Z before required checks were green ('ci / build (pull_request)' green 2026-03-01T10:20:00Z) and is not declared under knownOverrides", StringComparison.Ordinal);
         result.Output.ShouldContain("Audit failed: 1 pull request(s)", StringComparison.Ordinal);
@@ -33,6 +34,7 @@ public sealed class ForgejoAuditTests
         var result = await f.Run("protection", "audit");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain("green never", StringComparison.Ordinal);
     }
@@ -48,6 +50,7 @@ public sealed class ForgejoAuditTests
         var result = await f.Run("protection", "audit", ForgejoDeclarations.WithKnownOverrides(ForgejoDeclarations.Override(12)));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("ACKNOWLEDGED acme/widgets#12: merged 2026-03-01T10:00:00Z before required checks were green", StringComparison.Ordinal);
         result.Output.ShouldContain(": runner was down; every check passed afterwards", StringComparison.Ordinal);
@@ -63,10 +66,13 @@ public sealed class ForgejoAuditTests
 
         // Act, Assert
         var excused = await f.Run("protection", "audit", ForgejoDeclarations.WithKnownOverrides(ForgejoDeclarations.Override(12)));
+        excused.ShouldNotLeakSecrets();
         excused.ExitCode.ShouldBe(0);
         var otherNumber = await f.Run("protection", "audit", ForgejoDeclarations.WithKnownOverrides(ForgejoDeclarations.Override(11)));
+        otherNumber.ShouldNotLeakSecrets();
         otherNumber.ExitCode.ShouldBe(1);
         var otherRepository = await f.Run("protection", "audit", ForgejoDeclarations.WithKnownOverrides(ForgejoDeclarations.Override(12).Replace("acme/widgets", "acme/scratch", StringComparison.Ordinal)));
+        otherRepository.ShouldNotLeakSecrets();
         otherRepository.ExitCode.ShouldBe(1);
     }
 
@@ -81,6 +87,7 @@ public sealed class ForgejoAuditTests
         var result = await f.Run("protection", "audit");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldNotContain("OVERRIDE", StringComparison.Ordinal);
         result.Output.ShouldContain("OK acme/widgets: 1 merge(s) audited since the beginning", StringComparison.Ordinal);
@@ -95,6 +102,7 @@ public sealed class ForgejoAuditTests
 
         // Act, Assert
         var audited = await f.Run("protection", "audit");
+        audited.ShouldNotLeakSecrets();
         audited.ExitCode.ShouldBe(0);
     }
 
@@ -107,6 +115,7 @@ public sealed class ForgejoAuditTests
 
         // Act, Assert
         var audited = await f.Run("protection", "audit");
+        audited.ShouldNotLeakSecrets();
         audited.ExitCode.ShouldBe(0);
     }
 
@@ -123,6 +132,7 @@ public sealed class ForgejoAuditTests
         var result = await f.Run("protection", "audit");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldNotContain("acme/widgets#5", StringComparison.Ordinal);
         result.Output.ShouldContain("1 merge(s) audited since 2026-02-01T00:00:00Z", StringComparison.Ordinal);
@@ -140,6 +150,7 @@ public sealed class ForgejoAuditTests
         var result = await f.Run("protection", "audit");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain($"required context '{Context}' first reported 2026-02-01T09:00:00Z", StringComparison.Ordinal);
     }
@@ -156,6 +167,7 @@ public sealed class ForgejoAuditTests
         var result = await f.Run("protection", "audit");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain("OVERRIDE acme/widgets#41", StringComparison.Ordinal);
         result.Output.ShouldContain("green never", StringComparison.Ordinal);
@@ -174,6 +186,7 @@ public sealed class ForgejoAuditTests
         var result = await f.Run("protection", "audit");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain("OVERRIDE acme/widgets#60", StringComparison.Ordinal);
         result.Output.ShouldNotContain("acme/widgets#61", StringComparison.Ordinal);
@@ -189,6 +202,7 @@ public sealed class ForgejoAuditTests
 
         // Act, Assert
         var audited = await f.Run("protection", "audit");
+        audited.ShouldNotLeakSecrets();
         audited.ExitCode.ShouldBe(0);
     }
 
@@ -204,6 +218,7 @@ public sealed class ForgejoAuditTests
         var result = await f.Run("protection", "audit");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain("OVERRIDE acme/widgets#64", StringComparison.Ordinal);
     }
@@ -217,6 +232,7 @@ public sealed class ForgejoAuditTests
 
         // Act, Assert
         var audited = await f.Run("protection", "audit");
+        audited.ShouldNotLeakSecrets();
         audited.ExitCode.ShouldBe(1);
     }
 
@@ -231,6 +247,7 @@ public sealed class ForgejoAuditTests
         var result = await f.Run("protection", "audit");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("0 merge(s) audited", StringComparison.Ordinal);
     }
@@ -251,6 +268,7 @@ public sealed class ForgejoAuditTests
         var result = await f.Run("protection", "audit");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("30 merge(s) audited", StringComparison.Ordinal);
         f.Forge.Requests.ShouldContain(static r => r.Path.Contains("state=closed&sort=recentupdate&limit=30", StringComparison.Ordinal));
@@ -268,6 +286,7 @@ public sealed class ForgejoAuditTests
         var result = await f.Run("protection", "audit");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
     }
 
@@ -282,6 +301,7 @@ public sealed class ForgejoAuditTests
         var result = await f.Run("protection", "audit", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         f.Forge.Requests.ShouldNotContain(static r => r.Path.Contains("/pulls", StringComparison.Ordinal));
     }
@@ -297,6 +317,7 @@ public sealed class ForgejoAuditTests
         var result = await f.Run("protection", "audit");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldNotHaveConfirmed();
     }
 
@@ -309,6 +330,7 @@ public sealed class ForgejoAuditTests
 
         // Act, Assert
         var audited = await f.Run("protection", "audit");
+        audited.ShouldNotLeakSecrets();
         audited.ExitCode.ShouldBe(2);
     }
 
@@ -322,10 +344,12 @@ public sealed class ForgejoAuditTests
         var wrong = await f.Run("protection", "audit", delegateToken: "wrong-token");
 
         // Assert
+        wrong.ShouldNotLeakSecrets();
         wrong.ExitCode.ShouldBe(2);
         wrong.Output.ShouldContain("HTTP 401", StringComparison.Ordinal);
         var onlyAccess = ForgejoFixture.Declaration[..ForgejoFixture.Declaration.IndexOf("protection:", StringComparison.Ordinal)] + ForgejoFixture.Declaration[ForgejoFixture.Declaration.IndexOf("access:", StringComparison.Ordinal)..];
         var audited = await f.Run("protection", "audit", onlyAccess);
+        audited.ShouldNotLeakSecrets();
         audited.Output.ShouldContain("no protection section", StringComparison.Ordinal);
         f.Forge.Writes.ShouldBeEmpty();
     }
@@ -351,6 +375,7 @@ public sealed class ForgejoAuditTests
         foreach (var verb in new[] { "audit", "plan" })
         {
             var run = await f.Run("protection", verb, ForgejoDeclarations.WithKnownOverrides(entries));
+            run.ShouldNotLeakSecrets();
             run.ExitCode.ShouldBe(2);
         }
 
@@ -369,8 +394,10 @@ public sealed class ForgejoAuditTests
         var planned = await f.Run("protection", "plan", declaration);
 
         // Assert
+        planned.ShouldNotLeakSecrets();
         planned.ExitCode.ShouldBe(0);
         var audited = await f.Run("protection", "audit", declaration);
+        audited.ShouldNotLeakSecrets();
         audited.ExitCode.ShouldBe(0);
     }
 
@@ -385,6 +412,7 @@ public sealed class ForgejoAuditTests
         var result = await f.Run("protection", "audit");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("0 merge(s) audited", StringComparison.Ordinal);
     }
@@ -400,6 +428,7 @@ public sealed class ForgejoAuditTests
         var result = await f.Run("protection", "audit");
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldNotHaveConfirmed();
     }
 
@@ -416,6 +445,7 @@ public sealed class ForgejoAuditTests
         var result = await f.Run("protection", "audit", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1, result.Output);
         result.Output.ShouldContain("('b' green 2026-03-01T10:05:00Z)", StringComparison.Ordinal);
         result.Output.ShouldNotContain("'a' green", StringComparison.Ordinal);

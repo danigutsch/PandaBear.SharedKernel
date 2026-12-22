@@ -15,6 +15,8 @@ public sealed class VaultwardenSafetyTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("self-test", StringComparison.OrdinalIgnoreCase);
         f.Server.Requests.ShouldBeEmpty();
@@ -30,12 +32,18 @@ public sealed class VaultwardenSafetyTests
 
         // Act, Assert
         var firstApply = await f.Run("apply");
+        firstApply.ShouldNotLeakSecrets();
+        firstApply.ShouldNotHaveWrittenUnlessApplying();
         firstApply.ExitCode.ShouldBe(0);
         var secondApply = await f.Run("apply");
+        secondApply.ShouldNotLeakSecrets();
+        secondApply.ShouldNotHaveWrittenUnlessApplying();
         secondApply.ExitCode.ShouldBe(0);
         runs.ShouldBe(2);
         using var real = new VaultwardenFixture();
         var realApply = await real.Run("apply");
+        realApply.ShouldNotLeakSecrets();
+        realApply.ShouldNotHaveWrittenUnlessApplying();
         realApply.ExitCode.ShouldBe(0);
     }
 
@@ -49,6 +57,8 @@ public sealed class VaultwardenSafetyTests
         f.Variables["MASTER_REF"] = "wrong-secret-value";
         f.Server.Writes.Clear();
         var result = await f.Run("apply");
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("not retried", StringComparison.Ordinal);
         f.Server.RefusedSignIns.ShouldBe(1);
@@ -68,6 +78,8 @@ public sealed class VaultwardenSafetyTests
         var result = await f.Run("apply", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("FAILED", StringComparison.Ordinal);
         f.Server.Registrations.ShouldBe(0);
@@ -83,11 +95,15 @@ public sealed class VaultwardenSafetyTests
 
         // Act, Assert
         var applied = await mail.Run("apply");
+        applied.ShouldNotLeakSecrets();
+        applied.ShouldNotHaveWrittenUnlessApplying();
         applied.ExitCode.ShouldBe(1);
         mail.Server.Registrations.ShouldBe(0);
         using var closed = new VaultwardenFixture();
         closed.Server.RegistrationClosed = true;
         var result = await closed.Run("apply");
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("declined to register", StringComparison.Ordinal);
     }
@@ -102,6 +118,8 @@ public sealed class VaultwardenSafetyTests
         f.Server.Requests.Clear();
         f.Server.PreloginOverride = new JsonObject { ["kdf"] = 0, ["kdfIterations"] = 100_000 };
         var result = await f.Run("verify");
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("other key derivation settings", StringComparison.Ordinal);
         f.Server.Requests.ShouldNotContain("POST identity/connect/token");
@@ -124,6 +142,8 @@ public sealed class VaultwardenSafetyTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         f.Server.Requests.ShouldBe(["POST identity/accounts/prelogin"]);
         f.Server.Registrations.ShouldBe(0);
@@ -146,11 +166,15 @@ public sealed class VaultwardenSafetyTests
         var plan = await f.Run("plan");
 
         // Assert
+        plan.ShouldNotLeakSecrets();
+        plan.ShouldNotHaveWrittenUnlessApplying();
         plan.ExitCode.ShouldBe(0);
         plan.Output.ShouldContain("PENDING account", StringComparison.Ordinal);
         f.Server.Requests.ShouldBe(["POST identity/accounts/prelogin"]);
         f.Server.Registrations.ShouldBe(0);
         var verified = await f.Run("verify");
+        verified.ShouldNotLeakSecrets();
+        verified.ShouldNotHaveWrittenUnlessApplying();
         verified.ExitCode.ShouldBe(1);
         f.Server.Requests.ShouldNotContain("POST identity/connect/token");
         f.Server.RefusedSignIns.ShouldBe(0);
@@ -167,6 +191,8 @@ public sealed class VaultwardenSafetyTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0);
         f.Server.Registrations.ShouldBe(1);
         f.Server.Account!["kdf"]!.GetValue<int>().ShouldBe(1);
@@ -184,10 +210,14 @@ public sealed class VaultwardenSafetyTests
         var declaration = VaultwardenFixture.Declaration.Replace("name: Home", "name: Elsewhere", StringComparison.Ordinal).Replace("create: true", "create: false", StringComparison.Ordinal);
         f.Server.Writes.Clear();
         var result = await f.Run("apply", declaration);
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("invite it as a manager with access to all collections", StringComparison.Ordinal);
         f.Server.Writes.ShouldBeEmpty();
         var planned = await f.Run("plan", declaration);
+        planned.ShouldNotLeakSecrets();
+        planned.ShouldNotHaveWrittenUnlessApplying();
         planned.ExitCode.ShouldBe(1);
     }
 
@@ -202,9 +232,13 @@ public sealed class VaultwardenSafetyTests
         var result = await f.Run("apply", declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(1);
         f.Server.OrganizationId.ShouldBeNull();
         var plan = await f.Run("plan");
+        plan.ShouldNotLeakSecrets();
+        plan.ShouldNotHaveWrittenUnlessApplying();
         plan.Output.ShouldContain("PENDING organization 'Home': create", StringComparison.Ordinal);
     }
 
@@ -221,6 +255,8 @@ public sealed class VaultwardenSafetyTests
         var result = await f.Run("apply");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("stopped without further changes", StringComparison.Ordinal);
     }
@@ -234,6 +270,8 @@ public sealed class VaultwardenSafetyTests
         // Act, Assert
         f.Server.Account!["userSymmetricKey"] = "2.AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
         var result = await f.Run("verify");
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("do not open with the derived key", StringComparison.Ordinal);
     }

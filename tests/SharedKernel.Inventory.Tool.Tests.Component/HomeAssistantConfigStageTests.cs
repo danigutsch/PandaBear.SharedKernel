@@ -14,6 +14,8 @@ public sealed class HomeAssistantConfigStageTests
         var result = await f.Run("config", "stage", HomeAssistantConfigSetup.Declaration(f), false, "--output", config, "--http-settings-output", http);
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("configuration.yaml: pending", StringComparison.Ordinal);
         var staged = await File.ReadAllTextAsync(config, TestContext.Current.CancellationToken);
@@ -25,6 +27,8 @@ public sealed class HomeAssistantConfigStageTests
         f.ShouldNotHaveBeenContacted();
 
         var again = await f.Run("config", "stage", HomeAssistantConfigSetup.Declaration(f), false, "--current", config, "--output", f.Scratch("again.yaml"), "--http-settings-output", http);
+        again.ShouldNotLeakSecrets();
+        again.ShouldHaveRevokedEveryGrant();
         again.ExitCode.ShouldBe(0, again.Output);
         again.Output.ShouldContain("configuration.yaml: in step", StringComparison.Ordinal);
         var merged = await File.ReadAllTextAsync(f.Scratch("again.yaml"), TestContext.Current.CancellationToken);
@@ -42,6 +46,8 @@ public sealed class HomeAssistantConfigStageTests
         var result = await f.Run("config", "stage", HomeAssistantConfigSetup.Declaration(f), false, "--output", config, "--http-settings-output", http, "--selftest");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(0, result.Output);
         var fixture = await File.ReadAllTextAsync(config, TestContext.Current.CancellationToken);
         fixture.ShouldContain("commit_interval: not-a-number", StringComparison.Ordinal);
@@ -60,6 +66,8 @@ public sealed class HomeAssistantConfigStageTests
         var result = await f.Run("config", "stage", HomeAssistantConfigSetup.Declaration(f), false, "--current", current, "--output", f.Scratch("staged.yaml"), "--http-settings-output", f.Scratch("http.json"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("`recorder:`", StringComparison.Ordinal);
         File.Exists(f.Scratch("staged.yaml")).ShouldBeFalse();
@@ -77,6 +85,8 @@ public sealed class HomeAssistantConfigStageTests
         var result = await f.Run("config", "stage", HomeAssistantConfigSetup.Declaration(f), false, "--output", f.Scratch("staged.yaml"), "--http-settings-output", f.Scratch("http.json"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("http.yaml is missing", StringComparison.Ordinal);
     }
@@ -97,6 +107,8 @@ public sealed class HomeAssistantConfigStageTests
         var result = await f.Run("config", "stage", HomeAssistantConfigSetup.Declaration(f), false, "--output", f.Scratch("staged.yaml"), "--http-settings-output", f.Scratch("http.json"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("no `http:` mapping", StringComparison.Ordinal);
     }
@@ -112,6 +124,8 @@ public sealed class HomeAssistantConfigStageTests
         var result = await f.Run("config", "stage", HomeAssistantConfigSetup.Declaration(f), false, "--output", f.Scratch("staged.yaml"), "--http-settings-output", f.Scratch("http.json"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain("No Home Assistant configuration files were supplied.", StringComparison.Ordinal);
     }
@@ -131,6 +145,8 @@ public sealed class HomeAssistantConfigStageTests
         var result = await f.Run("config", "stage", HomeAssistantConfigSetup.Declaration(f), false, "--output", f.Scratch("staged.yaml"), "--http-settings-output", f.Scratch("http.json"));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(2);
     }
 
@@ -147,6 +163,8 @@ public sealed class HomeAssistantConfigStageTests
         var result = await f.Run("config", "stage", HomeAssistantConfigSetup.Declaration(f), false, "--output", f.Scratch("staged.yaml"), "--http-settings-output", output);
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldHaveRevokedEveryGrant();
         result.ExitCode.ShouldBe(0, result.Output);
         var typed = await File.ReadAllTextAsync(output, TestContext.Current.CancellationToken);
         typed.ShouldBe("""{"port":8123,"signed":-4,"ratio":1.5,"exp":2000,"flag":true,"off":false,"none":null,"empty":null,"quoted":"true","word":"forwarded","big":"99999999999999999999","list":["a",1],"nested":{"key":"value"}}""");

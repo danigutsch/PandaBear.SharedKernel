@@ -3,7 +3,7 @@ using SharedKernel.Testing.Http;
 
 namespace SharedKernel.Inventory.Tool.Tests.Component;
 
-/// <summary>Runs <c>vaultwarden smoke</c> against an in-memory Vaultwarden and an in-memory identity provider, and rejects any transcript that discloses a token.</summary>
+/// <summary>Runs <c>vaultwarden smoke</c> against an in-memory Vaultwarden and an in-memory identity provider, and returns results that name what no transcript may disclose: a token.</summary>
 internal sealed class VaultwardenSmokeFixture : IDisposable
 {
     /// <summary>The synthetic declaration.</summary>
@@ -34,7 +34,7 @@ internal sealed class VaultwardenSmokeFixture : IDisposable
     /// <param name="timeout">The per-request deadline argument.</param>
     /// <param name="real">Uses the real transport instead of the in-memory one.</param>
     /// <param name="missing">Points the command at a declaration that does not exist.</param>
-    public async Task<(int ExitCode, string Output)> Run(string declaration = Declaration, string timeout = "5", bool real = false, bool missing = false)
+    public async Task<ScreenedRun> Run(string declaration = Declaration, string timeout = "5", bool real = false, bool missing = false)
     {
         var path = Path.Join(directory.Path, "private-vaultwarden-smoke.yml");
         if (!missing)
@@ -45,9 +45,8 @@ internal sealed class VaultwardenSmokeFixture : IDisposable
         var root = new RootCommand { VaultwardenCommandLine.Create(real ? new VaultwardenSmokeOperator() : new VaultwardenSmokeOperator(Open)) };
         var run = await InventoryCommandHarness.Capture(root.Parse(["vaultwarden", "smoke", "--site", path, "--timeout", timeout]));
         var transcript = run.Output + run.Error;
-        transcript.ShouldNotContain(FakeVaultwarden.IssuedToken, StringComparison.Ordinal);
-        transcript.ShouldNotContain("private-vaultwarden-smoke", StringComparison.Ordinal);
-        return (run.ExitCode, transcript);
+        var screening = new Screening([transcript], [FakeVaultwarden.IssuedToken, "private-vaultwarden-smoke"]);
+        return new ScreenedRun(run.ExitCode, transcript, string.Empty, screening);
 
         HttpMessageHandler Open()
         {

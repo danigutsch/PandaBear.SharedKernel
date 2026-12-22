@@ -26,6 +26,8 @@ public sealed class VaultwardenEdgeTests
         var result = await f.Run("plan", VaultwardenSites.With(find, string.Format(System.Globalization.CultureInfo.InvariantCulture, template, new string('a', length))));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(accepted ? 0 : 2, result.Output);
         if (!accepted)
         {
@@ -53,6 +55,8 @@ public sealed class VaultwardenEdgeTests
         var result = await f.Run("plan", VaultwardenSites.With("endpoint: https://vault.example.test", "endpoint: \"" + endpoint + "\""));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         if (accepted)
         {
             result.ExitCode.ShouldBe(0, result.Output);
@@ -75,6 +79,8 @@ public sealed class VaultwardenEdgeTests
         // Assert
         System.Text.Encoding.UTF8.GetByteCount(padded).ShouldBe(262_144);
         var result = await f.Run("plan", padded);
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
     }
 
@@ -88,6 +94,8 @@ public sealed class VaultwardenEdgeTests
         var result = await f.Run("plan", VaultwardenSites.Padded(262_145));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldBe("Invalid vault declaration: The declaration is larger than 256 KiB.\n");
     }
@@ -103,7 +111,8 @@ public sealed class VaultwardenEdgeTests
         using var f = new VaultwardenFixture();
 
         // Act
-        await f.Expect("plan", VaultwardenSites.With(find, replace), 2, "Invalid vault declaration: " + reason + "\n");
+        var planRun = await f.Run("plan", VaultwardenSites.With(find, replace));
+        planRun.ShouldPrintExactly(2, "Invalid vault declaration: " + reason + "\n");
     }
 
     [Fact]
@@ -165,9 +174,12 @@ public sealed class VaultwardenEdgeTests
         var recipients = await f.Run("apply", inventory: Path.Join(f.Directory, "absent.yaml"));
 
         // Assert
+        recipients.ShouldNotLeakSecrets();
+        recipients.ShouldNotHaveWrittenUnlessApplying();
         recipients.ShouldBe((2, "The encrypted store failed its recipient check; nothing was sent.\n"));
         f.Variables.Clear();
-        await f.Expect("apply", 2, "The environment variable MASTER_REF is not set; nothing was sent.\n");
+        var applyRun = await f.Run("apply");
+        applyRun.ShouldPrintExactly(2, "The environment variable MASTER_REF is not set; nothing was sent.\n");
     }
 
     [Fact]
@@ -198,12 +210,16 @@ public sealed class VaultwardenEdgeTests
         var r6 = await f.Run("apply", VaultwardenSites.With("kind: note, secret: \"app.sops.yaml#vault.alpha\", field: token", "kind: note, secret: \"app.sops.yaml#vault.alpha\""));
 
         // Assert
+        r6.ShouldNotLeakSecrets();
+        r6.ShouldNotHaveWrittenUnlessApplying();
         r6.ExitCode.ShouldBe(0);
         using var key = f.OrganizationKey();
         var note = f.Server.Ciphers.First(static cipher => cipher["type"]!.GetValue<int>() == 2);
         VaultwardenFixture.Text(note["fields"]![0]!["name"], key).ShouldBe("token");
         using var named = new VaultwardenFixture();
         var r7 = await named.Run("apply", VaultwardenSites.With("field: token", "field: api-key"));
+        r7.ShouldNotLeakSecrets();
+        r7.ShouldNotHaveWrittenUnlessApplying();
         r7.ExitCode.ShouldBe(0);
         using var namedKey = named.OrganizationKey();
         VaultwardenFixture.Text(named.Server.Ciphers.First(static cipher => cipher["type"]!.GetValue<int>() == 2)["fields"]![0]!["name"], namedKey).ShouldBe("api-key");
@@ -219,6 +235,8 @@ public sealed class VaultwardenEdgeTests
         var r8 = await f.Run("apply");
 
         // Assert
+        r8.ShouldNotLeakSecrets();
+        r8.ShouldNotHaveWrittenUnlessApplying();
         r8.ExitCode.ShouldBe(0);
         f.Rewrite = (path, body) =>
         {
@@ -229,7 +247,8 @@ public sealed class VaultwardenEdgeTests
 
             return body;
         };
-        await f.Expect("plan", 0, "PENDING organization 'Home': create\n");
+        var planRun = await f.Run("plan");
+        planRun.ShouldPrintExactly(0, "PENDING organization 'Home': create\n");
     }
 
     [Fact]
@@ -237,16 +256,20 @@ public sealed class VaultwardenEdgeTests
     {
         // Arrange
         using var f = new VaultwardenFixture { Rewrite = static (path, body) => path == "api/organizations" ? new JsonObject() : body };
-        await f.Expect("apply", 2, "CONVERGED account registered\nThe server did not confirm the declared state: The server created no organization.\n");
+        var applyRun = await f.Run("apply");
+        applyRun.ShouldPrintExactly(2, "CONVERGED account registered\nThe server did not confirm the declared state: The server created no organization.\n");
         using var g = new VaultwardenFixture();
 
         // Act
         var r9 = await g.Run("apply");
 
         // Assert
+        r9.ShouldNotLeakSecrets();
+        r9.ShouldNotHaveWrittenUnlessApplying();
         r9.ExitCode.ShouldBe(0);
         g.Rewrite = (path, body) => path.EndsWith("/collections", StringComparison.Ordinal) && body is JsonObject { } obj && !obj.ContainsKey("data") ? new JsonObject() : body;
-        await g.Expect("apply", VaultwardenSites.With("collection: Shared", "collection: Other"), 2, "OK organization 'Home'\nThe server did not confirm the declared state: The server created no collection.\n");
+        var secondApplyRun = await g.Run("apply", VaultwardenSites.With("collection: Shared", "collection: Other"));
+        secondApplyRun.ShouldPrintExactly(2, "OK organization 'Home'\nThe server did not confirm the declared state: The server created no collection.\n");
     }
 
     [Fact]
@@ -259,6 +282,8 @@ public sealed class VaultwardenEdgeTests
         var r10 = await f.Run("apply");
 
         // Assert
+        r10.ShouldNotLeakSecrets();
+        r10.ShouldNotHaveWrittenUnlessApplying();
         r10.ExitCode.ShouldBe(0);
         f.Server.AddCollection("2.AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=");
         f.Rewrite = (path, body) =>
@@ -271,7 +296,8 @@ public sealed class VaultwardenEdgeTests
 
             return body;
         };
-        await f.Expect("plan", 0, "OK organization 'Home'\nOK collection 'Shared'\nOK item 'alpha token'\nOK item 'beta login'\n");
+        var planRun = await f.Run("plan");
+        planRun.ShouldPrintExactly(0, "OK organization 'Home'\nOK collection 'Shared'\nOK item 'alpha token'\nOK item 'beta login'\n");
     }
 
     [Fact]
@@ -284,10 +310,13 @@ public sealed class VaultwardenEdgeTests
         var r11 = await f.Run("apply");
 
         // Assert
+        r11.ShouldNotLeakSecrets();
+        r11.ShouldNotHaveWrittenUnlessApplying();
         r11.ExitCode.ShouldBe(0);
         using var key = f.OrganizationKey();
         f.Server.AddCollection(Cryptography.BitwardenEncString.EncryptText("Shared", key));
-        await f.Expect("plan", 2, "OK organization 'Home'\nThe server did not confirm the declared state: 2 collections share the declared name; delete the extras in the web vault, then run again.\n");
+        var planRun = await f.Run("plan");
+        planRun.ShouldPrintExactly(2, "OK organization 'Home'\nThe server did not confirm the declared state: 2 collections share the declared name; delete the extras in the web vault, then run again.\n");
     }
 
     [Fact]
@@ -300,6 +329,8 @@ public sealed class VaultwardenEdgeTests
         var r12 = await f.Run("apply");
 
         // Assert
+        r12.ShouldNotLeakSecrets();
+        r12.ShouldNotHaveWrittenUnlessApplying();
         r12.ExitCode.ShouldBe(0);
         var trashed = f.Seed("trashed", 2);
         trashed["deletedDate"] = "2030-01-01T00:00:00Z";
@@ -309,7 +340,8 @@ public sealed class VaultwardenEdgeTests
         loose.Remove("collectionIds");
         var shared = f.Seed("shared", 2);
         shared["collectionIds"] = new JsonArray("other", f.Server.CollectionId);
-        await f.Expect("plan", 0, "OK organization 'Home'\nOK collection 'Shared'\nOK item 'alpha token'\nOK item 'beta login'\nNOTE undeclared item 'shared' is in the collection and left alone\n");
+        var planRun = await f.Run("plan");
+        planRun.ShouldPrintExactly(0, "OK organization 'Home'\nOK collection 'Shared'\nOK item 'alpha token'\nOK item 'beta login'\nNOTE undeclared item 'shared' is in the collection and left alone\n");
     }
 
     [Fact]
@@ -322,10 +354,13 @@ public sealed class VaultwardenEdgeTests
         var r13 = await f.Run("apply");
 
         // Assert
+        r13.ShouldNotLeakSecrets();
+        r13.ShouldNotHaveWrittenUnlessApplying();
         r13.ExitCode.ShouldBe(0);
         var broken = f.Seed("broken", 2);
         broken["name"] = "2.AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAA==|AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
-        await f.Expect("plan", 0, "OK organization 'Home'\nOK collection 'Shared'\nOK item 'alpha token'\nOK item 'beta login'\n");
+        var planRun = await f.Run("plan");
+        planRun.ShouldPrintExactly(0, "OK organization 'Home'\nOK collection 'Shared'\nOK item 'alpha token'\nOK item 'beta login'\n");
     }
 
     [Fact]

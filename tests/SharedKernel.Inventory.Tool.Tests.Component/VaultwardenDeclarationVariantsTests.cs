@@ -22,6 +22,8 @@ public sealed class VaultwardenDeclarationVariantsTests
         var result = await f.Run("plan", VaultwardenFixture.Declaration.Replace(from, to, StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
     }
 
@@ -35,6 +37,8 @@ public sealed class VaultwardenDeclarationVariantsTests
         var result = await f.Run("plan", "﻿" + VaultwardenFixture.Declaration);
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(0, result.Output);
     }
 
@@ -56,6 +60,8 @@ public sealed class VaultwardenDeclarationVariantsTests
         var result = await f.Run("plan", VaultwardenFixture.Declaration.Replace(from, to, StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2, result.Output);
         f.Server.Requests.ShouldBeEmpty();
         f.Transports.ShouldBe(0);
@@ -72,6 +78,8 @@ public sealed class VaultwardenDeclarationVariantsTests
         var result = await f.Run("plan", head + "items: []\n");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2, result.Output);
         f.Server.Requests.ShouldBeEmpty();
     }
@@ -86,6 +94,8 @@ public sealed class VaultwardenDeclarationVariantsTests
         var result = await f.Run("plan", "version: 1\n");
 
         // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldNotHaveWrittenUnlessApplying();
         result.ExitCode.ShouldBe(2, result.Output);
     }
 }

@@ -14,7 +14,8 @@ public sealed class OpenCloudDeclarationTests
         using var fixture = new OpenCloudFixture();
 
         // Assert
-        await fixture.ShouldRefuse(text);
+        var refused = await fixture.Mint("alice", declaration: text);
+        refused.ShouldBeRefusedAsInvalid(fixture);
     }
 
     [Theory]
@@ -44,7 +45,8 @@ public sealed class OpenCloudDeclarationTests
         using var fixture = new OpenCloudFixture();
 
         // Assert
-        await fixture.ShouldRefuse(OpenCloudFixture.Declaration.Replace(valid, replacement, StringComparison.Ordinal));
+        var refused = await fixture.Mint("alice", declaration: OpenCloudFixture.Declaration.Replace(valid, replacement, StringComparison.Ordinal));
+        refused.ShouldBeRefusedAsInvalid(fixture);
     }
 
     [Fact]
@@ -57,6 +59,7 @@ public sealed class OpenCloudDeclarationTests
         var result = await fixture.Mint("alice", declaration: OpenCloudFixture.Declaration.Replace("https://cloud.example.test/", "http://127.0.0.1:9200/", StringComparison.Ordinal));
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ShouldSucceed();
         fixture.Server.Requests.ShouldNotBeEmpty();
     }
@@ -68,11 +71,13 @@ public sealed class OpenCloudDeclarationTests
         using var fixture = new OpenCloudFixture();
 
         var oversized = await fixture.Run("token", "mint", "--site", await fixture.Write("big.yml", new string('#', 70_000)), "--user", "alice", "--output", fixture.InDirectory("a.token"));
+        oversized.ShouldNotLeakSecrets();
 
         // Act
         var missing = await fixture.Run("token", "mint", "--site", fixture.InDirectory("absent.yml"), "--user", "alice", "--output", fixture.InDirectory("a.token"));
 
         // Assert
+        missing.ShouldNotLeakSecrets();
         oversized.ExitCode.ShouldBe(2);
         missing.ShouldBeRefusedBeforeAnyRequest(fixture.Server);
         fixture.Switch.Steps.ShouldBeEmpty();

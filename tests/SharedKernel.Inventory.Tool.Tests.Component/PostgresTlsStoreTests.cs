@@ -19,6 +19,7 @@ public sealed class PostgresTlsStoreTests
         var result = await f.MintInto(store, "--store-certificate", Certificate, "--store-key", Key);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         result.Output.ShouldContain("stored the certificate", StringComparison.Ordinal);
         var file = await File.ReadAllTextAsync(Path.Join(store.Root, "secrets/pg.sops.yaml"), TestContext.Current.CancellationToken);
@@ -39,6 +40,7 @@ public sealed class PostgresTlsStoreTests
         var result = await f.MintInto(store, "--output", f.PathOf("out"), "--store-certificate", Certificate, "--store-key", Key);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(0, result.Output);
         var file = await File.ReadAllTextAsync(Path.Join(store.Root, "secrets/pg.sops.yaml"), TestContext.Current.CancellationToken);
         file.ShouldContain("BEGIN CERTIFICATE", StringComparison.Ordinal);
@@ -71,6 +73,7 @@ public sealed class PostgresTlsStoreTests
         var result = flaw == "no-custody" ? await f.MintWithoutCredentials(destination) : await f.MintInto(store, destination);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain(message, StringComparison.Ordinal);
         store.Sops.Set.ShouldBeEmpty();
@@ -86,6 +89,7 @@ public sealed class PostgresTlsStoreTests
         store.Sops.WhileSetting = () => File.WriteAllText(path, "changed: elsewhere\n");
 
         var result = await f.MintInto(store, "--output", f.PathOf("out"), "--store-certificate", Certificate, "--store-key", Key);
+        result.ShouldNotLeakSecrets();
 
         // Act
         var current = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
@@ -106,11 +110,14 @@ public sealed class PostgresTlsStoreTests
 
         // Act, Assert
         var minted = await f.MintInto(store, "--store-certificate", Certificate, "--store-key", Key);
+        minted.ShouldNotLeakSecrets();
         minted.ExitCode.ShouldBe(0);
 
         var whole = await f.VerifyFromStore(store, "--from-store-certificate", Certificate, "--from-store-key", Key);
+        whole.ShouldNotLeakSecrets();
         store.Write("secrets/pg.sops.yaml", "postgres:\n  certificate: \"\"\n");
         var half = await f.VerifyFromStore(store, "--from-store-certificate", Certificate, "--from-store-key", Key);
+        half.ShouldNotLeakSecrets();
 
         whole.ExitCode.ShouldBe(0, whole.Output);
         whole.Output.ShouldContain("consistent", StringComparison.Ordinal);
@@ -119,6 +126,7 @@ public sealed class PostgresTlsStoreTests
         Directory.GetFiles(f.PathOf("."), "server.*", SearchOption.AllDirectories).ShouldBeEmpty();
         store.Write("secrets/pg.sops.yaml", "postgres:\n  certificate: fixture-only\n");
         var keyless = await f.VerifyFromStore(store, "--from-store-certificate", Certificate, "--from-store-key", Key);
+        keyless.ShouldNotLeakSecrets();
         keyless.Output.ShouldContain("half-entered TLS pair: the private key is missing from the store; enter BOTH halves", StringComparison.Ordinal);
     }
 
@@ -143,6 +151,7 @@ public sealed class PostgresTlsStoreTests
         var result = await f.VerifyFromStore(store, source);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(2);
         result.Output.ShouldContain(message, StringComparison.Ordinal);
     }
@@ -157,6 +166,7 @@ public sealed class PostgresTlsStoreTests
         var result = await f.VerifyWithoutCredentials("--from-store-certificate", Certificate, "--from-store-key", Key);
 
         // Assert
+        result.ShouldNotLeakSecrets();
         result.ExitCode.ShouldBe(1);
         result.Output.ShouldContain("--from-store-certificate needs --credentials, whose directory is the site store.", StringComparison.Ordinal);
     }
