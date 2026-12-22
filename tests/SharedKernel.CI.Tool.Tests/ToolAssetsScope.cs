@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Nodes;
 
 namespace SharedKernel.CI.Tool.Tests;
 
@@ -69,6 +70,34 @@ internal sealed class ToolAssetsScope : IDisposable
         ["pack-tool-assets", "--input", Input, "--output", Output, "--version", Version, "--revision", Revision, "--platform", "linux-x64"],
         new ProcessLog().Run,
         TestContext.Current.CancellationToken);
+
+    /// <summary>Runs <c>pack-tool-assets</c> on <see cref="Input"/> with the given identifying arguments.</summary>
+    /// <param name="version">The package version.</param>
+    /// <param name="revision">The library revision.</param>
+    /// <param name="platform">The runtime identifier.</param>
+    public async Task<CommandRun> Pack(string version, string revision, string platform) => await RepositoryToolInvocation.Run(
+        Base,
+        ["pack-tool-assets", "--input", Input, "--output", Output, "--version", version, "--revision", revision, "--platform", platform],
+        new ProcessLog().Run,
+        TestContext.Current.CancellationToken);
+
+    /// <summary>Runs <c>verify-tool-assets</c> with a pinned hash on the archive and manifest that packing wrote.</summary>
+    /// <param name="sha256">The hash the consumer pinned.</param>
+    public async Task<CommandRun> Verify(string sha256) => await RepositoryToolInvocation.Run(
+        Base,
+        ["verify-tool-assets", "--manifest", Manifest, "--archive", Archive, "--sha256", sha256],
+        new ProcessLog().Run,
+        TestContext.Current.CancellationToken);
+
+    /// <summary>Reads the manifest that packing wrote, lets <paramref name="edit"/> change it, and writes it back.</summary>
+    /// <param name="edit">Changes the parsed manifest.</param>
+    public async Task EditManifest(Action<JsonObject> edit)
+    {
+        var json = await File.ReadAllTextAsync(Manifest, TestContext.Current.CancellationToken);
+        var manifest = JsonNode.Parse(json)!.AsObject();
+        edit(manifest);
+        await File.WriteAllTextAsync(Manifest, manifest.ToJsonString(), TestContext.Current.CancellationToken);
+    }
 
     /// <summary>Runs <c>verify-tool-assets</c> on the archive and manifest that packing wrote.</summary>
     public async Task<CommandRun> Verify() => await RepositoryToolInvocation.Run(

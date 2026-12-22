@@ -79,6 +79,15 @@ internal static class CandidateCommands
         return command;
     }
 
+    /// <summary>Adds <c>pack-tool-assets</c> and <c>verify-tool-assets</c>, which publish and check the files of a built tool beside a candidate, to <paramref name="root"/>.</summary>
+    /// <param name="root">The root command.</param>
+    /// <param name="workingDirectory">The directory that relative paths resolve against.</param>
+    public static void AddToolAssets(Command root, string workingDirectory)
+    {
+        root.Subcommands.Add(ToolAssetCommands.CreatePack(workingDirectory));
+        root.Subcommands.Add(ToolAssetCommands.CreateVerify(workingDirectory));
+    }
+
     /// <summary>Creates <c>pack-candidate-archive</c>.</summary>
     public static Command CreatePack(string workingDirectory)
     {
