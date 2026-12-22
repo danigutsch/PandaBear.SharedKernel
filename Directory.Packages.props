@@ -123,6 +123,8 @@
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="11.0.1" />
+    <!-- Aspire.Hosting 17.0.1, and 17.0.2 as well, requires vulnerable YamlDotNet 18.1.0 (GHSA-r5w3-c3gf-w53h). Remove the pin when Aspire.Hosting requires 18.1.2 or a later patched version. -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <!-- Transitive pins. Aspire 17.0.1's hosting packages, Aspire.Npgsql.EntityFrameworkCore.PostgreSQL 17.0.1, AspNetCore.HealthChecks.Uris 9.0.0, Grpc.Net.ClientFactory 2.83.0, and StackExchange.Redis 2.13.17 request older, vulnerable versions of these packages. The EF Core health check follows the EF Core version of the rest of the EF family. Remove a pin when every package that requests it requires a patched version. -->
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.1" />
