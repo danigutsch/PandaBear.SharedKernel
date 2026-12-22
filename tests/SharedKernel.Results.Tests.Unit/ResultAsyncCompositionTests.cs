@@ -805,4 +805,45 @@ public sealed class ResultAsyncCompositionTests
         // Assert
         exception.Message.ShouldBe("Result status is not initialized.");
     }
+
+    [Fact]
+    public async Task Ensures_an_asynchronous_Task_result_with_a_ValueTask_delegate()
+    {
+        // Arrange
+        var resultTask = Task.FromResult(Result.Ok("porto"));
+
+        // Act
+        var ensured = await resultTask.Ensure(static value => ValueTask.FromResult(value.Length == 5), new ResultError("Length mismatch"));
+
+        // Assert
+        ensured.IsSuccess.ShouldBeTrue();
+        ensured.Value.ShouldBe("porto");
+    }
+
+    [Fact]
+    public async Task Ensures_an_asynchronous_ValueTask_result_with_a_Task_delegate()
+    {
+        // Arrange
+        var resultTask = ValueTask.FromResult(Result.Ok("porto"));
+
+        // Act
+        var ensured = await resultTask.Ensure(static value => Task.FromResult(value.Length == 5), new ResultError("Length mismatch"));
+
+        // Assert
+        ensured.IsSuccess.ShouldBeTrue();
+        ensured.Value.ShouldBe("porto");
+    }
+
+    [Fact]
+    public async Task Matches_an_asynchronous_Task_result_with_sync_delegates()
+    {
+        // Arrange
+        var resultTask = Task.FromResult(Result.Error<string>("Unexpected failure"));
+
+        // Act
+        var matched = await resultTask.Match(static value => value.Length, static error => error.Detail.Length);
+
+        // Assert
+        matched.ShouldBe("Unexpected failure".Length);
+    }
 }

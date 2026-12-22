@@ -40,6 +40,16 @@ internal static class AwaitMemberAccessFixScenario
 
                 System.Threading.Tasks.Task<string> ReadSigners(string path) => Read();
 
+                System.Threading.Tasks.Task<string> LoadItemAsync() => Read();
+
+                System.Threading.Tasks.Task<string> GetNamespace() => Read();
+
+                System.Threading.Tasks.Task<string> GetAsync() => Read();
+
+                System.Threading.Tasks.Task<string> Reads() => Read();
+
+                System.Threading.Tasks.Task<string> Item => Read();
+
                 async System.Threading.Tasks.Task M()
                 {
                     {{statements}}
