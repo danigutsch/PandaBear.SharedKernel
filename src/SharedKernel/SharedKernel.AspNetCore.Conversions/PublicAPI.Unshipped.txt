@@ -24,6 +24,8 @@ SharedKernel.AspNetCore.Conversions.ConversionEvent
 SharedKernel.AspNetCore.Conversions.ConversionEvent.ConversionEvent(string! name, string! eventId, System.Uri! sourceUrl, System.DateTimeOffset time, decimal? value = null, string? currency = null) -> void
 SharedKernel.AspNetCore.Conversions.ConversionEvent.Currency.get -> string?
 SharedKernel.AspNetCore.Conversions.ConversionEvent.EventId.get -> string!
+SharedKernel.AspNetCore.Conversions.ConversionEvent.GoogleHashedEmail.get -> string?
+SharedKernel.AspNetCore.Conversions.ConversionEvent.GoogleHashedPhone.get -> string?
 SharedKernel.AspNetCore.Conversions.ConversionEvent.HashedEmail.get -> string?
 SharedKernel.AspNetCore.Conversions.ConversionEvent.HashedPhone.get -> string?
 SharedKernel.AspNetCore.Conversions.ConversionEvent.Name.get -> string!
@@ -45,6 +47,8 @@ SharedKernel.AspNetCore.Conversions.Ga4ConversionTargetOptions
 SharedKernel.AspNetCore.Conversions.Ga4ConversionTargetOptions.Endpoint.get -> System.Uri!
 SharedKernel.AspNetCore.Conversions.Ga4ConversionTargetOptions.Endpoint.set -> void
 SharedKernel.AspNetCore.Conversions.Ga4ConversionTargetOptions.Ga4ConversionTargetOptions() -> void
+SharedKernel.AspNetCore.Conversions.Ga4ConversionTargetOptions.UseValidationServer.get -> bool
+SharedKernel.AspNetCore.Conversions.Ga4ConversionTargetOptions.UseValidationServer.set -> void
 SharedKernel.AspNetCore.Conversions.IConversionSender
 SharedKernel.AspNetCore.Conversions.IConversionSender.Send(Microsoft.AspNetCore.Http.HttpContext! context, SharedKernel.AspNetCore.Conversions.ConversionEvent! conversion) -> void
 SharedKernel.AspNetCore.Conversions.IConversionTarget
@@ -86,4 +90,5 @@ static SharedKernel.AspNetCore.Conversions.ConversionHostApplicationBuilderExten
 static SharedKernel.AspNetCore.Conversions.ConversionOptions.MaximumShutdownTimeout.get -> System.TimeSpan
 static SharedKernel.AspNetCore.Conversions.Ga4ConversionBuilderExtensions.AddGa4(this SharedKernel.AspNetCore.Conversions.ConversionBuilder! builder, string! connectionName = "ga4", System.Action<SharedKernel.AspNetCore.Conversions.Ga4ConversionTargetOptions!>? configure = null) -> SharedKernel.AspNetCore.Conversions.ConversionBuilder!
 static SharedKernel.AspNetCore.Conversions.Ga4ConversionTargetOptions.DefaultEndpoint.get -> System.Uri!
+static SharedKernel.AspNetCore.Conversions.Ga4ConversionTargetOptions.EuEndpoint.get -> System.Uri!
 static SharedKernel.AspNetCore.Conversions.MetaConversionBuilderExtensions.AddMeta(this SharedKernel.AspNetCore.Conversions.ConversionBuilder! builder, string! connectionName = "meta", System.Action<SharedKernel.AspNetCore.Conversions.MetaConversionTargetOptions!>? configure = null) -> SharedKernel.AspNetCore.Conversions.ConversionBuilder!

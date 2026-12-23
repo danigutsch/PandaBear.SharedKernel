@@ -14,7 +14,10 @@ namespace SharedKernel.Blazor.Consent;
 /// <c>MapConsent</c> maps, with the antiforgery token, so it needs no script. It is a non-modal <c>dialog</c> named by its title and
 /// traps no focus.
 /// </summary>
-/// <remarks>Render it with static server rendering: it needs the cascading <see cref="HttpContext" />.</remarks>
+/// <remarks>
+/// Render it with static server rendering: it needs the cascading <see cref="HttpContext" />. Its markup follows the visitor's consent, so
+/// it calls <see cref="ConsentResponseExtensions.VaryByConsent" /> and the page is never marked for shared caches.
+/// </remarks>
 public sealed partial class ConsentBanner
 {
     private bool _show;
@@ -28,6 +31,13 @@ public sealed partial class ConsentBanner
     /// <summary>Gets or sets the words, or <see langword="null" /> for those of the current UI culture.</summary>
     [Parameter]
     public ConsentTexts? Texts { get; set; }
+
+    /// <summary>
+    /// Gets or sets content shown below the description and above the buttons, such as links to the cookie policy and the privacy
+    /// notice, so the visitor can read them before deciding.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
 
     /// <summary>Gets or sets CSS classes added to the root element after <c>consent-banner</c>.</summary>
     [Parameter]
@@ -56,6 +66,7 @@ public sealed partial class ConsentBanner
     protected override void OnParametersSet()
     {
         var context = ConsentForm.Require(Context, nameof(ConsentBanner));
+        context.VaryByConsent();
         _show = Accessor.GetState(context).IsDecisionNeeded;
         if (!_show)
         {

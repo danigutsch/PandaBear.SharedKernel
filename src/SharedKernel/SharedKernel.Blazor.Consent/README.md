@@ -44,12 +44,24 @@ app.MapConsent();
 
 Put `<ConsentPreferences />` and `<CookiePolicyTable />` on the pages a footer link and the privacy policy point to.
 
+### Caching
+
+`ConsentBanner`, `ConsentPreferences`, and `GoogleTag` and `MetaPixel` when they have an id, render differently for each visitor. Each
+calls `HttpContext.VaryByConsent()` of `PandaBear.SharedKernel.AspNetCore.Consent`, which adds `Vary: Cookie, Sec-GPC, DNT` when some
+declaration needs consent. `UseDefaultPublicCaching` then leaves the page without its `public` header, so a shared cache never serves
+the page of a visitor who consented, with the tag loaders, to one who refused. A site whose catalog needs no consent gets no `Vary`
+and stays cacheable, and so does a page that holds only `CookiePolicyTable`. A page that shows the banner also carries the antiforgery
+token, and antiforgery marks it `no-cache, no-store`. Markup of your own that follows `ConsentState` calls `VaryByConsent()` itself.
+
 ### ConsentBanner
 
 Renders only while `IConsentAccessor` says `IsDecisionNeeded`: some declaration needs consent, the visitor has no valid decision for the
 current catalog version, and no honoured privacy signal answered. It is a non-modal `role="dialog"` named by its heading and described by
 its text; it moves no focus and traps none.
 
+- Child content renders below the description and above the buttons, in `consent-banner__more`. Put the links to the cookie policy
+  and the privacy notice there, so the visitor can read them before deciding:
+  `<ConsentBanner><a href="/cookies">Cookie policy</a></ConsentBanner>`.
 - "Accept all", "Reject all" and "Choose" share one class and one style, so none is more prominent. "Choose" is a native `details`
   element that opens a `fieldset` with a checkbox for each category that the catalog needs consent for
   (`PrivacyCatalog.CategoriesRequiringConsent`), none checked, and a button that saves the choice.
@@ -176,8 +188,61 @@ Defences that the package keeps:
   invalid setting with `ArgumentException`, and a component refuses one that was set later with `InvalidOperationException`. No
   message repeats the offending value, and nothing is built from a request.
 - The inline scripts carry the nonce that the host passes, so a Content Security Policy with `script-src 'nonce-...'` can allow them.
-  The tag scripts have the nonce too, and a strict policy must also allow the two addresses above in `script-src` and the vendors'
-  `connect-src` and `img-src` hosts. The Meta stub creates no script element dynamically, so `strict-dynamic` is not needed.
+  The tag scripts have the nonce too, and a strict policy must also allow the vendors' hosts, which
+  [`TagContentSecurityPolicy`](#content-security-policy) lists. The Meta stub creates no script element dynamically, so
+  `strict-dynamic` is not needed.
+
+### Content Security Policy
+
+`TagContentSecurityPolicy`, registered by `AddGoogleTag` and `AddMetaPixel`, lists the sources that the active tags need, so turning a
+tag on by configuration does not mean editing the policy by hand. Every list is empty when no tag has an id. The sources do not depend
+on the visitor's consent: the policy is the same for every request, and the tags decide per request what to load.
+
+| Active | `ScriptSources` | `ImageSources` | `ConnectSources` | `FrameSources` |
+| --- | --- | --- | --- | --- |
+| Google tag | `https://www.googletagmanager.com` | `https://www.googletagmanager.com` `https://*.google-analytics.com` | `https://www.googletagmanager.com` `https://*.google-analytics.com` `https://*.google.com` | none |
+| Google tag with `AdvertisingSignals` | `https://www.googletagmanager.com` | the above and `https://*.google.com` `https://*.g.doubleclick.net` | the above and `https://*.g.doubleclick.net` `https://pagead2.googlesyndication.com` | `https://www.googletagmanager.com` |
+| Meta Pixel | `https://connect.facebook.net` | `https://www.facebook.com` | `https://www.facebook.com` | none |
+
+With both tags active each list holds the Google sources first, then Meta's, and none twice.
+
+Compose it with `UseSecurityHeaders` and the `{nonce}` placeholder of `PandaBear.SharedKernel.AspNetCore`:
+
+```csharp
+builder.Services.AddCspNonce();
+var app = builder.Build();
+
+var tags = app.Services.GetRequiredService<TagContentSecurityPolicy>();
+app.UseSecurityHeaders(string.Join("; ",
+    "default-src 'self'",
+    $"script-src 'self' 'nonce-{{nonce}}' {string.Join(' ', tags.ScriptSources)}",
+    $"img-src 'self' {string.Join(' ', tags.ImageSources)}",
+    $"connect-src 'self' {string.Join(' ', tags.ConnectSources)}",
+    $"frame-src 'self' {string.Join(' ', tags.FrameSources)}"));
+```
+
+```razor
+@inject ICspNonce CspNonce
+
+<GoogleTag Nonce="@CspNonce.Value" />
+<MetaPixel Nonce="@CspNonce.Value" />
+```
+
+A policy with a nonce makes the response private: the nonce belongs to one request, so `UseDefaultPublicCaching` does not mark such a
+response `public`, and `UseSecurityHeaders` turns a `public` or `s-maxage` that is already there into `private`. No page of the site
+is then kept by a shared cache, whatever the visitor's consent.
+
+Where the values come from:
+
+- **Google.** Google's [Content Security Policy guide](https://developers.google.com/tag-platform/security/guides/csp), section
+  "Google Analytics": the list "without any Ads features", or the full list with `AdvertisingSignals`. The guide names the script
+  directive `script-src-elem`; the same source works in `script-src`. The full list also has `https://*.google.<TLD>`, Google's
+  country domains, which one source cannot express, so it is left out. An operator who sees blocked requests to a country domain,
+  such as `https://www.google.pt`, adds that domain to `img-src` and `connect-src`.
+- **Meta.** Meta's [advanced Pixel documentation](https://developers.facebook.com/docs/meta-pixel/advanced/) says to allow
+  JavaScript from `https://connect.facebook.net`, and names no other host. `https://www.facebook.com` is the address the pixel sends
+  its events to (`https://www.facebook.com/tr`); Meta's Content Security Policy text does not list it, so check it against the
+  requests the browser makes.
 
 ## Package identity and availability
 

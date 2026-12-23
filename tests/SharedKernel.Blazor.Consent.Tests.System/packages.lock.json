@@ -230,6 +230,9 @@
       "PandaBear.SharedKernel.CodeAnalysis": {
         "type": "Project"
       },
+      "PandaBear.SharedKernel.HttpCaching.AspNetCore": {
+        "type": "Project"
+      },
       "PandaBear.SharedKernel.Privacy": {
         "type": "Project"
       },

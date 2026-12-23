@@ -36,7 +36,7 @@ app.MapPost("/orders/{id}/paid", (HttpContext context, IConversionSender convers
 - `AddConversions(configure)` registers `IConversionSender` and the settings every target shares (`ConversionOptions`, checked when the
   host starts) and returns a `ConversionBuilder`. It needs `AddConsent()`.
 - `.AddGa4(connectionName = "ga4")` adds Google Analytics 4 when `ConnectionStrings:ga4` is present, in the form
-  `MeasurementId=G-XXXXXXXXXX;ApiSecret=<secret>`.
+  `MeasurementId=G-XXXXXXXXXX;ApiSecret=<secret>`, with `;Region=EU` to collect in the EU.
 - `.AddMeta(connectionName = "meta")` adds Meta's Conversions API when `ConnectionStrings:meta` is present, in the form
   `DatasetId=<pixel id>;AccessToken=<token>`.
 - A target is added only when its setting is present, like the OTLP exporter of the service defaults. A blank connection string counts
@@ -57,9 +57,16 @@ app.MapPost("/orders/{id}/paid", (HttpContext context, IConversionSender convers
 a required `EventId` chosen by the caller, a `Time` (the sender drops an event older than 72 hours), the `SourceUrl` of the page (its user info, query and
 fragment are dropped), an optional `Value` with its ISO 4217 `Currency`, and optional hashed user data.
 
-`WithEmail` and `WithPhone` keep only a SHA-256 hash, as lower-case hexadecimal: the e-mail address is trimmed and lower-cased first, the
-phone number is reduced to its digits (give it with the country code). The plain value is never stored, logged or sent, and `ToString`
-prints the event name only. Never log a `ConversionDelivery`, which carries the visitor's address and browser identifiers.
+`WithEmail` and `WithPhone` keep only SHA-256 hashes, as lower-case hexadecimal, one in the form each service matches on, because Meta
+and Google normalise differently. Give the phone number with its country code and without an international call prefix such as `00`.
+
+| Value | `HashedEmail`, `HashedPhone` (Meta) | `GoogleHashedEmail`, `GoogleHashedPhone` (Google) |
+| --- | --- | --- |
+| e-mail address | trimmed and lower-cased | lower-cased, without white space and, for `gmail.com` and `googlemail.com`, without the dots before the `@` |
+| phone number | its digits only | `+` and its digits, which is E.164 when the number has its country code |
+
+The plain value is never stored, logged or sent, and `ToString` prints the event name only. Never log a `ConversionDelivery`, which
+carries the visitor's address and browser identifiers.
 
 ## Consent
 
@@ -68,7 +75,7 @@ event is dropped and counted with the reason `no_consent`; it is never sent anon
 
 | Target | Category | Read from the request |
 | --- | --- | --- |
-| Google Analytics 4 | `Analytics` | the `_ga` cookie, only when `Analytics` is granted |
+| Google Analytics 4 | `Analytics`; the hashed e-mail address and phone number also need `Marketing` | the `_ga` cookie, only when `Analytics` is granted |
 | Meta | `Marketing` | the `_fbp` and `_fbc` cookies, the client address and the `User-Agent`, only when `Marketing` is granted |
 
 A visitor who sent `Sec-GPC: 1` or `DNT: 1` and made no explicit decision has granted neither category, so nothing is sent. The sender
@@ -81,20 +88,44 @@ and Brazil, which the catalog flags for the notice.
 
 ## Google Analytics 4
 
-Events go to the [Measurement Protocol](https://developers.google.com/analytics/devguides/collection/protocol/ga4/reference) at
-`https://www.google-analytics.com/mp/collect` (`Ga4ConversionTargetOptions.Endpoint`; Google documents
-`https://region1.google-analytics.com/mp/collect` for the EU).
+Events go to the [Measurement Protocol](https://developers.google.com/analytics/devguides/collection/protocol/ga4/reference).
 
+| Collection address | Value | Chosen by |
+| --- | --- | --- |
+| `Ga4ConversionTargetOptions.DefaultEndpoint` | `https://www.google-analytics.com/mp/collect` | the default |
+| `Ga4ConversionTargetOptions.EuEndpoint` | `https://region1.google-analytics.com/mp/collect`, which Google documents for data collected in the EU | `Region=EU` in the connection string, or `Endpoint = Ga4ConversionTargetOptions.EuEndpoint` |
+| any other | an absolute https address without user info, query or fragment | `Endpoint` |
+
+- `Region` is optional and case-insensitive, and `EU` is its only value: any other value stops the host at start. An `Endpoint` set in
+  code (`AddGa4(configure: options => options.Endpoint = ...)`) wins over the region of the connection string. An address that is not
+  absolute https stops the host at start.
+- `UseValidationServer = true` sends to the path `/debug/mp/collect` on the host of `Endpoint`, Google's
+  [validation server](https://developers.google.com/analytics/devguides/collection/protocol/ga4/validating-events). It checks a request
+  and records nothing, so no event reaches a report: use it while developing only. The target does not read the validation messages of
+  the answer; read them with a tool that shows the response.
 - The `client_id` is the last two numbers of the `_ga` cookie (`GA1.1.<random>.<first visit>` gives `<random>.<first visit>`), which
-  is how the event joins the browser's gtag data. The `session_id` is not generated: Google advises against synthetic ones.
-- Each request carries the events of one browser, at most 25 (Google's limit), so more events are split into several requests. An event
-  has three parameters (`value`, `currency`, `event_id`), far below the limit of 25, and its name has at most 40 characters.
+  is how the event joins the browser's gtag data. This reading of the cookie is a widely used convention that Google does not
+  document: Google states only that the `client_id` should match the one its tag generated. A cookie of another form gives no
+  `client_id`, and the event is dropped as `no_identifier`. The `session_id` is not generated: Google advises against synthetic ones.
+- Each request carries the events of one browser with the same user data, at most 25 (Google's limit), so more events are split into
+  several requests. An event has three parameters (`value`, `currency`, `event_id`), far below the limit of 25, and its name has at most
+  40 characters.
 - Each request carries `consent` with `ad_user_data` and `ad_personalization`, `GRANTED` when `Marketing` is granted and `DENIED`
   otherwise.
 - Every event has its own `timestamp_micros`. Google accepts events up to 72 hours old, and events meant to join gtag data should reach
   Google within 48 hours of the browser event, which the bounded queue keeps to seconds. Register `event_id` as a custom dimension in
   Google Analytics to report on it.
-- Hashed user data is not sent to Google Analytics: its format was not verified against Google's documentation.
+- With `Marketing` granted, a request carries [`user_data`](https://developers.google.com/analytics/devguides/collection/ga4/uid-data)
+  with `sha256_email_address` and `sha256_phone_number`, each an array of the one hash the event has. Without `Marketing`, or without an
+  e-mail address and phone number, the request has no `user_data` field. Google recommends sending `user_id` with `user_data`; this
+  target sends neither `user_id` nor the address fields of `user_data`.
+- `Marketing` counts as granted only when the privacy catalog has a declaration in that category, because the banner asks only for the
+  categories that are declared. This target declares `Analytics` only, so an application whose sole declarations are of this target
+  sends `ad_user_data` and `ad_personalization` as `DENIED` and no `user_data`; another feature, such as the Meta target or an
+  advertising tag, has to declare `Marketing`.
+- The declaration of this target in the privacy catalog lists the hashed e-mail address and phone number among its data categories.
+  `PrivacyCatalog.Version` is derived from the declarations, so a release of this package that changes the declaration changes the
+  version, and every visitor of an application that uses this target is asked for consent again.
 - The API secret is part of the request address, as Google requires. It never reaches a log, an exception message or the browser, the
   client redacts logged header values, and log entries carry the target name, a status code or an exception type name only. HTTP client
   instrumentation, such as the OpenTelemetry one of the service defaults, can record the full address as `url.full` unless it redacts the

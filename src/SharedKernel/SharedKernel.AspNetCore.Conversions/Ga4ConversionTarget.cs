@@ -7,8 +7,8 @@ namespace SharedKernel.AspNetCore.Conversions;
 /// <summary>
 /// Sends conversion events to the Google Analytics 4 Measurement Protocol, through the named <c>HttpClient</c> of
 /// <see cref="Ga4ConversionBuilderExtensions.HttpClientName"/>. The <c>client_id</c> is the one the Google tag keeps in the visitor's
-/// <c>_ga</c> cookie, so an event without it, or without Analytics consent, is not sent. Events of one browser share a request of at most
-/// 25 events.
+/// <c>_ga</c> cookie, so an event without it, or without Analytics consent, is not sent. Events of one browser with the same user data
+/// share a request of at most 25 events.
 /// </summary>
 /// <param name="name">The name of the target: its connection name.</param>
 /// <param name="connection">The measurement id and API secret.</param>
@@ -16,6 +16,8 @@ namespace SharedKernel.AspNetCore.Conversions;
 /// <param name="httpClientFactory">The factory of the named client.</param>
 internal sealed class Ga4ConversionTarget(string name, Ga4Connection connection, Uri endpoint, IHttpClientFactory httpClientFactory) : IConversionTarget
 {
+    private const string ValidationPath = "/debug/mp/collect";
+
     /// <inheritdoc />
     public string Name { get; } = name;
 
@@ -32,7 +34,8 @@ internal sealed class Ga4ConversionTarget(string name, Ga4Connection connection,
         var options = services.GetRequiredService<IOptionsMonitor<Ga4ConversionTargetOptions>>().Get(connectionName);
         var connection = Ga4Connection.Parse(options.ConnectionString)
             ?? throw new OptionsValidationException(connectionName, typeof(Ga4ConversionTargetOptions), [$"ConnectionStrings:{connectionName} is not a Google Analytics 4 connection string."]);
-        return new Ga4ConversionTarget(connectionName, connection, options.Endpoint, services.GetRequiredService<IHttpClientFactory>());
+        var endpoint = options.UseValidationServer ? new UriBuilder(options.Endpoint) { Path = ValidationPath }.Uri : options.Endpoint;
+        return new Ga4ConversionTarget(connectionName, connection, endpoint, services.GetRequiredService<IHttpClientFactory>());
     }
 
     /// <inheritdoc />

@@ -67,6 +67,38 @@ public sealed class ConsentBannerTests : BunitContext
     }
 
     [Fact]
+    public void The_banner_shows_the_links_of_the_application_before_the_buttons()
+    {
+        // Arrange
+        using var site = ConsentSite.Create([Features.Analytics]);
+        site.Install(this);
+
+        // Act
+        var cut = Render<ConsentBanner>(parameters => parameters
+            .AddCascadingValue(site.Visit())
+            .AddChildContent("<a href=\"/cookies\">Cookie policy</a>"));
+
+        // Assert
+        var link = cut.Find(".consent-banner__more a");
+        link.GetAttribute("href").ShouldBe("/cookies");
+        cut.Markup.IndexOf("consent-banner__more", StringComparison.Ordinal).ShouldBeLessThan(cut.Markup.IndexOf("<form", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_banner_adds_no_element_when_the_application_gives_no_links()
+    {
+        // Arrange
+        using var site = ConsentSite.Create([Features.Analytics]);
+        site.Install(this);
+
+        // Act
+        var cut = Render<ConsentBanner>(parameters => parameters.AddCascadingValue(site.Visit()));
+
+        // Assert
+        cut.FindAll(".consent-banner__more").ShouldBeEmpty();
+    }
+
+    [Fact]
     public void The_banner_is_a_non_modal_dialog_named_and_described_by_its_own_text_and_traps_no_focus()
     {
         // Arrange
