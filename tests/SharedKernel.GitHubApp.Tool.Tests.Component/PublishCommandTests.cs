@@ -109,6 +109,55 @@ public sealed class PublishCommandTests
     }
 
     [Fact]
+    public async Task Preview_warns_that_a_workflow_commit_needs_the_workflows_permission()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var repository = new TemporaryGitRepository();
+        await repository.Initialize(ct);
+        await repository.Commit("keep.txt", "k\n", "chore: base", ct);
+        using var tool = new ToolHarness { WorkingDirectory = repository.RootPath };
+        tool.Install();
+        await repository.Commit(".github/workflows/ci.yml", "on: push\n", "ci: add a workflow", ct);
+        await repository.Commit("a.txt", "a\n", "feat: add a", ct);
+
+        // Act
+        var result = await tool.Run("publish", "--repository", "o/r", "--branch", "feature/a", "--base", "HEAD~2", "--head", "HEAD");
+
+        // Assert
+        result.ExitCode.ShouldBe(0);
+        result.Output.ShouldContain("Preview only", StringComparison.Ordinal);
+        result.Error.Split('\n', StringSplitOptions.RemoveEmptyEntries).ShouldHaveSingleItem().ShouldContain(".github/workflows/; GitHub accepts it only from a token with the workflows permission", StringComparison.Ordinal);
+        tool.GitHub.Handler.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_rejected_first_commit_reports_the_error_type_and_deletes_the_branch_it_created()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var repository = new TemporaryGitRepository();
+        await repository.Initialize(ct);
+        await repository.Commit("keep.txt", "k\n", "chore: base", ct);
+        using var tool = new ToolHarness { WorkingDirectory = repository.RootPath };
+        tool.Install();
+        tool.GitHub.FailCommit = 0;
+        tool.GitHub.FailedCommitAnswer = """{"errors":[{"type":"FORBIDDEN","message":"Resource not accessible by integration"}]}""";
+        await repository.Commit(".github/workflows/ci.yml", "on: push\n", "ci: add a workflow", ct);
+
+        // Act
+        var result = await tool.Run("publish", "--repository", "o/r", "--branch", "feature/a", "--base", "HEAD~1", "--head", "HEAD", "--force");
+
+        // Assert
+        result.ExitCode.ShouldBe(2);
+        result.Error.ShouldContain("with FORBIDDEN.", StringComparison.Ordinal);
+        result.Error.ShouldContain("only with the workflows permission", StringComparison.Ordinal);
+        result.Error.ShouldContain("The branch feature/a, which this run created, was deleted.", StringComparison.Ordinal);
+        result.Error.ShouldNotContain("Resource not accessible", StringComparison.Ordinal);
+        tool.GitHub.Calls(HttpMethod.Delete, "/repos/o/r/git/refs/heads/feature/a").ShouldHaveSingleItem();
+    }
+
+    [Fact]
     public async Task An_empty_range_publishes_nothing_and_a_bad_branch_is_refused()
     {
         // Arrange

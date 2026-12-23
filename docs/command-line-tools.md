@@ -52,7 +52,7 @@ the consuming repository supplies them, as [Consumer configuration](#consumer-co
 - Each action returns an `int` exit code. A command tree is either synchronous or asynchronous, never mixed.
 - Parse errors exit with code 1, write the errors to standard error, and write help to standard output, except in
   `SharedKernel.CodeMetrics.Tool`. The README documents every other exit code.
-- The operator tools (inventory, secrets, service recovery and vault) share `ToolExitCodes` of SharedKernel.Processes:
+- The GitHub App tool and the operator tools (inventory, secrets, service recovery and vault) share `ToolExitCodes` of SharedKernel.Processes:
 
   | Code | Meaning |
   | --- | --- |
@@ -286,6 +286,7 @@ incrementally. Each wrapped tool and the libraries it wraps:
 - `SharedKernel.RepoConfig.Tool`: the forge-neutral `SharedKernel.Repositories` core, its
   `SharedKernel.Repositories.GitHub` and `SharedKernel.Repositories.Forgejo` providers, and `SharedKernel.DevContainers`,
   which holds the dev container and rootless Podman host checks.
+- `SharedKernel.GitHubApp.Tool`: the `SharedKernel.GitHubApp` engine, over the `SharedKernel.GitHub` platform base.
 - `SharedKernel.VaultManager.Tool`: `SharedKernel.Vault` and its `SharedKernel.Vault.Bitwarden` and
   `SharedKernel.Vault.Keeper` providers.
 - `SharedKernel.Secrets.Tool`: the `SharedKernel.Secrets` core and its `SharedKernel.Secrets.Age` and `SharedKernel.Secrets.Sops`

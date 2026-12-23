@@ -89,6 +89,29 @@ public sealed class InstallationTokenTests
     }
 
     [Fact]
+    public async Task An_answer_above_one_mebibyte_is_refused_and_a_refusal_carries_its_status()
+    {
+        // Arrange
+        var large = new FakeGitHub { TokenBody = "\"" + new string('a', 1024 * 1024) + "\"" };
+        var refusing = new FakeGitHub { TokenStatus = HttpStatusCode.Unauthorized };
+        using var largeClient = large.CreateClient();
+        using var refusingClient = refusing.CreateClient();
+        using var identity = TestIdentities.Identity();
+
+        // Act
+        Func<Task> largeAct = async () => await InstallationToken.Mint(largeClient, identity, Permissions, TimeProvider.System, null, TestContext.Current.CancellationToken);
+        var tooLarge = await largeAct.ShouldThrow<GitHubAppException>();
+        Func<Task> refusedAct = async () => await InstallationToken.Mint(refusingClient, identity, Permissions, TimeProvider.System, null, TestContext.Current.CancellationToken);
+        var refused = await refusedAct.ShouldThrow<GitHubAppException>();
+
+        // Assert
+        tooLarge.Message.ShouldBe("GitHub token minting response exceeded the allowed size.");
+        tooLarge.StatusCode.ShouldBeNull();
+        refused.Message.ShouldBe("GitHub token minting failed with HTTP 401.");
+        refused.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
     public async Task Transport_failures_and_timeouts_are_reported_without_their_details()
     {
         // Arrange

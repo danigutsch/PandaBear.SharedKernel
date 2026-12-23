@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Headers;
 using SharedKernel.GitHub;
 
 namespace SharedKernel.Repositories.GitHub;
@@ -28,7 +27,7 @@ internal sealed class GitHubRepositoryApi
         Repository = repository;
         Owner = parts[0];
         _connection = connection;
-        _http = new ForgeHttp(operation, maxResponseBytes, timeProvider, AddHeaders);
+        _http = new ForgeHttp(operation, maxResponseBytes, timeProvider, GitHubApiClient.AddApiHeaders);
         _base = $"https://api.github.com/repos/{Uri.EscapeDataString(parts[0])}/{Uri.EscapeDataString(parts[1])}/";
     }
 
@@ -44,10 +43,4 @@ internal sealed class GitHubRepositoryApi
     /// <summary>Sends a request.</summary>
     public async Task<ForgeAnswer> Send(ForgeRequest request, CancellationToken cancellationToken) =>
         await _http.Send(_connection.Client, request, cancellationToken).ConfigureAwait(false);
-
-    private static void AddHeaders(HttpRequestHeaders headers)
-    {
-        headers.Add("X-GitHub-Api-Version", GitHubApiClient.ApiVersion);
-        headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
-    }
 }

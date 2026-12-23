@@ -76,7 +76,7 @@ public sealed class LiveVerifier
         {
             if (!keep)
             {
-                await DeleteBranch(branch, CancellationToken.None).ConfigureAwait(false);
+                await publisher.DeleteBranch(CancellationToken.None).ConfigureAwait(false);
             }
         }
     }
@@ -148,20 +148,14 @@ public sealed class LiveVerifier
             writer.WriteEndObject();
             writer.WriteEndObject();
         });
-        var answer = await GitHubCall.Send(_client, new ApiRequest("verification query", HttpMethod.Post, "graphql", json), _token, [HttpStatusCode.OK], cancellationToken).ConfigureAwait(false);
-        var document = answer.Json();
-        if (document.RootElement.ValueKind is JsonValueKind.Object && document.RootElement.TryGetProperty("errors", out _))
+        var answer = await GitHubCall.Send(_client, "verification query", GitHubCall.Request(HttpMethod.Post, "graphql", HttpStatusCode.OK, json), _token, cancellationToken).ConfigureAwait(false);
+        var document = JsonText.Parse(answer.Content);
+        if (JsonText.GraphqlErrors(document.RootElement) is not { } errors)
         {
-            document.Dispose();
-            throw new GitHubAppException("GitHub rejected the verification query.");
+            return document;
         }
 
-        return document;
-    }
-
-    private async Task DeleteBranch(string branch, CancellationToken cancellationToken)
-    {
-        var request = new ApiRequest("scratch branch removal", HttpMethod.Delete, $"repos/{_repository}/git/refs/heads/{branch}", null);
-        _ = await GitHubCall.Send(_client, request, _token, [HttpStatusCode.NoContent, HttpStatusCode.NotFound], cancellationToken).ConfigureAwait(false);
+        document.Dispose();
+        throw new GitHubAppException($"GitHub rejected the verification query {errors}.");
     }
 }

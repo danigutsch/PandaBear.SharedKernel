@@ -1,37 +1,40 @@
-using System.Diagnostics;
 using System.Globalization;
 using SharedKernel.Processes;
 
 namespace SharedKernel.GitHubApp;
 
-/// <summary>Runs <c>git</c> without a prompt, a shell, or the host's credentials, and returns its exact output bytes.</summary>
+/// <summary>
+/// Runs <c>git</c> as <see cref="GitStartInfo"/> describes it, without a prompt, a shell, or the host's credentials, through a
+/// <see cref="BoundedProcessRunner"/> with the <see cref="GitStartInfo.Timeout"/>, and returns its exact output bytes.
+/// </summary>
 internal static class GitProcess
 {
+    /// <summary>The most standard output bytes of one call: the size above which GitHub refuses a file.</summary>
+    internal const int MaxOutputBytes = 100 * 1024 * 1024;
+    private const int MaxErrorBytes = 64 * 1024;
+
     /// <summary>Runs <c>git</c> in <paramref name="directory"/> and returns what it wrote to standard output.</summary>
-    /// <exception cref="GitHubAppException"><c>git</c> cannot be started or exits with a failure; the message carries its standard error.</exception>
+    /// <exception cref="GitHubAppException">
+    /// <c>git</c> cannot be found or started, runs longer than the time limit, writes more than a limit, or exits with a
+    /// failure; the message of a failed exit carries its standard error.
+    /// </exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
     internal static async Task<byte[]> Run(string directory, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
     {
-        using var process = Start(GitStartInfo.Create(directory, arguments));
+        CapturedProcessOutput output;
         try
         {
-            using var output = new MemoryStream();
-            var error = process.StandardError.ReadToEndAsync(cancellationToken);
-            await process.StandardOutput.BaseStream.CopyToAsync(output, cancellationToken).ConfigureAwait(false);
-            var message = await error.ConfigureAwait(false);
-            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
-            return process.ExitCode == 0
-                ? output.ToArray()
-                : throw new GitHubAppException(string.Create(CultureInfo.InvariantCulture, $"git {arguments[0]} failed with exit code {process.ExitCode}: {message.Trim()}"));
+            output = await new BoundedProcessRunner(GitStartInfo.Timeout)
+                .Capture(GitStartInfo.Create(directory, arguments), ReadOnlyMemory<byte>.Empty, MaxOutputBytes, MaxErrorBytes, cancellationToken)
+                .ConfigureAwait(false);
         }
-        finally
+        catch (Exception exception) when (exception is InvalidOperationException or TimeoutException)
         {
-            if (!process.HasExited)
-            {
-                process.Kill(entireProcessTree: true);
-            }
+            throw new GitHubAppException($"git {arguments[0]} could not run: {exception.Message}");
         }
-    }
 
-    private static Process Start(ProcessStartInfo startInfo) =>
-        Process.Start(startInfo) ?? throw new GitHubAppException("git could not be started.");
+        return output.ExitCode == 0
+            ? output.StandardOutput.ToArray()
+            : throw new GitHubAppException(string.Create(CultureInfo.InvariantCulture, $"git {arguments[0]} failed with exit code {output.ExitCode}: {output.StandardError.Trim()}"));
+    }
 }

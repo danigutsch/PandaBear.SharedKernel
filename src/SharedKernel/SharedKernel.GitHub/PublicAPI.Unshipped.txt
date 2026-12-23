@@ -7,3 +7,4 @@ static SharedKernel.GitHub.GitHubToken.Find(System.Func<string!, string?>! getEn
 static SharedKernel.GitHub.GitHubToken.IsTokenVariable(string! name) -> bool
 static SharedKernel.GitHub.GitHubToken.RemoveFrom(System.Diagnostics.ProcessStartInfo! startInfo) -> void
 static SharedKernel.GitHub.GitHubToken.VariableNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static SharedKernel.GitHub.GitHubApiClient.AddApiHeaders(System.Net.Http.Headers.HttpRequestHeaders! headers) -> void

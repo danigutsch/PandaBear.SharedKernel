@@ -38,6 +38,22 @@ public sealed class GitHubApiClientTests
     }
 
     [Fact]
+    public void The_API_headers_can_be_added_to_one_request()
+    {
+        // Arrange
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("https://api.github.com/repos/o/r"));
+
+        // Act
+        GitHubApiClient.AddApiHeaders(request.Headers);
+        Action withoutHeaders = () => GitHubApiClient.AddApiHeaders(null!);
+
+        // Assert
+        request.Headers.Accept.ToString().ShouldBe("application/vnd.github+json");
+        request.Headers.GetValues("X-GitHub-Api-Version").ShouldBe([GitHubApiClient.ApiVersion]);
+        withoutHeaders.ShouldThrow<ArgumentNullException>();
+    }
+
+    [Fact]
     public void Invalid_arguments_are_rejected()
     {
         // Arrange
