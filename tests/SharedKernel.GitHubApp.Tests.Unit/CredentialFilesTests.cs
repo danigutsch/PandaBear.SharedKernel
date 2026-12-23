@@ -1,0 +1,145 @@
+using System.Runtime.Versioning;
+
+namespace SharedKernel.GitHubApp.Tests.Unit;
+
+/// <summary>Tests and helpers of the GitHub App library.</summary>
+[Trait(TestTraitNames.CapabilityName, "GitHubApp")]
+[UnsupportedOSPlatform("windows")]
+public sealed class CredentialFilesTests
+{
+    [Fact]
+    public void Install_creates_a_private_directory_and_private_files()
+    {
+        // Arrange
+        using var root = new TemporaryDirectory();
+        var files = new CredentialFiles(Path.Combine(root.Path, "a", "b"));
+
+        // Act
+        files.Install(new AppCredentials(12, 34), TestKeys.PrivatePem, overwrite: false);
+
+        // Assert
+        File.GetUnixFileMode(files.Directory).ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        File.GetUnixFileMode(Path.GetDirectoryName(files.Directory)!).ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        File.GetUnixFileMode(files.KeyPath).ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        File.GetUnixFileMode(files.SettingsPath).ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        File.ReadAllText(files.SettingsPath).ShouldBe("{\"appId\": 12, \"installationId\": 34}\n");
+        Directory.GetFiles(files.Directory).Length.ShouldBe(2);
+        using var identity = files.Load();
+        identity.Credentials.ShouldBe(new AppCredentials(12, 34));
+    }
+
+    [Fact]
+    public void Plan_describes_the_writes_without_writing()
+    {
+        // Arrange
+        using var root = new TemporaryDirectory();
+        var files = new CredentialFiles(Path.Combine(root.Path, "new"));
+
+        // Act
+        var plan = files.Plan(new AppCredentials(1, 2), TestKeys.PrivatePem, overwrite: false);
+
+        // Assert
+        plan.Count.ShouldBe(3);
+        plan[0].ShouldContain("create directory", StringComparison.Ordinal);
+        Directory.Exists(files.Directory).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Existing_files_are_kept_without_overwrite_and_replaced_with_it()
+    {
+        // Arrange
+        using var root = new TemporaryDirectory();
+        var files = new CredentialFiles(root.Path);
+        files.Install(new AppCredentials(1, 2), TestKeys.PrivatePem, overwrite: false);
+
+        // Act
+        Action refuse = () => files.Install(new AppCredentials(3, 4), TestKeys.PrivatePem, overwrite: false);
+        var exception = refuse.ShouldThrow<GitHubAppException>();
+        var kept = File.ReadAllText(files.SettingsPath);
+        files.Install(new AppCredentials(3, 4), TestKeys.PrivatePem, overwrite: true);
+
+        // Assert
+        exception.Message.ShouldContain("already exists", StringComparison.Ordinal);
+        kept.ShouldContain("\"appId\": 1,", StringComparison.Ordinal);
+        File.ReadAllText(files.SettingsPath).ShouldContain("\"appId\": 3,", StringComparison.Ordinal);
+        File.GetUnixFileMode(files.KeyPath).ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, 0)]
+    [InlineData(-1, 1)]
+    public void IDs_that_are_not_positive_write_nothing(long appId, long installationId)
+    {
+        // Arrange
+        using var root = new TemporaryDirectory();
+        var files = new CredentialFiles(Path.Combine(root.Path, "x"));
+
+        // Act
+        Action install = () => files.Install(new AppCredentials(appId, installationId), TestKeys.PrivatePem, overwrite: false);
+        var exception = install.ShouldThrow<GitHubAppException>();
+
+        // Assert
+        exception.Message.ShouldContain("positive", StringComparison.Ordinal);
+        Directory.Exists(files.Directory).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void An_invalid_key_writes_nothing_and_is_not_repeated()
+    {
+        // Arrange
+        using var root = new TemporaryDirectory();
+        var files = new CredentialFiles(Path.Combine(root.Path, "x"));
+
+        // Act
+        Action install = () => files.Install(new AppCredentials(1, 2), "-----BEGIN PRIVATE KEY-----\nQUJD\n-----END PRIVATE KEY-----\n", overwrite: false);
+        var exception = install.ShouldThrow<GitHubAppException>();
+
+        // Assert
+        exception.Message.ShouldNotContain("QUJD", StringComparison.Ordinal);
+        Directory.Exists(files.Directory).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void A_failed_second_write_removes_the_key_the_first_write_created()
+    {
+        // Arrange
+        using var root = new TemporaryDirectory();
+        var files = new CredentialFiles(root.Path);
+        Directory.CreateDirectory(files.SettingsPath);
+
+        // Act
+        Action install = () => files.Install(new AppCredentials(1, 2), TestKeys.PrivatePem, overwrite: false);
+        var exception = install.ShouldThrow<IOException>();
+
+        // Assert
+        exception.ShouldNotBeNull();
+        File.Exists(files.KeyPath).ShouldBeFalse();
+        Directory.GetFiles(files.Directory).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Default_directory_is_below_the_home_directory()
+    {
+        // Act
+        var directory = CredentialFiles.DefaultDirectory("/home/u");
+
+        // Assert
+        directory.ShouldBe("/home/u/.secrets/agent-vm");
+    }
+
+    [Fact]
+    public void Reading_a_key_file_returns_its_text()
+    {
+        // Arrange
+        using var root = new TemporaryDirectory();
+        var path = Path.Combine(root.Path, "k.pem");
+        File.WriteAllText(path, TestKeys.PrivatePem);
+
+        // Act
+        var text = CredentialFiles.ReadKeyFile(path);
+
+        // Assert
+        text.ShouldBe(TestKeys.PrivatePem);
+    }
+}

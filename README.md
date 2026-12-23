@@ -50,6 +50,7 @@ Each package has its own README with requirements and examples.
 | Run configured k6 load scenarios against local targets | [k6 tool](tools/SharedKernel.K6.Tool/README.md) |
 | Run untrusted commands in disposable containers without network or privileges | [Sandbox containers](src/SharedKernel/SharedKernel.Sandbox.Containers/README.md) |
 | Probe what a sandboxed environment allows | [Sandbox tool](tools/SharedKernel.Sandbox.Tool/README.md) |
+| Give agents GitHub-signed commits and narrowed tokens through a GitHub App | [GitHub App](src/SharedKernel/SharedKernel.GitHubApp/README.md) · [GitHub App tool](tools/SharedKernel.GitHubApp.Tool/README.md) |
 | Compare declared packages with installed ones | [Packages tool](tools/SharedKernel.Packages.Tool/README.md) |
 | Manage age keys and SOPS files, and verify recipients | [Secrets tool](tools/SharedKernel.Secrets.Tool/README.md) |
 | Merge and migrate password vault exports offline | [Vault manager tool](tools/SharedKernel.VaultManager.Tool/README.md) |

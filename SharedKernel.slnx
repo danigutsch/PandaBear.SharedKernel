@@ -263,6 +263,8 @@
   <Project Path="tests/SharedKernel.Versioning.Tests.Component/SharedKernel.Versioning.Tests.Component.csproj" />
   <Project Path="tools/SharedKernel.K6.Tool/SharedKernel.K6.Tool.csproj" />
   <Project Path="tools/SharedKernel.Sandbox.Tool/SharedKernel.Sandbox.Tool.csproj" />
+  <Project Path="tools/SharedKernel.GitHubApp.Tool/SharedKernel.GitHubApp.Tool.csproj" />
+  <Project Path="tests/SharedKernel.GitHubApp.Tool.Tests.Component/SharedKernel.GitHubApp.Tool.Tests.Component.csproj" />
   <Project Path="tools/SharedKernel.Packages.Tool/SharedKernel.Packages.Tool.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.PlaywrightMcp/SharedKernel.PlaywrightMcp.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Sandbox.Containers/SharedKernel.Sandbox.Containers.csproj" />
@@ -272,6 +274,8 @@
   <Project Path="src/SharedKernel/SharedKernel.ConfigurationFiles/SharedKernel.ConfigurationFiles.csproj" />
   <Project Path="tests/SharedKernel.ConfigurationFiles.Tests.Unit/SharedKernel.ConfigurationFiles.Tests.Unit.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.GitHub/SharedKernel.GitHub.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.GitHubApp/SharedKernel.GitHubApp.csproj" />
+  <Project Path="tests/SharedKernel.GitHubApp.Tests.Unit/SharedKernel.GitHubApp.Tests.Unit.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.GovernedLiterals.Build/SharedKernel.GovernedLiterals.Build.csproj" />
   <Project Path="tests/SharedKernel.GitHub.Tests.Unit/SharedKernel.GitHub.Tests.Unit.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.LoadTesting/SharedKernel.LoadTesting.csproj" />

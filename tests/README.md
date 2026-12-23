@@ -36,6 +36,10 @@ recovery fence, the event contract, the management client and the conditional en
 `SharedKernel.AI.Agents.Tests.Unit` runs agents with scripted answers of a model, real files and a fake sandbox. It contacts no model.
 `SharedKernel.AI.Models.Tests.Unit` checks requests, answers, provider lists, rules and routing against recorded answers. It contacts no provider.
 
+`SharedKernel.GitHubApp.Tests.Unit` checks the app JSON Web Token, installation tokens, credential and token files and their modes, the commit reader against
+temporary Git repositories, and the commit publisher and live verifier against a fake GitHub. `SharedKernel.GitHubApp.Tool.Tests.Component` runs each
+command in process against the same fake. Neither contacts GitHub.
+
 `SharedKernel.Sandbox.Containers.Tests.Unit` checks the Podman options a command leads to and the commands that are refused.
 `SharedKernel.Sandbox.Containers.Tests.Integration` runs commands in real rootless Podman containers and checks what they cannot reach. A
 scripted stand-in covers an engine that fails. CI requires Podman, so there the tests fail instead of skipping.
