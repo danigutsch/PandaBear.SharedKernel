@@ -13,13 +13,15 @@ public sealed class ConsentState
     /// <param name="decidedAt">When the visitor decided.</param>
     /// <param name="decisionNeeded">Whether the visitor should be asked.</param>
     /// <param name="privacySignal">Whether a privacy signal denied the categories.</param>
-    internal ConsentState(IEnumerable<ConsentCategory> granted, string catalogVersion, DateTimeOffset? decidedAt, bool decisionNeeded, bool privacySignal)
+    /// <param name="recordId">The id of the record of the decision, or <see langword="null"/>.</param>
+    internal ConsentState(IEnumerable<ConsentCategory> granted, string catalogVersion, DateTimeOffset? decidedAt, bool decisionNeeded, bool privacySignal, string? recordId = null)
     {
         _granted = granted.Distinct().Order().ToArray();
         CatalogVersion = catalogVersion;
         DecidedAt = decidedAt;
         IsDecisionNeeded = decisionNeeded;
         PrivacySignalDenied = privacySignal;
+        RecordId = recordId;
     }
 
     /// <summary>
@@ -42,6 +44,14 @@ public sealed class ConsentState
 
     /// <summary>Gets a value indicating whether <c>Sec-GPC: 1</c> or <c>DNT: 1</c> denied every category except strictly necessary, because the visitor made no explicit decision.</summary>
     public bool PrivacySignalDenied { get; }
+
+    /// <summary>
+    /// Gets the id of the <see cref="ConsentRecord" /> of the visitor's decision, as the consent cookie carries it, or
+    /// <see langword="null" /> when there is no valid decision or it was made without an <see cref="IConsentRecordStore" />. An
+    /// application can show it to the visitor, who can quote it to ask about their record. The cookie is not signed, so the id proves
+    /// nothing by itself: look the record up in the store.
+    /// </summary>
+    public string? RecordId { get; }
 
     /// <summary>Tells whether a category is granted.</summary>
     /// <param name="category">The category.</param>

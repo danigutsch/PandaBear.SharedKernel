@@ -11,6 +11,7 @@ namespace SharedKernel.AspNetCore.Consent;
 internal sealed class ConsentOptionsValidator(PrivacyCatalog catalog) : IValidateOptions<ConsentOptions>
 {
     private static readonly SearchValues<char> InvalidCookieNameCharacters = SearchValues.Create(" \t\r\n;=,\"\\");
+    private static readonly SearchValues<char> NoticeVersionCharacters = SearchValues.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-");
 
     /// <summary>Tells whether a text can be a cookie name.</summary>
     /// <param name="name">The text.</param>
@@ -22,6 +23,12 @@ internal sealed class ConsentOptionsValidator(PrivacyCatalog catalog) : IValidat
     /// <param name="lifetime">The lifetime.</param>
     /// <returns><see langword="true"/> when it is greater than zero and at most <see cref="ConsentOptions.MaximumLifetime"/>.</returns>
     public static bool IsLifetime(TimeSpan lifetime) => lifetime > TimeSpan.Zero && lifetime <= ConsentOptions.MaximumLifetime;
+
+    /// <summary>Tells whether a text can be a notice version.</summary>
+    /// <param name="version">The text.</param>
+    /// <returns><see langword="true"/> for 1 to 64 ASCII letters, digits, <c>.</c>, <c>_</c> or <c>-</c>.</returns>
+    public static bool IsNoticeVersion(string version) =>
+        version.Length is >= 1 and <= 64 && !version.AsSpan().ContainsAnyExcept(NoticeVersionCharacters);
 
     /// <inheritdoc />
     public ValidateOptionsResult Validate(string? name, ConsentOptions options)
@@ -46,6 +53,16 @@ internal sealed class ConsentOptionsValidator(PrivacyCatalog catalog) : IValidat
         if (!LocalUrl.IsLocalPath(options.DefaultReturnPath))
         {
             return ValidateOptionsResult.Fail($"{nameof(ConsentOptions.DefaultReturnPath)} must be a local path that starts with a single '/'.");
+        }
+
+        if (options.NoticeVersion is not null && !IsNoticeVersion(options.NoticeVersion))
+        {
+            return ValidateOptionsResult.Fail($"{nameof(ConsentOptions.NoticeVersion)} must have 1 to 64 letters, digits, '.', '_' or '-'.");
+        }
+
+        if (options.RecordTimeout <= TimeSpan.Zero || options.RecordTimeout > ConsentOptions.MaximumRecordTimeout)
+        {
+            return ValidateOptionsResult.Fail($"{nameof(ConsentOptions.RecordTimeout)} must be greater than zero and at most {ConsentOptions.MaximumRecordTimeout}.");
         }
 
         return catalog.Covers(options.CookieName)?.Feature == ConsentHostApplicationBuilderExtensions.FeatureName

@@ -33,7 +33,9 @@ internal static class ConsentEndpoints
         var options = services.GetRequiredService<IOptions<ConsentOptions>>().Value;
         var catalog = services.GetRequiredService<PrivacyCatalog>();
         var granted = Granted(decision, form, catalog);
-        ConsentCookie.Write(context.Response, options, catalog.Version, granted, services.GetRequiredService<TimeProvider>().GetUtcNow());
+        var decidedAt = services.GetRequiredService<TimeProvider>().GetUtcNow();
+        var recordId = await services.GetRequiredService<ConsentRecorder>().Record(catalog.Version, granted, ActionOf(decision), decidedAt, context.RequestAborted).ConfigureAwait(false);
+        ConsentCookie.Write(context.Response, options, catalog.Version, granted, decidedAt, recordId);
         ExpireWithdrawn(context, catalog, granted);
         services.GetRequiredService<ConsentMetrics>().Decided(decision);
 
@@ -70,6 +72,13 @@ internal static class ConsentEndpoints
             }
         }
     }
+
+    private static ConsentAction ActionOf(string decision) => decision switch
+    {
+        ConsentTelemetry.AcceptAllDecision => ConsentAction.AcceptAll,
+        ConsentTelemetry.RejectAllDecision => ConsentAction.RejectAll,
+        _ => ConsentAction.Selection,
+    };
 
     private static ConsentCategory[] Granted(string decision, IFormCollection form, PrivacyCatalog catalog)
     {

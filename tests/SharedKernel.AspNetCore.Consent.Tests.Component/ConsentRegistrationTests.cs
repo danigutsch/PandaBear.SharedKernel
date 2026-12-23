@@ -114,6 +114,8 @@ public sealed class ConsentRegistrationTests
         options.HonorPrivacySignals.ShouldBeTrue();
         options.EndpointPrefix.ShouldBe("/consent");
         options.DefaultReturnPath.ShouldBe("/");
+        options.NoticeVersion.ShouldBeNull();
+        options.RecordTimeout.ShouldBe(TimeSpan.FromSeconds(2));
     }
 
     [Fact]
@@ -159,6 +161,8 @@ public sealed class ConsentRegistrationTests
         ConsentTelemetry.CategoryTag.ShouldBe("sharedkernel.consent.category");
         ConsentTelemetry.DecisionTag.ShouldBe("sharedkernel.consent.decision");
         ConsentTelemetry.UndeclaredCookieEventId.ShouldBe(4701);
+        ConsentTelemetry.RecordFailuresCounterName.ShouldBe("sharedkernel.consent.records.failed");
+        ConsentTelemetry.RecordNotStoredEventId.ShouldBe(4702);
     }
 
     [Fact]

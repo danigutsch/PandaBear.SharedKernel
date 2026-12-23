@@ -30,9 +30,9 @@ internal sealed class ConsentAccessor(PrivacyCatalog catalog, IOptions<ConsentOp
         var needed = catalog.CategoriesRequiringConsent;
         var withoutConsent = catalog.Declarations.Select(static declaration => declaration.Category).Except(needed).Append(ConsentCategory.StrictlyNecessary);
 
-        if (request.Cookies.TryGetValue(settings.CookieName, out var raw) && ConsentCookie.TryRead(raw, catalog.Version, out var chosen, out var decidedAt))
+        if (request.Cookies.TryGetValue(settings.CookieName, out var raw) && ConsentCookie.TryRead(raw, catalog.Version, out var chosen, out var decidedAt, out var recordId))
         {
-            return new ConsentState(chosen.Intersect(needed).Concat(withoutConsent), catalog.Version, decidedAt, decisionNeeded: false, privacySignal: false);
+            return new ConsentState(chosen.Intersect(needed).Concat(withoutConsent), catalog.Version, decidedAt, decisionNeeded: false, privacySignal: false, recordId);
         }
 
         if (settings.HonorPrivacySignals && PrivacySignals.IsPresent(request))

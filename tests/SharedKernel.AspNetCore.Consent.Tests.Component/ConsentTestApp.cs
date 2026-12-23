@@ -12,8 +12,8 @@ namespace SharedKernel.AspNetCore.Consent.Tests.Component;
 
 /// <summary>
 /// A site on a test server with consent: <c>/state</c> prints the consent state, <c>/token</c> hands out an antiforgery token,
-/// <c>/set/{name}</c> sets a cookie with the value <see cref="CookieValue"/>, <c>/page</c> answers plain text, and <c>/varied</c> answers a
-/// text that it marks as varying by consent.
+/// <c>/set/{name}</c> sets a cookie with the value <see cref="CookieValue"/>, <c>/page</c> answers plain text, <c>/record</c> prints the
+/// record id of the consent state, and <c>/varied</c> answers a text that it marks as varying by consent.
 /// </summary>
 internal sealed class ConsentTestApp : IAsyncDisposable
 {
@@ -42,13 +42,15 @@ internal sealed class ConsentTestApp : IAsyncDisposable
     /// <param name="environment">The environment name.</param>
     /// <param name="declarations">The declarations of the active features besides consent.</param>
     /// <param name="configure">Consent settings.</param>
+    /// <param name="register">More registrations, such as a consent record store or a clock.</param>
     /// <returns>The started site.</returns>
     public static async Task<ConsentTestApp> Start(
         string environment = "Production",
         IEnumerable<ProcessingDeclaration>? declarations = null,
-        Action<ConsentOptions>? configure = null)
+        Action<ConsentOptions>? configure = null,
+        Action<IServiceCollection>? register = null)
     {
-        var app = Build(environment, declarations, configure, out var logs, out var meters);
+        var app = Build(environment, declarations, configure, out var logs, out var meters, register);
         await app.StartAsync(TestContext.Current.CancellationToken);
         return new ConsentTestApp(app, logs, meters);
     }
@@ -59,13 +61,15 @@ internal sealed class ConsentTestApp : IAsyncDisposable
     /// <param name="configure">Consent settings.</param>
     /// <param name="logs">The log recorder.</param>
     /// <param name="meters">The meter collector.</param>
+    /// <param name="register">More registrations, such as a consent record store or a clock.</param>
     /// <returns>The site.</returns>
     public static WebApplication Build(
         string environment,
         IEnumerable<ProcessingDeclaration>? declarations,
         Action<ConsentOptions>? configure,
         out RecordingLoggerProvider logs,
-        out MeterCollector meters)
+        out MeterCollector meters,
+        Action<IServiceCollection>? register = null)
     {
         logs = new RecordingLoggerProvider();
         meters = new MeterCollector(ConsentTelemetry.MeterName);
@@ -85,6 +89,7 @@ internal sealed class ConsentTestApp : IAsyncDisposable
             builder.Services.AddProcessingDeclaration(declaration);
         }
 
+        register?.Invoke(builder.Services);
         builder.AddConsent(configure);
         var app = builder.Build();
         app.UseConsent();
@@ -95,6 +100,7 @@ internal sealed class ConsentTestApp : IAsyncDisposable
             var state = consent.GetState(context);
             return $"needed={state.IsDecisionNeeded};signal={state.PrivacySignalDenied};granted={string.Join(',', state.GrantedCategories)};decided={state.DecidedAt is not null}";
         });
+        app.MapGet("/record", (HttpContext context, IConsentAccessor consent) => consent.GetState(context).RecordId ?? "none");
         app.MapGet("/varied", (HttpContext context, string? vary) =>
         {
             if (vary is not null)

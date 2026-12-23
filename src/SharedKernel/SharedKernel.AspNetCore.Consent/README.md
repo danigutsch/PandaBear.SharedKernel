@@ -42,7 +42,8 @@ A banner or preferences page is the application's markup. It posts a form to one
 | `/consent/save` | the categories named by the repeated form field `categories` (for example `Analytics`); a name that is not a category that needs consent is ignored |
 
 `IConsentAccessor.GetState(HttpContext)` returns a `ConsentState`: the granted categories (`StrictlyNecessary` is always one), the
-catalog version, when the visitor decided, `IsDecisionNeeded` and `PrivacySignalDenied`. `IsDecisionNeeded` is `false` when no
+catalog version, when the visitor decided, `IsDecisionNeeded`, `PrivacySignalDenied` and `RecordId` (see
+[Consent records](#consent-records)). Reading the state changes nothing on the response. `IsDecisionNeeded` is `false` when no
 declaration requires consent, so a site whose features need none shows no banner. Gated senders ask `state.IsGranted(category)`.
 
 | `ConsentOptions` | Default | Meaning |
@@ -52,6 +53,8 @@ declaration requires consent, so a site whose features need none shows no banner
 | `HonorPrivacySignals` | `true` | Treat `Sec-GPC: 1` and `DNT: 1` as a denial of every category except strictly necessary. |
 | `EndpointPrefix` | `/consent` | Path prefix of the endpoints. |
 | `DefaultReturnPath` | `/` | Where the visitor goes when `returnUrl` is missing or not local. |
+| `NoticeVersion` | none | The application's label of the banner and notice text shown, copied to each consent record; 1 to 64 letters, digits, `.`, `_` or `-`. |
+| `RecordTimeout` | 2 seconds | The longest a decision waits for the consent record store; greater than zero, at most 30 seconds. |
 
 The settings are checked when the host starts (`ValidateOnStart`), and a failure names the setting, never its value. Two
 declarations that claim one cookie, including a feature that claims the consent cookie, also stop the host at start. Nothing is read
@@ -62,11 +65,56 @@ with the reflection-based configuration binder, so the package is trimming- and 
 `{catalog version}.{category mask}.{decided at, Unix seconds}`, for example `3f9a0c6d21b7e845.6.1770000000`: the 16 characters of
 `PrivacyCatalog.Version`, the granted categories as a bit mask (bit `n` is the category with value `n`), and the time of the decision.
 It is `HttpOnly`, `Secure`, `SameSite=Lax`, has the path base as its path, and lives for `Lifetime`. It is not signed: it holds only the
-visitor's own choice, and changing it changes only what that visitor is shown.
+visitor's own choice, and changing it changes only what that visitor is shown. With a [consent record store](#consent-records) the
+value has a fourth part, the id of the record: `3f9a0c6d21b7e845.6.1770000000.Zk3vJ0n1Qy2mB8sT5uX7wA`. Both shapes are read, with or
+without a store.
 
 - A stored version that is not the current catalog version counts as no decision, so the visitor is asked again after a feature that
   uses cookies is added or a declaration changes.
-- A value that is missing, malformed, out of range or tampered with counts as no decision. It never throws and is never logged.
+- A value that is missing, malformed, out of range or tampered with counts as no decision, and so does one whose fourth part is not 22
+  characters of the base64url alphabet. It never throws and is never logged. Nothing longer than 64 characters is parsed; the longest
+  value the package writes has 55.
+
+## Consent records
+
+The cookie is not proof of consent: the visitor's browser holds it and can change it. To be able to demonstrate consent, register a
+store, and each decision at the endpoints is written to it:
+
+```csharp
+builder.AddConsent(options => options.NoticeVersion = "2.1");
+builder.Services.AddConsentRecordStore<MyConsentRecordStore>();   // singleton; the first registration stays
+```
+
+```csharp
+public interface IConsentRecordStore
+{
+    ValueTask Record(ConsentRecord record, CancellationToken cancellationToken);
+}
+```
+
+| `ConsentRecord` | Holds |
+| --- | --- |
+| `Id` | 128 random bits as 22 characters of unpadded base64url, safe in an address. |
+| `At` | When the visitor decided, in UTC. |
+| `CatalogVersion` | `PrivacyCatalog.Version` at the decision, which identifies what was asked. |
+| `Granted` | The categories that need consent and that the visitor granted; empty after a rejection. |
+| `Action` | `ConsentAction.AcceptAll`, `RejectAll` or `Selection`. |
+| `NoticeVersion` | `ConsentOptions.NoticeVersion` at the decision, or `null`. |
+
+A record holds no IP address, no user agent and no account identifier. Its id is written into the consent cookie and is returned by
+`ConsentState.RecordId`, so a page can show it to the visitor, who can quote it to ask about their record. The id in a cookie proves
+nothing by itself, since the cookie is not signed: look the record up in the store.
+
+- **Off by default.** Without a registered store nothing is recorded, and the cookie has three parts.
+- **The application owns the storage.** It chooses where the records are kept, for how long and on which legal basis. Keeping them is
+  itself processing of personal data, which the privacy notice has to name. No store ships with this package.
+- **A broken store never fails the visitor.** The request waits for `Record` at most `RecordTimeout`. When the store throws or the wait
+  runs out, `sharedkernel.consent.records.failed` counts it, event 4702 logs the exception type only (`System.TimeoutException` for a
+  wait that ran out), and the visitor still gets the cookie, without a record id, and the redirect. No record exists for that decision,
+  so alert on the counter.
+- **What a record does not show.** It does not hold the text of the banner. Keep each wording under the label you set as
+  `NoticeVersion`, and each catalog under its version (the approved catalog snapshot of the tests is one way), to show what the
+  visitor answered.
 
 ## Caching
 
@@ -126,8 +174,10 @@ expiry is this package's best practice; no cited regulator text requires it.
 ## Telemetry
 
 Meter `SharedKernel.AspNetCore.Consent` (`ConsentTelemetry.MeterName`) with `sharedkernel.consent.cookies.undeclared`,
-`sharedkernel.consent.cookies.blocked` (tag `sharedkernel.consent.category`) and `sharedkernel.consent.decisions` (tag
-`sharedkernel.consent.decision`); event ids `4700`-`4799`. See [telemetry](../../../docs/telemetry.md).
+`sharedkernel.consent.cookies.blocked` (tag `sharedkernel.consent.category`), `sharedkernel.consent.decisions` (tag
+`sharedkernel.consent.decision`) and `sharedkernel.consent.records.failed`; event ids `4700`-`4799` (4701 undeclared cookie, 4702
+consent record not stored). No measurement or log entry carries a cookie value or a record id. See
+[telemetry](../../../docs/telemetry.md).
 
 ## Package identity and availability
 
