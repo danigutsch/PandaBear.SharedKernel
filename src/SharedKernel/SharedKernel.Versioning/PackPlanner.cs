@@ -18,6 +18,7 @@ public static class PackPlanner
         "SharedKernel.CI.Tool",
         "SharedKernel.K6.Tool",
         "SharedKernel.Sandbox.Tool",
+        "SharedKernel.GitHubApp.Tool",
         "SharedKernel.Packages.Tool",
         "SharedKernel.Inventory.Tool",
         "SharedKernel.Secrets.Tool",

@@ -1,0 +1,72 @@
+using System.CommandLine;
+using System.Runtime.Versioning;
+
+namespace SharedKernel.GitHubApp.Tool.Tests.Component;
+
+/// <summary>Runs the tool in process against a fake GitHub and temporary directories.</summary>
+internal sealed class ToolHarness : IDisposable
+{
+    private readonly TemporaryDirectory _home = new();
+
+    /// <summary>Creates a harness whose working directory is a fresh directory.</summary>
+    public ToolHarness()
+    {
+        WorkingDirectory = Path.Combine(_home.Path, "work");
+        Directory.CreateDirectory(WorkingDirectory);
+    }
+
+    /// <summary>Gets the fake GitHub that the tool talks to.</summary>
+    public FakeGitHub GitHub { get; } = new();
+
+    /// <summary>Gets the home directory.</summary>
+    public string Home => _home.Path;
+
+    /// <summary>Gets the working directory.</summary>
+    public string WorkingDirectory { get; set; }
+
+    /// <summary>Gets the default credential directory below the home directory.</summary>
+    public string Credentials => CredentialFiles.DefaultDirectory(Home);
+
+    /// <summary>Gets a path below the working directory.</summary>
+    public string InWork(string name) => Path.Combine(WorkingDirectory, name);
+
+    /// <summary>Writes a valid key to the working directory and returns its path.</summary>
+    public string WriteKey(string name = "downloaded.pem")
+    {
+        var path = InWork(name);
+        File.WriteAllText(path, TestKeys.PrivatePem);
+        return path;
+    }
+
+    /// <summary>Stores credentials in the default directory.</summary>
+    public void Install()
+    {
+        new CredentialFiles(Credentials).Install(new AppCredentials(11, 22), TestKeys.PrivatePem, overwrite: false);
+    }
+
+    /// <summary>Writes <c>token</c> to the working directory with <paramref name="mode"/> and returns its path.</summary>
+    [UnsupportedOSPlatform("windows")]
+    public string WriteTokenFile(string content, UnixFileMode mode)
+    {
+        var path = InWork("token");
+        File.WriteAllText(path, content);
+        File.SetUnixFileMode(path, mode);
+        return path;
+    }
+
+    /// <summary>Runs the tool with <paramref name="arguments"/>.</summary>
+    public async Task<ToolResult> Run(params string[] arguments)
+    {
+        using var output = new InvariantStringWriter();
+        using var error = new InvariantStringWriter();
+        var environment = new GitHubAppEnvironment(WorkingDirectory, Home, GitHub.CreateClient, new FixedTime(new DateTimeOffset(2026, 12, 23, 10, 30, 5, TimeSpan.Zero)));
+        var exitCode = await GitHubAppCommandLine
+            .Create(environment)
+            .Parse(arguments)
+            .InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
+        return new ToolResult(exitCode, output.ToString(), error.ToString());
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => _home.Dispose();
+}

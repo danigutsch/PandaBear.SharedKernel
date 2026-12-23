@@ -825,3 +825,5 @@ SharedKernel.Repositories.RepositoryPolicySources.AgentImage.init -> void
 static readonly SharedKernel.Repositories.RepositoryFeature.AgentWork -> SharedKernel.Repositories.RepositoryFeature!
 SharedKernel.Repositories.RetiredSignerVerifier
 static SharedKernel.Repositories.RetiredSignerVerifier.Run(string! allowedSignersPath, string! publicKeyPath, System.DateOnly? lostBefore, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+SharedKernel.Repositories.SignerLabelVerifier
+static SharedKernel.Repositories.SignerLabelVerifier.Run(string! path, string! pattern, string? principalGlob, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!

@@ -115,6 +115,10 @@ await git.Push(remote, commit, "agent/csv-export", ct);
 `dotnet repo verify-retired-signer` does; see the
 [tool README](../../../tools/SharedKernel.RepoConfig.Tool/README.md#verifying-a-retired-signing-key).
 
+`SignerLabelVerifier.Run` checks that the key comments of an allowed signers file follow a naming pattern, as
+`dotnet repo verify-signer-labels` does; see the
+[tool README](../../../tools/SharedKernel.RepoConfig.Tool/README.md#verifying-signer-labels).
+
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.Repositories`. C# namespace: `SharedKernel.Repositories`. Assembly/project identity: `SharedKernel.Repositories`.

@@ -102,6 +102,7 @@ dotnet repo verify-devcontainer --exec "dotnet --version" --exec "git --version"
 | `check-tracked` | Runs configured check lanes against nonempty Git-index selections. See [Repository checks](#repository-checks). |
 | `verify-commit-signatures --base <ref> --head <ref>` | Verifies the submitted commits with the protected base's SSH signers. See [Verifying signed commits](#verifying-signed-commits). |
 | `verify-retired-signer --allowed-signers <path> --public-key <path>` | With `--lost-before <yyyyMMdd>` or `--compromised`, verifies that a retired SSH signing key is no longer trusted. See [Verifying a retired signing key](#verifying-a-retired-signing-key). |
+| `verify-signer-labels --file <path> --pattern <pattern>` | Verifies that the key comments of an allowed signers file follow a naming pattern. See [Verifying signer labels](#verifying-signer-labels). |
 | `verify-publication` | Checks a staged policy, Git paths, and index blobs before publication. See [Publication guard](#publication-guard). |
 | `automation <step>` | Runs the integrity-bound GitHub Actions steps `plan-github`, `validate-plan`, `apply-plan`, `seal-result`, `verify-result`, and `publish-result`. `publish-result --force` opens the sealed result as a draft pull request; see [Roadmap publication](#roadmap-publication). |
 | `verify-text-encoding` | Fails when a text blob in the Git index is not valid UTF-8 or contains NUL. |
@@ -901,6 +902,28 @@ dotnet repo verify-retired-signer --allowed-signers "$PWD/allowed_signers" --pub
 - Exit code 0 means the file satisfies the rule, 1 that it does not, and 2 that an input cannot be verified, also an
   empty or missing file. A command-line error exits 1.
 
+### Verifying signer labels
+
+`verify-signer-labels` checks that the comment of each key in an
+[allowed signers file](https://man.openbsd.org/ssh-keygen#ALLOWED_SIGNERS) follows one naming convention. The
+pattern is an option, so the tool hard-codes no naming.
+
+```sh
+dotnet repo verify-signer-labels --file .config/allowed_signers --pattern 'agents@{name}' --principal-glob 'agents*'
+```
+
+- `--pattern` holds `{name}` exactly once; the comment must be the pattern with a nonempty name without whitespace.
+- `--principal-glob` selects the records the rule applies to: those with a principal matching the glob (`*` and
+  `?`, comma-separated and quoted principals are split first). Without it every record is checked. A glob that
+  selects no record fails, so a typo cannot pass silently.
+- Each record is parsed as `principals [options] keytype base64 [comment]` with quoted principals, comma lists and
+  options with quoted values such as `valid-before="20261025Z"`. Blank lines and `#` comment lines are skipped.
+- A missing comment, a comment that does not match, a name that an earlier record already uses, and a line that is
+  not a record fail with one line each, `Line <n>: <reason>; expected <pattern>`. No key, principal, or comment is
+  written out. The file is limited to 1 MiB of UTF-8.
+- Exit code 0 means every selected record follows the pattern, 1 a failing record, no selected record, or a pattern
+  without `{name}`, and 2 that the file cannot be read. A command-line error exits 1.
+
 ### Publication guard
 
 Select `dotnet repo new --with publication-guard --force` to seed an owner-editable
@@ -1289,7 +1312,7 @@ unverified engine teardown retains the rendezvous for diagnosis.
 | --- | --- |
 | 0 | Success, including previews and a healthy or inapplicable Podman state. |
 | 1 | Verification failure or drift, a remaining grant for `verify-retired-signer`, invalid text encoding or JSON, a line-ending, link, Gherkin, or target framework finding, a license exception finding, baseline drift or a baseline conflict (also in a preview), stale or unverifiable Podman DNS state, invalid configuration, a file, Git, or GitHub error, a rejected dependency submission, a failed dev container start, command, or CLI bootstrap, a command-line error, or cancellation. |
-| 2 | `verify-retired-signer` cannot verify an input. |
+| 2 | `verify-retired-signer` cannot verify an input, or `verify-signer-labels` cannot read its file. |
 | 130, 143 | Ctrl+C or SIGTERM during start-up, or the command did not stop within its shutdown window. |
 
 `run-isolated-podman` also returns any nonzero child exit code.
