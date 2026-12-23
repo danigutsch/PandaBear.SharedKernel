@@ -19,8 +19,9 @@ public static class Ga4ConversionBuilderExtensions
 
     /// <summary>
     /// Adds the Google Analytics 4 Measurement Protocol as a conversion target when the connection string
-    /// <c>ConnectionStrings:{connectionName}</c> is present, in the form <c>MeasurementId=&lt;G-...&gt;;ApiSecret=&lt;secret&gt;</c>.
-    /// Without it, or when it is blank, nothing is added. This supplements the Google tag on the page and does not replace it.
+    /// <c>ConnectionStrings:{connectionName}</c> is present, in the form <c>MeasurementId=&lt;G-...&gt;;ApiSecret=&lt;secret&gt;</c>,
+    /// with <c>;Region=EU</c> to send to <see cref="Ga4ConversionTargetOptions.EuEndpoint"/>. Without it, or when it is blank, nothing is
+    /// added. This supplements the Google tag on the page and does not replace it.
     /// </summary>
     /// <param name="builder">The conversion builder.</param>
     /// <param name="connectionName">The connection name, <see cref="DefaultConnectionName"/> by default; it is also the target's name.</param>
@@ -30,7 +31,8 @@ public static class Ga4ConversionBuilderExtensions
     /// <exception cref="ArgumentException"><paramref name="connectionName"/> is blank.</exception>
     /// <remarks>
     /// When it adds the target, it also declares the processing in the privacy catalog: category <see cref="ConsentCategory.Analytics"/>
-    /// with Google as a processor outside the EU and Brazil, which needs consent. A connection string that is present is checked when
+    /// with Google as a processor outside the EU and Brazil, which needs consent. An <see cref="Ga4ConversionTargetOptions.Endpoint"/>
+    /// set in <paramref name="configure"/> wins over the region of the connection string. A connection string that is present is checked when
     /// the host starts: an invalid one stops the host with an <see cref="OptionsValidationException"/> that names the key and never
     /// repeats the value. The client's logged header values are redacted. Google's API requires the secret in the request address, so
     /// keep HTTP client instrumentation from recording the query string.
@@ -49,7 +51,11 @@ public static class Ga4ConversionBuilderExtensions
         var services = builder.Services;
         services.AddProcessingDeclaration(Ga4PrivacyDeclaration.Create());
         services.AddOptions<Ga4ConversionTargetOptions>(connectionName)
-            .Configure(options => options.ConnectionString = connectionString)
+            .Configure(options =>
+            {
+                options.ConnectionString = connectionString;
+                options.Eu = Ga4Connection.Parse(connectionString) is { Eu: true };
+            })
             .ValidateOnStart();
         if (configure is not null)
         {

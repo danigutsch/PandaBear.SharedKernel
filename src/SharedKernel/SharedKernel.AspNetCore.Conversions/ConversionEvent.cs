@@ -5,7 +5,8 @@ namespace SharedKernel.AspNetCore.Conversions;
 /// <summary>
 /// One conversion that happened on the server, such as a purchase or a sign-up. <see cref="EventId"/> is chosen by the caller and
 /// deduplicates the event: a client component that reports the same conversion uses the same value. The visitor's e-mail address and
-/// phone number are hashed when they are set; the plain value is never stored, logged or sent.
+/// phone number are hashed when they are set, once in the form Meta matches on and once in the form Google matches on; the plain value
+/// is never stored, logged or sent.
 /// </summary>
 public sealed partial class ConversionEvent
 {
@@ -91,29 +92,43 @@ public sealed partial class ConversionEvent
     /// <summary>Gets the ISO 4217 code of <see cref="Value"/>, or <see langword="null"/>.</summary>
     public string? Currency { get; }
 
-    /// <summary>Gets the lower-case hexadecimal SHA-256 of the trimmed, lower-case e-mail address, or <see langword="null"/>.</summary>
+    /// <summary>Gets the lower-case hexadecimal SHA-256 of the trimmed, lower-case e-mail address, the form Meta matches on, or <see langword="null"/>.</summary>
     public string? HashedEmail { get; private set; }
 
-    /// <summary>Gets the lower-case hexadecimal SHA-256 of the digits of the phone number, or <see langword="null"/>.</summary>
+    /// <summary>Gets the lower-case hexadecimal SHA-256 of the digits of the phone number, the form Meta matches on, or <see langword="null"/>.</summary>
     public string? HashedPhone { get; private set; }
 
-    /// <summary>Sets the visitor's e-mail address, keeping only its hash.</summary>
+    /// <summary>
+    /// Gets the lower-case hexadecimal SHA-256 of the e-mail address in the form Google matches on, or <see langword="null"/>: lower-case,
+    /// without white space and, for <c>gmail.com</c> and <c>googlemail.com</c>, without the dots before the <c>@</c>.
+    /// </summary>
+    public string? GoogleHashedEmail { get; private set; }
+
+    /// <summary>
+    /// Gets the lower-case hexadecimal SHA-256 of the phone number in the form Google matches on, or <see langword="null"/>: <c>+</c> and
+    /// the digits, which is E.164 when the number was given with its country code.
+    /// </summary>
+    public string? GoogleHashedPhone { get; private set; }
+
+    /// <summary>Sets the visitor's e-mail address, keeping only its hashes.</summary>
     /// <param name="email">The address.</param>
     /// <returns>The same event.</returns>
     /// <exception cref="ArgumentException"><paramref name="email"/> is blank.</exception>
     public ConversionEvent WithEmail(string email)
     {
         HashedEmail = UserDataHash.Email(email);
+        GoogleHashedEmail = UserDataHash.GoogleEmail(email);
         return this;
     }
 
-    /// <summary>Sets the visitor's phone number, with its country code, keeping only the hash of its digits.</summary>
+    /// <summary>Sets the visitor's phone number, with its country code and without an international call prefix such as <c>00</c>, keeping only its hashes.</summary>
     /// <param name="phone">The number.</param>
     /// <returns>The same event.</returns>
     /// <exception cref="ArgumentException"><paramref name="phone"/> has no digit.</exception>
     public ConversionEvent WithPhone(string phone)
     {
         HashedPhone = UserDataHash.Phone(phone);
+        GoogleHashedPhone = UserDataHash.GooglePhone(phone);
         return this;
     }
 

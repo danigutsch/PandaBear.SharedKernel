@@ -33,6 +33,48 @@ public sealed class ConversionEventTests
         conversion.HashedPhone.ShouldNotContain(digits, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("Jane.Doe@Gmail.com", "d6117306485ed0e50afab3ac871e98f81699151f30281527d63ff5f233656c69")]
+    [InlineData("  j.a.n.e.doe@gmail.com\t", "d6117306485ed0e50afab3ac871e98f81699151f30281527d63ff5f233656c69")]
+    [InlineData("janedoe@gmail.com", "d6117306485ed0e50afab3ac871e98f81699151f30281527d63ff5f233656c69")]
+    [InlineData("Jane.Doe@GoogleMail.com", "338abf9ef1c8793cadc7bcf51ed595338eb727ed9e06ce3d91d566d60b975937")]
+    [InlineData(" Jane.Doe@Example.COM ", "86e0b9e56c17cc4d12387e1949b85053fbe73bc3ce5a1188713a9d300cc6133d")]
+    [InlineData("jane.doe @example.com", "86e0b9e56c17cc4d12387e1949b85053fbe73bc3ce5a1188713a9d300cc6133d")]
+    public void An_email_for_google_loses_its_spaces_its_upper_case_and_for_gmail_the_dots_before_the_at_sign(string email, string expected)
+    {
+        // Act
+        var conversion = new ConversionEvent("purchase", "id", Page, Now).WithEmail(email);
+
+        // Assert
+        conversion.GoogleHashedEmail.ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData("+1 (650) 555-1212", "1e231c66011e7a2d867a9cfae267a6aff103cf4913640b6e71a99850fc0ffbc8")]
+    [InlineData("16505551212", "1e231c66011e7a2d867a9cfae267a6aff103cf4913640b6e71a99850fc0ffbc8")]
+    [InlineData("1-650-555-1212", "1e231c66011e7a2d867a9cfae267a6aff103cf4913640b6e71a99850fc0ffbc8")]
+    [InlineData(" +351 912 345 678 ", "00839c79aea2116c94def9e14c0493fa0801add3ffb50434478082030ab88e11")]
+    [InlineData("351.912.345.678", "00839c79aea2116c94def9e14c0493fa0801add3ffb50434478082030ab88e11")]
+    public void A_phone_number_for_google_is_a_plus_sign_and_its_digits(string phone, string expected)
+    {
+        // Act
+        var conversion = new ConversionEvent("purchase", "id", Page, Now).WithPhone(phone);
+
+        // Assert
+        conversion.GoogleHashedPhone.ShouldBe(expected);
+    }
+
+    [Fact]
+    public void The_hashes_for_meta_keep_the_gmail_dots_and_have_no_plus_sign()
+    {
+        // Act
+        var conversion = new ConversionEvent("purchase", "id", Page, Now).WithEmail("Jane.Doe@gmail.com").WithPhone("+1 (650) 555-1212");
+
+        // Assert
+        conversion.HashedEmail.ShouldBe("831f6494ad6be4fcb3a724c3d5fef22d3ceffa3c62ef3a7984e45a0ea177f982");
+        conversion.HashedPhone.ShouldBe("e323ec626319ca94ee8bff2e4c87cf613be6ea19919ed1364124e16807ab3176");
+    }
+
     [Fact]
     public void A_blank_email_or_a_phone_without_digits_is_refused()
     {
@@ -62,6 +104,8 @@ public sealed class ConversionEventTests
         {
             text.ShouldNotContain("secret", StringComparison.Ordinal);
             text.ShouldNotContain(conversion.HashedEmail!, StringComparison.Ordinal);
+            text.ShouldNotContain(conversion.GoogleHashedEmail!, StringComparison.Ordinal);
+            text.ShouldNotContain(conversion.GoogleHashedPhone!, StringComparison.Ordinal);
             text.ShouldNotContain("127.0.0.1", StringComparison.Ordinal);
         });
     }
