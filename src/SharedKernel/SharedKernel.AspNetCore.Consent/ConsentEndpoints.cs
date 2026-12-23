@@ -15,7 +15,11 @@ internal static class ConsentEndpoints
     private const string ReturnUrlField = "returnUrl";
     private const string CategoriesField = "categories";
 
-    /// <summary>Records the visitor's decision and redirects to a local path.</summary>
+    /// <summary>
+    /// Records the visitor's decision and redirects to a local path. When a record store is registered and does not store a decision
+    /// that grants a category, no consent is stored: the consent cookie is not written, one the browser sent is expired, and the
+    /// visitor is asked again. A decision that grants nothing is always stored in the cookie.
+    /// </summary>
     /// <param name="context">The request.</param>
     /// <param name="decision">One of the decision values of <see cref="ConsentTelemetry"/>.</param>
     /// <returns>A task that completes when the answer is written.</returns>
@@ -34,9 +38,18 @@ internal static class ConsentEndpoints
         var catalog = services.GetRequiredService<PrivacyCatalog>();
         var granted = Granted(decision, form, catalog);
         var decidedAt = services.GetRequiredService<TimeProvider>().GetUtcNow();
-        var recordId = await services.GetRequiredService<ConsentRecorder>().Record(catalog.Version, granted, ActionOf(decision), decidedAt, context.RequestAborted).ConfigureAwait(false);
-        ConsentCookie.Write(context.Response, options, catalog.Version, granted, decidedAt, recordId);
-        ExpireWithdrawn(context, catalog, granted);
+        var recorder = services.GetRequiredService<ConsentRecorder>();
+        var recordId = await recorder.Record(catalog.Version, granted, ActionOf(decision), decidedAt, context.RequestAborted).ConfigureAwait(false);
+        if (recorder.HasStore && recordId is null && granted.Length > 0)
+        {
+            ConsentCookie.Expire(context, options);
+        }
+        else
+        {
+            ConsentCookie.Write(context.Response, options, catalog.Version, granted, decidedAt, recordId);
+            ExpireWithdrawn(context, catalog, granted);
+        }
+
         services.GetRequiredService<ConsentMetrics>().Decided(decision);
 
         var target = form[ReturnUrlField].ToString();

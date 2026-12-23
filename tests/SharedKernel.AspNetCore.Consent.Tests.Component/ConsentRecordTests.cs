@@ -94,7 +94,7 @@ public sealed class ConsentRecordTests
     }
 
     [Fact]
-    public async Task A_store_that_throws_still_sets_the_cookie_and_redirects_and_is_counted_and_logged_by_exception_type_only()
+    public async Task A_store_that_throws_on_an_accept_stores_no_consent_still_redirects_and_is_counted_and_logged_by_exception_type_only()
     {
         // Arrange
         await using var app = await RecordedSite.Start<FailingConsentRecordStore>();
@@ -107,10 +107,9 @@ public sealed class ConsentRecordTests
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.SeeOther);
         response.Headers.Location.ShouldBe(new Uri("/page", UriKind.Relative));
-        visitor.Cookies["consent"].Split('.').Length.ShouldBe(3, "no record exists, so the cookie names none");
-        state.ShouldBe("needed=False;signal=False;granted=StrictlyNecessary,Functional,Analytics;decided=True");
+        visitor.Cookies.ContainsKey("consent").ShouldBeFalse("consent is never honoured without its record");
+        state.ShouldBe("needed=True;signal=False;granted=StrictlyNecessary;decided=False");
         app.Meters.Sum(ConsentTelemetry.RecordFailuresCounterName).ShouldBe(1);
-        app.Meters.Sum(ConsentTelemetry.DecisionsCounterName).ShouldBe(1);
         var entry = app.Logs.Records.ShouldHaveSingleItem();
         entry.EventId.Id.ShouldBe(ConsentTelemetry.RecordNotStoredEventId);
         entry.Message.ShouldContain(nameof(InvalidOperationException), StringComparison.Ordinal);
@@ -119,20 +118,76 @@ public sealed class ConsentRecordTests
     }
 
     [Fact]
-    public async Task A_store_that_never_answers_delays_the_visitor_only_for_the_record_timeout()
+    public async Task A_store_that_never_answers_an_accept_delays_the_visitor_only_for_the_record_timeout_and_stores_no_consent()
     {
         // Arrange
         await using var app = await RecordedSite.Start<StalledConsentRecordStore>(static options => options.RecordTimeout = TimeSpan.FromMilliseconds(50));
         using var visitor = app.Visit();
 
         // Act
-        using var response = await visitor.Decide("reject");
+        using var response = await visitor.Decide("accept");
+        var state = await visitor.GetText("/state");
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.SeeOther);
-        visitor.Cookies["consent"].Split('.').Length.ShouldBe(3, "the record was not stored in time");
+        visitor.Cookies.ContainsKey("consent").ShouldBeFalse("the record was not stored in time");
+        state.ShouldBe("needed=True;signal=False;granted=StrictlyNecessary;decided=False");
         app.Meters.Sum(ConsentTelemetry.RecordFailuresCounterName).ShouldBe(1);
         app.Logs.Records.ShouldHaveSingleItem().Message.ShouldContain(nameof(TimeoutException), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_selection_that_grants_a_category_is_not_stored_when_the_store_throws_and_expires_no_other_cookie()
+    {
+        // Arrange
+        await using var app = await RecordedSite.Start<FailingConsentRecordStore>();
+        using var visitor = app.Visit();
+        visitor.Hold(TestFeatures.ThemeCookie, "dark");
+
+        // Act
+        using var response = await visitor.Decide("save", "/page", ConsentCategory.Analytics);
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.SeeOther);
+        visitor.Cookies.ContainsKey("consent").ShouldBeFalse("the selection grants a category and has no record");
+        visitor.Cookies[TestFeatures.ThemeCookie].ShouldBe("dark", "nothing was decided, so nothing is expired");
+    }
+
+    [Fact]
+    public async Task An_earlier_decision_does_not_stay_in_force_when_a_new_grant_cannot_be_recorded()
+    {
+        // Arrange
+        await using var app = await RecordedSite.Start<FailingConsentRecordStore>();
+        using var visitor = app.Visit();
+        visitor.Hold("consent", $"{RecordedSite.Version(app)}.6.1700000000");
+
+        // Act
+        using var response = await visitor.Decide("save", "/page", ConsentCategory.Analytics);
+        var state = await visitor.GetText("/state");
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.SeeOther);
+        state.ShouldBe("needed=True;signal=False;granted=StrictlyNecessary;decided=False");
+    }
+
+    [Theory]
+    [InlineData("reject")]
+    [InlineData("save")]
+    public async Task A_decision_that_grants_nothing_is_stored_in_a_three_part_cookie_when_the_store_throws(string action)
+    {
+        // Arrange
+        await using var app = await RecordedSite.Start<FailingConsentRecordStore>();
+        using var visitor = app.Visit();
+
+        // Act
+        using var response = await visitor.Decide(action);
+        var state = await visitor.GetText("/state");
+
+        // Assert
+        response.StatusCode.ShouldBe(HttpStatusCode.SeeOther);
+        visitor.Cookies["consent"].Split('.').Length.ShouldBe(3, "a refusal needs no proof and must not be asked again");
+        state.ShouldBe("needed=False;signal=False;granted=StrictlyNecessary;decided=True");
+        app.Meters.Sum(ConsentTelemetry.RecordFailuresCounterName).ShouldBe(1);
     }
 
     [Fact]

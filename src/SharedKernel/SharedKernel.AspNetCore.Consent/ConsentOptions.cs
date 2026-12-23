@@ -48,8 +48,8 @@ public sealed class ConsentOptions
 
     /// <summary>
     /// Gets or sets the longest time a visitor's decision waits for the <see cref="IConsentRecordStore" />, two seconds by default.
-    /// Greater than zero and at most <see cref="MaximumRecordTimeout" />. When it runs out the decision is stored in the cookie without
-    /// a record id, and the failure is counted and logged.
+    /// Greater than zero and at most <see cref="MaximumRecordTimeout" />. When it runs out the failure is counted and logged, and a decision
+    /// that grants a category is not stored, so the visitor is asked again; a decision that grants nothing is stored in the cookie.
     /// </summary>
     public TimeSpan RecordTimeout { get; set; } = DefaultRecordTimeout;
 }

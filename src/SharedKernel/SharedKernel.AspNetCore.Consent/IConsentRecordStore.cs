@@ -16,8 +16,9 @@ public interface IConsentRecordStore
     /// <param name="cancellationToken">Cancelled when the visitor's request ends or the wait is over.</param>
     /// <returns>A task that completes when the record is stored.</returns>
     /// <remarks>
-    /// A failure or a wait that runs out never fails the visitor's request: it is counted and logged, and the decision is stored in the
-    /// cookie without a record id.
+    /// A failure or a wait that runs out never fails the visitor's request: it is counted and logged. Consent is never honoured without
+    /// its record, so a decision that grants a category is then not stored in the cookie and the visitor is asked again. A decision that
+    /// grants nothing needs no proof and is stored in the cookie without a record id.
     /// </remarks>
     ValueTask Record(ConsentRecord record, CancellationToken cancellationToken);
 }

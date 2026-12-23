@@ -108,10 +108,17 @@ nothing by itself, since the cookie is not signed: look the record up in the sto
 - **Off by default.** Without a registered store nothing is recorded, and the cookie has three parts.
 - **The application owns the storage.** It chooses where the records are kept, for how long and on which legal basis. Keeping them is
   itself processing of personal data, which the privacy notice has to name. No store ships with this package.
-- **A broken store never fails the visitor.** The request waits for `Record` at most `RecordTimeout`. When the store throws or the wait
-  runs out, `sharedkernel.consent.records.failed` counts it, event 4702 logs the exception type only (`System.TimeoutException` for a
-  wait that ran out), and the visitor still gets the cookie, without a record id, and the redirect. No record exists for that decision,
-  so alert on the counter.
+- **Consent is never honoured without its record.** The request waits for `Record` at most `RecordTimeout`. When the store throws or
+  the wait runs out, `sharedkernel.consent.records.failed` counts it and event 4702 logs the exception type only
+  (`System.TimeoutException` for a wait that ran out). The visitor's request never fails: the answer is the usual redirect. What is
+  stored depends on the decision:
+    - A decision that grants at least one category is not stored. No consent cookie is written, a consent cookie the browser sent is
+      expired, and no other cookie is expired, so the visitor sees the banner again and nothing that needs consent runs. Alert on the
+      counter: while the store is down, nobody can consent.
+    - A decision that grants nothing ("reject all", or a selection without a category) is stored in the cookie without a record id,
+      and the cookies of the denied categories are expired as usual. A refusal needs no proof, and the visitor is not asked again.
+- **Enabling a store does not ask existing visitors again.** A decision made without a store has no record until its cookie expires
+  or the catalog version changes.
 - **What a record does not show.** It does not hold the text of the banner. Keep each wording under the label you set as
   `NoticeVersion`, and each catalog under its version (the approved catalog snapshot of the tests is one way), to show what the
   visitor answered.

@@ -55,6 +55,20 @@ internal static class ConsentCookie
         return true;
     }
 
+    /// <summary>Expires the consent cookie when the request sent one, so an earlier decision does not stay in force.</summary>
+    /// <param name="context">The request.</param>
+    /// <param name="options">The consent settings.</param>
+    public static void Expire(HttpContext context, ConsentOptions options)
+    {
+        if (context.Request.Cookies.ContainsKey(options.CookieName))
+        {
+            var pathBase = context.Request.PathBase;
+            context.Response.Cookies.Delete(
+                options.CookieName,
+                new CookieOptions { HttpOnly = true, Secure = true, SameSite = SameSiteMode.Lax, Path = pathBase.HasValue ? pathBase.ToUriComponent() : "/" });
+        }
+    }
+
     /// <summary>Writes the decision as a cookie.</summary>
     /// <param name="response">The response.</param>
     /// <param name="options">The consent settings.</param>

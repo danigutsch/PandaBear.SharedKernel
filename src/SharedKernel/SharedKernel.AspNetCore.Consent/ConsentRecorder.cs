@@ -7,7 +7,8 @@ namespace SharedKernel.AspNetCore.Consent;
 
 /// <summary>
 /// Writes a decision to the <see cref="IConsentRecordStore" /> when the application registered one. A store that fails, or does not
-/// answer within <see cref="ConsentOptions.RecordTimeout" />, is counted and logged by exception type and never fails the visitor's request.
+/// answer within <see cref="ConsentOptions.RecordTimeout" />, is counted and logged by exception type and never fails the visitor's
+/// request; the endpoint then stores no consent for a decision that grants a category.
 /// </summary>
 internal sealed class ConsentRecorder(
     IServiceProvider services,
@@ -17,6 +18,9 @@ internal sealed class ConsentRecorder(
     ILogger<ConsentRecorder> logger)
 {
     private readonly IConsentRecordStore? _store = services.GetService<IConsentRecordStore>();
+
+    /// <summary>Gets a value indicating whether the application registered a store.</summary>
+    public bool HasStore => _store is not null;
 
     /// <summary>Records a decision.</summary>
     /// <param name="catalogVersion">The version of the current catalog.</param>
