@@ -3,16 +3,16 @@ using SharedKernel.Versioning;
 namespace SharedKernel.CI;
 
 /// <summary>
-/// Verifies a pinned candidate against a clean library checkout and stages its packages, from a directory or a forge
-/// release, in a local feed.
+/// Verifies a pinned candidate, against a clean library checkout when one is given, and stages its packages, from a
+/// directory or a forge release, in a local feed.
 /// </summary>
 internal static class CandidateStaging
 {
     private const string ManifestName = "candidate.json";
 
     /// <summary>
-    /// Validates the pin, checks the SDK lockstep and the library checkout, then stages every missing package and writes
-    /// the pin as <c>candidate.json</c>.
+    /// Validates the pin, checks the SDK lockstep and the library checkout when the request names one, then stages every
+    /// missing package and writes the pin as <c>candidate.json</c>.
     /// </summary>
     /// <exception cref="InvalidOperationException">The feed directory does not exist.</exception>
     /// <exception cref="InvalidDataException">A staged package does not match its pinned SHA-256 hash.</exception>
@@ -32,8 +32,12 @@ internal static class CandidateStaging
             throw new InvalidOperationException($"The feed directory does not exist: {request.Feed}.");
         }
 
-        await SdkLockstep.Verify(request.Root, request.LibraryRoot, ct).ConfigureAwait(false);
-        await LibraryCheckout.Verify(services.Git, request.LibraryRoot, pin.LibraryRevision, ct).ConfigureAwait(false);
+        if (request.LibraryRoot is { } libraryRoot)
+        {
+            await SdkLockstep.Verify(request.Root, libraryRoot, ct).ConfigureAwait(false);
+            await LibraryCheckout.Verify(services.Git, libraryRoot, pin.LibraryRevision, ct).ConfigureAwait(false);
+        }
+
         StagingScratch.SweepStale(request.Output, services.TimeProvider);
 
         using var http = release is null ? null : CreateHttpClient(services.CreateHttpHandler(), services);

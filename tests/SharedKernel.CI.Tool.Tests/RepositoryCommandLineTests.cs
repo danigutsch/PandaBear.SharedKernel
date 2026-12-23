@@ -76,7 +76,7 @@ public sealed class RepositoryCommandLineTests
     [InlineData(
         "stage-candidate",
         "--pin <file> (REQUIRED)",
-        "--library-root <path> (REQUIRED)",
+        "--library-root <path>  ",
         "--output <directory> (REQUIRED)",
         "--repository <owner/name>",
         "--feed <directory>",
@@ -134,6 +134,9 @@ public sealed class RepositoryCommandLineTests
     [InlineData("[diagram] verify-commit-message --event event.json --file COMMIT_EDITMSG", 1)]
     [InlineData("[diagram] stage-candidate --pin pin.json --library-root sk --output feed --feed packages", 0)]
     [InlineData("[diagram] stage-candidate --pin pin.json --library-root sk --output feed --repository danigutsch/PandaBear.SharedKernel", 0)]
+    [InlineData("[diagram] stage-candidate --pin pin.json --output feed --feed packages", 0)]
+    [InlineData("[diagram] stage-candidate --pin pin.json --output feed --repository danigutsch/PandaBear.SharedKernel", 0)]
+    [InlineData("[diagram] stage-candidate --pin pin.json --output feed", 1)]
     [InlineData("[diagram] select --bsae main", 1)]
     [InlineData("[diagram] stage-candidate --pin pin.json --library-root sk --output feed", 1)]
     public async Task Diagram_directive_reports_whether_a_command_line_parses_without_running_it(string commandLine, int expectedExitCode)
@@ -180,7 +183,6 @@ public sealed class RepositoryCommandLineTests
     [InlineData("verify-commit-message --event event.json extra")]
     [InlineData("verify-commit-message --file COMMIT_EDITMSG extra")]
     [InlineData("stage-candidate --library-root sk --output feed --feed packages")]
-    [InlineData("stage-candidate --pin pin.json --output feed --feed packages")]
     [InlineData("stage-candidate --pin pin.json --library-root sk --feed packages")]
     [InlineData("stage-candidate --pin pin.json --library-root sk --output feed --feed packages --base main")]
     [InlineData("coverage verify --report coverage.xml --symbols symbols.json")]

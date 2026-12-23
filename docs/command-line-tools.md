@@ -180,8 +180,52 @@ non-interactive commands and to how they start a UI.
 
 ## Running before a candidate is staged
 
-A consumer job that runs before its pinned candidate is staged, such as the job that stages it, builds
-`dotnet ci` or `dotnet repo` from SharedKernel source at the pin's `libraryRevision`:
+A consumer job that runs before its pinned candidate is staged, such as the job that stages it, has no installed
+`dotnet ci`. On Linux x64 it stages with the prebuilt `ci` of a release. On every other platform, and for `dotnet repo`,
+it builds the tool from SharedKernel source.
+
+### Staging with the prebuilt tool
+
+A candidate's release holds `tool-assets-linux-x64.tar` and `tool-assets.json`. The archive contains the native `ci`
+and `inventory` executables and the SQLite library that `inventory` loads; the manifest records the hash of the archive
+and of each file. Linux x64 is the only platform with prebuilt tool files. The `ci` executable is self-contained: it
+needs no .NET SDK or runtime, only the
+[system libraries that .NET needs on Linux](https://learn.microsoft.com/dotnet/core/install/linux), which are glibc,
+ICU, and, for HTTPS, OpenSSL. Nothing of SharedKernel is built with the consumer's SDK, so the consumer's `global.json`
+is independent of SharedKernel's and no SharedKernel checkout is needed.
+
+1. Pin the archive. Keep its SHA-256 hash in a reviewed file of the consumer repository, such as
+   `.config/sharedkernel-tool-assets.sha256`, as one `sha256sum` line: `<hash>  tool-assets-linux-x64.tar`. The hash
+   is the value under `archive` in the release's `tool-assets.json`; review it when the pin moves, as `candidate.json`
+   is reviewed.
+2. Download the archive from the release, without credentials.
+3. Check the download against the pinned hash with `sha256sum` before extracting it or running anything from it.
+   This first check relies only on the pinned hash and on `sha256sum` of the machine, not on the transport and not
+   on `dotnet ci verify-tool-assets`: that command is inside the archive, so it cannot vouch for the download that
+   delivers it.
+4. Extract the archive and stage the candidate with its `ci`, without `--library-root`.
+
+```sh
+mkdir -p .local/sharedkernel-tools
+curl --fail --location --silent --show-error --output .local/sharedkernel-tools/tool-assets-linux-x64.tar \
+  "https://github.com/danigutsch/PandaBear.SharedKernel/releases/download/v<packageVersion>/tool-assets-linux-x64.tar"
+(cd .local/sharedkernel-tools && sha256sum --check --strict ../../.config/sharedkernel-tool-assets.sha256)
+tar -xf .local/sharedkernel-tools/tool-assets-linux-x64.tar -C .local/sharedkernel-tools
+.local/sharedkernel-tools/ci stage-candidate --pin .config/sharedkernel-candidate.json --output .local/sharedkernel-feed \
+  --repository danigutsch/PandaBear.SharedKernel
+```
+
+Without `--library-root`, `stage-candidate` compares no `global.json` and runs no Git. The pin still decides what is
+staged: every package must match its `packageSha256` hash, and with `--repository` the release's `candidate.json` must
+have the pin's `libraryRevision`, `libraryDirty`, `packageVersion`, and `packageSha256`. The pinned archive hash fixes
+the bytes of the tool that performs those checks, as the checkout at `libraryRevision` does for a tool built from
+source. A verified `ci` stages any pin, so the archive pin and the candidate pin may move separately; move them
+together unless a release lacks the archive. Delete an archive whose hash does not match; never run it.
+
+### Building the tool from source
+
+A consumer on a platform without prebuilt tool files, or a job that needs `dotnet repo` before staging, builds the tool
+from SharedKernel source at the pin's `libraryRevision`:
 
 1. Check out that revision of `danigutsch/PandaBear.SharedKernel` at depth 1 into a directory of its own, with a cone
    sparse checkout of `src` and `tools` (add `.github` when the job also uses the repository's actions or action pin
@@ -191,11 +235,14 @@ A consumer job that runs before its pinned candidate is staged, such as the job 
    records the measurements.
 2. Build inside that checkout with `dotnet build tools/<project> -c Release`, so SharedKernel's `global.json`,
    `NuGet.Config`, and the tool's lock file apply.
-3. Run `dotnet run --project <checkout>/tools/<project> -c Release --no-build -- <command>`.
+3. Run `dotnet run --project <checkout>/tools/<project> -c Release --no-build -- <command>`, and pass the checkout
+   to `stage-candidate` as `--library-root`.
 
-The consumer and SharedKernel pin the same SDK version and roll-forward policy in `global.json`;
-`dotnet ci stage-candidate` refuses to stage a candidate when they differ. Jobs that run after staging install
-the candidate's tools from that local feed and run them with `dotnet tool run`.
+On this path the consumer builds SharedKernel's tools with its own SDK, so the consumer and SharedKernel pin the same
+SDK version and roll-forward policy in `global.json`; `dotnet ci stage-candidate --library-root` refuses to stage a
+candidate when they differ, or when the checkout is not clean at `libraryRevision`.
+
+Jobs that run after staging install the candidate's tools from that local feed and run them with `dotnet tool run`.
 
 ## Engines and wrappers
 

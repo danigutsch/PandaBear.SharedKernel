@@ -29,7 +29,8 @@ Git checkout, and `run` reads the configuration and the plan that `select` wrote
 `install-playwright`, and `run --install-playwright`, need PowerShell (`pwsh`);
 `run` for a slice with a `service` starts the service's project with `dotnet run`, so it needs whatever that project
 needs, such as a container runtime;
-`stage-candidate` reads a clean SharedKernel checkout and, with `--repository`, needs HTTPS access to `github.com` and
+`stage-candidate` needs no SDK or Git when the prebuilt tool runs it; with `--library-root` it reads a clean SharedKernel
+checkout; with `--repository` it needs HTTPS access to `github.com` and
 `release-assets.githubusercontent.com`, or with `--forgejo`, to that Forgejo instance; `prune-prereleases` needs HTTPS
 access to `api.github.com` and, to delete, a token in `GH_TOKEN` or `GITHUB_TOKEN` that may write the repository's
 contents, or with `--forgejo`, access to that instance and, to delete, a token in `FORGEJO_TOKEN`; `verify-commit-message` reads only its event or message file;
@@ -51,8 +52,10 @@ dotnet tool run ci -- verify-commit-message --file <commit-message-file>
 
 .NET tools run in full trust. Install only from trusted manifests and package sources.
 
-The tool also builds from a cone sparse checkout of `src` and `tools` at the SharedKernel revision, for jobs that run
-before a candidate exists. Its only package dependency is
+A job that runs before a candidate is staged has no feed to install from. On Linux x64 it runs the prebuilt `ci`
+executable of a release, which needs no .NET SDK: [Stage with the prebuilt tool](#stage-with-the-prebuilt-tool) gives
+the steps. On other platforms the tool builds from a cone sparse checkout of `src` and `tools` at the SharedKernel
+revision. Its only package dependency is
 System.CommandLine. In this repository, run the project
 without installing it:
 
@@ -116,8 +119,9 @@ Actionlint resolves local reusable-workflow references through its GitHub projec
 
 ### Use the pinned tools on either forge
 
-Keep the reviewed `candidate.json` in the consumer repository and check out the SharedKernel revision it names
-with the same SDK. Use a previously verified `ci` tool to stage the exact release assets:
+Keep the reviewed `candidate.json` in the consumer repository. Use a verified `ci` tool to stage the exact release
+assets: on Linux x64 the [prebuilt tool](#stage-with-the-prebuilt-tool), elsewhere a tool built from a checkout of the
+SharedKernel revision the pin names, with the same SDK, which is passed as `--library-root`:
 
 ```sh
 dotnet ci stage-candidate --pin .config/sharedkernel-candidate.json --library-root "$SHAREDKERNEL_CHECKOUT" --output .local/sharedkernel-feed --repository danigutsch/PandaBear.SharedKernel
@@ -594,10 +598,13 @@ The repository check uses the same ownership mapping, Release symbol hashes and 
 ```text
 dotnet tool run ci -- stage-candidate --pin .config/sharedkernel-candidate.json --library-root <sharedkernel-checkout> --output .local/sharedkernel-feed --repository danigutsch/PandaBear.SharedKernel
 dotnet tool run ci -- stage-candidate --pin .config/sharedkernel-candidate.json --library-root <sharedkernel-checkout> --output .local/sharedkernel-feed --feed <packages>
+dotnet tool run ci -- stage-candidate --pin .config/sharedkernel-candidate.json --output .local/sharedkernel-feed --repository danigutsch/PandaBear.SharedKernel
+dotnet tool run ci -- stage-candidate --pin .config/sharedkernel-candidate.json --output .local/sharedkernel-feed --feed <packages>
 ```
 
 Stages the packages of a pinned candidate in a local feed. `--pin` names the candidate manifest that the consumer
-pins, `--library-root` a SharedKernel checkout, and `--output` the local feed. Exactly one source is required:
+pins and `--output` the local feed. `--library-root` names the SharedKernel checkout that the running tool was built
+from; a prebuilt tool, which is not built by the consumer, is run without it. Exactly one source is required:
 `--repository`, the GitHub `owner/name` whose `v<packageVersion>` release holds the packages, or `--feed`, a directory
 that holds them. `--root` names the consumer repository. With `--forgejo <url>`, such as `https://codeberg.org`, the
 `--repository` release is on that Forgejo instance instead of GitHub; `--forgejo` requires `--repository`.
@@ -609,13 +616,18 @@ comments, trailing commas, or a repeated property; `libraryRevision` of 40 lower
 `libraryDirty` set to `false`; `packageVersion` of letters, digits, `.`, and `-`; and at least one `packageSha256`
 entry, each a 64-character lowercase hexadecimal hash of a package named
 `PandaBear.SharedKernel.<id>.<packageVersion>.nupkg`, with no two names that differ only in case. Evidence properties,
-such as `linuxPackageConsumption`, are not checked. It then checks, in order, that:
+such as `linuxPackageConsumption`, are not checked. With `--library-root` it then checks, in order, that:
 
 1. `sdk.version` and `sdk.rollForward` match in `<root>/global.json` and `<library-root>/global.json`, because the
    consumer builds the library's tools with its own SDK;
 2. `--library-root` is the top level of a Git work tree;
 3. its `HEAD` is `libraryRevision`;
 4. `git status --porcelain` reports nothing.
+
+Without `--library-root` the command reads no `global.json` and starts no Git: nothing is built from library source,
+so there is no checkout whose revision or SDK could differ. The identity of the running tool then rests on the
+SHA-256 hash that the consumer pins for the archive of the [prebuilt tool](#stage-with-the-prebuilt-tool). Every check
+below applies on both paths.
 
 With `--repository`, the command downloads the release's `candidate.json`, at most 1 MiB, on every run and requires
 its `libraryRevision`, `libraryDirty`, `packageVersion`, and `packageSha256` to equal the pin's, so the cached
@@ -647,6 +659,30 @@ as `<output>/candidate.json`. Packages of other versions in `--output` stay. The
 command ends; one older than a day, which an interrupted run left behind, is deleted when the next run starts, while a
 concurrent run's newer one stays. A staging directory that cannot be deleted stays for a later run and does not fail
 the command. Standard output reports how many packages were added and how many were already present.
+
+#### Stage with the prebuilt tool
+
+A release holds `tool-assets-linux-x64.tar`, which [`pack-tool-assets`](#pack-tool-assets) writes and which contains
+the native `ci` executable. Linux x64 is the only platform with prebuilt tool files; a consumer on another platform
+builds the tool from a checkout and passes `--library-root`, with the SDK rule above. The executable needs no .NET SDK
+or runtime, so the consumer's `global.json` is independent of SharedKernel's. The consumer pins the SHA-256 hash of
+the archive in a reviewed file, such as `.config/sharedkernel-tool-assets.sha256` with the one line
+`<hash>  tool-assets-linux-x64.tar`, downloads the archive, checks the hash before extracting it or running anything
+from it, and stages:
+
+```sh
+mkdir -p .local/sharedkernel-tools
+curl --fail --location --silent --show-error --output .local/sharedkernel-tools/tool-assets-linux-x64.tar \
+  "https://github.com/danigutsch/PandaBear.SharedKernel/releases/download/v<packageVersion>/tool-assets-linux-x64.tar"
+(cd .local/sharedkernel-tools && sha256sum --check --strict ../../.config/sharedkernel-tool-assets.sha256)
+tar -xf .local/sharedkernel-tools/tool-assets-linux-x64.tar -C .local/sharedkernel-tools
+.local/sharedkernel-tools/ci stage-candidate --pin .config/sharedkernel-candidate.json --output .local/sharedkernel-feed \
+  --repository danigutsch/PandaBear.SharedKernel
+```
+
+The first check of a download is `sha256sum` against the pinned hash, because
+[`verify-tool-assets`](#verify-tool-assets) is inside the archive.
+[Command-line tool guidance](../../docs/command-line-tools.md#staging-with-the-prebuilt-tool) explains each step.
 
 ### pack-candidate-archive
 
@@ -697,6 +733,11 @@ Verifies a downloaded archive. The archive must have the hash that `archive` in 
 name, and every file in it must match its hash under `files` with none missing or extra. `--sha256` is the hash a
 consumer pinned, so that a consumer does not have to trust the manifest it downloaded; without it the archive is
 checked against the manifest only. A mismatch fails the command and names the file.
+
+The command is itself a file of the archive that a release publishes, so it cannot check the download that delivers
+it. A consumer checks that download with `sha256sum` against its pinned hash
+([Stage with the prebuilt tool](#stage-with-the-prebuilt-tool)); `verify-tool-assets` then also ties the archive to the
+release's manifest and each file to its recorded hash.
 
 ### prune-prereleases
 
@@ -918,7 +959,9 @@ sends a `User-Agent`, and never sends an `Authorization` header or a token. Each
 times out after five minutes. A 404 or another client error fails at once; 408, 429, and 5xx answers are retried, seven
 attempts in all, after the `Retry-After` delay capped at 60 seconds, or after waits that double from one second to 32
 seconds without it, 63 seconds together.
-Integrity rests on the pinned SHA-256 hashes, not on the transport.
+Integrity rests on the pinned SHA-256 hashes, not on the transport. The same holds for the prebuilt tool: its archive
+is run only after `sha256sum` has matched it to the hash that the consumer pins, and without `--library-root` the
+command starts no process.
 
 `prune-prereleases` sends requests only to `https://api.github.com/repos/<owner>/<name>/releases`, built from the
 validated `--repository`. It reads its token from `GH_TOKEN`, then `GITHUB_TOKEN`, as `gh` does, and never from an
