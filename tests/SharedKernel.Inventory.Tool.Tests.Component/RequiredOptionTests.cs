@@ -163,6 +163,7 @@ public sealed class RequiredOptionTests
         jellyfin restore verify --directory
         jellyfin verify --site
         list-documents --site
+        metrics agent-usage --site
         metrics alerts --site
         metrics archives --site
         metrics assess --service

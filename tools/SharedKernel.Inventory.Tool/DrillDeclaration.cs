@@ -44,7 +44,10 @@ internal sealed record DrillDeclaration(string Alert, TimeSpan WindowStart, Time
     private static TimeSpan Clock(YamlValue value)
         => TimeSpan.TryParseExact(Text(value), "hh\\:mm", CultureInfo.InvariantCulture, out var time) ? time : throw new FormatException("A window time is HH:MM, from 00:00 to 23:59.");
 
-    private static Uri Url(YamlValue value)
+    /// <summary>Reads the origin of a metrics store.</summary>
+    /// <param name="value">The declared value.</param>
+    /// <exception cref="FormatException">The value is not an http or https URL without credentials, query or fragment.</exception>
+    public static Uri Url(YamlValue value)
         => Uri.TryCreate(Text(value), UriKind.Absolute, out var url) && url.Scheme is "http" or "https" && url.Host.Length > 0 && url.UserInfo.Length == 0 && url.Query.Length == 0 && url.Fragment.Length == 0
             ? url : throw new FormatException("metricsUrl must be an http or https URL without credentials, query or fragment.");
 }
