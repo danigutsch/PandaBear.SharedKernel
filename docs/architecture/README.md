@@ -36,6 +36,7 @@ flowchart TB
     SharedKernel_AspNetCore_RateLimiting_Redis[SharedKernel.AspNetCore.RateLimiting.Redis] --> SharedKernel_AspNetCore_RateLimiting[SharedKernel.AspNetCore.RateLimiting]
     SharedKernel_AspNetCore_Seo[SharedKernel.AspNetCore.Seo] --> SharedKernel_BuildingBlocks[SharedKernel.BuildingBlocks]
     SharedKernel_AspNetCore_Seo[SharedKernel.AspNetCore.Seo] --> SharedKernel_ContentRights[SharedKernel.ContentRights]
+    SharedKernel_AspNetCore_WebAnalytics[SharedKernel.AspNetCore.WebAnalytics] --> SharedKernel_AspNetCore_Consent[SharedKernel.AspNetCore.Consent]
     SharedKernel_AspNetCore_WebAnalytics[SharedKernel.AspNetCore.WebAnalytics] --> SharedKernel_Privacy[SharedKernel.Privacy]
     SharedKernel_Aspire_Hosting[SharedKernel.Aspire.Hosting] --> SharedKernel_AspNetCore[SharedKernel.AspNetCore]
     SharedKernel_Aspire_Hosting_Forgejo[SharedKernel.Aspire.Hosting.Forgejo] --> SharedKernel_CodeAnalysis[SharedKernel.CodeAnalysis]
