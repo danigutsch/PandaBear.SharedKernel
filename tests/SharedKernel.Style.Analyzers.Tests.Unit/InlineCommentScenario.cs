@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using SharedKernel.Testing.Roslyn;
 
 namespace SharedKernel.Style.Analyzers.Tests.Unit;
@@ -21,13 +22,18 @@ internal static class InlineCommentScenario
     /// <param name="options">The <c>.editorconfig</c> options, or null for none.</param>
     /// <param name="severity">The severity configured for SKSTYLE031; <see cref="ReportDiagnostic.Default"/> leaves the rule as shipped.</param>
     /// <param name="path">The file path given to the syntax tree.</param>
+    /// <param name="program">Whether the source is a program with top-level statements, compiled as written, without the default usings.</param>
     public static async Task<ImmutableArray<Diagnostic>> Analyze(
         string source,
         ImmutableDictionary<string, string>? options = null,
         ReportDiagnostic severity = ReportDiagnostic.Warn,
-        string path = "TestSource.cs")
+        string path = "TestSource.cs",
+        bool program = false)
     {
-        var compilation = AnalyzerTestHarness.CreateCompilation(source, path: path);
+        var compilation = program
+            ? Testing.Roslyn.AnalyzerTestHarness.CreateCompilation(source, string.Empty, path: path)
+                .WithOptions(new CSharpCompilationOptions(OutputKind.ConsoleApplication))
+            : AnalyzerTestHarness.CreateCompilation(source, path: path);
         compilation.GetDiagnostics(TestContext.Current.CancellationToken)
             .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
             .ShouldBeEmpty();

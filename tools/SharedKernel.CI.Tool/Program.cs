@@ -1,7 +1,7 @@
 using System.CommandLine;
 using SharedKernel.CI.Tool;
 
-// A cancelled run stops its services before it exits, and the real one needs about ten seconds to remove its container, but
+// WHY: A cancelled run stops its services before it exits, and the real one needs about ten seconds to remove its container, but
 // System.CommandLine ends the process two seconds after a signal unless it is told otherwise. Ninety seconds cover the default
 // stop timeout of a service (60), the kill of the running test process, the draining of the logs, and the evidence.
 // ponytail: one fixed budget for every command, and System.CommandLine swallows a second signal, so a stuck cleanup holds the

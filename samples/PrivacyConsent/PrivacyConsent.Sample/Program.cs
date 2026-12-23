@@ -9,15 +9,15 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddConsent();
 
-// Umami is on only when ConnectionStrings:umami is set, as "Endpoint=<base address>;WebsiteId=<id>".
+// WHY: Umami is on only when ConnectionStrings:umami is set, as "Endpoint=<base address>;WebsiteId=<id>".
 // Without it nothing is registered, so the catalog does not list web analytics.
 builder.AddPageViews(options => options.Hostname = "localhost").AddUmami();
 
-// The site has a language switch that remembers the visitor's explicit choice in a session cookie, so it declares the cookie.
+// WHY: The site has a language switch that remembers the visitor's explicit choice in a session cookie, so it declares the cookie.
 // It is strictly necessary and needs no consent.
 builder.Services.AddCultureChoiceCookie();
 
-// A stub third-party processor the sample never calls. It needs consent, so the banner shows.
+// WHY: A stub third-party processor the sample never calls. It needs consent, so the banner shows.
 builder.Services.AddProcessingDeclaration(new ProcessingDeclaration(
     "Sample analytics",
     "Counts page views with a third-party analytics service (a stub: the sample sends nothing).",

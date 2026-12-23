@@ -40,7 +40,6 @@ static bool OutputOverlaps(string outputPath, params string[] inputs)
     return false;
 }
 
-// The composite action validates its complete set of files before its first write.
 if (args is ["validate-paths", var projectInput, var baselineInput, var policyInput, var reportOutput, var changesOutput, var violationsOutput])
 {
     var occupied = new List<string> { projectInput };
