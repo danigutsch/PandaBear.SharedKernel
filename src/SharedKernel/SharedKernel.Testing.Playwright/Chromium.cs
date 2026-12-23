@@ -111,9 +111,10 @@ public static class Chromium
 
     // WHY: RunWithResult captures the installer's output; Program.Main lets the installer write to the test host's own
     // standard streams. The installer takes a lock on the browser folder, so test processes that start together install once.
+    // Launch starts a headless browser, which Playwright runs from the headless shell alone, so the full browser is left out.
     private static void Install(PlaywrightException missing)
     {
-        var result = new Program().RunWithResult(["install", "chromium"]);
+        var result = new Program().RunWithResult(["install", "chromium", "--only-shell"]);
         if (result.ExitCode != 0)
         {
             throw new PlaywrightException($"Installing Chromium failed with exit code {result.ExitCode}: {result.StandardError}", missing);

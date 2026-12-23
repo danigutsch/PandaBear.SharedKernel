@@ -152,8 +152,9 @@ public sealed class CardBrowserTests(ChromiumFixture chromium) : IClassFixture<C
 
 The attributes set xUnit's `SkipType = typeof(Chromium)`, `SkipUnless = nameof(Chromium.IsInstalled)` and
 `Skip = Chromium.NotInstalledReason`. `Chromium.IsInstalled` launches the browser once per test run to find out. When the launch
-fails because the browser executable is missing, as after a Playwright version change, it runs Playwright's `install chromium` once
-and launches again. The download takes several hundred megabytes in Playwright's browser folder (`PLAYWRIGHT_BROWSERS_PATH`); Playwright
+fails because the browser executable is missing, as after a Playwright version change, it runs Playwright's `install chromium --only-shell` once
+and launches again. That installs the headless shell, which is all a headless launch uses; a fixture of your own that launches a
+headed browser needs `dotnet ci install-playwright`. The download goes to Playwright's browser folder (`PLAYWRIGHT_BROWSERS_PATH`); Playwright
 locks that folder, so test processes that start together install once. The installation never installs operating system
 packages, and a launch that fails for another reason, such as missing system libraries, does not start it. Set the environment
 variable `SKIP_BROWSER_INSTALL` (`Chromium.InstallDisabledVariable`) to `true` to turn the installation off; the tests then skip
