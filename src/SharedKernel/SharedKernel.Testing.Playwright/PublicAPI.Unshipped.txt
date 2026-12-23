@@ -71,7 +71,8 @@ SharedKernel.Testing.Playwright.CspViolationRecorder.Violations() -> System.Thre
 static SharedKernel.Testing.Playwright.CspViolationRecorder.Start(Microsoft.Playwright.IPage! page) -> System.Threading.Tasks.Task<SharedKernel.Testing.Playwright.CspViolationRecorder!>!
 static SharedKernel.Testing.Playwright.PlaywrightLocatorExtensions.SetBlazorInputFiles(this Microsoft.Playwright.ILocator! input, System.Collections.Generic.IEnumerable<Microsoft.Playwright.FilePayload!>! files) -> System.Threading.Tasks.Task!
 static SharedKernel.Testing.Playwright.PlaywrightLocatorExtensions.WaitForBlazorInputFile(this Microsoft.Playwright.ILocator! input) -> System.Threading.Tasks.Task!
-const SharedKernel.Testing.Playwright.Chromium.NotInstalledReason = "The Playwright Chromium browser is not installed; run dotnet ci install-playwright." -> string!
+const SharedKernel.Testing.Playwright.Chromium.NotInstalledReason = "The Playwright Chromium browser cannot be launched. A missing browser is installed on first use unless SKIP_BROWSER_INSTALL=true; when that is off or failed, run dotnet ci install-playwright." -> string!
+const SharedKernel.Testing.Playwright.Chromium.InstallDisabledVariable = "SKIP_BROWSER_INSTALL" -> string!
 const SharedKernel.Testing.Playwright.Chromium.RequiredVariable = "REQUIRE_BROWSER_TESTS" -> string!
 SharedKernel.Testing.Playwright.Chromium
 static SharedKernel.Testing.Playwright.Chromium.IsInstalled.get -> bool
