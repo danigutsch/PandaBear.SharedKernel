@@ -125,16 +125,17 @@ dotnet github-app token --permissions contents=write,pull_requests=write,metadat
 In the sandbox, the agent publishes with the file, and `gh` uses the same token:
 
 ```text
-dotnet github-app publish --repo danigutsch/PandaBear.SharedKernel --branch feat/example --base origin/main --head HEAD --token-file ~/.cache/github-app/token --force
+dotnet github-app publish --repository danigutsch/PandaBear.SharedKernel --branch feat/example --base origin/main --head HEAD --token-file ~/.cache/github-app/token --force
 GH_TOKEN="$(cat ~/.cache/github-app/token)" gh pr create --fill --head feat/example
 ```
 
-The token needs `contents=write` for `publish` and `verify-live`, and `pull_requests=write` for `gh pr create`. Allow the
-sandbox to read the token file and nothing of the credential directory.
+The token needs `contents=write` for `publish` and `verify-live`, `pull_requests=write` for `gh pr create`, and
+`workflows=write` when a published commit changes a file under `.github/workflows/`. Allow the sandbox to read the token
+file and nothing of the credential directory.
 
 ## publish
 
-`github-app publish --repo <owner/name> --branch <name> --base <ref> --head <ref> [--directory <dir> | --token-file <file>] [--force]`
+`github-app publish --repository <owner/name> --branch <name> --base <ref> --head <ref> [--directory <dir> | --token-file <file>] [--force]`
 
 Replays the local commits of `<base>..<head>`, oldest first, onto a remote branch, one API commit for each local commit,
 with an installation token of `contents=write,metadata=read` that it mints for the repository, or with the token of
@@ -152,8 +153,19 @@ with an installation token of `contents=write,metadata=read` that it mints for t
 - Passes the id of the previous remote commit as `expectedHeadOid` on every commit, so a concurrent change fails the run.
 - Maps the added and changed files of a commit to additions with their content, and its removed files to deletions. A
   rename is a deletion plus an addition. The first line of the message is the headline and the rest is the body.
-- Stops at the first API failure and prints which commits were already published.
+- Stops at the first API failure and prints which commits were already published. A commit that GitHub rejects is
+  reported with the error types of the answer, such as `STALE_DATA` when the branch changed or `FORBIDDEN`, and never
+  with the answer itself.
+- Deletes a branch that it created in the same run when the first commit fails, and says so; a branch that existed, or
+  that already holds a published commit, stays. The deletion is one `updateRefs` mutation that requires the branch to
+  be at the base commit still, so a commit that another writer added meanwhile is never removed. When GitHub does not
+  delete the branch, or its answer does not confirm the deletion, the branch is left in place and the message says so.
+- Warns on standard error, in the preview too, for each commit that changes a file under `.github/workflows/`: GitHub
+  accepts such a commit only from a token with the `workflows` permission. The token that `publish` mints carries
+  `contents=write,metadata=read`, so such a commit needs `--token-file` with a token of `workflows=write`. A rejection
+  of such a commit names the permission.
 - Previews by default: it lists the commits and files and sends nothing.
+- `--repo` is an alias of `--repository`.
 
 GitHub signs a commit made this way when the request is authenticated as the App and names no author, committer, or
 signature. The author is the App's bot account and the committer is GitHub; the tool cannot set either. A
@@ -161,12 +173,13 @@ signature. The author is the App's bot account and the committer is GitHub; the 
 
 It fails closed, before it sends anything, naming the commit and the path, for what `createCommitOnBranch` cannot
 express: a merge commit, a root commit, an executable file or an executable-bit change, a symlink, a submodule, and a
-commit without file changes. File modes are not expressible, so a file always has mode 100644. Request size limits are
-GitHub's; a commit that is too large fails at the API.
+commit without file changes. File modes are not expressible, so a file always has mode 100644. Each `git` call has 30
+seconds and reads at most 100 MiB, and each request has 30 seconds. Request size limits are GitHub's; a commit that is
+too large fails at the API.
 
 ## verify-live
 
-`github-app verify-live --repo <owner/name> [--directory <dir> | --token-file <file>] [--keep] [--force]`
+`github-app verify-live --repository <owner/name> [--directory <dir> | --token-file <file>] [--keep] [--force]`
 
 Checks against the live service that the App's commits are verified. It mints a token narrowed to the repository, or
 takes the token of `--token-file` under the same rules as `publish`, creates

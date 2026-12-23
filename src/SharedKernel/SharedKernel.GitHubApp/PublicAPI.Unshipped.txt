@@ -179,3 +179,5 @@ SharedKernel.GitHubApp.GitHubAppException.StatusCode.init -> void
 SharedKernel.GitHubApp.TokenFile
 static SharedKernel.GitHubApp.TokenFile.Read(string! path) -> string!
 static SharedKernel.GitHubApp.TokenFile.Write(string! path, string! token) -> void
+SharedKernel.GitHubApp.PlannedCommit.ChangesWorkflows.get -> bool
+const SharedKernel.GitHubApp.PlannedCommit.WorkflowDirectory = ".github/workflows/" -> string!

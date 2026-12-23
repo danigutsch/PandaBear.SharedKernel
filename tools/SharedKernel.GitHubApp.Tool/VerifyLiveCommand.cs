@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.GitHubApp.Tool;
 
@@ -67,7 +68,7 @@ internal static class VerifyLiveCommand
         }
 
         await CommandRun.Line(output, result.Passed ? "Verified: both commits are signed by GitHub with the App as author and GitHub as committer." : "Not verified.", cancellationToken).ConfigureAwait(false);
-        return result.Passed ? 0 : CommandRun.ProblemExitCode;
+        return result.Passed ? 0 : ToolExitCodes.Failed;
     }
 
     private sealed record VerifyOptions(RepositoryOption Repository, BearerOptions Bearer, Option<bool> Keep, Option<bool> Force);

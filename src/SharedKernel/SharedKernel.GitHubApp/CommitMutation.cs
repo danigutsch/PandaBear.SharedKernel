@@ -11,7 +11,7 @@ internal static class CommitMutation
     /// Builds a body whose input holds only the fields that the mutation accepts and that GitHub signs: the branch, the
     /// expected head, the message, and the file changes. An author, committer, or signature is never present.
     /// </summary>
-    internal static async Task<string> Build(BranchTarget target, PlannedCommit commit, string expectedHead, Func<string, CancellationToken, Task<byte[]>> readBlob, CancellationToken cancellationToken)
+    internal static async Task<byte[]> Build(BranchTarget target, PlannedCommit commit, string expectedHead, Func<string, CancellationToken, Task<byte[]>> readBlob, CancellationToken cancellationToken)
     {
         var additions = new List<(string Path, byte[] Content)>();
         foreach (var change in commit.Changes.Where(static change => !change.IsDeletion))

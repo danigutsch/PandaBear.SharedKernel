@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.Processes;
 
 namespace SharedKernel.GitHubApp.Tool;
 
@@ -25,6 +26,6 @@ internal static class StatusCommand
             await CommandRun.Line(output, (finding.IsProblem ? "problem: " : "ok: ") + finding.Message, cancellationToken).ConfigureAwait(false);
         }
 
-        return findings.Any(static finding => finding.IsProblem) ? CommandRun.ProblemExitCode : 0;
+        return findings.Any(static finding => finding.IsProblem) ? ToolExitCodes.Failed : 0;
     }
 }

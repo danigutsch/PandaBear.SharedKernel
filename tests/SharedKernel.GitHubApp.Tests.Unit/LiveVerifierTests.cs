@@ -104,6 +104,21 @@ public sealed class LiveVerifierTests
     }
 
     [Fact]
+    public async Task A_rejected_query_reports_the_error_types()
+    {
+        // Arrange
+        using var client = new HttpClient(new RecordingHttpMessageHandler(static _ => HttpResponseFactory.Json("""{"errors":[{"type":"NOT_FOUND","message":"ghs_secrettoken"}]}""")));
+        var verifier = new LiveVerifier(client, FakeGitHub.Secret, "o/r");
+
+        // Act
+        Func<Task> run = async () => await verifier.Run(Now, keep: false, TestContext.Current.CancellationToken);
+        var exception = await run.ShouldThrow<GitHubAppException>();
+
+        // Assert
+        exception.Message.ShouldBe("GitHub rejected the verification query with NOT_FOUND.");
+    }
+
+    [Fact]
     public void Commit_facts_name_each_difference()
     {
         // Arrange

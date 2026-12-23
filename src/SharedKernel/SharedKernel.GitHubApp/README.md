@@ -7,7 +7,10 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 The engine of [`dotnet github-app`](../../../tools/SharedKernel.GitHubApp.Tool/README.md): GitHub App credentials, app
 JSON Web Tokens, installation tokens, and replay of local commits through `createCommitOnBranch`, which GitHub signs.
 It uses only the base class library (RSA, `Base64Url`, `HttpClient`, `Utf8JsonWriter`), is trimming- and
-NativeAOT-compatible, and references `PandaBear.SharedKernel.GitHub`, `IO`, and `Processes`.
+NativeAOT-compatible, and references `PandaBear.SharedKernel.GitHub`, `IO`, and `Processes`. Requests go through the
+forge HTTP core that the `PandaBear.SharedKernel.Repositories` providers compile too: 30 seconds for a request, at most
+1 MiB of an answer, the headers of `GitHubApiClient.AddApiHeaders`, and failures that name a status code and never an
+answer.
 
 ```csharp
 using SharedKernel.GitHub;
@@ -34,10 +37,16 @@ var token = await InstallationToken.Mint(client, identity, TokenPermissions.Pars
   this file publishes without access to the private key.
 - `GitCommitReader` reads the commits of a range from a local repository and refuses, naming the commit and the path, merge
   commits, root commits, executable files and executable-bit changes, symlinks, submodules, and commits without file
-  changes. It reads blobs as exact bytes.
+  changes. It reads blobs as exact bytes. `git` runs as `GitStartInfo` describes it through a `BoundedProcessRunner`,
+  with 30 seconds and at most 100 MiB of output for a call. `PlannedCommit.ChangesWorkflows` says whether a commit
+  changes a file under `.github/workflows/`, which GitHub accepts only from a token with the `workflows` permission.
 - `BranchPublisher` creates a missing branch at the base commit, requires an existing branch to be at the base commit, and
   creates one commit for each planned commit with `expectedHeadOid` set to the previous head. A failure after some commits
-  throws `PublishFailedException` with the commits published so far. The request names no author, committer, or signature.
+  throws `PublishFailedException` with the commits published so far. Its message names the error types that GitHub
+  returned for a rejected commit, such as `STALE_DATA`, and the `workflows` permission when that commit changes a
+  workflow file. When the first commit fails, a branch that the call created is deleted with one `updateRefs` mutation
+  whose `beforeOid` is the base commit, so a branch that another writer moved is left in place; the message says which
+  happened. The request names no author, committer, or signature.
 - `LiveVerifier` publishes two scratch commits to a temporary branch through `BranchPublisher`, reads back their signature,
   author, and committer, and removes the branch even when a step fails. `LiveVerification.Passed` is true when both commits
   are signed by GitHub, authored by a bot account, and committed by GitHub.

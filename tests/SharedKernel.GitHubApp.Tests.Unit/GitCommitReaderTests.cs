@@ -262,4 +262,19 @@ public sealed class GitCommitReaderTests
         first.Message.ShouldContain("rev-parse failed", StringComparison.Ordinal);
         second.Message.ShouldContain("rev-parse failed", StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task A_git_that_cannot_start_is_reported_as_a_tool_failure()
+    {
+        // Arrange
+        using var directory = new TemporaryDirectory();
+        var reader = new GitCommitReader(Path.Combine(directory.Path, "missing"));
+
+        // Act
+        Func<Task> resolve = async () => await reader.Resolve("HEAD", TestContext.Current.CancellationToken);
+        var exception = await resolve.ShouldThrow<GitHubAppException>();
+
+        // Assert
+        exception.Message.ShouldStartWith("git rev-parse could not run: ", StringComparison.Ordinal);
+    }
 }

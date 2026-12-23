@@ -33,6 +33,8 @@ using var client = GitHubApiClient.Create(
   `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2026-03-10`, and the bearer token when one is given. It
   keeps the default `HttpClient.Timeout`; a caller that times each request with its own token sets
   `Timeout.InfiniteTimeSpan`. Redirect and certificate policy belong to the handler the caller passes.
+- `GitHubApiClient.AddApiHeaders(headers)` adds the same `Accept` and `X-GitHub-Api-Version` headers to one request, for
+  a library that sends through a client its caller made.
 
 Bounded response reading is `SharedKernel.IO.BoundedReader.ReadToEnd`.
 
