@@ -134,6 +134,59 @@ public sealed class PageViewConsentTests
     }
 
     [Fact]
+    public async Task A_target_whose_category_no_declaration_requires_consent_for_stops_the_host()
+    {
+        // Arrange
+        await using var app = OptionsTestHost.Build(
+            UmamiConnections.Default,
+            addTargets: pageViews => pageViews.AddTarget(_ => new RecordingPageViewTarget("other"), ConsentCategory.Analytics),
+            configureHost: host => host.AddConsent());
+
+        // Act
+        var start = async () => await app.StartAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        var exception = await start.ShouldThrow<InvalidOperationException>();
+        exception.Message.ShouldContain("other", StringComparison.Ordinal);
+        exception.Message.ShouldContain(nameof(ConsentCategory.Analytics), StringComparison.Ordinal);
+        exception.Message.ShouldContain(nameof(ProcessingDeclaration), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_target_whose_category_a_declaration_requires_consent_for_starts()
+    {
+        // Arrange
+        await using var app = OptionsTestHost.Build(
+            UmamiConnections.Default,
+            configureUmami: options => options.RequireConsent = true,
+            addTargets: pageViews => pageViews.AddTarget(_ => new RecordingPageViewTarget("other"), ConsentCategory.Analytics),
+            configureHost: host => host.AddConsent());
+
+        // Act
+        await app.StartAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        var queues = app.Services.GetRequiredService<PageViewQueues>().All;
+        queues.Select(static queue => queue.RequiredConsent).ShouldBe([ConsentCategory.Analytics, ConsentCategory.Analytics]);
+    }
+
+    [Fact]
+    public void Strictly_necessary_is_refused_as_a_required_category()
+    {
+        // Arrange
+        var builder = TestWebHosts.CreateBuilder();
+        var pageViews = builder.AddPageViews();
+
+        // Act
+        var byFactory = () => pageViews.AddTarget(_ => new RecordingPageViewTarget("other"), ConsentCategory.StrictlyNecessary);
+        var byType = () => pageViews.AddTarget<RecordingPageViewTarget>(ConsentCategory.StrictlyNecessary);
+
+        // Assert
+        byFactory.ShouldThrow<ArgumentException>().ParamName.ShouldBe("requiredConsent");
+        byType.ShouldThrow<ArgumentException>().ParamName.ShouldBe("requiredConsent");
+    }
+
+    [Fact]
     public void A_required_category_that_is_not_defined_is_refused()
     {
         // Arrange

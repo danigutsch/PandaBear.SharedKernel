@@ -36,7 +36,8 @@ public static class UmamiPageViewBuilderExtensions
     /// visitor who consented to <see cref="ConsentCategory.Analytics"/>, and the host must call <c>builder.AddConsent()</c>;
     /// <see cref="UmamiPageViewTargetOptions.Retention"/> goes into the declaration. Both are read from
     /// <paramref name="configure"/> when the target is registered, so <paramref name="configure"/> runs once more than the options
-    /// need it and must not depend on anything but its argument. A connection string that is present is checked when the host starts: one whose endpoint is not an absolute http or https address
+    /// need it and must not depend on anything but its argument. Options that later resolve to another value of either setting, such as
+    /// through a further <c>Configure</c>, stop the host at start with an <see cref="OptionsValidationException"/>. A connection string that is present is checked when the host starts: one whose endpoint is not an absolute http or https address
     /// without user info, query or fragment, or whose website id is not a GUID, stops the host with an
     /// <see cref="OptionsValidationException"/> that names the key and never repeats the value. The client's logged header values are
     /// redacted, so the visitor's <c>User-Agent</c> and address never reach the HTTP client logs.
@@ -64,7 +65,7 @@ public static class UmamiPageViewBuilderExtensions
             services.Configure(connectionName, configure);
         }
 
-        services.AddSingleton<IValidateOptions<UmamiPageViewTargetOptions>>(new UmamiPageViewTargetOptionsValidator(connectionName));
+        services.AddSingleton<IValidateOptions<UmamiPageViewTargetOptions>>(new UmamiPageViewTargetOptionsValidator(connectionName, declared.RequireConsent, declared.Retention));
         services.AddHttpClient(HttpClientName).RedactLoggedHeaders(static _ => true);
         return declared.RequireConsent
             ? builder.AddTarget(serviceProvider => UmamiPageViewTarget.Create(serviceProvider, connectionName), ConsentCategory.Analytics)

@@ -21,7 +21,8 @@ public sealed class UmamiPageViewTargetOptions
     /// <see cref="ConsentCategory.Analytics"/>. Off by default: the page views are declared as needing no consent
     /// and every page view is sent. When on, they are declared as requiring consent, so the site asks for it, and the host must call
     /// <c>builder.AddConsent()</c> of <c>PandaBear.SharedKernel.AspNetCore.Consent</c>. Set it in the <c>configure</c> argument of
-    /// <see cref="UmamiPageViewBuilderExtensions.AddUmami"/>, which reads it when it registers the target.
+    /// <see cref="UmamiPageViewBuilderExtensions.AddUmami"/>, which reads it when it registers the target; a value set anywhere else
+    /// stops the host at start.
     /// </summary>
     public bool RequireConsent { get; set; }
 
@@ -29,7 +30,8 @@ public sealed class UmamiPageViewTargetOptions
     /// Gets or sets how long Umami keeps the page views, for the declaration in the privacy catalog, or <see langword="null"/>, the
     /// default, to declare no period. Greater than zero. It only states the period: a self-hosted Umami keeps its data until it is
     /// deleted, so the operator has to delete older rows from Umami's database. Set it in the <c>configure</c> argument of
-    /// <see cref="UmamiPageViewBuilderExtensions.AddUmami"/>, which reads it when it registers the declaration.
+    /// <see cref="UmamiPageViewBuilderExtensions.AddUmami"/>, which reads it when it registers the declaration; a value set anywhere
+    /// else stops the host at start.
     /// </summary>
     public TimeSpan? Retention { get; set; }
 
