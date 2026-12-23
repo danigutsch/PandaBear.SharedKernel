@@ -112,8 +112,9 @@ and any other failure as a `TimeoutException` carrying the diagnostics and the s
 fills, blurs and checks the value, filling again (at most three times) when an interactive render resets the field.
 
 Playwright launches Chromium with `--no-sandbox` by default; Chromium's own sandbox is not needed for an application you start
-yourself, and on Ubuntu 23.10+ AppArmor denies it to unprofiled binaries anyway. Install the browser binaries once with
-`dotnet ci install-playwright`; nothing here downloads them.
+yourself, and on Ubuntu 23.10+ AppArmor denies it to unprofiled binaries anyway. `Chromium.IsInstalled` downloads a missing
+Chromium on first use (see [Chromium for component tests](#chromium-for-component-tests)); `dotnet ci install-playwright` installs
+the browser binaries ahead of a run, with their operating system dependencies when asked.
 
 ## File inputs and policy observation
 
@@ -150,9 +151,15 @@ public sealed class CardBrowserTests(ChromiumFixture chromium) : IClassFixture<C
 ```
 
 The attributes set xUnit's `SkipType = typeof(Chromium)`, `SkipUnless = nameof(Chromium.IsInstalled)` and
-`Skip = Chromium.NotInstalledReason`. `Chromium.IsInstalled` launches the browser once per test run to find out. When the environment variable
+`Skip = Chromium.NotInstalledReason`. `Chromium.IsInstalled` launches the browser once per test run to find out. When the launch
+fails because the browser executable is missing, as after a Playwright version change, it runs Playwright's `install chromium` once
+and launches again. The download takes several hundred megabytes in Playwright's browser folder (`PLAYWRIGHT_BROWSERS_PATH`); Playwright
+locks that folder, so test processes that start together install once. The installation never installs operating system
+packages, and a launch that fails for another reason, such as missing system libraries, does not start it. Set the environment
+variable `SKIP_BROWSER_INSTALL` (`Chromium.InstallDisabledVariable`) to `true` to turn the installation off; the tests then skip
+as they do when the installation fails, for example without network access. When the environment variable
 `REQUIRE_BROWSER_TESTS` (`Chromium.RequiredVariable`) is `true`, as in a CI run that installed Chromium on purpose, a failed
-launch throws instead of skipping, so a missing or broken browser fails the run; `REQUIRE_HOST_CAPABILITIES` of
+launch or installation throws instead of skipping, so a missing or broken browser fails the run; `REQUIRE_HOST_CAPABILITIES` of
 `SharedKernel.Testing` does the same for the host capabilities other conditional tests need. `Chromium.Launch()` starts Playwright and a
 headless Chromium without its own sandbox for a fixture of your own; the caller disposes both. `ComponentHtml.Render<TComponent>`
 renders a component with its parameters as static server-side rendering does, with an empty service provider.

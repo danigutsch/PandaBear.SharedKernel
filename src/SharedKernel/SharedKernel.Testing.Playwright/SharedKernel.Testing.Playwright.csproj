@@ -16,6 +16,10 @@
     </ItemGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="SharedKernel.Testing.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
       <ProjectReference Include="..\SharedKernel.Testing.AspNetCore\SharedKernel.Testing.AspNetCore.csproj" />
     </ItemGroup>
 
