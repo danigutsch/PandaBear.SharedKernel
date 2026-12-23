@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using SharedKernel.AspNetCore.Consent;
+using SharedKernel.Privacy;
 using SharedKernel.Testing.Logging;
 using SharedKernel.Testing.Metrics;
 
@@ -44,6 +46,7 @@ internal sealed class PageViewTestApp : IAsyncDisposable
     /// <param name="configureUmami">Further Umami target settings.</param>
     /// <param name="addTargets">Adds further targets.</param>
     /// <param name="visitorAddress">The address every request comes from, or <see langword="null"/> for <see cref="PageContexts.VisitorAddress"/>.</param>
+    /// <param name="configureHost">Adds what the site has besides page views, such as consent.</param>
     /// <returns>The started site.</returns>
     public static async Task<PageViewTestApp> Start(
         HttpMessageHandler umami,
@@ -51,7 +54,8 @@ internal sealed class PageViewTestApp : IAsyncDisposable
         Action<PageViewOptions>? configure = null,
         Action<UmamiPageViewTargetOptions>? configureUmami = null,
         Action<PageViewBuilder>? addTargets = null,
-        IPAddress? visitorAddress = null)
+        IPAddress? visitorAddress = null,
+        Action<WebApplicationBuilder>? configureHost = null)
     {
         var logs = new RecordingLoggerProvider();
         var meters = new MeterCollector(WebAnalyticsTelemetry.MeterName);
@@ -63,6 +67,7 @@ internal sealed class PageViewTestApp : IAsyncDisposable
         builder.Logging.AddFilter("System.Net.Http.HttpClient", LogLevel.Trace);
         builder.Configuration[UmamiConnections.Key] = connectionString;
         builder.Services.AddSingleton<IMeterFactory>(meters);
+        configureHost?.Invoke(builder);
         var pageViews = builder.AddPageViews(configure).AddUmami(configure: configureUmami);
         addTargets?.Invoke(pageViews);
         builder.Services.AddHttpClient(UmamiPageViewBuilderExtensions.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => umami);
@@ -99,6 +104,16 @@ internal sealed class PageViewTestApp : IAsyncDisposable
         }
 
         return await client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Creates the <c>Cookie</c> header of a visitor whose consent cookie grants exactly <paramref name="granted"/> for the site's catalog.</summary>
+    /// <param name="granted">The granted categories.</param>
+    /// <returns>The header, for <see cref="Visit"/>.</returns>
+    public (string Name, string Value) ConsentCookie(params ConsentCategory[] granted)
+    {
+        var version = Services.GetRequiredService<PrivacyCatalog>().Version;
+        var mask = granted.Aggregate(0, static (current, category) => current | (1 << (int)category));
+        return ("Cookie", $"{ConsentOptions.DefaultCookieName}={version}.{mask}.{TimeProvider.System.GetUtcNow().ToUnixTimeSeconds()}");
     }
 
     /// <summary>Stops the site, which first sends what is still queued.</summary>

@@ -4,7 +4,8 @@ namespace SharedKernel.AspNetCore.WebAnalytics;
 
 /// <summary>
 /// What the Umami page-view target declares in the privacy catalog: no cookie and no other browser storage, the fields of a
-/// <see cref="PageView"/> as the data sent, and a self-hosted processor, so it needs no consent.
+/// <see cref="PageView"/> as the data sent, and a self-hosted processor, so it may need no consent. Whether it requires consent is the
+/// operator's choice.
 /// </summary>
 internal static class UmamiPrivacyDeclaration
 {
@@ -12,8 +13,10 @@ internal static class UmamiPrivacyDeclaration
     internal const string FeatureName = "Web analytics";
 
     /// <summary>Creates the declaration of the Umami page-view target.</summary>
-    /// <returns>The declaration, in the category <see cref="ConsentCategory.Analytics"/> with <see cref="ProcessingDeclaration.RequiresConsent"/> <see langword="false"/>.</returns>
-    public static ProcessingDeclaration Create() =>
+    /// <param name="requireConsent">Whether the visitor must consent before a page view is sent.</param>
+    /// <param name="retention">How long Umami keeps the page views, or <see langword="null"/> to declare no period.</param>
+    /// <returns>The declaration, in the category <see cref="ConsentCategory.Analytics"/>.</returns>
+    public static ProcessingDeclaration Create(bool requireConsent, TimeSpan? retention) =>
         new(
             FeatureName,
             "Counts page views on the operator's own Umami server, from the server, without a script or a cookie.",
@@ -27,6 +30,7 @@ internal static class UmamiPrivacyDeclaration
                 "browser User-Agent",
                 "client address shortened to its network",
             ],
-            new ProcessorDeclaration("Umami (self-hosted)", "The operator's own server", selfHosted: true)),
-            requiresConsent: false);
+            new ProcessorDeclaration("Umami (self-hosted)", "The operator's own server", selfHosted: true),
+            retention),
+            requiresConsent: requireConsent);
 }

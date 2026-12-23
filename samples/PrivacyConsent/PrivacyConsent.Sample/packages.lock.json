@@ -18,6 +18,7 @@
       "PandaBear.SharedKernel.AspNetCore.WebAnalytics": {
         "type": "Project",
         "dependencies": {
+          "PandaBear.SharedKernel.AspNetCore.Consent": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Privacy": "[0.1.0-alpha.0, )"
         }
       },

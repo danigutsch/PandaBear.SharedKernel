@@ -21,6 +21,7 @@ internal static class Ga4PrivacyDeclaration
                 "conversion value and currency",
                 "Google Analytics client identifier from the _ga cookie",
                 "advertising consent signals (ad_user_data, ad_personalization)",
+                "SHA-256 hashes of the e-mail address and phone number, only when the visitor gave them and consented to marketing",
             ],
             new ProcessorDeclaration(
                 "Google Analytics (Google LLC)",

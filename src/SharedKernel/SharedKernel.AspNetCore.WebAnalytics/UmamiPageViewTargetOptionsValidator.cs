@@ -33,6 +33,11 @@ internal sealed class UmamiPageViewTargetOptionsValidator(string connectionName)
             return ValidateOptionsResult.Fail($"{nameof(UmamiPageViewTargetOptions.ClientIpHeader)} must be an HTTP header name, such as X-Forwarded-For.");
         }
 
+        if (options.Retention <= TimeSpan.Zero)
+        {
+            return ValidateOptionsResult.Fail($"{nameof(UmamiPageViewTargetOptions.Retention)} must be greater than zero, or null to declare no period.");
+        }
+
         return ValidateOptionsResult.Success;
     }
 
