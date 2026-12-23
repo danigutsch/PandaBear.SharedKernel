@@ -42,6 +42,7 @@ The full description of each package group. The [root README](../README.md) list
 | Run configured k6 load scenarios against local targets | [k6 tool](../tools/SharedKernel.K6.Tool/README.md) |
 | Run untrusted commands in disposable containers without network or privileges | [Sandbox containers](../src/SharedKernel/SharedKernel.Sandbox.Containers/README.md) |
 | Probe what a sandboxed environment allows and what that means for .NET tools | [Sandbox tool](../tools/SharedKernel.Sandbox.Tool/README.md) |
+| Give agents GitHub-signed commits and short-lived, narrowed tokens through a GitHub App, without a personal signing key | [GitHub App](../src/SharedKernel/SharedKernel.GitHubApp/README.md) · [GitHub App tool](../tools/SharedKernel.GitHubApp.Tool/README.md) |
 | Compare declared packages with installed ones, one owner per package | [Packages tool](../tools/SharedKernel.Packages.Tool/README.md) |
 | Generate age keys; encrypt, decrypt, and edit SOPS files; update recipients and rotate data keys; and verify every file's recipients against its creation rule | [Secrets tool](../tools/SharedKernel.Secrets.Tool/README.md) |
 | Merge and migrate password vault exports offline | [Vault manager tool](../tools/SharedKernel.VaultManager.Tool/README.md) |

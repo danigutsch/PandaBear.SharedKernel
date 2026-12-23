@@ -87,6 +87,7 @@
     {"path":"src/SharedKernel/SharedKernel.Forgejo/SharedKernel.Forgejo.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Galleries/SharedKernel.Galleries.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.GitHub/SharedKernel.GitHub.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.GitHubApp/SharedKernel.GitHubApp.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.GovernedLiterals.Build/SharedKernel.GovernedLiterals.Build.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"src/SharedKernel/SharedKernel.HttpCaching.AspNetCore/SharedKernel.HttpCaching.AspNetCore.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"src/SharedKernel/SharedKernel.HttpClients/SharedKernel.HttpClients.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
@@ -202,6 +203,7 @@
     {"path":"tools/SharedKernel.PlaywrightMcp.Tool/SharedKernel.PlaywrightMcp.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.RepoConfig.Tool/SharedKernel.RepoConfig.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.Sandbox.Tool/SharedKernel.Sandbox.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
+    {"path":"tools/SharedKernel.GitHubApp.Tool/SharedKernel.GitHubApp.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.Secrets.Tool/SharedKernel.Secrets.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.Testing.CodeFixRunner/SharedKernel.Testing.CodeFixRunner.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.VaultManager.Tool/SharedKernel.VaultManager.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
@@ -717,6 +719,20 @@
       "register": "tests/README.md",
       "seams": [
         {"sut":"src/SharedKernel/SharedKernel.GitHub/SharedKernel.GitHub.csproj","type":"Unit","dependency":"in-process","capabilities":["GitHubApiClient","GitHubToken"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.GitHubApp.Tests.Unit/SharedKernel.GitHubApp.Tests.Unit.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.GitHubApp/SharedKernel.GitHubApp.csproj","type":"Unit","dependency":"in-process","capabilities":["GitHubApp"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.GitHubApp.Tool.Tests.Component/SharedKernel.GitHubApp.Tool.Tests.Component.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"tools/SharedKernel.GitHubApp.Tool/SharedKernel.GitHubApp.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["GitHubApp"],"lane":"library"}
       ]
     },
     {

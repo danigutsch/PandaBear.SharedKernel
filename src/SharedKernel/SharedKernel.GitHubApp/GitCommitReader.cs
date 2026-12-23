@@ -1,0 +1,120 @@
+using System.Text;
+
+namespace SharedKernel.GitHubApp;
+
+/// <summary>
+/// Reads the local commits of a range as <see cref="PlannedCommit"/> values and refuses, before anything is sent, every
+/// commit that <c>createCommitOnBranch</c> cannot reproduce: a merge, a root commit, an executable-bit change, a
+/// symlink, a submodule, or a commit without file changes.
+/// </summary>
+/// <param name="directory">The working directory of the repository.</param>
+public sealed class GitCommitReader(string directory)
+{
+    private const string Symlink = "120000";
+    private const string Submodule = "160000";
+    private const string Executable = "100755";
+    private const string Regular = "100644";
+    private const string Absent = "000000";
+
+    /// <summary>Resolves a revision to the id of a commit.</summary>
+    /// <param name="revision">A branch, tag, or id.</param>
+    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="revision"/> is <see langword="null"/>.</exception>
+    /// <exception cref="GitHubAppException"><paramref name="revision"/> is not a commit.</exception>
+    public async Task<string> Resolve(string revision, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(revision);
+        var output = await GitProcess.Run(directory, ["rev-parse", "--verify", "--end-of-options", revision + "^{commit}"], cancellationToken).ConfigureAwait(false);
+        return Encoding.UTF8.GetString(output).Trim();
+    }
+
+    /// <summary>Reads the commits of <c>baseId..headId</c>, oldest first.</summary>
+    /// <param name="baseId">The commit that the remote branch starts from.</param>
+    /// <param name="headId">The newest commit to publish.</param>
+    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <returns>The commits, empty when the range holds none.</returns>
+    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    /// <exception cref="GitHubAppException">A commit cannot be reproduced; the message names the commit and, where one applies, the path.</exception>
+    public async Task<IReadOnlyList<PlannedCommit>> Read(string baseId, string headId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(baseId);
+        ArgumentNullException.ThrowIfNull(headId);
+        var list = await GitProcess.Run(directory, ["rev-list", "--reverse", "--parents", "--end-of-options", baseId + ".." + headId], cancellationToken).ConfigureAwait(false);
+        var commits = new List<PlannedCommit>();
+        foreach (var line in Encoding.UTF8.GetString(list).Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            commits.Add(await ReadCommit(line.Split(' '), cancellationToken).ConfigureAwait(false));
+        }
+
+        return commits;
+    }
+
+    /// <summary>Reads the content of a blob.</summary>
+    /// <param name="blobId">The Git object id of a file's content.</param>
+    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="blobId"/> is <see langword="null"/>.</exception>
+    /// <exception cref="GitHubAppException">The object does not exist.</exception>
+    public async Task<byte[]> ReadBlob(string blobId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(blobId);
+        return await GitProcess.Run(directory, ["cat-file", "blob", blobId], cancellationToken).ConfigureAwait(false);
+    }
+
+    private static string? Problem(string oldMode, string newMode, char status) =>
+        Submodule == oldMode || Submodule == newMode ? "a submodule"
+        : Symlink == oldMode || Symlink == newMode ? "a symlink"
+        : newMode == Executable || (oldMode == Executable && status != 'D') ? "an executable-bit change"
+        : newMode is not (Regular or Absent) ? "an unsupported file mode"
+        : null;
+
+    private async Task<PlannedCommit> ReadCommit(string[] fields, CancellationToken cancellationToken)
+    {
+        var id = fields[0];
+        if (fields.Length != 2)
+        {
+            var kind = fields.Length == 1 ? "a root commit" : "a merge commit";
+            throw new GitHubAppException($"Commit {id} is {kind}, which createCommitOnBranch cannot reproduce.");
+        }
+
+        var raw = await GitProcess.Run(directory, ["diff-tree", "--raw", "-r", "-z", "--no-renames", "--no-commit-id", id], cancellationToken).ConfigureAwait(false);
+        var changes = ParseChanges(id, Encoding.UTF8.GetString(raw));
+        var message = await GitProcess.Run(directory, ["show", "--no-patch", "--format=%B", "--end-of-options", id], cancellationToken).ConfigureAwait(false);
+        var (headline, body) = SplitMessage(Encoding.UTF8.GetString(message));
+        return changes.Count == 0 || headline.Length == 0
+            ? throw new GitHubAppException($"Commit {id} has {(changes.Count == 0 ? "no file changes" : "an empty message")}, which createCommitOnBranch cannot reproduce.")
+            : new PlannedCommit(id, headline, body, changes);
+    }
+
+    private static List<FileChange> ParseChanges(string id, string raw)
+    {
+        var tokens = raw.Split('\0', StringSplitOptions.RemoveEmptyEntries);
+        var changes = new List<FileChange>();
+        for (var index = 0; index + 1 < tokens.Length; index += 2)
+        {
+            var meta = tokens[index].TrimStart(':').Split(' ');
+            var path = tokens[index + 1];
+            var status = meta[4][0];
+            if (Problem(meta[0], meta[1], status) is { } problem)
+            {
+                throw new GitHubAppException($"Commit {id} changes '{path}' as {problem}, which createCommitOnBranch cannot reproduce.");
+            }
+
+            changes.Add(new FileChange(path, status == 'D' ? null : meta[3]));
+        }
+
+        return changes;
+    }
+
+    private static (string Headline, string? Body) SplitMessage(string message)
+    {
+        var text = message.Trim();
+        var newline = text.IndexOf('\n', StringComparison.Ordinal);
+        if (newline < 0)
+        {
+            return (text, null);
+        }
+
+        var body = text[newline..].Trim();
+        return (text[..newline].TrimEnd(), body.Length == 0 ? null : body);
+    }
+}

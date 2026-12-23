@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.GitHubApp</PackageId>
+        <Description>GitHub App credentials and commits for agents without a personal signing key: owner-only credential files, RS256 app JWTs, installation tokens narrowed to named permissions, and replay of local commits through createCommitOnBranch so that GitHub signs them.</Description>
+        <PackageTags>github;github-app;tokens;signed-commits;shared-kernel;dotnet</PackageTags>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <IsAotCompatible>true</IsAotCompatible>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="SharedKernel.GitHubApp.Tests.Unit" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\SharedKernel.Repositories\ForgeApi\ForgeAnswer.cs" Link="ForgeApi\ForgeAnswer.cs" />
+        <Compile Include="..\SharedKernel.Repositories\ForgeApi\ForgeHttp.cs" Link="ForgeApi\ForgeHttp.cs" />
+        <Compile Include="..\SharedKernel.Repositories\ForgeApi\ForgeRequest.cs" Link="ForgeApi\ForgeRequest.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.GitHub\SharedKernel.GitHub.csproj" />
+        <ProjectReference Include="..\SharedKernel.IO\SharedKernel.IO.csproj" />
+        <ProjectReference Include="..\SharedKernel.Processes\SharedKernel.Processes.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>

@@ -91,4 +91,38 @@ internal static class TrustCommandLine
             ct).ConfigureAwait(false));
         return command;
     }
+
+    /// <summary>Creates <c>verify-signer-labels</c>.</summary>
+    internal static Command CreateVerifySignerLabelsCommand()
+    {
+        Option<string> file = new("--file")
+        {
+            Required = true,
+            Description = "Path of the OpenSSH allowed signers file to check.",
+            HelpName = "path",
+        };
+        Option<string> pattern = new("--pattern")
+        {
+            Required = true,
+            Description = "Expected key comment with {name} once, such as agents@{name}.",
+            HelpName = "pattern",
+        };
+        Option<string?> principalGlob = new("--principal-glob")
+        {
+            Description = "Check only records with a principal matching this glob (* and ?). Default: every record.",
+            HelpName = "glob",
+        };
+        Command command = new("verify-signer-labels", "Verify that the key comments of an allowed signers file follow a naming pattern.")
+        {
+            file, pattern, principalGlob
+        };
+        RepoConfigCommandLine.SetGuardedAction(command, async (parseResult, output, error, ct) => await SignerLabelVerifier.Run(
+            parseResult.GetRequiredValue(file),
+            parseResult.GetRequiredValue(pattern),
+            parseResult.GetValue(principalGlob),
+            output,
+            error,
+            ct).ConfigureAwait(false));
+        return command;
+    }
 }

@@ -1,0 +1,8 @@
+namespace SharedKernel.GitHubApp.Tool;
+
+/// <summary>What the commands take from the machine, so that tests can replace it.</summary>
+/// <param name="WorkingDirectory">The directory that relative paths resolve from and that <c>git</c> runs in.</param>
+/// <param name="HomeDirectory">The home directory, which holds the default credential directory.</param>
+/// <param name="CreateClient">Creates the client that talks to GitHub; the command disposes it.</param>
+/// <param name="Time">Tells the issue time of a JSON Web Token.</param>
+internal sealed record GitHubAppEnvironment(string WorkingDirectory, string HomeDirectory, Func<HttpClient> CreateClient, TimeProvider Time);

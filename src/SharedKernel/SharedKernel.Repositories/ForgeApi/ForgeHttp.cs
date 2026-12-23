@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using SharedKernel.IO;
@@ -10,12 +11,19 @@ namespace SharedKernel.Repositories;
 /// <param name="maxResponseBytes">The largest answer that is read.</param>
 /// <param name="timeProvider">Measures the time limit.</param>
 /// <param name="addHeaders">Adds the headers that every request needs, or <see langword="null"/>.</param>
-internal sealed class ForgeHttp(string operation, int maxResponseBytes, TimeProvider timeProvider, Action<HttpRequestHeaders>? addHeaders = null)
+/// <param name="refused">
+/// Creates the exception for a refused request from its message and the status of the answer, for a caller that reports
+/// the status, or <see langword="null"/> for an <see cref="InvalidOperationException"/> with that message.
+/// </param>
+internal sealed class ForgeHttp(string operation, int maxResponseBytes, TimeProvider timeProvider, Action<HttpRequestHeaders>? addHeaders = null, Func<string, HttpStatusCode, Exception>? refused = null)
 {
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Sends a request.</summary>
-    /// <exception cref="InvalidOperationException">The forge refuses the request, its answer is too large, or the transport fails.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The forge refuses the request, its answer is too large, or the transport fails. A refusal is the exception of
+    /// <c>refused</c> when the caller gave one.
+    /// </exception>
     /// <exception cref="OperationCanceledException">The caller cancelled.</exception>
     /// <exception cref="TimeoutException">The forge does not answer within 30 seconds.</exception>
     public async Task<ForgeAnswer> Send(HttpClient client, ForgeRequest request, CancellationToken cancellationToken)
@@ -29,7 +37,8 @@ internal sealed class ForgeHttp(string operation, int maxResponseBytes, TimeProv
             if (response.StatusCode != request.Expected && response.StatusCode != request.Handled)
             {
                 // WHY: Only the status code is reported; the response can echo request details.
-                throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"{operation} failed with HTTP {(int)response.StatusCode}{request.FailureDetail}"));
+                var refusal = string.Create(CultureInfo.InvariantCulture, $"{operation} failed with HTTP {(int)response.StatusCode}{request.FailureDetail}");
+                throw refused?.Invoke(refusal, response.StatusCode) ?? new InvalidOperationException(refusal);
             }
 
             var content = await BoundedReader.ReadContent(response.Content, maxResponseBytes, requestCancellation.Token).ConfigureAwait(false)

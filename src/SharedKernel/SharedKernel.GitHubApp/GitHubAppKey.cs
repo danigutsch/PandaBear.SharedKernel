@@ -1,0 +1,54 @@
+using System.Security.Cryptography;
+
+namespace SharedKernel.GitHubApp;
+
+/// <summary>Reads and checks the private key of a GitHub App without ever repeating its text.</summary>
+internal static class GitHubAppKey
+{
+    /// <summary>The largest key file that is read.</summary>
+    internal const int MaxFileBytes = 16 * 1024;
+    private const int MinimumBits = 2048;
+
+    /// <summary>Reads a key file that is no larger than <see cref="MaxFileBytes"/>.</summary>
+    /// <exception cref="GitHubAppException">The file is missing, too large, or cannot be read.</exception>
+    internal static string ReadFile(string path)
+    {
+        var file = new FileInfo(path);
+        if (!file.Exists)
+        {
+            throw new GitHubAppException($"The private key file '{path}' does not exist.");
+        }
+
+        return file.Length <= MaxFileBytes
+            ? File.ReadAllText(path)
+            : throw new GitHubAppException($"The private key file '{path}' is larger than {MaxFileBytes} bytes.");
+    }
+
+    /// <summary>Parses a PEM private key and proves that it can sign.</summary>
+    /// <exception cref="GitHubAppException">The text is not an unencrypted RSA private key of at least 2048 bits.</exception>
+    internal static RSA Parse(string pem)
+    {
+        var key = RSA.Create();
+        if (TryImport(key, pem))
+        {
+            return key;
+        }
+
+        key.Dispose();
+        throw new GitHubAppException("The private key is not an unencrypted RSA private key of at least 2048 bits in PEM format.");
+    }
+
+    private static bool TryImport(RSA key, string pem)
+    {
+        try
+        {
+            key.ImportFromPem(pem);
+            _ = key.SignData([0], HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            return key.KeySize >= MinimumBits;
+        }
+        catch (Exception exception) when (exception is CryptographicException or ArgumentException)
+        {
+            return false;
+        }
+    }
+}
