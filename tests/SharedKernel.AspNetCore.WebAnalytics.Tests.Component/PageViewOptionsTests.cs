@@ -74,6 +74,8 @@ public sealed class PageViewOptionsTests
         options.QueueCapacity.ShouldBe(1000);
         options.ShutdownTimeout.ShouldBe(TimeSpan.FromSeconds(5));
         umami.ClientIpHeader.ShouldBe("X-Forwarded-For");
+        umami.RequireConsent.ShouldBeFalse();
+        umami.Retention.ShouldBeNull();
     }
 
     [Theory]
@@ -126,6 +128,24 @@ public sealed class PageViewOptionsTests
         // Assert
         var exception = await start.ShouldThrow<OptionsValidationException>();
         exception.Message.ShouldContain(nameof(UmamiPageViewTargetOptions.ClientIpHeader), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-30)]
+    public async Task An_umami_retention_that_is_not_positive_is_refused_without_repeating_it(int days)
+    {
+        // Arrange
+        var retention = TimeSpan.FromDays(days);
+        await using var app = OptionsTestHost.Build(UmamiConnections.Default, configureUmami: options => options.Retention = retention);
+
+        // Act
+        var start = async () => await app.StartAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        var exception = await start.ShouldThrow<OptionsValidationException>();
+        exception.Message.ShouldContain(nameof(UmamiPageViewTargetOptions.Retention), StringComparison.Ordinal);
+        exception.Message.ShouldNotContain(retention.ToString(), StringComparison.Ordinal);
     }
 
     [Theory]

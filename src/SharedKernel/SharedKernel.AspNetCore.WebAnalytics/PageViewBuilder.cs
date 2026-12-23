@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using SharedKernel.Privacy;
 
 namespace SharedKernel.AspNetCore.WebAnalytics;
 
@@ -37,7 +38,23 @@ public sealed class PageViewBuilder
         where TTarget : class, IPageViewTarget
     {
         Services.TryAddSingleton<TTarget>();
-        return AddTarget(static services => services.GetRequiredService<TTarget>());
+        return Add(static services => services.GetRequiredService<TTarget>(), requiredConsent: null);
+    }
+
+    /// <summary>
+    /// Adds <typeparamref name="TTarget"/>, resolved from the host's services as a singleton, as a target of the page views of visitors
+    /// who consented to <paramref name="requiredConsent"/>.
+    /// </summary>
+    /// <typeparam name="TTarget">The target.</typeparam>
+    /// <param name="requiredConsent">The category a visitor must have consented to before the target gets their page view.</param>
+    /// <returns>The same builder.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="requiredConsent"/> is not a defined category.</exception>
+    /// <remarks>See <see cref="AddTarget(Func{IServiceProvider, IPageViewTarget}, ConsentCategory)"/>.</remarks>
+    public PageViewBuilder AddTarget<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TTarget>(ConsentCategory requiredConsent)
+        where TTarget : class, IPageViewTarget
+    {
+        Services.TryAddSingleton<TTarget>();
+        return AddTarget(static services => services.GetRequiredService<TTarget>(), requiredConsent);
     }
 
     /// <summary>
@@ -52,7 +69,41 @@ public sealed class PageViewBuilder
     {
         ArgumentNullException.ThrowIfNull(factory);
 
-        Services.AddSingleton(new PageViewTargetRegistration(factory));
+        return Add(factory, requiredConsent: null);
+    }
+
+    /// <summary>
+    /// Adds the target that <paramref name="factory"/> creates as a target of the page views of visitors who consented to
+    /// <paramref name="requiredConsent"/>. The factory runs once, when the host starts, after the settings were checked.
+    /// </summary>
+    /// <param name="factory">Creates the target from the host's services.</param>
+    /// <param name="requiredConsent">The category a visitor must have consented to before the target gets their page view.</param>
+    /// <returns>The same builder.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="factory"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="requiredConsent"/> is not a defined category.</exception>
+    /// <remarks>
+    /// The page view of a visitor without that consent is not put on this target's queue and is not counted as dropped; every other
+    /// target still gets it. The consent comes from <c>IConsentAccessor</c> of <c>PandaBear.SharedKernel.AspNetCore.Consent</c>, so the
+    /// host must call <c>builder.AddConsent()</c>: without it the host stops at start with an <see cref="InvalidOperationException"/>
+    /// that says so. Register a <see cref="ProcessingDeclaration"/> of the category that requires consent for what the target does:
+    /// a category that no declaration of the catalog names is never granted, and one that no declaration requires consent for is
+    /// granted to every visitor. <see cref="ConsentCategory.StrictlyNecessary"/> is always granted. Call it only when the target's
+    /// setting is present.
+    /// </remarks>
+    public PageViewBuilder AddTarget(Func<IServiceProvider, IPageViewTarget> factory, ConsentCategory requiredConsent)
+    {
+        ArgumentNullException.ThrowIfNull(factory);
+        if (!Enum.IsDefined(requiredConsent))
+        {
+            throw new ArgumentOutOfRangeException(nameof(requiredConsent), "The category is not a defined value.");
+        }
+
+        return Add(factory, requiredConsent);
+    }
+
+    private PageViewBuilder Add(Func<IServiceProvider, IPageViewTarget> factory, ConsentCategory? requiredConsent)
+    {
+        Services.AddSingleton(new PageViewTargetRegistration(factory, requiredConsent));
         Services.AddMetrics();
         Services.TryAddSingleton(TimeProvider.System);
         Services.TryAddSingleton<PageViewMetrics>();

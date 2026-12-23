@@ -1,7 +1,7 @@
 namespace SharedKernel.AspNetCore.WebAnalytics;
 
 /// <summary>
-/// A destination of page views, such as Umami. Register it with <see cref="PageViewBuilder.AddTarget{TTarget}"/> or
+/// A destination of page views, such as Umami. Register it with <see cref="PageViewBuilder.AddTarget{TTarget}()"/> or
 /// <see cref="PageViewBuilder.AddTarget(Func{IServiceProvider, IPageViewTarget})"/> only when its own setting is present, so a site
 /// without that setting captures and sends nothing for it.
 /// </summary>
