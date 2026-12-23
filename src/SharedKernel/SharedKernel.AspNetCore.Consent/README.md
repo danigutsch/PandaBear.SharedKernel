@@ -68,6 +68,22 @@ visitor's own choice, and changing it changes only what that visitor is shown.
   uses cookies is added or a declaration changes.
 - A value that is missing, malformed, out of range or tampered with counts as no decision. It never throws and is never logged.
 
+## Caching
+
+A page whose content follows the visitor's consent must not be served from a shared cache to a visitor who chose otherwise. Everything
+that renders by `ConsentState` calls `HttpContext.VaryByConsent()`:
+
+```csharp
+context.VaryByConsent();   // Vary: Cookie, Sec-GPC, DNT
+if (consent.GetState(context).IsGranted(ConsentCategory.Analytics)) { /* render the tag */ }
+```
+
+It adds `Cookie`, `Sec-GPC` and `DNT` to `Vary`, keeps the values already there and adds none twice. `UseDefaultPublicCaching` of
+`PandaBear.SharedKernel.HttpCaching.AspNetCore` leaves a response that varies by `Cookie` without its `public` header. It does nothing
+when no declaration requires consent, so a site whose features need none stays cacheable, and nothing when the response has started or
+already varies by `*`. `IConsentAccessor.GetState` does not call it: a server-side sender reads the state without changing the page.
+The components of `PandaBear.SharedKernel.Blazor.Consent` call it themselves.
+
 ## Privacy signals
 
 With `HonorPrivacySignals` on, a request with `Sec-GPC: 1` or `DNT: 1` and no valid decision of the visitor denies every category

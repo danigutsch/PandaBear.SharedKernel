@@ -312,7 +312,7 @@
       "path": "tests/SharedKernel.Blazor.Consent.Tests.System/SharedKernel.Blazor.Consent.Tests.System.csproj",
       "register": "tests/README.md",
       "seams": [
-        {"sut":"src/SharedKernel/SharedKernel.Blazor.Consent/SharedKernel.Blazor.Consent.csproj","type":"System","dependency":"playwright","capabilities":["ConsentBannerBrowser"],"lane":"browser"}
+        {"sut":"src/SharedKernel/SharedKernel.Blazor.Consent/SharedKernel.Blazor.Consent.csproj","type":"System","dependency":"playwright","capabilities":["ConsentBannerBrowser","ConsentCaching"],"lane":"browser"}
       ]
     },
     {
@@ -326,7 +326,7 @@
       "path": "tests/SharedKernel.AspNetCore.Consent.Tests.Component/SharedKernel.AspNetCore.Consent.Tests.Component.csproj",
       "register": "tests/README.md",
       "seams": [
-        {"sut":"src/SharedKernel/SharedKernel.AspNetCore.Consent/SharedKernel.AspNetCore.Consent.csproj","type":"Component","dependency":"test-server","capabilities":["ConsentAccessor", "CookieAudit", "ConsentEndpoints"],"lane":"library"}
+        {"sut":"src/SharedKernel/SharedKernel.AspNetCore.Consent/SharedKernel.AspNetCore.Consent.csproj","type":"Component","dependency":"test-server","capabilities":["ConsentAccessor", "CookieAudit", "ConsentEndpoints", "VaryByConsent"],"lane":"library"}
       ]
     },
     {

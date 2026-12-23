@@ -13,7 +13,10 @@ namespace SharedKernel.Blazor.Consent;
 /// and the script element that loads <c>fbevents.js</c> from <c>connect.facebook.net</c>; without consent no Meta script is loaded. It
 /// renders nothing when <see cref="MetaPixelOptions.PixelId" /> is not set. Place it in the page's <c>head</c>.
 /// </summary>
-/// <remarks>Render it with static server rendering: it needs the cascading <see cref="HttpContext" />.</remarks>
+/// <remarks>
+/// Render it with static server rendering: it needs the cascading <see cref="HttpContext" />. Its markup follows the visitor's consent, so
+/// it calls <see cref="ConsentResponseExtensions.VaryByConsent" /> and the page is never marked for shared caches.
+/// </remarks>
 public sealed class MetaPixel : ComponentBase
 {
     [CascadingParameter]
@@ -42,7 +45,7 @@ public sealed class MetaPixel : ComponentBase
     /// <exception cref="ArgumentException"><see cref="Nonce" /> or <see cref="EventId" /> has characters that a script must not receive.</exception>
     protected override void OnParametersSet()
     {
-        ConsentForm.Require(Context, nameof(MetaPixel));
+        var context = ConsentForm.Require(Context, nameof(MetaPixel));
         TagScript.RequireNonce(Nonce);
         if (EventId is not null && !TagValue.IsEventId(EventId))
         {
@@ -52,6 +55,11 @@ public sealed class MetaPixel : ComponentBase
         if (Options.Value.Problem() is { } problem)
         {
             throw new InvalidOperationException("The Meta Pixel settings are invalid: " + problem);
+        }
+
+        if (Options.Value.IsActive)
+        {
+            context.VaryByConsent();
         }
     }
 

@@ -12,7 +12,8 @@ namespace SharedKernel.AspNetCore.Consent.Tests.Component;
 
 /// <summary>
 /// A site on a test server with consent: <c>/state</c> prints the consent state, <c>/token</c> hands out an antiforgery token,
-/// <c>/set/{name}</c> sets a cookie with the value <see cref="CookieValue"/>, and <c>/page</c> answers plain text.
+/// <c>/set/{name}</c> sets a cookie with the value <see cref="CookieValue"/>, <c>/page</c> answers plain text, and <c>/varied</c> answers a
+/// text that it marks as varying by consent.
 /// </summary>
 internal sealed class ConsentTestApp : IAsyncDisposable
 {
@@ -93,6 +94,22 @@ internal sealed class ConsentTestApp : IAsyncDisposable
         {
             var state = consent.GetState(context);
             return $"needed={state.IsDecisionNeeded};signal={state.PrivacySignalDenied};granted={string.Join(',', state.GrantedCategories)};decided={state.DecidedAt is not null}";
+        });
+        app.MapGet("/varied", (HttpContext context, string? vary) =>
+        {
+            if (vary is not null)
+            {
+                context.Response.Headers.Vary = vary;
+            }
+
+            context.VaryByConsent();
+            return "varied";
+        });
+        app.MapGet("/varied-late", async (HttpContext context) =>
+        {
+            await context.Response.StartAsync(context.RequestAborted);
+            context.VaryByConsent();
+            await context.Response.WriteAsync("late", context.RequestAborted);
         });
         app.MapGet("/token", (HttpContext context, IAntiforgery antiforgery) => antiforgery.GetAndStoreTokens(context).RequestToken);
         app.MapGet("/mixed", (HttpContext context) =>

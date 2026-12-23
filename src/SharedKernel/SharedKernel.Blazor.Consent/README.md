@@ -44,6 +44,15 @@ app.MapConsent();
 
 Put `<ConsentPreferences />` and `<CookiePolicyTable />` on the pages a footer link and the privacy policy point to.
 
+### Caching
+
+`ConsentBanner`, `ConsentPreferences`, and `GoogleTag` and `MetaPixel` when they have an id, render differently for each visitor. Each
+calls `HttpContext.VaryByConsent()` of `PandaBear.SharedKernel.AspNetCore.Consent`, which adds `Vary: Cookie, Sec-GPC, DNT` when some
+declaration needs consent. `UseDefaultPublicCaching` then leaves the page without its `public` header, so a shared cache never serves
+the page of a visitor who consented, with the tag loaders, to one who refused. A site whose catalog needs no consent gets no `Vary`
+and stays cacheable, and so does a page that holds only `CookiePolicyTable`. A page that shows the banner also carries the antiforgery
+token, and antiforgery marks it `no-cache, no-store`. Markup of your own that follows `ConsentState` calls `VaryByConsent()` itself.
+
 ### ConsentBanner
 
 Renders only while `IConsentAccessor` says `IsDecisionNeeded`: some declaration needs consent, the visitor has no valid decision for the

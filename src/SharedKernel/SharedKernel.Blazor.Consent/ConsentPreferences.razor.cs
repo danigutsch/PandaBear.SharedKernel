@@ -12,7 +12,10 @@ namespace SharedKernel.Blazor.Consent;
 /// to what the visitor allows now, and a button that saves the choice and one that withdraws every optional category. It renders
 /// nothing when no declaration needs consent. It posts to the endpoints that <c>MapConsent</c> maps, with the antiforgery token.
 /// </summary>
-/// <remarks>Render it with static server rendering: it needs the cascading <see cref="HttpContext" />.</remarks>
+/// <remarks>
+/// Render it with static server rendering: it needs the cascading <see cref="HttpContext" />. Its markup follows the visitor's consent, so
+/// it calls <see cref="ConsentResponseExtensions.VaryByConsent" /> and the page is never marked for shared caches.
+/// </remarks>
 public sealed partial class ConsentPreferences
 {
     private bool _show;
@@ -55,6 +58,7 @@ public sealed partial class ConsentPreferences
     protected override void OnParametersSet()
     {
         var context = ConsentForm.Require(Context, nameof(ConsentPreferences));
+        context.VaryByConsent();
         _categories = Catalog.CategoriesRequiringConsent;
         _show = _categories.Count > 0;
         if (!_show)

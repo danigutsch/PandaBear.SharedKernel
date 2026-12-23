@@ -13,6 +13,7 @@ SharedKernel.AspNetCore.Consent.ConsentOptions.HonorPrivacySignals.get -> bool
 SharedKernel.AspNetCore.Consent.ConsentOptions.HonorPrivacySignals.set -> void
 SharedKernel.AspNetCore.Consent.ConsentOptions.Lifetime.get -> System.TimeSpan
 SharedKernel.AspNetCore.Consent.ConsentOptions.Lifetime.set -> void
+SharedKernel.AspNetCore.Consent.ConsentResponseExtensions
 SharedKernel.AspNetCore.Consent.ConsentState
 SharedKernel.AspNetCore.Consent.ConsentState.CatalogVersion.get -> string!
 SharedKernel.AspNetCore.Consent.ConsentState.DecidedAt.get -> System.DateTimeOffset?
@@ -41,3 +42,4 @@ static SharedKernel.AspNetCore.Consent.ConsentApplicationBuilderExtensions.UseCo
 static SharedKernel.AspNetCore.Consent.ConsentHostApplicationBuilderExtensions.AddConsent(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, System.Action<SharedKernel.AspNetCore.Consent.ConsentOptions!>? configure = null) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 static SharedKernel.AspNetCore.Consent.ConsentOptions.DefaultLifetime.get -> System.TimeSpan
 static SharedKernel.AspNetCore.Consent.ConsentOptions.MaximumLifetime.get -> System.TimeSpan
+static SharedKernel.AspNetCore.Consent.ConsentResponseExtensions.VaryByConsent(this Microsoft.AspNetCore.Http.HttpContext! context) -> void

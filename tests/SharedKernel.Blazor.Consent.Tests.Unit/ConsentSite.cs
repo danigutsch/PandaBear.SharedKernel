@@ -53,6 +53,12 @@ internal sealed class ConsentSite : IDisposable
     public static ConsentSite WithMetaPixel() =>
         Create([Features.Marketing], services => services.AddMetaPixel(options => options.PixelId = "1234567890"));
 
+    /// <summary>Resolves a service of the site.</summary>
+    /// <typeparam name="T">The service.</typeparam>
+    /// <returns>The service.</returns>
+    public T Get<T>()
+        where T : notnull => _host.Services.GetRequiredService<T>();
+
     /// <summary>Makes the services of the site available to the components of a bUnit context.</summary>
     /// <param name="context">The context.</param>
     public void Install(BunitContext context)
@@ -75,7 +81,7 @@ internal sealed class ConsentSite : IDisposable
     /// <returns>The request context.</returns>
     public DefaultHttpContext Visit(string path = "/tours", string query = "", string pathBase = "", ConsentCategory[]? granted = null, params (string Name, string Value)[] headers)
     {
-        var context = new DefaultHttpContext();
+        var context = new DefaultHttpContext { RequestServices = _host.Services };
         context.Request.Path = path;
         context.Request.QueryString = new QueryString(query);
         context.Request.PathBase = pathBase;
