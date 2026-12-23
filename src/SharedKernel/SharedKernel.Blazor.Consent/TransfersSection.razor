@@ -1,0 +1,20 @@
+@inherits PrivacyNoticeComponent
+@if (_transfers.Count > 0)
+{
+    <section class="@SectionClass" aria-labelledby="privacy-notice-transfers" @attributes="AdditionalAttributes">
+        @Title("privacy-notice-transfers", NoticeKeys.TransfersTitle)
+        <p>@Words.Get(NoticeKeys.TransfersDescription)</p>
+        <dl class="privacy-notice__facts">
+            @foreach (var (destination, transfer) in _transfers)
+            {
+                <dt>@Value(destination)</dt>
+                <dd>
+                    @Value(transfer?.Safeguard is { } safeguard ? Words.Get(NoticeKeys.Safeguard(safeguard)) : null)@if (transfer?.CopyAddress is { } copy)
+                    {
+                        <text> (</text>@Link(copy.AbsoluteUri, Words.Get(NoticeKeys.TransfersCopy))<text>)</text>
+                    }
+                </dd>
+            }
+        </dl>
+    </section>
+}

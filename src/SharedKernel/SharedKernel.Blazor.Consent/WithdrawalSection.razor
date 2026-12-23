@@ -1,0 +1,9 @@
+@inherits PrivacyNoticeComponent
+@if (Catalog.RequiresConsent)
+{
+    <section class="@SectionClass" aria-labelledby="privacy-notice-withdrawal" @attributes="AdditionalAttributes">
+        @Title("privacy-notice-withdrawal", NoticeKeys.WithdrawalTitle)
+        <p>@Words.Get(NoticeKeys.WithdrawalDescription)</p>
+        <p><a href="@PreferencesHref">@Words.Get(NoticeKeys.WithdrawalLink)</a></p>
+    </section>
+}

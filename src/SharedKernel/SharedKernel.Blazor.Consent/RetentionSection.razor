@@ -1,0 +1,19 @@
+@inherits PrivacyNoticeComponent
+@if (Profile.ServerLogRetention is not null || Profile.Retention.Count > 0)
+{
+    <section class="@SectionClass" aria-labelledby="privacy-notice-retention" @attributes="AdditionalAttributes">
+        @Title("privacy-notice-retention", NoticeKeys.RetentionTitle)
+        <dl class="privacy-notice__facts">
+            @if (Profile.ServerLogRetention is { } logs)
+            {
+                <dt>@Words.Get(NoticeKeys.RetentionServerLogs)</dt>
+                <dd>@Period(logs)</dd>
+            }
+            @foreach (var statement in Profile.Retention)
+            {
+                <dt>@Value(statement.Label)</dt>
+                <dd>@Period(statement.Period)</dd>
+            }
+        </dl>
+    </section>
+}

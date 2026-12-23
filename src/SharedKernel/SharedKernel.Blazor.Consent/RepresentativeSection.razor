@@ -1,0 +1,16 @@
+@inherits PrivacyNoticeComponent
+@if (Profile.Representative is { } representative)
+{
+    <section class="@SectionClass" aria-labelledby="privacy-notice-representative" @attributes="AdditionalAttributes">
+        @Title("privacy-notice-representative", NoticeKeys.RepresentativeTitle)
+        <p>@Words.Get(NoticeKeys.RepresentativeDescription)</p>
+        <dl class="privacy-notice__facts">
+            <dt>@Words.Get(NoticeKeys.Name)</dt>
+            <dd>@Value(representative.Name)</dd>
+            <dt>@Words.Get(NoticeKeys.PostalAddress)</dt>
+            <dd>@Value(representative.PostalAddress)</dd>
+            <dt>@Words.Get(NoticeKeys.Email)</dt>
+            <dd>@Mail(representative.Email)</dd>
+        </dl>
+    </section>
+}

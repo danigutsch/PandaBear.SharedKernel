@@ -1,4 +1,6 @@
 #nullable enable
+SharedKernel.Blazor.Consent.AuthoritiesSection
+SharedKernel.Blazor.Consent.AuthoritiesSection.AuthoritiesSection() -> void
 SharedKernel.Blazor.Consent.ConsentBanner
 SharedKernel.Blazor.Consent.ConsentBanner.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 SharedKernel.Blazor.Consent.ConsentBanner.AdditionalAttributes.set -> void
@@ -22,6 +24,8 @@ SharedKernel.Blazor.Consent.ConsentTexts.CategoryDescription(SharedKernel.Privac
 SharedKernel.Blazor.Consent.ConsentTexts.CategoryName(SharedKernel.Privacy.ConsentCategory category) -> string!
 SharedKernel.Blazor.Consent.ConsentTexts.Format(string! key, params object![]! arguments) -> string!
 SharedKernel.Blazor.Consent.ConsentTexts.Get(string! key) -> string!
+SharedKernel.Blazor.Consent.ControllerSection
+SharedKernel.Blazor.Consent.ControllerSection.ControllerSection() -> void
 SharedKernel.Blazor.Consent.CookiePolicyTable
 SharedKernel.Blazor.Consent.CookiePolicyTable.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 SharedKernel.Blazor.Consent.CookiePolicyTable.AdditionalAttributes.set -> void
@@ -30,6 +34,8 @@ SharedKernel.Blazor.Consent.CookiePolicyTable.Class.set -> void
 SharedKernel.Blazor.Consent.CookiePolicyTable.CookiePolicyTable() -> void
 SharedKernel.Blazor.Consent.CookiePolicyTable.Texts.get -> SharedKernel.Blazor.Consent.ConsentTexts?
 SharedKernel.Blazor.Consent.CookiePolicyTable.Texts.set -> void
+SharedKernel.Blazor.Consent.DataProtectionOfficerSection
+SharedKernel.Blazor.Consent.DataProtectionOfficerSection.DataProtectionOfficerSection() -> void
 SharedKernel.Blazor.Consent.GoogleConsentSignals
 SharedKernel.Blazor.Consent.GoogleConsentSignals.AdPersonalization = 8 -> SharedKernel.Blazor.Consent.GoogleConsentSignals
 SharedKernel.Blazor.Consent.GoogleConsentSignals.AdStorage = 1 -> SharedKernel.Blazor.Consent.GoogleConsentSignals
@@ -63,12 +69,41 @@ SharedKernel.Blazor.Consent.MetaPixelOptions
 SharedKernel.Blazor.Consent.MetaPixelOptions.MetaPixelOptions() -> void
 SharedKernel.Blazor.Consent.MetaPixelOptions.PixelId.get -> string?
 SharedKernel.Blazor.Consent.MetaPixelOptions.PixelId.set -> void
+SharedKernel.Blazor.Consent.PrivacyNotice
+SharedKernel.Blazor.Consent.PrivacyNotice.PreferencesHref.get -> string!
+SharedKernel.Blazor.Consent.PrivacyNotice.PreferencesHref.set -> void
+SharedKernel.Blazor.Consent.PrivacyNotice.PrivacyNotice() -> void
+SharedKernel.Blazor.Consent.PrivacyNoticeComponent
+SharedKernel.Blazor.Consent.PrivacyNoticeComponent.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+SharedKernel.Blazor.Consent.PrivacyNoticeComponent.AdditionalAttributes.set -> void
+SharedKernel.Blazor.Consent.PrivacyNoticeComponent.Class.get -> string?
+SharedKernel.Blazor.Consent.PrivacyNoticeComponent.Class.set -> void
+SharedKernel.Blazor.Consent.PrivacyNoticeComponent.HeadingLevel.get -> int
+SharedKernel.Blazor.Consent.PrivacyNoticeComponent.HeadingLevel.set -> void
+SharedKernel.Blazor.Consent.PrivacyNoticeComponent.Texts.get -> SharedKernel.Blazor.Consent.ConsentTexts?
+SharedKernel.Blazor.Consent.PrivacyNoticeComponent.Texts.set -> void
+SharedKernel.Blazor.Consent.ProcessingSection
+SharedKernel.Blazor.Consent.ProcessingSection.ProcessingSection() -> void
+SharedKernel.Blazor.Consent.RecipientsSection
+SharedKernel.Blazor.Consent.RecipientsSection.RecipientsSection() -> void
+SharedKernel.Blazor.Consent.RepresentativeSection
+SharedKernel.Blazor.Consent.RepresentativeSection.RepresentativeSection() -> void
+SharedKernel.Blazor.Consent.RetentionSection
+SharedKernel.Blazor.Consent.RetentionSection.RetentionSection() -> void
+SharedKernel.Blazor.Consent.RightsSection
+SharedKernel.Blazor.Consent.RightsSection.RightsSection() -> void
 SharedKernel.Blazor.Consent.TagContentSecurityPolicy
 SharedKernel.Blazor.Consent.TagContentSecurityPolicy.ConnectSources.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Blazor.Consent.TagContentSecurityPolicy.FrameSources.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Blazor.Consent.TagContentSecurityPolicy.ImageSources.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Blazor.Consent.TagContentSecurityPolicy.ScriptSources.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Blazor.Consent.TagServiceCollectionExtensions
+SharedKernel.Blazor.Consent.TransfersSection
+SharedKernel.Blazor.Consent.TransfersSection.TransfersSection() -> void
+SharedKernel.Blazor.Consent.WithdrawalSection
+SharedKernel.Blazor.Consent.WithdrawalSection.PreferencesHref.get -> string!
+SharedKernel.Blazor.Consent.WithdrawalSection.PreferencesHref.set -> void
+SharedKernel.Blazor.Consent.WithdrawalSection.WithdrawalSection() -> void
 static SharedKernel.Blazor.Consent.ConsentTexts.For(System.Globalization.CultureInfo! culture, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? replacements = null) -> SharedKernel.Blazor.Consent.ConsentTexts!
 static SharedKernel.Blazor.Consent.GoogleTagOptions.DefaultWaitForUpdate.get -> System.TimeSpan
 static SharedKernel.Blazor.Consent.GoogleTagOptions.MaximumWaitForUpdate.get -> System.TimeSpan

@@ -60,6 +60,22 @@ The settings are checked when the host starts (`ValidateOnStart`), and a failure
 declarations that claim one cookie, including a feature that claims the consent cookie, also stop the host at start. Nothing is read
 with the reflection-based configuration binder, so the package is trimming- and NativeAOT-safe.
 
+## The operator profile
+
+`builder.AddOperatorProfile()` reads the `OperatorProfile` section and registers the `OperatorProfile` singleton that the privacy notice
+components render. It does not need `AddConsent`. The settings, with an example, are in
+[Privacy and consent](../../../docs/privacy-and-consent.md#the-operator-profile-and-the-privacy-notice).
+
+The profile is checked when the host starts, and one `OptionsValidationException` names every wrong setting, never its value:
+
+| Problem | Development | Other environments |
+| --- | --- | --- |
+| A required value is missing or blank | the host starts and the notice shows a "not configured" marker | the host stops |
+| A declared processor outside `Regions` has no `Transfers` entry | the same | the host stops; the message names the processor from its declaration |
+| A declared feature that needs no consent has no `LegalBases` entry | the same | the host stops; the message names the feature from its declaration |
+| A value is invalid: not an e-mail address, not an absolute `https` address, not a positive time span, not a known regime, safeguard or legal basis | the host stops | the host stops |
+| `Localized` has a section that names no culture, a key that cannot differ by culture, or an entry the profile does not have | the host stops | the host stops |
+
 ## The consent cookie
 
 `{catalog version}.{category mask}.{decided at, Unix seconds}`, for example `3f9a0c6d21b7e845.6.1770000000`: the 16 characters of

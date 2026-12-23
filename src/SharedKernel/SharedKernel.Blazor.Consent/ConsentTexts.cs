@@ -104,7 +104,7 @@ public sealed class ConsentTexts
         WithdrawAll, CurrentStatusGranted, CurrentStatusNone, PolicyColumnName, PolicyColumnPurpose, PolicyColumnLifetime,
         PolicyColumnProvider, PolicyFirstParty, PolicyThirdParty, PolicyCookiesCaption, PolicyProcessorsCaption, PolicyColumnProcessor,
         PolicyColumnRegion, PolicyColumnData, PolicyColumnRetention, PolicyNoticeLink, PolicySelfHosted, PolicyNothing, LifetimeSession,
-        LifetimeMinute, LifetimeMinutes, LifetimeHour, LifetimeHours, LifetimeDay, LifetimeDays, LifetimeUnknown, .. CategoryKeys,
+        LifetimeMinute, LifetimeMinutes, LifetimeHour, LifetimeHours, LifetimeDay, LifetimeDays, LifetimeUnknown, .. CategoryKeys, .. NoticeKeys.All,
     ];
 
     /// <summary>Reads the words of a culture.</summary>

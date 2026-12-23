@@ -3,7 +3,7 @@
     <PropertyGroup>
         <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
         <PackageId>PandaBear.SharedKernel.Blazor.Consent</PackageId>
-        <Description>Accessible, JavaScript-free consent components for static server rendering, derived from the privacy catalog: a banner, a preferences form, a cookie policy table, and Google tag and Meta Pixel components that wait for consent.</Description>
+        <Description>Accessible, JavaScript-free consent components for static server rendering, derived from the privacy catalog: a banner, a preferences form, a cookie policy table, a privacy notice rendered from the operator's settings, and Google tag and Meta Pixel components that wait for consent.</Description>
         <RootNamespace>SharedKernel.Blazor.Consent</RootNamespace>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageTags>blazor;razor-components;consent;cookies;privacy;gdpr;accessibility;static-ssr;shared-kernel;dotnet</PackageTags>
