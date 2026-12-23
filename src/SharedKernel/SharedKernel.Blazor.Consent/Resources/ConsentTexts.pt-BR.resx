@@ -47,4 +47,65 @@
   <data name="Lifetime.Day" xml:space="preserve"><value>1 dia</value></data>
   <data name="Lifetime.Days" xml:space="preserve"><value>{0} dias</value></data>
   <data name="Lifetime.Unknown" xml:space="preserve"><value>Não informado</value></data>
+  <data name="Notice.NotConfigured" xml:space="preserve"><value>(não configurado)</value></data>
+  <data name="Notice.Name" xml:space="preserve"><value>Nome</value></data>
+  <data name="Notice.PostalAddress" xml:space="preserve"><value>Endereço postal</value></data>
+  <data name="Notice.Email" xml:space="preserve"><value>E-mail de contato</value></data>
+  <data name="Notice.Controller.Title" xml:space="preserve"><value>Quem é responsável pelos seus dados</value></data>
+  <data name="Notice.Controller.Description" xml:space="preserve"><value>O controlador, indicado abaixo, decide por que e como os dados pessoais deste site são tratados. Para qualquer pergunta sobre os seus dados, escreva para o e-mail de contato.</value></data>
+  <data name="Notice.Officer.Title" xml:space="preserve"><value>Encarregado pelo tratamento de dados pessoais</value></data>
+  <data name="Notice.Officer.Description" xml:space="preserve"><value>Você pode escrever ao encarregado sobre qualquer assunto relativo aos seus dados pessoais.</value></data>
+  <data name="Notice.Representative.Title" xml:space="preserve"><value>Representante do controlador</value></data>
+  <data name="Notice.Representative.Description" xml:space="preserve"><value>Você também pode escrever ao representante do controlador sobre os seus dados pessoais.</value></data>
+  <data name="Notice.Processing.Title" xml:space="preserve"><value>O que tratamos e para quê</value></data>
+  <data name="Notice.Processing.None" xml:space="preserve"><value>Este site não declara nenhum tratamento.</value></data>
+  <data name="Notice.Processing.Data" xml:space="preserve"><value>Dados: {0}</value></data>
+  <data name="Notice.Processing.Browser" xml:space="preserve"><value>Armazenado no seu navegador: {0}</value></data>
+  <data name="Notice.Processing.Recipient" xml:space="preserve"><value>Recebido por: {0}</value></data>
+  <data name="Notice.Processing.Retention" xml:space="preserve"><value>Por quanto tempo os dados são guardados: {0}</value></data>
+  <data name="Notice.Recipients.Title" xml:space="preserve"><value>Quem recebe os seus dados</value></data>
+  <data name="Notice.Recipients.Description" xml:space="preserve"><value>Estes serviços recebem dados sobre a sua visita ou os tratam para nós:</value></data>
+  <data name="Notice.Recipients.None" xml:space="preserve"><value>Este site não declara nenhum destinatário dos seus dados.</value></data>
+  <data name="Notice.Transfers.Title" xml:space="preserve"><value>Transferências para outras regiões</value></data>
+  <data name="Notice.Transfers.Description" xml:space="preserve"><value>Os seus dados também vão para outras regiões. Para cada transferência, esta é a garantia:</value></data>
+  <data name="Notice.Transfers.Copy" xml:space="preserve"><value>Onde obter uma cópia</value></data>
+  <data name="Notice.Retention.Title" xml:space="preserve"><value>Por quanto tempo guardamos outros dados</value></data>
+  <data name="Notice.Retention.ServerLogs" xml:space="preserve"><value>Registros do servidor</value></data>
+  <data name="Notice.Rights.Title" xml:space="preserve"><value>Os seus direitos</value></data>
+  <data name="Notice.Rights.Contact" xml:space="preserve"><value>Para exercer qualquer um destes direitos, escreva para:</value></data>
+  <data name="Notice.Withdrawal.Title" xml:space="preserve"><value>Retirada do seu consentimento</value></data>
+  <data name="Notice.Withdrawal.Description" xml:space="preserve"><value>Você pode retirar o seu consentimento a qualquer momento. A retirada não altera o que foi feito com o seu consentimento antes dela.</value></data>
+  <data name="Notice.Withdrawal.Link" xml:space="preserve"><value>Alterar ou retirar o seu consentimento</value></data>
+  <data name="Notice.Authorities.Title" xml:space="preserve"><value>Reclamações a uma autoridade</value></data>
+  <data name="Notice.Authorities.Description" xml:space="preserve"><value>Você pode reclamar a uma autoridade de proteção de dados sobre o tratamento dos seus dados:</value></data>
+  <data name="Safeguard.AdequacyDecision" xml:space="preserve"><value>decisão de adequação</value></data>
+  <data name="Safeguard.StandardContractualClauses" xml:space="preserve"><value>cláusulas-padrão contratuais</value></data>
+  <data name="Safeguard.Consent" xml:space="preserve"><value>o seu consentimento específico para a transferência</value></data>
+  <data name="Regime.Gdpr.Name" xml:space="preserve"><value>Regulamento Geral sobre a Proteção de Dados (GDPR)</value></data>
+  <data name="Regime.Lgpd.Name" xml:space="preserve"><value>Lei Geral de Proteção de Dados Pessoais (LGPD)</value></data>
+  <data name="Regime.Gdpr.Right.Access" xml:space="preserve"><value>Acesso aos seus dados pessoais e uma cópia deles</value></data>
+  <data name="Regime.Gdpr.Right.Rectification" xml:space="preserve"><value>Correção de dados inexatos e complementação de dados incompletos</value></data>
+  <data name="Regime.Gdpr.Right.Erasure" xml:space="preserve"><value>Apagamento dos seus dados</value></data>
+  <data name="Regime.Gdpr.Right.Restriction" xml:space="preserve"><value>Limitação do tratamento</value></data>
+  <data name="Regime.Gdpr.Right.Notification" xml:space="preserve"><value>Informação sobre os destinatários que foram avisados de uma correção, um apagamento ou uma limitação</value></data>
+  <data name="Regime.Gdpr.Right.Portability" xml:space="preserve"><value>Receber os dados que você forneceu em formato de leitura automática, ou pedir que sejam enviados a outro controlador</value></data>
+  <data name="Regime.Gdpr.Right.Objection" xml:space="preserve"><value>Oposição ao tratamento, inclusive para marketing direto</value></data>
+  <data name="Regime.Gdpr.Right.AutomatedDecisions" xml:space="preserve"><value>Não ficar sujeito a uma decisão baseada apenas em tratamento automatizado que tenha efeitos jurídicos ou igualmente significativos para você</value></data>
+  <data name="Regime.Lgpd.Right.Confirmation" xml:space="preserve"><value>Confirmação de que os seus dados são tratados</value></data>
+  <data name="Regime.Lgpd.Right.Access" xml:space="preserve"><value>Acesso aos seus dados</value></data>
+  <data name="Regime.Lgpd.Right.Correction" xml:space="preserve"><value>Correção de dados incompletos, inexatos ou desatualizados</value></data>
+  <data name="Regime.Lgpd.Right.Anonymisation" xml:space="preserve"><value>Anonimização, bloqueio ou eliminação de dados desnecessários, excessivos ou tratados em desconformidade com a lei</value></data>
+  <data name="Regime.Lgpd.Right.Portability" xml:space="preserve"><value>Portabilidade dos seus dados a outro fornecedor</value></data>
+  <data name="Regime.Lgpd.Right.Deletion" xml:space="preserve"><value>Eliminação dos dados tratados com o seu consentimento</value></data>
+  <data name="Regime.Lgpd.Right.Sharing" xml:space="preserve"><value>Informação sobre as entidades públicas e privadas com as quais os seus dados foram compartilhados</value></data>
+  <data name="Regime.Lgpd.Right.Refusal" xml:space="preserve"><value>Informação sobre a possibilidade de não dar o consentimento e sobre as consequências da negativa</value></data>
+  <data name="Regime.Lgpd.Right.Revocation" xml:space="preserve"><value>Revogação do seu consentimento</value></data>
+  <data name="Regime.Lgpd.Right.Petition" xml:space="preserve"><value>Petição à autoridade nacional</value></data>
+  <data name="Regime.Lgpd.Right.Opposition" xml:space="preserve"><value>Oposição a tratamento feito sem o seu consentimento, em caso de descumprimento da lei</value></data>
+  <data name="Notice.Processing.Basis" xml:space="preserve"><value>Base legal:</value></data>
+  <data name="Notice.Processing.Consent" xml:space="preserve"><value>o seu consentimento</value></data>
+  <data name="Notice.Processing.Interest" xml:space="preserve"><value>Interesse buscado:</value></data>
+  <data name="LegalBasis.LegitimateInterests" xml:space="preserve"><value>legítimo interesse</value></data>
+  <data name="LegalBasis.Contract" xml:space="preserve"><value>execução de um contrato</value></data>
+  <data name="LegalBasis.LegalObligation" xml:space="preserve"><value>obrigação legal</value></data>
 </root>

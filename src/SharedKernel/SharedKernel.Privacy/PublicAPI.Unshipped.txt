@@ -18,6 +18,74 @@ SharedKernel.Privacy.DataFlowDeclaration.DataCategories.get -> System.Collection
 SharedKernel.Privacy.DataFlowDeclaration.DataFlowDeclaration(System.Collections.Generic.IEnumerable<string!>? dataCategories = null, SharedKernel.Privacy.ProcessorDeclaration? processor = null, System.TimeSpan? retention = null) -> void
 SharedKernel.Privacy.DataFlowDeclaration.Processor.get -> SharedKernel.Privacy.ProcessorDeclaration?
 SharedKernel.Privacy.DataFlowDeclaration.Retention.get -> System.TimeSpan?
+SharedKernel.Privacy.DataProtectionOfficer
+SharedKernel.Privacy.DataProtectionOfficer.DataProtectionOfficer() -> void
+SharedKernel.Privacy.DataProtectionOfficer.Email.get -> string?
+SharedKernel.Privacy.DataProtectionOfficer.Email.set -> void
+SharedKernel.Privacy.DataProtectionOfficer.Name.get -> string?
+SharedKernel.Privacy.DataProtectionOfficer.Name.set -> void
+SharedKernel.Privacy.DataTransfer
+SharedKernel.Privacy.DataTransfer.CopyAddress.get -> System.Uri?
+SharedKernel.Privacy.DataTransfer.CopyAddress.set -> void
+SharedKernel.Privacy.DataTransfer.DataTransfer() -> void
+SharedKernel.Privacy.DataTransfer.Processor.get -> string?
+SharedKernel.Privacy.DataTransfer.Processor.set -> void
+SharedKernel.Privacy.DataTransfer.Region.get -> string?
+SharedKernel.Privacy.DataTransfer.Region.set -> void
+SharedKernel.Privacy.DataTransfer.Safeguard.get -> SharedKernel.Privacy.TransferSafeguard?
+SharedKernel.Privacy.DataTransfer.Safeguard.set -> void
+SharedKernel.Privacy.IdentificationLine
+SharedKernel.Privacy.IdentificationLine.IdentificationLine() -> void
+SharedKernel.Privacy.IdentificationLine.Label.get -> string?
+SharedKernel.Privacy.IdentificationLine.Label.set -> void
+SharedKernel.Privacy.IdentificationLine.Value.get -> string?
+SharedKernel.Privacy.IdentificationLine.Value.set -> void
+SharedKernel.Privacy.LegalBasis
+SharedKernel.Privacy.LegalBasis.Contract = 1 -> SharedKernel.Privacy.LegalBasis
+SharedKernel.Privacy.LegalBasis.LegalObligation = 2 -> SharedKernel.Privacy.LegalBasis
+SharedKernel.Privacy.LegalBasis.LegitimateInterests = 0 -> SharedKernel.Privacy.LegalBasis
+SharedKernel.Privacy.LegalBasisStatement
+SharedKernel.Privacy.LegalBasisStatement.Basis.get -> SharedKernel.Privacy.LegalBasis?
+SharedKernel.Privacy.LegalBasisStatement.Basis.set -> void
+SharedKernel.Privacy.LegalBasisStatement.Feature.get -> string?
+SharedKernel.Privacy.LegalBasisStatement.Feature.set -> void
+SharedKernel.Privacy.LegalBasisStatement.Interest.get -> string?
+SharedKernel.Privacy.LegalBasisStatement.Interest.set -> void
+SharedKernel.Privacy.LegalBasisStatement.LegalBasisStatement() -> void
+SharedKernel.Privacy.OperatorProfile
+SharedKernel.Privacy.OperatorProfile.DataProtectionOfficer.get -> SharedKernel.Privacy.DataProtectionOfficer?
+SharedKernel.Privacy.OperatorProfile.DataProtectionOfficer.set -> void
+SharedKernel.Privacy.OperatorProfile.Email.get -> string?
+SharedKernel.Privacy.OperatorProfile.Email.set -> void
+SharedKernel.Privacy.OperatorProfile.FindLegalBasis(string! feature) -> SharedKernel.Privacy.LegalBasisStatement?
+SharedKernel.Privacy.OperatorProfile.FindTransfer(SharedKernel.Privacy.ProcessorDeclaration! processor) -> SharedKernel.Privacy.DataTransfer?
+SharedKernel.Privacy.OperatorProfile.For(System.Globalization.CultureInfo! culture) -> SharedKernel.Privacy.OperatorProfile!
+SharedKernel.Privacy.OperatorProfile.Identification.get -> System.Collections.Generic.IList<SharedKernel.Privacy.IdentificationLine!>!
+SharedKernel.Privacy.OperatorProfile.IsTransfer(SharedKernel.Privacy.ProcessorDeclaration! processor) -> bool
+SharedKernel.Privacy.OperatorProfile.LegalBases.get -> System.Collections.Generic.IList<SharedKernel.Privacy.LegalBasisStatement!>!
+SharedKernel.Privacy.OperatorProfile.LegalName.get -> string?
+SharedKernel.Privacy.OperatorProfile.LegalName.set -> void
+SharedKernel.Privacy.OperatorProfile.Localized.get -> System.Collections.Generic.IDictionary<string!, SharedKernel.Privacy.OperatorProfile!>!
+SharedKernel.Privacy.OperatorProfile.OperatorProfile() -> void
+SharedKernel.Privacy.OperatorProfile.PostalAddress.get -> string?
+SharedKernel.Privacy.OperatorProfile.PostalAddress.set -> void
+SharedKernel.Privacy.OperatorProfile.Regimes.get -> System.Collections.Generic.IList<SharedKernel.Privacy.PrivacyRegime>!
+SharedKernel.Privacy.OperatorProfile.Regions.get -> System.Collections.Generic.IList<string!>!
+SharedKernel.Privacy.OperatorProfile.Representative.get -> SharedKernel.Privacy.OperatorRepresentative?
+SharedKernel.Privacy.OperatorProfile.Representative.set -> void
+SharedKernel.Privacy.OperatorProfile.Retention.get -> System.Collections.Generic.IList<SharedKernel.Privacy.RetentionStatement!>!
+SharedKernel.Privacy.OperatorProfile.ServerLogRetention.get -> System.TimeSpan?
+SharedKernel.Privacy.OperatorProfile.ServerLogRetention.set -> void
+SharedKernel.Privacy.OperatorProfile.SupervisoryAuthorities.get -> System.Collections.Generic.IList<SharedKernel.Privacy.SupervisoryAuthority!>!
+SharedKernel.Privacy.OperatorProfile.Transfers.get -> System.Collections.Generic.IList<SharedKernel.Privacy.DataTransfer!>!
+SharedKernel.Privacy.OperatorRepresentative
+SharedKernel.Privacy.OperatorRepresentative.Email.get -> string?
+SharedKernel.Privacy.OperatorRepresentative.Email.set -> void
+SharedKernel.Privacy.OperatorRepresentative.Name.get -> string?
+SharedKernel.Privacy.OperatorRepresentative.Name.set -> void
+SharedKernel.Privacy.OperatorRepresentative.OperatorRepresentative() -> void
+SharedKernel.Privacy.OperatorRepresentative.PostalAddress.get -> string?
+SharedKernel.Privacy.OperatorRepresentative.PostalAddress.set -> void
 SharedKernel.Privacy.PrivacyCatalog
 SharedKernel.Privacy.PrivacyCatalog.CategoriesRequiringConsent.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Privacy.ConsentCategory>!
 SharedKernel.Privacy.PrivacyCatalog.Covers(string! cookieName) -> SharedKernel.Privacy.ProcessingDeclaration?
@@ -26,6 +94,9 @@ SharedKernel.Privacy.PrivacyCatalog.FindCookie(string! cookieName) -> SharedKern
 SharedKernel.Privacy.PrivacyCatalog.PrivacyCatalog(System.Collections.Generic.IEnumerable<SharedKernel.Privacy.ProcessingDeclaration!>! declarations) -> void
 SharedKernel.Privacy.PrivacyCatalog.RequiresConsent.get -> bool
 SharedKernel.Privacy.PrivacyCatalog.Version.get -> string!
+SharedKernel.Privacy.PrivacyRegime
+SharedKernel.Privacy.PrivacyRegime.Gdpr = 0 -> SharedKernel.Privacy.PrivacyRegime
+SharedKernel.Privacy.PrivacyRegime.Lgpd = 1 -> SharedKernel.Privacy.PrivacyRegime
 SharedKernel.Privacy.ProcessingDeclaration
 SharedKernel.Privacy.ProcessingDeclaration.BrowserStorageKeys.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Privacy.ProcessingDeclaration.Category.get -> SharedKernel.Privacy.ConsentCategory
@@ -44,5 +115,24 @@ SharedKernel.Privacy.ProcessorDeclaration.NoticeLink.get -> System.Uri?
 SharedKernel.Privacy.ProcessorDeclaration.ProcessorDeclaration(string! name, string! region, bool selfHosted, System.Uri? noticeLink = null) -> void
 SharedKernel.Privacy.ProcessorDeclaration.Region.get -> string!
 SharedKernel.Privacy.ProcessorDeclaration.SelfHosted.get -> bool
+SharedKernel.Privacy.RetentionStatement
+SharedKernel.Privacy.RetentionStatement.Label.get -> string?
+SharedKernel.Privacy.RetentionStatement.Label.set -> void
+SharedKernel.Privacy.RetentionStatement.Period.get -> System.TimeSpan?
+SharedKernel.Privacy.RetentionStatement.Period.set -> void
+SharedKernel.Privacy.RetentionStatement.RetentionStatement() -> void
+SharedKernel.Privacy.SupervisoryAuthority
+SharedKernel.Privacy.SupervisoryAuthority.ComplaintAddress.get -> System.Uri?
+SharedKernel.Privacy.SupervisoryAuthority.ComplaintAddress.set -> void
+SharedKernel.Privacy.SupervisoryAuthority.Name.get -> string?
+SharedKernel.Privacy.SupervisoryAuthority.Name.set -> void
+SharedKernel.Privacy.SupervisoryAuthority.Region.get -> string?
+SharedKernel.Privacy.SupervisoryAuthority.Region.set -> void
+SharedKernel.Privacy.SupervisoryAuthority.SupervisoryAuthority() -> void
+SharedKernel.Privacy.TransferSafeguard
+SharedKernel.Privacy.TransferSafeguard.AdequacyDecision = 0 -> SharedKernel.Privacy.TransferSafeguard
+SharedKernel.Privacy.TransferSafeguard.Consent = 2 -> SharedKernel.Privacy.TransferSafeguard
+SharedKernel.Privacy.TransferSafeguard.StandardContractualClauses = 1 -> SharedKernel.Privacy.TransferSafeguard
+const SharedKernel.Privacy.OperatorProfile.SectionName = "OperatorProfile" -> string!
 static SharedKernel.Privacy.DataFlowDeclaration.None.get -> SharedKernel.Privacy.DataFlowDeclaration!
 static SharedKernel.Privacy.ProcessingDeclarationServiceCollectionExtensions.AddProcessingDeclaration(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, SharedKernel.Privacy.ProcessingDeclaration! declaration) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

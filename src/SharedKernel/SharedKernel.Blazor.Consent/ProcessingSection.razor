@@ -1,0 +1,31 @@
+@using SharedKernel.Privacy
+@inherits PrivacyNoticeComponent
+<section class="@SectionClass" aria-labelledby="privacy-notice-processing" @attributes="AdditionalAttributes">
+    @Title("privacy-notice-processing", NoticeKeys.ProcessingTitle)
+    @if (Catalog.Declarations.Count == 0)
+    {
+        <p>@Words.Get(NoticeKeys.ProcessingNone)</p>
+    }
+    else
+    {
+        <ul class="privacy-notice__list">
+            @foreach (var declaration in Catalog.Declarations)
+            {
+                <li class="privacy-notice__item">
+                    @declaration.Purpose
+                    <ul class="privacy-notice__list">
+                        <li>@Words.Get(NoticeKeys.ProcessingBasis) @Value(BasisName(declaration))</li>
+                        @if (Statement(declaration) is { Basis: LegalBasis.LegitimateInterests } statement)
+                        {
+                            <li>@Words.Get(NoticeKeys.ProcessingInterest) @Value(statement.Interest)</li>
+                        }
+                        @foreach (var detail in Details(declaration))
+                        {
+                            <li>@detail</li>
+                        }
+                    </ul>
+                </li>
+            }
+        </ul>
+    }
+</section>

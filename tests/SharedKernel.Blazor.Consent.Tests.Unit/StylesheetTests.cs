@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.Extensions.DependencyInjection;
 using SharedKernel.Privacy;
 
 namespace SharedKernel.Blazor.Consent.Tests.Unit;
@@ -62,10 +63,12 @@ public sealed class StylesheetTests : BunitContext
         // Arrange
         using var site = ConsentSite.Create([Features.Analytics, Features.Marketing]);
         site.Install(this);
+        Services.AddSingleton(Profiles.Large());
         var texts = ConsentTexts.For(new CultureInfo("en"));
         var markup = Render<ConsentBanner>(parameters => parameters.AddCascadingValue(site.Visit()).Add(component => component.Texts, texts)).Markup
             + Render<ConsentPreferences>(parameters => parameters.AddCascadingValue(site.Visit(granted: [ConsentCategory.Analytics])).Add(component => component.Texts, texts)).Markup
-            + Render<CookiePolicyTable>(parameters => parameters.Add(component => component.Texts, texts)).Markup;
+            + Render<CookiePolicyTable>(parameters => parameters.Add(component => component.Texts, texts)).Markup
+            + Render<PrivacyNotice>(parameters => parameters.Add(component => component.Texts, texts).Add(component => component.PreferencesHref, "/")).Markup;
 
         // Act
         var classes = ConsentStylesheet.ClassNames(markup);

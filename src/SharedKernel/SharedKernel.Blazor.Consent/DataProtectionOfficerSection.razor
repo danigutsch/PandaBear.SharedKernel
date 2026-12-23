@@ -1,0 +1,17 @@
+@inherits PrivacyNoticeComponent
+@if (Profile.DataProtectionOfficer is { } officer)
+{
+    <section class="@SectionClass" aria-labelledby="privacy-notice-officer" @attributes="AdditionalAttributes">
+        @Title("privacy-notice-officer", NoticeKeys.OfficerTitle)
+        <p>@Words.Get(NoticeKeys.OfficerDescription)</p>
+        <dl class="privacy-notice__facts">
+            @if (!string.IsNullOrWhiteSpace(officer.Name))
+            {
+                <dt>@Words.Get(NoticeKeys.Name)</dt>
+                <dd>@officer.Name</dd>
+            }
+            <dt>@Words.Get(NoticeKeys.Email)</dt>
+            <dd>@Mail(officer.Email)</dd>
+        </dl>
+    </section>
+}

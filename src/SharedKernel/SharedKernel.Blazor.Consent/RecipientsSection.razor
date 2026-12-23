@@ -1,0 +1,24 @@
+@inherits PrivacyNoticeComponent
+<section class="@SectionClass" aria-labelledby="privacy-notice-recipients" @attributes="AdditionalAttributes">
+    @Title("privacy-notice-recipients", NoticeKeys.RecipientsTitle)
+    @if (_processors.Count == 0)
+    {
+        <p>@Words.Get(NoticeKeys.RecipientsNone)</p>
+    }
+    else
+    {
+        <p>@Words.Get(NoticeKeys.RecipientsDescription)</p>
+        <ul class="privacy-notice__list">
+            @foreach (var processor in _processors)
+            {
+                <li>
+                    @ProcessorName(processor), @processor.Region
+                    @if (processor.NoticeLink is { } notice)
+                    {
+                        <text> (</text>@Link(notice.AbsoluteUri, Words.Get(ConsentTexts.PolicyNoticeLink))<text>)</text>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>

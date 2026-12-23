@@ -42,7 +42,8 @@ app.MapConsent();
 </body>
 ```
 
-Put `<ConsentPreferences />` and `<CookiePolicyTable />` on the pages a footer link and the privacy policy point to.
+Put `<ConsentPreferences />` and `<CookiePolicyTable />` on the pages a footer link and the privacy policy point to, and
+`<PrivacyNotice />` on the page of the privacy notice.
 
 ### Caching
 
@@ -80,6 +81,31 @@ site" or "Third party") and a table of its processors (region, purpose, data sen
 captions, column and row headers, and sit in a focusable scroll region so a narrow screen can scroll them with the keyboard.
 Browser storage keys other than cookies are not listed.
 
+### PrivacyNotice
+
+`<PrivacyNotice PreferencesHref="/privacy/cookies" />` renders a privacy notice from the `OperatorProfile` that
+`builder.AddOperatorProfile()` registers and from the catalog. It needs no HTTP context. The page supplies the `h1`, and any text that
+neither source knows.
+
+| Section component | Renders |
+| --- | --- |
+| `ControllerSection` | legal name, postal address, identification lines in order, contact e-mail |
+| `DataProtectionOfficerSection` | only when an officer is configured: name when set, contact e-mail |
+| `RepresentativeSection` | only when a representative is configured: name, postal address, contact e-mail |
+| `ProcessingSection` | each declaration: purpose, legal basis (consent, or the configured one with the interest pursued), data categories, browser storage with lifetimes, recipient, retention |
+| `RecipientsSection` | each declared processor with its region and privacy notice |
+| `TransfersSection` | only when a declared processor is outside `Regions` or a transfer is configured: destination, safeguard, link to a copy |
+| `RetentionSection` | only when a period is configured: server logs, when set, and the other periods |
+| `RightsSection` | for each configured regime, the rights it names, and the contact e-mail |
+| `WithdrawalSection` | only when a declaration needs consent: a link to `PreferencesHref`, the page that holds `ConsentPreferences` |
+| `AuthoritiesSection` | each supervisory authority, linked to its complaint page, with its region |
+
+To reorder the sections or put text between them, place the section components instead of `PrivacyNotice`. Each takes `Texts`, `Class`,
+`HeadingLevel` (1 to 5, default 2; headings inside a section are one level below) and HTML attributes. Each is a region named by its
+heading, whose id is `privacy-notice-<name>`, so use a section once per page. The operator's
+own texts come from the profile of `CultureInfo.CurrentUICulture` (`OperatorProfile.For`), whatever `Texts` holds, so set the UI culture of
+the request to the language of the page. Purposes, data categories and processor regions are shown as declared.
+
 ### Texts
 
 Every component takes `Texts`, a `ConsentTexts`. Without it the words of `CultureInfo.CurrentUICulture` are used: English and
@@ -97,7 +123,20 @@ categories), `CurrentStatusNone`, `Category.<Category>.Name` and `Category.<Cate
 `PolicyColumnData`, `PolicyColumnRetention`, `PolicyFirstParty`, `PolicyThirdParty`, `PolicyCookiesCaption` and
 `PolicyProcessorsCaption` (`{0}` the category), `PolicyNoticeLink`, `PolicySelfHosted` (`{0}` the processor), `PolicyNothing`, and
 `Lifetime.Session`, `Lifetime.Minute`, `Lifetime.Minutes`, `Lifetime.Hour`, `Lifetime.Hours`, `Lifetime.Day`, `Lifetime.Days`
-(`{0}` the number) and `Lifetime.Unknown`. The components write no `lang` attribute: set it on the page, and on the component when
+(`{0}` the number) and `Lifetime.Unknown`.
+
+Keys of the privacy notice: `Notice.NotConfigured`, `Notice.Name`, `Notice.PostalAddress`, `Notice.Email`, `Notice.Controller.Title`,
+`Notice.Controller.Description`, `Notice.Officer.Title`, `Notice.Officer.Description`, `Notice.Representative.Title`,
+`Notice.Representative.Description`, `Notice.Processing.Title`, `Notice.Processing.None`, `Notice.Processing.Data` (`{0}` the
+categories), `Notice.Processing.Browser` (`{0}` the names and lifetimes), `Notice.Processing.Basis`, `Notice.Processing.Consent`,
+`Notice.Processing.Interest`, `Notice.Processing.Recipient` (`{0}` the processor), `Notice.Processing.Retention` (`{0}` the period),
+`Notice.Recipients.Title`, `Notice.Recipients.Description`, `Notice.Recipients.None`, `Notice.Transfers.Title`,
+`Notice.Transfers.Description`, `Notice.Transfers.Copy`, `Notice.Retention.Title`, `Notice.Retention.ServerLogs`,
+`Notice.Rights.Title`, `Notice.Rights.Contact`, `Notice.Withdrawal.Title`, `Notice.Withdrawal.Description`, `Notice.Withdrawal.Link`,
+`Notice.Authorities.Title`, `Notice.Authorities.Description`, `LegalBasis.<Basis>` for each `LegalBasis`, `Safeguard.<Safeguard>` for
+each `TransferSafeguard`, and for each `PrivacyRegime` `Regime.<Regime>.Name` and `Regime.<Regime>.Right.<Right>`.
+
+The components write no `lang` attribute: set it on the page, and on the component when
 `Texts` is in another language than the page.
 
 ### Styling

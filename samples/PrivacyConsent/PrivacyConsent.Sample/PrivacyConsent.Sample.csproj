@@ -10,6 +10,7 @@
         <ProjectReference Include="..\..\..\src\SharedKernel\SharedKernel.AspNetCore.Consent\SharedKernel.AspNetCore.Consent.csproj" />
         <ProjectReference Include="..\..\..\src\SharedKernel\SharedKernel.AspNetCore.Localization\SharedKernel.AspNetCore.Localization.csproj" />
         <ProjectReference Include="..\..\..\src\SharedKernel\SharedKernel.AspNetCore.WebAnalytics\SharedKernel.AspNetCore.WebAnalytics.csproj" />
+        <ProjectReference Include="..\..\..\src\SharedKernel\SharedKernel.Blazor.Consent\SharedKernel.Blazor.Consent.csproj" />
     </ItemGroup>
 
 </Project>

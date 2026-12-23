@@ -1,0 +1,33 @@
+@inherits PrivacyNoticeComponent
+<section class="@SectionClass" aria-labelledby="privacy-notice-authorities" @attributes="AdditionalAttributes">
+    @Title("privacy-notice-authorities", NoticeKeys.AuthoritiesTitle)
+    <p>@Words.Get(NoticeKeys.AuthoritiesDescription)</p>
+    @if (Profile.SupervisoryAuthorities.Count == 0)
+    {
+        <p>@Value(null)</p>
+    }
+    else
+    {
+        <ul class="privacy-notice__list">
+            @foreach (var authority in Profile.SupervisoryAuthorities)
+            {
+                <li>
+                    @if (authority is { Name.Length: > 0, ComplaintAddress: { } address })
+                    {
+                        @Link(address.AbsoluteUri, authority.Name)
+                    }
+                    else
+                    {
+                        @Value(authority.Name)
+                        @(" ")
+                        @Value(authority.ComplaintAddress?.AbsoluteUri)
+                    }
+                    @if (!string.IsNullOrWhiteSpace(authority.Region))
+                    {
+                        <text> (@authority.Region)</text>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>

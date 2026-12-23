@@ -1,0 +1,19 @@
+@inherits PrivacyNoticeComponent
+<section class="@SectionClass" aria-labelledby="privacy-notice-rights" @attributes="AdditionalAttributes">
+    @Title("privacy-notice-rights", NoticeKeys.RightsTitle)
+    @if (Profile.Regimes.Count == 0)
+    {
+        <p>@Value(null)</p>
+    }
+    @foreach (var regime in Profile.Regimes)
+    {
+        @Subtitle(Words.Get(NoticeKeys.RegimeName(regime)))
+        <ul class="privacy-notice__list">
+            @foreach (var right in NoticeKeys.Rights(regime))
+            {
+                <li>@Words.Get(right)</li>
+            }
+        </ul>
+    }
+    <p>@Words.Get(NoticeKeys.RightsContact) @Mail(Profile.Email)</p>
+</section>

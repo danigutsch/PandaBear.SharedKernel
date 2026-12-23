@@ -40,6 +40,7 @@ nothing; a different declaration of the same feature and purpose throws.
 | `DataFlowDeclaration` | what is sent: data categories, the processor that receives them, retention |
 | `ProcessorDeclaration` | who receives data: name, country or region, self-hosted flag, privacy notice link |
 | `ConsentCategory` | `StrictlyNecessary`, `Functional`, `Analytics`, `Marketing` |
+| `OperatorProfile` | the facts about the operator that a privacy notice states and the catalog cannot know |
 
 Arguments are validated: no blank names, purposes, storage keys or data categories, no cookie declared twice in one declaration.
 
@@ -64,6 +65,23 @@ reading for a given site is the operator's decision; the declaration records it 
 - `Version` is 16 lowercase hexadecimal characters of a SHA-256 hash of a canonical, length-prefixed text of the declarations. It does
   not depend on registration order, culture or machine, and changes when any declaration, including a purpose text, changes. A consent
   that stores another version is stale and asks again.
+
+## The operator profile
+
+`OperatorProfile` holds what a deployment says about its operator: legal name, postal address, contact e-mail, identification lines,
+regions, data protection officer, representative, supervisory authorities, regimes, legal bases, retention and transfer safeguards. It is a plain
+model without validation. `AddOperatorProfile` of `PandaBear.SharedKernel.AspNetCore.Consent` reads it from settings and checks it, and
+`PrivacyNotice` of `PandaBear.SharedKernel.Blazor.Consent` renders it. The settings are in
+[Privacy and consent](../../../docs/privacy-and-consent.md#the-operator-profile-and-the-privacy-notice).
+
+- `IsTransfer(processor)` is `true` when the processor is not self-hosted and its region is not one of `Regions`.
+- `FindTransfer(processor)` returns the configured safeguard that names the processor, else the one that names its region, else `null`.
+- `FindLegalBasis(feature)` returns the configured basis of a feature, or `null`.
+- `For(culture)` returns the profile of the culture from `Localized`, else of its nearest parent culture, else the profile itself. Each
+  localized profile is complete.
+
+`PrivacyRegime` (`Gdpr`, `Lgpd`) and `TransferSafeguard` (`AdequacyDecision`, `StandardContractualClauses`, `Consent`) and `LegalBasis`
+(`LegitimateInterests`, `Contract`, `LegalObligation`) are closed sets.
 
 ## Package identity and availability
 

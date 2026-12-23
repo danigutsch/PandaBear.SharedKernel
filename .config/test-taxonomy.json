@@ -307,7 +307,7 @@
       "path": "tests/SharedKernel.Privacy.Tests.Unit/SharedKernel.Privacy.Tests.Unit.csproj",
       "register": "tests/README.md",
       "seams": [
-        {"sut":"src/SharedKernel/SharedKernel.Privacy/SharedKernel.Privacy.csproj","type":"Unit","dependency":"in-process","capabilities":["ProcessingDeclaration","PrivacyCatalog"],"lane":"library"}
+        {"sut":"src/SharedKernel/SharedKernel.Privacy/SharedKernel.Privacy.csproj","type":"Unit","dependency":"in-process","capabilities":["ProcessingDeclaration","PrivacyCatalog","OperatorProfile"],"lane":"library"}
       ]
     },
     {
@@ -321,14 +321,14 @@
       "path": "tests/SharedKernel.Blazor.Consent.Tests.Unit/SharedKernel.Blazor.Consent.Tests.Unit.csproj",
       "register": "tests/README.md",
       "seams": [
-        {"sut":"src/SharedKernel/SharedKernel.Blazor.Consent/SharedKernel.Blazor.Consent.csproj","type":"Unit","dependency":"in-process","capabilities":["ConsentBanner","ConsentPreferences","CookiePolicyTable","GoogleTag","MetaPixel","TagContentSecurityPolicy"],"lane":"library"}
+        {"sut":"src/SharedKernel/SharedKernel.Blazor.Consent/SharedKernel.Blazor.Consent.csproj","type":"Unit","dependency":"in-process","capabilities":["ConsentBanner","ConsentPreferences","CookiePolicyTable","GoogleTag","MetaPixel","PrivacyNotice","TagContentSecurityPolicy"],"lane":"library"}
       ]
     },
     {
       "path": "tests/SharedKernel.AspNetCore.Consent.Tests.Component/SharedKernel.AspNetCore.Consent.Tests.Component.csproj",
       "register": "tests/README.md",
       "seams": [
-        {"sut":"src/SharedKernel/SharedKernel.AspNetCore.Consent/SharedKernel.AspNetCore.Consent.csproj","type":"Component","dependency":"test-server","capabilities":["ConsentAccessor", "CookieAudit", "ConsentEndpoints", "ConsentRecordStore", "VaryByConsent"],"lane":"library"}
+        {"sut":"src/SharedKernel/SharedKernel.AspNetCore.Consent/SharedKernel.AspNetCore.Consent.csproj","type":"Component","dependency":"test-server","capabilities":["ConsentAccessor","CookieAudit","ConsentEndpoints","OperatorProfile","ConsentRecordStore","VaryByConsent"],"lane":"library"}
       ]
     },
     {

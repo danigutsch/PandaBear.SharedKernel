@@ -2,6 +2,12 @@
   "version": 2,
   "dependencies": {
     "net11.0": {
+      "Microsoft.AspNetCore.App.Internal.Assets": {
+        "type": "Direct",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "zg+7eHdQl5MJqpSFvLN/SyfuxiMo7nM3QZY9KnOU8J1uZQ6aPToYYr58Qrmhp4pVHfxvpms5dP4dkSwsIZvO9g=="
+      },
       "PandaBear.SharedKernel.AspNetCore.Consent": {
         "type": "Project",
         "dependencies": {
@@ -16,6 +22,13 @@
         }
       },
       "PandaBear.SharedKernel.AspNetCore.WebAnalytics": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.AspNetCore.Consent": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Privacy": "[0.1.0-alpha.0, )"
+        }
+      },
+      "PandaBear.SharedKernel.Blazor.Consent": {
         "type": "Project",
         "dependencies": {
           "PandaBear.SharedKernel.AspNetCore.Consent": "[0.1.0-alpha.0, )",

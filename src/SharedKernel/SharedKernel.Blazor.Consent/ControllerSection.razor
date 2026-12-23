@@ -1,0 +1,18 @@
+@inherits PrivacyNoticeComponent
+<section class="@SectionClass" aria-labelledby="privacy-notice-controller" @attributes="AdditionalAttributes">
+    @Title("privacy-notice-controller", NoticeKeys.ControllerTitle)
+    <p>@Words.Get(NoticeKeys.ControllerDescription)</p>
+    <dl class="privacy-notice__facts">
+        <dt>@Words.Get(NoticeKeys.Name)</dt>
+        <dd>@Value(Profile.LegalName)</dd>
+        <dt>@Words.Get(NoticeKeys.PostalAddress)</dt>
+        <dd>@Value(Profile.PostalAddress)</dd>
+        @foreach (var line in Profile.Identification)
+        {
+            <dt>@Value(line.Label)</dt>
+            <dd>@Value(line.Value)</dd>
+        }
+        <dt>@Words.Get(NoticeKeys.Email)</dt>
+        <dd>@Mail(Profile.Email)</dd>
+    </dl>
+</section>

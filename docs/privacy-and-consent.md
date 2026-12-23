@@ -67,13 +67,126 @@ stops the host instead of producing two policies.
 | Banner | `IConsentAccessor.GetState(context).IsDecisionNeeded` is `false` when no declaration requires consent, so a site whose features need none shows no banner. The banner markup is the application's. |
 | Consent cookie | `{catalog version}.{category mask}.{decided at}`, followed by `.{record id}` when a consent record store is registered. `PrivacyCatalog.Version` is a hash of every declaration, purpose text included, so adding a feature or changing a declaration makes a stored consent stale and asks again. |
 | Cookie audit | `UseConsent` checks every `Set-Cookie` before the response leaves. An undeclared cookie throws in Development and Testing and is counted and logged by name elsewhere. A cookie whose category was not granted is removed. |
-| Policy page | The application renders `PrivacyCatalog.Declarations` itself; the sample renders them as plain HTML. |
+| Policy page | `CookiePolicyTable` renders the cookies and processors; the sample also renders `PrivacyCatalog.Declarations` as plain HTML. |
+| Privacy notice | `PrivacyNotice` renders the declarations together with the operator profile (below). |
 | Caching | A component that renders by consent state calls `HttpContext.VaryByConsent()`, which adds `Vary: Cookie, Sec-GPC, DNT` when the catalog needs consent, so `UseDefaultPublicCaching` never marks such a page `public`. Markup of the application that reads `IConsentAccessor` calls it too. |
 | Content Security Policy | `TagContentSecurityPolicy` lists the sources that the active Google and Meta tags need, for the application to compose its policy when it starts. |
 | Tests | `PrivacyAssertions` and `PrivacyCatalogSnapshot` (below). |
 
 The details, endpoints, options and telemetry are in the [consent package README](../src/SharedKernel/SharedKernel.AspNetCore.Consent/README.md).
 A decision that denies a category also expires the matching cookies the browser sent with the request; a cookie that a third-party script set on a parent domain cannot be removed from the server.
+
+## The operator profile and the privacy notice
+
+A privacy notice also states facts that no feature knows: who the controller is, whether there is a data protection officer, which
+authority takes complaints. They differ between operators, and laws make some of them conditional on the operator's size, activity or
+place, so they are settings of the deployment. `builder.AddOperatorProfile()` reads and checks them, and the
+[`PrivacyNotice`](../src/SharedKernel/SharedKernel.Blazor.Consent/README.md#privacynotice) component renders them with the catalog.
+
+The code decides no condition. The operator answers each one by setting or leaving out a section, and a section left out has no heading in
+the notice.
+
+```json
+{
+  "OperatorProfile": {
+    "LegalName": "Example Tours Ltd",
+    "PostalAddress": "1 Example Street\n12345 Exampletown",
+    "Email": "privacy@tours.example",
+    "Identification": [
+      { "Label": "Company number", "Value": "12345678" },
+      { "Label": "Share capital", "Value": "10,000" }
+    ],
+    "Regions": [ "Northland" ],
+    "Regimes": [ "Gdpr", "Lgpd" ],
+    "DataProtectionOfficer": {
+      "Name": "Example Officer",
+      "Email": "officer@tours.example"
+    },
+    "Representative": {
+      "Name": "Example Representative Ltd",
+      "PostalAddress": "2 Example Street, Exampletown",
+      "Email": "representative@tours.example"
+    },
+    "SupervisoryAuthorities": [
+      { "Name": "Example Authority", "ComplaintAddress": "https://authority.example/complaints", "Region": "Northland" }
+    ],
+    "LegalBases": [
+      { "Feature": "Antiforgery", "Basis": "LegitimateInterests", "Interest": "Keeping forms safe from abuse" },
+      { "Feature": "Consent", "Basis": "LegalObligation" },
+      { "Feature": "Localization", "Basis": "Contract" },
+      { "Feature": "Web analytics", "Basis": "LegitimateInterests", "Interest": "Knowing which pages are read" }
+    ],
+    "ServerLogRetention": "30.00:00:00",
+    "Retention": [
+      { "Label": "Booking requests", "Period": "365.00:00:00" }
+    ],
+    "Transfers": [
+      { "Processor": "Example Analytics", "Safeguard": "StandardContractualClauses", "CopyAddress": "https://tours.example/clauses" }
+    ],
+    "Localized": {
+      "pt": {
+        "PostalAddress": "Rua Exemplo 1\n12345 Exampletown",
+        "Identification": [
+          { "Label": "Número da empresa" },
+          { "Label": "Capital social", "Value": "10.000" }
+        ],
+        "LegalBases": [
+          { "Interest": "Proteger os formulários contra abuso" },
+          {},
+          {},
+          { "Interest": "Saber quais páginas são lidas" }
+        ],
+        "Retention": [
+          { "Label": "Pedidos de reserva" }
+        ]
+      }
+    }
+  }
+}
+```
+
+Every key is below `OperatorProfile`. "Required" values stop the host at start when they are missing outside Development; in Development
+the notice shows a marker in their place. Invalid values stop the host everywhere. Messages name the setting and never repeat its value.
+
+| Setting | Required | What it answers | Source |
+| --- | --- | --- | --- |
+| `LegalName`, `PostalAddress`, `Email` | yes | Who the controller is and how to reach it. `Email` is also the channel for the rights. | GDPR Art. 13(1)(a); LGPD Art. 9, III and IV |
+| `Identification` (`Label`, `Value`) | no; both parts when a line is present | Company details that other laws of the operator's place ask a site to show, such as a tax number, a registry entry or the share capital. Shown in order. | outside these texts |
+| `DataProtectionOfficer` (`Name`, `Email`) | no; `Email` when the section is present | The officer, when the operator has one. GDPR Art. 37 lists when an officer is designated. LGPD Art. 41 has the controller name one and publish the officer's identity and contact; Resolução CD/ANPD nº 2/2022 Art. 11 exempts small agents, which then keep a contact channel (`Email` of the profile). | GDPR Art. 13(1)(b), Art. 37; LGPD Art. 41; Resolução CD/ANPD nº 2/2022 Art. 11 |
+| `Representative` (`Name`, `PostalAddress`, `Email`) | no; all when the section is present | The representative of an operator that is not established in the Union and that the GDPR still covers. | GDPR Art. 13(1)(a), Art. 27 |
+| `Regions` | yes | Where a processor is no transfer. Spell each region as the `ProcessorDeclaration.Region` of the declarations; case does not matter. | GDPR Art. 13(1)(f); LGPD Art. 33 |
+| `Transfers` (`Processor` or `Region`, `Safeguard`, `CopyAddress`) | an entry for each declared processor outside `Regions` that is not self-hosted | The safeguard of a transfer, `AdequacyDecision`, `StandardContractualClauses` or `Consent`, and where to obtain a copy. An entry that names a processor wins over one that names its region. An entry that matches no declaration is shown too. | GDPR Art. 13(1)(f); LGPD Art. 33 |
+| `Regimes` | yes, at least one | Which lists of rights appear: `Gdpr` (Art. 15 to 22), `Lgpd` (Art. 18). | GDPR Art. 13(2)(b); LGPD Art. 9, VII, Art. 18 |
+| `SupervisoryAuthorities` (`Name`, `ComplaintAddress`, `Region`) | yes, at least one with `Name` and `ComplaintAddress` | Who takes complaints. `ComplaintAddress` is an absolute `https` address; `Region` is an optional label. | GDPR Art. 13(2)(d); LGPD Art. 18, paragraph 1 |
+| `LegalBases` (`Feature`, `Basis`, `Interest`) | an entry for each active feature with a declaration that needs no consent; `Interest` when the basis is `LegitimateInterests` | The legal basis of that processing: `LegitimateInterests`, `Contract` or `LegalObligation`, and the interest pursued. `Feature` is spelled as `ProcessingDeclaration.Feature`; case does not matter. Processing that needs consent has consent as its basis and takes no setting. An entry for a feature that is not active has no effect. | GDPR Art. 13(1)(c) and (d) |
+| `ServerLogRetention` | no | How long server logs are kept, as a time span: `30.00:00:00` is 30 days. Without it the notice has no line about server logs. | GDPR Art. 13(2)(a); LGPD Art. 9, II |
+| `Retention` (`Label`, `Period`) | no; both parts when an entry is present | How long other data is kept that no declaration covers. | GDPR Art. 13(2)(a); LGPD Art. 9, II |
+
+`AddConsent` declares the features `Consent` and `Antiforgery`, and `AddCultureChoiceCookie` declares `Localization`. All three need no
+consent, so each needs a `LegalBases` entry while it is active. The code states no basis for them; which one applies is the operator's decision.
+
+### Texts per culture
+
+`Localized:<culture>` repeats the keys of the profile whose texts differ in that culture, such as `pt-BR` or `pt`. Each text is looked up
+in the culture, then in its parent (`pt-BR`, then `pt`), then in the profile itself, so an override holds only what differs and the
+profile is valid without any. The components use `CultureInfo.CurrentUICulture`.
+
+- These keys can differ: `PostalAddress`, `Representative:PostalAddress`, `Identification:<n>:Label` and `Value`,
+  `SupervisoryAuthorities:<n>:Name`, `ComplaintAddress` and `Region`, `LegalBases:<n>:Interest`, `Retention:<n>:Label`, and
+  `Transfers:<n>:CopyAddress`. Any other key stops the host in every environment.
+- `<n>` is the position in the profile's list. An override of an entry that the profile does not have stops the host, as does a section
+  that is not named after a culture. Addresses are checked as in the profile.
+- A blank override counts as not set and falls back.
+
+### What the notice leaves to the application
+
+- **Processing that no feature declares**, such as delivering pages, bookings or a hosting provider. Register a `ProcessingDeclaration`
+  for it and the notice lists it.
+- **Whether the visitor has to provide data, and automated decisions** (GDPR Art. 13(2)(e) and (f)).
+- **Translations of declarations.** Purposes, data categories and processor regions appear as written in every language.
+
+To add a regime to the package, add a `PrivacyRegime` value, its list of rights in `NoticeKeys` and the texts in both resource files; a
+test fails while one is missing. No existing member changes.
 
 ## Cookieless versus consent
 
@@ -171,8 +284,9 @@ Testing environment too, so a test that hosts the site in that environment fails
 ## Sample
 
 [`samples/PrivacyConsent/PrivacyConsent.Sample`](../samples/PrivacyConsent/PrivacyConsent.Sample/README.md) wires Umami (off unless its
-connection string is set), `AddConsent`, `UseConsent`, `MapConsent`, the culture cookie declaration and a cookie policy page rendered
-from the catalog as plain HTML. It is part of the solution, so CI builds it. Blazor components and conversions are not in it yet.
+connection string is set), `AddConsent`, `UseConsent`, `MapConsent`, the culture cookie declaration, a cookie policy page rendered
+from the catalog as plain HTML, and a privacy notice page rendered from the operator profile in its settings. It is part of the solution,
+so CI builds it. Conversions are not in it.
 
 ## Google tag: Basic consent mode only
 
@@ -259,6 +373,9 @@ The design relies on these.
 | [Google tag platform, consent mode](https://developers.google.com/tag-platform/security/concepts/consent-mode) | Basic and Advanced mode, the data of the cookieless pings. |
 | [Google Analytics, modelling thresholds](https://support.google.com/analytics/answer/11161109) | Thresholds for GA4 behavioral modelling. |
 | EDPB Guidelines 2/2023, version 2.0, 7 October 2024, paragraphs 47 to 51 | Tracking pixels and links fall under Art. 5(3) ePrivacy; applying it to Google's pings is this document's own reading. |
+| [GDPR](https://gdpr-info.eu/) (an unofficial copy of Regulation (EU) 2016/679) | Art. 13, 15 to 22, 27 and 37: what a notice states, the rights, the representative and the officer. |
+| [LGPD, Law 13.709/2018](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm) | Art. 9, 18, 33 and 41: what a notice states, the rights, international transfers and the officer. |
+| Resolução CD/ANPD nº 2/2022, Art. 11 | The exemption of small agents from naming an officer. |
 
 Anything this document says about Brazilian or European law is the engineering reading of those texts, not an interpretation of the
 law.
