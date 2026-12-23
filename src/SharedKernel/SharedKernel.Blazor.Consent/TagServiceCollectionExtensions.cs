@@ -1,4 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using SharedKernel.Privacy;
 
 namespace SharedKernel.Blazor.Consent;
@@ -10,7 +12,8 @@ public static class TagServiceCollectionExtensions
     /// Registers the settings of <see cref="GoogleTag" />. When <see cref="GoogleTagOptions.MeasurementId" /> is set it also declares
     /// the tag in the <see cref="PrivacyCatalog" />: Analytics for Google Analytics, and Marketing for the ads signals when
     /// <see cref="GoogleTagOptions.AdvertisingSignals" /> is on, with Google as an outside-the-EU-and-Brazil processor. Without an id
-    /// it declares nothing, so the catalog, and the banner derived from it, ask for nothing.
+    /// it declares nothing, so the catalog, and the banner derived from it, ask for nothing. It also registers
+    /// <see cref="TagContentSecurityPolicy" />.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configure">The settings, read when this method runs, for example from configuration.</param>
@@ -30,6 +33,7 @@ public static class TagServiceCollectionExtensions
         }
 
         services.AddOptions<GoogleTagOptions>().Configure(configure);
+        AddContentSecurityPolicy(services);
         if (declared.IsActive)
         {
             services.AddProcessingDeclaration(TagDeclarations.GoogleAnalytics());
@@ -45,7 +49,7 @@ public static class TagServiceCollectionExtensions
     /// <summary>
     /// Registers the settings of <see cref="MetaPixel" />. When <see cref="MetaPixelOptions.PixelId" /> is set it also declares the
     /// pixel in the <see cref="PrivacyCatalog" /> as Marketing, with Meta as an outside-the-EU-and-Brazil processor. Without an id it
-    /// declares nothing.
+    /// declares nothing. It also registers <see cref="TagContentSecurityPolicy" />.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configure">The settings, read when this method runs, for example from configuration.</param>
@@ -65,6 +69,7 @@ public static class TagServiceCollectionExtensions
         }
 
         services.AddOptions<MetaPixelOptions>().Configure(configure);
+        AddContentSecurityPolicy(services);
         if (declared.IsActive)
         {
             services.AddProcessingDeclaration(TagDeclarations.MetaPixel());
@@ -72,4 +77,9 @@ public static class TagServiceCollectionExtensions
 
         return services;
     }
+
+    private static void AddContentSecurityPolicy(IServiceCollection services) =>
+        services.TryAddSingleton(static provider => new TagContentSecurityPolicy(
+            provider.GetRequiredService<IOptions<GoogleTagOptions>>().Value,
+            provider.GetRequiredService<IOptions<MetaPixelOptions>>().Value));
 }

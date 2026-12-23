@@ -34,7 +34,9 @@ SharedKernel.AspNetCore.WebAnalytics.PageView.UserAgent.init -> void
 SharedKernel.AspNetCore.WebAnalytics.PageViewApplicationBuilderExtensions
 SharedKernel.AspNetCore.WebAnalytics.PageViewBuilder
 SharedKernel.AspNetCore.WebAnalytics.PageViewBuilder.AddTarget(System.Func<System.IServiceProvider!, SharedKernel.AspNetCore.WebAnalytics.IPageViewTarget!>! factory) -> SharedKernel.AspNetCore.WebAnalytics.PageViewBuilder!
+SharedKernel.AspNetCore.WebAnalytics.PageViewBuilder.AddTarget(System.Func<System.IServiceProvider!, SharedKernel.AspNetCore.WebAnalytics.IPageViewTarget!>! factory, SharedKernel.Privacy.ConsentCategory requiredConsent) -> SharedKernel.AspNetCore.WebAnalytics.PageViewBuilder!
 SharedKernel.AspNetCore.WebAnalytics.PageViewBuilder.AddTarget<TTarget>() -> SharedKernel.AspNetCore.WebAnalytics.PageViewBuilder!
+SharedKernel.AspNetCore.WebAnalytics.PageViewBuilder.AddTarget<TTarget>(SharedKernel.Privacy.ConsentCategory requiredConsent) -> SharedKernel.AspNetCore.WebAnalytics.PageViewBuilder!
 SharedKernel.AspNetCore.WebAnalytics.PageViewBuilder.Configuration.get -> Microsoft.Extensions.Configuration.IConfiguration!
 SharedKernel.AspNetCore.WebAnalytics.PageViewBuilder.Services.get -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 SharedKernel.AspNetCore.WebAnalytics.PageViewHostApplicationBuilderExtensions
@@ -52,6 +54,10 @@ SharedKernel.AspNetCore.WebAnalytics.UmamiPageViewBuilderExtensions
 SharedKernel.AspNetCore.WebAnalytics.UmamiPageViewTargetOptions
 SharedKernel.AspNetCore.WebAnalytics.UmamiPageViewTargetOptions.ClientIpHeader.get -> string!
 SharedKernel.AspNetCore.WebAnalytics.UmamiPageViewTargetOptions.ClientIpHeader.set -> void
+SharedKernel.AspNetCore.WebAnalytics.UmamiPageViewTargetOptions.RequireConsent.get -> bool
+SharedKernel.AspNetCore.WebAnalytics.UmamiPageViewTargetOptions.RequireConsent.set -> void
+SharedKernel.AspNetCore.WebAnalytics.UmamiPageViewTargetOptions.Retention.get -> System.TimeSpan?
+SharedKernel.AspNetCore.WebAnalytics.UmamiPageViewTargetOptions.Retention.set -> void
 SharedKernel.AspNetCore.WebAnalytics.UmamiPageViewTargetOptions.UmamiPageViewTargetOptions() -> void
 SharedKernel.AspNetCore.WebAnalytics.WebAnalyticsTelemetry
 static SharedKernel.AspNetCore.WebAnalytics.PageViewApplicationBuilderExtensions.UsePageViews(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!

@@ -5,7 +5,8 @@ namespace SharedKernel.AspNetCore.WebAnalytics;
 
 /// <summary>
 /// The middleware body: runs the rest of the pipeline, then, only for a page view, puts what the targets need on their queues without
-/// waiting. It is registered only with a target, so a site without targets captures nothing.
+/// waiting. A target that requires consent gets it only when the visitor consented to its category; the consent is read from the
+/// request and adds nothing to the answer. It is registered only with a target, so a site without targets captures nothing.
 /// </summary>
 /// <param name="queues">The queues of the targets.</param>
 /// <param name="options">The page-view settings.</param>
@@ -25,6 +26,6 @@ internal sealed class PageViewRecorder(PageViewQueues queues, IOptions<PageViewO
             return;
         }
 
-        queues.Enqueue(PageViewCapture.Capture(context, settings.Hostname));
+        queues.Enqueue(PageViewCapture.Capture(context, settings.Hostname), queues.Consent?.GetState(context));
     }
 }

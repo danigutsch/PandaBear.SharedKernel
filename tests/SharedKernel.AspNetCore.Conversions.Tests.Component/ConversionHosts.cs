@@ -6,6 +6,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SharedKernel.AspNetCore.Consent;
 using SharedKernel.Privacy;
+using SharedKernel.Testing.Http;
 using SharedKernel.Testing.Logging;
 using SharedKernel.Testing.Metrics;
 
@@ -38,6 +39,8 @@ internal static class ConversionHosts
     /// <param name="ga4">Whether the Google Analytics connection string is set.</param>
     /// <param name="meta">Whether the Meta connection string is set.</param>
     /// <param name="addTargets">Adds further targets.</param>
+    /// <param name="ga4Connection">The Google Analytics connection string.</param>
+    /// <param name="configureGa4">Further settings of the Google Analytics target.</param>
     /// <returns>The host.</returns>
     public static IHost Build(
         HttpMessageHandler handler,
@@ -47,13 +50,15 @@ internal static class ConversionHosts
         TimeProvider? time = null,
         bool ga4 = true,
         bool meta = true,
-        Action<ConversionBuilder>? addTargets = null)
+        Action<ConversionBuilder>? addTargets = null,
+        string ga4Connection = Ga4Connection,
+        Action<Ga4ConversionTargetOptions>? configureGa4 = null)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
         builder.ConfigureContainer(new DefaultServiceProviderFactory(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true }));
         if (ga4)
         {
-            builder.Configuration["ConnectionStrings:ga4"] = Ga4Connection;
+            builder.Configuration["ConnectionStrings:ga4"] = ga4Connection;
         }
 
         if (meta)
@@ -73,7 +78,7 @@ internal static class ConversionHosts
         }
 
         builder.AddConsent();
-        var conversions = builder.AddConversions(configure).AddGa4().AddMeta();
+        var conversions = builder.AddConversions(configure).AddGa4(configure: configureGa4).AddMeta();
         addTargets?.Invoke(conversions);
         builder.Services.AddHttpClient(Ga4ConversionBuilderExtensions.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => handler);
         builder.Services.AddHttpClient(MetaConversionBuilderExtensions.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => handler);
@@ -102,6 +107,12 @@ internal static class ConversionHosts
     /// <returns>The event.</returns>
     public static ConversionEvent Purchase(string eventId = "order-1") =>
         new("purchase", eventId, new Uri("https://shop.test/checkout/done?token=abc#top"), TimeProvider.System.GetUtcNow().AddMinutes(-1), 19.90m, "EUR");
+
+    /// <summary>Lists the requests that went to Google Analytics, in order, leaving out those of other targets.</summary>
+    /// <param name="handler">The handler that answered every target.</param>
+    /// <returns>The requests.</returns>
+    public static CapturedHttpRequest[] GoogleRequests(RecordingHttpMessageHandler handler) =>
+        [.. handler.Requests.Where(static request => request.Message.RequestUri!.Host.EndsWith("google-analytics.com", StringComparison.Ordinal))];
 
     /// <summary>Queues the events, then starts and stops the dispatcher, so everything queued is sent.</summary>
     /// <param name="host">The host.</param>

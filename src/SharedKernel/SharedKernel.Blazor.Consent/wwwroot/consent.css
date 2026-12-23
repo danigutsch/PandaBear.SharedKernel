@@ -39,6 +39,7 @@
 }
 
 .consent-banner__description,
+.consent-banner__more,
 .consent-preferences__description,
 .consent-preferences__status {
     margin: 0 0 var(--consent-space);

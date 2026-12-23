@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
+using SharedKernel.AspNetCore.Consent;
 using SharedKernel.Privacy;
 using SharedKernel.Testing.Http;
 
@@ -11,6 +12,8 @@ namespace SharedKernel.AspNetCore.WebAnalytics.Tests.Component;
 /// </summary>
 public sealed class UmamiPrivacyDeclarationTests
 {
+    private const string DefaultCatalogVersion = "2ed9a7947877ecca";
+
     private static readonly string[] DeclaredData =
     [
         "page path and utm_* query values",
@@ -41,6 +44,58 @@ public sealed class UmamiPrivacyDeclarationTests
         declaration.DataCategories.ShouldBe(DeclaredData);
         declaration.Processor.ShouldNotBeNull().SelfHosted.ShouldBeTrue();
         catalog.RequiresConsent.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task The_default_umami_declaration_keeps_the_catalog_version_so_stored_consents_stay_valid()
+    {
+        // Arrange
+        using var umami = new RecordingHttpMessageHandler();
+        await using var site = await PageViewTestApp.Start(umami, UmamiConnections.Default);
+
+        // Act
+        var catalog = site.Services.GetRequiredService<PrivacyCatalog>();
+
+        // Assert
+        catalog.Version.ShouldBe(DefaultCatalogVersion, "a changed default declaration asks every visitor of every site again");
+        catalog.Declarations.ShouldHaveSingleItem().Retention.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Requiring_consent_declares_the_same_analytics_as_needing_consent()
+    {
+        // Arrange
+        using var umami = new RecordingHttpMessageHandler();
+        await using var site = await PageViewTestApp.Start(umami, UmamiConnections.Default, configureUmami: options => options.RequireConsent = true, configureHost: host => host.AddConsent());
+
+        // Act
+        var catalog = site.Services.GetRequiredService<PrivacyCatalog>();
+
+        // Assert
+        var declaration = catalog.Declarations.ShouldHaveSingleItem(declaration => declaration.Feature == "Web analytics");
+        declaration.Category.ShouldBe(ConsentCategory.Analytics);
+        declaration.RequiresConsent.ShouldBeTrue();
+        declaration.Cookies.ShouldBeEmpty();
+        declaration.BrowserStorageKeys.ShouldBeEmpty();
+        declaration.DataCategories.ShouldBe(DeclaredData);
+        declaration.Processor.ShouldNotBeNull().SelfHosted.ShouldBeTrue();
+        catalog.CategoriesRequiringConsent.ShouldBe([ConsentCategory.Analytics]);
+    }
+
+    [Fact]
+    public async Task A_retention_is_declared_so_a_policy_page_can_state_it()
+    {
+        // Arrange
+        using var umami = new RecordingHttpMessageHandler();
+        await using var site = await PageViewTestApp.Start(umami, UmamiConnections.Default, configureUmami: options => options.Retention = TimeSpan.FromDays(396));
+
+        // Act
+        var catalog = site.Services.GetRequiredService<PrivacyCatalog>();
+
+        // Assert
+        var declaration = catalog.Declarations.ShouldHaveSingleItem();
+        declaration.Retention.ShouldBe(TimeSpan.FromDays(396));
+        declaration.RequiresConsent.ShouldBeFalse("a retention alone does not ask for consent");
     }
 
     [Theory]

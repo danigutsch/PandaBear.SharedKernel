@@ -1,4 +1,5 @@
 using System.Threading.Channels;
+using SharedKernel.Privacy;
 
 namespace SharedKernel.AspNetCore.WebAnalytics;
 
@@ -17,9 +18,11 @@ internal sealed class PageViewTargetQueue
     /// <param name="target">The target that the queued page views are sent to.</param>
     /// <param name="capacity">How many page views wait at most.</param>
     /// <param name="metrics">The counter of dropped page views.</param>
-    public PageViewTargetQueue(IPageViewTarget target, int capacity, PageViewMetrics metrics)
+    /// <param name="requiredConsent">The category a visitor must have consented to, or <see langword="null"/> when the target gets every page view.</param>
+    public PageViewTargetQueue(IPageViewTarget target, int capacity, PageViewMetrics metrics, ConsentCategory? requiredConsent = null)
     {
         Target = target;
+        RequiredConsent = requiredConsent;
         Name = target.Name;
         _metrics = metrics;
         _channel = Channel.CreateBounded<PageView>(new BoundedChannelOptions(capacity)
@@ -35,6 +38,9 @@ internal sealed class PageViewTargetQueue
 
     /// <summary>Gets the name of the target, read once.</summary>
     public string Name { get; }
+
+    /// <summary>Gets the category a visitor must have consented to, or <see langword="null"/> when the target gets every page view.</summary>
+    public ConsentCategory? RequiredConsent { get; }
 
     /// <summary>Gets the reader the dispatcher takes page views from.</summary>
     public ChannelReader<PageView> Reader => _channel.Reader;

@@ -4,6 +4,10 @@
     <section class="@CssClass" role="dialog" aria-labelledby="consent-banner-title" aria-describedby="consent-banner-description" @attributes="AdditionalAttributes">
         <h2 id="consent-banner-title" class="consent-banner__title">@_texts.Get(ConsentTexts.BannerTitle)</h2>
         <p id="consent-banner-description" class="consent-banner__description">@_texts.Get(ConsentTexts.BannerDescription)</p>
+        @if (ChildContent is not null)
+        {
+            <div class="consent-banner__more">@ChildContent</div>
+        }
         <form method="post" action="@_accept">
             <AntiforgeryToken />
             <input type="hidden" name="@ConsentForm.ReturnUrlField" value="@_returnUrl" />
