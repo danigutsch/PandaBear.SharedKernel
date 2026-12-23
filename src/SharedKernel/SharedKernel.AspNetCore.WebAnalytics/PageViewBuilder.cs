@@ -49,6 +49,7 @@ public sealed class PageViewBuilder
     /// <param name="requiredConsent">The category a visitor must have consented to before the target gets their page view.</param>
     /// <returns>The same builder.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="requiredConsent"/> is not a defined category.</exception>
+    /// <exception cref="ArgumentException"><paramref name="requiredConsent"/> is <see cref="ConsentCategory.StrictlyNecessary"/>.</exception>
     /// <remarks>See <see cref="AddTarget(Func{IServiceProvider, IPageViewTarget}, ConsentCategory)"/>.</remarks>
     public PageViewBuilder AddTarget<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TTarget>(ConsentCategory requiredConsent)
         where TTarget : class, IPageViewTarget
@@ -81,13 +82,15 @@ public sealed class PageViewBuilder
     /// <returns>The same builder.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="factory"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="requiredConsent"/> is not a defined category.</exception>
+    /// <exception cref="ArgumentException"><paramref name="requiredConsent"/> is <see cref="ConsentCategory.StrictlyNecessary"/>.</exception>
     /// <remarks>
     /// The page view of a visitor without that consent is not put on this target's queue and is not counted as dropped; every other
     /// target still gets it. The consent comes from <c>IConsentAccessor</c> of <c>PandaBear.SharedKernel.AspNetCore.Consent</c>, so the
     /// host must call <c>builder.AddConsent()</c>: without it the host stops at start with an <see cref="InvalidOperationException"/>
     /// that says so. Register a <see cref="ProcessingDeclaration"/> of the category that requires consent for what the target does:
-    /// a category that no declaration of the catalog names is never granted, and one that no declaration requires consent for is
-    /// granted to every visitor. <see cref="ConsentCategory.StrictlyNecessary"/> is always granted. Call it only when the target's
+    /// when no declaration of the catalog requires consent for the category, no visitor is asked for it, and the host stops at start
+    /// with an <see cref="InvalidOperationException"/> that names the target and the category.
+    /// <see cref="ConsentCategory.StrictlyNecessary"/> never needs consent, so it cannot be required. Call it only when the target's
     /// setting is present.
     /// </remarks>
     public PageViewBuilder AddTarget(Func<IServiceProvider, IPageViewTarget> factory, ConsentCategory requiredConsent)
@@ -96,6 +99,11 @@ public sealed class PageViewBuilder
         if (!Enum.IsDefined(requiredConsent))
         {
             throw new ArgumentOutOfRangeException(nameof(requiredConsent), "The category is not a defined value.");
+        }
+
+        if (requiredConsent == ConsentCategory.StrictlyNecessary)
+        {
+            throw new ArgumentException("A strictly necessary category never needs consent, so a target cannot wait for it; add the target without a category, or name the category it needs consent for.", nameof(requiredConsent));
         }
 
         return Add(factory, requiredConsent);

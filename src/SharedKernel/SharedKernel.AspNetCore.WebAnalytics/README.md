@@ -60,7 +60,9 @@ names the key and never repeats the value.
 
 `RequireConsent` and `Retention` are read from the `configure` argument of `AddUmami` when it registers the target, so set them there:
 `.AddUmami(configure: options => { options.RequireConsent = true; options.Retention = TimeSpan.FromDays(396); })`. `configure` runs
-once at registration and again when the options are created.
+once at registration and again when the options are created. Options that resolve to another value of either setting, for example
+through a later `services.Configure<UmamiPageViewTargetOptions>("umami", ...)`, stop the host at start with an
+`OptionsValidationException` that names the setting, so a setting that reads as asking for consent is never one that does not.
 
 ## Privacy catalog
 
@@ -102,8 +104,10 @@ request; reading it adds no header and no cookie to the answer. So:
 - call `builder.AddConsent()` when a target requires consent. Without it the host stops at start with an
   `InvalidOperationException` that names the target and `AddConsent`. A site whose targets require none needs no `AddConsent`, and
   `IConsentAccessor` is never resolved;
-- register a `ProcessingDeclaration` that requires consent in the category of a custom target (`AddUmami` does it for Umami). A
-  category that no declaration names is never granted, and one that no declaration requires consent for is granted without asking;
+- register a `ProcessingDeclaration` that requires consent in the category of a custom target (`AddUmami` does it for Umami). When
+  no declaration requires consent for a target's category, no visitor would be asked, so the host stops at start with an
+  `InvalidOperationException` that names the target and the category. `StrictlyNecessary` never needs consent, so `AddTarget`
+  refuses it as a required category with an `ArgumentException`;
 - a visitor who has not decided, or whose stored decision answered another catalog version, has not consented, so their page views
   reach only the targets that require none.
 

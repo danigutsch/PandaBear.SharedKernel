@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SharedKernel.AspNetCore.Consent;
+using SharedKernel.Privacy;
 
 namespace SharedKernel.AspNetCore.WebAnalytics;
 
@@ -18,7 +19,8 @@ internal sealed class PageViewQueues(IEnumerable<PageViewTargetRegistration> reg
 
     /// <summary>Gets the queue of every target.</summary>
     /// <exception cref="InvalidOperationException">
-    /// A target has a blank name, two targets have the same name, or a target requires consent and <c>AddConsent</c> was not called.
+    /// A target has a blank name, two targets have the same name, or a target requires consent and either <c>AddConsent</c> was not
+    /// called or no declaration of the privacy catalog requires consent for the target's category.
     /// </exception>
     public IReadOnlyList<PageViewTargetQueue> All => _created.Value.All;
 
@@ -73,6 +75,14 @@ internal sealed class PageViewQueues(IEnumerable<PageViewTargetRegistration> reg
         var consent = services.GetService<IConsentAccessor>()
             ?? throw new InvalidOperationException(
                 $"The page-view target {gated.Name} gets page views only with the visitor's consent; call builder.{nameof(ConsentHostApplicationBuilderExtensions.AddConsent)}() of {ConsentPackage} when you configure the host.");
+        var asked = services.GetService<PrivacyCatalog>()?.CategoriesRequiringConsent ?? [];
+        if (queues.FirstOrDefault(queue => queue.RequiredConsent is { } category && !asked.Contains(category)) is { } unasked)
+        {
+            throw new InvalidOperationException(
+                $"The page-view target {unasked.Name} requires consent for {unasked.RequiredConsent}, but no declaration of the privacy catalog requires consent for that category, so no visitor is asked; "
+                + $"register a {nameof(ProcessingDeclaration)} of that category that requires consent for what the target does.");
+        }
+
         return (queues, consent);
     }
 }

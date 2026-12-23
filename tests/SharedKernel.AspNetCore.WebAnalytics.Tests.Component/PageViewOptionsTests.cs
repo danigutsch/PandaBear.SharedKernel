@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using SharedKernel.AspNetCore.Consent;
+using SharedKernel.Privacy;
 
 namespace SharedKernel.AspNetCore.WebAnalytics.Tests.Component;
 
@@ -146,6 +148,71 @@ public sealed class PageViewOptionsTests
         var exception = await start.ShouldThrow<OptionsValidationException>();
         exception.Message.ShouldContain(nameof(UmamiPageViewTargetOptions.Retention), StringComparison.Ordinal);
         exception.Message.ShouldNotContain(retention.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Requiring_consent_in_a_later_configure_stops_the_host_instead_of_leaving_the_gate_off()
+    {
+        // Arrange
+        await using var app = OptionsTestHost.Build(
+            UmamiConnections.Default,
+            addTargets: pageViews => pageViews.Services.Configure<UmamiPageViewTargetOptions>(UmamiPageViewBuilderExtensions.DefaultConnectionName, options => options.RequireConsent = true));
+
+        // Act
+        var start = async () => await app.StartAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        var exception = await start.ShouldThrow<OptionsValidationException>();
+        exception.Message.ShouldContain(nameof(UmamiPageViewTargetOptions.RequireConsent), StringComparison.Ordinal);
+        exception.Message.ShouldContain("AddUmami(configure: ...)", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_retention_set_in_a_later_configure_stops_the_host_without_repeating_it()
+    {
+        // Arrange
+        var retention = TimeSpan.FromDays(396);
+        await using var app = OptionsTestHost.Build(
+            UmamiConnections.Default,
+            addTargets: pageViews => pageViews.Services.Configure<UmamiPageViewTargetOptions>(UmamiPageViewBuilderExtensions.DefaultConnectionName, options => options.Retention = retention));
+
+        // Act
+        var start = async () => await app.StartAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        var exception = await start.ShouldThrow<OptionsValidationException>();
+        exception.Message.ShouldContain(nameof(UmamiPageViewTargetOptions.Retention), StringComparison.Ordinal);
+        exception.Message.ShouldContain("AddUmami(configure: ...)", StringComparison.Ordinal);
+        exception.Message.ShouldNotContain(retention.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_later_configure_that_keeps_the_registered_consent_and_retention_starts()
+    {
+        // Arrange
+        var retention = TimeSpan.FromDays(396);
+        await using var app = OptionsTestHost.Build(
+            UmamiConnections.Default,
+            configureUmami: options =>
+            {
+                options.RequireConsent = true;
+                options.Retention = retention;
+            },
+            addTargets: pageViews => pageViews.Services.Configure<UmamiPageViewTargetOptions>(
+                UmamiPageViewBuilderExtensions.DefaultConnectionName,
+                options =>
+                {
+                    options.RequireConsent = true;
+                    options.Retention = retention;
+                }),
+            configureHost: host => host.AddConsent());
+
+        // Act
+        await app.StartAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        var queue = app.Services.GetRequiredService<PageViewQueues>().All.ShouldHaveSingleItem();
+        queue.RequiredConsent.ShouldBe(ConsentCategory.Analytics);
     }
 
     [Theory]
