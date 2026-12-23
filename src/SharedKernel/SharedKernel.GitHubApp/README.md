@@ -44,8 +44,9 @@ var token = await InstallationToken.Mint(client, identity, TokenPermissions.Pars
   creates one commit for each planned commit with `expectedHeadOid` set to the previous head. A failure after some commits
   throws `PublishFailedException` with the commits published so far. Its message names the error types that GitHub
   returned for a rejected commit, such as `STALE_DATA`, and the `workflows` permission when that commit changes a
-  workflow file. When the first commit fails, a branch that the call created is deleted, and the message says so. The
-  request names no author, committer, or signature.
+  workflow file. When the first commit fails, a branch that the call created is deleted with one `updateRefs` mutation
+  whose `beforeOid` is the base commit, so a branch that another writer moved is left in place; the message says which
+  happened. The request names no author, committer, or signature.
 - `LiveVerifier` publishes two scratch commits to a temporary branch through `BranchPublisher`, reads back their signature,
   author, and committer, and removes the branch even when a step fails. `LiveVerification.Passed` is true when both commits
   are signed by GitHub, authored by a bot account, and committed by GitHub.

@@ -136,7 +136,7 @@ public sealed class BranchPublisherTests
         exception.Message.ShouldNotContain(FakeGitHub.Secret, StringComparison.Ordinal);
         exception.Message.ShouldNotContain("workflows", StringComparison.Ordinal);
         exception.Message.ShouldNotContain("deleted", StringComparison.Ordinal);
-        github.Calls(HttpMethod.Delete, "/repos/").ShouldBeEmpty();
+        github.BranchRemovals().ShouldBeEmpty();
     }
 
     [Fact]
@@ -160,45 +160,70 @@ public sealed class BranchPublisherTests
         commits.Select(static commit => commit.ChangesWorkflows).ShouldBe([false, true]);
         exception.Message.ShouldContain("commit l2 with FORBIDDEN.", StringComparison.Ordinal);
         exception.Message.ShouldContain("only with the workflows permission", StringComparison.Ordinal);
-        github.Calls(HttpMethod.Delete, "/repos/").ShouldBeEmpty();
+        github.BranchRemovals().ShouldBeEmpty();
     }
 
     [Fact]
-    public async Task A_branch_that_the_run_created_is_deleted_when_no_commit_was_published()
+    public async Task A_created_branch_still_at_the_base_is_deleted_when_no_commit_was_published()
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
         var github = new FakeGitHub { FailCommit = 0 };
-        using var client = github.CreateClient();
-        PlannedCommit[] commits = [new("l1", "feat: one", null, [new FileChange("a.txt", "blob")])];
 
         // Act
-        Func<Task> publish = async () => await new BranchPublisher(client, FakeGitHub.Secret, Target).Publish(FakeGitHub.BaseOid, commits, (_, _) => Task.FromResult(new byte[] { 1 }), ct);
-        var exception = await publish.ShouldThrow<PublishFailedException>();
+        var exception = await FirstCommitFailure.Publish(github);
 
         // Assert
         exception.Published.ShouldBeEmpty();
         exception.Message.ShouldContain("0 of 1 commits were published before the failure. The branch feature/x, which this run created, was deleted.", StringComparison.Ordinal);
-        github.Calls(HttpMethod.Delete, "/repos/o/r/git/refs/heads/feature/x").ShouldHaveSingleItem().Message.Headers.Authorization!.Parameter.ShouldBe(FakeGitHub.Secret);
+        var removal = github.BranchRemovals().ShouldHaveSingleItem();
+        removal.Message.Headers.Authorization!.Parameter.ShouldBe(FakeGitHub.Secret);
+        using var body = JsonDocument.Parse(removal.Body!);
+        var input = body.RootElement.GetProperty("variables").GetProperty("input");
+        input.GetProperty("repositoryId").GetString().ShouldBe("R_1");
+        var update = input.GetProperty("refUpdates")[0];
+        update.GetProperty("name").GetString().ShouldBe("refs/heads/feature/x");
+        update.GetProperty("beforeOid").GetString().ShouldBe(FakeGitHub.BaseOid);
+        update.GetProperty("afterOid").GetString().ShouldBe(new string('0', 40));
+        update.TryGetProperty("force", out _).ShouldBeFalse();
+        github.Calls(HttpMethod.Delete, "/repos/").ShouldBeEmpty();
     }
 
-    [Fact]
-    public async Task A_created_branch_that_cannot_be_deleted_is_reported_with_the_first_failure()
+    [Theory]
+    [InlineData("""{"errors":[{"type":"UNPROCESSABLE","message":"ghs_secrettoken moved"}],"data":{"updateRefs":null}}""", "was left in place: GitHub did not delete it at the base commit and answered with UNPROCESSABLE; it holds another commit")]
+    [InlineData("""{"data":{"updateRefs":null,"note":"ghs_secrettoken"}}""", "was left in place: GitHub did not confirm that it deleted the branch.")]
+    public async Task A_created_branch_that_moved_or_whose_state_is_unknown_is_left_and_reported(string answer, string expected)
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        var github = new FakeGitHub { FailCommit = 0, DeleteStatus = HttpStatusCode.InternalServerError };
-        using var client = github.CreateClient();
-        PlannedCommit[] commits = [new("l1", "feat: one", null, [new FileChange("a.txt", "blob")])];
+        var github = new FakeGitHub { FailCommit = 0, UpdateRefsAnswer = answer };
 
         // Act
-        Func<Task> publish = async () => await new BranchPublisher(client, FakeGitHub.Secret, Target).Publish(FakeGitHub.BaseOid, commits, (_, _) => Task.FromResult(new byte[] { 1 }), ct);
-        var exception = await publish.ShouldThrow<PublishFailedException>();
+        var exception = await FirstCommitFailure.Publish(github);
 
         // Assert
         exception.Message.ShouldContain("with STALE_DATA.", StringComparison.Ordinal);
-        exception.Message.ShouldContain("could not be deleted: GitHub branch removal failed with HTTP 500.", StringComparison.Ordinal);
-        exception.StatusCode.ShouldBeNull();
+        exception.Message.ShouldContain(expected, StringComparison.Ordinal);
+        exception.Message.ShouldNotContain(FakeGitHub.Secret, StringComparison.Ordinal);
+        exception.Message.ShouldNotContain("was deleted", StringComparison.Ordinal);
+        github.Calls(HttpMethod.Delete, "/repos/").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_refused_removal_or_an_unknown_repository_leaves_the_branch_and_is_reported()
+    {
+        // Arrange
+        var refusing = new FakeGitHub { FailCommit = 0, UpdateRefsStatus = HttpStatusCode.Forbidden, UpdateRefsAnswer = $$"""{"message":"{{FakeGitHub.Secret}}"}""" };
+        var unknown = new FakeGitHub { FailCommit = 0, RepositoryIdAnswer = """{"data":{"repository":null}}""" };
+
+        // Act
+        var refused = await FirstCommitFailure.Publish(refusing);
+        var withoutRepository = await FirstCommitFailure.Publish(unknown);
+
+        // Assert
+        refused.Message.ShouldContain("was left in place: GitHub branch removal failed with HTTP 403.", StringComparison.Ordinal);
+        refused.Message.ShouldNotContain(FakeGitHub.Secret, StringComparison.Ordinal);
+        refused.StatusCode.ShouldBeNull();
+        withoutRepository.Message.ShouldContain("was left in place: GitHub did not return the repository, so the branch was not deleted.", StringComparison.Ordinal);
+        unknown.BranchRemovals().ShouldBeEmpty();
     }
 
     [Fact]

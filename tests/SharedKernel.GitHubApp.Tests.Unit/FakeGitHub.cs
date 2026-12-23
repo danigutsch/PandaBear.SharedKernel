@@ -41,7 +41,13 @@ internal sealed class FakeGitHub
     public string FailedCommitAnswer { get; set; } = """{"errors":[{"type":"STALE_DATA","message":"Head branch was modified"}],"data":null}""";
 
     /// <summary>Part of the fake: what it answers or records.</summary>
-    public HttpStatusCode DeleteStatus { get; set; } = HttpStatusCode.NoContent;
+    public string UpdateRefsAnswer { get; set; } = """{"data":{"updateRefs":{"clientMutationId":null}}}""";
+
+    /// <summary>Part of the fake: what it answers or records.</summary>
+    public HttpStatusCode UpdateRefsStatus { get; set; } = HttpStatusCode.OK;
+
+    /// <summary>Part of the fake: what it answers or records.</summary>
+    public string RepositoryIdAnswer { get; set; } = """{"data":{"repository":{"id":"R_1"}}}""";
 
     /// <summary>Part of the fake: what it answers or records.</summary>
     public bool Signed { get; set; } = true;
@@ -62,6 +68,10 @@ internal sealed class FakeGitHub
         client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("tests", "1"));
         return client;
     }
+
+    /// <summary>Part of the fake: what it answers or records.</summary>
+    public IReadOnlyList<CapturedHttpRequest> BranchRemovals() =>
+        [.. Calls(HttpMethod.Post, "/graphql").Where(static request => request.Body!.Contains("updateRefs", StringComparison.Ordinal))];
 
     /// <summary>Part of the fake: what it answers or records.</summary>
     public IReadOnlyList<CapturedHttpRequest> Calls(HttpMethod method, string path) =>
@@ -92,7 +102,7 @@ internal sealed class FakeGitHub
 
         if (request.Method == HttpMethod.Delete)
         {
-            return new HttpResponseMessage(DeleteStatus);
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
         }
 
         return Graphql(request.Body ?? string.Empty);
@@ -106,6 +116,16 @@ internal sealed class FakeGitHub
             return index == FailCommit
                 ? HttpResponseFactory.Json(FailedCommitAnswer)
                 : HttpResponseFactory.Json("""{"data":{"createCommitOnBranch":{"commit":{"oid":"@"}}}}""".Replace("@", RemoteOid(index), StringComparison.Ordinal));
+        }
+
+        if (body.Contains("updateRefs", StringComparison.Ordinal))
+        {
+            return HttpResponseFactory.Json(UpdateRefsAnswer, UpdateRefsStatus);
+        }
+
+        if (body.Contains("{repository(owner:$o,name:$n){id}}", StringComparison.Ordinal))
+        {
+            return HttpResponseFactory.Json(RepositoryIdAnswer);
         }
 
         if (body.Contains("defaultBranchRef", StringComparison.Ordinal))

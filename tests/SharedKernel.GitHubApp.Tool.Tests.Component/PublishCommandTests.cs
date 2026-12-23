@@ -154,7 +154,7 @@ public sealed class PublishCommandTests
         result.Error.ShouldContain("only with the workflows permission", StringComparison.Ordinal);
         result.Error.ShouldContain("The branch feature/a, which this run created, was deleted.", StringComparison.Ordinal);
         result.Error.ShouldNotContain("Resource not accessible", StringComparison.Ordinal);
-        tool.GitHub.Calls(HttpMethod.Delete, "/repos/o/r/git/refs/heads/feature/a").ShouldHaveSingleItem();
+        tool.GitHub.BranchRemovals().ShouldHaveSingleItem().Body.ShouldContain("\"name\":\"refs/heads/feature/a\"", StringComparison.Ordinal);
     }
 
     [Fact]

@@ -157,7 +157,9 @@ with an installation token of `contents=write,metadata=read` that it mints for t
   reported with the error types of the answer, such as `STALE_DATA` when the branch changed or `FORBIDDEN`, and never
   with the answer itself.
 - Deletes a branch that it created in the same run when the first commit fails, and says so; a branch that existed, or
-  that already holds a published commit, stays.
+  that already holds a published commit, stays. The deletion is one `updateRefs` mutation that requires the branch to
+  be at the base commit still, so a commit that another writer added meanwhile is never removed. When GitHub does not
+  delete the branch, or its answer does not confirm the deletion, the branch is left in place and the message says so.
 - Warns on standard error, in the preview too, for each commit that changes a file under `.github/workflows/`: GitHub
   accepts such a commit only from a token with the `workflows` permission. The token that `publish` mints carries
   `contents=write,metadata=read`, so such a commit needs `--token-file` with a token of `workflows=write`. A rejection
