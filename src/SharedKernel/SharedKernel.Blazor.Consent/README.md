@@ -59,6 +59,9 @@ Renders only while `IConsentAccessor` says `IsDecisionNeeded`: some declaration 
 current catalog version, and no honoured privacy signal answered. It is a non-modal `role="dialog"` named by its heading and described by
 its text; it moves no focus and traps none.
 
+- Child content renders below the description and above the buttons, in `consent-banner__more`. Put the links to the cookie policy
+  and the privacy notice there, so the visitor can read them before deciding:
+  `<ConsentBanner><a href="/cookies">Cookie policy</a></ConsentBanner>`.
 - "Accept all", "Reject all" and "Choose" share one class and one style, so none is more prominent. "Choose" is a native `details`
   element that opens a `fieldset` with a checkbox for each category that the catalog needs consent for
   (`PrivacyCatalog.CategoriesRequiringConsent`), none checked, and a button that saves the choice.

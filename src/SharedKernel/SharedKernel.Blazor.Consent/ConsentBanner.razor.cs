@@ -32,6 +32,13 @@ public sealed partial class ConsentBanner
     [Parameter]
     public ConsentTexts? Texts { get; set; }
 
+    /// <summary>
+    /// Gets or sets content shown below the description and above the buttons, such as links to the cookie policy and the privacy
+    /// notice, so the visitor can read them before deciding.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
     /// <summary>Gets or sets CSS classes added to the root element after <c>consent-banner</c>.</summary>
     [Parameter]
     public string? Class { get; set; }

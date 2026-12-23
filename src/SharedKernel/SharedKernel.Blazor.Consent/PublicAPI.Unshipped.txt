@@ -2,6 +2,8 @@
 SharedKernel.Blazor.Consent.ConsentBanner
 SharedKernel.Blazor.Consent.ConsentBanner.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 SharedKernel.Blazor.Consent.ConsentBanner.AdditionalAttributes.set -> void
+SharedKernel.Blazor.Consent.ConsentBanner.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+SharedKernel.Blazor.Consent.ConsentBanner.ChildContent.set -> void
 SharedKernel.Blazor.Consent.ConsentBanner.Class.get -> string?
 SharedKernel.Blazor.Consent.ConsentBanner.Class.set -> void
 SharedKernel.Blazor.Consent.ConsentBanner.ConsentBanner() -> void
