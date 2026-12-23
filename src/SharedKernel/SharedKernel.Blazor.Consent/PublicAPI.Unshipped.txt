@@ -61,6 +61,11 @@ SharedKernel.Blazor.Consent.MetaPixelOptions
 SharedKernel.Blazor.Consent.MetaPixelOptions.MetaPixelOptions() -> void
 SharedKernel.Blazor.Consent.MetaPixelOptions.PixelId.get -> string?
 SharedKernel.Blazor.Consent.MetaPixelOptions.PixelId.set -> void
+SharedKernel.Blazor.Consent.TagContentSecurityPolicy
+SharedKernel.Blazor.Consent.TagContentSecurityPolicy.ConnectSources.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Blazor.Consent.TagContentSecurityPolicy.FrameSources.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Blazor.Consent.TagContentSecurityPolicy.ImageSources.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Blazor.Consent.TagContentSecurityPolicy.ScriptSources.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Blazor.Consent.TagServiceCollectionExtensions
 static SharedKernel.Blazor.Consent.ConsentTexts.For(System.Globalization.CultureInfo! culture, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? replacements = null) -> SharedKernel.Blazor.Consent.ConsentTexts!
 static SharedKernel.Blazor.Consent.GoogleTagOptions.DefaultWaitForUpdate.get -> System.TimeSpan

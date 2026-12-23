@@ -185,8 +185,61 @@ Defences that the package keeps:
   invalid setting with `ArgumentException`, and a component refuses one that was set later with `InvalidOperationException`. No
   message repeats the offending value, and nothing is built from a request.
 - The inline scripts carry the nonce that the host passes, so a Content Security Policy with `script-src 'nonce-...'` can allow them.
-  The tag scripts have the nonce too, and a strict policy must also allow the two addresses above in `script-src` and the vendors'
-  `connect-src` and `img-src` hosts. The Meta stub creates no script element dynamically, so `strict-dynamic` is not needed.
+  The tag scripts have the nonce too, and a strict policy must also allow the vendors' hosts, which
+  [`TagContentSecurityPolicy`](#content-security-policy) lists. The Meta stub creates no script element dynamically, so
+  `strict-dynamic` is not needed.
+
+### Content Security Policy
+
+`TagContentSecurityPolicy`, registered by `AddGoogleTag` and `AddMetaPixel`, lists the sources that the active tags need, so turning a
+tag on by configuration does not mean editing the policy by hand. Every list is empty when no tag has an id. The sources do not depend
+on the visitor's consent: the policy is the same for every request, and the tags decide per request what to load.
+
+| Active | `ScriptSources` | `ImageSources` | `ConnectSources` | `FrameSources` |
+| --- | --- | --- | --- | --- |
+| Google tag | `https://www.googletagmanager.com` | `https://www.googletagmanager.com` `https://*.google-analytics.com` | `https://www.googletagmanager.com` `https://*.google-analytics.com` `https://*.google.com` | none |
+| Google tag with `AdvertisingSignals` | `https://www.googletagmanager.com` | the above and `https://*.google.com` `https://*.g.doubleclick.net` | the above and `https://*.g.doubleclick.net` `https://pagead2.googlesyndication.com` | `https://www.googletagmanager.com` |
+| Meta Pixel | `https://connect.facebook.net` | `https://www.facebook.com` | `https://www.facebook.com` | none |
+
+With both tags active each list holds the Google sources first, then Meta's, and none twice.
+
+Compose it with `UseSecurityHeaders` and the `{nonce}` placeholder of `PandaBear.SharedKernel.AspNetCore`:
+
+```csharp
+builder.Services.AddCspNonce();
+var app = builder.Build();
+
+var tags = app.Services.GetRequiredService<TagContentSecurityPolicy>();
+app.UseSecurityHeaders(string.Join("; ",
+    "default-src 'self'",
+    $"script-src 'self' 'nonce-{{nonce}}' {string.Join(' ', tags.ScriptSources)}",
+    $"img-src 'self' {string.Join(' ', tags.ImageSources)}",
+    $"connect-src 'self' {string.Join(' ', tags.ConnectSources)}",
+    $"frame-src 'self' {string.Join(' ', tags.FrameSources)}"));
+```
+
+```razor
+@inject ICspNonce CspNonce
+
+<GoogleTag Nonce="@CspNonce.Value" />
+<MetaPixel Nonce="@CspNonce.Value" />
+```
+
+A policy with a nonce makes the response private: the nonce belongs to one request, so `UseDefaultPublicCaching` does not mark such a
+response `public`, and `UseSecurityHeaders` turns a `public` or `s-maxage` that is already there into `private`. No page of the site
+is then kept by a shared cache, whatever the visitor's consent.
+
+Where the values come from:
+
+- **Google.** Google's [Content Security Policy guide](https://developers.google.com/tag-platform/security/guides/csp), section
+  "Google Analytics": the list "without any Ads features", or the full list with `AdvertisingSignals`. The guide names the script
+  directive `script-src-elem`; the same source works in `script-src`. The full list also has `https://*.google.<TLD>`, Google's
+  country domains, which one source cannot express, so it is left out. An operator who sees blocked requests to a country domain,
+  such as `https://www.google.pt`, adds that domain to `img-src` and `connect-src`.
+- **Meta.** Meta's [advanced Pixel documentation](https://developers.facebook.com/docs/meta-pixel/advanced/) says to allow
+  JavaScript from `https://connect.facebook.net`, and names no other host. `https://www.facebook.com` is the address the pixel sends
+  its events to (`https://www.facebook.com/tr`); Meta's Content Security Policy text does not list it, so check it against the
+  requests the browser makes.
 
 ## Package identity and availability
 
