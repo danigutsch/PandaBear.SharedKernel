@@ -51,11 +51,17 @@ downloads that one asset first and falls back to the single packages, so a relea
 dotnet run --project tools/SharedKernel.CI.Tool -c Release -- pack-candidate-archive --candidate <dir>/<version>
 ```
 
+Download the prebuilt tool files of the same run, `gh run download <run> -n candidate-tool-assets -D <dir>/<version>`,
+and check that `libraryRevision` and `packageVersion` in `tool-assets.json` are the candidate's and that
+`sha256sum tool-assets-linux-x64.tar` gives the hash under `archive`. The archive holds the native `ci` that a
+consumer stages with.
+
 Then, from `<dir>/<version>`, with the other files unchanged:
 
 ```bash
 gh release create v<version> --prerelease --target <libraryRevision> --title "<version>" \
-  --notes-file <notes.md> candidate.json symbols.sha256 candidate-packages.tar *.nupkg *.snupkg
+  --notes-file <notes.md> candidate.json symbols.sha256 candidate-packages.tar \
+  tool-assets-linux-x64.tar tool-assets.json *.nupkg *.snupkg
 ```
 
 ## 4. Move a consumer to it
@@ -64,10 +70,22 @@ In the consuming repository, on its own branch:
 
 1. Copy `candidate.json` unedited over `.config/sharedkernel-candidate.json`.
 2. Move the version in `Directory.Packages.props` and `.config/dotnet-tools.json`.
-3. `global.json` must have the same `sdk.version` and `sdk.rollForward` as this repository at `libraryRevision`, and
-   the library checkout that `stage-candidate` uses must be clean at that revision; it checks both.
-4. Stage the packages with `dotnet ci stage-candidate` through the consumer's bootstrap. It checks the pin, the SDK, the
-   revision and every SHA-256 again.
+3. On Linux x64, stage with the prebuilt `ci` of the release; the consumer's `global.json` is then independent of this
+   repository's and no checkout is needed:
+
+   - write the hash under `archive` in the release's `tool-assets.json` to the consumer's pin of the archive, such as
+     `.config/sharedkernel-tool-assets.sha256`, as the line `<hash>  tool-assets-linux-x64.tar`;
+   - download `tool-assets-linux-x64.tar` from the release;
+   - run `sha256sum --check` on it against that pin before extracting it or running anything from it. This is the
+     only check of the first download: `verify-tool-assets` is inside the archive;
+   - extract it and run `ci stage-candidate --pin <pin> --output <feed> --repository <owner/name>`, without
+     `--library-root`. It checks the pin, the release's `candidate.json` and every package SHA-256 again.
+
+   [Command-line tool guidance](../../../docs/command-line-tools.md#staging-with-the-prebuilt-tool) has the commands.
+4. On any other platform there are no prebuilt tool files: build `dotnet ci` from a checkout of `libraryRevision` and
+   pass it as `--library-root`. `global.json` must then have the same `sdk.version` and `sdk.rollForward` as this
+   repository at `libraryRevision`, and the checkout must be clean at that revision; `stage-candidate` checks both,
+   with the pin and every SHA-256.
 5. Build and run every test suite. Adapt to the breaking changes in the notes.
 6. Commit the pin as `chore(sharedkernel): adopt candidate <version>`. Commit each code change it needs separately.
 

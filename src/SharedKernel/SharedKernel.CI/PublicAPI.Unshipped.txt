@@ -25,12 +25,12 @@ SharedKernel.CI.CandidateStager.Stage(SharedKernel.CI.CandidateStagingRequest! r
 SharedKernel.CI.CandidateStager.Stage(SharedKernel.CI.CandidateStagingRequest! request, SharedKernel.CI.IReleaseAssets? release, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.CI.CandidateStagingRequest
 SharedKernel.CI.CandidateStagingRequest.<Clone>$() -> SharedKernel.CI.CandidateStagingRequest!
-SharedKernel.CI.CandidateStagingRequest.CandidateStagingRequest(string! Root, string! Pin, string! LibraryRoot, string! Output, string? Feed) -> void
-SharedKernel.CI.CandidateStagingRequest.Deconstruct(out string! Root, out string! Pin, out string! LibraryRoot, out string! Output, out string? Feed) -> void
+SharedKernel.CI.CandidateStagingRequest.CandidateStagingRequest(string! Root, string! Pin, string? LibraryRoot, string! Output, string? Feed) -> void
+SharedKernel.CI.CandidateStagingRequest.Deconstruct(out string! Root, out string! Pin, out string? LibraryRoot, out string! Output, out string? Feed) -> void
 SharedKernel.CI.CandidateStagingRequest.Equals(SharedKernel.CI.CandidateStagingRequest? other) -> bool
 SharedKernel.CI.CandidateStagingRequest.Feed.get -> string?
 SharedKernel.CI.CandidateStagingRequest.Feed.init -> void
-SharedKernel.CI.CandidateStagingRequest.LibraryRoot.get -> string!
+SharedKernel.CI.CandidateStagingRequest.LibraryRoot.get -> string?
 SharedKernel.CI.CandidateStagingRequest.LibraryRoot.init -> void
 SharedKernel.CI.CandidateStagingRequest.Output.get -> string!
 SharedKernel.CI.CandidateStagingRequest.Output.init -> void

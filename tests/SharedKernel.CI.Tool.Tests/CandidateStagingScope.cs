@@ -136,6 +136,19 @@ internal sealed class CandidateStagingScope : IDisposable
         "--root", Root,
     ];
 
+    /// <summary>
+    /// Returns the stage-candidate arguments of a prebuilt tool, which names no library checkout, for the feed or, with
+    /// <paramref name="repository"/>, a release.
+    /// </summary>
+    public string[] ArgumentsWithoutCheckout(string? repository = null) =>
+    [
+        "stage-candidate",
+        "--pin", PinPath,
+        "--output", Output,
+        .. repository is null ? new[] { "--feed", Feed } : ["--repository", repository],
+        "--root", Root,
+    ];
+
     /// <summary>Returns the staging directories that a run left beside the output.</summary>
     public string[] ScratchDirectories() =>
         Directory.Exists(Path.GetDirectoryName(Output))

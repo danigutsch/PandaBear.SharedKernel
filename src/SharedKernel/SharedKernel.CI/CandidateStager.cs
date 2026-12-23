@@ -3,8 +3,8 @@ using System.Net.Http.Headers;
 namespace SharedKernel.CI;
 
 /// <summary>
-/// Verifies a pinned package candidate against a clean library checkout, then stages its packages from a forge release or
-/// a directory in a local feed.
+/// Verifies a pinned package candidate, against a clean library checkout when one is given, then stages its packages from
+/// a forge release or a directory in a local feed.
 /// </summary>
 public sealed class CandidateStager
 {
@@ -37,11 +37,11 @@ public sealed class CandidateStager
     public TimeProvider? DownloadTimeProvider { get; init; }
 
     /// <summary>
-    /// Validates the pin, checks the SDK lockstep and the library checkout, then stages every missing package and writes the
-    /// pin as <c>candidate.json</c>. Packages are verified against their pinned SHA-256 hashes before they reach the output,
-    /// and a different package already there is never overwritten.
+    /// Validates the pin, checks the SDK lockstep and the library checkout when the request names one, then stages every
+    /// missing package and writes the pin as <c>candidate.json</c>. Packages are verified against their pinned SHA-256
+    /// hashes before they reach the output, and a different package already there is never overwritten.
     /// </summary>
-    /// <param name="request">The pin, the checkout, the output, and the feed directory when no release supplies the packages.</param>
+    /// <param name="request">The pin, the optional checkout, the output, and the feed directory when no release supplies the packages.</param>
     /// <param name="release">The release assets of the forge repository whose <c>v&lt;version&gt;</c> release supplies the packages, or <see langword="null"/> to copy them from <see cref="CandidateStagingRequest.Feed"/>.</param>
     /// <param name="output">Receives the result line, and the note about a release archive that could not be downloaded.</param>
     /// <param name="ct">Cancels Git and the downloads.</param>
@@ -54,17 +54,24 @@ public sealed class CandidateStager
         await Stage(request, release, output, output, ct).ConfigureAwait(false);
 
     /// <summary>
-    /// Validates the pin, checks the SDK lockstep and the library checkout, then stages every missing package and writes the
-    /// pin as <c>candidate.json</c>. Packages are verified against their pinned SHA-256 hashes before they reach the output,
-    /// and a different package already there is never overwritten.
+    /// Validates the pin, checks the SDK lockstep and the library checkout when the request names one, then stages every
+    /// missing package and writes the pin as <c>candidate.json</c>. Packages are verified against their pinned SHA-256
+    /// hashes before they reach the output, and a different package already there is never overwritten.
     /// </summary>
     /// <remarks>
+    /// <para>
+    /// Without <see cref="CandidateStagingRequest.LibraryRoot"/> nothing is built from library source, so no
+    /// <c>global.json</c> is read and Git does not run: the pinned package hashes, and from a release its
+    /// <c>candidate.json</c>, still decide what is staged.
+    /// </para>
+    /// <para>
     /// A release may hold <see cref="CandidateArchive.FileName"/>, one archive of all its packages. When a package is
     /// missing, the archive is downloaded first and the missing packages it holds are taken from it; the others are
     /// downloaded one by one. A release without the archive, or an archive that cannot be downloaded, does not fail the
     /// staging: every missing package is then downloaded on its own.
+    /// </para>
     /// </remarks>
-    /// <param name="request">The pin, the checkout, the output, and the feed directory when no release supplies the packages.</param>
+    /// <param name="request">The pin, the optional checkout, the output, and the feed directory when no release supplies the packages.</param>
     /// <param name="release">The release assets of the forge repository whose <c>v&lt;version&gt;</c> release supplies the packages, or <see langword="null"/> to copy them from <see cref="CandidateStagingRequest.Feed"/>.</param>
     /// <param name="output">Receives the result line.</param>
     /// <param name="error">Receives the note about a release archive that could not be downloaded.</param>

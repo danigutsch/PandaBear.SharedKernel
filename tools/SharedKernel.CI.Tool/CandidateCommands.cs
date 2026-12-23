@@ -15,8 +15,9 @@ internal static class CandidateCommands
             "--pin", "Candidate manifest that pins the library revision, the package version, and the package hashes. Relative to the root.", "file");
         pinOption.Required = true;
         var libraryRootOption = RepositoryCommandLine.PathOption(
-            "--library-root", "Clean SharedKernel checkout, at its top level, of the pinned revision. Relative to the root.", "path");
-        libraryRootOption.Required = true;
+            "--library-root",
+            "Clean SharedKernel checkout, at its top level, of the pinned revision, whose SDK pin must match the root's. Give it when this tool is built from that checkout; a prebuilt tool needs none. Relative to the root.",
+            "path");
         var outputOption = RepositoryCommandLine.PathOption("--output", "Local feed that receives the packages and candidate.json. Relative to the root.", "directory");
         outputOption.Required = true;
         var repositoryOption = new RepositoryOption("GitHub repository whose v<version> release supplies the packages.");
@@ -25,7 +26,7 @@ internal static class CandidateCommands
         var rootOption = RepositoryCommandLine.CreateRootOption(workingDirectory);
         var command = new Command(
             "stage-candidate",
-            "Verify a pinned candidate against a clean library checkout, then stage its packages from a release or a directory in a local feed.")
+            "Verify a pinned candidate, against a clean library checkout when --library-root names one, then stage its packages from a release or a directory in a local feed.")
         {
             pinOption,
             libraryRootOption,
@@ -56,6 +57,7 @@ internal static class CandidateCommands
             {
                 var root = rootOption.GetExistingDirectory(parseResult);
                 var feed = parseResult.GetValue(feedOption);
+                var libraryRoot = parseResult.GetValue(libraryRootOption);
                 var stager = new CandidateStager(services.Machine, services.CreateDownloadHandler, CiToolServices.UserAgent)
                 {
                     Limits = services.DownloadLimits,
@@ -67,7 +69,7 @@ internal static class CandidateCommands
                     new CandidateStagingRequest(
                         root,
                         Path.GetFullPath(parseResult.GetRequiredValue(pinOption), root),
-                        Path.GetFullPath(parseResult.GetRequiredValue(libraryRootOption), root),
+                        libraryRoot is null ? null : Path.GetFullPath(libraryRoot, root),
                         Path.GetFullPath(parseResult.GetRequiredValue(outputOption), root),
                         feed is null ? null : Path.GetFullPath(feed, root)),
                     release,
