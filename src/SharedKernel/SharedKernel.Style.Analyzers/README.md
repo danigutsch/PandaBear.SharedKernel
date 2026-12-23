@@ -801,7 +801,8 @@ followed by a colon) and needs text after it; the consecutive comment lines that
 that applies to the whole member belongs in the `<remarks>` of its XML documentation instead. A block of consecutive
 comment lines is reported once, at its first line, and the diagnostic points at the comment.
 
-Not reported: a comment with a justifying prefix and its reason; documentation comments (`///`); comments outside bodies, such as a file header or one between members;
+Not reported: a comment with a justifying prefix and its reason; documentation comments (`///`); comments outside bodies, such as one between members; a file header, the comment above the first `using` or
+the first top-level statement of a file;
 the test markers `Arrange`, `Act` and `Assert`, also combined as `Act, Assert` or followed by a colon and a reason; a comment that explains an empty `catch` block, which `SKSTYLE023`
 requires; language hints such as `// lang=regex`; the comment that ends a `#pragma warning disable` line, which `SKSTYLE025`
 requires; an empty `//` line; and generated code.

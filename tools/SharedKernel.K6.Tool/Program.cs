@@ -12,7 +12,6 @@ var configuration = new InvocationConfiguration
     ProcessTerminationTimeout = TimeSpan.FromSeconds(20),
 };
 
-// Windows matches variable names without regard to case.
 var environment = new Dictionary<string, string>(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
 foreach (DictionaryEntry variable in Environment.GetEnvironmentVariables())
 {
@@ -22,7 +21,6 @@ foreach (DictionaryEntry variable in Environment.GetEnvironmentVariables())
     }
 }
 
-// The health probe reaches only the host: no proxy, and a redirect is not followed.
 using var healthCheckHandler = new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false };
 var runner = new LoadTestRunner(new K6LoadGenerator(new SystemProcessRunner()), PathExecutableResolver.Default, healthCheckHandler);
 

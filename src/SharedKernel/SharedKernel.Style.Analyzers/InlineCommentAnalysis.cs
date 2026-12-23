@@ -73,8 +73,13 @@ internal static class InlineCommentAnalysis
     {
         for (var node = trivia.Token.Parent; node is not null; node = node.Parent)
         {
-            if (node is BlockSyntax or ArrowExpressionClauseSyntax or EqualsValueClauseSyntax or GlobalStatementSyntax
+            if (node is BlockSyntax or ArrowExpressionClauseSyntax or EqualsValueClauseSyntax
                 && node.Span.Contains(trivia.Span))
+            {
+                return true;
+            }
+
+            if (node is GlobalStatementSyntax && node.FullSpan.Contains(trivia.Span) && !IsFileHeader(trivia))
             {
                 return true;
             }
@@ -82,6 +87,9 @@ internal static class InlineCommentAnalysis
 
         return false;
     }
+
+    private static bool IsFileHeader(SyntaxTrivia trivia) =>
+        trivia.Token.FullSpan.Start == 0 && trivia.SpanStart < trivia.Token.SpanStart;
 
     private static bool IsExempt(SyntaxTrivia trivia, ImmutableHashSet<string> allowed)
     {

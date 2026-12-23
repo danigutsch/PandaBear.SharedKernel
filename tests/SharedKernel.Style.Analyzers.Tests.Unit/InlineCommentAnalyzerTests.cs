@@ -173,6 +173,57 @@ public sealed class InlineCommentAnalyzerTests
         JustificationRuleScenario.Text(diagnostics.ShouldHaveSingleItem()).ShouldBe("// Arrange");
     }
 
+    [Fact]
+    public async Task A_comment_above_a_top_level_statement_is_reported()
+    {
+        // Arrange
+        const string source = "using System;\n\n// Say hello.\nConsole.WriteLine(\"hi\");\n";
+
+        // Act
+        var diagnostics = await InlineCommentScenario.Analyze(source, program: true);
+
+        // Assert
+        JustificationRuleScenario.Text(diagnostics.ShouldHaveSingleItem()).ShouldBe("// Say hello.");
+    }
+
+    [Fact]
+    public async Task A_comment_between_top_level_statements_is_reported()
+    {
+        // Arrange
+        const string source = "using System;\n\nConsole.WriteLine(1);\n// Then two.\nConsole.WriteLine(2);\n";
+
+        // Act
+        var diagnostics = await InlineCommentScenario.Analyze(source, program: true);
+
+        // Assert
+        JustificationRuleScenario.Text(diagnostics.ShouldHaveSingleItem()).ShouldBe("// Then two.");
+    }
+
+    [Fact]
+    public async Task A_justified_comment_or_a_marker_above_a_top_level_statement_is_not_reported()
+    {
+        // Arrange
+        const string source = "using System;\n\n// WHY: The console is the only sink here.\nConsole.WriteLine(1);\n// Act\nConsole.WriteLine(2);\n";
+
+        // Act
+        var diagnostics = await InlineCommentScenario.Analyze(source, program: true);
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("// Copyright header.\nusing System;\n\nConsole.WriteLine(1);\n")]
+    [InlineData("// Copyright header.\nSystem.Console.WriteLine(1);\n")]
+    public async Task A_file_header_above_the_first_using_or_statement_is_not_reported(string source)
+    {
+        // Act
+        var diagnostics = await InlineCommentScenario.Analyze(source, program: true);
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
+
     [Theory]
     [InlineData("// WHY: The provider reports the end of the stay as exclusive.")]
     [InlineData("// WORKAROUND: The client drops the time zone; remove when it is fixed upstream.")]

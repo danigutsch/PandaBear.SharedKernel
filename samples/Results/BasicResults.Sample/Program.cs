@@ -49,7 +49,6 @@ if (iban.IsFailure || bic.IsFailure || cpf.IsFailure || cnpj.IsFailure || pix.Is
     throw new InvalidOperationException("Payment identifier package checks failed.");
 }
 
-// These checks run against the packed packages, including during NativeAOT consumption.
 var objectKey = ObjectStorageKey.From("media/café #1.jpg", 1024);
 var prefix = ObjectStoragePrefix.From("media/");
 var lockKey = PostgreSqlLockKey.FromIdentity("inventory:123");
