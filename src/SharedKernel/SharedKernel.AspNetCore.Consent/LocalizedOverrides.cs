@@ -60,7 +60,7 @@ internal static class LocalizedOverrides
     }
 
     private static IEnumerable<IConfigurationSection> Leaves(IConfigurationSection section) =>
-        section.GetChildren().SelectMany(static child => child.Value is null ? Leaves(child) : [child]);
+        section.GetChildren().SelectMany(static child => child.GetChildren().Any() ? Leaves(child) : [child]);
 
     private static string Key(params string[] parts) => ConfigurationPath.Combine(parts);
 }

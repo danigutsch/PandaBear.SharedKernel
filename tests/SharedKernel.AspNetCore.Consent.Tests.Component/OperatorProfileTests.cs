@@ -223,6 +223,23 @@ public sealed class OperatorProfileTests
     }
 
     [Fact]
+    public async Task A_blank_value_on_a_parent_key_of_an_override_is_not_a_setting()
+    {
+        // Arrange
+        var settings = OperatorProfileApp.Complete();
+        settings["Localized"] = "";
+        settings["Localized:pt-BR"] = "";
+        settings["Localized:pt-BR:Identification"] = "";
+        settings["Localized:pt-BR:Identification:0"] = "";
+
+        // Act
+        var profile = await OperatorProfileApp.Start(settings);
+
+        // Assert
+        profile.For(new CultureInfo("pt-BR")).Identification[0].Label.ShouldBe("Número da empresa no Brasil");
+    }
+
+    [Fact]
     public async Task An_override_section_that_is_not_named_after_a_culture_stops_the_host()
     {
         // Arrange
