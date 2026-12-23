@@ -46,12 +46,12 @@ that it can. Features of this repository that declare themselves:
 | --- | --- | --- |
 | Consent | `AddConsent` | The consent cookie and the antiforgery cookie family, both strictly necessary. |
 | Localization | `AddCultureChoiceCookie` | The culture-choice cookie, strictly necessary, session. |
-| Web analytics | `AddUmami`, only when `ConnectionStrings:umami` is present | Cookieless, self-hosted page views, `RequiresConsent` `false`. |
+| Web analytics | `AddUmami`, only when `ConnectionStrings:umami` is present | Cookieless, self-hosted page views. `RequiresConsent` follows `UmamiPageViewTargetOptions.RequireConsent` (off by default); `Retention` states how long the rows are kept. |
 | Authentication | `AddAntiforgeryProtectedSignOut` | The antiforgery cookie family. |
 | Authentication.Bff | `AddUserTokenManagement` | The session, correlation and nonce cookies. |
 | Google tag | `AddGoogleTag`, only when configured | Google Analytics cookies, plus the advertising cookie when `AdvertisingSignals` is on. |
 | Meta Pixel | `AddMetaPixel`, only when configured | The Meta browser cookies, marketing. |
-| GA4 conversions | `AddConversions().AddGa4`, only when `ConnectionStrings:ga4` is present | Server-side events to Google, consent gated. |
+| GA4 conversions | `AddConversions().AddGa4`, only when `ConnectionStrings:ga4` is present | Server-side events to Google, consent gated. `Region=EU` in the connection string collects in the EU; hashed e-mail and phone go only with Marketing consent. |
 | Meta conversions | `AddConversions().AddMeta`, only when `ConnectionStrings:meta` is present | Server-side events to Meta, marketing, consent gated. |
 
 The banner, preferences and policy table are in [`SharedKernel.Blazor.Consent`](../src/SharedKernel/SharedKernel.Blazor.Consent/README.md).
@@ -65,9 +65,11 @@ stops the host instead of producing two policies.
 | Output | Derived from the catalog |
 | --- | --- |
 | Banner | `IConsentAccessor.GetState(context).IsDecisionNeeded` is `false` when no declaration requires consent, so a site whose features need none shows no banner. The banner markup is the application's. |
-| Consent cookie | `{catalog version}.{category mask}.{decided at}`. `PrivacyCatalog.Version` is a hash of every declaration, purpose text included, so adding a feature or changing a declaration makes a stored consent stale and asks again. |
+| Consent cookie | `{catalog version}.{category mask}.{decided at}`, followed by `.{record id}` when a consent record store is registered. `PrivacyCatalog.Version` is a hash of every declaration, purpose text included, so adding a feature or changing a declaration makes a stored consent stale and asks again. |
 | Cookie audit | `UseConsent` checks every `Set-Cookie` before the response leaves. An undeclared cookie throws in Development and Testing and is counted and logged by name elsewhere. A cookie whose category was not granted is removed. |
 | Policy page | The application renders `PrivacyCatalog.Declarations` itself; the sample renders them as plain HTML. |
+| Caching | A component that renders by consent state calls `HttpContext.VaryByConsent()`, which adds `Vary: Cookie, Sec-GPC, DNT` when the catalog needs consent, so `UseDefaultPublicCaching` never marks such a page `public`. Markup of the application that reads `IConsentAccessor` calls it too. |
+| Content Security Policy | `TagContentSecurityPolicy` lists the sources that the active Google and Meta tags need, for the application to compose its policy when it starts. |
 | Tests | `PrivacyAssertions` and `PrivacyCatalogSnapshot` (below). |
 
 The details, endpoints, options and telemetry are in the [consent package README](../src/SharedKernel/SharedKernel.AspNetCore.Consent/README.md).
@@ -91,7 +93,45 @@ Choose per feature, and record the choice in the declaration.
   analytics leave the request out.
 
 One decision stays with the operator and is not settled by code: whether cookieless analytics needs consent in the operator's
-jurisdiction.
+jurisdiction. `AddUmami(configure: options => options.RequireConsent = true)` takes the cautious answer: the declaration then needs
+consent, the banner shows, and a page view reaches Umami only with Analytics consent. Self-hosted Umami keeps its rows until they are
+deleted, so `Retention` declares a period that the operator has to enforce in Umami's database.
+
+## Operating in the European Union
+
+The rule that decides whether a banner is needed is not the GDPR but the national law that transposes Art. 5(3) of the ePrivacy
+Directive. The GDPR then governs what happens to the data afterwards. The texts below are the ones this package was checked against;
+Portugal is the worked example.
+
+- **Portugal, Lei n.º 41/2004, Art. 5.º.** Storing information on the visitor's device, or reading information from it, needs prior
+  consent given on clear and complete information (n.º 1). Two exemptions only (n.º 2): storage or access whose only purpose is to carry
+  out the transmission, and what is strictly necessary for a service the visitor expressly asked for. The law has no exemption for
+  audience measurement. The CNPD runs the offence proceedings (Art. 15.º), and Art. 14.º sets the fines.
+- **The CNPD publishes no guidance on cookies.** Its guidance and directive pages list none, so the EDPB texts are the reference for
+  a Portuguese site.
+- **EDPB Guidelines 2/2023, version 2.0.** Art. 5(3) is not limited to cookies. Relying on protocol data such as the `User-Agent`
+  header to collect information "can lead to the application of Article 5(3)" (paragraph 43). Access to an IP address triggers it
+  when the address originates from the visitor's equipment, and an operator who cannot show that it does not "has to take all the
+  steps pursuant to the Article 5(3)" (paragraph 55). That the article applies does not by itself mean consent is needed: an exemption
+  may apply (paragraph 56).
+- **EDPB cookie banner taskforce report.** A layer with an accept button needs a reject option too (the position of a vast majority
+  of authorities); boxes are not pre-ticked; the reject option is not a link hidden in text or a button with unreadable contrast;
+  legitimate interest cannot be the basis for storing or reading cookies (paragraph 24); withdrawing must be easy. `ConsentBanner` and
+  `ConsentPreferences` follow these.
+- **France's exemption is French practice.** CNIL exempts audience measurement under conditions (the operator's own statistics only,
+  anonymous output, no cross-site tracking). A Portuguese operator cannot rely on it as law.
+
+What follows for the choices this repository offers. Each is the operator's decision, and the legal reading needs a lawyer:
+
+| Choice | Banner | What the operator accepts |
+| --- | --- | --- |
+| Umami page views, no consent (`RequireConsent` off, the default) | none | The reading that a server that only reads what the browser sends anyway, shortens the address before use and keeps statistics for itself either falls outside Art. 5(3) or is harmless enough to defend. The EDPB paragraphs above do not confirm that reading, and Portuguese law names no measurement exemption. |
+| Umami page views with consent (`RequireConsent` on) | yes | Visitors who refuse or do not answer are not counted. No reliance on a contested reading. |
+| Google tag, GA4 conversions | yes | Cookies and a transfer to Google in the United States; a record of consent that can be shown later; visitors who refuse are not measured. |
+| Meta Pixel, Meta conversions | yes | The same for Meta, and Meta's terms require a notice on every page with the pixel. |
+
+A page that changes with the visitor's consent cannot be stored by a shared cache, so every option with a banner gives up shared
+caching of pages.
 
 ## Checklist for adding a feature to an application
 
@@ -186,8 +226,12 @@ of the Google EU user consent policy, and makes no claim about either.
   cookies of the withdrawn categories (see the consent package README).
 
 **Design decision.** The consent cookie stays unsigned and `HttpOnly`, and carries the catalog version. A forged cookie only changes what
-the forger's own visit receives. **The cookie is not proof of consent.** Proof needs a server-side record, a separate optional piece
-that is not built yet: a random id, the UTC time, the catalog version, the categories and the action, and no IP address or user agent.
+the forger's own visit receives. **The cookie is not proof of consent.** Proof needs a server-side record (GDPR Art. 7(1): the
+controller must be able to demonstrate consent). `AddConsentRecordStore<TStore>()` turns it on: each decision writes a `ConsentRecord`
+with a random id, the UTC time, the catalog version, the categories, the action and the application's `NoticeVersion`, and no IP address
+or user agent, and the cookie carries the id. The application supplies the store and decides its retention and legal basis; the record
+is itself personal data. With a store registered, a grant that cannot be recorded is not honoured: no consent cookie is kept and the
+visitor is asked again, while a refusal is remembered without a record.
 
 **Not covered by a cited source:**
 

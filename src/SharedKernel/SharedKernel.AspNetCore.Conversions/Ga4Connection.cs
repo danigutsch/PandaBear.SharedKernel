@@ -4,7 +4,8 @@ namespace SharedKernel.AspNetCore.Conversions;
 
 /// <summary>
 /// The measurement id and API secret of a Google Analytics 4 web data stream, parsed from a connection string
-/// <c>MeasurementId=&lt;G-...&gt;;ApiSecret=&lt;secret&gt;</c>. Keys are case-insensitive; other keys are ignored. It never prints the secret.
+/// <c>MeasurementId=&lt;G-...&gt;;ApiSecret=&lt;secret&gt;</c>, with <c>;Region=EU</c> to collect in the EU. Keys are case-insensitive;
+/// other keys are ignored. It never prints the secret.
 /// </summary>
 internal sealed class Ga4Connection
 {
@@ -14,12 +15,19 @@ internal sealed class Ga4Connection
     /// <summary>The key of the API secret.</summary>
     public const string ApiSecretKey = "ApiSecret";
 
+    /// <summary>The optional key of the collection region.</summary>
+    public const string RegionKey = "Region";
+
+    /// <summary>The only value of <see cref="RegionKey"/>, in any letter case: collection in the EU.</summary>
+    public const string EuRegion = "EU";
+
     private const int MaximumSecretLength = 128;
 
-    private Ga4Connection(string measurementId, string apiSecret)
+    private Ga4Connection(string measurementId, string apiSecret, bool eu)
     {
         MeasurementId = measurementId;
         ApiSecret = apiSecret;
+        Eu = eu;
     }
 
     /// <summary>Gets the measurement id, such as <c>G-ABCDE12345</c>.</summary>
@@ -28,7 +36,13 @@ internal sealed class Ga4Connection
     /// <summary>Gets the API secret.</summary>
     public string ApiSecret { get; }
 
-    /// <summary>Parses a connection string whose measurement id starts with <c>G-</c> and has only upper-case letters and digits after it, and whose secret is printable ASCII without white space.</summary>
+    /// <summary>Gets a value indicating whether the connection string asks for collection in the EU.</summary>
+    public bool Eu { get; }
+
+    /// <summary>
+    /// Parses a connection string whose measurement id starts with <c>G-</c> and has only upper-case letters and digits after it, whose
+    /// secret has only letters and digits, and whose region, when present, is <see cref="EuRegion"/>.
+    /// </summary>
     /// <param name="connectionString">The connection string.</param>
     /// <returns>The connection, or <see langword="null"/> when the connection string is not of that form.</returns>
     public static Ga4Connection? Parse(string? connectionString)
@@ -54,7 +68,13 @@ internal sealed class Ga4Connection
             return null;
         }
 
-        return new Ga4Connection(id, secret);
+        var eu = builder.TryGetValue(RegionKey, out var regionValue);
+        if (eu && !(regionValue is string region && string.Equals(region, EuRegion, StringComparison.OrdinalIgnoreCase)))
+        {
+            return null;
+        }
+
+        return new Ga4Connection(id, secret, eu);
     }
 
     /// <summary>Gets the type name only, never the secret.</summary>

@@ -6,8 +6,9 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 
 Server-side, cookieless page-view analytics for ASP.NET Core. The server records each page it answers and sends it to every configured
 target: a self-hosted [Umami](https://umami.is) is built in, and any other service is a class that implements `IPageViewTarget`. The
-page gets no script, no cookie and no client-side storage, so a site without scripts stays without them and needs no consent banner for
-the analytics. The Aspire resource for Umami is in
+page gets no script, no cookie and no client-side storage, so a site without scripts stays without them. Whether a target gets every
+page view or only those of visitors who consented is the operator's choice per target (see [Consent](#consent)). The Aspire resource
+for Umami is in
 [`SharedKernel.Aspire.Hosting.Umami`](../SharedKernel.Aspire.Hosting.Umami/README.md).
 
 ## Usage
@@ -54,23 +55,70 @@ names the key and never repeats the value.
 | `UmamiPageViewTargetOptions` | Default | Meaning |
 | --- | --- | --- |
 | `ClientIpHeader` | `X-Forwarded-For` | The header that carries the visitor's shortened address to Umami (see below). |
+| `RequireConsent` | `false` | Send a page view to Umami only when the visitor consented to `Analytics`, and declare the page views as requiring consent (see [Consent](#consent)). |
+| `Retention` | none | How long Umami keeps the page views, greater than zero, stated in the privacy catalog (see [Privacy catalog](#privacy-catalog)). |
+
+`RequireConsent` and `Retention` are read from the `configure` argument of `AddUmami` when it registers the target, so set them there:
+`.AddUmami(configure: options => { options.RequireConsent = true; options.Retention = TimeSpan.FromDays(396); })`. `configure` runs
+once at registration and again when the options are created. Options that resolve to another value of either setting, for example
+through a later `services.Configure<UmamiPageViewTargetOptions>("umami", ...)`, stop the host at start with an
+`OptionsValidationException` that names the setting, so a setting that reads as asking for consent is never one that does not.
 
 ## Privacy catalog
 
-The cookieless path needs no banner but still needs a place in the privacy notice; see [Privacy and consent](../../../docs/privacy-and-consent.md#cookieless-versus-consent).
+With or without consent, the page views need a place in the privacy notice; see [Privacy and consent](../../../docs/privacy-and-consent.md#cookieless-versus-consent).
 
 `AddUmami()` declares the page views in the application's `PrivacyCatalog` (`PandaBear.SharedKernel.Privacy`) when it adds the
-target, and not when the connection string is absent: feature "Web analytics", category `Analytics`, `RequiresConsent` `false`, no
-cookie and no other browser storage, a self-hosted processor, and the data categories of the `PageView` table below (path and `utm_*`
-values, referrer on another site, language, host name, `User-Agent`, address shortened to its network). `RequiresConsent` is `false`
-because nothing is stored in the browser and the processor is the operator's own server; a test fails if the Umami path ever sets or
-forwards a cookie or declares one. Whether that reading holds for a given site is the operator's decision.
+target, and not when the connection string is absent: feature "Web analytics", category `Analytics`, no cookie and no other browser
+storage, a self-hosted processor, and the data categories of the `PageView` table below (path and `utm_*` values, referrer on another
+site, language, host name, `User-Agent`, address shortened to its network). A test fails if the Umami path ever sets or forwards a
+cookie or declares one.
+
+| Setting | In the declaration |
+| --- | --- |
+| `RequireConsent` `false` (default) | `RequiresConsent` `false`: nothing is stored in the browser and the processor is the operator's own server, so the catalog asks for no consent for it. Whether that reading holds for a given site is the operator's decision. |
+| `RequireConsent` `true` | `RequiresConsent` `true`, category `Analytics`: the catalog requires consent, so `IsDecisionNeeded` asks the visitor. |
+| `Retention` | `Retention`, so a policy page rendered from the catalog can state the period. Without it the declaration states none. |
+
+A test pins the declaration of a site that sets neither option, so the `PrivacyCatalog.Version` of such a site and the consents its
+visitors stored stay valid. Setting `RequireConsent` or `Retention`, or changing `Retention`, changes the version and asks
+every visitor again.
+
+`Retention` only states the period. A self-hosted Umami keeps its data until it is deleted, so **the operator has to enforce the
+period in Umami's database**, for example with a scheduled job that deletes the page views older than it (the `website_event`
+table).
+
+## Consent
+
+Each target either gets every page view or only those of visitors who consented to one category:
+
+- Umami: `RequireConsent` (above) requires `Analytics`.
+- Any other target: `AddTarget<TTarget>(ConsentCategory.Marketing)` or `AddTarget(services => ..., ConsentCategory.Marketing)`.
+  `AddTarget` without a category gets every page view.
+
+The category is checked per target when the page view is recorded: a page view of a visitor without that consent is not put on that
+target's queue, is not counted as dropped, and still goes to every other target. The consent comes from `IConsentAccessor` of
+[`PandaBear.SharedKernel.AspNetCore.Consent`](../SharedKernel.AspNetCore.Consent/README.md), which reads the consent cookie of the
+request; reading it adds no header and no cookie to the answer. So:
+
+- call `builder.AddConsent()` when a target requires consent. Without it the host stops at start with an
+  `InvalidOperationException` that names the target and `AddConsent`. A site whose targets require none needs no `AddConsent`, and
+  `IConsentAccessor` is never resolved;
+- register a `ProcessingDeclaration` that requires consent in the category of a custom target (`AddUmami` does it for Umami). When
+  no declaration requires consent for a target's category, no visitor would be asked, so the host stops at start with an
+  `InvalidOperationException` that names the target and the category. `StrictlyNecessary` never needs consent, so `AddTarget`
+  refuses it as a required category with an `ArgumentException`;
+- a visitor who has not decided, or whose stored decision answered another catalog version, has not consented, so their page views
+  reach only the targets that require none.
+
+With `HonorPrivacySignals` on, the privacy signals are checked first and for every target: a request with `Sec-GPC: 1` or `DNT: 1` is
+no page view for any target, whatever the visitor consented to.
 
 ## What counts as a page view
 
 A request is recorded only when all of these hold, checked after the page answered:
 
-- at least one target is configured;
+- at least one target is configured (a target that requires consent then gets it only with that consent, see [Consent](#consent));
 - the method is `GET` (never `HEAD`, `POST` or any other);
 - the answer is `200` (never a redirect, `304`, `404`, an error page, or any other status) with an HTML content type (never a
   stylesheet, script, image, font, sitemap, `robots.txt`, health probe or API answer);
@@ -132,7 +180,7 @@ proxy between the site and Umami, otherwise Umami takes the last proxy's address
 ## Delivery
 
 `UsePageViews` never waits for a target. Each target has its own bounded queue and its own background loop, so a slow or broken target
-delays or loses only its own page views. A page view is put on every queue without blocking, and each loop sends its queue in order,
+delays or loses only its own page views. A page view is put on the queue of every target that may get it, without blocking, and each loop sends its queue in order,
 one page view at a time. Umami gets one `POST api/send` per page view, because the visitor's `User-Agent` and address travel as request
 headers (a batch shares one set of headers), through the named client `UmamiPageViewBuilderExtensions.HttpClientName`, so the host's
 HTTP client defaults apply; with `PandaBear.SharedKernel.ServiceDefaults` that is the standard resilience handler, which never retries
@@ -180,7 +228,9 @@ public static PageViewBuilder AddMyAnalytics(this PageViewBuilder builder) =>
 
 `Send` is called from the target's own loop, one page view at a time. Report a failure by throwing: an `HttpRequestException` with a
 status code (what `EnsureSuccessStatusCode` throws) counts as `rejected`, anything else as `send_failed`; the message is never logged.
-`AddTarget(services => ...)` takes a factory when the target needs its settings at creation. Never log a `PageView`.
+`AddTarget(services => ...)` takes a factory when the target needs its settings at creation. Both forms take a `ConsentCategory` as
+their last argument when the target may get only the page views of visitors who consented to it (see [Consent](#consent)). Never log a
+`PageView`.
 
 Before choosing another service, weigh what it costs:
 
@@ -199,7 +249,8 @@ Before choosing another service, weigh what it costs:
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.AspNetCore.WebAnalytics`. C# namespace: `SharedKernel.AspNetCore.WebAnalytics`. Assembly/project
-identity: `SharedKernel.AspNetCore.WebAnalytics`. It depends on the ASP.NET Core shared framework only.
+identity: `SharedKernel.AspNetCore.WebAnalytics`. It depends on the ASP.NET Core shared framework, `PandaBear.SharedKernel.Privacy` and
+`PandaBear.SharedKernel.AspNetCore.Consent`.
 
 Source is public; registry publication remains deferred. Consume a validated candidate from an explicitly configured local/private
 feed. This README does not imply availability on nuget.org.

@@ -10,15 +10,18 @@ internal static class OptionsTestHost
     /// <param name="configure">Further page-view settings.</param>
     /// <param name="configureUmami">Further Umami target settings.</param>
     /// <param name="addTargets">Adds further targets.</param>
+    /// <param name="configureHost">Adds what the site has besides page views, such as consent.</param>
     /// <returns>The site.</returns>
     public static WebApplication Build(
         string? connectionString,
         Action<PageViewOptions>? configure = null,
         Action<UmamiPageViewTargetOptions>? configureUmami = null,
-        Action<PageViewBuilder>? addTargets = null)
+        Action<PageViewBuilder>? addTargets = null,
+        Action<WebApplicationBuilder>? configureHost = null)
     {
         var builder = TestWebHosts.CreateBuilder();
         builder.Configuration[UmamiConnections.Key] = connectionString;
+        configureHost?.Invoke(builder);
         var pageViews = builder.AddPageViews(configure).AddUmami(configure: configureUmami);
         addTargets?.Invoke(pageViews);
         var app = builder.Build();
