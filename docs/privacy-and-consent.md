@@ -93,6 +93,42 @@ Choose per feature, and record the choice in the declaration.
 One decision stays with the operator and is not settled by code: whether cookieless analytics needs consent in the operator's
 jurisdiction.
 
+## Operating in the European Union
+
+The rule that decides whether a banner is needed is not the GDPR but the national law that transposes Art. 5(3) of the ePrivacy
+Directive. The GDPR then governs what happens to the data afterwards. The texts below are the ones this package was checked against;
+Portugal is the worked example.
+
+- **Portugal, Lei n.º 41/2004, Art. 5.º.** Storing information on the visitor's device, or reading information from it, needs prior
+  consent given on clear and complete information (n.º 1). Two exemptions only (n.º 2): storage or access whose only purpose is to carry
+  out the transmission, and what is strictly necessary for a service the visitor expressly asked for. The law has no exemption for
+  audience measurement. The CNPD runs the offence proceedings (Art. 15.º), and Art. 14.º sets the fines.
+- **The CNPD publishes no guidance on cookies.** Its guidance and directive pages list none, so the EDPB texts are the reference for
+  a Portuguese site.
+- **EDPB Guidelines 2/2023, version 2.0.** Art. 5(3) is not limited to cookies. Relying on protocol data such as the `User-Agent`
+  header to collect information "can lead to the application of Article 5(3)" (paragraph 43). Access to an IP address triggers it
+  when the address originates from the visitor's equipment, and an operator who cannot show that it does not "has to take all the
+  steps pursuant to the Article 5(3)" (paragraph 55). That the article applies does not by itself mean consent is needed: an exemption
+  may apply (paragraph 56).
+- **EDPB cookie banner taskforce report.** A layer with an accept button needs a reject option too (the position of a vast majority
+  of authorities); boxes are not pre-ticked; the reject option is not a link hidden in text or a button with unreadable contrast;
+  legitimate interest cannot be the basis for storing or reading cookies (paragraph 24); withdrawing must be easy. `ConsentBanner` and
+  `ConsentPreferences` follow these.
+- **France's exemption is French practice.** CNIL exempts audience measurement under conditions (the operator's own statistics only,
+  anonymous output, no cross-site tracking). A Portuguese operator cannot rely on it as law.
+
+What follows for the choices this repository offers. Each is the operator's decision, and the legal reading needs a lawyer:
+
+| Choice | Banner | What the operator accepts |
+| --- | --- | --- |
+| Umami page views, no consent (`RequireConsent` off) | none | The reading that a server that only reads what the browser sends anyway, shortens the address before use and keeps statistics for itself either falls outside Art. 5(3) or is harmless enough to defend. The EDPB paragraphs above do not confirm that reading, and Portuguese law names no measurement exemption. |
+| Umami page views with consent (`RequireConsent` on) | yes | Visitors who refuse or do not answer are not counted. No reliance on a contested reading. |
+| Google tag, GA4 conversions | yes | Cookies and a transfer to Google in the United States; a record of consent that can be shown later; visitors who refuse are not measured. |
+| Meta Pixel, Meta conversions | yes | The same for Meta, and Meta's terms require a notice on every page with the pixel. |
+
+A page that changes with the visitor's consent cannot be stored by a shared cache, so every option with a banner gives up shared
+caching of pages.
+
 ## Checklist for adding a feature to an application
 
 1. List what the feature stores in the browser (cookies, local or session storage) and what it sends to which processor.
