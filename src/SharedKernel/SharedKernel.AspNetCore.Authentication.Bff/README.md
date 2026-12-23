@@ -120,6 +120,14 @@ An unreadable cached ticket counts as an `unprotect` failure. A failed cleanup c
 `cache_remove`. Successful operations, normal misses, expired tickets, and cancellation do not increment
 the counter.
 
+## Privacy catalog
+
+`AddUserTokenManagement` declares the cookies of the browser session in the application's `PrivacyCatalog`
+(`PandaBear.SharedKernel.Privacy`) as strictly necessary, first-party cookies: the session cookie `.AspNetCore.{CookieScheme}` (and its
+chunks, such as `.AspNetCore.CookiesC1`), the correlation cookie `.AspNetCore.Correlation.*` and the OpenID Connect nonce cookie
+`.AspNetCore.OpenIdConnect.Nonce.*` of a sign-in (15 minutes by default). They are the framework's default names; an application that
+renames a cookie declares the new name itself. An application that does not add token management declares nothing.
+
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.AspNetCore.Authentication.Bff`. C# namespace: `SharedKernel.AspNetCore.Authentication.Bff`.

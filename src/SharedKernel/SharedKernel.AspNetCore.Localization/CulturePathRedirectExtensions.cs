@@ -14,8 +14,6 @@ public static class CulturePathRedirectExtensions
     /// </summary>
     public const string DefaultCookieName = "culture-choice";
 
-    private static readonly TimeSpan CookieLifetime = TimeSpan.FromDays(365);
-
     /// <summary>
     /// Redirects GET and HEAD requests that have no supported culture prefix (<c>/</c>, <c>/tours</c>, <c>/fr/tours</c>) to the
     /// same local path under the best culture with a 302. The culture is the remembered-choice cookie, then the
@@ -52,16 +50,20 @@ public static class CulturePathRedirectExtensions
     }
 
     /// <summary>
-    /// Remembers the visitor's culture choice in a one-year, HTTP-only, SameSite=Lax cookie that
-    /// <see cref="UseCulturePathRedirect" /> reads. Call it from a language-switch endpoint.
+    /// Remembers the visitor's culture choice in a session, HTTP-only, SameSite=Lax cookie that
+    /// <see cref="UseCulturePathRedirect" /> reads. Call it only from the endpoint that handles the visitor's explicit language
+    /// switch, never to record a culture the application inferred.
     /// </summary>
     /// <remarks>
     /// The cookie path is the request's path base (<c>/</c> when it is empty), so an application hosted under <c>/app</c> does
     /// not set a cookie for the whole host. <c>Secure</c> follows <see cref="HttpRequest.IsHttps" />: behind a proxy or load
     /// balancer that terminates TLS, configure forwarded headers (<c>UseForwardedHeaders</c> with <c>X-Forwarded-Proto</c>)
-    /// before this runs, or the cookie is sent without <c>Secure</c>. The cookie is marked <c>IsEssential</c>: the language
-    /// preference is treated as strictly necessary, so a cookie-consent policy does not suppress it; it holds only the culture
-    /// name, never personal data.
+    /// before this runs, or the cookie is sent without <c>Secure</c>. The cookie has neither <c>Max-Age</c> nor <c>Expires</c>, so
+    /// the browser drops it when the session ends. That is what makes it strictly necessary: WP29 Opinion 04/2012 (WP194)
+    /// section 3.6 exempts a language preference cookie only when the visitor explicitly asked for it and only for a session or
+    /// a short time. It is marked <c>IsEssential</c> for that reason, so a cookie-consent policy does not suppress it. A longer
+    /// lived choice would need consent or a visible notice at the switch. The cookie holds only the culture name, never
+    /// personal data.
     /// </remarks>
     /// <param name="response">The response that receives the cookie.</param>
     /// <param name="culture">The chosen culture. It must be one of the supported cultures.</param>
@@ -93,7 +95,6 @@ public static class CulturePathRedirectExtensions
                 HttpOnly = true,
                 SameSite = SameSiteMode.Lax,
                 Secure = response.HttpContext.Request.IsHttps,
-                MaxAge = CookieLifetime,
                 // WHY: The browser matches the cookie path against the escaped request path.
                 Path = response.HttpContext.Request.PathBase.HasValue ? response.HttpContext.Request.PathBase.ToUriComponent() : "/",
                 IsEssential = true

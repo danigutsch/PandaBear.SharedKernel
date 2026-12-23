@@ -55,6 +55,17 @@ names the key and never repeats the value.
 | --- | --- | --- |
 | `ClientIpHeader` | `X-Forwarded-For` | The header that carries the visitor's shortened address to Umami (see below). |
 
+## Privacy catalog
+
+The cookieless path needs no banner but still needs a place in the privacy notice; see [Privacy and consent](../../../docs/privacy-and-consent.md#cookieless-versus-consent).
+
+`AddUmami()` declares the page views in the application's `PrivacyCatalog` (`PandaBear.SharedKernel.Privacy`) when it adds the
+target, and not when the connection string is absent: feature "Web analytics", category `Analytics`, `RequiresConsent` `false`, no
+cookie and no other browser storage, a self-hosted processor, and the data categories of the `PageView` table below (path and `utm_*`
+values, referrer on another site, language, host name, `User-Agent`, address shortened to its network). `RequiresConsent` is `false`
+because nothing is stored in the browser and the processor is the operator's own server; a test fails if the Umami path ever sets or
+forwards a cookie or declares one. Whether that reading holds for a given site is the operator's decision.
+
 ## What counts as a page view
 
 A request is recorded only when all of these hold, checked after the page answered:

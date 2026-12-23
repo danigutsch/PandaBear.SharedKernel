@@ -93,6 +93,28 @@ Meter `SharedKernel.AspNetCore.WebAnalytics` (`WebAnalyticsTelemetry.MeterName`)
 | --- | --- | --- | --- | --- |
 | `sharedkernel.web_analytics.page_views.dropped` | Counter | `{page_view}` | Page views that were not delivered to a target, by target and reason. | `sharedkernel.web_analytics.target`, `sharedkernel.web_analytics.reason` (`queue_full`, `rejected`, `send_failed`, `shutdown`) |
 
+### SharedKernel.AspNetCore.Consent
+
+Meter `SharedKernel.AspNetCore.Consent` (`ConsentTelemetry.MeterName`). No activity source.
+
+| Instrument | Kind | Unit | Description | Attributes |
+| --- | --- | --- | --- | --- |
+| `sharedkernel.consent.cookies.undeclared` | Counter | `{cookie}` | Cookies that a response set although no privacy declaration covers them. | none |
+| `sharedkernel.consent.cookies.blocked` | Counter | `{cookie}` | Cookies removed from a response because the visitor did not consent to their category. | `sharedkernel.consent.category` |
+| `sharedkernel.consent.decisions` | Counter | `{decision}` | Decisions that visitors made through the consent endpoints. | `sharedkernel.consent.decision` (`accept_all`, `reject_all`, `selection`) |
+
+No measurement or log entry carries a cookie value or any visitor data; the undeclared-cookie event carries the cookie name only.
+
+### SharedKernel.AspNetCore.Conversions
+
+Meter `SharedKernel.AspNetCore.Conversions` (`ConversionTelemetry.MeterName`). No activity source.
+
+| Instrument | Kind | Unit | Description | Attributes |
+| --- | --- | --- | --- | --- |
+| `sharedkernel.conversions.events.dropped` | Counter | `{event}` | Conversion events that were not delivered to a target, by target and reason. | `sharedkernel.conversions.target`, `sharedkernel.conversions.reason` (`no_consent`, `no_identifier`, `expired`, `queue_full`, `rejected`, `send_failed`, `shutdown`) |
+
+No measurement or log entry carries visitor data, an identifier, an access token or an API secret.
+
 ### SharedKernel.Blazor
 
 Meter `SharedKernel.Blazor` (`UiFailureReporter.MeterName`). No activity source.
@@ -270,6 +292,8 @@ below for every event.
 | `SharedKernel.AspNetCore.RateLimiting` | 4400-4499 |
 | `SharedKernel.AspNetCore.Authentication` | 4500-4599 |
 | `SharedKernel.Branding.AspNetCore` | 4600-4699 |
+| `SharedKernel.AspNetCore.Consent` | 4700-4799 |
+| `SharedKernel.AspNetCore.Conversions` | 4800-4899 |
 | `SharedKernel.Blazor` | 7000-7099 |
 | `SharedKernel.Aspire.Hosting.Sqlite` | 9000-9099 |
 | `SharedKernel.Aspire.Hosting.Umami` | 9100-9199 |
@@ -317,6 +341,10 @@ is 4501, and 4102 and 4003 for `RateLimitRejection`, which is 4404, so reusing o
 | `SharedKernel.Branding.AspNetCore` | 4601 | `PublicCacheAreaInvalidated` | Information | `CacheArea` |
 | `SharedKernel.Branding.AspNetCore` | 4602 | `PublicCacheAreaInvalidationFailed` | Warning | `CacheArea`, `FailureType` |
 | `SharedKernel.Branding.AspNetCore` | 4603 | `LogoScannerFailed` | Warning | `FailureType` |
+| `SharedKernel.AspNetCore.Consent` | 4701 | `UndeclaredCookieSet` | Warning | `CookieName` |
+| `SharedKernel.AspNetCore.Conversions` | 4801 | `ConversionSendRejected` | Warning | `Target`, `StatusCode` |
+| `SharedKernel.AspNetCore.Conversions` | 4802 | `ConversionSendFailed` | Warning | `Target`, `ErrorType` |
+| `SharedKernel.AspNetCore.Conversions` | 4803 | `ConversionsUnsentAtShutdown` | Warning | `Count`, `Target` |
 | `SharedKernel.Blazor` | 7001 | `HandledUiFailure` | Error | `Operation`, `ErrorType`, `TraceId` |
 | `SharedKernel.Aspire.Hosting.Sqlite` | 9001 | `EphemeralDirectoryNotDeleted` | Warning | `Directory`; the exception is attached |
 | `SharedKernel.Aspire.Hosting.Umami` | 9101 | `WebsiteSetupStarted` | Information | `Endpoint`, `Username` |

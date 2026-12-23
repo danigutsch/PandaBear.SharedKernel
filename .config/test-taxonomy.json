@@ -135,6 +135,10 @@
     {"path":"src/SharedKernel/SharedKernel.PostgreSql/SharedKernel.PostgreSql.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Processes.OpenSsh/SharedKernel.Processes.OpenSsh.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.Processes/SharedKernel.Processes.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
+    {"path":"src/SharedKernel/SharedKernel.AspNetCore.Consent/SharedKernel.AspNetCore.Consent.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
+    {"path":"src/SharedKernel/SharedKernel.AspNetCore.Conversions/SharedKernel.AspNetCore.Conversions.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
+    {"path":"src/SharedKernel/SharedKernel.Privacy/SharedKernel.Privacy.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.Blazor.Consent/SharedKernel.Blazor.Consent.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Repositories.Forgejo/SharedKernel.Repositories.Forgejo.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Repositories.GitHub/SharedKernel.Repositories.GitHub.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Repositories/SharedKernel.Repositories.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
@@ -178,7 +182,7 @@
     {"path":"src/SharedKernel/SharedKernel.Testing.Snapshots/SharedKernel.Testing.Snapshots.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"src/SharedKernel/SharedKernel.Testing.SourceGenerator/SharedKernel.Testing.SourceGenerator.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Testing.Sqlite/SharedKernel.Testing.Sqlite.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
-    {"path":"src/SharedKernel/SharedKernel.Testing.Web/SharedKernel.Testing.Web.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
+    {"path":"src/SharedKernel/SharedKernel.Testing.Web/SharedKernel.Testing.Web.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Testing.Xunit/SharedKernel.Testing.Xunit.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"src/SharedKernel/SharedKernel.Testing/SharedKernel.Testing.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component","System","Unit"]},
     {"path":"src/SharedKernel/SharedKernel.UploadSanitizing/SharedKernel.UploadSanitizing.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
@@ -295,6 +299,48 @@
       "register": "tests/README.md",
       "seams": [
         {"sut":"src/SharedKernel/SharedKernel.AspNetCore/SharedKernel.AspNetCore.csproj","type":"Component","dependency":"in-process-aspnet","capabilities":["DefaultPublicCaching","ForwardedClientIp"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.Privacy.Tests.Unit/SharedKernel.Privacy.Tests.Unit.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.Privacy/SharedKernel.Privacy.csproj","type":"Unit","dependency":"in-process","capabilities":["ProcessingDeclaration","PrivacyCatalog"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.Blazor.Consent.Tests.System/SharedKernel.Blazor.Consent.Tests.System.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.Blazor.Consent/SharedKernel.Blazor.Consent.csproj","type":"System","dependency":"playwright","capabilities":["ConsentBannerBrowser"],"lane":"browser"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.Blazor.Consent.Tests.Unit/SharedKernel.Blazor.Consent.Tests.Unit.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.Blazor.Consent/SharedKernel.Blazor.Consent.csproj","type":"Unit","dependency":"in-process","capabilities":["ConsentBanner","ConsentPreferences","CookiePolicyTable","GoogleTag","MetaPixel"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.AspNetCore.Consent.Tests.Component/SharedKernel.AspNetCore.Consent.Tests.Component.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.AspNetCore.Consent/SharedKernel.AspNetCore.Consent.csproj","type":"Component","dependency":"test-server","capabilities":["ConsentAccessor", "CookieAudit", "ConsentEndpoints"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.AspNetCore.Conversions.Tests.Component/SharedKernel.AspNetCore.Conversions.Tests.Component.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.AspNetCore.Conversions/SharedKernel.AspNetCore.Conversions.csproj","type":"Component","dependency":"in-process","capabilities":["ConversionSender","ConversionDispatcher","Ga4ConversionTarget","MetaConversionTarget"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.Testing.Web.Tests.Unit/SharedKernel.Testing.Web.Tests.Unit.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.Testing.Web/SharedKernel.Testing.Web.csproj","type":"Unit","dependency":"in-process","capabilities":["PrivacyAssertions", "PrivacyCatalogSnapshot"],"lane":"library"}
       ]
     },
     {

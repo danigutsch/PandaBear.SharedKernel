@@ -1,0 +1,89 @@
+#nullable enable
+SharedKernel.AspNetCore.Conversions.ConversionBuilder
+SharedKernel.AspNetCore.Conversions.ConversionBuilder.AddTarget(System.Func<System.IServiceProvider!, SharedKernel.AspNetCore.Conversions.IConversionTarget!>! factory) -> SharedKernel.AspNetCore.Conversions.ConversionBuilder!
+SharedKernel.AspNetCore.Conversions.ConversionBuilder.AddTarget<TTarget>() -> SharedKernel.AspNetCore.Conversions.ConversionBuilder!
+SharedKernel.AspNetCore.Conversions.ConversionBuilder.Configuration.get -> Microsoft.Extensions.Configuration.IConfiguration!
+SharedKernel.AspNetCore.Conversions.ConversionBuilder.Services.get -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+SharedKernel.AspNetCore.Conversions.ConversionDelivery
+SharedKernel.AspNetCore.Conversions.ConversionDelivery.ClientIp.get -> System.Net.IPAddress?
+SharedKernel.AspNetCore.Conversions.ConversionDelivery.ClientIp.init -> void
+SharedKernel.AspNetCore.Conversions.ConversionDelivery.ConversionDelivery() -> void
+SharedKernel.AspNetCore.Conversions.ConversionDelivery.Event.get -> SharedKernel.AspNetCore.Conversions.ConversionEvent!
+SharedKernel.AspNetCore.Conversions.ConversionDelivery.Event.init -> void
+SharedKernel.AspNetCore.Conversions.ConversionDelivery.Fbc.get -> string?
+SharedKernel.AspNetCore.Conversions.ConversionDelivery.Fbc.init -> void
+SharedKernel.AspNetCore.Conversions.ConversionDelivery.Fbp.get -> string?
+SharedKernel.AspNetCore.Conversions.ConversionDelivery.Fbp.init -> void
+SharedKernel.AspNetCore.Conversions.ConversionDelivery.GaCookie.get -> string?
+SharedKernel.AspNetCore.Conversions.ConversionDelivery.GaCookie.init -> void
+SharedKernel.AspNetCore.Conversions.ConversionDelivery.MarketingGranted.get -> bool
+SharedKernel.AspNetCore.Conversions.ConversionDelivery.MarketingGranted.init -> void
+SharedKernel.AspNetCore.Conversions.ConversionDelivery.UserAgent.get -> string?
+SharedKernel.AspNetCore.Conversions.ConversionDelivery.UserAgent.init -> void
+SharedKernel.AspNetCore.Conversions.ConversionEvent
+SharedKernel.AspNetCore.Conversions.ConversionEvent.ConversionEvent(string! name, string! eventId, System.Uri! sourceUrl, System.DateTimeOffset time, decimal? value = null, string? currency = null) -> void
+SharedKernel.AspNetCore.Conversions.ConversionEvent.Currency.get -> string?
+SharedKernel.AspNetCore.Conversions.ConversionEvent.EventId.get -> string!
+SharedKernel.AspNetCore.Conversions.ConversionEvent.HashedEmail.get -> string?
+SharedKernel.AspNetCore.Conversions.ConversionEvent.HashedPhone.get -> string?
+SharedKernel.AspNetCore.Conversions.ConversionEvent.Name.get -> string!
+SharedKernel.AspNetCore.Conversions.ConversionEvent.SourceUrl.get -> System.Uri!
+SharedKernel.AspNetCore.Conversions.ConversionEvent.Time.get -> System.DateTimeOffset
+SharedKernel.AspNetCore.Conversions.ConversionEvent.Value.get -> decimal?
+SharedKernel.AspNetCore.Conversions.ConversionEvent.WithEmail(string! email) -> SharedKernel.AspNetCore.Conversions.ConversionEvent!
+SharedKernel.AspNetCore.Conversions.ConversionEvent.WithPhone(string! phone) -> SharedKernel.AspNetCore.Conversions.ConversionEvent!
+SharedKernel.AspNetCore.Conversions.ConversionHostApplicationBuilderExtensions
+SharedKernel.AspNetCore.Conversions.ConversionOptions
+SharedKernel.AspNetCore.Conversions.ConversionOptions.ConversionOptions() -> void
+SharedKernel.AspNetCore.Conversions.ConversionOptions.QueueCapacity.get -> int
+SharedKernel.AspNetCore.Conversions.ConversionOptions.QueueCapacity.set -> void
+SharedKernel.AspNetCore.Conversions.ConversionOptions.ShutdownTimeout.get -> System.TimeSpan
+SharedKernel.AspNetCore.Conversions.ConversionOptions.ShutdownTimeout.set -> void
+SharedKernel.AspNetCore.Conversions.ConversionTelemetry
+SharedKernel.AspNetCore.Conversions.Ga4ConversionBuilderExtensions
+SharedKernel.AspNetCore.Conversions.Ga4ConversionTargetOptions
+SharedKernel.AspNetCore.Conversions.Ga4ConversionTargetOptions.Endpoint.get -> System.Uri!
+SharedKernel.AspNetCore.Conversions.Ga4ConversionTargetOptions.Endpoint.set -> void
+SharedKernel.AspNetCore.Conversions.Ga4ConversionTargetOptions.Ga4ConversionTargetOptions() -> void
+SharedKernel.AspNetCore.Conversions.IConversionSender
+SharedKernel.AspNetCore.Conversions.IConversionSender.Send(Microsoft.AspNetCore.Http.HttpContext! context, SharedKernel.AspNetCore.Conversions.ConversionEvent! conversion) -> void
+SharedKernel.AspNetCore.Conversions.IConversionTarget
+SharedKernel.AspNetCore.Conversions.IConversionTarget.CanSend(SharedKernel.AspNetCore.Conversions.ConversionDelivery! delivery) -> bool
+SharedKernel.AspNetCore.Conversions.IConversionTarget.Category.get -> SharedKernel.Privacy.ConsentCategory
+SharedKernel.AspNetCore.Conversions.IConversionTarget.Name.get -> string!
+SharedKernel.AspNetCore.Conversions.IConversionTarget.Send(System.Collections.Generic.IReadOnlyList<SharedKernel.AspNetCore.Conversions.ConversionDelivery!>! deliveries, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.AspNetCore.Conversions.MetaConversionBuilderExtensions
+SharedKernel.AspNetCore.Conversions.MetaConversionTargetOptions
+SharedKernel.AspNetCore.Conversions.MetaConversionTargetOptions.GraphApiVersion.get -> string!
+SharedKernel.AspNetCore.Conversions.MetaConversionTargetOptions.GraphApiVersion.set -> void
+SharedKernel.AspNetCore.Conversions.MetaConversionTargetOptions.MetaConversionTargetOptions() -> void
+const SharedKernel.AspNetCore.Conversions.ConversionEvent.MaximumEventIdLength = 100 -> int
+const SharedKernel.AspNetCore.Conversions.ConversionEvent.MaximumNameLength = 40 -> int
+const SharedKernel.AspNetCore.Conversions.ConversionOptions.MaximumQueueCapacity = 100000 -> int
+const SharedKernel.AspNetCore.Conversions.ConversionTelemetry.DroppedEventsCounterName = "sharedkernel.conversions.events.dropped" -> string!
+const SharedKernel.AspNetCore.Conversions.ConversionTelemetry.ExpiredReason = "expired" -> string!
+const SharedKernel.AspNetCore.Conversions.ConversionTelemetry.MeterName = "SharedKernel.AspNetCore.Conversions" -> string!
+const SharedKernel.AspNetCore.Conversions.ConversionTelemetry.NoConsentReason = "no_consent" -> string!
+const SharedKernel.AspNetCore.Conversions.ConversionTelemetry.NoIdentifierReason = "no_identifier" -> string!
+const SharedKernel.AspNetCore.Conversions.ConversionTelemetry.QueueFullReason = "queue_full" -> string!
+const SharedKernel.AspNetCore.Conversions.ConversionTelemetry.ReasonTag = "sharedkernel.conversions.reason" -> string!
+const SharedKernel.AspNetCore.Conversions.ConversionTelemetry.RejectedReason = "rejected" -> string!
+const SharedKernel.AspNetCore.Conversions.ConversionTelemetry.SendFailedEventId = 4802 -> int
+const SharedKernel.AspNetCore.Conversions.ConversionTelemetry.SendFailedReason = "send_failed" -> string!
+const SharedKernel.AspNetCore.Conversions.ConversionTelemetry.SendRejectedEventId = 4801 -> int
+const SharedKernel.AspNetCore.Conversions.ConversionTelemetry.ShutdownReason = "shutdown" -> string!
+const SharedKernel.AspNetCore.Conversions.ConversionTelemetry.TargetTag = "sharedkernel.conversions.target" -> string!
+const SharedKernel.AspNetCore.Conversions.ConversionTelemetry.UnsentAtShutdownEventId = 4803 -> int
+const SharedKernel.AspNetCore.Conversions.Ga4ConversionBuilderExtensions.DefaultConnectionName = "ga4" -> string!
+const SharedKernel.AspNetCore.Conversions.Ga4ConversionBuilderExtensions.HttpClientName = "SharedKernel.AspNetCore.Conversions.Ga4" -> string!
+const SharedKernel.AspNetCore.Conversions.MetaConversionBuilderExtensions.DefaultConnectionName = "meta" -> string!
+const SharedKernel.AspNetCore.Conversions.MetaConversionBuilderExtensions.HttpClientName = "SharedKernel.AspNetCore.Conversions.Meta" -> string!
+const SharedKernel.AspNetCore.Conversions.MetaConversionTargetOptions.DefaultGraphApiVersion = "v26.0" -> string!
+override SharedKernel.AspNetCore.Conversions.ConversionDelivery.ToString() -> string!
+override SharedKernel.AspNetCore.Conversions.ConversionEvent.ToString() -> string!
+static SharedKernel.AspNetCore.Conversions.ConversionEvent.MaximumAge.get -> System.TimeSpan
+static SharedKernel.AspNetCore.Conversions.ConversionHostApplicationBuilderExtensions.AddConversions(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, System.Action<SharedKernel.AspNetCore.Conversions.ConversionOptions!>? configure = null) -> SharedKernel.AspNetCore.Conversions.ConversionBuilder!
+static SharedKernel.AspNetCore.Conversions.ConversionOptions.MaximumShutdownTimeout.get -> System.TimeSpan
+static SharedKernel.AspNetCore.Conversions.Ga4ConversionBuilderExtensions.AddGa4(this SharedKernel.AspNetCore.Conversions.ConversionBuilder! builder, string! connectionName = "ga4", System.Action<SharedKernel.AspNetCore.Conversions.Ga4ConversionTargetOptions!>? configure = null) -> SharedKernel.AspNetCore.Conversions.ConversionBuilder!
+static SharedKernel.AspNetCore.Conversions.Ga4ConversionTargetOptions.DefaultEndpoint.get -> System.Uri!
+static SharedKernel.AspNetCore.Conversions.MetaConversionBuilderExtensions.AddMeta(this SharedKernel.AspNetCore.Conversions.ConversionBuilder! builder, string! connectionName = "meta", System.Action<SharedKernel.AspNetCore.Conversions.MetaConversionTargetOptions!>? configure = null) -> SharedKernel.AspNetCore.Conversions.ConversionBuilder!

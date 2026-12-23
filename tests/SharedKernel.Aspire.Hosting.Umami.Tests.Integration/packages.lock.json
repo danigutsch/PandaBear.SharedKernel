@@ -477,7 +477,10 @@
         }
       },
       "PandaBear.SharedKernel.AspNetCore.WebAnalytics": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.Privacy": "[0.1.0-alpha.0, )"
+        }
       },
       "PandaBear.SharedKernel.CodeAnalysis": {
         "type": "Project"
@@ -492,6 +495,9 @@
           "PandaBear.SharedKernel.CodeAnalysis": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Testing.Xunit": "[0.1.0-alpha.0, )"
         }
+      },
+      "PandaBear.SharedKernel.Privacy": {
+        "type": "Project"
       },
       "PandaBear.SharedKernel.Processes": {
         "type": "Project"

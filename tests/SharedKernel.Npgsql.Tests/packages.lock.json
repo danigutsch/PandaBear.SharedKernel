@@ -792,7 +792,8 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[11.0.1, )",
-          "PandaBear.SharedKernel.CodeAnalysis": "[0.1.0-alpha.0, )"
+          "PandaBear.SharedKernel.CodeAnalysis": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Privacy": "[0.1.0-alpha.0, )"
         }
       },
       "PandaBear.SharedKernel.AspNetCore.Authentication.Bff.Npgsql": {
@@ -881,6 +882,9 @@
         }
       },
       "PandaBear.SharedKernel.PostgreSql": {
+        "type": "Project"
+      },
+      "PandaBear.SharedKernel.Privacy": {
         "type": "Project"
       },
       "PandaBear.SharedKernel.Processes": {

@@ -1,0 +1,220 @@
+# Privacy and consent
+
+This is engineering documentation, not legal advice. It describes what the code does and the decisions it leaves to the operator. Whether
+a site needs a banner, which category a cookie belongs to, and what a privacy notice must say depend on the operator's jurisdiction and
+facts, and need a lawyer's reading.
+
+A feature that stores something in the visitor's browser or sends data to a processor states it in one place, the
+`ProcessingDeclaration`. Everything that has to agree about what the application does derives from those statements, so a banner, a
+consent record, a cookie audit and a policy page cannot disagree with the code.
+
+## The declaration model
+
+The package [`SharedKernel.Privacy`](../src/SharedKernel/SharedKernel.Privacy/README.md) has no ASP.NET reference.
+
+| Type | Declares |
+| --- | --- |
+| `ProcessingDeclaration` | One purpose of one feature: category, cookies, other browser storage keys, a `DataFlowDeclaration`, `RequiresConsent`. |
+| `CookieDeclaration` | A cookie name, or a name prefix for a family, with purpose, lifetime (`null` for a session cookie), category and first-party flag. |
+| `ProcessorDeclaration` | Who receives data: name, country or region, self-hosted flag, privacy notice link. |
+| `ConsentCategory` | `StrictlyNecessary`, `Functional`, `Analytics`, `Marketing`. |
+| `PrivacyCatalog` | The immutable aggregate of every registered declaration. |
+
+`RequiresConsent` is `true` for every category except `StrictlyNecessary`. A declaration may set it to `false` only when it stores
+nothing in the browser and its processor is self-hosted; any other combination throws.
+
+### A feature declares itself only when it is active
+
+A feature registers its declaration from the same `AddX()` extension that turns it on, and only on the path where it is on:
+
+```csharp
+public static IServiceCollection AddMyFeature(this IServiceCollection services)
+{
+    services.AddMyFeatureServices();
+    return services.AddProcessingDeclaration(new ProcessingDeclaration(
+        feature: "My feature",
+        purpose: "Remembers the theme the visitor chose.",
+        category: ConsentCategory.Functional,
+        cookies: [new CookieDeclaration("theme", "Remembers the chosen theme.", ConsentCategory.Functional, lifetime: TimeSpan.FromDays(365))]));
+}
+```
+
+A feature that is not added registers nothing, so the catalog never lists a cookie that the application cannot set, and never omits one
+that it can. Features of this repository that declare themselves:
+
+| Feature | Registered by | Declares |
+| --- | --- | --- |
+| Consent | `AddConsent` | The consent cookie and the antiforgery cookie family, both strictly necessary. |
+| Localization | `AddCultureChoiceCookie` | The culture-choice cookie, strictly necessary, session. |
+| Web analytics | `AddUmami`, only when `ConnectionStrings:umami` is present | Cookieless, self-hosted page views, `RequiresConsent` `false`. |
+| Authentication | `AddAntiforgeryProtectedSignOut` | The antiforgery cookie family. |
+| Authentication.Bff | `AddUserTokenManagement` | The session, correlation and nonce cookies. |
+| Google tag | `AddGoogleTag`, only when configured | Google Analytics cookies, plus the advertising cookie when `AdvertisingSignals` is on. |
+| Meta Pixel | `AddMetaPixel`, only when configured | The Meta browser cookies, marketing. |
+| GA4 conversions | `AddConversions().AddGa4`, only when `ConnectionStrings:ga4` is present | Server-side events to Google, consent gated. |
+| Meta conversions | `AddConversions().AddMeta`, only when `ConnectionStrings:meta` is present | Server-side events to Meta, marketing, consent gated. |
+
+The banner, preferences and policy table are in [`SharedKernel.Blazor.Consent`](../src/SharedKernel/SharedKernel.Blazor.Consent/README.md).
+The conversion targets are in [`SharedKernel.AspNetCore.Conversions`](../src/SharedKernel/SharedKernel.AspNetCore.Conversions/README.md).
+
+Two declarations may not claim the same cookie name or overlapping prefixes. The catalog throws and names both features, so a collision
+stops the host instead of producing two policies.
+
+## What derives from the catalog
+
+| Output | Derived from the catalog |
+| --- | --- |
+| Banner | `IConsentAccessor.GetState(context).IsDecisionNeeded` is `false` when no declaration requires consent, so a site whose features need none shows no banner. The banner markup is the application's. |
+| Consent cookie | `{catalog version}.{category mask}.{decided at}`. `PrivacyCatalog.Version` is a hash of every declaration, purpose text included, so adding a feature or changing a declaration makes a stored consent stale and asks again. |
+| Cookie audit | `UseConsent` checks every `Set-Cookie` before the response leaves. An undeclared cookie throws in Development and Testing and is counted and logged by name elsewhere. A cookie whose category was not granted is removed. |
+| Policy page | The application renders `PrivacyCatalog.Declarations` itself; the sample renders them as plain HTML. |
+| Tests | `PrivacyAssertions` and `PrivacyCatalogSnapshot` (below). |
+
+The details, endpoints, options and telemetry are in the [consent package README](../src/SharedKernel/SharedKernel.AspNetCore.Consent/README.md).
+A decision that denies a category also expires the matching cookies the browser sent with the request; a cookie that a third-party script set on a parent domain cannot be removed from the server.
+
+## Cookieless versus consent
+
+Choose per feature, and record the choice in the declaration.
+
+- **The feature stores nothing in the browser and the processor is self-hosted.** Server-side Umami page views of
+  [`SharedKernel.AspNetCore.WebAnalytics`](../src/SharedKernel/SharedKernel.AspNetCore.WebAnalytics/README.md) are this case. The
+  declaration sets `RequiresConsent` to `false`, so the catalog needs no banner for it. Whether the law accepts that reading for a given
+  site is the operator's decision.
+- **It still has to be named in the privacy notice.** No banner is not no disclosure. The address shortened to its network and the
+  `User-Agent` are personal data in transit, so the notice must name the self-hosted analytics, what it collects, why, that no cookie is
+  set, that `Sec-GPC` and `DNT` are honoured, and how long Umami keeps the data. The declaration lists the data categories and the
+  processor so a policy page generated from the catalog names it.
+- **The feature sets a cookie or storage key, or sends data to a third party.** It declares a category other than `StrictlyNecessary`,
+  consent is required, and the sender waits for `state.IsGranted(category)`.
+- **Privacy signals.** With `HonorPrivacySignals` on, `Sec-GPC: 1` and `DNT: 1` deny every category except strictly necessary, and the
+  analytics leave the request out.
+
+One decision stays with the operator and is not settled by code: whether cookieless analytics needs consent in the operator's
+jurisdiction.
+
+## Checklist for adding a feature to an application
+
+1. List what the feature stores in the browser (cookies, local or session storage) and what it sends to which processor.
+2. Pick the category of each item. Use `StrictlyNecessary` only for what the visitor's request cannot work without.
+3. Register the `ProcessingDeclaration` from the feature's `AddX()` extension, on the active path only. Name cookie families with a prefix.
+4. Give each cookie its real lifetime. A session cookie has `null`.
+5. If anything now requires consent, check that the site renders a banner and a preferences page from `IConsentAccessor`.
+6. Gate every sender of data in a consent-requiring category on `state.IsGranted(category)`.
+7. Update the privacy notice for the feature, including a cookieless one.
+8. Run the tests below and review the diff of the approved catalog snapshot. A changed `PrivacyCatalog.Version` asks every visitor again.
+
+## How an application tests it
+
+[`SharedKernel.Testing.Web`](../src/SharedKernel/SharedKernel.Testing.Web/README.md) has two helpers that use only the privacy package.
+
+`PrivacyAssertions.AllCookiesDeclared(response, catalog)` fails when a response sets a cookie that no declaration covers. The message
+names cookies, never values:
+
+```csharp
+using var response = await client.GetAsync("/");
+PrivacyAssertions.AllCookiesDeclared(response, app.Services.GetRequiredService<PrivacyCatalog>());
+```
+
+`PrivacyCatalogSnapshot.Render(catalog)` renders the catalog as stable text. Compare it with an approved file so that a change to what
+the application stores or sends shows in review:
+
+```csharp
+var actual = SnapshotText.Normalize(PrivacyCatalogSnapshot.Render(catalog));
+var approved = SnapshotText.Normalize(await File.ReadAllTextAsync("privacy-catalog.approved.txt"));
+actual.ShouldBe(approved);
+```
+
+Run the first one against every page and endpoint that sets cookies, with the site's real catalog. The consent audit throws in the
+Testing environment too, so a test that hosts the site in that environment fails on an undeclared cookie even without the assertion.
+
+## Sample
+
+[`samples/PrivacyConsent/PrivacyConsent.Sample`](../samples/PrivacyConsent/PrivacyConsent.Sample/README.md) wires Umami (off unless its
+connection string is set), `AddConsent`, `UseConsent`, `MapConsent`, the culture cookie declaration and a cookie policy page rendered
+from the catalog as plain HTML. It is part of the solution, so CI builds it. Blazor components and conversions are not in it yet.
+
+## Google tag: Basic consent mode only
+
+`GoogleTag` ships Basic consent mode only. Google documents two modes
+([Analytics help](https://support.google.com/analytics/answer/9976101),
+[Google tag platform](https://developers.google.com/tag-platform/security/concepts/consent-mode)):
+
+- **Basic:** tags are blocked until the visitor consents, and no data is collected before that.
+- **Advanced:** tags load before the consent dialog and, while consent is denied, send cookieless pings. The pings carry a timestamp,
+  the user agent, the referrer, the consent state and a random number per page load. The IP address reaches Google at network level;
+  Google says Analytics does not store or log it and Ads truncates it. No first-party analytics cookie is read or written while
+  consent is denied.
+
+The package loads nothing from Google until a signal is granted, which is Basic. The consent state is written on every page, and
+`gtag.js` is requested only after a grant (Analytics, or Marketing with `AdvertisingSignals` on).
+
+**Why not Advanced.** EDPB Guidelines 2/2023
+on the technical scope of Art. 5(3) ePrivacy (version 2.0, adopted 7 October 2024), paragraphs 47 to 51, say that tracking pixels and
+tracking links are covered: distributing the pixel, or the applicative logic (usually JavaScript), is an instruction to the terminal
+equipment to send information back, and that is "gaining access" under Art. 5(3). Applying this to Google's Advanced pings is **our
+engineering reading**, not an EDPB statement about Google, and it is not legal advice. It is why the package does not ship Advanced.
+
+**Trade-off.** Google's GA4 behavioral modelling needs tags loaded before consent, so it is not available in Basic. Google quotes the
+thresholds at [support.google.com/analytics/answer/11161109](https://support.google.com/analytics/answer/11161109): at least 1,000
+events per day with `analytics_storage` denied for at least 7 days, and 1,000 daily users with it granted on at least 7 of the previous
+28 days. With Basic, visitors who refuse are not measured.
+
+**If an operator adds Advanced mode themselves**, the privacy notice must say at least:
+
+- that Google tags load before the consent dialog and send pings while consent is denied;
+- which data the pings carry (the list above);
+- that Google is a recipient;
+- the legal basis the operator chose, and why;
+- that no cookie is set or read while consent is denied;
+- how a visitor withdraws;
+- the international transfer of the data.
+
+**Not covered by a cited source.** This document cites no CNIL, DSK, Dutch AP, Garante or ANPD position on Advanced mode and no text
+of the Google EU user consent policy, and makes no claim about either.
+
+## Proof of consent and the consent cookie
+
+- **Duration.** [CNIL](https://www.cnil.fr/fr/cookies-et-traceurs-comment-mettre-mon-site-web-en-conformite) and its FAQ recommend
+  remembering consent and refusal for 6 months, and say the operator must be able to prove consent. The default `Lifetime` of 182 days
+  matches. CNIL treats the cookie that keeps the visitor's choice as exempt.
+- **ASP.NET Core's own cookie.** `.AspNet.Consent` lives 365 days, has the value `yes`, is unsigned and can be written by client script
+  (`src/Security/CookiePolicy/src/CookiePolicyOptions.cs` in `dotnet/aspnetcore`). This package does not use it.
+- **ANPD.** The guide says the controller must prove that consent was obtained, that recording and documenting all requirements is good
+  practice ("é uma boa prática o registro e a documentação"), and that revoking must be simple and free, "de forma similar ao
+  procedimento utilizado para obtê-lo". Withdrawal here is one POST to `/consent/reject` or the preferences form, and it also expires the
+  cookies of the withdrawn categories (see the consent package README).
+
+**Design decision.** The consent cookie stays unsigned and `HttpOnly`, and carries the catalog version. A forged cookie only changes what
+the forger's own visit receives. **The cookie is not proof of consent.** Proof needs a server-side record, a separate optional piece
+that is not built yet: a random id, the UTC time, the catalog version, the categories and the action, and no IP address or user agent.
+
+**Not covered by a cited source:**
+
+- AEPD's 24 months, and EDPB Guidelines 05/2020 on Art. 7(1);
+- whether any regulator mandates a version string;
+- ICO guidance on duration;
+- removal of cookies on withdrawal, which this implementation does as best practice.
+
+## Sources
+
+The design relies on these.
+
+| Source | Used for |
+| --- | --- |
+| WordPress privacy policy text API (`wp_add_privacy_policy_content`, developer documentation on suggesting text for the site privacy policy) | Each plugin contributes its own policy text, so the policy comes from what is active. |
+| [ASP.NET Core GDPR support](https://learn.microsoft.com/aspnet/core/security/gdpr) | Consent cookie, essential cookies, `CookiePolicyOptions`, the consent feature. |
+| Google Consent Mode v2 (Google tag platform consent documentation) | Consent state per purpose that senders read before sending. |
+| Meta Pixel GDPR guidance (Meta for Developers and Business Help) | A pixel is a sender that waits for consent. |
+| [ANPD cookie guide](https://www.gov.br/anpd/pt-br/centrais-de-conteudo/materiais-educativos-e-publicacoes/guia-orientativo-cookies-e-protecao-de-dados-pessoais.pdf) (Guia Orientativo: Cookies e Proteção de Dados Pessoais, Brazil) | Necessary versus not necessary cookies, functionality cookies (language, region), equal-format accept, reject and manage buttons, consent-based cookies off by default. |
+| [Article 29 Working Party, Opinion 04/2012 (WP194)](https://ec.europa.eu/justice/article-29/documentation/opinion-recommendation/files/2012/wp194_en.pdf) | Section 3.6: a language preference cookie is exempt only when the visitor asked for it and only for a session or a short time. |
+| [CNIL, cookies and trackers: what the law says](https://www.cnil.fr/fr/cookies-et-traceurs-que-dit-la-loi) | A cookie that keeps the visitor's consent choice is exempt; accepting and refusing must be equally simple; withdrawal must be simple. |
+| [Meta Business Tools terms](https://www.facebook.com/legal/technology_terms) | The operator warrants a legal basis and, where device storage needs consent (the EU is named), verifiable consent; the UK and Brazil are not named. |
+| [Google Analytics consent mode (basic and advanced)](https://support.google.com/analytics/answer/9976101) | Basic mode blocks tags until consent; advanced mode loads them and sends cookieless pings. |
+| [CNIL, how to bring a website into compliance](https://www.cnil.fr/fr/cookies-et-traceurs-comment-mettre-mon-site-web-en-conformite) and the CNIL FAQ | Remember consent and refusal for 6 months; the operator must be able to prove consent. |
+| [Google tag platform, consent mode](https://developers.google.com/tag-platform/security/concepts/consent-mode) | Basic and Advanced mode, the data of the cookieless pings. |
+| [Google Analytics, modelling thresholds](https://support.google.com/analytics/answer/11161109) | Thresholds for GA4 behavioral modelling. |
+| EDPB Guidelines 2/2023, version 2.0, 7 October 2024, paragraphs 47 to 51 | Tracking pixels and links fall under Art. 5(3) ePrivacy; applying it to Google's pings is this document's own reading. |
+
+Anything this document says about Brazilian or European law is the engineering reading of those texts, not an interpretation of the
+law.

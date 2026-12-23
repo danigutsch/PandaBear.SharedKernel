@@ -1,0 +1,21 @@
+@using Microsoft.AspNetCore.Components.Forms
+@if (_show)
+{
+    <section class="@CssClass" role="dialog" aria-labelledby="consent-banner-title" aria-describedby="consent-banner-description" @attributes="AdditionalAttributes">
+        <h2 id="consent-banner-title" class="consent-banner__title">@_texts.Get(ConsentTexts.BannerTitle)</h2>
+        <p id="consent-banner-description" class="consent-banner__description">@_texts.Get(ConsentTexts.BannerDescription)</p>
+        <form method="post" action="@_accept">
+            <AntiforgeryToken />
+            <input type="hidden" name="@ConsentForm.ReturnUrlField" value="@_returnUrl" />
+            <div class="consent-banner__actions">
+                <button type="submit" class="consent-button" formaction="@_accept">@_texts.Get(ConsentTexts.AcceptAll)</button>
+                <button type="submit" class="consent-button" formaction="@_reject">@_texts.Get(ConsentTexts.RejectAll)</button>
+                <details class="consent-banner__choose">
+                    <summary class="consent-button">@_texts.Get(ConsentTexts.Choose)</summary>
+                    @ConsentCategoryFields.Render(_texts, _categories, [], "consent-banner-category")
+                    <button type="submit" class="consent-button" formaction="@_save">@_texts.Get(ConsentTexts.SaveChoices)</button>
+                </details>
+            </div>
+        </form>
+    </section>
+}

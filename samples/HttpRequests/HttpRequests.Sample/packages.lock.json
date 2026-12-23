@@ -302,7 +302,8 @@
         "dependencies": {
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.1, )",
           "PandaBear.SharedKernel.AspNetCore": "[0.1.0-alpha.0, )",
-          "PandaBear.SharedKernel.OpenApi": "[0.1.0-alpha.0, )"
+          "PandaBear.SharedKernel.OpenApi": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Privacy": "[0.1.0-alpha.0, )"
         }
       },
       "PandaBear.SharedKernel.HttpClients": {
@@ -328,6 +329,9 @@
           "Microsoft.OpenApi": "[3.11.1, )",
           "PandaBear.SharedKernel.ApiVersioning": "[0.1.0-alpha.0, )"
         }
+      },
+      "PandaBear.SharedKernel.Privacy": {
+        "type": "Project"
       },
       "PandaBear.SharedKernel.Results": {
         "type": "Project"

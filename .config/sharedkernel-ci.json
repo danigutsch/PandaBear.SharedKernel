@@ -98,6 +98,7 @@
     {
       "name": "browser",
       "projects": [
+        "tests/SharedKernel.Blazor.Consent.Tests.System/SharedKernel.Blazor.Consent.Tests.System.csproj",
         "tests/SharedKernel.Blazor.Site.Tests/SharedKernel.Blazor.Site.Tests.csproj",
         "tests/SharedKernel.Blazor.Tests/SharedKernel.Blazor.Tests.csproj",
         "tests/SharedKernel.DocumentRendering.Tests/SharedKernel.DocumentRendering.Tests.csproj",

@@ -1,0 +1,177 @@
+/* PandaBear.SharedKernel.Blazor.Consent: override the --consent-* tokens in your own stylesheet; each falls back to a --site-* token of the site stylesheet. */
+
+.consent-banner,
+.consent-preferences,
+.consent-policy {
+    color-scheme: light dark;
+    --consent-color-surface: var(--site-color-surface, light-dark(#ffffff, #111827));
+    --consent-color-text: var(--site-color-text, light-dark(#1f2937, #f3f4f6));
+    --consent-color-muted: var(--site-color-muted, light-dark(#4b5563, #9ca3af));
+    --consent-color-border: var(--site-color-border, light-dark(#d1d5db, #374151));
+    --consent-color-action: var(--site-color-primary, light-dark(#1d4ed8, #93c5fd));
+    --consent-color-action-hover: var(--site-color-primary-hover, light-dark(#1e40af, #60a5fa));
+    --consent-color-on-action: var(--site-color-on-primary, light-dark(#ffffff, #111827));
+    --consent-color-focus: var(--site-color-focus, light-dark(#1d4ed8, #93c5fd));
+    --consent-font: var(--site-font-body, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+    --consent-radius: var(--site-control-radius, 0.5rem);
+    --consent-space: var(--site-space-3, 1rem);
+    color: var(--consent-color-text);
+    font-family: var(--consent-font);
+    line-height: 1.5;
+}
+
+.consent-banner {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 1000;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: var(--consent-space);
+    background: var(--consent-color-surface);
+    border-top: 1px solid var(--consent-color-border);
+    box-shadow: 0 -0.25rem 1rem rgb(0 0 0 / 15%);
+}
+
+.consent-banner__title,
+.consent-preferences__title {
+    margin: 0 0 0.5rem;
+    font-size: 1.25rem;
+}
+
+.consent-banner__description,
+.consent-preferences__description,
+.consent-preferences__status {
+    margin: 0 0 var(--consent-space);
+}
+
+.consent-banner__actions,
+.consent-preferences__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: flex-start;
+}
+
+.consent-banner__choose > summary {
+    list-style: none;
+}
+
+.consent-banner__choose > summary::-webkit-details-marker {
+    display: none;
+}
+
+.consent-banner__choose[open] {
+    flex: 1 0 100%;
+}
+
+.consent-banner__choose[open] > .consent-categories {
+    margin-top: 0.75rem;
+}
+
+.consent-button {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 8rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.25rem;
+    border: 2px solid var(--consent-color-action);
+    border-radius: var(--consent-radius);
+    background: var(--consent-color-action);
+    color: var(--consent-color-on-action);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.consent-button:hover {
+    background: var(--consent-color-action-hover);
+    border-color: var(--consent-color-action-hover);
+}
+
+.consent-button:focus-visible,
+.consent-categories input:focus-visible,
+.consent-policy__scroll:focus-visible,
+.consent-policy a:focus-visible {
+    outline: 3px solid var(--consent-color-focus);
+    outline-offset: 2px;
+}
+
+.consent-categories {
+    margin: 0 0 var(--consent-space);
+    padding: 0;
+    border: 0;
+}
+
+.consent-categories legend {
+    padding: 0;
+    font-weight: 600;
+}
+
+.consent-category {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.consent-category input {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    margin: 0.15rem 0 0;
+}
+
+.consent-category__description {
+    grid-column: 2;
+    margin: 0;
+    color: var(--consent-color-muted);
+}
+
+.consent-policy__category {
+    margin-bottom: var(--consent-space);
+}
+
+.consent-policy__title {
+    margin: 0 0 0.5rem;
+    font-size: 1.125rem;
+}
+
+.consent-policy__description {
+    margin: 0 0 0.5rem;
+    color: var(--consent-color-muted);
+}
+
+.consent-policy__scroll {
+    overflow-x: auto;
+    margin-bottom: var(--consent-space);
+}
+
+.consent-policy__table {
+    border-collapse: collapse;
+    inline-size: 100%;
+}
+
+.consent-policy__table caption {
+    padding: 0.5rem 0;
+    font-weight: 600;
+    text-align: start;
+}
+
+.consent-policy__table th,
+.consent-policy__table td {
+    padding: 0.5rem;
+    border: 1px solid var(--consent-color-border);
+    text-align: start;
+    vertical-align: top;
+}
+
+.consent-policy a {
+    color: var(--consent-color-action);
+}
+
+@media (forced-colors: active) {
+    .consent-button {
+        border-color: ButtonText;
+    }
+}

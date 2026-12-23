@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="BannerTitle" xml:space="preserve"><value>Cookies e privacidade</value></data>
+  <data name="BannerDescription" xml:space="preserve"><value>Usamos cookies e tecnologias semelhantes. Os estritamente necessários estão sempre ativos. Para os demais pedimos o seu consentimento, e você pode mudar de ideia a qualquer momento.</value></data>
+  <data name="AcceptAll" xml:space="preserve"><value>Aceitar todos</value></data>
+  <data name="RejectAll" xml:space="preserve"><value>Rejeitar todos</value></data>
+  <data name="Choose" xml:space="preserve"><value>Escolher</value></data>
+  <data name="ChooseLegend" xml:space="preserve"><value>Escolha o que você permite</value></data>
+  <data name="SaveChoices" xml:space="preserve"><value>Salvar minhas escolhas</value></data>
+  <data name="PreferencesTitle" xml:space="preserve"><value>Preferências de cookies</value></data>
+  <data name="PreferencesDescription" xml:space="preserve"><value>Escolha quais categorias você permite. Os cookies estritamente necessários estão sempre ativos. Sua escolha vale até você mudá-la aqui.</value></data>
+  <data name="WithdrawAll" xml:space="preserve"><value>Retirar consentimento</value></data>
+  <data name="CurrentStatusGranted" xml:space="preserve"><value>No momento você permite: {0}.</value></data>
+  <data name="CurrentStatusNone" xml:space="preserve"><value>No momento você não permite nenhuma categoria opcional.</value></data>
+  <data name="Category.StrictlyNecessary.Name" xml:space="preserve"><value>Estritamente necessários</value></data>
+  <data name="Category.StrictlyNecessary.Description" xml:space="preserve"><value>Necessários para entregar o que você pediu, como a segurança. Sempre ativos.</value></data>
+  <data name="Category.Functional.Name" xml:space="preserve"><value>Preferências</value></data>
+  <data name="Category.Functional.Description" xml:space="preserve"><value>Lembram escolhas que você faz, como o idioma.</value></data>
+  <data name="Category.Analytics.Name" xml:space="preserve"><value>Análise</value></data>
+  <data name="Category.Analytics.Description" xml:space="preserve"><value>Ajudam a entender como o site é usado para que possamos melhorá-lo.</value></data>
+  <data name="Category.Marketing.Name" xml:space="preserve"><value>Marketing</value></data>
+  <data name="Category.Marketing.Description" xml:space="preserve"><value>Usados para medir e personalizar a publicidade.</value></data>
+  <data name="PolicyColumnName" xml:space="preserve"><value>Nome</value></data>
+  <data name="PolicyColumnPurpose" xml:space="preserve"><value>Finalidade</value></data>
+  <data name="PolicyColumnLifetime" xml:space="preserve"><value>Duração</value></data>
+  <data name="PolicyColumnProvider" xml:space="preserve"><value>Definido por</value></data>
+  <data name="PolicyFirstParty" xml:space="preserve"><value>Este site</value></data>
+  <data name="PolicyThirdParty" xml:space="preserve"><value>Terceiro</value></data>
+  <data name="PolicyCookiesCaption" xml:space="preserve"><value>Cookies: {0}</value></data>
+  <data name="PolicyProcessorsCaption" xml:space="preserve"><value>Operadores: {0}</value></data>
+  <data name="PolicyColumnProcessor" xml:space="preserve"><value>Operador</value></data>
+  <data name="PolicyColumnRegion" xml:space="preserve"><value>Região</value></data>
+  <data name="PolicyColumnData" xml:space="preserve"><value>Dados enviados</value></data>
+  <data name="PolicyColumnRetention" xml:space="preserve"><value>Retenção</value></data>
+  <data name="PolicyNoticeLink" xml:space="preserve"><value>Aviso de privacidade</value></data>
+  <data name="PolicySelfHosted" xml:space="preserve"><value>{0} (operado por este site)</value></data>
+  <data name="PolicyNothing" xml:space="preserve"><value>Este site não declara nada nesta categoria.</value></data>
+  <data name="Lifetime.Session" xml:space="preserve"><value>Sessão</value></data>
+  <data name="Lifetime.Minute" xml:space="preserve"><value>1 minuto</value></data>
+  <data name="Lifetime.Minutes" xml:space="preserve"><value>{0} minutos</value></data>
+  <data name="Lifetime.Hour" xml:space="preserve"><value>1 hora</value></data>
+  <data name="Lifetime.Hours" xml:space="preserve"><value>{0} horas</value></data>
+  <data name="Lifetime.Day" xml:space="preserve"><value>1 dia</value></data>
+  <data name="Lifetime.Days" xml:space="preserve"><value>{0} dias</value></data>
+  <data name="Lifetime.Unknown" xml:space="preserve"><value>Não informado</value></data>
+</root>

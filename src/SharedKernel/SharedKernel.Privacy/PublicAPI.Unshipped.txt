@@ -1,0 +1,48 @@
+#nullable enable
+SharedKernel.Privacy.ConsentCategory
+SharedKernel.Privacy.ConsentCategory.Analytics = 2 -> SharedKernel.Privacy.ConsentCategory
+SharedKernel.Privacy.ConsentCategory.Functional = 1 -> SharedKernel.Privacy.ConsentCategory
+SharedKernel.Privacy.ConsentCategory.Marketing = 3 -> SharedKernel.Privacy.ConsentCategory
+SharedKernel.Privacy.ConsentCategory.StrictlyNecessary = 0 -> SharedKernel.Privacy.ConsentCategory
+SharedKernel.Privacy.CookieDeclaration
+SharedKernel.Privacy.CookieDeclaration.Category.get -> SharedKernel.Privacy.ConsentCategory
+SharedKernel.Privacy.CookieDeclaration.CookieDeclaration(string! name, string! purpose, SharedKernel.Privacy.ConsentCategory category, System.TimeSpan? lifetime = null, bool firstParty = true, bool isPrefix = false) -> void
+SharedKernel.Privacy.CookieDeclaration.FirstParty.get -> bool
+SharedKernel.Privacy.CookieDeclaration.IsPrefix.get -> bool
+SharedKernel.Privacy.CookieDeclaration.Lifetime.get -> System.TimeSpan?
+SharedKernel.Privacy.CookieDeclaration.Matches(string! cookieName) -> bool
+SharedKernel.Privacy.CookieDeclaration.Name.get -> string!
+SharedKernel.Privacy.CookieDeclaration.Purpose.get -> string!
+SharedKernel.Privacy.DataFlowDeclaration
+SharedKernel.Privacy.DataFlowDeclaration.DataCategories.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Privacy.DataFlowDeclaration.DataFlowDeclaration(System.Collections.Generic.IEnumerable<string!>? dataCategories = null, SharedKernel.Privacy.ProcessorDeclaration? processor = null, System.TimeSpan? retention = null) -> void
+SharedKernel.Privacy.DataFlowDeclaration.Processor.get -> SharedKernel.Privacy.ProcessorDeclaration?
+SharedKernel.Privacy.DataFlowDeclaration.Retention.get -> System.TimeSpan?
+SharedKernel.Privacy.PrivacyCatalog
+SharedKernel.Privacy.PrivacyCatalog.CategoriesRequiringConsent.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Privacy.ConsentCategory>!
+SharedKernel.Privacy.PrivacyCatalog.Covers(string! cookieName) -> SharedKernel.Privacy.ProcessingDeclaration?
+SharedKernel.Privacy.PrivacyCatalog.Declarations.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Privacy.ProcessingDeclaration!>!
+SharedKernel.Privacy.PrivacyCatalog.FindCookie(string! cookieName) -> SharedKernel.Privacy.CookieDeclaration?
+SharedKernel.Privacy.PrivacyCatalog.PrivacyCatalog(System.Collections.Generic.IEnumerable<SharedKernel.Privacy.ProcessingDeclaration!>! declarations) -> void
+SharedKernel.Privacy.PrivacyCatalog.RequiresConsent.get -> bool
+SharedKernel.Privacy.PrivacyCatalog.Version.get -> string!
+SharedKernel.Privacy.ProcessingDeclaration
+SharedKernel.Privacy.ProcessingDeclaration.BrowserStorageKeys.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Privacy.ProcessingDeclaration.Category.get -> SharedKernel.Privacy.ConsentCategory
+SharedKernel.Privacy.ProcessingDeclaration.Cookies.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Privacy.CookieDeclaration!>!
+SharedKernel.Privacy.ProcessingDeclaration.DataCategories.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Privacy.ProcessingDeclaration.Feature.get -> string!
+SharedKernel.Privacy.ProcessingDeclaration.ProcessingDeclaration(string! feature, string! purpose, SharedKernel.Privacy.ConsentCategory category, System.Collections.Generic.IEnumerable<SharedKernel.Privacy.CookieDeclaration!>? cookies = null, System.Collections.Generic.IEnumerable<string!>? browserStorageKeys = null, SharedKernel.Privacy.DataFlowDeclaration? dataFlow = null, bool? requiresConsent = null) -> void
+SharedKernel.Privacy.ProcessingDeclaration.Processor.get -> SharedKernel.Privacy.ProcessorDeclaration?
+SharedKernel.Privacy.ProcessingDeclaration.Purpose.get -> string!
+SharedKernel.Privacy.ProcessingDeclaration.RequiresConsent.get -> bool
+SharedKernel.Privacy.ProcessingDeclaration.Retention.get -> System.TimeSpan?
+SharedKernel.Privacy.ProcessingDeclarationServiceCollectionExtensions
+SharedKernel.Privacy.ProcessorDeclaration
+SharedKernel.Privacy.ProcessorDeclaration.Name.get -> string!
+SharedKernel.Privacy.ProcessorDeclaration.NoticeLink.get -> System.Uri?
+SharedKernel.Privacy.ProcessorDeclaration.ProcessorDeclaration(string! name, string! region, bool selfHosted, System.Uri? noticeLink = null) -> void
+SharedKernel.Privacy.ProcessorDeclaration.Region.get -> string!
+SharedKernel.Privacy.ProcessorDeclaration.SelfHosted.get -> bool
+static SharedKernel.Privacy.DataFlowDeclaration.None.get -> SharedKernel.Privacy.DataFlowDeclaration!
+static SharedKernel.Privacy.ProcessingDeclarationServiceCollectionExtensions.AddProcessingDeclaration(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, SharedKernel.Privacy.ProcessingDeclaration! declaration) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

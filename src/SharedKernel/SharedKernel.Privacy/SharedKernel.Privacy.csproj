@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.Privacy</PackageId>
+        <Description>Host-agnostic privacy declarations: what each feature of an application stores in the browser and sends to a processor, aggregated into a catalog with a stable version that banners, consent records, policy pages and cookie audits derive from.</Description>
+        <RootNamespace>SharedKernel.Privacy</RootNamespace>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageTags>privacy;consent;cookies;gdpr;shared-kernel;dotnet</PackageTags>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>

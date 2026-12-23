@@ -16,11 +16,14 @@
     <ItemGroup>
         <ProjectReference Include="..\SharedKernel.AspNetCore\SharedKernel.AspNetCore.csproj" />
         <ProjectReference Include="..\SharedKernel.OpenApi\SharedKernel.OpenApi.csproj" />
+        <ProjectReference Include="..\SharedKernel.Privacy\SharedKernel.Privacy.csproj" />
     </ItemGroup>
 
     <ItemGroup>
         <Compile Include="..\SharedKernel.AspNetCore\TelemetryGuard.cs" Link="TelemetryGuard.cs" />
         <Compile Include="..\SharedKernel.AspNetCore\TelemetryHttpContext.cs" Link="TelemetryHttpContext.cs" />
+        <!-- The consent package declares the same antiforgery cookie, so both register one declaration. -->
+        <Compile Include="..\SharedKernel.AspNetCore.Consent\AntiforgeryCookieDeclaration.cs" Link="AntiforgeryCookieDeclaration.cs" />
     </ItemGroup>
 
     <ItemGroup>
