@@ -28,7 +28,8 @@ public sealed class ChromiumInstallationTests
 
         // Assert
         launched.ShouldBeTrue("the probe installs the browser that the empty folder lacks and launches it");
-        Directory.GetDirectories(browsers.Path, "chromium*").ShouldNotBeEmpty();
+        Directory.GetDirectories(browsers.Path, "chromium_headless_shell-*").ShouldNotBeEmpty();
+        Directory.GetDirectories(browsers.Path, "chromium-*").ShouldBeEmpty("a headless launch needs only the headless shell");
     }
 
     [Fact]
