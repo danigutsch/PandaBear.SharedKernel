@@ -186,7 +186,8 @@
       "PandaBear.SharedKernel.AspNetCore.Localization": {
         "type": "Project",
         "dependencies": {
-          "PandaBear.SharedKernel.BuildingBlocks": "[0.1.0-alpha.0, )"
+          "PandaBear.SharedKernel.BuildingBlocks": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Privacy": "[0.1.0-alpha.0, )"
         }
       },
       "PandaBear.SharedKernel.BuildingBlocks": {
@@ -204,6 +205,9 @@
         "type": "Project"
       },
       "PandaBear.SharedKernel.InputNormalization": {
+        "type": "Project"
+      },
+      "PandaBear.SharedKernel.Privacy": {
         "type": "Project"
       },
       "PandaBear.SharedKernel.Processes": {

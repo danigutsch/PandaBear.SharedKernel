@@ -32,7 +32,7 @@ mechanics. It builds on the `SupportedCultures` and `ContentCulture` value objec
 - File paths: a path whose last segment contains a `.` (`/robots.txt`, `/css/site.css`, `/en/brochure.pdf`) is treated as a
   file and passes through without localization or redirect. `Slug` never contains `.`, so content paths built from slugs
   are always localized; do not end a localized route with a segment that contains `.`.
-- `RememberCulture`: writes the remembered-choice cookie (HTTP-only, SameSite=Lax, one year) from a language-switch endpoint.
+- `RememberCulture`: writes the remembered-choice cookie (HTTP-only, SameSite=Lax, session) from the endpoint of the visitor's explicit language switch.
   See [The remembered-choice cookie](#the-remembered-choice-cookie).
 - `CulturePath`: `TryParse`, `Prepend`, and `Switch` read, add, or swap the culture segment, for example to build
   language-switcher links.
@@ -42,9 +42,22 @@ mechanics. It builds on the `SupportedCultures` and `ContentCulture` value objec
 `RememberCulture` stores only the culture name. Its path is the request's path base (`/` when empty), so a site hosted under
 `/app` does not set a cookie for the whole host. `Secure` follows `Request.IsHttps`: behind a proxy or load balancer that
 terminates TLS, configure forwarded headers (`UseForwardedHeaders` with `X-Forwarded-Proto`) before it runs, or the cookie is
-sent without `Secure`. The cookie is marked `IsEssential = true`, which declares the language preference strictly necessary, so
-a cookie-consent policy (`CookiePolicyOptions.CheckConsentNeeded`) does not suppress it; set your consent policy and privacy
-notice accordingly.
+sent without `Secure`. The cookie is a session cookie: it has neither `Max-Age` nor `Expires`, so the browser drops it when the session ends.
+Call `RememberCulture` only when the visitor explicitly switches language, never to record an inferred culture. Under WP29
+Opinion 04/2012 (WP194) section 3.6, a language preference cookie is exempt from consent only when the visitor asked for it and
+only for a session or a short time, so it is strictly necessary. It is marked `IsEssential = true`, so a cookie-consent policy
+(`CookiePolicyOptions.CheckConsentNeeded`) does not suppress it. A longer-lived choice would need consent or a visible notice
+at the switch.
+
+### Declaring the cookie in the privacy catalog
+
+`services.AddCultureChoiceCookie(cookieName = "culture-choice")` declares the cookie in the application's `PrivacyCatalog`
+(`PandaBear.SharedKernel.Privacy`) as a **strictly necessary**, first-party session cookie that needs no consent, and does nothing else. Call it only when
+the site has a language switch that calls `RememberCulture`; a site without one sets no cookie and declares nothing. The package
+references only the privacy package, never the consent package.
+
+The decision is made: the cookie is strictly necessary and a session cookie, for the WP194 section 3.6 reasons above, so the
+declaration and `IsEssential` agree and the cookie alone never makes a site need a consent banner.
 
 ## Install and example
 

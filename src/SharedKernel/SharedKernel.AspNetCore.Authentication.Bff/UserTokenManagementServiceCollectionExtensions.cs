@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using SharedKernel.Privacy;
 
 namespace SharedKernel.AspNetCore.Authentication.Bff;
 
@@ -24,6 +25,7 @@ public static class UserTokenManagementServiceCollectionExtensions
     /// <returns>The same services.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="services" /> is <see langword="null" />.</exception>
     /// <remarks>
+    /// It also declares the session cookies in the application's privacy catalog as strictly necessary (see the README for the names).
     /// The application registers the <see cref="Microsoft.Extensions.Caching.Distributed.IDistributedCache" />, persists and
     /// shares Data Protection keys across instances, and configures the OpenID Connect scheme with its client identifier and
     /// secret. Register an <see cref="IUserTokenCacheConcurrency" /> singleton for atomic conditional token mutations.
@@ -48,6 +50,9 @@ public static class UserTokenManagementServiceCollectionExtensions
             options.Configure(configure);
         }
 
+        var declared = new UserTokenManagementOptions();
+        configure?.Invoke(declared);
+        services.AddProcessingDeclaration(BffSessionDeclaration.Create(declared.CookieScheme));
         services.TryAddSingleton(TimeProvider.System);
         services.AddHttpContextAccessor();
         services.TryAddSingleton<IUserSessionLock, InProcessUserSessionLock>();

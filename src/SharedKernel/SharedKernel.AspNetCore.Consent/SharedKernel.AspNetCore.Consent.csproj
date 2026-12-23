@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.AspNetCore.Consent</PackageId>
+        <Description>Consent for ASP.NET Core derived from the privacy catalog: a first-party consent cookie bound to the catalog version, antiforgery-protected accept, reject and save endpoints, Global Privacy Control and Do Not Track handling, and an audit that keeps undeclared and unconsented cookies off the response.</Description>
+        <RootNamespace>SharedKernel.AspNetCore.Consent</RootNamespace>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageTags>aspnetcore;consent;cookies;privacy;gdpr;shared-kernel;dotnet</PackageTags>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.Privacy\SharedKernel.Privacy.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The telemetry guard keeps a failing meter listener from failing a page. -->
+        <Compile Include="..\SharedKernel.AspNetCore\TelemetryGuard.cs" Link="TelemetryGuard.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="SharedKernel.AspNetCore.Consent.Tests.Component" />
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>

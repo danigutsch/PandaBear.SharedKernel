@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.AspNetCore.Conversions</PackageId>
+        <Description>Consent-gated server-side conversion events for ASP.NET Core: queues each conversion for every configured target, such as the Google Analytics 4 Measurement Protocol or the Meta Conversions API, and sends it from background loops only when the visitor consented to the target's category.</Description>
+        <RootNamespace>SharedKernel.AspNetCore.Conversions</RootNamespace>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageTags>aspnetcore;conversions;ga4;meta;consent;privacy;shared-kernel;dotnet</PackageTags>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.AspNetCore.Consent\SharedKernel.AspNetCore.Consent.csproj" />
+        <ProjectReference Include="..\SharedKernel.Privacy\SharedKernel.Privacy.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The telemetry guard keeps a failing meter listener from failing a request. -->
+        <Compile Include="..\SharedKernel.AspNetCore\TelemetryGuard.cs" Link="TelemetryGuard.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="SharedKernel.AspNetCore.Conversions.Tests.Component" />
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>

@@ -408,6 +408,9 @@
           "PandaBear.SharedKernel.Messaging": "[0.1.0-alpha.0, )"
         }
       },
+      "PandaBear.SharedKernel.Privacy": {
+        "type": "Project"
+      },
       "PandaBear.SharedKernel.Processes": {
         "type": "Project"
       },
@@ -445,7 +448,10 @@
         }
       },
       "PandaBear.SharedKernel.Testing.Web": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.Privacy": "[0.1.0-alpha.0, )"
+        }
       },
       "PandaBear.SharedKernel.Testing.Xunit": {
         "type": "Project",

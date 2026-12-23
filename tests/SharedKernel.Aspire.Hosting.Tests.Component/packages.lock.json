@@ -884,7 +884,8 @@
         "dependencies": {
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.1, )",
           "PandaBear.SharedKernel.AspNetCore": "[0.1.0-alpha.0, )",
-          "PandaBear.SharedKernel.OpenApi": "[0.1.0-alpha.0, )"
+          "PandaBear.SharedKernel.OpenApi": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Privacy": "[0.1.0-alpha.0, )"
         }
       },
       "PandaBear.SharedKernel.AspNetCore.RateLimiting": {
@@ -990,6 +991,9 @@
         }
       },
       "PandaBear.SharedKernel.PostgreSql": {
+        "type": "Project"
+      },
+      "PandaBear.SharedKernel.Privacy": {
         "type": "Project"
       },
       "PandaBear.SharedKernel.Processes": {

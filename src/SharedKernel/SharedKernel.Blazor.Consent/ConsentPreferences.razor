@@ -1,0 +1,18 @@
+@using Microsoft.AspNetCore.Components.Forms
+@if (_show)
+{
+    <section class="@CssClass" aria-labelledby="consent-preferences-title" @attributes="AdditionalAttributes">
+        <h2 id="consent-preferences-title" class="consent-preferences__title">@_texts.Get(ConsentTexts.PreferencesTitle)</h2>
+        <p class="consent-preferences__description">@_texts.Get(ConsentTexts.PreferencesDescription)</p>
+        <p class="consent-preferences__status">@_status</p>
+        <form method="post" action="@_save">
+            <AntiforgeryToken />
+            <input type="hidden" name="@ConsentForm.ReturnUrlField" value="@_returnUrl" />
+            @ConsentCategoryFields.Render(_texts, _categories, _granted, "consent-preferences-category")
+            <div class="consent-preferences__actions">
+                <button type="submit" class="consent-button" formaction="@_save">@_texts.Get(ConsentTexts.SaveChoices)</button>
+                <button type="submit" class="consent-button" formaction="@_reject">@_texts.Get(ConsentTexts.WithdrawAll)</button>
+            </div>
+        </form>
+    </section>
+}

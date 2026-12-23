@@ -1,0 +1,81 @@
+@if (_groups.Count == 0)
+{
+    <p class="@CssClass" @attributes="AdditionalAttributes">@_texts.Get(ConsentTexts.PolicyNothing)</p>
+}
+else
+{
+    <div class="@CssClass" @attributes="AdditionalAttributes">
+        @foreach (var group in _groups)
+        {
+            var heading = $"consent-policy-{group.Category.ToString().ToLowerInvariant()}";
+            <section class="consent-policy__category" aria-labelledby="@heading" @key="group.Category">
+                <h3 id="@heading" class="consent-policy__title">@_texts.CategoryName(group.Category)</h3>
+                <p class="consent-policy__description">@_texts.CategoryDescription(group.Category)</p>
+                @if (group.Cookies.Count > 0)
+                {
+                    var caption = _texts.Format(ConsentTexts.PolicyCookiesCaption, _texts.CategoryName(group.Category));
+                    <div class="consent-policy__scroll" role="region" aria-label="@caption" tabindex="0">
+                        <table class="consent-policy__table">
+                            <caption>@caption</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">@_texts.Get(ConsentTexts.PolicyColumnName)</th>
+                                    <th scope="col">@_texts.Get(ConsentTexts.PolicyColumnPurpose)</th>
+                                    <th scope="col">@_texts.Get(ConsentTexts.PolicyColumnLifetime)</th>
+                                    <th scope="col">@_texts.Get(ConsentTexts.PolicyColumnProvider)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in group.Cookies)
+                                {
+                                    <tr>
+                                        <th scope="row"><code>@row.Name</code></th>
+                                        <td>@row.Purpose</td>
+                                        <td>@row.Lifetime</td>
+                                        <td>@row.Provider</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                @if (group.Processors.Count > 0)
+                {
+                    var caption = _texts.Format(ConsentTexts.PolicyProcessorsCaption, _texts.CategoryName(group.Category));
+                    <div class="consent-policy__scroll" role="region" aria-label="@caption" tabindex="0">
+                        <table class="consent-policy__table">
+                            <caption>@caption</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">@_texts.Get(ConsentTexts.PolicyColumnProcessor)</th>
+                                    <th scope="col">@_texts.Get(ConsentTexts.PolicyColumnRegion)</th>
+                                    <th scope="col">@_texts.Get(ConsentTexts.PolicyColumnPurpose)</th>
+                                    <th scope="col">@_texts.Get(ConsentTexts.PolicyColumnData)</th>
+                                    <th scope="col">@_texts.Get(ConsentTexts.PolicyColumnRetention)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in group.Processors)
+                                {
+                                    <tr>
+                                        <th scope="row">
+                                            @row.Name
+                                            @if (row.Notice is { } notice)
+                                            {
+                                                <br /><a href="@notice.AbsoluteUri" rel="noopener noreferrer">@_texts.Get(ConsentTexts.PolicyNoticeLink)</a>
+                                            }
+                                        </th>
+                                        <td>@row.Region</td>
+                                        <td>@row.Purpose</td>
+                                        <td>@row.Data</td>
+                                        <td>@row.Retention</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+        }
+    </div>
+}

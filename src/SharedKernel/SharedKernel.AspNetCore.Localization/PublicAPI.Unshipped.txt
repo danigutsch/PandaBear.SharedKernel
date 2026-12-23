@@ -14,3 +14,5 @@ static SharedKernel.AspNetCore.Localization.CulturePathRedirectExtensions.UseCul
 SharedKernel.AspNetCore.Localization.PathRequestLocalizationExtensions
 static SharedKernel.AspNetCore.Localization.PathRequestLocalizationExtensions.UsePathRequestLocalization(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app, SharedKernel.BuildingBlocks.CultureLanguageTags! languageTags) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
 static SharedKernel.AspNetCore.Localization.PathRequestLocalizationExtensions.UsePathRequestLocalization(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app, SharedKernel.BuildingBlocks.SupportedCultures! supportedCultures) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
+SharedKernel.AspNetCore.Localization.CultureChoiceServiceCollectionExtensions
+static SharedKernel.AspNetCore.Localization.CultureChoiceServiceCollectionExtensions.AddCultureChoiceCookie(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! cookieName = "culture-choice") -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

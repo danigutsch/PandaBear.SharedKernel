@@ -1,0 +1,43 @@
+#nullable enable
+SharedKernel.AspNetCore.Consent.ConsentApplicationBuilderExtensions
+SharedKernel.AspNetCore.Consent.ConsentHostApplicationBuilderExtensions
+SharedKernel.AspNetCore.Consent.ConsentOptions
+SharedKernel.AspNetCore.Consent.ConsentOptions.ConsentOptions() -> void
+SharedKernel.AspNetCore.Consent.ConsentOptions.CookieName.get -> string!
+SharedKernel.AspNetCore.Consent.ConsentOptions.CookieName.set -> void
+SharedKernel.AspNetCore.Consent.ConsentOptions.DefaultReturnPath.get -> string!
+SharedKernel.AspNetCore.Consent.ConsentOptions.DefaultReturnPath.set -> void
+SharedKernel.AspNetCore.Consent.ConsentOptions.EndpointPrefix.get -> string!
+SharedKernel.AspNetCore.Consent.ConsentOptions.EndpointPrefix.set -> void
+SharedKernel.AspNetCore.Consent.ConsentOptions.HonorPrivacySignals.get -> bool
+SharedKernel.AspNetCore.Consent.ConsentOptions.HonorPrivacySignals.set -> void
+SharedKernel.AspNetCore.Consent.ConsentOptions.Lifetime.get -> System.TimeSpan
+SharedKernel.AspNetCore.Consent.ConsentOptions.Lifetime.set -> void
+SharedKernel.AspNetCore.Consent.ConsentState
+SharedKernel.AspNetCore.Consent.ConsentState.CatalogVersion.get -> string!
+SharedKernel.AspNetCore.Consent.ConsentState.DecidedAt.get -> System.DateTimeOffset?
+SharedKernel.AspNetCore.Consent.ConsentState.GrantedCategories.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Privacy.ConsentCategory>!
+SharedKernel.AspNetCore.Consent.ConsentState.IsDecisionNeeded.get -> bool
+SharedKernel.AspNetCore.Consent.ConsentState.IsGranted(SharedKernel.Privacy.ConsentCategory category) -> bool
+SharedKernel.AspNetCore.Consent.ConsentState.PrivacySignalDenied.get -> bool
+SharedKernel.AspNetCore.Consent.ConsentTelemetry
+SharedKernel.AspNetCore.Consent.IConsentAccessor
+SharedKernel.AspNetCore.Consent.IConsentAccessor.GetState(Microsoft.AspNetCore.Http.HttpContext! context) -> SharedKernel.AspNetCore.Consent.ConsentState!
+const SharedKernel.AspNetCore.Consent.ConsentHostApplicationBuilderExtensions.FeatureName = "Consent" -> string!
+const SharedKernel.AspNetCore.Consent.ConsentOptions.DefaultCookieName = "consent" -> string!
+const SharedKernel.AspNetCore.Consent.ConsentOptions.DefaultEndpointPrefix = "/consent" -> string!
+const SharedKernel.AspNetCore.Consent.ConsentTelemetry.AcceptAllDecision = "accept_all" -> string!
+const SharedKernel.AspNetCore.Consent.ConsentTelemetry.BlockedCookiesCounterName = "sharedkernel.consent.cookies.blocked" -> string!
+const SharedKernel.AspNetCore.Consent.ConsentTelemetry.CategoryTag = "sharedkernel.consent.category" -> string!
+const SharedKernel.AspNetCore.Consent.ConsentTelemetry.DecisionTag = "sharedkernel.consent.decision" -> string!
+const SharedKernel.AspNetCore.Consent.ConsentTelemetry.DecisionsCounterName = "sharedkernel.consent.decisions" -> string!
+const SharedKernel.AspNetCore.Consent.ConsentTelemetry.MeterName = "SharedKernel.AspNetCore.Consent" -> string!
+const SharedKernel.AspNetCore.Consent.ConsentTelemetry.RejectAllDecision = "reject_all" -> string!
+const SharedKernel.AspNetCore.Consent.ConsentTelemetry.SelectionDecision = "selection" -> string!
+const SharedKernel.AspNetCore.Consent.ConsentTelemetry.UndeclaredCookieEventId = 4701 -> int
+const SharedKernel.AspNetCore.Consent.ConsentTelemetry.UndeclaredCookiesCounterName = "sharedkernel.consent.cookies.undeclared" -> string!
+static SharedKernel.AspNetCore.Consent.ConsentApplicationBuilderExtensions.MapConsent(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
+static SharedKernel.AspNetCore.Consent.ConsentApplicationBuilderExtensions.UseConsent(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
+static SharedKernel.AspNetCore.Consent.ConsentHostApplicationBuilderExtensions.AddConsent(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, System.Action<SharedKernel.AspNetCore.Consent.ConsentOptions!>? configure = null) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+static SharedKernel.AspNetCore.Consent.ConsentOptions.DefaultLifetime.get -> System.TimeSpan
+static SharedKernel.AspNetCore.Consent.ConsentOptions.MaximumLifetime.get -> System.TimeSpan

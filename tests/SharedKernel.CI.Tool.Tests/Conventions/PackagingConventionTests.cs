@@ -223,6 +223,7 @@ public static class PackagingConventionTests
             "benchmarks/SharedKernel.Results.Benchmarks/SharedKernel.Results.Benchmarks.csproj",
             "benchmarks/SharedKernel.Mediator.Benchmarks/SharedKernel.Mediator.Benchmarks.csproj",
             "samples/Mediator/Mediator.Sample/Mediator.Sample.csproj",
+            "samples/PrivacyConsent/PrivacyConsent.Sample/PrivacyConsent.Sample.csproj",
             "samples/Results/BasicResults.Sample/BasicResults.Sample.csproj",
             "tests/SharedKernel.Testing.Integration/SharedKernel.Testing.Integration.csproj",
             "tests/SharedKernel.Testing.Packaging/SharedKernel.Testing.Packaging.csproj",

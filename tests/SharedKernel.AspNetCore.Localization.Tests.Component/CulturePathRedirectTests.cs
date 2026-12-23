@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Net.Http.Headers;
 using static SharedKernel.AspNetCore.Localization.Tests.Component.LocalizationTestCultures;
 
@@ -432,7 +433,23 @@ public sealed class CulturePathRedirectTests
         setCookie.HttpOnly.ShouldBeTrue();
         setCookie.SameSite.ShouldBe(Microsoft.Net.Http.Headers.SameSiteMode.Lax);
         setCookie.Path.Value.ShouldBe("/");
-        setCookie.MaxAge.ShouldNotBeNull();
+        setCookie.MaxAge.ShouldBeNull();
+        setCookie.Expires.ShouldBeNull();
+    }
+
+    [Fact]
+    public void RememberCulture_marks_the_cookie_essential_so_a_consent_policy_does_not_suppress_it()
+    {
+        // Arrange
+        var context = new DefaultHttpContext();
+        var cookies = new RecordingResponseCookies();
+        context.Features.Set<IResponseCookiesFeature>(new RecordingCookiesFeature(cookies));
+
+        // Act
+        context.Response.RememberCulture(En, Supported);
+
+        // Assert
+        cookies.Options.ShouldNotBeNull().IsEssential.ShouldBeTrue();
     }
 
     [Fact]

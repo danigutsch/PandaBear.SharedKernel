@@ -91,6 +91,10 @@
   <Project Path="src/SharedKernel/SharedKernel.Observability.Npgsql/SharedKernel.Observability.Npgsql.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.OpenApi/SharedKernel.OpenApi.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.PostgreSql/SharedKernel.PostgreSql.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.AspNetCore.Consent/SharedKernel.AspNetCore.Consent.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.AspNetCore.Conversions/SharedKernel.AspNetCore.Conversions.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.Privacy/SharedKernel.Privacy.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.Blazor.Consent/SharedKernel.Blazor.Consent.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.VictoriaMetrics/SharedKernel.VictoriaMetrics.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Results/SharedKernel.Results.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Results.Analyzers/SharedKernel.Results.Analyzers.csproj" />
@@ -219,6 +223,12 @@
   <Project Path="tests/SharedKernel.Observability.Tests.Unit/SharedKernel.Observability.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.OpenApi.Tests.Component/SharedKernel.OpenApi.Tests.Component.csproj" />
   <Project Path="tests/SharedKernel.PostgreSql.Tests.Unit/SharedKernel.PostgreSql.Tests.Unit.csproj" />
+  <Project Path="tests/SharedKernel.Testing.Web.Tests.Unit/SharedKernel.Testing.Web.Tests.Unit.csproj" />
+  <Project Path="tests/SharedKernel.AspNetCore.Consent.Tests.Component/SharedKernel.AspNetCore.Consent.Tests.Component.csproj" />
+  <Project Path="tests/SharedKernel.AspNetCore.Conversions.Tests.Component/SharedKernel.AspNetCore.Conversions.Tests.Component.csproj" />
+  <Project Path="tests/SharedKernel.Privacy.Tests.Unit/SharedKernel.Privacy.Tests.Unit.csproj" />
+  <Project Path="tests/SharedKernel.Blazor.Consent.Tests.System/SharedKernel.Blazor.Consent.Tests.System.csproj" />
+  <Project Path="tests/SharedKernel.Blazor.Consent.Tests.Unit/SharedKernel.Blazor.Consent.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.VictoriaMetrics.Tests.Unit/SharedKernel.VictoriaMetrics.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.PlaywrightMcp.Tests.Unit/SharedKernel.PlaywrightMcp.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.PlaywrightMcp.Tool.Tests.Component/SharedKernel.PlaywrightMcp.Tool.Tests.Component.csproj" />
@@ -285,6 +295,7 @@
   <Project Path="tools/SharedKernel.Versioning.Tool/SharedKernel.Versioning.Tool.csproj" />
   <Project Path="samples/HttpRequests/HttpRequests.Sample/HttpRequests.Sample.csproj" />
   <Project Path="samples/Mediator/Mediator.Sample/Mediator.Sample.csproj" />
+  <Project Path="samples/PrivacyConsent/PrivacyConsent.Sample/PrivacyConsent.Sample.csproj" />
   <Project Path="samples/Results/BasicResults.Sample/BasicResults.Sample.csproj" />
   <Project Path="benchmarks/SharedKernel.Results.Benchmarks/SharedKernel.Results.Benchmarks.csproj" />
   <Project Path="benchmarks/SharedKernel.Mediator.Benchmarks/SharedKernel.Mediator.Benchmarks.csproj" />

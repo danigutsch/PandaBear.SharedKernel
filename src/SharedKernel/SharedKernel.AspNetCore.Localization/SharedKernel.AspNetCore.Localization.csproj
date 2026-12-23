@@ -15,6 +15,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\SharedKernel.BuildingBlocks\SharedKernel.BuildingBlocks.csproj" />
+        <ProjectReference Include="..\SharedKernel.Privacy\SharedKernel.Privacy.csproj" />
     </ItemGroup>
 
     <ItemGroup>

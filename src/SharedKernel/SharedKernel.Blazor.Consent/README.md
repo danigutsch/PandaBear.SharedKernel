@@ -1,0 +1,189 @@
+# SharedKernel.Blazor.Consent
+
+[![Repository-wide build status](https://github.com/danigutsch/PandaBear.SharedKernel/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/danigutsch/PandaBear.SharedKernel/actions/workflows/ci.yml)
+
+Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
+
+Accessible Razor components that ask for consent and keep third-party tags quiet until it is given. They derive everything from the
+application's privacy catalog ([`PandaBear.SharedKernel.Privacy`](../SharedKernel.Privacy/README.md)) and use the endpoints and
+`IConsentAccessor` of [`PandaBear.SharedKernel.AspNetCore.Consent`](../SharedKernel.AspNetCore.Consent/README.md). They work with
+static server-side rendering and need no JavaScript and no interactive render mode: they read the cascading `HttpContext`, so an
+interactive circuit throws `InvalidOperationException` that says so.
+
+## Install
+
+Replace the placeholders with an actually validated candidate version and its local/private feed. Registry publication remains deferred.
+
+```text
+dotnet add package PandaBear.SharedKernel.Blazor.Consent --version <validated-candidate-version> --source <candidate-feed>
+```
+
+## Usage
+
+```csharp
+builder.AddConsent();
+builder.Services.AddGoogleTag(options => options.MeasurementId = builder.Configuration["Google:MeasurementId"]);
+builder.Services.AddMetaPixel(options => options.PixelId = builder.Configuration["Meta:PixelId"]);
+app.UseConsent();
+app.MapConsent();
+```
+
+```razor
+@using SharedKernel.Blazor.Consent
+
+<head>
+    <link rel="stylesheet" href="_content/PandaBear.SharedKernel.Blazor.Consent/consent.css" />
+    <GoogleTag Nonce="@_nonce" />
+    <MetaPixel Nonce="@_nonce" EventId="@_pageViewId" />
+</head>
+<body>
+    <ConsentBanner />
+    <footer><a href="/privacy/cookies">Cookie preferences</a></footer>
+</body>
+```
+
+Put `<ConsentPreferences />` and `<CookiePolicyTable />` on the pages a footer link and the privacy policy point to.
+
+### ConsentBanner
+
+Renders only while `IConsentAccessor` says `IsDecisionNeeded`: some declaration needs consent, the visitor has no valid decision for the
+current catalog version, and no honoured privacy signal answered. It is a non-modal `role="dialog"` named by its heading and described by
+its text; it moves no focus and traps none.
+
+- "Accept all", "Reject all" and "Choose" share one class and one style, so none is more prominent. "Choose" is a native `details`
+  element that opens a `fieldset` with a checkbox for each category that the catalog needs consent for
+  (`PrivacyCatalog.CategoriesRequiringConsent`), none checked, and a button that saves the choice.
+- The form posts to `{PathBase}{ConsentOptions.EndpointPrefix}/accept`, `/reject` and `/save` with the antiforgery token
+  (`<AntiforgeryToken />`) and a `returnUrl` field of the current path and query.
+
+### ConsentPreferences
+
+A form to change or withdraw consent, for a link in the footer. It renders whenever some category needs consent, with the categories the
+visitor allows now checked, a "save" button and a "withdraw" button that posts to `/reject`. It renders nothing when nothing needs consent.
+
+### CookiePolicyTable
+
+For each category that the catalog declares: a table of its cookies (name, purpose, lifetime, and who sets it: the processor, "This
+site" or "Third party") and a table of its processors (region, purpose, data sent, retention and the privacy notice link). Both have
+captions, column and row headers, and sit in a focusable scroll region so a narrow screen can scroll them with the keyboard.
+Browser storage keys other than cookies are not listed.
+
+### Texts
+
+Every component takes `Texts`, a `ConsentTexts`. Without it the words of `CultureInfo.CurrentUICulture` are used: English and
+Brazilian Portuguese (`pt-BR`) ship as resource files, and any other culture falls back to English. Replace words, or supply a
+language, by key:
+
+```razor
+<ConsentBanner Texts="@ConsentTexts.For(CultureInfo.CurrentUICulture, new Dictionary<string, string> { ["AcceptAll"] = "Allow all" })" />
+```
+
+An unknown key or a blank word throws `ArgumentException`. Keys: `BannerTitle`, `BannerDescription`, `AcceptAll`, `RejectAll`, `Choose`,
+`ChooseLegend`, `SaveChoices`, `PreferencesTitle`, `PreferencesDescription`, `WithdrawAll`, `CurrentStatusGranted` (`{0}` the allowed
+categories), `CurrentStatusNone`, `Category.<Category>.Name` and `Category.<Category>.Description` for each `ConsentCategory`,
+`PolicyColumnName`, `PolicyColumnPurpose`, `PolicyColumnLifetime`, `PolicyColumnProvider`, `PolicyColumnProcessor`, `PolicyColumnRegion`,
+`PolicyColumnData`, `PolicyColumnRetention`, `PolicyFirstParty`, `PolicyThirdParty`, `PolicyCookiesCaption` and
+`PolicyProcessorsCaption` (`{0}` the category), `PolicyNoticeLink`, `PolicySelfHosted` (`{0}` the processor), `PolicyNothing`, and
+`Lifetime.Session`, `Lifetime.Minute`, `Lifetime.Minutes`, `Lifetime.Hour`, `Lifetime.Hours`, `Lifetime.Day`, `Lifetime.Days`
+(`{0}` the number) and `Lifetime.Unknown`. The components write no `lang` attribute: set it on the page, and on the component when
+`Texts` is in another language than the page.
+
+### Styling
+
+`consent.css` is a static web asset (`_content/PandaBear.SharedKernel.Blazor.Consent/consent.css`). Every colour is a custom property:
+`--consent-color-surface`, `-text`, `-muted`, `-border`, `-action`, `-action-hover`, `-on-action` and `-focus`, plus `--consent-font`,
+`--consent-radius` and `--consent-space`. Each falls back to the matching `--site-*` token of
+`PandaBear.SharedKernel.Blazor.Site`, then to a default whose text pairs reach 4.5:1 and whose focus ring reaches 3:1 in the light and the
+dark scheme (a test measures them). Override a token with `light-dark()` to keep both schemes. Controls are at least 2.75rem high.
+
+## Google tag
+
+`<GoogleTag Nonce="..." />`, registered with `services.AddGoogleTag(...)`, follows
+[Consent Mode v2](https://developers.google.com/tag-platform/security/guides/consent). On every page it writes, before anything else:
+
+```js
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+gtag('consent','default',{'ad_storage':'denied','analytics_storage':'denied','ad_user_data':'denied','ad_personalization':'denied','wait_for_update':500});
+```
+
+Only when a signal is granted does it then write `gtag('consent','update',{...})` with the granted signals, `gtag('js',new Date())`,
+`gtag('config','<id>')` and a `<script async src="https://www.googletagmanager.com/gtag/js?id=<id>">` element. Without consent no
+Google script is requested. The update is written by the server on the page after the visitor's choice, since the choice is a form post
+and a redirect.
+
+| `GoogleTagOptions` | Default | Meaning |
+| --- | --- | --- |
+| `MeasurementId` | none | `G-`, `GT-` or `AW-` and 4 to 20 upper-case letters or digits. Without it the component renders nothing and declares nothing. |
+| `WaitForUpdate` | 500 ms | `wait_for_update`, at most ten seconds. |
+| `AdvertisingSignals` | `false` | Marketing consent also grants `ad_storage`, `ad_user_data` and `ad_personalization`, and the catalog declares them as Marketing. |
+| `RegionDefaults` | empty | `GoogleRegionDefault(regions, granted)` for ISO 3166 codes such as `US` or `US-CA`; written after the global default. Default: denied everywhere. |
+
+Analytics consent grants `analytics_storage`. With `AdvertisingSignals` off, Marketing consent grants nothing to Google, so it loads
+nothing for it: `gtag.js` is requested only when a signal is granted, so Marketing alone loads it only with `AdvertisingSignals` on.
+
+### Consent mode
+
+Basic is the only mode shipped: no Google script is requested until a signal is granted, so no ping is sent while consent is denied.
+Advanced mode (tags loaded before consent, cookieless pings) is not offered; the reasons, the measurement trade-off and what an
+operator who adds it must put in the privacy notice are in [Privacy and consent](../../../docs/privacy-and-consent.md#google-tag-basic-consent-mode-only).
+
+## Meta Pixel
+
+`<MetaPixel Nonce="..." EventId="..." />`, registered with `services.AddMetaPixel(...)`, follows Meta's
+[consent guidance](https://developers.facebook.com/docs/meta-pixel/implementation/gdpr). On every page it writes the `fbq` queue stub,
+`fbq('consent','revoke');` and `fbq('init','<id>');`. Only after Marketing consent does it write `fbq('consent','grant');`,
+`fbq('track','PageView');` and the `<script async src="https://connect.facebook.net/en_US/fbevents.js">` element. `EventId`
+(letters, digits and `_ . : -`, at most 64) is passed as `eventID` to the page view, `fbq('track','PageView',{},{eventID:'<id>'})`, so
+Meta can deduplicate it against the same event sent through the Conversions API. `MetaPixelOptions.PixelId` is 5 to 20 digits; without
+it the component renders nothing and declares nothing.
+
+The package loads `fbevents.js` only with consent, which is stricter than Meta's minimum (revoked consent with the script loaded): the
+visitor's IP address does not reach Meta before the choice.
+
+## Privacy declarations
+
+Each tag registers a `ProcessingDeclaration` with `AddProcessingDeclaration`, only when it is active, so the banner, the policy table
+and the consent cookie follow what the application really does. Processors are declared as outside the EU and Brazil.
+
+| Tag | Category | Cookies declared | Processor |
+| --- | --- | --- | --- |
+| Google Analytics | Analytics | `_ga`, `_ga_*` (400 days, the longest a browser keeps a cookie; Google documents two years) | Google LLC |
+| Google ads signals (`AdvertisingSignals`) | Marketing | `_gcl_au` (90 days) | Google LLC |
+| Meta Pixel | Marketing | `_fbp`, `_fbc` (90 days) | Meta Platforms, Inc. |
+
+These are the cookies the vendors document at the time of writing. Check them against the vendors' current documentation, and against
+the cookies the browser actually holds, before relying on them: the declarations are what the visitor is told. These cookies are set by
+the vendors' scripts in the browser, so the server-side cookie audit of `AspNetCore.Consent` does not see them.
+
+## Security: third-party code and its risk
+
+This package makes the visitor's browser load, with consent, code that this repository does not control:
+
+| Loaded from | When | Fixed address |
+| --- | --- | --- |
+| Google | Analytics consent (or Marketing with `AdvertisingSignals`) | `https://www.googletagmanager.com/gtag/js?id=<id>` |
+| Meta | Marketing consent | `https://connect.facebook.net/en_US/fbevents.js` |
+
+Treat both as a supply-chain and privacy risk to review: each can change its code at any time, sets identifiers, can load further
+scripts, and sends visitor data to a processor outside the EU and Brazil, which needs a lawful basis (consent) and may need a data
+transfer mechanism that this package does not provide. The application decides whether to use them.
+
+Defences that the package keeps:
+
+- The script addresses are constants. Only the id is added to the Google address, after it matched a strict pattern.
+- Every value written into a script is validated with an anchored pattern (`\z`, so a trailing line break fails too) before it is
+  written: the measurement id, the pixel id, the event id, the region codes and the nonce. `AddGoogleTag` and `AddMetaPixel` refuse an
+  invalid setting with `ArgumentException`, and a component refuses one that was set later with `InvalidOperationException`. No
+  message repeats the offending value, and nothing is built from a request.
+- The inline scripts carry the nonce that the host passes, so a Content Security Policy with `script-src 'nonce-...'` can allow them.
+  The tag scripts have the nonce too, and a strict policy must also allow the two addresses above in `script-src` and the vendors'
+  `connect-src` and `img-src` hosts. The Meta stub creates no script element dynamically, so `strict-dynamic` is not needed.
+
+## Package identity and availability
+
+Package ID: `PandaBear.SharedKernel.Blazor.Consent`. C# namespace: `SharedKernel.Blazor.Consent`. Assembly/project identity:
+`SharedKernel.Blazor.Consent`. It depends on the ASP.NET Core shared framework, `PandaBear.SharedKernel.Privacy` and
+`PandaBear.SharedKernel.AspNetCore.Consent`.
+
+Source is public; registry publication remains deferred. Consume a validated candidate from an explicitly configured local/private
+feed. This README does not imply availability on nuget.org.

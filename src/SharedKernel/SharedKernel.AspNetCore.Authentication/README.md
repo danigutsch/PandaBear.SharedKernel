@@ -53,6 +53,12 @@ var app = builder.Build();
 app.UseApiSecurity();
 ```
 
+## Privacy catalog
+
+`services.AddAntiforgeryProtectedSignOut()` registers antiforgery and declares its cookie family (`.AspNetCore.Antiforgery.*`) in the
+application's `PrivacyCatalog` (`PandaBear.SharedKernel.Privacy`) as a strictly necessary, first-party session cookie. Call it when the
+application maps `MapAntiforgeryProtectedSignOut`. The JWT bearer API authentication sets no cookie and declares nothing.
+
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.AspNetCore.Authentication`. C# namespace: `SharedKernel.AspNetCore.Authentication`.

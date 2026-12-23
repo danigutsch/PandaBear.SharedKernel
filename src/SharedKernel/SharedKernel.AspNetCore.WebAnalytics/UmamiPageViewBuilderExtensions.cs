@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using SharedKernel.Privacy;
 
 namespace SharedKernel.AspNetCore.WebAnalytics;
 
@@ -29,7 +30,7 @@ public static class UmamiPageViewBuilderExtensions
     /// <exception cref="ArgumentNullException"><paramref name="builder"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="connectionName"/> is blank.</exception>
     /// <remarks>
-    /// A connection string that is present is checked when the host starts: one whose endpoint is not an absolute http or https address
+    /// When it adds the target, it also declares the page views in the application's privacy catalog: analytics that needs no consent, because it stores nothing in the browser and the processor is self-hosted. A connection string that is present is checked when the host starts: one whose endpoint is not an absolute http or https address
     /// without user info, query or fragment, or whose website id is not a GUID, stops the host with an
     /// <see cref="OptionsValidationException"/> that names the key and never repeats the value. The client's logged header values are
     /// redacted, so the visitor's <c>User-Agent</c> and address never reach the HTTP client logs.
@@ -46,6 +47,7 @@ public static class UmamiPageViewBuilderExtensions
         }
 
         var services = builder.Services;
+        services.AddProcessingDeclaration(UmamiPrivacyDeclaration.Create());
         services.AddOptions<UmamiPageViewTargetOptions>(connectionName)
             .Configure(options => options.ConnectionString = connectionString)
             .ValidateOnStart();
