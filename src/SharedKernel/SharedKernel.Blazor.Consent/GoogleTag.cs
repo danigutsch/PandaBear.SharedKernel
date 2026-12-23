@@ -14,7 +14,10 @@ namespace SharedKernel.Blazor.Consent;
 /// <c>gtag.js</c> from <c>googletagmanager.com</c>; without consent no Google script is loaded. It renders nothing when
 /// <see cref="GoogleTagOptions.MeasurementId" /> is not set. Place it in the page's <c>head</c>.
 /// </summary>
-/// <remarks>Render it with static server rendering: it needs the cascading <see cref="HttpContext" />.</remarks>
+/// <remarks>
+/// Render it with static server rendering: it needs the cascading <see cref="HttpContext" />. Its markup follows the visitor's consent, so
+/// it calls <see cref="ConsentResponseExtensions.VaryByConsent" /> and the page is never marked for shared caches.
+/// </remarks>
 public sealed class GoogleTag : ComponentBase
 {
     [CascadingParameter]
@@ -35,11 +38,16 @@ public sealed class GoogleTag : ComponentBase
     /// <exception cref="ArgumentException"><see cref="Nonce" /> is not a base64 or base64url text.</exception>
     protected override void OnParametersSet()
     {
-        ConsentForm.Require(Context, nameof(GoogleTag));
+        var context = ConsentForm.Require(Context, nameof(GoogleTag));
         TagScript.RequireNonce(Nonce);
         if (Options.Value.Problem() is { } problem)
         {
             throw new InvalidOperationException("The Google tag settings are invalid: " + problem);
+        }
+
+        if (Options.Value.IsActive)
+        {
+            context.VaryByConsent();
         }
     }
 

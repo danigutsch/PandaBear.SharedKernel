@@ -102,8 +102,10 @@ Meter `SharedKernel.AspNetCore.Consent` (`ConsentTelemetry.MeterName`). No activ
 | `sharedkernel.consent.cookies.undeclared` | Counter | `{cookie}` | Cookies that a response set although no privacy declaration covers them. | none |
 | `sharedkernel.consent.cookies.blocked` | Counter | `{cookie}` | Cookies removed from a response because the visitor did not consent to their category. | `sharedkernel.consent.category` |
 | `sharedkernel.consent.decisions` | Counter | `{decision}` | Decisions that visitors made through the consent endpoints. | `sharedkernel.consent.decision` (`accept_all`, `reject_all`, `selection`) |
+| `sharedkernel.consent.records.failed` | Counter | `{record}` | Decisions whose record the consent record store did not store, because it failed or did not answer in time. | none |
 
-No measurement or log entry carries a cookie value or any visitor data; the undeclared-cookie event carries the cookie name only.
+No measurement or log entry carries a cookie value, a consent record id or any visitor data; the undeclared-cookie event carries the
+cookie name only, and the record event carries the exception type only.
 
 ### SharedKernel.AspNetCore.Conversions
 
@@ -342,6 +344,7 @@ is 4501, and 4102 and 4003 for `RateLimitRejection`, which is 4404, so reusing o
 | `SharedKernel.Branding.AspNetCore` | 4602 | `PublicCacheAreaInvalidationFailed` | Warning | `CacheArea`, `FailureType` |
 | `SharedKernel.Branding.AspNetCore` | 4603 | `LogoScannerFailed` | Warning | `FailureType` |
 | `SharedKernel.AspNetCore.Consent` | 4701 | `UndeclaredCookieSet` | Warning | `CookieName` |
+| `SharedKernel.AspNetCore.Consent` | 4702 | `ConsentRecordNotStored` | Error | `ErrorType` |
 | `SharedKernel.AspNetCore.Conversions` | 4801 | `ConversionSendRejected` | Warning | `Target`, `StatusCode` |
 | `SharedKernel.AspNetCore.Conversions` | 4802 | `ConversionSendFailed` | Warning | `Target`, `ErrorType` |
 | `SharedKernel.AspNetCore.Conversions` | 4803 | `ConversionsUnsentAtShutdown` | Warning | `Count`, `Target` |

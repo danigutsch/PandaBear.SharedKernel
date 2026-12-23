@@ -18,6 +18,9 @@ public static class ConsentTelemetry
     /// <summary>The counter of decisions that visitors made through the consent endpoints, tagged with <see cref="DecisionTag"/>.</summary>
     public const string DecisionsCounterName = "sharedkernel.consent.decisions";
 
+    /// <summary>The counter of decisions whose record the <see cref="IConsentRecordStore" /> did not store, because it failed or did not answer in time.</summary>
+    public const string RecordFailuresCounterName = "sharedkernel.consent.records.failed";
+
     /// <summary>The tag that carries the <see cref="Privacy.ConsentCategory"/> name of a blocked cookie.</summary>
     public const string CategoryTag = "sharedkernel.consent.category";
 
@@ -35,4 +38,7 @@ public static class ConsentTelemetry
 
     /// <summary>The log event identifier, at warning level, of the first time a response sets a cookie that no declaration covers; the entry carries the cookie name only.</summary>
     public const int UndeclaredCookieEventId = 4701;
+
+    /// <summary>The log event identifier, at error level, of a decision whose record the <see cref="IConsentRecordStore" /> did not store; the entry carries the exception type only.</summary>
+    public const int RecordNotStoredEventId = 4702;
 }

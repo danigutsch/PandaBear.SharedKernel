@@ -49,6 +49,7 @@ public static class ConsentHostApplicationBuilderExtensions
         services.TryAddSingleton<ConsentMetrics>();
         services.TryAddSingleton<IConsentAccessor, ConsentAccessor>();
         services.TryAddSingleton<CookieAudit>();
+        services.TryAddSingleton<ConsentRecorder>();
         services.TryAddSingleton<ConsentRegistered>();
         return builder;
     }

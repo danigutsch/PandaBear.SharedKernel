@@ -15,6 +15,12 @@ public sealed class ConsentOptions
     /// <summary>Gets the longest <see cref="Lifetime"/>, 400 days, which is also the longest a browser keeps a cookie.</summary>
     public static TimeSpan MaximumLifetime { get; } = TimeSpan.FromDays(400);
 
+    /// <summary>Gets the default <see cref="RecordTimeout" />, two seconds.</summary>
+    public static TimeSpan DefaultRecordTimeout { get; } = TimeSpan.FromSeconds(2);
+
+    /// <summary>Gets the longest <see cref="RecordTimeout" />, thirty seconds.</summary>
+    public static TimeSpan MaximumRecordTimeout { get; } = TimeSpan.FromSeconds(30);
+
     /// <summary>Gets or sets the name of the consent cookie, <see cref="DefaultCookieName"/> by default. It is declared as a strictly necessary cookie of the privacy catalog.</summary>
     public string CookieName { get; set; } = DefaultCookieName;
 
@@ -32,4 +38,18 @@ public sealed class ConsentOptions
 
     /// <summary>Gets or sets the local path a visitor is sent to when the request carries no valid <c>returnUrl</c>, <c>/</c> by default.</summary>
     public string DefaultReturnPath { get; set; } = "/";
+
+    /// <summary>
+    /// Gets or sets the application's label of the banner and notice text that visitors are shown, such as <c>2.1</c> or
+    /// <c>notice-7</c>, or <see langword="null" /> for none. It is copied to <see cref="ConsentRecord.NoticeVersion" />, so a record says
+    /// which wording the visitor answered; change it when the wording changes. 1 to 64 letters, digits, <c>.</c>, <c>_</c> or <c>-</c>.
+    /// </summary>
+    public string? NoticeVersion { get; set; }
+
+    /// <summary>
+    /// Gets or sets the longest time a visitor's decision waits for the <see cref="IConsentRecordStore" />, two seconds by default.
+    /// Greater than zero and at most <see cref="MaximumRecordTimeout" />. When it runs out the failure is counted and logged, and a decision
+    /// that grants a category is not stored, so the visitor is asked again; a decision that grants nothing is stored in the cookie.
+    /// </summary>
+    public TimeSpan RecordTimeout { get; set; } = DefaultRecordTimeout;
 }
