@@ -108,7 +108,30 @@ internal static class ProjectSelectionPlan
             }
         }
 
-        var selection = ProjectSelector.Select(configuration, graph, changes, fullReason, nonInert);
+        // WHY: A locked restore fails unless every lock file that a version change reaches changes with it, so those lock files bound
+        // the tests. That holds only while each test project has a lock file.
+        var packageVersionFiles = new HashSet<string>(StringComparer.Ordinal);
+        if (changes is not null && graph.Tests.All(test => File.Exists(Path.Combine(root, Path.GetDirectoryName(test) ?? string.Empty, PackageVersionFile.LockFileName))))
+        {
+            foreach (var path in changes.Where(static path => Path.GetFileName(path) == PackageVersionFile.FileName).Distinct(StringComparer.Ordinal))
+            {
+                try
+                {
+                    var before = await Git(["show", baseRevision + ":" + path]).ConfigureAwait(false);
+                    var after = await File.ReadAllTextAsync(Path.Combine(root, path), ct).ConfigureAwait(false);
+                    if (PackageVersionFile.DiffersOnlyInPackages(before, after))
+                    {
+                        packageVersionFiles.Add(path);
+                    }
+                }
+                catch (Exception exception) when (!ct.IsCancellationRequested && exception is InvalidOperationException or TimeoutException or IOException or UnauthorizedAccessException)
+                {
+                    // WHY: A file without a readable revision on both sides is classified as any other path.
+                }
+            }
+        }
+
+        var selection = ProjectSelector.Select(configuration, graph, changes, fullReason, nonInert, packageVersionFiles);
         var revision = "unavailable";
         try
         {

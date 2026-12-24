@@ -79,7 +79,21 @@ public static class ProjectSelector
     /// <param name="nonInertBuildFile">Why a tracked build file is not inert, or <see langword="null"/> when every one is.</param>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     public static SelectionPlan Select(
-        CiConfiguration configuration, SolutionGraph graph, IReadOnlyList<string>? changes, string? fullReason, string? nonInertBuildFile)
+        CiConfiguration configuration, SolutionGraph graph, IReadOnlyList<string>? changes, string? fullReason, string? nonInertBuildFile) =>
+        Select(configuration, graph, changes, fullReason, nonInertBuildFile, new HashSet<string>(StringComparer.Ordinal));
+
+    /// <summary>
+    /// Selects the projects for a change in which each of <paramref name="packageVersionFiles"/> differs from the base only in its
+    /// package versions: such a path builds every project and selects no test project, as the changed lock files select them.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="configuration"/> or <paramref name="graph"/> is <see langword="null"/>.</exception>
+    internal static SelectionPlan Select(
+        CiConfiguration configuration,
+        SolutionGraph graph,
+        IReadOnlyList<string>? changes,
+        string? fullReason,
+        string? nonInertBuildFile,
+        IReadOnlySet<string> packageVersionFiles)
     {
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(graph);
@@ -100,6 +114,13 @@ public static class ProjectSelector
         var classification = new PathClassification(reasons, owners, mapped, mappedBuildOwners);
         foreach (var path in changes.Distinct(StringComparer.Ordinal))
         {
+            if (packageVersionFiles.Contains(path))
+            {
+                classification.FullBuild = true;
+                reasons.Add(path + ": only package versions changed, so every project is built and the changed lock files select the tests.");
+                continue;
+            }
+
             if (Classify(configuration, graph, path, nonInertBuildFile, classification) is { } reason)
             {
                 return Full(configuration, graph, reason);
@@ -108,7 +129,7 @@ public static class ProjectSelector
 
         if (owners.Count == 0 && mapped.Count == 0)
         {
-            return Plan(configuration, false, true, [.. reasons], [], []);
+            return Plan(configuration, false, !classification.FullBuild, [.. reasons], classification.FullBuild ? graph.Projects : [], []);
         }
 
         var changed = owners.Values.SelectMany(static projects => projects).ToHashSet(StringComparer.Ordinal);
@@ -143,7 +164,7 @@ public static class ProjectSelector
 
         var affectedBuild = mappedBuildOwners.Count == 0 ? affected : graph.WithDependents(changed.Concat(mappedBuildOwners));
         string[] build = [.. affectedBuild.Where(project => !graph.Tests.Contains(project)).Order(StringComparer.Ordinal)];
-        return Plan(configuration, false, false, [.. reasons], build, tests);
+        return Plan(configuration, false, false, [.. reasons], classification.FullBuild ? graph.Projects : build, tests);
     }
 
     /// <summary>
@@ -155,6 +176,13 @@ public static class ProjectSelector
         if (Match(configuration.Selection.FullValidation, path) is { } pattern)
         {
             return path + ": matches the full-validation pattern " + pattern + ".";
+        }
+
+        var fullBuild = Match(configuration.Selection.FullBuild ?? [], path);
+        if (fullBuild is not null)
+        {
+            classification.FullBuild = true;
+            classification.Reasons.Add(path + ": matches the full-build pattern " + fullBuild + ", so every project is built.");
         }
 
         // WHY: A documentation path that a project includes is classified as any other path, so it selects its owners.
@@ -194,6 +222,11 @@ public static class ProjectSelector
 
         if (owning.Length == 0)
         {
+            if (fullBuild is not null)
+            {
+                return null;
+            }
+
             return documentation is null
                 ? path + ": no solution project owns it."
                 : path + ": documentation patterns apply only while every tracked build file is inert, and " + nonInertBuildFile;
@@ -271,5 +304,9 @@ public static class ProjectSelector
         List<string> Reasons,
         Dictionary<string, string[]> Owners,
         Dictionary<string, IReadOnlyList<string>> Mapped,
-        HashSet<string> MappedBuildOwners);
+        HashSet<string> MappedBuildOwners)
+    {
+        /// <summary>Whether a changed path builds every project.</summary>
+        public bool FullBuild { get; set; }
+    }
 }

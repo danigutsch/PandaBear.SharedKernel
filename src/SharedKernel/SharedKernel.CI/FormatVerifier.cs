@@ -48,14 +48,17 @@ public sealed class FormatVerifier
 
         string workspace;
         string[] files = [];
-        if (selection.FullValidation)
+        var configuration = await CiConfigurationFile.Read(root, ct).ConfigureAwait(false);
+        var changed = selection.FullValidation ? [] : await GetChangedPaths(root, selectionDirectory, selection.ComparisonBase, ct).ConfigureAwait(false);
+
+        // WHY: A full-build path, such as .editorconfig, changes how every file is formatted, also when the change deletes it.
+        if (selection.FullValidation || changed.Any(path => ProjectSelector.Match(configuration.Selection.FullBuild ?? [], path.Value) is not null))
         {
-            var configuration = await CiConfigurationFile.Read(root, ct).ConfigureAwait(false);
             workspace = configuration.Solution;
         }
         else
         {
-            files = await GetChangedFiles(root, selectionDirectory, selection.ComparisonBase, ct).ConfigureAwait(false);
+            files = [.. changed.Where(path => File.Exists(path.ResolveUnder(root))).Select(static path => "./" + path.Value)];
             if (files.Length == 0)
             {
                 await output.WriteLineAsync("No changed files remain in the checkout to format.".AsMemory(), ct).ConfigureAwait(false);
@@ -79,7 +82,7 @@ public sealed class FormatVerifier
         await _machine.RunStreaming("dotnet", [.. arguments], root, output, ct).ConfigureAwait(false);
     }
 
-    private async Task<string[]> GetChangedFiles(string root, string directory, string? comparisonBase, CancellationToken ct)
+    private async Task<RepositoryPath[]> GetChangedPaths(string root, string directory, string? comparisonBase, CancellationToken ct)
     {
         if (comparisonBase is null || !ProjectSelectionPlan.IsObjectId(comparisonBase))
         {
@@ -99,8 +102,6 @@ public sealed class FormatVerifier
             throw new InvalidOperationException("The formatting plan paths do not match the Git comparison.");
         }
 
-        return [.. paths.Select(RepositoryPath.Parse)
-            .Where(path => File.Exists(path.ResolveUnder(root)))
-            .Select(static path => "./" + path.Value)];
+        return [.. paths.Select(RepositoryPath.Parse)];
     }
 }

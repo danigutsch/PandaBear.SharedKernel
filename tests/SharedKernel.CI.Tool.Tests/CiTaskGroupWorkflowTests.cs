@@ -6,7 +6,7 @@ namespace SharedKernel.CI.Tool.Tests;
 public static class CiTaskGroupWorkflowTests
 {
     [Fact]
-    public static void Only_pull_requests_pass_a_base_revision_to_source_selection()
+    public static void Pull_requests_and_pushes_pass_the_base_revision_of_their_event_to_source_selection()
     {
         // Arrange
         var root = PackagingConventionTestFiles.GetRepositoryRoot();
@@ -18,13 +18,13 @@ public static class CiTaskGroupWorkflowTests
         // Assert
         selection.ShouldContain(
             "          EVENT_NAME: ${{ github.event_name }}\n"
-                + "        run: |\n"
-                + "          BASE_SHA=''\n"
-                + "          if [[ \"$EVENT_NAME\" == pull_request ]]; then\n"
-                + "            BASE_SHA=\"$(git rev-parse HEAD^1)\"\n"
-                + "          fi\n",
+                + "          PUSH_BEFORE: ${{ github.event.before }}\n",
+            StringComparison.Ordinal);
+        selection.ShouldContain(
+            "-- resolve-base --event \"$EVENT_NAME\" --push-before \"$PUSH_BEFORE\" --github-output \"$GITHUB_OUTPUT\"\n"
+                + "          BASE_SHA=\"$(sed -n 's/^base_sha=//p' \"$GITHUB_OUTPUT\" | tail -n 1)\"\n",
             StringComparison.Ordinal,
-            "Main, scheduled and ordinary manual runs select the whole solution.");
+            "Scheduled and ordinary manual runs resolve no base and select the whole solution.");
         workflow.ShouldContain("  push:\n    branches: [main]\n", StringComparison.Ordinal);
         workflow.ShouldContain("  schedule:\n", StringComparison.Ordinal);
         selection.ShouldContain("inputs.candidate_version == '' && inputs.baseline_candidate_version == ''", StringComparison.Ordinal);

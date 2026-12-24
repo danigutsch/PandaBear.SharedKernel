@@ -11,25 +11,27 @@
   },
   "selection": {
     "fullValidation": [
-      ".config/*",
-      ".github/*",
+      ".config/sharedkernel-ci.json",
       "*.props",
       "*.targets",
       "*.slnx",
       "*.globalconfig",
-      ".editorconfig",
       ".gitattributes",
       "global.json",
       "NuGet.Config",
+      "tests/testconfig.json",
+      "tests/xunit.runner.json"
+    ],
+    "fullBuild": [
+      ".editorconfig",
       "src/SharedKernel/SharedKernel.Style.Analyzers/*",
       "src/SharedKernel/SharedKernel.Style.CodeFixes/*",
       "src/SharedKernel/SharedKernel.Testing.Analyzers/*",
       "src/SharedKernel/SharedKernel.Testing.CodeFixes/*",
-      "tests/SharedKernel.Style.Analyzers.Tests.Unit/*",
-      "tests/testconfig.json",
-      "tests/xunit.runner.json"
+      "tests/SharedKernel.Style.Analyzers.Tests.Unit/*"
     ],
     "documentation": [
+      ".agents/*",
       "docs/*",
       "provenance/*",
       "README.md",
@@ -39,6 +41,57 @@
     "alwaysSelected": [],
     "requireCoveringTests": false,
     "testPaths": [
+      {
+        "paths": [".github/*"],
+        "tests": [
+          "tests/SharedKernel.CI.GitHub.Tests.Unit/SharedKernel.CI.GitHub.Tests.Unit.csproj",
+          "tests/SharedKernel.CI.Tests.Component/SharedKernel.CI.Tests.Component.csproj",
+          "tests/SharedKernel.CI.Tool.Tests/SharedKernel.CI.Tool.Tests.csproj",
+          "tests/SharedKernel.Documentation.Tests.Unit/SharedKernel.Documentation.Tests.Unit.csproj",
+          "tests/SharedKernel.GitHub.Tests.Unit/SharedKernel.GitHub.Tests.Unit.csproj",
+          "tests/SharedKernel.GitHubApp.Tests.Unit/SharedKernel.GitHubApp.Tests.Unit.csproj",
+          "tests/SharedKernel.GitHubApp.Tool.Tests.Component/SharedKernel.GitHubApp.Tool.Tests.Component.csproj",
+          "tests/SharedKernel.RepoConfig.Tool.Tests.Component/SharedKernel.RepoConfig.Tool.Tests.Component.csproj",
+          "tests/SharedKernel.Repositories.GitHub.Tests.Unit/SharedKernel.Repositories.GitHub.Tests.Unit.csproj",
+          "tests/SharedKernel.Sandbox.Tests.Unit/SharedKernel.Sandbox.Tests.Unit.csproj",
+          "tests/SharedKernel.Sandbox.Tool.Tests.Component/SharedKernel.Sandbox.Tool.Tests.Component.csproj",
+          "tests/SharedKernel.Versioning.Tests.Component/SharedKernel.Versioning.Tests.Component.csproj"
+        ]
+      },
+      {
+        "paths": [".editorconfig"],
+        "tests": [
+          "tests/SharedKernel.AspNetCore.Analyzers.Tests.Unit/SharedKernel.AspNetCore.Analyzers.Tests.Unit.csproj",
+          "tests/SharedKernel.CI.Tool.Tests/SharedKernel.CI.Tool.Tests.csproj",
+          "tests/SharedKernel.RepoConfig.Tool.Tests.Component/SharedKernel.RepoConfig.Tool.Tests.Component.csproj",
+          "tests/SharedKernel.Style.Analyzers.Tests.Unit/SharedKernel.Style.Analyzers.Tests.Unit.csproj",
+          "tests/SharedKernel.Style.CodeFixes.Tests.Unit/SharedKernel.Style.CodeFixes.Tests.Unit.csproj",
+          "tests/SharedKernel.Testing.Analyzers.Tests.Unit/SharedKernel.Testing.Analyzers.Tests.Unit.csproj",
+          "tests/SharedKernel.Testing.CodeFixRunner.Tests.Component/SharedKernel.Testing.CodeFixRunner.Tests.Component.csproj"
+        ]
+      },
+      {
+        "paths": [".config/test-taxonomy.json", ".config/security-baseline.json"],
+        "tests": [
+          "tests/SharedKernel.RepoConfig.Tool.Tests.Component/SharedKernel.RepoConfig.Tool.Tests.Component.csproj"
+        ]
+      },
+      {
+        "paths": [".config/code-metrics/*"],
+        "tests": [
+          "tests/SharedKernel.CI.Tool.Tests/SharedKernel.CI.Tool.Tests.csproj"
+        ]
+      },
+      {
+        "paths": [".config/sharedkernel-repo.json"],
+        "tests": [
+          "tests/SharedKernel.CI.Tool.Tests/SharedKernel.CI.Tool.Tests.csproj",
+          "tests/SharedKernel.RepoConfig.Tool.Tests.Component/SharedKernel.RepoConfig.Tool.Tests.Component.csproj",
+          "tests/SharedKernel.Repositories.GitHub.Tests.Unit/SharedKernel.Repositories.GitHub.Tests.Unit.csproj",
+          "tests/SharedKernel.Repositories.Tests.Unit/SharedKernel.Repositories.Tests.Unit.csproj",
+          "tests/SharedKernel.Versioning.Tests.Component/SharedKernel.Versioning.Tests.Component.csproj"
+        ]
+      },
       {
         "paths": ["samples/homelab/apphost/syncthing.yaml"],
         "tests": [

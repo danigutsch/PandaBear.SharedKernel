@@ -42,6 +42,7 @@ public static partial class CiConfigurationFile
 
         var selection = configuration.Selection;
         ValidatePatterns(selection.FullValidation, "$.selection.fullValidation");
+        ValidatePatterns(selection.FullBuild ?? [], "$.selection.fullBuild");
         ValidatePatterns(selection.Documentation, "$.selection.documentation");
         ValidateProjects(selection.AlwaysSelected, "$.selection.alwaysSelected", new Dictionary<string, string>(StringComparer.Ordinal));
         ValidateTestPaths(selection.TestPaths ?? []);
