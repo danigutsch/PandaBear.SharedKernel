@@ -42,6 +42,7 @@ internal static partial class RepositoryCommandLine
         root.Subcommands.Add(CreateInstallPlaywright(workingDirectory, machine));
         root.Subcommands.Add(CreateCoverage(workingDirectory, machine));
         root.Subcommands.Add(CandidateCommands.CreateStage(workingDirectory, services));
+        root.Subcommands.Add(CandidateCommands.CreateAdopt(workingDirectory, services));
         root.Subcommands.Add(CandidateCommands.CreatePack(workingDirectory));
         CandidateCommands.AddToolAssets(root, workingDirectory);
         root.Subcommands.Add(CreatePrunePrereleases(services));
@@ -927,7 +928,7 @@ internal static partial class RepositoryCommandLine
     [GeneratedRegex(
         @"\A(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?\z",
         RegexOptions.CultureInvariant)]
-    private static partial Regex PackageVersion();
+    internal static partial Regex PackageVersion();
 
     // One invariant-culture parse, so the range check and the value the command uses can never disagree.
     private static int ParseWholeNumber(ArgumentResult result, int minimum, int maximum, string rangeError, int fallback)

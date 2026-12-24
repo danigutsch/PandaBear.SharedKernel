@@ -66,7 +66,21 @@ gh release create v<version> --prerelease --target <libraryRevision> --title "<v
 
 ## 4. Move a consumer to it
 
-In the consuming repository, on its own branch:
+In the consuming repository, on its own branch, when the candidate it pins has `adopt-candidate`:
+
+1. Preview with `ci adopt-candidate --version <version> --repository <owner/name> --output <feed>`, then repeat it
+   with `--force`. It takes the pin from the release, stages the verified packages, moves the version in
+   `Directory.Packages.props` and `.config/dotnet-tools.json`, and regenerates the lock files of the solution and of
+   every publish profile. Never edit the pin by hand.
+2. Fix what it reports on standard error: each file that still names the previous version, and a `global.json` that
+   differs from the library's when the consumer builds the tool from source.
+3. Move what the command does not know: the hash of the prebuilt tool archive below, and workflow references to
+   `libraryRevision`.
+4. Continue with "Build and run every test suite" below.
+
+[The CI tool guide](../../../tools/SharedKernel.CI.Tool/README.md#adopt-candidate) gives the files the command expects.
+
+A consumer whose pinned candidate lacks the command does its steps by hand:
 
 1. Copy `candidate.json` unedited over `.config/sharedkernel-candidate.json`.
 2. Move the version in `Directory.Packages.props` and `.config/dotnet-tools.json`.
@@ -86,8 +100,10 @@ In the consuming repository, on its own branch:
    pass it as `--library-root`. `global.json` must then have the same `sdk.version` and `sdk.rollForward` as this
    repository at `libraryRevision`, and the checkout must be clean at that revision; `stage-candidate` checks both,
    with the pin and every SHA-256.
-5. Build and run every test suite. Adapt to the breaking changes in the notes.
-6. Commit the pin as `chore(sharedkernel): adopt candidate <version>`. Commit each code change it needs separately.
+5. Regenerate every lock file: `dotnet restore <solution> --force-evaluate`, then
+   `dotnet restore <project> -p:PublishProfile=<name> --force-evaluate` for each publish profile.
+6. Build and run every test suite. Adapt to the breaking changes in the notes.
+7. Commit the pin as `chore(sharedkernel): adopt candidate <version>`. Commit each code change it needs separately.
 
 ## 5. Record consumption evidence
 

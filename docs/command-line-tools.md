@@ -224,6 +224,17 @@ the bytes of the tool that performs those checks, as the checkout at `libraryRev
 source. A verified `ci` stages any pin, so the archive pin and the candidate pin may move separately; move them
 together unless a release lacks the archive. Delete an archive whose hash does not match; never run it.
 
+### Moving to another candidate
+
+`ci adopt-candidate --version <version> --repository <owner/name> --output <feed>` moves a consuming repository to a
+published candidate in one step: it takes the pin from the release's `candidate.json`, stages the verified packages,
+sets the version in `Directory.Packages.props` and in the SharedKernel entries of `.config/dotnet-tools.json`, and
+regenerates the lock files of the solution and of every publish profile. It previews unless `--force` is given, never
+commits, and reports the files that still name the previous version and a `global.json` that differs from the
+library's. The prebuilt `ci` runs it, so the move needs no SharedKernel checkout. The
+[CI tool guide](../tools/SharedKernel.CI.Tool/README.md#adopt-candidate) describes the files it expects and the order
+of its steps.
+
 ### Building the tool from source
 
 A consumer on a platform without prebuilt tool files, or a job that needs `dotnet repo` before staging, builds the tool

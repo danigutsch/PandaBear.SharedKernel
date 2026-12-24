@@ -6,7 +6,7 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 
 The forge-neutral CI engine behind `dotnet ci`: it selects the test projects a change affects, runs them in
 slices with their services and evidence, checks changed projects without sockets, gates changed-code coverage,
-classifies and summarizes warnings, stages pinned package candidates, prunes old prereleases, runs Stryker.NET, builds
+classifies and summarizes warnings, stages pinned package candidates, moves a consumer to a published candidate, prunes old prereleases, runs Stryker.NET, builds
 OpenAPI documents, and verifies Conventional Commit messages. The consuming repository supplies its policy in
 `.config/sharedkernel-ci.json`. The tool's
 [README](https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/tools/SharedKernel.CI.Tool/README.md)
@@ -32,7 +32,7 @@ var plan = await new TestSelector(machine).Select(
   `GitStartInfo.ApplyEnvironment` (no prompt, askpass program, forge token, or inherited `GIT_*` variable) and 30
   seconds; when the runner is `SystemProcessRunner`, which has no output limit, Git runs through `BoundedProcessRunner`.
 - The operations are `TestSelector`, `SliceRunner`, `LocalCheckRunner`, `OpenApiGenerator`, `PlaywrightInstaller`,
-  `CoverageVerifier`, `MutationTestRunner`, `CandidateStager`, `CandidateArchive`, `PrereleasePruner`,
+  `CoverageVerifier`, `MutationTestRunner`, `CandidateStager`, `CandidateAdopter`, `CandidateArchive`, `PrereleasePruner`,
   `CommitMessageVerifier`, and `WarningReports`. Each takes the repository root and a settings record where it needs
   one, writes results and progress to the `TextWriter`s it is given, and throws `InvalidOperationException`,
   `InvalidDataException`, `ArgumentException`, `HttpRequestException`, or `TimeoutException` for a failure, with a

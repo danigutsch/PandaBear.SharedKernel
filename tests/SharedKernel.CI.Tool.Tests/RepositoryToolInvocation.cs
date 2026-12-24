@@ -33,7 +33,7 @@ internal static class RepositoryToolInvocation
             new CiMachine(runner, new ExecutableMap(static command => command), TimeProvider.System),
             staging.CreateHttpHandler,
             staging.Limits,
-            static () => throw new InvalidOperationException("Only prune-prereleases calls the API."),
+            staging.CreateHttpHandler,
             static _ => null,
             staging.TimeProvider);
         return await Invoke(RepositoryCommandLine.Create(workingDirectory, services), args, ct);
