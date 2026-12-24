@@ -19,6 +19,8 @@ application owns those decisions and passes them in explicitly.
   accepts only tokens for its single audience and maps roles with its own permission table; names and audiences must be
   unique. No scheme authenticates by default: every protected route's policy must name its scheme with
   `AddAuthenticationSchemes(name)`, and the fallback policy rejects a route that does not.
+- `AddRolePermissions(configuration, sectionName, defaults)`: returns the role to permission map from configuration, or the default map.
+  See [Role permissions from configuration](#role-permissions-from-configuration).
 - `ApiAuthenticationDefaults`: configuration keys and provider-neutral claim types.
 - `AddPermissionPolicies(permissions, authenticationScheme)`: one policy per permission, named like the permission, that requires the
   permission claim and, when given, authenticates with that scheme. A repeated or blank permission is refused.
@@ -55,6 +57,67 @@ builder.Services.AddAuthenticationEventTelemetry();
 var app = builder.Build();
 app.UseApiSecurity();
 ```
+
+## Role permissions from configuration
+
+`AddRolePermissions` lets a deployment decide which role holds which permission. It returns the map to pass to `AddApiSecurity` or to an
+`ApiBearerScheme`:
+
+```csharp
+builder.Services.AddApiSecurity(
+        builder.Configuration,
+        builder.Environment,
+        audience: "orders-api",
+        permissionsByRole: builder.Services.AddRolePermissions(
+            builder.Configuration,
+            sectionName: "Orders:RolePermissions",
+            defaults: new Dictionary<string, IReadOnlyCollection<string>>
+            {
+                ["admin"] = ["orders.read", "orders.write"],
+                ["reader"] = ["orders.read"],
+            }))
+    .AddPermissionPolicies(["orders.read", "orders.write"]);
+```
+
+Each child of the section is a role and holds the list of its permissions:
+
+```json
+{
+  "Orders": {
+    "RolePermissions": {
+      "admin": ["orders.read", "orders.write"],
+      "auditor": ["orders.read"]
+    }
+  }
+}
+```
+
+The same map as environment variables, one variable per permission:
+
+```sh
+Orders__RolePermissions__admin__0=orders.read
+Orders__RolePermissions__admin__1=orders.write
+Orders__RolePermissions__auditor__0=orders.read
+```
+
+- The default map applies when the section is absent or an empty object. A configured map replaces it as a whole: in the example, `reader`
+  holds nothing.
+- The default map must contain every permission that the application defines, because a configured map is checked against it.
+- Role and permission names are compared ordinally, so they are case-sensitive. A role with an empty list (`[]`) holds no permission. A role
+  name cannot contain `:`, which separates configuration keys.
+- Configuration sources merge key by key before the map is read. A role or a list entry that a later source leaves out keeps the value of
+  an earlier source, so write the whole map in one source.
+- The map is read once, at registration. A configuration change takes effect when the host restarts.
+
+The host fails to start with an `OptionsValidationException` that lists every problem of a configured map:
+
+| Problem | Message |
+| --- | --- |
+| A role grants a permission that the default map does not contain | `Orders:RolePermissions:auditor grants the unknown permission 'orders.raed'.` |
+| No role holds a permission of the default map | `Orders:RolePermissions grants 'orders.write' to no role.` |
+| A role holds one text instead of a list, even the name of one permission | `Orders:RolePermissions:auditor holds one text instead of a list. Write each permission as an entry, such as Orders:RolePermissions:auditor:0.` |
+
+A host with several bearer schemes calls `AddRolePermissions` once per scheme, each with its own section and defaults. Every map is validated.
 
 ## Privacy catalog
 
