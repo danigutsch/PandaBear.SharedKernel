@@ -8,7 +8,7 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 configures, writes a solution filter for each CI test slice, runs the selected test projects of one or more slices
 through one solution filter with the slices' services running around the tests, checks the changed projects without a Unix
 domain socket for a sandbox that refuses them, generates OpenAPI documents, installs
-Playwright browsers, verifies the coverage of changed code, stages pinned package candidates in a local feed, packs
+Playwright browsers, verifies the coverage of changed code, stages pinned package candidates in a local feed, moves a consuming repository to a published candidate, packs
 the packages of a candidate into the one archive that a release publishes beside them, packs the files of a built tool
 with their hashes and verifies a download of them, deletes
 GitHub or Forgejo prereleases older than the newest few while keeping protected versions and every tag, verifies Conventional Commit messages in pull request events and git commit message files, and runs Stryker.NET mutation tests.
@@ -31,7 +31,8 @@ Git checkout, and `run` reads the configuration and the plan that `select` wrote
 needs, such as a container runtime;
 `stage-candidate` needs no SDK or Git when the prebuilt tool runs it; with `--library-root` it reads a clean SharedKernel
 checkout; with `--repository` it needs HTTPS access to `github.com` and
-`release-assets.githubusercontent.com`, or with `--forgejo`, to that Forgejo instance; `prune-prereleases` needs HTTPS
+`release-assets.githubusercontent.com`, or with `--forgejo`, to that Forgejo instance; `adopt-candidate` needs Git, the
+SDK, that access, HTTPS access to `raw.githubusercontent.com`, and the NuGet sources of the repository; `prune-prereleases` needs HTTPS
 access to `api.github.com` and, to delete, a token in `GH_TOKEN` or `GITHUB_TOKEN` that may write the repository's
 contents, or with `--forgejo`, access to that instance and, to delete, a token in `FORGEJO_TOKEN`; `verify-commit-message` reads only its event or message file;
 `run-mutation-tests` reads the configuration and, until the configured `dotnet-stryker` is installed, needs a NuGet
@@ -87,7 +88,8 @@ availability on nuget.org.
 that directory. An empty value is a command-line error. A missing directory fails with
 `--root is not an existing directory: <path>`.
 
-Relative paths in `select`, `verify-format`, `run`, `install-playwright`, `coverage`, `stage-candidate`, and
+Relative paths in `select`, `verify-format`, `run`, `install-playwright`, `coverage`, `stage-candidate`,
+`adopt-candidate`, and
 `verify-workflows` resolve from the repository root. Relative `--event` and `--file` paths resolve from the current
 directory. A command line that starts with `[diagram]` prints how it parses. An invalid command line exits 1.
 
@@ -684,6 +686,60 @@ The first check of a download is `sha256sum` against the pinned hash, because
 [`verify-tool-assets`](#verify-tool-assets) is inside the archive.
 [Command-line tool guidance](../../docs/command-line-tools.md#staging-with-the-prebuilt-tool) explains each step.
 
+### adopt-candidate
+
+```text
+dotnet tool run ci -- adopt-candidate --version <version> --repository danigutsch/PandaBear.SharedKernel --output .local/sharedkernel-feed
+dotnet tool run ci -- adopt-candidate --version <version> --repository danigutsch/PandaBear.SharedKernel --output .local/sharedkernel-feed --force
+```
+
+Moves the repository at `--root`, a Git work tree, to the published candidate `--version`. Without `--force` it lists
+what would change and writes nothing; with `--force` it writes, and it never commits. `--repository` and `--forgejo`
+name the release as for [`stage-candidate`](#stage-candidate), and `--output` is the local feed that the repository's
+`NuGet.Config` maps `PandaBear.SharedKernel.*` to. The prebuilt `ci` of a release runs the command as well as the
+installed tool does, so no SharedKernel checkout is needed; `git` and `dotnet` must be on `PATH`.
+
+The files follow a convention, with one option for each part that a repository may lay out differently:
+
+| Part | Convention | Option |
+| --- | --- | --- |
+| Pin | `.config/sharedkernel-candidate.json` | `--pin` |
+| Central package versions | `Directory.Packages.props` at the root | none |
+| Tool manifest | `.config/dotnet-tools.json` | none |
+| Solution | the only `.slnx` or `.sln` file at the root | `--solution` |
+| Publish profiles | every `Properties/PublishProfiles/<name>.pubxml` that Git lists, beside exactly one project file | none |
+
+The command reads the release's `candidate.json`, checks it as `stage-candidate` checks a pin, and requires its
+`packageVersion` to be `--version`. With `--force` it then works in this order:
+
+1. It stages the packages in `--output` as `stage-candidate --repository` does, each verified against its SHA-256 hash
+   in the release manifest before it enters the feed. A package that does not match stops the command here, before a
+   file of the repository changes.
+2. In `Directory.Packages.props` it replaces the version of the previous pin with the new one wherever it stands as a
+   whole version, whether in a property or in a `Version` attribute. In `.config/dotnet-tools.json` it sets the
+   version of every tool whose package ID starts with `PandaBear.SharedKernel.`, whatever version the entry had. Both
+   files keep their layout, line endings, and encoding.
+3. It runs `dotnet restore <solution> --force-evaluate`, then
+   `dotnet restore <project> -p:PublishProfile=<name> --force-evaluate` for each publish profile.
+4. It writes the release's `candidate.json`, byte for byte, as the pin. A pin that already has the release's
+   `libraryRevision`, `libraryDirty`, `packageVersion`, and `packageSha256` is kept, with the evidence it records.
+
+The pin moves last, so a run that stopped halfway is completed by running the command again, and a completed move
+changes nothing when it is repeated.
+
+The command reports on standard error, without failing, what the caller must look at:
+
+- every file that Git lists, tracked or untracked and not ignored, that still names the previous version, such as a
+  lock file outside the solution or a document;
+- a `Directory.Packages.props` that names neither the previous version nor the new one;
+- a `global.json` whose `sdk.version` or `sdk.rollForward` differs from the library's at the release's
+  `libraryRevision`, which matters to a consumer that
+  [builds the tool from source](../../docs/command-line-tools.md#building-the-tool-from-source). The command never
+  changes `global.json`.
+
+A consumer can run the command once the candidate it pins contains it; the first move to such a candidate follows the
+steps the command performs, by hand.
+
 ### pack-candidate-archive
 
 ```text
@@ -921,7 +977,7 @@ on standard error.
 | --- | --- |
 | 0 | Success. |
 | 1 | Invalid command line, cancellation, or an unexpected error. |
-| 2 | The configuration is invalid, or a run, local check (a failed lane, a lane that could not run with `--strict`, or nothing selected), generation, installation, coverage check, staging, prerelease pruning (a missing token for `--force`, or a failed GitHub API request), the commit message check, or a mutation run failed, or `--root` is not an existing directory; the reason is on standard error. |
+| 2 | The configuration is invalid, or a run, local check (a failed lane, a lane that could not run with `--strict`, or nothing selected), generation, installation, coverage check, staging, candidate adoption, prerelease pruning (a missing token for `--force`, or a failed GitHub API request), the commit message check, or a mutation run failed, or `--root` is not an existing directory; the reason is on standard error. |
 | 130, 143 | Ctrl+C or SIGTERM during start-up, or cleanup did not finish within 90 seconds. |
 
 Ctrl+C or SIGTERM stops the running `git`, `dotnet`, `pwsh`, or `dotnet-stryker` process tree, then stops the services of
@@ -962,6 +1018,13 @@ seconds without it, 63 seconds together.
 Integrity rests on the pinned SHA-256 hashes, not on the transport. The same holds for the prebuilt tool: its archive
 is run only after `sha256sum` has matched it to the hash that the consumer pins, and without `--library-root` the
 command starts no process.
+
+`adopt-candidate` sends the requests of `stage-candidate --repository` and one more, also without credentials and
+under the same HTTPS, redirect, retry, and timeout rules: the library's `global.json` of at most 1 MiB, from
+`https://raw.githubusercontent.com/<owner>/<name>/<libraryRevision>/global.json`, or with `--forgejo <url>` from
+`<url>/<owner>/<name>/raw/commit/<libraryRevision>/global.json`. That file is only compared, and a failed request is
+reported without stopping the command. `dotnet restore` then reaches the NuGet sources of the repository. The command
+starts `git ls-files` and `dotnet restore` in the root and no other process.
 
 `prune-prereleases` sends requests only to `https://api.github.com/repos/<owner>/<name>/releases`, built from the
 validated `--repository`. It reads its token from `GH_TOKEN`, then `GITHUB_TOKEN`, as `gh` does, and never from an

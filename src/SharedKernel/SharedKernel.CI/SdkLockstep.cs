@@ -37,7 +37,15 @@ internal static class SdkLockstep
             throw new InvalidOperationException($"The SDK lockstep check needs {path}.");
         }
 
-        var json = await BoundedFile.Read(path, MaxBytes, path, ct).ConfigureAwait(false);
+        return Parse(await BoundedFile.Read(path, MaxBytes, path, ct).ConfigureAwait(false), path);
+    }
+
+    /// <summary>Reads <c>sdk.version</c> and <c>sdk.rollForward</c> from the bytes of a <c>global.json</c>.</summary>
+    /// <param name="json">The file content.</param>
+    /// <param name="path">Names the file in the error message.</param>
+    /// <exception cref="InvalidDataException">The content is not JSON.</exception>
+    public static (string? Version, string? RollForward) Parse(byte[] json, string path)
+    {
         try
         {
             using var document = JsonDocument.Parse(json, Options);
@@ -56,7 +64,8 @@ internal static class SdkLockstep
     private static string? StringProperty(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
-    private static string Describe((string? Version, string? RollForward) sdk) =>
+    /// <summary>Describes an SDK pin as <c>sdk.version &lt;value&gt; and sdk.rollForward &lt;value&gt;</c>, with control characters escaped.</summary>
+    public static string Describe((string? Version, string? RollForward) sdk) =>
         $"sdk.version {Value(sdk.Version)} and sdk.rollForward {Value(sdk.RollForward)}";
 
     private static string Value(string? value) => value is null ? "(not set)" : ControlCharacters.Escape(value);
