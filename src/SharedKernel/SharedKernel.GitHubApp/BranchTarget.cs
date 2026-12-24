@@ -26,7 +26,7 @@ public sealed record BranchTarget
         ArgumentNullException.ThrowIfNull(branch);
         return IsRepository(repository) && IsBranch(branch)
             ? new BranchTarget(repository, branch)
-            : throw new GitHubAppException("The repository must be owner/name and the branch a plain branch name of letters, digits, '-', '.', '_', and '/'.");
+            : throw new GitHubAppException("The repository must be owner/name and the branch a plain branch name of letters, digits, '-', '.', '_', and '/'.") { Failure = GitHubAppFailure.InvalidInput };
     }
 
     private static bool IsRepository(string value) =>

@@ -28,6 +28,9 @@ internal sealed class FakeGitHub
     /// <summary>Part of the fake: what it answers or records.</summary>
     public HttpStatusCode? Refusal { get; set; }
 
+    /// <summary>Part of the fake: whether every request fails in the transport, before any answer.</summary>
+    public bool Unreachable { get; set; }
+
     /// <summary>Part of the fake: what it answers or records.</summary>
     public string? BranchHead { get; set; }
 
@@ -79,6 +82,11 @@ internal sealed class FakeGitHub
 
     private HttpResponseMessage Answer(CapturedHttpRequest request)
     {
+        if (Unreachable)
+        {
+            throw new HttpRequestException("connection refused " + Secret);
+        }
+
         var path = request.PathAndQuery;
         if (path.EndsWith("/access_tokens", StringComparison.Ordinal))
         {

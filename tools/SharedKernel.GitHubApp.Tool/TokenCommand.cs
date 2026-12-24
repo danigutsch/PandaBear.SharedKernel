@@ -11,9 +11,8 @@ internal static class TokenCommand
         var directory = new DirectoryOption();
         var permissions = new Option<string>("--permissions")
         {
-            Description = "The permissions of the token, such as contents=write,pull_requests=write,metadata=read. The token carries only these.",
+            Description = "The permissions of the token, such as contents=write,pull_requests=write,metadata=read. The token carries only these. Required without --config.",
             HelpName = "name=level,...",
-            Required = true,
         };
         var repositories = new Option<string[]>("--repository")
         {
@@ -30,13 +29,25 @@ internal static class TokenCommand
             Description = "Write the token to this file with mode 0600, replacing it in one step, instead of to standard output.",
             HelpName = "file",
         };
-        var command = new Command("token", "Write a short-lived installation token to standard output, or to an owner-only file with --output. It never appears in an argument, a log line, or an error message.")
+        var config = new Option<string>("--config")
         {
-            directory, permissions, repositories, allRepositories, outputFile,
+            Description = "Read the repositories, the permissions and the token file from this JSON file, instead of from --permissions, --repository, --all-repositories and --output. The token file must be in an owner-only directory of its own under the home directory, with no symbolic link in its path.",
+            HelpName = "file",
         };
+        var refuseUnder = new Option<string[]>("--refuse-under")
+        {
+            Description = "With --config: a directory that the token file must not be under, such as one that a sandbox hides from the reader of the token. Repeat the option for each directory.",
+            HelpName = "dir",
+            AllowMultipleArgumentsPerToken = false,
+        };
+        var command = new Command("token", "Write a short-lived installation token to standard output, or to an owner-only file with --output or --config. It never appears in an argument, a log line, or an error message.")
+        {
+            directory, permissions, repositories, allRepositories, outputFile, config, refuseUnder,
+        };
+        var options = new TokenOptions(directory, permissions, repositories, allRepositories, outputFile, config, refuseUnder);
         command.SetAction(async (parseResult, cancellationToken) => await CommandRun.Execute(
             parseResult,
-            async output => await Run(directory.Resolve(parseResult, environment), parseResult.GetRequiredValue(permissions), Scope(parseResult.GetValue(repositories), parseResult.GetValue(allRepositories)), OutputPath(parseResult.GetValue(outputFile), environment), environment, output, cancellationToken).ConfigureAwait(false),
+            async output => await Run(parseResult, options, environment, output, cancellationToken).ConfigureAwait(false),
             cancellationToken).ConfigureAwait(false));
         return command;
     }
@@ -45,30 +56,72 @@ internal static class TokenCommand
     {
         (true, false) => repositories,
         (false, true) => null,
-        _ => throw new GitHubAppException("Pass --repository <name> for each repository the token may reach, or --all-repositories for the whole installation, and not both."),
+        _ => throw CommandRun.Invalid("Pass --repository <name> for each repository the token may reach, or --all-repositories for the whole installation, and not both."),
     };
 
-    private static string? OutputPath(string? value, GitHubAppEnvironment environment) => value switch
-    {
-        null => null,
-        _ when string.IsNullOrWhiteSpace(value) => throw new GitHubAppException("--output requires a file path."),
-        _ => Path.GetFullPath(value, environment.WorkingDirectory),
-    };
+    private static string FullPath(string? value, string option, GitHubAppEnvironment environment) => string.IsNullOrWhiteSpace(value)
+        ? throw CommandRun.Invalid($"{option} requires a {(option == "--refuse-under" ? "directory" : "file")} path.")
+        : Path.GetFullPath(value, environment.WorkingDirectory);
 
-    private static async Task<int> Run(CredentialFiles files, string permissions, IReadOnlyList<string>? repositories, string? outputPath, GitHubAppEnvironment environment, TextWriter output, CancellationToken cancellationToken)
+    private static TokenRequest FromOptions(ParseResult parseResult, TokenOptions options, GitHubAppEnvironment environment)
     {
-        var narrowed = TokenPermissions.Parse(permissions);
-        using var identity = files.Load();
+        if (parseResult.GetValue(options.RefuseUnder) is { Length: > 0 })
+        {
+            throw CommandRun.Invalid("--refuse-under judges the token file of --config: pass --config with it.");
+        }
+
+        var permissions = parseResult.GetValue(options.Permissions) ?? throw CommandRun.Invalid("Pass --permissions <name=level,...>, or --config <file>.");
+        var scope = Scope(parseResult.GetValue(options.Repositories), parseResult.GetValue(options.AllRepositories));
+        var output = parseResult.GetResult(options.Output) is null ? null : FullPath(parseResult.GetValue(options.Output), "--output", environment);
+        return new TokenRequest(TokenPermissions.Parse(permissions), scope, output, IsGuarded: false);
+    }
+
+    private static async Task<TokenRequest> FromSettings(string file, ParseResult parseResult, TokenOptions options, GitHubAppEnvironment environment, CancellationToken cancellationToken)
+    {
+        if (new Option[] { options.Permissions, options.Repositories, options.AllRepositories, options.Output }.Any(option => parseResult.GetResult(option) is { Implicit: false }))
+        {
+            throw CommandRun.Invalid("--config replaces --permissions, --repository, --all-repositories and --output: pass none of them with it.");
+        }
+
+        string[] refused =
+        [
+            .. (parseResult.GetValue(options.RefuseUnder) ?? []).Select(directory => FullPath(directory, "--refuse-under", environment)),
+            options.Directory.Resolve(parseResult, environment).Directory,
+        ];
+        var settings = await TokenSettings.Read(FullPath(file, "--config", environment), cancellationToken).ConfigureAwait(false);
+        return new TokenRequest(settings.Permissions, settings.Repositories, TokenFilePath.Resolve(settings.TokenFile, environment.HomeDirectory, refused), IsGuarded: true);
+    }
+
+    private static async Task<int> Run(ParseResult parseResult, TokenOptions options, GitHubAppEnvironment environment, TextWriter output, CancellationToken cancellationToken)
+    {
+        var request = parseResult.GetResult(options.Config) is null
+            ? FromOptions(parseResult, options, environment)
+            : await FromSettings(parseResult.GetValue(options.Config)!, parseResult, options, environment, cancellationToken).ConfigureAwait(false);
+        if (request is { IsGuarded: true, OutputPath: { } guarded })
+        {
+            TokenFilePath.Prepare(guarded, environment.HomeDirectory);
+        }
+
+        using var identity = options.Directory.Resolve(parseResult, environment).Load();
         using var client = environment.CreateClient();
-        var token = await InstallationToken.Mint(client, identity, narrowed, environment.Time, repositories, cancellationToken).ConfigureAwait(false);
-        if (outputPath is null)
+        var token = await InstallationToken.Mint(client, identity, request.Permissions, environment.Time, request.Repositories, cancellationToken).ConfigureAwait(false);
+        if (request.OutputPath is not { } path)
         {
             await output.WriteLineAsync(token.AsMemory(), cancellationToken).ConfigureAwait(false);
             return 0;
         }
 
-        TokenFile.Write(outputPath, token);
-        await CommandRun.Line(output, $"Wrote the token to {outputPath} with mode 0600.", cancellationToken).ConfigureAwait(false);
+        TokenFile.Write(path, token);
+        if (request.IsGuarded)
+        {
+            TokenFilePath.RequireHolds(path, environment.HomeDirectory, token);
+        }
+
+        await CommandRun.Line(output, $"Wrote the token to {path} with mode 0600.", cancellationToken).ConfigureAwait(false);
         return 0;
     }
+
+    private sealed record TokenOptions(DirectoryOption Directory, Option<string> Permissions, Option<string[]> Repositories, Option<bool> AllRepositories, Option<string> Output, Option<string> Config, Option<string[]> RefuseUnder);
+
+    private sealed record TokenRequest(IReadOnlyDictionary<string, string> Permissions, IReadOnlyList<string>? Repositories, string? OutputPath, bool IsGuarded);
 }

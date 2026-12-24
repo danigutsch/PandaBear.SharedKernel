@@ -1,0 +1,170 @@
+using System.Net;
+using System.Runtime.Versioning;
+
+namespace SharedKernel.GitHubApp.Tool.Tests.Component;
+
+/// <summary>Tests that each kind of failure has its own exit code, so a scheduler can tell one that repeats from one that may pass.</summary>
+[Trait(TestTraitNames.CapabilityName, "GitHubApp")]
+public sealed class ExitCodeTests
+{
+    [Theory]
+    [InlineData("--permissions", "contents=read")]
+    [InlineData("--permissions", "contents", "--all-repositories")]
+    [InlineData("--permissions", "contents=read", "--all-repositories", "--output", " ")]
+    [InlineData("--all-repositories")]
+    public async Task Token_exits_78_for_input_that_the_tool_rejects(params string[] arguments)
+    {
+        // Arrange
+        using var tool = new ToolHarness();
+        tool.Install();
+
+        // Act
+        var result = await tool.Run(["token", .. arguments]);
+
+        // Assert
+        result.ExitCode.ShouldBe(78, result.Error);
+        tool.GitHub.Handler.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Token_exits_66_for_missing_and_for_malformed_credentials()
+    {
+        // Arrange
+        using var tool = new ToolHarness();
+        var missing = await tool.Run("token", "--permissions", "contents=read", "--all-repositories");
+        tool.Install();
+        await File.WriteAllTextAsync(Path.Combine(tool.Credentials, "github-app.pem"), "garbage", TestContext.Current.CancellationToken);
+
+        // Act
+        var malformed = await tool.Run("token", "--permissions", "contents=read", "--all-repositories");
+
+        // Assert
+        missing.ExitCode.ShouldBe(66, missing.Error);
+        malformed.ExitCode.ShouldBe(66, malformed.Error);
+        tool.GitHub.Handler.Requests.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized, 77)]
+    [InlineData(HttpStatusCode.Forbidden, 77)]
+    [InlineData(HttpStatusCode.NotFound, 77)]
+    [InlineData(HttpStatusCode.UnprocessableEntity, 77)]
+    [InlineData(HttpStatusCode.RequestTimeout, 75)]
+    [InlineData(HttpStatusCode.TooManyRequests, 75)]
+    [InlineData(HttpStatusCode.InternalServerError, 75)]
+    [InlineData(HttpStatusCode.ServiceUnavailable, 75)]
+    public async Task Token_exits_77_for_a_refusal_and_75_for_an_answer_that_may_change(HttpStatusCode status, int expected)
+    {
+        // Arrange
+        using var tool = new ToolHarness();
+        tool.Install();
+        tool.GitHub.TokenStatus = status;
+
+        // Act
+        var result = await tool.Run("token", "--permissions", "contents=read", "--all-repositories");
+
+        // Assert
+        result.ExitCode.ShouldBe(expected, result.Error);
+        result.Error.ShouldNotContain(FakeGitHub.Secret, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Token_exits_75_when_the_service_is_not_reached()
+    {
+        // Arrange
+        using var tool = new ToolHarness();
+        tool.Install();
+        tool.GitHub.Unreachable = true;
+
+        // Act
+        var result = await tool.Run("token", "--permissions", "contents=read", "--all-repositories");
+
+        // Assert
+        result.ExitCode.ShouldBe(75, result.Error);
+        result.Error.ShouldNotContain(FakeGitHub.Secret, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Token_exits_2_for_an_answer_without_a_token()
+    {
+        // Arrange
+        using var tool = new ToolHarness();
+        tool.Install();
+        tool.GitHub.TokenBody = "{}";
+
+        // Act
+        var result = await tool.Run("token", "--permissions", "contents=read", "--all-repositories");
+
+        // Assert
+        result.ExitCode.ShouldBe(2, result.Error);
+    }
+
+    [Fact]
+    public async Task A_command_line_that_does_not_parse_exits_1()
+    {
+        // Arrange
+        using var tool = new ToolHarness();
+
+        // Act
+        var result = await tool.Run("token", "--unknown");
+
+        // Assert
+        result.ExitCode.ShouldBe(1, result.Error);
+    }
+
+    [Theory]
+    [InlineData(false, false, HttpStatusCode.NotFound, 77)]
+    [InlineData(true, false, HttpStatusCode.Unauthorized, 77)]
+    [InlineData(true, false, HttpStatusCode.BadGateway, 75)]
+    [InlineData(true, true, null, 75)]
+    [UnsupportedOSPlatform("windows")]
+    public async Task Publish_exits_77_for_a_refusal_and_75_when_the_service_is_not_reached(bool withTokenFile, bool unreachable, HttpStatusCode? refusal, int expected)
+    {
+        // Arrange
+        using var scenario = await PublishScenario.Create();
+        scenario.Tool.GitHub.Refusal = refusal;
+        scenario.Tool.GitHub.Unreachable = unreachable;
+
+        // Act
+        var result = await scenario.Publish(withTokenFile);
+
+        // Assert
+        result.ExitCode.ShouldBe(expected, result.Error);
+        result.Error.ShouldNotContain(FakeGitHub.Secret, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task Publish_exits_66_for_an_unusable_token_file_and_78_for_a_token_file_with_a_directory()
+    {
+        // Arrange
+        using var scenario = await PublishScenario.Create();
+        File.SetUnixFileMode(scenario.TokenFile, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead);
+
+        // Act
+        var unusable = await scenario.Publish(withTokenFile: true);
+        var both = await scenario.Publish(withTokenFile: true, "--directory", scenario.Tool.Credentials);
+
+        // Assert
+        unusable.ExitCode.ShouldBe(66, unusable.Error);
+        both.ExitCode.ShouldBe(78, both.Error);
+        scenario.Tool.GitHub.Handler.Requests.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(66)]
+    [InlineData(75)]
+    [InlineData(77)]
+    [InlineData(78)]
+    public void The_readme_documents_each_exit_code(int code)
+    {
+        // Arrange
+        var readme = DocumentedCommandLines.ReadToolReadme();
+
+        // Act
+        var documented = readme.Contains($"| {code} |", StringComparison.Ordinal);
+
+        // Assert
+        documented.ShouldBeTrue($"the exit code table of the README must have a row for {code}");
+    }
+}

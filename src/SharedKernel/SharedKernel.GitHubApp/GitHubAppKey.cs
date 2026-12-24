@@ -16,12 +16,12 @@ internal static class GitHubAppKey
         var file = new FileInfo(path);
         if (!file.Exists)
         {
-            throw new GitHubAppException($"The private key file '{path}' does not exist.");
+            throw new GitHubAppException($"The private key file '{path}' does not exist.") { Failure = GitHubAppFailure.Credentials };
         }
 
         return file.Length <= MaxFileBytes
             ? File.ReadAllText(path)
-            : throw new GitHubAppException($"The private key file '{path}' is larger than {MaxFileBytes} bytes.");
+            : throw new GitHubAppException($"The private key file '{path}' is larger than {MaxFileBytes} bytes.") { Failure = GitHubAppFailure.Credentials };
     }
 
     /// <summary>Parses a PEM private key and proves that it can sign.</summary>
@@ -35,7 +35,7 @@ internal static class GitHubAppKey
         }
 
         key.Dispose();
-        throw new GitHubAppException("The private key is not an unencrypted RSA private key of at least 2048 bits in PEM format.");
+        throw new GitHubAppException("The private key is not an unencrypted RSA private key of at least 2048 bits in PEM format.") { Failure = GitHubAppFailure.Credentials };
     }
 
     private static bool TryImport(RSA key, string pem)

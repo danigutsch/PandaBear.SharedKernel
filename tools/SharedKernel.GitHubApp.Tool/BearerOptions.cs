@@ -37,7 +37,7 @@ internal sealed record BearerOptions(DirectoryOption Directory, TokenFileOption 
         }
         catch (GitHubAppException exception) when (tokenFile is not null && exception.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.NotFound)
         {
-            throw new GitHubAppException($"{exception.Message} The token of '{tokenFile}' is expired or does not reach the repository; refresh the token file and run the command again.", exception);
+            throw new GitHubAppException($"{exception.Message} The token of '{tokenFile}' is expired or does not reach the repository; refresh the token file and run the command again.", exception) { StatusCode = exception.StatusCode, Failure = exception.Failure };
         }
     }
 

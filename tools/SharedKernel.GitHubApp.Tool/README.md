@@ -49,6 +49,23 @@ Reports whether the directory and both files exist, their modes, whether the key
 settings parse. It exits 1 when a mode is wider than 0700 for the directory or 0600 for a file, when a file is missing, or
 when the key or the settings do not parse. Modes are not checked on Windows.
 
+`github-app status --token-file <file> [--max-age <duration>]`
+
+Judges a token file from its metadata and never opens it. It exits 1 and names the problem when:
+
+- the file does not exist;
+- a part of its path is a symbolic link, the file included. The parts are those below the home directory, or below the
+  root for a file outside it;
+- the mode of the file is wider than 0600 or the mode of its directory is wider than 0700 (not checked on Windows);
+- the file was last written longer ago than `--max-age`, or in the future.
+
+`--max-age` is a positive whole number with the unit `s`, `m` or `h`, such as `90s`, `40m` or `1h`. Without it any age
+passes. `--token-file` reads no credential directory and is refused together with `--directory`.
+
+```text
+dotnet github-app status --token-file ~/.cache/github-app/token --max-age 40m
+```
+
 ## token
 
 `github-app token [--directory <dir>] --permissions contents=write,pull_requests=write,metadata=read (--repository <name>... | --all-repositories) [--output <file>]`
@@ -62,12 +79,53 @@ GH_TOKEN="$(dotnet github-app token --permissions contents=read,metadata=read --
 ```
 
 A permission is `name=level` with level `read`, `write`, or `admin`; the list must not be empty. Naming neither a repository nor
-`--all-repositories`, or both, fails before any request. A refused request, a
-missing credential file, a malformed key, and an answer without a token each fail with exit code 2.
+`--all-repositories`, or both, fails before any request.
 
 `--output <file>` writes the token and a line feed to the file and prints only the path. The token is staged in a sibling
 temporary file created with mode 0600 and renamed over the destination, so the file always has mode 0600 and a reader
 sees the previous token or the new one, never a part of either. The directory must exist.
+
+### Settings file
+
+`github-app token [--directory <dir>] --config <file> [--refuse-under <dir>]...`
+
+`--config` reads the scope of the token and the file that receives it from a JSON file, so a scheduler runs one fixed
+command line. It replaces `--permissions`, `--repository`, `--all-repositories` and `--output` and is refused together
+with any of them.
+
+```json
+{
+  "version": 1,
+  "repositories": ["PandaBear.SharedKernel"],
+  "permissions": { "contents": "write", "pull_requests": "write", "metadata": "read" },
+  "tokenFile": "~/.cache/github-app/token"
+}
+```
+
+| Key | Rule |
+| --- | --- |
+| `version` | `1`. |
+| `repositories` | Repository names without the owner: at least one, at most 500 (the limit of one token request), each once, whatever its letter case. A name is 1 to 100 ASCII letters, digits, `.`, `_` and `-`, and does not start with `.` or `-`. |
+| `permissions` | Permission name to `read`, `write` or `admin`; at least one. A name is lowercase ASCII letters and `_`, starts with a letter and has at most 64 characters. |
+| `tokenFile` | An absolute path, or one that starts with `~/` for the home directory, without `.` or `..` parts and without a trailing separator. |
+
+Every key is required. An unknown key, a repeated key, a `null` and a value outside these rules refuse the file. The
+file itself must not be a symbolic link and is at most 1 MiB.
+
+The token file must be the owner's alone, and the tool checks that before it sends any request:
+
+- It is in a directory of its own under the home directory: not in the home directory itself and not outside it, which
+  keeps it out of world-writable locations such as `/tmp`.
+- It is not under the credential directory, nor under a directory named with `--refuse-under`. Name there every
+  directory that the reader of the token cannot read, such as the ones a sandbox hides: a token in such a place is
+  useless to that reader. Paths are compared as written.
+- No existing part of the path below the home directory is a symbolic link, the file included.
+- The directory is created with mode 0700 when it is missing, together with its missing parents. A directory that exists
+  with a mode wider than 0700 is refused (not checked on Windows).
+
+After the write the tool reads the file back and requires that no symbolic link leads to it, that its mode is 0600 or
+narrower, and that it holds the token of this run. Only then does it report success, so exit code 0 proves a newly
+written owner-only file.
 
 ## Token file for a sandboxed agent
 
@@ -76,8 +134,9 @@ the host, in a directory that the sandbox cannot read. The host refreshes a toke
 agent publishes with that file. The file holds a token limited to the named repositories and permissions, valid for at
 most one hour. The agent never reads the key.
 
-On the host, a systemd user service writes the file and a timer runs it at login and every 45 minutes, which is more
-often than the one-hour lifetime of a token.
+On the host, a systemd user service runs the tool with a [settings file](#settings-file), and a timer starts it at login
+and at every full and half hour. A token lives one hour, so the file's token has at least half of its lifetime left
+while refreshes succeed.
 
 `~/.config/systemd/user/github-app-token.service`:
 
@@ -87,27 +146,40 @@ Description=Refresh the GitHub App token file
 
 [Service]
 Type=oneshot
-WorkingDirectory=%h/source/repos/PandaBear.SharedKernel
-ExecStartPre=/usr/bin/mkdir -p -m 0700 %h/.cache/github-app
-ExecStart=/usr/bin/dotnet github-app token --permissions contents=write,pull_requests=write,metadata=read --repository PandaBear.SharedKernel --output %h/.cache/github-app/token
+UMask=0077
+NoNewPrivileges=yes
+TimeoutStartSec=120
+ExecStart=%h/.dotnet/tools/github-app token --config %h/.config/github-app/token.json --refuse-under %h/.secrets --refuse-under %h/.ssh
+Restart=on-failure
+RestartSec=5min
+RestartPreventExitStatus=1 66 77 78
 ```
 
 `~/.config/systemd/user/github-app-token.timer`:
 
 ```ini
 [Unit]
-Description=Refresh the GitHub App token file at login and every 45 minutes
+Description=Refresh the GitHub App token file at login and every 30 minutes
 
 [Timer]
-OnStartupSec=1
-OnUnitActiveSec=45min
+OnStartupSec=15s
+OnCalendar=*:00/30
+Persistent=true
 
 [Install]
 WantedBy=timers.target
 ```
 
-`WorkingDirectory` is a checkout whose tool manifest lists the tool, and `%h` is the home directory. Enable the timer
-and write the first token:
+- `%h` is the home directory. `ExecStart` names the tool as `dotnet tool install --tool-path ~/.dotnet/tools` installs
+  it, so the unit needs no checkout and no shell. The tool's launcher looks for the .NET runtime in the global install
+  locations; for a runtime elsewhere, add `Environment=DOTNET_ROOT=<directory that holds dotnet>` to the service.
+- `Restart=on-failure` with `RestartSec=5min` repeats a run that failed for a reason that may pass, such as an
+  unreachable GitHub (exit code 2 or 75). `RestartPreventExitStatus=` lists the [exit codes](#exit-codes) of failures
+  that the same inputs repeat, so those wait for the next timer slot instead of a retry every five minutes.
+- The schedule follows the wall clock and is persistent, so a slot missed while the machine was suspended or the user
+  was logged out runs at resume or at the next login.
+
+Enable the timer and write the first token:
 
 ```text
 systemctl --user daemon-reload
@@ -115,11 +187,21 @@ systemctl --user enable --now github-app-token.timer
 systemctl --user start github-app-token.service
 ```
 
-The timer counts on a clock that pauses while the machine is suspended, so a token can expire across a suspend; start
-the service again after a resume. The same command line works without systemd:
+Check on each machine that `systemd-analyze verify --user` prints nothing for both units, that
+`systemctl --user list-timers github-app-token.timer` shows the next slot, and that the token file is fresh:
 
 ```text
-dotnet github-app token --permissions contents=write,pull_requests=write,metadata=read --repository PandaBear.SharedKernel --output ~/.cache/github-app/token
+dotnet github-app status --token-file ~/.cache/github-app/token --max-age 40m
+```
+
+The tests of this repository start no systemd and send no request to GitHub, so these checks are what proves the units
+on a machine. For a failed refresh, read `journalctl --user -u github-app-token.service`: the tool writes one line that
+names the reason, and never the token or key text.
+
+The same command line works without systemd:
+
+```text
+dotnet github-app token --config ~/.config/github-app/token.json --refuse-under ~/.secrets --refuse-under ~/.ssh
 ```
 
 In the sandbox, the agent publishes with the file, and `gh` uses the same token:
@@ -143,7 +225,7 @@ with an installation token of `contents=write,metadata=read` that it mints for t
 
 - With `--token-file <file>` it reads no credential directory and mints nothing. The file must have mode 0600 or narrower
   (not checked on Windows) and hold one token; white space around the token is ignored. A file that is missing,
-  unreadable, empty, or readable by the group or by others fails with exit code 2 before any request. `--token-file`
+  unreadable, empty, or readable by the group or by others fails with exit code 66 before any request. `--token-file`
   together with `--directory` is refused.
 - A token file that GitHub refuses with status 401, 403, or 404 (expired, or without access to the repository) is
   reported by the status code with a hint to refresh the file. The token is never printed.
@@ -188,7 +270,8 @@ the scratch branch `proof/github-app-<timestamp>` at the default branch tip, pub
 committer, and deletes the branch even when a step fails. `--keep` leaves the branch. Without `--force` it only previews.
 
 It passes (exit 0) when both commits report a valid signature made by GitHub, the author is a bot account and the
-committer is GitHub. Anything else exits 1 and prints the facts that differ; a failed step exits 2. Whether the trailer
+committer is GitHub. Anything else exits 1 and prints the facts that differ; a failed step exits with the code of its
+failure. Whether the trailer
 appears in the commit's author list is printed as information and does not decide the result.
 
 A pass shows that the App, its installation and its permissions produce verified commits. It does not exercise the rules
@@ -198,8 +281,14 @@ change.
 
 ## Exit codes
 
-| Code | Meaning |
-| ---- | ------- |
-| 0 | The command did what it was asked, or previewed it. |
-| 1 | `status` found a problem, or `verify-live` found a commit that is not verified. |
-| 2 | The command could not run: invalid input, a missing or malformed credential, an unusable token file, a refused request, a failed write. |
+| Code | Meaning | Worth a retry |
+| ---- | ------- | ------------- |
+| 0 | The command did what it was asked, or previewed it. | |
+| 1 | `status` found a problem, or `verify-live` found a commit that is not verified. Also a command line that does not parse, a canceled command and an unexpected error. | No |
+| 2 | Another failure: a file or directory could not be read or written, `git` failed, a commit cannot be published, or GitHub's answer was not understood. | For `token`, yes |
+| 66 | A credential is missing, unreadable or malformed: a credential file, the private key, or the token file of `--token-file`. | No, until the credential is fixed |
+| 75 | GitHub was not reached: the transport failed, the request timed out, or GitHub answered HTTP 408, 429 or 5xx. | Yes |
+| 77 | GitHub refused the request with another status: a wrong key or an expired token, a missing permission, an unknown installation or repository. | No, until the App, its installation or the token is fixed |
+| 78 | A value is outside the rules: an option or a combination of options, the settings file of `--config`, or a token file path that is refused. | No |
+
+Codes 66, 75, 77 and 78 have the values of `EX_NOINPUT`, `EX_TEMPFAIL`, `EX_NOPERM` and `EX_CONFIG` of `sysexits.h`.

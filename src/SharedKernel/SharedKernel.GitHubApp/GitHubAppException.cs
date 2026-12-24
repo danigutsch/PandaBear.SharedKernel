@@ -28,4 +28,7 @@ public class GitHubAppException : InvalidOperationException
 
     /// <summary>Gets the status code of the answer when GitHub refused a request, and <see langword="null"/> for any other failure.</summary>
     public HttpStatusCode? StatusCode { get; init; }
+
+    /// <summary>Gets the kind of the failure, which says whether the same call can pass later.</summary>
+    public GitHubAppFailure Failure { get; init; }
 }

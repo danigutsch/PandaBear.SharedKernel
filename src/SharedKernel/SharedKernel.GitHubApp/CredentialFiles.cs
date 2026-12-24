@@ -72,14 +72,14 @@ public sealed partial class CredentialFiles
         ArgumentNullException.ThrowIfNull(privateKeyPem);
         if (credentials.AppId <= 0 || credentials.InstallationId <= 0)
         {
-            throw new GitHubAppException("The App id and the installation id must be positive integers.");
+            throw new GitHubAppException("The App id and the installation id must be positive integers.") { Failure = GitHubAppFailure.InvalidInput };
         }
 
         GitHubAppKey.Parse(privateKeyPem).Dispose();
         var existing = new[] { KeyPath, SettingsPath }.FirstOrDefault(static path => File.Exists(path));
         if (existing is not null && !overwrite)
         {
-            throw new GitHubAppException($"'{existing}' already exists and replacing it was not requested.");
+            throw new GitHubAppException($"'{existing}' already exists and replacing it was not requested.") { Failure = GitHubAppFailure.InvalidInput };
         }
 
         var lines = new List<string>();
@@ -162,7 +162,7 @@ public sealed partial class CredentialFiles
     {
         if (!File.Exists(SettingsPath))
         {
-            throw new GitHubAppException($"The settings file '{SettingsPath}' does not exist.");
+            throw new GitHubAppException($"The settings file '{SettingsPath}' does not exist.") { Failure = GitHubAppFailure.Credentials };
         }
 
         try
@@ -174,7 +174,7 @@ public sealed partial class CredentialFiles
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException or KeyNotFoundException or FormatException)
         {
-            throw new GitHubAppException($"The settings file '{SettingsPath}' must be a JSON object with positive integers appId and installationId.");
+            throw new GitHubAppException($"The settings file '{SettingsPath}' must be a JSON object with positive integers appId and installationId.") { Failure = GitHubAppFailure.Credentials };
         }
     }
 }

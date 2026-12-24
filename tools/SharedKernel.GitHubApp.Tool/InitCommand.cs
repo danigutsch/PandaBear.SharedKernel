@@ -32,7 +32,7 @@ internal static class InitCommand
         var move = parseResult.GetValue(options.Move);
         if (move && string.Equals(source, files.KeyPath, StringComparison.Ordinal))
         {
-            throw new GitHubAppException("--move would delete the key it wrote: the source key file is the destination.");
+            throw CommandRun.Invalid("--move would delete the key it wrote: the source key file is the destination.");
         }
 
         var credentials = new AppCredentials(parseResult.GetValue(options.AppId), parseResult.GetValue(options.InstallationId));
