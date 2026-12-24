@@ -6,7 +6,7 @@ namespace SharedKernel.Inventory.Tool;
 
 /// <summary>One harness's token counters and the names it gives to the model, the agent and the kind of token.</summary>
 /// <param name="Name">The name the report shows.</param>
-/// <param name="Metric">The selector of the counter, or of all counters when each token kind has its own.</param>
+/// <param name="Metric">The selector of the counter, or of all counters when each token kind has its own, narrowed by the declared label values.</param>
 /// <param name="Function">The rollup function applied to the counter over the window, one of <see cref="Rollups"/>. It follows the temporality the harness exports with; the wrong one gives a wrong total without an error.</param>
 /// <param name="ModelLabel">The label that holds the model.</param>
 /// <param name="AgentLabel">The label that holds the agent, or <see langword="null"/> when the harness has none.</param>
@@ -29,7 +29,7 @@ internal sealed partial record AgentUsageHarness(string Name, string Metric, str
     /// <exception cref="FormatException">A field is missing, unknown or malformed.</exception>
     public static AgentUsageHarness Read(YamlValue node)
     {
-        var fields = Fields(node, ["name", "function", "labels"], ["metric", "tokenTypes", "metrics"]);
+        var fields = Fields(node, ["name", "function", "labels"], ["metric", "tokenTypes", "metrics", "match"]);
         var perKind = fields.TryGetValue("metrics", out var metrics);
         if (perKind == fields.ContainsKey("metric") || perKind == fields.ContainsKey("tokenTypes"))
         {
@@ -38,8 +38,9 @@ internal sealed partial record AgentUsageHarness(string Name, string Metric, str
 
         var labels = Fields(fields["labels"], perKind ? ["model"] : ["model", "tokenType"], ["agent", "source"]);
         var kinds = perKind ? Kinds(metrics!) : null;
+        string[] matchers = [.. kinds is null ? [] : new[] { $"{NameLabel}=~\"{string.Join('|', kinds.Keys)}\"" }, .. fields.TryGetValue("match", out var match) ? Matchers(match) : []];
         return new(SmokeDeclaration.Identifier(fields["name"], "A harness name"),
-            kinds is null ? Matching(fields["metric"], MetricName(), "metric") : $"{{{NameLabel}=~\"{string.Join('|', kinds.Keys)}\"}}",
+            (kinds is null ? Matching(fields["metric"], MetricName(), "metric") : "") + (matchers.Length > 0 ? $"{{{string.Join(',', matchers)}}}" : ""),
             Rollup(fields["function"]),
             Matching(labels["model"], PlainName(), "labels.model"),
             labels.TryGetValue("agent", out var agent) ? Matching(agent, PlainName(), "labels.agent") : null,
@@ -82,6 +83,18 @@ internal sealed partial record AgentUsageHarness(string Name, string Metric, str
 
         return kinds.Count > 0 ? kinds : throw new FormatException("metrics must name at least one counter.");
     }
+
+    /// <summary>Reads <c>match</c>: the label values every series of the harness has, as selector matchers.</summary>
+    private static string[] Matchers(YamlValue node)
+    {
+        var keys = node.Entries.Select(static entry => Text(entry.Key)).ToArray();
+        var matchers = Fields(node, keys).Select(static entry => PlainName().IsMatch(entry.Key) && Text(entry.Value) is { Length: <= 256 } value && LabelValue().IsMatch(value)
+            ? $"{entry.Key}=\"{value}\"" : throw new FormatException("match must map label names to values of letters, digits, '_', '-' and '.'.")).ToArray();
+        return matchers.Length > 0 ? matchers : throw new FormatException("match must name at least one label.");
+    }
+
+    [GeneratedRegex(@"\A[a-zA-Z0-9_.-]+\z", RegexOptions.CultureInvariant)]
+    private static partial Regex LabelValue();
 
     [GeneratedRegex(@"\A[a-zA-Z_:][a-zA-Z0-9_:]*\z", RegexOptions.CultureInvariant)]
     private static partial Regex MetricName();

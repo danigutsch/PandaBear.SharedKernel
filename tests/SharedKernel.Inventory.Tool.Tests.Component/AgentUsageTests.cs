@@ -344,6 +344,43 @@ public sealed class AgentUsageTests
     }
 
     [Theory]
+    [InlineData(LabelForm, "(increase(gen_ai_client_token_usage_total{service_name=\"build-1.example\"}[7d]))")]
+    [InlineData(MetricForm, "gen_ai_client_inference_usage_cache_write_input_tokens_total\",service_name=\"build-1.example\"}[7d]) keep_metric_names)")]
+    public async Task Declared_label_values_narrow_the_series_a_harness_is_asked_for(string form, string asked)
+    {
+        // Arrange
+        using var f = new AgentUsageFixture();
+
+        // Act
+        var result = await f.Run([], LabelForm, form + "\n    match:\n      service_name: build-1.example");
+
+        // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldSucceedQuietly();
+        f.Queries[1].ShouldEndWith(asked, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("service_name: \"a\\\"} or up{b=\\\"c\"")]
+    [InlineData("service_name: \"a b\"")]
+    [InlineData("service_name: \"\"")]
+    [InlineData("\"a,b\": c")]
+    [InlineData("service.name: c")]
+    public async Task A_label_value_that_could_reshape_the_query_is_refused_without_a_query(string matcher)
+    {
+        // Arrange
+        using var f = new AgentUsageFixture();
+
+        // Act
+        var result = await f.Run([], LabelForm, LabelForm + "\n    match:\n      " + matcher);
+
+        // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldFail(2, "Invalid agent usage declaration");
+        f.Queries.ShouldBeEmpty();
+    }
+
+    [Theory]
     [InlineData("--window", "7")]
     [InlineData("--window", "7y")]
     [InlineData("--window", "0d")]
