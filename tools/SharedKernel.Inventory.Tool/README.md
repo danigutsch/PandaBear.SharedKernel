@@ -429,13 +429,60 @@ harnesses:
       output: output
 ```
 
-The command sends one instant query for each harness, `sum by (<agent>, <source>, <model>, <token type>) (<function>(<metric>[<window>]))`, leaving out the labels that are not declared. The metric and label names must be plain identifiers, the function one of the three below, and the window is a whole number of up to four digits followed by `s`, `m`, `h`, `d` or `w`; anything else is refused before a query is sent. A series without the agent label is reported as its `source` value in parentheses, such as `(auxiliary)`, when that label is declared and set, and as `(main)` otherwise. A series with an agent ignores its source. A series without the model label is reported as `(unknown)`. A token type that `tokenTypes` does not list is left out. A `-` in the table, or `null` in the JSON, means that the store has no series for that count, which is not a count of zero.
+A harness that keeps one counter for each token kind, as the OpenTelemetry GenAI conventions do, declares `metrics` in place of `metric`, `labels.tokenType` and `tokenTypes`:
+
+```yaml
+  - name: hermes
+    function: increase
+    metrics:                           # input, output, cacheRead or cacheWrite: that kind's counter
+      input: gen_ai_client_inference_usage_input_tokens_total
+      output: gen_ai_client_inference_usage_output_tokens_total
+      cacheRead: gen_ai_client_inference_usage_cache_read_input_tokens_total
+      cacheWrite: gen_ai_client_inference_usage_cache_write_input_tokens_total
+    labels:
+      model: gen_ai_request_model
+      agent: gen_ai_agent_name         # optional
+```
+
+Harnesses that share counter names are told apart by `match`, an optional map of label values that every series of the harness has, such as `match: { service_name: hermes }`. It works with both forms, and its values are limited to letters, digits, `_`, `-` and `.`.
+
+A harness declares exactly one of the two forms, and each counter belongs to one token kind. Under those conventions the input counter includes cached tokens and the output counter includes reasoning tokens.
+
+The command sends one instant query for each harness, `sum by (<agent>, <source>, <model>, <token type>) (<function>(<metric>[<window>]))`, leaving out the labels that are not declared. For a harness with `metrics` the query is `sum by (<agent>, <source>, <model>, __name__) (<function>({__name__=~"<counter>|<counter>"}[<window>]) keep_metric_names)`. The metric and label names must be plain identifiers, the function one of the three below, and the window is a whole number of up to four digits followed by `s`, `m`, `h`, `d` or `w`; anything else is refused before a query is sent. A series without the agent label is reported as its `source` value in parentheses, such as `(auxiliary)`, when that label is declared and set, and as `(main)` otherwise. A series with an agent ignores its source. A series without the model label is reported as `(unknown)`. A token type that `tokenTypes` does not list is left out. A `-` in the table, or `null` in the JSON, means that the store has no series for that count, which is not a count of zero.
 
 A harness without any series in the window prints `<name>: no data in window`, and one whose series all have undeclared token types says so. The JSON is an object with `window`, `rows`, `noData` and `undeclaredTokenTypes`, where the last two name those harnesses. The command exits 0 when every harness was answered, even without data. An invalid declaration or option, a refused query (`REJECTED`) and an unavailable store or unreadable result (`UNPROVEN`) exit 2 and print no table.
 
 `function` is required and has no default, because it has to match the temporality the harness exports with. Use `sum_over_time` for delta temporality, where each stored sample is an increment, and `increase` or `increase_pure` for cumulative temporality, where each sample is a running total. The wrong choice silently gives wrong totals: the command cannot detect it. `increase` and `increase_pure` differ in how they count the first sample of a new series, which matters for many short sessions.
 
 Check the totals against another source, such as the harness's own usage log, before trusting them, because a store can lose delta samples. Harnesses may also differ in whether their input count includes cached tokens; the command does not adjust for that.
+
+### Export the tokens agent harnesses recorded
+
+`inventory metrics agent-usage-export --site export.yml [--timeout 10]` sends the token usage that coding-agent harnesses recorded in a local ledger to one OTLP/HTTP address, as cumulative counters named after the OpenTelemetry GenAI conventions. A harness only appends lines; the command owns the totals, the encoding and the request, so every harness exports the same shape.
+
+```yaml
+version: 1
+otlpUrl: http://metrics.example.test:8428/opentelemetry/v1/metrics   # the full address, and the only destination
+ledger: usage                                                         # a directory, relative to this file
+```
+
+A harness appends one JSON object per model call, on its own line, to `usage.jsonl` in the ledger directory:
+
+```json
+{"harness":"hermes","provider":"anthropic","model":"model-a","agent":"build","input":100,"output":20,"reasoningOutput":5,"cacheRead":70,"cacheWrite":10}
+```
+
+`harness` is 1 to 64 letters, digits, `_`, `-` or `.`; `provider` and `model` are required and `agent` is optional, each at most 256 characters. `input` and `output` are required, the other counts default to 0, and every count is a whole number from 0 to 2^53. The counts have the meaning of the conventions: `input` includes the cached tokens that `cacheRead` and `cacheWrite` also count, and `output` includes the reasoning tokens. A harness that reports them separately adds them before it writes the line. Other fields are ignored.
+
+Each run adds the complete lines it has not read yet to the running totals in `totals.json`, saves them, and sends every total in one protobuf request. The five counters are `gen_ai.client.inference.usage.input_tokens`, `.output_tokens`, `.reasoning.output_tokens`, `.cache_read.input_tokens` and `.cache_write.input_tokens`, with the unit `{token}` and the attributes `gen_ai.operation.name` (`chat`), `gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.agent.name` when the line has an agent, and `gen_ai.token.modality` (`unknown`). Each harness is its own resource, with `service.name` set to the harness and `service.instance.id` to a random identifier that is created with the totals and tells one machine's ledger from another's.
+
+The start time of every point is the time the totals were created, and it never changes, because a new start time tells a store that the counter was reset. That is why the request is encoded here and not by a metrics SDK, which takes the start time from the running process.
+
+The command prints `{"exported":true,"lines":<new lines>,"series":<series>}` and exits 0. Without a ledger and totals, or while another export holds `export.lock`, it prints `{"exported":false,"reason":"..."}`, sends nothing and exits 0. It exits 2 and sends nothing for an invalid declaration, an unreadable totals file, and a ledger line that is not a usage record, which it names by number (`REJECTED`); the totals do not move, so correct or remove that line and run again. When the endpoint cannot be reached or does not accept the request, the command exits 2 with `UNPROVEN`: the totals are already saved, and the next run sends them again, so nothing is lost. No message contains the address.
+
+The ledger is only ever appended to. To start a new one, empty or delete `usage.jsonl` while no harness is writing: a ledger shorter than the part already read is read from its start, and its lines add to the totals. Keep `totals.json`; without it every counter starts again from zero under a new instance identifier.
+
+In `metrics agent-usage`, declare such a harness with `metrics`, `function: increase_pure` and `match: { service_name: <harness> }`; the store's names for the counters and labels depend on its naming options.
 
 ### Record what an apply lane did
 
