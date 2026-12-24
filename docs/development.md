@@ -42,7 +42,7 @@ Each service has a helper that its test assemblies reference, and the helper rea
 
 | Service | Helper | Variable | Test assemblies |
 | --- | --- | --- | --- |
-| PostgreSQL server | `tests/SharedKernel.Npgsql.Testing` | `SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING` | `SharedKernel.Npgsql.Tests`, `SharedKernel.EventSourcing.Npgsql.Tests.Integration`, `SharedKernel.EntityFrameworkCore.Tests` |
+| PostgreSQL server | `tests/SharedKernel.Npgsql.Testing` | `SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING` | `SharedKernel.Npgsql.Tests`, `SharedKernel.EventSourcing.Npgsql.Tests.Integration`, `SharedKernel.EntityFrameworkCore.Tests`, `SharedKernel.UmamiRetention.Tests.Integration` |
 | Redis server | `tests/SharedKernel.Redis.Testing` | `SHAREDKERNEL_TESTING_REDIS_CONNECTION_STRING` | `SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration` |
 | Forgejo repository recovery | `tests/SharedKernel.Aspire.Hosting.Forgejo.Testing` | `SHAREDKERNEL_TESTING_FORGEJO_RECOVERY_CONNECTION` | `SharedKernel.Aspire.Hosting.Forgejo.Tests.Integration` |
 | Site recovery | `tests/SharedKernel.ServiceRecovery.Testing` | `SHAREDKERNEL_TESTING_SITE_RECOVERY_CONNECTION` | `SharedKernel.ServiceRecovery.Tests.Integration` |

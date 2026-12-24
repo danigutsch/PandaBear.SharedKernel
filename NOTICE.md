@@ -20,6 +20,10 @@ NuGet dependencies retain their own licenses and notices. Package and dependency
   (Copyright (c) 2026 Zachary Rice, MIT License), rewritten in .NET regular expression syntax. Each rule records its
   upstream rule ID.
 
+`tests/SharedKernel.UmamiRetention.Tests.Integration/umami-3.4.1.sql` is the PostgreSQL migration SQL of
+[Umami](https://github.com/umami-software/umami) 3.4.1, Copyright (c) 2022 Umami Software, Inc., MIT License. The file carries
+the license text. It is test data and is in no package.
+
 `tools/SharedKernel.Inventory.Tool` redistributes the SQLite native library for the runtimes listed in `InventoryNativeRuntimeIdentifiers`
 through `Microsoft.Data.Sqlite` (Microsoft, MIT), `SQLitePCLRaw.*` 3.0.5 (Eric Sink, Apache-2.0) and the `SQLite` 3.53.4 native package
 (SQLite is in the public domain). Their licenses and notices stay with the NuGet packages that carry them.

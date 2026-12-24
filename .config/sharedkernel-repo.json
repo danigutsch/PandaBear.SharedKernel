@@ -179,6 +179,7 @@
     "src/SharedKernel/SharedKernel.Testing.Sqlite/SharedKernel.Testing.Sqlite.csproj",
     "src/SharedKernel/SharedKernel.Testing.Web/SharedKernel.Testing.Web.csproj",
     "src/SharedKernel/SharedKernel.Testing/SharedKernel.Testing.csproj",
+    "src/SharedKernel/SharedKernel.UmamiRetention/SharedKernel.UmamiRetention.csproj",
     "src/SharedKernel/SharedKernel.UploadSanitizing/SharedKernel.UploadSanitizing.csproj",
     "src/SharedKernel/SharedKernel.Vault.Bitwarden/SharedKernel.Vault.Bitwarden.csproj",
     "src/SharedKernel/SharedKernel.Vault.Import/SharedKernel.Vault.Import.csproj",
