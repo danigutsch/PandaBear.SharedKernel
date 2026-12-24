@@ -189,3 +189,25 @@ SharedKernel.GitHubApp.GitHubAppFailure.InvalidInput = 1 -> SharedKernel.GitHubA
 SharedKernel.GitHubApp.GitHubAppFailure.Other = 0 -> SharedKernel.GitHubApp.GitHubAppFailure
 SharedKernel.GitHubApp.GitHubAppFailure.Refused = 3 -> SharedKernel.GitHubApp.GitHubAppFailure
 SharedKernel.GitHubApp.GitHubAppFailure.Unreachable = 4 -> SharedKernel.GitHubApp.GitHubAppFailure
+const SharedKernel.GitHubApp.BranchCommitAdder.DefaultDirectory = ".github/" -> string!
+SharedKernel.GitHubApp.BranchCommitAdder
+SharedKernel.GitHubApp.BranchCommitAdder.Add(string! remote, string! branch, System.Collections.Generic.IReadOnlyList<SharedKernel.GitHubApp.LocalCommit!>! commits, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+SharedKernel.GitHubApp.BranchCommitAdder.BranchCommitAdder(string! directory) -> void
+SharedKernel.GitHubApp.BranchCommitAdder.Read(System.Collections.Generic.IReadOnlyList<string!>! revisions, bool allowOutsideDefaultDirectory, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.GitHubApp.LocalCommit!>!>!
+SharedKernel.GitHubApp.BranchCommitAdder.ReadSignature(string! commitId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
+SharedKernel.GitHubApp.LocalCommit
+SharedKernel.GitHubApp.LocalCommit.<Clone>$() -> SharedKernel.GitHubApp.LocalCommit!
+SharedKernel.GitHubApp.LocalCommit.Deconstruct(out string! Id, out string! Headline, out System.Collections.Generic.IReadOnlyList<string!>! Paths) -> void
+SharedKernel.GitHubApp.LocalCommit.Equals(SharedKernel.GitHubApp.LocalCommit? other) -> bool
+SharedKernel.GitHubApp.LocalCommit.Headline.get -> string!
+SharedKernel.GitHubApp.LocalCommit.Headline.init -> void
+SharedKernel.GitHubApp.LocalCommit.Id.get -> string!
+SharedKernel.GitHubApp.LocalCommit.Id.init -> void
+SharedKernel.GitHubApp.LocalCommit.LocalCommit(string! Id, string! Headline, System.Collections.Generic.IReadOnlyList<string!>! Paths) -> void
+SharedKernel.GitHubApp.LocalCommit.Paths.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.GitHubApp.LocalCommit.Paths.init -> void
+override SharedKernel.GitHubApp.LocalCommit.Equals(object? obj) -> bool
+override SharedKernel.GitHubApp.LocalCommit.GetHashCode() -> int
+override SharedKernel.GitHubApp.LocalCommit.ToString() -> string!
+static SharedKernel.GitHubApp.LocalCommit.operator !=(SharedKernel.GitHubApp.LocalCommit? left, SharedKernel.GitHubApp.LocalCommit? right) -> bool
+static SharedKernel.GitHubApp.LocalCommit.operator ==(SharedKernel.GitHubApp.LocalCommit? left, SharedKernel.GitHubApp.LocalCommit? right) -> bool

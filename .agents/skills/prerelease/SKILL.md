@@ -104,6 +104,11 @@ A consumer whose pinned candidate lacks the command does its steps by hand:
    `dotnet restore <project> -p:PublishProfile=<name> --force-evaluate` for each publish profile.
 6. Build and run every test suite. Adapt to the breaking changes in the notes.
 7. Commit the pin as `chore(sharedkernel): adopt candidate <version>`. Commit each code change it needs separately.
+8. When the branch is published through the GitHub App and the pin also changes `.github/workflows/`, keep the workflow
+   change in a commit of its own and leave it out of `publish`: the App may not push it. Once the branch is on the
+   remote, the maintainer adds it from their own terminal, with their own credentials and signing key:
+   `dotnet github-app add-commit --branch <branch> --commit <commit> --force`. The
+   [GitHub App tool README](../../../tools/SharedKernel.GitHubApp.Tool/README.md#add-commit) has the rules.
 
 ## 5. Record consumption evidence
 

@@ -50,6 +50,10 @@ var token = await InstallationToken.Mint(client, identity, TokenPermissions.Pars
   workflow file. When the first commit fails, a branch that the call created is deleted with one `updateRefs` mutation
   whose `beforeOid` is the base commit, so a branch that another writer moved is left in place; the message says which
   happened. The request names no author, committer, or signature.
+- `BranchCommitAdder` adds local commits to a branch that is already on a remote with plain `git` and the caller's own
+  credentials and signing key, for commits that the App may not publish. `Read` refuses commits that change files outside
+  `.github/` unless the caller allows them. `Add` cherry-picks them in a temporary worktree, removes it, and pushes
+  without force. `ReadSignature` describes the signature of a commit as the local configuration judges it.
 - `LiveVerifier` publishes two scratch commits to a temporary branch through `BranchPublisher`, reads back their signature,
   author, and committer, and removes the branch even when a step fails. `LiveVerification.Passed` is true when both commits
   are signed by GitHub, authored by a bot account, and committed by GitHub.

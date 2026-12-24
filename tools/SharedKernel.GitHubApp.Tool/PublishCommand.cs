@@ -38,7 +38,7 @@ internal static class PublishCommand
         var headId = await reader.Resolve(parseResult.GetRequiredValue(options.Head), cancellationToken).ConfigureAwait(false);
         var commits = await reader.Read(baseId, headId, cancellationToken).ConfigureAwait(false);
         await Describe(commits, output, cancellationToken).ConfigureAwait(false);
-        await WarnAboutWorkflows(commits, parseResult.InvocationConfiguration.Error, cancellationToken).ConfigureAwait(false);
+        await WarnAboutWorkflows(commits, target.Branch, parseResult.InvocationConfiguration.Error, cancellationToken).ConfigureAwait(false);
         if (commits.Count == 0)
         {
             await CommandRun.Line(output, "No commits between base and head; nothing to publish.", cancellationToken).ConfigureAwait(false);
@@ -86,11 +86,18 @@ internal static class PublishCommand
         }
     }
 
-    private static async Task WarnAboutWorkflows(IReadOnlyList<PlannedCommit> commits, TextWriter error, CancellationToken cancellationToken)
+    private static async Task WarnAboutWorkflows(IReadOnlyList<PlannedCommit> commits, string branch, TextWriter error, CancellationToken cancellationToken)
     {
-        foreach (var commit in commits.Where(static commit => commit.ChangesWorkflows))
+        var workflowCommits = commits.Where(static commit => commit.ChangesWorkflows).ToArray();
+        foreach (var commit in workflowCommits)
         {
             await CommandRun.Line(error, $"warning: commit {Short(commit.Id)} changes a file under {PlannedCommit.WorkflowDirectory}; GitHub accepts it only from a token with the workflows permission, which a token that publish mints does not carry. Pass --token-file with a token of workflows=write.", cancellationToken).ConfigureAwait(false);
+        }
+
+        if (workflowCommits.Length > 0)
+        {
+            await CommandRun.Line(error, $"Or leave {(workflowCommits.Length == 1 ? "that commit" : "those commits")} out of the range; once the branch is on the remote, a maintainer adds what was left out with their own git credentials:", cancellationToken).ConfigureAwait(false);
+            await CommandRun.Line(error, AddCommitCommand.CommandLine(branch, workflowCommits), cancellationToken).ConfigureAwait(false);
         }
     }
 
