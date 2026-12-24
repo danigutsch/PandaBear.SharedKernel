@@ -429,7 +429,26 @@ harnesses:
       output: output
 ```
 
-The command sends one instant query for each harness, `sum by (<agent>, <source>, <model>, <token type>) (<function>(<metric>[<window>]))`, leaving out the labels that are not declared. The metric and label names must be plain identifiers, the function one of the three below, and the window is a whole number of up to four digits followed by `s`, `m`, `h`, `d` or `w`; anything else is refused before a query is sent. A series without the agent label is reported as its `source` value in parentheses, such as `(auxiliary)`, when that label is declared and set, and as `(main)` otherwise. A series with an agent ignores its source. A series without the model label is reported as `(unknown)`. A token type that `tokenTypes` does not list is left out. A `-` in the table, or `null` in the JSON, means that the store has no series for that count, which is not a count of zero.
+A harness that keeps one counter for each token kind, as the OpenTelemetry GenAI conventions do, declares `metrics` in place of `metric`, `labels.tokenType` and `tokenTypes`:
+
+```yaml
+  - name: hermes
+    function: increase
+    metrics:                           # input, output, cacheRead or cacheWrite: that kind's counter
+      input: gen_ai_client_inference_usage_input_tokens_total
+      output: gen_ai_client_inference_usage_output_tokens_total
+      cacheRead: gen_ai_client_inference_usage_cache_read_input_tokens_total
+      cacheWrite: gen_ai_client_inference_usage_cache_write_input_tokens_total
+    labels:
+      model: gen_ai_request_model
+      agent: gen_ai_agent_name         # optional
+```
+
+Harnesses that share counter names are told apart by `match`, an optional map of label values that every series of the harness has, such as `match: { service_name: hermes }`. It works with both forms, and its values are limited to letters, digits, `_`, `-` and `.`.
+
+A harness declares exactly one of the two forms, and each counter belongs to one token kind. Under those conventions the input counter includes cached tokens and the output counter includes reasoning tokens.
+
+The command sends one instant query for each harness, `sum by (<agent>, <source>, <model>, <token type>) (<function>(<metric>[<window>]))`, leaving out the labels that are not declared. For a harness with `metrics` the query is `sum by (<agent>, <source>, <model>, __name__) (<function>({__name__=~"<counter>|<counter>"}[<window>]) keep_metric_names)`. The metric and label names must be plain identifiers, the function one of the three below, and the window is a whole number of up to four digits followed by `s`, `m`, `h`, `d` or `w`; anything else is refused before a query is sent. A series without the agent label is reported as its `source` value in parentheses, such as `(auxiliary)`, when that label is declared and set, and as `(main)` otherwise. A series with an agent ignores its source. A series without the model label is reported as `(unknown)`. A token type that `tokenTypes` does not list is left out. A `-` in the table, or `null` in the JSON, means that the store has no series for that count, which is not a count of zero.
 
 A harness without any series in the window prints `<name>: no data in window`, and one whose series all have undeclared token types says so. The JSON is an object with `window`, `rows`, `noData` and `undeclaredTokenTypes`, where the last two name those harnesses. The command exits 0 when every harness was answered, even without data. An invalid declaration or option, a refused query (`REJECTED`) and an unavailable store or unreadable result (`UNPROVEN`) exit 2 and print no table.
 
