@@ -12,7 +12,7 @@
             @foreach (var declaration in Catalog.Declarations)
             {
                 <li class="privacy-notice__item">
-                    @declaration.Purpose
+                    @Words.DeclaredText(declaration.Purpose)
                     <ul class="privacy-notice__list">
                         <li>@Words.Get(NoticeKeys.ProcessingBasis) @Value(BasisName(declaration))</li>
                         @if (Statement(declaration) is { Basis: LegalBasis.LegitimateInterests } statement)

@@ -65,7 +65,7 @@ stops the host instead of producing two policies.
 | Output | Derived from the catalog |
 | --- | --- |
 | Banner | `IConsentAccessor.GetState(context).IsDecisionNeeded` is `false` when no declaration requires consent, so a site whose features need none shows no banner. The banner markup is the application's. |
-| Consent cookie | `{catalog version}.{category mask}.{decided at}`, followed by `.{record id}` when a consent record store is registered. `PrivacyCatalog.Version` is a hash of every declaration, purpose text included, so adding a feature or changing a declaration makes a stored consent stale and asks again. |
+| Consent cookie | `{catalog version}.{category mask}.{decided at}`, followed by `.{record id}` when a consent record store is registered. `PrivacyCatalog.Version` is a hash of every declaration, purpose text as declared included and translations left out, so adding a feature or changing a declaration makes a stored consent stale and asks again. |
 | Cookie audit | `UseConsent` checks every `Set-Cookie` before the response leaves. An undeclared cookie throws in Development and Testing and is counted and logged by name elsewhere. A cookie whose category was not granted is removed. |
 | Policy page | `CookiePolicyTable` renders the cookies and processors; the sample also renders `PrivacyCatalog.Declarations` as plain HTML. |
 | Privacy notice | `PrivacyNotice` renders the declarations together with the operator profile (below). |
@@ -183,7 +183,25 @@ profile is valid without any. The components use `CultureInfo.CurrentUICulture`.
 - **Processing that no feature declares**, such as delivering pages, bookings or a hosting provider. Register a `ProcessingDeclaration`
   for it and the notice lists it.
 - **Whether the visitor has to provide data, and automated decisions** (GDPR Art. 13(2)(e) and (f)).
-- **Translations of declarations.** Purposes, data categories and processor regions appear as written in every language.
+- **Translations of its own declarations.** See [Texts of declarations](#texts-of-declarations).
+
+### Texts of declarations
+
+A declaration states its purposes, data categories and processor regions once, in English. Those words are what `PrivacyCatalog.Version`
+hashes and what the operator profile matches a region against, so neither depends on the language of a page. The components look the words
+up when they render, with `ConsentTexts.DeclaredText`:
+
+1. the text that the application supplies for the declared words, `ConsentTexts.For(culture, declaredTexts: ...)`;
+2. the shipped text, for the declarations that packages of this repository register: a `Declaration.<...>` entry in both resource files,
+   found by its English words and replaceable by its key like every other text;
+3. the words as declared.
+
+An application translates its own declarations with the first step and passes the result as `Texts`. Words that a shipped declaration also
+uses, such as `page address`, need no entry.
+
+To add a declaration to a package of this repository, add its words to `ConsentTexts.resx` exactly as declared and their translation to
+`ConsentTexts.pt-BR.resx`, and register the feature in `ConsentSite.WithEveryBuiltInFeature` of the component tests; a test fails while a
+text is missing. Changing the English words of a declaration changes the version and asks every visitor again; changing a translation does not.
 
 To add a regime to the package, add a `PrivacyRegime` value, its list of rights in `NoticeKeys` and the texts in both resource files; a
 test fails while one is missing. No existing member changes.

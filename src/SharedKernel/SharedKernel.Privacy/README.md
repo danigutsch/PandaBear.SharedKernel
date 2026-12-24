@@ -64,7 +64,8 @@ reading for a given site is the operator's decision; the declaration records it 
   with its own category. Names are compared case-sensitively, as browsers do.
 - `Version` is 16 lowercase hexadecimal characters of a SHA-256 hash of a canonical, length-prefixed text of the declarations. It does
   not depend on registration order, culture or machine, and changes when any declaration, including a purpose text, changes. A consent
-  that stores another version is stale and asks again.
+  that stores another version is stale and asks again. Declare a text once, in one language: `ConsentTexts.DeclaredText` of
+  `PandaBear.SharedKernel.Blazor.Consent` translates it when a page shows it, outside the version.
 
 ## The operator profile
 

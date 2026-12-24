@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Globalization;
 using System.Resources;
 using SharedKernel.Privacy;
@@ -86,15 +87,24 @@ public sealed class ConsentTexts
 
     private static readonly ResourceManager Resources = new("SharedKernel.Blazor.Consent.Resources.ConsentTexts", typeof(ConsentTexts).Assembly);
 
+    /// <summary>The key of each shipped declaration text by its English words, which are the words that the declarations state.</summary>
+    private static readonly Dictionary<string, string> DeclarationKeys = Resources
+        .GetResourceSet(CultureInfo.InvariantCulture, createIfNotExists: true, tryParents: false)!
+        .Cast<DictionaryEntry>()
+        .Where(static entry => ((string)entry.Key).StartsWith("Declaration.", StringComparison.Ordinal))
+        .ToDictionary(static entry => (string)entry.Value!, static entry => (string)entry.Key, StringComparer.Ordinal);
+
     private static readonly string[] CategoryKeys = [.. Enum.GetValues<ConsentCategory>().SelectMany(static category => new[] { NameKey(category), DescriptionKey(category) })];
 
     private readonly CultureInfo _culture;
     private readonly IReadOnlyDictionary<string, string> _replacements;
+    private readonly IReadOnlyDictionary<string, string> _declaredTexts;
 
-    private ConsentTexts(CultureInfo culture, IReadOnlyDictionary<string, string> replacements)
+    private ConsentTexts(CultureInfo culture, IReadOnlyDictionary<string, string> replacements, IReadOnlyDictionary<string, string> declaredTexts)
     {
         _culture = culture;
         _replacements = replacements;
+        _declaredTexts = declaredTexts;
     }
 
     /// <summary>Gets every key that the resource files and the replacements use.</summary>
@@ -105,15 +115,23 @@ public sealed class ConsentTexts
         PolicyColumnProvider, PolicyFirstParty, PolicyThirdParty, PolicyCookiesCaption, PolicyProcessorsCaption, PolicyColumnProcessor,
         PolicyColumnRegion, PolicyColumnData, PolicyColumnRetention, PolicyNoticeLink, PolicySelfHosted, PolicyNothing, LifetimeSession,
         LifetimeMinute, LifetimeMinutes, LifetimeHour, LifetimeHours, LifetimeDay, LifetimeDays, LifetimeUnknown, .. CategoryKeys, .. NoticeKeys.All,
+        .. DeclarationKeys.Values,
     ];
 
     /// <summary>Reads the words of a culture.</summary>
     /// <param name="culture">The culture, such as <see cref="CultureInfo.CurrentUICulture" />.</param>
     /// <param name="replacements">Words that replace the shipped ones by key, or <see langword="null" /> for none.</param>
+    /// <param name="declaredTexts">
+    /// The words, in this culture, for the purposes, data categories and regions of the application's own declarations, by the text as
+    /// declared, or <see langword="null" /> for none. See <see cref="DeclaredText" />.
+    /// </param>
     /// <returns>The words.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="culture" /> is <see langword="null" />.</exception>
-    /// <exception cref="ArgumentException"><paramref name="replacements" /> has a key that is not one of the package's, or a blank word.</exception>
-    public static ConsentTexts For(CultureInfo culture, IReadOnlyDictionary<string, string>? replacements = null)
+    /// <exception cref="ArgumentException"><paramref name="replacements" /> has a key that is not one of the package's, or one of the dictionaries has a blank word.</exception>
+    public static ConsentTexts For(
+        CultureInfo culture,
+        IReadOnlyDictionary<string, string>? replacements = null,
+        IReadOnlyDictionary<string, string>? declaredTexts = null)
     {
         ArgumentNullException.ThrowIfNull(culture);
 
@@ -127,7 +145,34 @@ public sealed class ConsentTexts
             ArgumentException.ThrowIfNullOrWhiteSpace(word, nameof(replacements));
         }
 
-        return new ConsentTexts(culture, replacements ?? new Dictionary<string, string>());
+        foreach (var word in declaredTexts?.Values ?? [])
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(word, nameof(declaredTexts));
+        }
+
+        return new ConsentTexts(culture, replacements ?? new Dictionary<string, string>(), declaredTexts ?? new Dictionary<string, string>());
+    }
+
+    /// <summary>
+    /// Gets the words for a purpose, data category or region that a <see cref="ProcessingDeclaration" /> states: those the application
+    /// supplied for it, else the shipped ones of a declaration of this repository's packages, else the text as declared.
+    /// </summary>
+    /// <param name="text">The text as declared.</param>
+    /// <returns>The words.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="text" /> is <see langword="null" />.</exception>
+    /// <remarks>
+    /// <see cref="PrivacyCatalog.Version" /> is computed from the text as declared, so it is the same whatever language a page is shown in.
+    /// </remarks>
+    public string DeclaredText(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+
+        if (_declaredTexts.TryGetValue(text, out var supplied))
+        {
+            return supplied;
+        }
+
+        return DeclarationKeys.TryGetValue(text, out var key) ? Get(key) : text;
     }
 
     /// <summary>Gets the word or sentence of a key, with its placeholders unfilled.</summary>

@@ -104,7 +104,8 @@ To reorder the sections or put text between them, place the section components i
 `HeadingLevel` (1 to 5, default 2; headings inside a section are one level below) and HTML attributes. Each is a region named by its
 heading, whose id is `privacy-notice-<name>`, so use a section once per page. The operator's
 own texts come from the profile of `CultureInfo.CurrentUICulture` (`OperatorProfile.For`), whatever `Texts` holds, so set the UI culture of
-the request to the language of the page. Purposes, data categories and processor regions are shown as declared.
+the request to the language of the page. Purposes, data categories and processor regions go through
+[`DeclaredText`](#texts-of-declarations).
 
 ### Texts
 
@@ -135,6 +136,24 @@ categories), `Notice.Processing.Browser` (`{0}` the names and lifetimes), `Notic
 `Notice.Rights.Title`, `Notice.Rights.Contact`, `Notice.Withdrawal.Title`, `Notice.Withdrawal.Description`, `Notice.Withdrawal.Link`,
 `Notice.Authorities.Title`, `Notice.Authorities.Description`, `LegalBasis.<Basis>` for each `LegalBasis`, `Safeguard.<Safeguard>` for
 each `TransferSafeguard`, and for each `PrivacyRegime` `Regime.<Regime>.Name` and `Regime.<Regime>.Right.<Right>`.
+
+#### Texts of declarations
+
+`ConsentTexts.DeclaredText(text)` gives the words for a purpose, data category or region as a declaration states it, and
+`CookiePolicyTable` and the notice sections show those. The declarations that the packages of this repository register have a text in both
+languages under a `Declaration.<...>` key: `Declaration.Purpose.<Feature>`, `Declaration.Cookie.<Cookie>`, `Declaration.Data.<Category>`
+and `Declaration.Region.<Region>`; `Resources/ConsentTexts.resx` lists them. Replace one by its key, as above. Supply the
+texts of your own declarations by the words you declared:
+
+```csharp
+var texts = ConsentTexts.For(CultureInfo.GetCultureInfo("pt-BR"), declaredTexts: new Dictionary<string, string>
+{
+    ["Delivers the pages the visitor asks for."] = "Entrega as páginas que o visitante pede.",
+});
+```
+
+A text without an entry is shown as declared, and a blank one throws `ArgumentException`. The language never changes
+`PrivacyCatalog.Version`, which hashes the text as declared.
 
 The components write no `lang` attribute: set it on the page, and on the component when
 `Texts` is in another language than the page.

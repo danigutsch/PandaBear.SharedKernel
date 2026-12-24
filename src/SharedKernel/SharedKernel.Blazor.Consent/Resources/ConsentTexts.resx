@@ -108,4 +108,50 @@
   <data name="LegalBasis.LegitimateInterests" xml:space="preserve"><value>legitimate interests</value></data>
   <data name="LegalBasis.Contract" xml:space="preserve"><value>performance of a contract</value></data>
   <data name="LegalBasis.LegalObligation" xml:space="preserve"><value>legal obligation</value></data>
+  <data name="Declaration.Purpose.Consent" xml:space="preserve"><value>Remembers the visitor's choices about cookies and similar technologies.</value></data>
+  <data name="Declaration.Purpose.Antiforgery" xml:space="preserve"><value>Protects forms against requests that another site sends in the visitor's name.</value></data>
+  <data name="Declaration.Purpose.Culture" xml:space="preserve"><value>Remembers the language the visitor chose.</value></data>
+  <data name="Declaration.Purpose.Session" xml:space="preserve"><value>Keeps the visitor signed in and completes the sign-in with the identity provider.</value></data>
+  <data name="Declaration.Purpose.Umami" xml:space="preserve"><value>Counts page views on the operator's own Umami server, from the server, without a script or a cookie.</value></data>
+  <data name="Declaration.Purpose.GoogleAnalytics" xml:space="preserve"><value>Measures how the site is used with Google Analytics.</value></data>
+  <data name="Declaration.Purpose.GoogleAdsSignals" xml:space="preserve"><value>Measures and personalises advertising with the ads signals of the Google tag.</value></data>
+  <data name="Declaration.Purpose.MetaPixel" xml:space="preserve"><value>Measures and personalises advertising with the Meta Pixel.</value></data>
+  <data name="Declaration.Purpose.Ga4Conversions" xml:space="preserve"><value>Reports conversions such as purchases from the server to Google Analytics, joined to the visitor's browser through the _ga cookie that the Google tag sets.</value></data>
+  <data name="Declaration.Purpose.MetaConversions" xml:space="preserve"><value>Reports conversions such as purchases from the server to Meta for advertising measurement, matched to the visitor's browser through the Meta Pixel cookies.</value></data>
+  <data name="Declaration.Cookie.Consent" xml:space="preserve"><value>Stores the version of the privacy declarations and the categories the visitor accepted.</value></data>
+  <data name="Declaration.Cookie.Antiforgery" xml:space="preserve"><value>Holds the antiforgery token of the visitor's browser session.</value></data>
+  <data name="Declaration.Cookie.Culture" xml:space="preserve"><value>Holds the name of the culture the visitor chose in the language switch.</value></data>
+  <data name="Declaration.Cookie.Session" xml:space="preserve"><value>Holds the sign-in session, or the identifier of the server-side ticket, in chunks when it is large.</value></data>
+  <data name="Declaration.Cookie.SignInCorrelation" xml:space="preserve"><value>Ties a sign-in answer to the browser that started it.</value></data>
+  <data name="Declaration.Cookie.SignInNonce" xml:space="preserve"><value>Protects the sign-in against a replayed identity token.</value></data>
+  <data name="Declaration.Cookie.GoogleVisitor" xml:space="preserve"><value>Tells visitors apart to measure how the site is used.</value></data>
+  <data name="Declaration.Cookie.GoogleSession" xml:space="preserve"><value>Keeps the session state of Google Analytics.</value></data>
+  <data name="Declaration.Cookie.GoogleAds" xml:space="preserve"><value>Measures how advertising leads to visits.</value></data>
+  <data name="Declaration.Cookie.MetaBrowser" xml:space="preserve"><value>Tells browsers apart to measure advertising on Meta.</value></data>
+  <data name="Declaration.Cookie.MetaClick" xml:space="preserve"><value>Remembers the advertisement that led to the visit.</value></data>
+  <data name="Declaration.Data.PageAddress" xml:space="preserve"><value>page address</value></data>
+  <data name="Declaration.Data.PageAddressPath" xml:space="preserve"><value>page address without query or fragment</value></data>
+  <data name="Declaration.Data.PagePath" xml:space="preserve"><value>page path and utm_* query values</value></data>
+  <data name="Declaration.Data.Referrer" xml:space="preserve"><value>referring page on another site, without query or fragment</value></data>
+  <data name="Declaration.Data.Language" xml:space="preserve"><value>first language tag of Accept-Language</value></data>
+  <data name="Declaration.Data.HostName" xml:space="preserve"><value>host name</value></data>
+  <data name="Declaration.Data.UserAgent" xml:space="preserve"><value>browser User-Agent</value></data>
+  <data name="Declaration.Data.ClientAddress" xml:space="preserve"><value>client address</value></data>
+  <data name="Declaration.Data.ClientNetwork" xml:space="preserve"><value>client address shortened to its network</value></data>
+  <data name="Declaration.Data.VisitorIdentifier" xml:space="preserve"><value>pseudonymous visitor identifier</value></data>
+  <data name="Declaration.Data.BrowserAndDevice" xml:space="preserve"><value>browser and device data</value></data>
+  <data name="Declaration.Data.ApproximateLocation" xml:space="preserve"><value>approximate location</value></data>
+  <data name="Declaration.Data.AdvertisingInteractions" xml:space="preserve"><value>advertising interactions</value></data>
+  <data name="Declaration.Data.PageViewsAndEvents" xml:space="preserve"><value>page views and events</value></data>
+  <data name="Declaration.Data.ConversionEvent" xml:space="preserve"><value>conversion event name and identifier</value></data>
+  <data name="Declaration.Data.ConversionValue" xml:space="preserve"><value>conversion value and currency</value></data>
+  <data name="Declaration.Data.GoogleClientIdentifier" xml:space="preserve"><value>Google Analytics client identifier from the _ga cookie</value></data>
+  <data name="Declaration.Data.GoogleConsentSignals" xml:space="preserve"><value>advertising consent signals (ad_user_data, ad_personalization)</value></data>
+  <data name="Declaration.Data.GoogleHashedContact" xml:space="preserve"><value>SHA-256 hashes of the e-mail address and phone number, only when the visitor gave them and consented to marketing</value></data>
+  <data name="Declaration.Data.MetaHashedContact" xml:space="preserve"><value>hashed e-mail address and phone number, when the visitor gave them</value></data>
+  <data name="Declaration.Data.MetaBrowserIdentifiers" xml:space="preserve"><value>Meta Pixel browser identifiers from the _fbp and _fbc cookies</value></data>
+  <data name="Declaration.Region.OwnServer" xml:space="preserve"><value>The operator's own server</value></data>
+  <data name="Declaration.Region.UnitedStates" xml:space="preserve"><value>United States (outside the EU and Brazil)</value></data>
+  <data name="Declaration.Region.Google" xml:space="preserve"><value>Outside the EU and Brazil: the United States and other countries where Google operates</value></data>
+  <data name="Declaration.Region.Meta" xml:space="preserve"><value>Outside the EU and Brazil: the United States and other countries where Meta operates</value></data>
 </root>

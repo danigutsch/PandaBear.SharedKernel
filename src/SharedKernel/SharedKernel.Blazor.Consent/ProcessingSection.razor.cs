@@ -25,7 +25,7 @@ public sealed partial class ProcessingSection
     {
         if (declaration.DataCategories.Count > 0)
         {
-            yield return Words.Format(NoticeKeys.ProcessingData, string.Join(", ", declaration.DataCategories));
+            yield return Words.Format(NoticeKeys.ProcessingData, string.Join(", ", declaration.DataCategories.Select(Words.DeclaredText)));
         }
 
         var stored = declaration.Cookies
