@@ -49,6 +49,52 @@ Use it instead of asserting on what `CreateClient` throws. When startup fails, t
 `WebApplicationFactory` still asks that host for a service, so `CreateClient` sometimes throws `ObjectDisposedException` and hides
 the reason. The host always logs the reason before it is disposed, and that logged exception is the one returned.
 
+## Endpoint permissions
+
+`AddApiAuthorization` of `PandaBear.SharedKernel.AspNetCore.Authentication` sets a fallback policy that admits every authenticated
+caller, so an endpoint mapped without a permission is open to all of them. `ShouldNamePermissionOnEveryEndpoint` finds such endpoints
+in one line per host:
+
+```csharp
+await using var factory = WebApplicationTestHost.Create<Program>();
+
+factory.Services.ShouldNamePermissionOnEveryEndpoint();
+```
+
+It extends `IServiceProvider`, so `WebApplicationFactory`, `KestrelTestHost`, `IHost` and `WebApplication` work the same way. The host must
+have started: a host without endpoints fails the check.
+
+| Endpoint | Result |
+| --- | --- |
+| `RequireAuthorization("orders.read")`, `[Authorize(Policy = "orders.read")]` | Passes |
+| `RequireAuthorization(policy => policy.RequirePermission("orders.read"))` | Passes |
+| `AllowAnonymous()`, `[AllowAnonymous]` | Passes |
+| No authorization, `RequireAuthorization()`, `[Authorize]` | Fails |
+| Roles, authentication schemes or an inline policy without a permission claim | Fails |
+
+The check trusts a policy name and does not inspect what the named policy requires. It throws `InvalidOperationException` and lists the
+method and route pattern of every offending endpoint:
+
+```text
+Endpoints that name no permission and do not allow anonymous access. Name a permission policy with RequireAuthorization, call AllowAnonymous, or exclude the endpoint with a reason:
+  DELETE /orders/{id:guid}
+  GET,POST /orders/export
+```
+
+An endpoint that has to stay without a permission is excluded by that listed text, with a reason. `ANY` stands for an endpoint
+that accepts every method.
+
+```csharp
+factory.Services.ShouldNamePermissionOnEveryEndpoint(new Dictionary<string, string>
+{
+    ["GET /openapi/{documentName}.json"] = "Mapped in Development only",
+});
+```
+
+An exclusion without a reason throws `ArgumentException`. An exclusion that no endpoint needs, because the endpoint is gone or names a
+permission, fails the check. Endpoints that depend on the environment, such as an OpenAPI document mapped only in Development, need
+their exclusion only when the test host runs in that environment.
+
 ## Fakes
 
 - `FakeFormFile`: in-memory `IFormFile`.

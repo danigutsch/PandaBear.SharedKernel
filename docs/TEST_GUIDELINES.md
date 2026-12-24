@@ -289,7 +289,7 @@ already owns its kind; add a package only when a new kind needs a dependency tha
 | `SharedKernel.Testing.Logging` | Recording and throwing `ILogger` fakes | `Microsoft.Extensions.Logging.Abstractions` |
 | `SharedKernel.Testing.AI` | Fixed-result and failing `IImageTextGenerator` with request capture | `SharedKernel.AI` |
 | `SharedKernel.Testing.MalwareScanning` | Clean, infected, throwing, blocking, and recording `IMalwareScanner` fakes | `SharedKernel.MalwareScanning` |
-| `SharedKernel.Testing.AspNetCore` | Web application factory helpers, form-file, browser-file and throwing-cache fakes | ASP.NET Core testing, `SharedKernel.Testing.Xunit` |
+| `SharedKernel.Testing.AspNetCore` | Web application factory helpers, the endpoint permission check, form-file, browser-file and throwing-cache fakes | ASP.NET Core testing, `SharedKernel.Testing.Xunit` |
 | `SharedKernel.Testing.Web` | bUnit element assertions | bUnit |
 | `SharedKernel.Testing.Playwright` | Playwright assertions, `ChromiumFact` and `ChromiumTheory` | Playwright, `SharedKernel.Testing.AspNetCore` |
 | `SharedKernel.Testing.Domain` | Domain event dispatcher and dispatch handler fakes | `SharedKernel.Domain` |
