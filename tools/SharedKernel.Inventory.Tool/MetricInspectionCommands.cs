@@ -41,5 +41,6 @@ internal static class MetricInspectionCommands
             p => new("alerts", MetricQuery.Instant("ALERTS", p.GetValue(step))), transport);
         MetricInspectionCommand.Add(parent, new Command("rules", "List the site's mounted native alert and recording rules.") { name },
             p => new("rules", Filter: p.GetValue(name)), transport);
+        AgentUsageCommandLine.Add(parent, transport);
     }
 }
