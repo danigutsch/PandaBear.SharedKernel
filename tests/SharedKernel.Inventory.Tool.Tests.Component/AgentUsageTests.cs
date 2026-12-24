@@ -45,6 +45,10 @@ public sealed class AgentUsageTests
               cacheWrite: gen_ai_client_inference_usage_cache_write_input_tokens_total
         """;
 
+    /// <summary>The counters <see cref="MetricForm"/> declares, as the text that follows <c>metrics:</c>.</summary>
+    private const string Counters = "\n      input: gen_ai_client_inference_usage_input_tokens_total\n      output: gen_ai_client_inference_usage_output_tokens_total\n"
+        + "      cacheRead: gen_ai_client_inference_usage_cache_read_input_tokens_total\n      cacheWrite: gen_ai_client_inference_usage_cache_write_input_tokens_total";
+
     private const string PerKind = """
         [{"metric":{"__name__":"gen_ai_client_inference_usage_input_tokens_total","gen_ai_agent_name":"build","gen_ai_request_model":"model-b"},"value":[1,"20"]},
          {"metric":{"__name__":"gen_ai_client_inference_usage_output_tokens_total","gen_ai_agent_name":"build","gen_ai_request_model":"model-b"},"value":[1,"300"]},
@@ -307,39 +311,44 @@ public sealed class AgentUsageTests
     }
 
     [Theory]
-    [InlineData("    metric: gen_ai_client_token_usage_total\n")]
-    [InlineData("    tokenTypes:\n      input: input\n")]
-    [InlineData("      tokenType: gen_ai_token_type\n")]
-    public async Task A_harness_that_mixes_the_two_ways_to_tell_token_kinds_apart_is_refused_without_a_query(string extra)
+    [InlineData(true, "    function: increase", "    metric: gen_ai_client_token_usage_total\n    function: increase")]
+    [InlineData(true, "    function: increase", "    tokenTypes:\n      input: input\n    function: increase")]
+    [InlineData(false, "    metric: gen_ai_client_token_usage_total\n", "")]
+    [InlineData(false, "\n    tokenTypes:\n      input: input\n      output: output", "")]
+    public async Task A_harness_that_mixes_the_two_ways_to_tell_token_kinds_apart_is_refused_without_a_query(bool perKind, string from, string to)
     {
         // Arrange
         using var f = new AgentUsageFixture();
+        var form = perKind ? MetricForm : LabelForm;
+        form.ShouldContain(from, StringComparison.Ordinal);
 
         // Act
-        var result = await f.Run([], LabelForm, MetricForm + extra);
+        var result = await f.Run([], LabelForm, form.Replace(from, to, StringComparison.Ordinal));
 
         // Assert
         result.ShouldNotLeakSecrets();
-        result.ShouldFail(2, "Invalid agent usage declaration");
+        result.ShouldFail(2, "Invalid agent usage declaration: A harness declares either metric and tokenTypes, or metrics.");
         f.Queries.ShouldBeEmpty();
     }
 
     [Theory]
-    [InlineData("      input: gen_ai_client_inference_usage_input_tokens_total\n", "      reasoning: gen_ai_client_inference_usage_input_tokens_total\n")]
-    [InlineData("input: gen_ai_client_inference_usage_input_tokens_total", "input: \"up|.+\"")]
-    [InlineData("input: gen_ai_client_inference_usage_input_tokens_total", "input: gen_ai.client.inference.usage.input_tokens")]
-    [InlineData("input: gen_ai_client_inference_usage_input_tokens_total", "input: gen_ai_client_inference_usage_output_tokens_total")]
-    public async Task An_invalid_counter_for_a_token_kind_is_refused_without_a_query(string from, string to)
+    [InlineData("      input: gen_ai_client_inference_usage_input_tokens_total\n", "      reasoning: gen_ai_client_inference_usage_input_tokens_total\n", "metrics must give each of")]
+    [InlineData("input: gen_ai_client_inference_usage_input_tokens_total", "input: \"up|.+\"", "metrics.input must be an identifier")]
+    [InlineData("input: gen_ai_client_inference_usage_input_tokens_total", "input: gen_ai.client.inference.usage.input_tokens", "metrics.input must be an identifier")]
+    [InlineData("input: gen_ai_client_inference_usage_input_tokens_total", "input: gen_ai_client_inference_usage_output_tokens_total", "metrics must give each of")]
+    [InlineData(Counters, " {}", "metrics must name at least one counter.")]
+    public async Task An_invalid_counter_for_a_token_kind_is_refused_without_a_query(string from, string to, string reason)
     {
         // Arrange
         using var f = new AgentUsageFixture();
+        MetricForm.ShouldContain(from, StringComparison.Ordinal);
 
         // Act
         var result = await f.Run([], LabelForm, MetricForm.Replace(from, to, StringComparison.Ordinal));
 
         // Assert
         result.ShouldNotLeakSecrets();
-        result.ShouldFail(2, "Invalid agent usage declaration");
+        result.ShouldFail(2, "Invalid agent usage declaration: " + reason);
         f.Queries.ShouldBeEmpty();
     }
 
@@ -361,22 +370,23 @@ public sealed class AgentUsageTests
     }
 
     [Theory]
-    [InlineData("service_name: \"a\\\"} or up{b=\\\"c\"")]
-    [InlineData("service_name: \"a b\"")]
-    [InlineData("service_name: \"\"")]
-    [InlineData("\"a,b\": c")]
-    [InlineData("service.name: c")]
-    public async Task A_label_value_that_could_reshape_the_query_is_refused_without_a_query(string matcher)
+    [InlineData("\n      service_name: \"a\\\"} or up{b=\\\"c\"", "match must map label names")]
+    [InlineData("\n      service_name: \"a b\"", "match must map label names")]
+    [InlineData("\n      service_name: \"\"", "Invalid site declaration field.")]
+    [InlineData("\n      \"a,b\": c", "match must map label names")]
+    [InlineData("\n      service.name: c", "match must map label names")]
+    [InlineData(" {}", "match must name at least one label.")]
+    public async Task A_label_value_that_could_reshape_the_query_is_refused_without_a_query(string match, string reason)
     {
         // Arrange
         using var f = new AgentUsageFixture();
 
         // Act
-        var result = await f.Run([], LabelForm, LabelForm + "\n    match:\n      " + matcher);
+        var result = await f.Run([], LabelForm, LabelForm + "\n    match:" + match);
 
         // Assert
         result.ShouldNotLeakSecrets();
-        result.ShouldFail(2, "Invalid agent usage declaration");
+        result.ShouldFail(2, "Invalid agent usage declaration: " + reason);
         f.Queries.ShouldBeEmpty();
     }
 
