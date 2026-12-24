@@ -210,6 +210,21 @@ jurisdiction. `AddUmami(configure: options => options.RequireConsent = true)` ta
 consent, the banner shows, and a page view reaches Umami only with Analytics consent. Self-hosted Umami keeps its rows until they are
 deleted, so `Retention` declares a period that the operator has to enforce in Umami's database.
 
+## Storage periods of web analytics
+
+Self-hosted Umami deletes nothing by itself, so a period that the notice names needs a job that enforces it. The
+[`umami-retention` command](../tools/SharedKernel.UmamiRetention.Tool/README.md) does this when a scheduler runs it. The notice then
+names two periods:
+
+- **Rows about visits** stay for the period that the command gets as `--row-months`. They are personal data: they hold a session id, the
+  country, region and city, the browser and the pages of a visit. Declare the same period as `Retention`.
+- **Daily totals** stay without a limit. They count views per day, website, page, referring site, country and device type, only
+  for groups of at least the configured number of visitors. The
+  [engine README](../src/SharedKernel/SharedKernel.UmamiRetention/README.md#why-the-totals-are-no-longer-personal-data) says why they are no longer
+  personal data.
+
+Without the scheduled command the first period is not true. Backups of the database need a period of their own.
+
 ## Operating in the European Union
 
 The rule that decides whether a banner is needed is not the GDPR but the national law that transposes Art. 5(3) of the ePrivacy

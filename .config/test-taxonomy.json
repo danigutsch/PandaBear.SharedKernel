@@ -186,6 +186,7 @@
     {"path":"src/SharedKernel/SharedKernel.Testing.Web/SharedKernel.Testing.Web.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Testing.Xunit/SharedKernel.Testing.Xunit.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"src/SharedKernel/SharedKernel.Testing/SharedKernel.Testing.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component","System","Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.UmamiRetention/SharedKernel.UmamiRetention.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Integration"]},
     {"path":"src/SharedKernel/SharedKernel.UploadSanitizing/SharedKernel.UploadSanitizing.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Vault.Bitwarden/SharedKernel.Vault.Bitwarden.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Vault.Import/SharedKernel.Vault.Import.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
@@ -206,6 +207,7 @@
     {"path":"tools/SharedKernel.GitHubApp.Tool/SharedKernel.GitHubApp.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.Secrets.Tool/SharedKernel.Secrets.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.Testing.CodeFixRunner/SharedKernel.Testing.CodeFixRunner.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
+    {"path":"tools/SharedKernel.UmamiRetention.Tool/SharedKernel.UmamiRetention.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Integration"]},
     {"path":"tools/SharedKernel.VaultManager.Tool/SharedKernel.VaultManager.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.Versioning.Tool/SharedKernel.Versioning.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]}
   ],
@@ -1304,6 +1306,15 @@
         {"sut":"src/SharedKernel/SharedKernel.Testing/SharedKernel.Testing.csproj","type":"Component","dependency":"temporary-git-repositories-and-loopback","capabilities":["AnalyzerTestHarness","BlockingReadStream"],"lane":"browser"},
         {"sut":"src/SharedKernel/SharedKernel.Testing/SharedKernel.Testing.csproj","type":"System","dependency":"playwright","capabilities":["AnalyzerTestHarness","BlockingReadStream"],"lane":"browser"},
         {"sut":"src/SharedKernel/SharedKernel.Testing.AI/SharedKernel.Testing.AI.csproj","type":"Unit","dependency":"in-process","capabilities":["image-text-generation-double"],"lane":"browser"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.UmamiRetention.Tests.Integration/SharedKernel.UmamiRetention.Tests.Integration.csproj",
+      "register": "tests/README.md",
+      "sharedExecutableReason": "The command and its engine run against the same Umami database schema on one PostgreSQL server.",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.UmamiRetention/SharedKernel.UmamiRetention.csproj","type":"Integration","dependency":"postgresql","capabilities":["UmamiRetentionJob"],"lane":"services"},
+        {"sut":"tools/SharedKernel.UmamiRetention.Tool/SharedKernel.UmamiRetention.Tool.csproj","type":"Integration","dependency":"postgresql","capabilities":["UmamiRetentionCommand"],"lane":"services"}
       ]
     },
     {
