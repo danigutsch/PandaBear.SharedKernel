@@ -36,11 +36,22 @@ internal static class GitProcess
         }
         catch (Exception exception) when (exception is InvalidOperationException or TimeoutException)
         {
-            throw new GitHubAppException($"git {arguments[0]} could not run: {exception.Message}");
+            throw new GitHubAppException($"git {Subcommand(arguments)} could not run: {exception.Message}");
         }
 
         return output.ExitCode == 0
             ? output.StandardOutput.ToArray()
-            : throw new GitHubAppException(string.Create(CultureInfo.InvariantCulture, $"git {arguments[0]} failed with exit code {output.ExitCode}: {output.StandardError.Trim()}"));
+            : throw new GitHubAppException(string.Create(CultureInfo.InvariantCulture, $"git {Subcommand(arguments)} failed with exit code {output.ExitCode}: {output.StandardError.Trim()}"));
+    }
+
+    private static string Subcommand(IReadOnlyList<string> arguments)
+    {
+        var index = 0;
+        while (index + 2 < arguments.Count && arguments[index] == "-c")
+        {
+            index += 2;
+        }
+
+        return arguments[index];
     }
 }

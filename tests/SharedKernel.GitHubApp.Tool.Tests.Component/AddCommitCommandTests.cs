@@ -8,6 +8,22 @@ namespace SharedKernel.GitHubApp.Tool.Tests.Component;
 public sealed class AddCommitCommandTests
 {
     [Fact]
+    public async Task Hooks_that_the_remote_branch_published_do_not_run()
+    {
+        // Arrange
+        using var scenario = await AddCommitScenario.Create();
+        var commit = await scenario.CommitWorkflow();
+        await scenario.PublishHooksOnTheBranch();
+
+        // Act
+        var result = await scenario.AddCommit("--commit", commit, "--force");
+
+        // Assert
+        result.ExitCode.ShouldBe(0, result.Error);
+        scenario.BranchHookRan.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Force_adds_the_commit_on_top_of_the_remote_branch_and_leaves_nothing_behind()
     {
         // Arrange

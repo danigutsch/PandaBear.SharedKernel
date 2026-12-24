@@ -52,6 +52,7 @@ public sealed class BranchCommitAdder(string directory)
     /// Fetches the branch, cherry-picks the commits onto its tip in a temporary worktree, removes the worktree and pushes
     /// the result. The push is never forced, so a branch that moved after the fetch refuses it. Renames are not followed:
     /// a change of a file that the branch renamed is a conflict, so a commit never changes a path that it does not name.
+    /// Hooks run from the hooks directory of the repository's own checkout, never from the files of the remote branch.
     /// </summary>
     /// <param name="remote">The name of the remote.</param>
     /// <param name="branch">The branch, which must exist on the remote.</param>
@@ -122,16 +123,17 @@ public sealed class BranchCommitAdder(string directory)
 
     private async Task<List<string>> Apply(string tip, string target, IReadOnlyList<LocalCommit> commits, CancellationToken cancellationToken)
     {
+        var hooks = await OwnHooks(cancellationToken).ConfigureAwait(false);
         var worktree = Directory.CreateTempSubdirectory("github-app-add-commit-").FullName;
         var created = false;
         try
         {
-            _ = await GitProcess.Run(directory, ["worktree", "add", "--quiet", "--detach", worktree, tip], InteractiveTimeout, cancellationToken).ConfigureAwait(false);
+            _ = await GitProcess.Run(directory, [.. hooks, "worktree", "add", "--quiet", "--detach", worktree, tip], InteractiveTimeout, cancellationToken).ConfigureAwait(false);
             created = true;
             var added = new List<string>();
             foreach (var commit in commits)
             {
-                await CherryPick(worktree, target, commit.Id, cancellationToken).ConfigureAwait(false);
+                await CherryPick(worktree, hooks, target, commit.Id, cancellationToken).ConfigureAwait(false);
                 added.Add(await new GitCommitReader(worktree).Resolve("HEAD", cancellationToken).ConfigureAwait(false));
             }
 
@@ -143,11 +145,21 @@ public sealed class BranchCommitAdder(string directory)
         }
     }
 
-    private static async Task CherryPick(string worktree, string target, string commitId, CancellationToken cancellationToken)
+    /// <summary>
+    /// Returns the <c>git</c> options that pin the hooks directory to the one of the repository's own checkout. A relative
+    /// <c>core.hooksPath</c> otherwise resolves inside the temporary worktree, whose files come from the remote branch.
+    /// </summary>
+    private async Task<string[]> OwnHooks(CancellationToken cancellationToken)
+    {
+        var hooks = await Text(directory, ["rev-parse", "--git-path", "hooks"], cancellationToken).ConfigureAwait(false);
+        return ["-c", "core.hooksPath=" + Path.GetFullPath(hooks, Path.GetFullPath(directory))];
+    }
+
+    private static async Task CherryPick(string worktree, string[] hooks, string target, string commitId, CancellationToken cancellationToken)
     {
         try
         {
-            _ = await GitProcess.Run(worktree, ["cherry-pick", "--strategy-option=no-renames", commitId], InteractiveTimeout, cancellationToken).ConfigureAwait(false);
+            _ = await GitProcess.Run(worktree, [.. hooks, "cherry-pick", "--strategy-option=no-renames", commitId], InteractiveTimeout, cancellationToken).ConfigureAwait(false);
         }
         catch (GitHubAppException exception)
         {

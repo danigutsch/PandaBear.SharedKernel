@@ -13,6 +13,7 @@ internal sealed class AddCommitScenario : IDisposable
     public const string Branch = "feature/a";
 
     private const string Workflow = ".github/workflows/ci.yml";
+    private const string BranchHooks = "branch-hooks";
     private readonly TemporaryDirectory _remote = new();
     private readonly TemporaryGitRepository _repository = new();
 
@@ -22,6 +23,8 @@ internal sealed class AddCommitScenario : IDisposable
     public ToolHarness Tool { get; }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private string BranchHookLog => Path.Combine(_remote.Path, "branch-hook.log");
 
     private string WorktreeLog => Path.Combine(_remote.Path, "worktree.log");
 
@@ -67,6 +70,31 @@ internal sealed class AddCommitScenario : IDisposable
         var id = await OtherWriterCommit();
         WriteWorktreeHook($"git --git-dir='{_remote.Path}' update-ref refs/heads/{Branch} {id}\n");
     }
+
+    /// <summary>
+    /// Publishes hooks on the remote branch and makes the repository look for its hooks in a directory relative to a
+    /// working tree, so that a working tree of the published branch finds the published hooks.
+    /// </summary>
+    public async Task PublishHooksOnTheBranch()
+    {
+        await Git("checkout", "--quiet", "--detach");
+        await Git("fetch", "--quiet", "origin", "refs/heads/" + Branch);
+        await Git("checkout", "--quiet", "FETCH_HEAD");
+        var hooks = Directory.CreateDirectory(Path.Combine(_repository.RootPath, BranchHooks));
+        foreach (var hook in new[] { "post-checkout", "post-commit", "prepare-commit-msg", "commit-msg" })
+        {
+            WriteScript(Path.Combine(hooks.FullName, hook), $"echo {hook} >> '{BranchHookLog}'");
+        }
+
+        await Git("add", BranchHooks);
+        await Git("commit", "--quiet", "--no-verify", "-m", "chore: hooks");
+        await Git("push", "--quiet", "origin", "HEAD:refs/heads/" + Branch);
+        await Git("checkout", "--quiet", "local");
+        await Git("config", "core.hooksPath", BranchHooks);
+    }
+
+    /// <summary>Gets whether a hook that the remote branch published ran.</summary>
+    public bool BranchHookRan => File.Exists(BranchHookLog);
 
     /// <summary>Makes the creation of the worktree fail after <c>git</c> registered it.</summary>
     public void FailTheWorktreeCreation() => WriteWorktreeHook("exit 1\n");
