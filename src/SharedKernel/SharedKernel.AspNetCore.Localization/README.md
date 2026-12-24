@@ -34,8 +34,8 @@ mechanics. It builds on the `SupportedCultures` and `ContentCulture` value objec
   are always localized; do not end a localized route with a segment that contains `.`.
 - `RememberCulture`: writes the remembered-choice cookie (HTTP-only, SameSite=Lax, session) from the endpoint of the visitor's explicit language switch.
   See [The remembered-choice cookie](#the-remembered-choice-cookie).
-- `CultureChoice`: `MapCultureChoice` maps the endpoint of the explicit language switch, which calls `RememberCulture`, and `Address` gives
-  the address that a form posts to. See [The language switch](#the-language-switch).
+- `CultureChoice`: `MapCultureChoice` maps the endpoint of the explicit language switch, which calls `RememberCulture`. `AddressOrHome`
+  gives the address that a form posts to for the page of the current request, and `Address` for a page the application knows. See [The language switch](#the-language-switch).
 - `CulturePath`: `TryParse`, `Prepend`, and `Switch` read, add, or swap the culture segment, for example to build
   language-switcher links.
 
@@ -62,9 +62,14 @@ builder.Services.AddCultureChoiceCookie();
 app.UseCulturePathRedirect(supported, excludedPrefixes: [new PathString(CultureChoice.DefaultPrefix)]);
 app.MapCultureChoice(supported);
 
-// For the button that chooses English on /pt/tours?page=2
-var address = CultureChoice.Address(en, "/pt/tours?page=2"); // /language/en?page=%2Fpt%2Ftours%3Fpage%3D2
+// For the button that chooses English on the page of the current request, such as /pt/tours?page=2
+var page = request.Path.ToUriComponent() + request.QueryString.ToUriComponent();
+var address = CultureChoice.AddressOrHome(en, page); // /language/en?page=%2Fpt%2Ftours%3Fpage%3D2
 ```
+
+The visitor controls the path and query of a request, and a server accepts some that are not a URL-escaped local address, such as a query
+with a raw control character or a path that starts with `//`. `AddressOrHome` then gives the address that leads to the home page of the
+chosen culture. `Address` throws an `ArgumentException` for such a page, so use it only for a page that the application itself names.
 
 `LanguageSwitcher` of `PandaBear.SharedKernel.Blazor.Site` renders the form with `PostsChoice` and one such address per language. Under a
 path base, put `Request.PathBase` in front of the address.

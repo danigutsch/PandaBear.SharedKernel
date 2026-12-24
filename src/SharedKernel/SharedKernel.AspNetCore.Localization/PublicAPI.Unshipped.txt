@@ -19,4 +19,5 @@ static SharedKernel.AspNetCore.Localization.CultureChoiceServiceCollectionExtens
 SharedKernel.AspNetCore.Localization.CultureChoice
 const SharedKernel.AspNetCore.Localization.CultureChoice.DefaultPrefix = "/language" -> string!
 static SharedKernel.AspNetCore.Localization.CultureChoice.Address(SharedKernel.BuildingBlocks.ContentCulture! culture, string! page, string! prefix = "/language") -> string!
+static SharedKernel.AspNetCore.Localization.CultureChoice.AddressOrHome(SharedKernel.BuildingBlocks.ContentCulture! culture, string? page, string! prefix = "/language") -> string!
 static SharedKernel.AspNetCore.Localization.CultureChoice.MapCultureChoice(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, SharedKernel.BuildingBlocks.SupportedCultures! supportedCultures, string! prefix = "/language", string! cookieName = "culture-choice") -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!

@@ -21,7 +21,7 @@ public sealed partial class LanguageSwitcher
 
     /// <summary>
     /// Gets or sets whether choosing a language posts to <see cref="LanguageLink.Href" /> instead of following it, for a site that
-    /// remembers the choice. Each address is then the endpoint of the choice, such as <c>CultureChoice.Address</c> of
+    /// remembers the choice. Each address is then the endpoint of the choice, such as <c>CultureChoice.AddressOrHome</c> of
     /// <c>PandaBear.SharedKernel.AspNetCore.Localization</c> gives. The default is <see langword="false" />.
     /// </summary>
     [Parameter]

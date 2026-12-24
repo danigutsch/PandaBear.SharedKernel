@@ -1,11 +1,15 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using SharedKernel.Privacy;
 
 namespace SharedKernel.AspNetCore.Localization.Tests.Component;
 
-/// <summary>A site in Portuguese and English, on an in-memory server, whose visitors choose a language with the mapped endpoint.</summary>
+/// <summary>
+/// A site in Portuguese and English, on an in-memory server, whose visitors choose a language with the mapped endpoint. Its page
+/// <c>/en/privacy</c> answers with the address of the switch to Portuguese for its own request.
+/// </summary>
 internal sealed class CultureChoiceTestApp : IAsyncDisposable
 {
     private readonly WebApplication _app;
@@ -33,6 +37,8 @@ internal sealed class CultureChoiceTestApp : IAsyncDisposable
         app.UsePathBase(pathBase);
         app.UseRouting();
         app.MapCultureChoice(LocalizationTestCultures.Supported);
+        app.MapGet("/en/privacy", static (HttpRequest request) =>
+            CultureChoice.AddressOrHome(LocalizationTestCultures.Pt, request.Path.ToUriComponent() + request.QueryString.ToUriComponent()));
         await app.StartAsync(TestContext.Current.CancellationToken);
         return new CultureChoiceTestApp(app);
     }
@@ -63,6 +69,19 @@ internal sealed class CultureChoiceTestApp : IAsyncDisposable
     /// <returns>The answer.</returns>
     public async Task<HttpResponseMessage> Get(string address) =>
         await _browser.GetAsync(new Uri(address, UriKind.Relative), TestContext.Current.CancellationToken);
+
+    /// <summary>Visits the page <c>/en/privacy</c> with a query that reaches the site as it is, where <see cref="Get" /> would escape it.</summary>
+    /// <param name="query">The raw query, with its <c>?</c>.</param>
+    /// <returns>The answered request.</returns>
+    public async Task<HttpContext> GetPrivacyPage(string query) =>
+        await _app.GetTestServer().SendAsync(
+            context =>
+            {
+                context.Request.Method = HttpMethods.Get;
+                context.Request.Path = "/en/privacy";
+                context.Request.QueryString = new QueryString(query);
+            },
+            TestContext.Current.CancellationToken);
 
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()

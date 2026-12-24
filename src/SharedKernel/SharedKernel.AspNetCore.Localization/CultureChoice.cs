@@ -22,7 +22,8 @@ public static class CultureChoice
 
     /// <summary>
     /// Gets the address that a form posts to in order to choose a culture and return to a page, for the <c>formaction</c> of a button.
-    /// The address has no path base; a site hosted under one puts <see cref="HttpRequest.PathBase" /> in front.
+    /// The address has no path base; a site hosted under one puts <see cref="HttpRequest.PathBase" /> in front. For a page taken from the
+    /// current request, use <see cref="AddressOrHome" />.
     /// </summary>
     /// <param name="culture">The chosen culture.</param>
     /// <param name="page">
@@ -45,6 +46,20 @@ public static class CultureChoice
 
         return $"{prefix}/{culture.Value}?page={Uri.EscapeDataString(page)}";
     }
+
+    /// <summary>
+    /// Gets the address that <see cref="Address" /> gives, or the one that leads to the home page of the culture when the page is not a
+    /// URL-escaped local address. It refuses no page, so a layout can pass the path and query of the current request, which the visitor
+    /// controls.
+    /// </summary>
+    /// <param name="culture">The chosen culture.</param>
+    /// <param name="page">The page to return to without the path base, as <see cref="Address" /> takes it, or any other text.</param>
+    /// <param name="prefix">The prefix that <see cref="MapCultureChoice" /> maps.</param>
+    /// <returns>The address, such as <c>/language/pt?page=%2F</c> for a page that is not a local address.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="culture" /> or <paramref name="prefix" /> is <see langword="null" />.</exception>
+    /// <exception cref="ArgumentException"><paramref name="prefix" /> is not a plain path.</exception>
+    public static string AddressOrHome(ContentCulture culture, string? page, string prefix = DefaultPrefix) =>
+        Address(culture, PageOrHome(page), prefix);
 
     /// <summary>
     /// Maps <c>POST {prefix}/{culture}?page=...</c>, the only place that sets the culture cookie. A post from another site is refused
@@ -109,7 +124,7 @@ public static class CultureChoice
         response.RememberCulture(chosen, supportedCultures, cookieName);
         var page = context.Request.Query["page"].ToString();
         response.StatusCode = StatusCodes.Status302Found;
-        response.Headers[HeaderNames.Location] = context.Request.PathBase.ToUriComponent() + Localize(IsLocalPage(page) ? page : "/", chosen, supportedCultures);
+        response.Headers[HeaderNames.Location] = context.Request.PathBase.ToUriComponent() + Localize(PageOrHome(page), chosen, supportedCultures);
     }
 
     /// <summary>Puts a page under a culture, in place of the culture segment it has. The rest of the address stays escaped as it is.</summary>
@@ -124,6 +139,8 @@ public static class CultureChoice
 
         return $"/{culture.Value}{(page[0] == '/' ? string.Empty : "/")}{page}";
     }
+
+    private static string PageOrHome(string? page) => IsLocalPage(page) ? page : "/";
 
     private static bool IsLocalPage([NotNullWhen(true)] string? page) =>
         page is ['/', ..] && Ascii.IsValid(page) && RedirectHttpResult.IsLocalUrl(page);
