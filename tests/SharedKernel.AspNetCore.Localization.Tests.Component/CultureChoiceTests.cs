@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.AspNetCore.Http;
 using static SharedKernel.AspNetCore.Localization.Tests.Component.LocalizationTestCultures;
 
 namespace SharedKernel.AspNetCore.Localization.Tests.Component;
@@ -97,6 +98,26 @@ public sealed class CultureChoiceTests
         answer.ShouldLeadTo("/pt/");
     }
 
+    [Theory]
+    [InlineData("?a=1", "/pt/privacy?a=1")]
+    [InlineData("?a=%01", "/pt/privacy?a=%01")]
+    [InlineData("?a=\u0001", "/pt/")]
+    public async Task A_page_shows_the_switch_for_any_query_it_is_requested_with(string query, string expected)
+    {
+        // Arrange
+        await using var site = await CultureChoiceTestApp.Start();
+
+        // Act
+        var shown = await site.GetPrivacyPage(query);
+        using var body = new StreamReader(shown.Response.Body);
+        var address = await body.ReadToEndAsync(TestContext.Current.CancellationToken);
+        using var answer = await site.Post(address);
+
+        // Assert
+        shown.Response.StatusCode.ShouldBe(StatusCodes.Status200OK);
+        answer.ShouldLeadTo(expected);
+    }
+
     [Fact]
     public async Task A_page_that_hides_another_host_behind_the_culture_stays_on_the_site()
     {
@@ -149,6 +170,23 @@ public sealed class CultureChoiceTests
 
         // Assert
         make.ShouldThrow<ArgumentException>().ParamName.ShouldBe("page");
+    }
+
+    [Theory]
+    [InlineData("/en/tours?page=2", "/language/pt?page=%2Fen%2Ftours%3Fpage%3D2")]
+    [InlineData(null, "/language/pt?page=%2F")]
+    [InlineData("", "/language/pt?page=%2F")]
+    [InlineData("gallery", "/language/pt?page=%2F")]
+    [InlineData("//other.example/", "/language/pt?page=%2F")]
+    [InlineData("https://other.example/", "/language/pt?page=%2F")]
+    [InlineData("/caf\u00e9", "/language/pt?page=%2F")]
+    public void An_address_for_any_page_falls_back_to_the_home_page(string? page, string expected)
+    {
+        // Act
+        var address = CultureChoice.AddressOrHome(Pt, page);
+
+        // Assert
+        address.ShouldBe(expected);
     }
 
     [Theory]
