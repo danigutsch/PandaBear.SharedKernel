@@ -21,6 +21,7 @@ internal static class MetricCommandLine
         };
         MetricInspectionCommands.Add(metrics, openTransport);
         RecordRunCommandLine.Add(metrics, openTransport, clock);
+        AgentUsageExportCommandLine.Add(metrics, openTransport, clock);
         DrillCommandLine.Add(metrics, openTransport, clock);
         return metrics;
     }

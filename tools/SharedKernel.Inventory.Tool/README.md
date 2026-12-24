@@ -456,6 +456,34 @@ A harness without any series in the window prints `<name>: no data in window`, a
 
 Check the totals against another source, such as the harness's own usage log, before trusting them, because a store can lose delta samples. Harnesses may also differ in whether their input count includes cached tokens; the command does not adjust for that.
 
+### Export the tokens agent harnesses recorded
+
+`inventory metrics agent-usage-export --site export.yml [--timeout 10]` sends the token usage that coding-agent harnesses recorded in a local ledger to one OTLP/HTTP address, as cumulative counters named after the OpenTelemetry GenAI conventions. A harness only appends lines; the command owns the totals, the encoding and the request, so every harness exports the same shape.
+
+```yaml
+version: 1
+otlpUrl: http://metrics.example.test:8428/opentelemetry/v1/metrics   # the full address, and the only destination
+ledger: usage                                                         # a directory, relative to this file
+```
+
+A harness appends one JSON object per model call, on its own line, to `usage.jsonl` in the ledger directory:
+
+```json
+{"harness":"hermes","provider":"anthropic","model":"model-a","agent":"build","input":100,"output":20,"reasoningOutput":5,"cacheRead":70,"cacheWrite":10}
+```
+
+`harness` is 1 to 64 letters, digits, `_`, `-` or `.`; `provider` and `model` are required and `agent` is optional, each at most 256 characters. `input` and `output` are required, the other counts default to 0, and every count is a whole number from 0 to 2^53. The counts have the meaning of the conventions: `input` includes the cached tokens that `cacheRead` and `cacheWrite` also count, and `output` includes the reasoning tokens. A harness that reports them separately adds them before it writes the line. Other fields are ignored.
+
+Each run adds the complete lines it has not read yet to the running totals in `totals.json`, saves them, and sends every total in one protobuf request. The five counters are `gen_ai.client.inference.usage.input_tokens`, `.output_tokens`, `.reasoning.output_tokens`, `.cache_read.input_tokens` and `.cache_write.input_tokens`, with the unit `{token}` and the attributes `gen_ai.operation.name` (`chat`), `gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.agent.name` when the line has an agent, and `gen_ai.token.modality` (`unknown`). Each harness is its own resource, with `service.name` set to the harness and `service.instance.id` to a random identifier that is created with the totals and tells one machine's ledger from another's.
+
+The start time of every point is the time the totals were created, and it never changes, because a new start time tells a store that the counter was reset. That is why the request is encoded here and not by a metrics SDK, which takes the start time from the running process.
+
+The command prints `{"exported":true,"lines":<new lines>,"series":<series>}` and exits 0. Without a ledger and totals, or while another export holds `export.lock`, it prints `{"exported":false,"reason":"..."}`, sends nothing and exits 0. It exits 2 and sends nothing for an invalid declaration, an unreadable totals file, and a ledger line that is not a usage record, which it names by number (`REJECTED`); the totals do not move, so correct or remove that line and run again. When the endpoint cannot be reached or does not accept the request, the command exits 2 with `UNPROVEN`: the totals are already saved, and the next run sends them again, so nothing is lost. No message contains the address.
+
+The ledger is only ever appended to. To start a new one, empty or delete `usage.jsonl` while no harness is writing: a ledger shorter than the part already read is read from its start, and its lines add to the totals. Keep `totals.json`; without it every counter starts again from zero under a new instance identifier.
+
+In `metrics agent-usage`, declare such a harness with `metrics`, `function: increase_pure` and `match: { service_name: <harness> }`; the store's names for the counters and labels depend on its naming options.
+
 ### Record what an apply lane did
 
 `inventory metrics record-run --site record.yml --exit-code <n> (--lane <name> | -- <ansible command>) [--no-push]` records when an apply lane last ran and last worked, and what it exited with, as a local state file and as three pushed series per lane.
