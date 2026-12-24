@@ -1,0 +1,26 @@
+version: 1
+metricsUrl: http://metrics.example.test:8428
+harnesses:
+  - name: claude-code
+    metric: claude_code_token_usage_tokens_total
+    function: sum_over_time   # delta temporality: each stored sample is an increment
+    labels:
+      model: model
+      agent: agent_name
+      source: query_source   # optional: names the requests without an agent
+      tokenType: type
+    tokenTypes:
+      input: input
+      output: output
+      cacheRead: cacheRead
+      cacheCreation: cacheWrite
+  - name: opencode
+    metric: gen_ai_client_token_usage_total
+    function: increase   # cumulative temporality: each stored sample is a running total
+    labels:
+      model: gen_ai_request_model
+      agent: gen_ai_agent_name
+      tokenType: gen_ai_token_type
+    tokenTypes:
+      input: input
+      output: output

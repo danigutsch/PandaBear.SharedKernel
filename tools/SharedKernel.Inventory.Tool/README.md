@@ -408,6 +408,35 @@ metricsUrl: http://metrics.example.test:8428   # needed by report only
 notificationIntegration: ntfy             # optional
 ```
 
+### Report the tokens each agent harness spent
+
+`inventory metrics agent-usage --site samples/homelab/agent-usage/site.yaml [--window 7d] [--json] [--timeout 10]` reads the token counters of the declared coding-agent harnesses from a VictoriaMetrics store and prints one table by harness, agent and model, largest output first, with each row's share of all output tokens. It reports tokens only, never a price. No harness is built in: the declaration names each one's counter and labels.
+
+```yaml
+version: 1
+metricsUrl: http://metrics.example.test:8428
+harnesses:
+  - name: opencode
+    metric: gen_ai_client_token_usage_total
+    function: increase                 # cumulative counters; sum_over_time for delta ones
+    labels:
+      model: gen_ai_request_model
+      agent: gen_ai_agent_name         # optional
+      source: request_source           # optional: names the requests without an agent
+      tokenType: gen_ai_token_type
+    tokenTypes:                        # the harness's value: input, output, cacheRead or cacheWrite
+      input: input
+      output: output
+```
+
+The command sends one instant query for each harness, `sum by (<agent>, <source>, <model>, <token type>) (<function>(<metric>[<window>]))`, leaving out the labels that are not declared. The metric and label names must be plain identifiers, the function one of the three below, and the window is a whole number of up to four digits followed by `s`, `m`, `h`, `d` or `w`; anything else is refused before a query is sent. A series without the agent label is reported as its `source` value in parentheses, such as `(auxiliary)`, when that label is declared and set, and as `(main)` otherwise. A series with an agent ignores its source. A series without the model label is reported as `(unknown)`. A token type that `tokenTypes` does not list is left out. A `-` in the table, or `null` in the JSON, means that the store has no series for that count, which is not a count of zero.
+
+A harness without any series in the window prints `<name>: no data in window`, and one whose series all have undeclared token types says so. The JSON is an object with `window`, `rows`, `noData` and `undeclaredTokenTypes`, where the last two name those harnesses. The command exits 0 when every harness was answered, even without data. An invalid declaration or option, a refused query (`REJECTED`) and an unavailable store or unreadable result (`UNPROVEN`) exit 2 and print no table.
+
+`function` is required and has no default, because it has to match the temporality the harness exports with. Use `sum_over_time` for delta temporality, where each stored sample is an increment, and `increase` or `increase_pure` for cumulative temporality, where each sample is a running total. The wrong choice silently gives wrong totals: the command cannot detect it. `increase` and `increase_pure` differ in how they count the first sample of a new series, which matters for many short sessions.
+
+Check the totals against another source, such as the harness's own usage log, before trusting them, because a store can lose delta samples. Harnesses may also differ in whether their input count includes cached tokens; the command does not adjust for that.
+
 ### Record what an apply lane did
 
 `inventory metrics record-run --site record.yml --exit-code <n> (--lane <name> | -- <ansible command>) [--no-push]` records when an apply lane last ran and last worked, and what it exited with, as a local state file and as three pushed series per lane.

@@ -6,6 +6,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <None Include="../../samples/homelab/agent-usage/site.yaml" Link="Sites/agent-usage.yaml" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../samples/homelab/archive-health/site.yaml" Link="Sites/archives/site.yaml" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../samples/homelab/archive-health/sources.yaml" Link="Sites/archives/sources.yaml" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../samples/homelab/dashboards/boards/workshop.json" Link="Sites/dashboards/boards/workshop.json" CopyToOutputDirectory="PreserveNewest" />
