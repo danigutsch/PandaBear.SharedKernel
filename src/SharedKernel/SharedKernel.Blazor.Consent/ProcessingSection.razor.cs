@@ -25,7 +25,7 @@ public sealed partial class ProcessingSection
     {
         if (declaration.DataCategories.Count > 0)
         {
-            yield return Words.Format(NoticeKeys.ProcessingData, string.Join(", ", declaration.DataCategories));
+            yield return Words.Format(NoticeKeys.ProcessingData, string.Join(", ", declaration.DataCategories.Select(Words.DeclaredText)));
         }
 
         var stored = declaration.Cookies
@@ -44,7 +44,7 @@ public sealed partial class ProcessingSection
 
         if (declaration.Processor is not null || declaration.Retention is not null)
         {
-            var period = declaration.Retention is { } retention ? Words.Lifetime(retention) : Words.Get(ConsentTexts.LifetimeUnknown);
+            var period = declaration.Retention is { } retention ? Words.Retention(retention) : Words.Get(ConsentTexts.LifetimeUnknown);
             yield return Words.Format(NoticeKeys.ProcessingRetention, period);
         }
     }

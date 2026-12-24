@@ -12,11 +12,11 @@ public sealed class DataFlowDeclaration
     /// <param name="retention">How long the processor keeps the data, or <see langword="null"/> when it is not kept or not known.</param>
     /// <exception cref="ArgumentException">A data category is blank.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="retention"/> is not positive.</exception>
-    public DataFlowDeclaration(IEnumerable<string>? dataCategories = null, ProcessorDeclaration? processor = null, TimeSpan? retention = null)
+    public DataFlowDeclaration(IEnumerable<string>? dataCategories = null, ProcessorDeclaration? processor = null, RetentionPeriod? retention = null)
     {
-        if (retention is { } span)
+        if (retention is { IsPositive: false })
         {
-            ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(span, TimeSpan.Zero, nameof(retention));
+            throw new ArgumentOutOfRangeException(nameof(retention), "The retention must be greater than zero.");
         }
 
         var copy = dataCategories?.ToArray() ?? [];
@@ -37,5 +37,5 @@ public sealed class DataFlowDeclaration
     public ProcessorDeclaration? Processor { get; }
 
     /// <summary>Gets how long the processor keeps the data, or <see langword="null"/> when it is not kept or not known.</summary>
-    public TimeSpan? Retention { get; }
+    public RetentionPeriod? Retention { get; }
 }

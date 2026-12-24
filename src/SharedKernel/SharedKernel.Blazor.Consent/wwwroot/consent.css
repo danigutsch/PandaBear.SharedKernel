@@ -203,6 +203,21 @@
     white-space: pre-line;
 }
 
+.operator-identification {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.operator-identification dt,
+.operator-identification dd {
+    display: inline;
+    margin: 0;
+}
+
+.operator-identification dt::after {
+    content: ": ";
+}
+
 .privacy-notice__list {
     margin: 0;
     padding-inline-start: 1.25rem;

@@ -43,6 +43,24 @@ public sealed class OperatorProfileTests
         none.ShouldBeNull();
     }
 
+    [Fact]
+    public void One_transfer_covers_every_declaration_of_a_recipient_and_an_entry_for_the_declared_name_wins()
+    {
+        // Arrange
+        var mailing = new ProcessorDeclaration("Example Mailer", "Northland", selfHosted: false);
+        var reports = new ProcessorDeclaration("Example Mailer Reports", "Southland", selfHosted: false) { Recipient = "Example Mailer" };
+        var byRecipient = new DataTransfer { Processor = "example mailer" };
+        var byName = new DataTransfer { Processor = "Example Mailer Reports" };
+
+        // Act
+        var covered = new[] { mailing, reports }.Select(new OperatorProfile { Transfers = { byRecipient } }.FindTransfer).ToArray();
+        var named = new OperatorProfile { Transfers = { byRecipient, byName } }.FindTransfer(reports);
+
+        // Assert
+        covered.ShouldBe([byRecipient, byRecipient]);
+        named.ShouldBeSameAs(byName);
+    }
+
     [Theory]
     [InlineData("pt-BR", "Brazilian")]
     [InlineData("pt-PT", "Portuguese")]

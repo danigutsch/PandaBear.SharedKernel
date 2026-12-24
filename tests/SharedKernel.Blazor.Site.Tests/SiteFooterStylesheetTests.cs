@@ -49,6 +49,22 @@ public sealed class SiteFooterStylesheetTests
     }
 
     [Fact]
+    public void A_language_button_is_a_44px_tap_target_that_looks_like_a_language_link()
+    {
+        // Act
+        var css = File.ReadAllText(SiteFiles.StylesheetPath());
+        var button = SiteFiles.Rule(css, ".site-language-switcher button");
+        var current = SiteFiles.Rule(css, ".site-language-switcher button[aria-current=\"true\"]");
+
+        // Assert
+        button.ShouldContain("min-block-size: 2.75rem", StringComparison.Ordinal);
+        button.ShouldContain("min-inline-size: 2.75rem", StringComparison.Ordinal);
+        button.ShouldContain("font: inherit", StringComparison.Ordinal);
+        current.ShouldContain("background: var(--site-color-primary)", StringComparison.Ordinal);
+        current.ShouldContain("color: var(--site-color-on-primary)", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Footer_and_language_links_are_44px_tap_targets_below_the_breakpoint_and_pager_links_always()
     {
         // Arrange

@@ -43,16 +43,16 @@ public sealed partial class CookiePolicyTable
         var cookies = Catalog.Declarations
             .SelectMany(static declaration => declaration.Cookies.Select(cookie => (declaration, cookie)))
             .Where(pair => pair.cookie.Category == category)
-            .Select(pair => new CookieRow(pair.cookie.Name, pair.cookie.Purpose, _texts.Lifetime(pair.cookie.Lifetime), Provider(pair.declaration.Processor, pair.cookie)))
+            .Select(pair => new CookieRow(pair.cookie.Name, _texts.DeclaredText(pair.cookie.Purpose), _texts.Lifetime(pair.cookie.Lifetime), Provider(pair.declaration.Processor, pair.cookie)))
             .ToArray();
         var processors = Catalog.Declarations
             .Where(declaration => declaration.Category == category && declaration.Processor is not null)
             .Select(declaration => new ProcessorRow(
                 ProcessorName(declaration.Processor!),
-                declaration.Processor!.Region,
-                declaration.Purpose,
-                string.Join(", ", declaration.DataCategories),
-                declaration.Retention is { } retention ? _texts.Lifetime(retention) : _texts.Get(ConsentTexts.LifetimeUnknown),
+                _texts.DeclaredText(declaration.Processor!.Region),
+                _texts.DeclaredText(declaration.Purpose),
+                string.Join(", ", declaration.DataCategories.Select(_texts.DeclaredText)),
+                declaration.Retention is { } retention ? _texts.Retention(retention) : _texts.Get(ConsentTexts.LifetimeUnknown),
                 declaration.Processor.NoticeLink))
             .ToArray();
         return new CategoryGroup(category, cookies, processors);
@@ -64,7 +64,7 @@ public sealed partial class CookiePolicyTable
             : _texts.Get(cookie.FirstParty ? ConsentTexts.PolicyFirstParty : ConsentTexts.PolicyThirdParty);
 
     private string ProcessorName(ProcessorDeclaration processor) =>
-        processor.SelfHosted ? _texts.Format(ConsentTexts.PolicySelfHosted, processor.Name) : processor.Name;
+        processor.SelfHosted ? _texts.Format(ConsentTexts.PolicySelfHosted, processor.Recipient) : processor.Recipient;
 
     private sealed record CategoryGroup(ConsentCategory Category, IReadOnlyList<CookieRow> Cookies, IReadOnlyList<ProcessorRow> Processors);
 

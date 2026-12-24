@@ -27,5 +27,8 @@ internal static class Ga4PrivacyDeclaration
                 "Google Analytics (Google LLC)",
                 "Outside the EU and Brazil: the United States and other countries where Google operates",
                 selfHosted: false,
-                noticeLink: new Uri("https://policies.google.com/privacy"))));
+                noticeLink: new Uri("https://policies.google.com/privacy"))
+            {
+                Recipient = "Google LLC",
+            }));
 }

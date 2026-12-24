@@ -237,6 +237,26 @@ public sealed class PrivacyNoticeTests : BunitContext
         empty.FindAll(NoticeMarkup.Section("retention")).ShouldBeEmpty("nothing is configured to be kept");
     }
 
+    [Theory]
+    [InlineData("en", "6 months", "5 years", "13 months")]
+    [InlineData("pt-BR", "6 meses", "5 anos", "13 meses")]
+    public void Periods_in_months_and_years_are_shown_as_such(string culture, string logs, string bookings, string counts)
+    {
+        // Arrange
+        using var ui = new UiCulture(culture);
+        var profile = Profiles.Large();
+        profile.ServerLogRetention = RetentionPeriod.FromMonths(6);
+        profile.Retention[0].Period = RetentionPeriod.FromYears(5);
+        using var site = this.InstallNotice(profile, Features.SelfHostedCounterKept(RetentionPeriod.FromMonths(13)));
+
+        // Act
+        var cut = Render<PrivacyNotice>(parameters => parameters.Add(component => component.PreferencesHref, "/"));
+
+        // Assert
+        cut.FindAll(NoticeMarkup.Section("retention") + " dd").Select(period => NoticeMarkup.Squash(period.TextContent)).ShouldBe([logs, bookings]);
+        cut.Find(NoticeMarkup.Section("processing")).TextContent.ShouldContain(counts, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Sections_can_be_placed_one_by_one_at_another_heading_level()
     {

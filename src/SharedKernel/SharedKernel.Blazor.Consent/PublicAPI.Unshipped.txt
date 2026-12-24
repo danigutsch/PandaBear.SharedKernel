@@ -104,8 +104,15 @@ SharedKernel.Blazor.Consent.WithdrawalSection
 SharedKernel.Blazor.Consent.WithdrawalSection.PreferencesHref.get -> string!
 SharedKernel.Blazor.Consent.WithdrawalSection.PreferencesHref.set -> void
 SharedKernel.Blazor.Consent.WithdrawalSection.WithdrawalSection() -> void
-static SharedKernel.Blazor.Consent.ConsentTexts.For(System.Globalization.CultureInfo! culture, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? replacements = null) -> SharedKernel.Blazor.Consent.ConsentTexts!
+static SharedKernel.Blazor.Consent.ConsentTexts.For(System.Globalization.CultureInfo! culture, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? replacements = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? declaredTexts = null) -> SharedKernel.Blazor.Consent.ConsentTexts!
 static SharedKernel.Blazor.Consent.GoogleTagOptions.DefaultWaitForUpdate.get -> System.TimeSpan
 static SharedKernel.Blazor.Consent.GoogleTagOptions.MaximumWaitForUpdate.get -> System.TimeSpan
 static SharedKernel.Blazor.Consent.TagServiceCollectionExtensions.AddGoogleTag(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<SharedKernel.Blazor.Consent.GoogleTagOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static SharedKernel.Blazor.Consent.TagServiceCollectionExtensions.AddMetaPixel(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<SharedKernel.Blazor.Consent.MetaPixelOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+SharedKernel.Blazor.Consent.ConsentTexts.DeclaredText(string! text) -> string!
+SharedKernel.Blazor.Consent.OperatorIdentification
+SharedKernel.Blazor.Consent.OperatorIdentification.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+SharedKernel.Blazor.Consent.OperatorIdentification.AdditionalAttributes.set -> void
+SharedKernel.Blazor.Consent.OperatorIdentification.Class.get -> string?
+SharedKernel.Blazor.Consent.OperatorIdentification.Class.set -> void
+SharedKernel.Blazor.Consent.OperatorIdentification.OperatorIdentification() -> void

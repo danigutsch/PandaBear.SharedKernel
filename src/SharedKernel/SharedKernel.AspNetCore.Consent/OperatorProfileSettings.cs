@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using SharedKernel.Privacy;
@@ -162,19 +161,19 @@ internal sealed class OperatorProfileSettings
         return null;
     }
 
-    private TimeSpan? Period(LayeredSettings setting)
+    private RetentionPeriod? Period(LayeredSettings setting)
     {
         if (setting.Text is not { } text)
         {
             return null;
         }
 
-        if (TimeSpan.TryParse(text, CultureInfo.InvariantCulture, out var period))
+        if (RetentionPeriod.TryParse(text, out var period))
         {
             return period;
         }
 
-        _failures.Add($"{setting.Path} must be a time span such as '30.00:00:00' for 30 days.");
+        _failures.Add($"{setting.Path} must be a time span such as '30.00:00:00' for 30 days, or a number of months or years such as 'P13M' or 'P5Y'.");
         return null;
     }
 

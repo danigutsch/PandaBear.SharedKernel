@@ -46,7 +46,7 @@ public sealed class OperatorProfile
     public IList<LegalBasisStatement> LegalBases { get; } = [];
 
     /// <summary>Gets or sets how long server logs are kept, or <see langword="null"/> when the notice says nothing about server logs.</summary>
-    public TimeSpan? ServerLogRetention { get; set; }
+    public RetentionPeriod? ServerLogRetention { get; set; }
 
     /// <summary>Gets the retention of other data that no declaration covers.</summary>
     public IList<RetentionStatement> Retention { get; } = [];
@@ -98,7 +98,7 @@ public sealed class OperatorProfile
         return !processor.SelfHosted && !Regions.Contains(processor.Region, StringComparer.OrdinalIgnoreCase);
     }
 
-    /// <summary>Finds the configured transfer of a processor: the one that names the processor, else the one that names its region.</summary>
+    /// <summary>Finds the configured transfer of a processor: the one that names the processor as declared, else the one that names its recipient, else the one that names its region.</summary>
     /// <param name="processor">The processor.</param>
     /// <returns>The transfer, or <see langword="null"/> when none is configured.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="processor"/> is <see langword="null"/>.</exception>
@@ -107,6 +107,7 @@ public sealed class OperatorProfile
         ArgumentNullException.ThrowIfNull(processor);
 
         return Transfers.FirstOrDefault(transfer => string.Equals(transfer.Processor, processor.Name, StringComparison.OrdinalIgnoreCase))
+            ?? Transfers.FirstOrDefault(transfer => string.Equals(transfer.Processor, processor.Recipient, StringComparison.OrdinalIgnoreCase))
             ?? Transfers.FirstOrDefault(transfer => string.Equals(transfer.Region, processor.Region, StringComparison.OrdinalIgnoreCase));
     }
 }

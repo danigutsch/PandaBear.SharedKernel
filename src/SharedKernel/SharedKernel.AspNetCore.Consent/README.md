@@ -73,7 +73,7 @@ The profile is checked when the host starts, and one `OptionsValidationException
 | A required value is missing or blank | the host starts and the notice shows a "not configured" marker | the host stops |
 | A declared processor outside `Regions` has no `Transfers` entry | the same | the host stops; the message names the processor from its declaration |
 | A declared feature that needs no consent has no `LegalBases` entry | the same | the host stops; the message names the feature from its declaration |
-| A value is invalid: not an e-mail address, not an absolute `https` address, not a positive time span, not a known regime, safeguard or legal basis | the host stops | the host stops |
+| A value is invalid: not an e-mail address, not an absolute `https` address, not a positive period (a time span such as `30.00:00:00`, or months or years such as `P13M` and `P5Y`), not a known regime, safeguard or legal basis | the host stops | the host stops |
 | `Localized` has a section that names no culture, a key that cannot differ by culture, or an entry the profile does not have | the host stops | the host stops |
 
 ## The consent cookie

@@ -34,6 +34,8 @@ mechanics. It builds on the `SupportedCultures` and `ContentCulture` value objec
   are always localized; do not end a localized route with a segment that contains `.`.
 - `RememberCulture`: writes the remembered-choice cookie (HTTP-only, SameSite=Lax, session) from the endpoint of the visitor's explicit language switch.
   See [The remembered-choice cookie](#the-remembered-choice-cookie).
+- `CultureChoice`: `MapCultureChoice` maps the endpoint of the explicit language switch, which calls `RememberCulture`, and `Address` gives
+  the address that a form posts to. See [The language switch](#the-language-switch).
 - `CulturePath`: `TryParse`, `Prepend`, and `Switch` read, add, or swap the culture segment, for example to build
   language-switcher links.
 
@@ -48,6 +50,36 @@ Opinion 04/2012 (WP194) section 3.6, a language preference cookie is exempt from
 only for a session or a short time, so it is strictly necessary. It is marked `IsEssential = true`, so a cookie-consent policy
 (`CookiePolicyOptions.CheckConsentNeeded`) does not suppress it. A longer-lived choice would need consent or a visible notice
 at the switch.
+
+### The language switch
+
+`MapCultureChoice` maps `POST /language/{culture}?page=...`. It is the only endpoint of the package that sets the cookie, and it works
+without a script:
+
+```csharp
+builder.Services.AddCultureChoiceCookie();
+
+app.UseCulturePathRedirect(supported, excludedPrefixes: [new PathString(CultureChoice.DefaultPrefix)]);
+app.MapCultureChoice(supported);
+
+// For the button that chooses English on /pt/tours?page=2
+var address = CultureChoice.Address(en, "/pt/tours?page=2"); // /language/en?page=%2Fpt%2Ftours%3Fpage%3D2
+```
+
+`LanguageSwitcher` of `PandaBear.SharedKernel.Blazor.Site` renders the form with `PostsChoice` and one such address per language. Under a
+path base, put `Request.PathBase` in front of the address.
+
+| Request | Answer |
+| --- | --- |
+| From a page of the site | 302 to the same page in the chosen culture, query kept, with the cookie |
+| Posted by another site | 400, no cookie |
+| A culture that is not supported | 404, no cookie |
+| `page` missing, not URL-escaped, or not a local address (`https://...`, `//...`) | 302 to the home page of the chosen culture, with the cookie |
+| GET | 405, no cookie |
+
+The cross-site check is the framework's `ICsrfProtection`: `Sec-Fetch-Site`, else `Origin`. It needs no token, so a page with the switch
+sets no antiforgery cookie and stays in shared caches. A client that sends neither header is not a browser and is let through; it can only
+set its own cookie. Answers carry `Cache-Control: no-store`.
 
 ### Declaring the cookie in the privacy catalog
 

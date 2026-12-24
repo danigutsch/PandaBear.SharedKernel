@@ -129,4 +129,45 @@ public sealed class ConsentTextsTests
         // Assert
         word.ShouldBe("Personalizar");
     }
+
+    [Fact]
+    public void An_application_supplies_the_texts_of_its_own_declarations()
+    {
+        // Arrange
+        var texts = ConsentTexts.For(new CultureInfo("pt-BR"), declaredTexts: new Dictionary<string, string> { ["Counts visits."] = "Conta visitas." });
+
+        // Act
+        var own = texts.DeclaredText("Counts visits.");
+        var unknown = texts.DeclaredText("Shows advertisements.");
+
+        // Assert
+        own.ShouldBe("Conta visitas.");
+        unknown.ShouldBe("Shows advertisements.", userMessage: "a text without a translation is shown as declared");
+    }
+
+    [Fact]
+    public void A_shipped_declaration_text_is_replaced_by_key_or_by_its_declared_words()
+    {
+        // Arrange
+        var byKey = ConsentTexts.For(new CultureInfo("en"), new Dictionary<string, string> { ["Declaration.Data.PageAddress"] = "address of the page" });
+        var byWords = ConsentTexts.For(new CultureInfo("en"), declaredTexts: new Dictionary<string, string> { ["page address"] = "the page you visit" });
+
+        // Act
+        var first = byKey.DeclaredText("page address");
+        var second = byWords.DeclaredText("page address");
+
+        // Assert
+        first.ShouldBe("address of the page");
+        second.ShouldBe("the page you visit");
+    }
+
+    [Fact]
+    public void A_blank_text_of_a_declaration_is_refused()
+    {
+        // Act
+        var create = () => ConsentTexts.For(new CultureInfo("en"), declaredTexts: new Dictionary<string, string> { ["Counts visits."] = " " });
+
+        // Assert
+        create.ShouldThrow<ArgumentException>().ParamName.ShouldBe("declaredTexts");
+    }
 }

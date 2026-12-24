@@ -116,7 +116,7 @@ public sealed class PrivacyCatalog
             Field(text, declaration.Purpose);
             Field(text, declaration.Category.ToString());
             Field(text, declaration.RequiresConsent ? "consent" : "no-consent");
-            Field(text, Span(declaration.Retention));
+            Field(text, Period(declaration.Retention));
             Field(text, string.Join(string.Empty, declaration.Cookies.Select(Of).Order(StringComparer.Ordinal)));
             Field(text, string.Join(string.Empty, declaration.BrowserStorageKeys.Select(Length).Order(StringComparer.Ordinal)));
             Field(text, string.Join(string.Empty, declaration.DataCategories.Select(Length).Order(StringComparer.Ordinal)));
@@ -147,6 +147,8 @@ public sealed class PrivacyCatalog
         }
 
         private static string Span(TimeSpan? span) => span?.Ticks.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+
+        private static string Period(RetentionPeriod? period) => period is { Months: > 0 } months ? months.ToString() : Span(period?.Duration);
 
         private static void Field(StringBuilder text, string value) => text.Append(Length(value));
 

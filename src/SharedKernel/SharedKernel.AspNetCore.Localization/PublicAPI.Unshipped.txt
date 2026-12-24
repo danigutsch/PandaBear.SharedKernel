@@ -16,3 +16,7 @@ static SharedKernel.AspNetCore.Localization.PathRequestLocalizationExtensions.Us
 static SharedKernel.AspNetCore.Localization.PathRequestLocalizationExtensions.UsePathRequestLocalization(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app, SharedKernel.BuildingBlocks.SupportedCultures! supportedCultures) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
 SharedKernel.AspNetCore.Localization.CultureChoiceServiceCollectionExtensions
 static SharedKernel.AspNetCore.Localization.CultureChoiceServiceCollectionExtensions.AddCultureChoiceCookie(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! cookieName = "culture-choice") -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+SharedKernel.AspNetCore.Localization.CultureChoice
+const SharedKernel.AspNetCore.Localization.CultureChoice.DefaultPrefix = "/language" -> string!
+static SharedKernel.AspNetCore.Localization.CultureChoice.Address(SharedKernel.BuildingBlocks.ContentCulture! culture, string! page, string! prefix = "/language") -> string!
+static SharedKernel.AspNetCore.Localization.CultureChoice.MapCultureChoice(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, SharedKernel.BuildingBlocks.SupportedCultures! supportedCultures, string! prefix = "/language", string! cookieName = "culture-choice") -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
