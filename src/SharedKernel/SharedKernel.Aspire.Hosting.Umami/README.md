@@ -105,6 +105,21 @@ it in a host folder instead. The generated secrets follow Aspire's own pattern f
 `{name}-app-secret` is saved to the AppHost's user secrets, so it stays stable across runs and Umami's tokens stay valid with a kept
 database; the PostgreSQL password parameter of `{name}-postgres` is kept the same way.
 
+## Storage period
+
+Umami keeps every row for ever. In production, schedule the
+[`umami-retention` command](https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/tools/SharedKernel.UmamiRetention.Tool/README.md)
+against its database. To try the same command under the AppHost, install it as a local tool and add it as an executable that starts on
+request from the dashboard:
+
+```csharp
+builder.AddExecutable("umami-retention", "dotnet", ".", "tool", "run", "umami-retention", "--", "run", "--row-months", "13")
+    .WithEnvironment("UMAMI_RETENTION_CONNECTION_STRING", umami.Resource.Database.ConnectionStringExpression)
+    .WaitFor(umami)
+    .WithExplicitStart()
+    .ExcludeFromManifest();
+```
+
 ## Publish
 
 In publish mode nothing is set up: the website resource carries only its connection string. A deployment creates the website in its
@@ -116,7 +131,7 @@ address>;WebsiteId=<id>`. Pass the id with `WithWebsiteId` when the website exis
 
 Umami 3.4.1 is pinned because it was the newest release at least two weeks old when the pin was chosen; 3.5.0 (2026-11-12) was three
 days old. 3.5.0 requires `APP_SECRET`, which this resource already sets, forces the first password change, and adds
-`TRUSTED_PROXIES`; review its migrations and re-check the setup routes before moving the pin. Umami supports PostgreSQL 12.14 and later.
+`TRUSTED_PROXIES`; review its migrations, re-check the setup routes and check that `umami-retention` supports the new tables before moving the pin. Umami supports PostgreSQL 12.14 and later.
 
 ## Package identity and availability
 

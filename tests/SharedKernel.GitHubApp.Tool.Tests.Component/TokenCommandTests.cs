@@ -37,7 +37,7 @@ public sealed class TokenCommandTests
         var result = await tool.Run("token", "--permissions", "contents=read", "--all-repositories");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
+        result.ExitCode.ShouldBe(77);
         result.Output.ShouldBeEmpty();
         result.Error.ShouldContain("HTTP 401", StringComparison.Ordinal);
         result.Error.ShouldNotContain(FakeGitHub.Secret, StringComparison.Ordinal);
@@ -56,9 +56,9 @@ public sealed class TokenCommandTests
         var malformed = await tool.Run("token", "--permissions", "contents=read", "--all-repositories");
 
         // Assert
-        missing.ExitCode.ShouldBe(2);
+        missing.ExitCode.ShouldBe(66);
         missing.Error.ShouldContain("does not exist", StringComparison.Ordinal);
-        malformed.ExitCode.ShouldBe(2);
+        malformed.ExitCode.ShouldBe(66);
         malformed.Error.ShouldContain("RSA private key", StringComparison.Ordinal);
         malformed.Error.ShouldNotContain("garbage", StringComparison.Ordinal);
         tool.GitHub.Handler.Requests.ShouldBeEmpty();
@@ -75,7 +75,7 @@ public sealed class TokenCommandTests
         var result = await tool.Run("token", "--permissions", "contents", "--all-repositories");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
+        result.ExitCode.ShouldBe(78);
         tool.GitHub.Handler.Requests.ShouldBeEmpty();
     }
 
@@ -122,7 +122,7 @@ public sealed class TokenCommandTests
         var result = await tool.Run(["token", "--permissions", "contents=read", .. scope]);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
+        result.ExitCode.ShouldBe(78);
         result.Error.ShouldContain("--all-repositories", StringComparison.Ordinal);
         tool.GitHub.Handler.Requests.ShouldBeEmpty();
     }

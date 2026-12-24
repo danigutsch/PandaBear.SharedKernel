@@ -294,6 +294,8 @@ flowchart TB
     SharedKernel_Testing_Snapshots[SharedKernel.Testing.Snapshots] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_Testing_Web[SharedKernel.Testing.Web] --> SharedKernel_Privacy[SharedKernel.Privacy]
     SharedKernel_Testing_Xunit[SharedKernel.Testing.Xunit] --> SharedKernel_Testing[SharedKernel.Testing]
+    SharedKernel_UmamiRetention[SharedKernel.UmamiRetention] --> SharedKernel_CodeAnalysis[SharedKernel.CodeAnalysis]
+    SharedKernel_UmamiRetention[SharedKernel.UmamiRetention] --> SharedKernel_Npgsql[SharedKernel.Npgsql]
     SharedKernel_UploadSanitizing[SharedKernel.UploadSanitizing] --> SharedKernel_Results[SharedKernel.Results]
     SharedKernel_Vault[SharedKernel.Vault] --> SharedKernel_BuildingBlocks[SharedKernel.BuildingBlocks]
     SharedKernel_Vault[SharedKernel.Vault] --> SharedKernel_CodeAnalysis[SharedKernel.CodeAnalysis]

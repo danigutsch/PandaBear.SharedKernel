@@ -46,6 +46,10 @@
   <data name="Lifetime.Hours" xml:space="preserve"><value>{0} horas</value></data>
   <data name="Lifetime.Day" xml:space="preserve"><value>1 dia</value></data>
   <data name="Lifetime.Days" xml:space="preserve"><value>{0} dias</value></data>
+  <data name="Lifetime.Month" xml:space="preserve"><value>1 mês</value></data>
+  <data name="Lifetime.Months" xml:space="preserve"><value>{0} meses</value></data>
+  <data name="Lifetime.Year" xml:space="preserve"><value>1 ano</value></data>
+  <data name="Lifetime.Years" xml:space="preserve"><value>{0} anos</value></data>
   <data name="Lifetime.Unknown" xml:space="preserve"><value>Não informado</value></data>
   <data name="Notice.NotConfigured" xml:space="preserve"><value>(não configurado)</value></data>
   <data name="Notice.Name" xml:space="preserve"><value>Nome</value></data>
@@ -108,4 +112,50 @@
   <data name="LegalBasis.LegitimateInterests" xml:space="preserve"><value>legítimo interesse</value></data>
   <data name="LegalBasis.Contract" xml:space="preserve"><value>execução de um contrato</value></data>
   <data name="LegalBasis.LegalObligation" xml:space="preserve"><value>obrigação legal</value></data>
+  <data name="Declaration.Purpose.Consent" xml:space="preserve"><value>Lembra as escolhas do visitante sobre cookies e tecnologias semelhantes.</value></data>
+  <data name="Declaration.Purpose.Antiforgery" xml:space="preserve"><value>Protege os formulários contra solicitações que outro site envia em nome do visitante.</value></data>
+  <data name="Declaration.Purpose.Culture" xml:space="preserve"><value>Lembra o idioma que o visitante escolheu.</value></data>
+  <data name="Declaration.Purpose.Session" xml:space="preserve"><value>Mantém a sessão do visitante e conclui a entrada com o provedor de identidade.</value></data>
+  <data name="Declaration.Purpose.Umami" xml:space="preserve"><value>Conta as visualizações de página no servidor Umami do próprio responsável pelo site, a partir do servidor, sem script nem cookie.</value></data>
+  <data name="Declaration.Purpose.GoogleAnalytics" xml:space="preserve"><value>Mede como o site é usado com o Google Analytics.</value></data>
+  <data name="Declaration.Purpose.GoogleAdsSignals" xml:space="preserve"><value>Mede e personaliza a publicidade com os sinais de anúncios da tag do Google.</value></data>
+  <data name="Declaration.Purpose.MetaPixel" xml:space="preserve"><value>Mede e personaliza a publicidade com o Pixel da Meta.</value></data>
+  <data name="Declaration.Purpose.Ga4Conversions" xml:space="preserve"><value>Informa conversões, como compras, do servidor ao Google Analytics, associadas ao navegador do visitante pelo cookie _ga que a tag do Google define.</value></data>
+  <data name="Declaration.Purpose.MetaConversions" xml:space="preserve"><value>Informa conversões, como compras, do servidor à Meta para medir a publicidade, associadas ao navegador do visitante pelos cookies do Pixel da Meta.</value></data>
+  <data name="Declaration.Cookie.Consent" xml:space="preserve"><value>Guarda a versão das declarações de privacidade e as categorias que o visitante aceitou.</value></data>
+  <data name="Declaration.Cookie.Antiforgery" xml:space="preserve"><value>Guarda o token antifalsificação da sessão do navegador do visitante.</value></data>
+  <data name="Declaration.Cookie.Culture" xml:space="preserve"><value>Guarda o idioma que o visitante escolheu no seletor de idioma.</value></data>
+  <data name="Declaration.Cookie.Session" xml:space="preserve"><value>Guarda a sessão de quem entrou, ou o identificador do registro no servidor, em partes quando é grande.</value></data>
+  <data name="Declaration.Cookie.SignInCorrelation" xml:space="preserve"><value>Vincula a resposta de uma entrada ao navegador que a iniciou.</value></data>
+  <data name="Declaration.Cookie.SignInNonce" xml:space="preserve"><value>Protege a entrada contra a reutilização de um token de identidade.</value></data>
+  <data name="Declaration.Cookie.GoogleVisitor" xml:space="preserve"><value>Distingue os visitantes para medir como o site é usado.</value></data>
+  <data name="Declaration.Cookie.GoogleSession" xml:space="preserve"><value>Mantém o estado da sessão do Google Analytics.</value></data>
+  <data name="Declaration.Cookie.GoogleAds" xml:space="preserve"><value>Mede como a publicidade gera visitas.</value></data>
+  <data name="Declaration.Cookie.MetaBrowser" xml:space="preserve"><value>Distingue os navegadores para medir a publicidade na Meta.</value></data>
+  <data name="Declaration.Cookie.MetaClick" xml:space="preserve"><value>Lembra o anúncio que levou à visita.</value></data>
+  <data name="Declaration.Data.PageAddress" xml:space="preserve"><value>endereço da página</value></data>
+  <data name="Declaration.Data.PageAddressPath" xml:space="preserve"><value>endereço da página sem parâmetros nem fragmento</value></data>
+  <data name="Declaration.Data.PagePath" xml:space="preserve"><value>caminho da página e valores dos parâmetros utm_*</value></data>
+  <data name="Declaration.Data.Referrer" xml:space="preserve"><value>página de origem em outro site, sem parâmetros nem fragmento</value></data>
+  <data name="Declaration.Data.Language" xml:space="preserve"><value>primeiro idioma do cabeçalho Accept-Language</value></data>
+  <data name="Declaration.Data.HostName" xml:space="preserve"><value>nome do host</value></data>
+  <data name="Declaration.Data.UserAgent" xml:space="preserve"><value>User-Agent do navegador</value></data>
+  <data name="Declaration.Data.ClientAddress" xml:space="preserve"><value>endereço IP do visitante</value></data>
+  <data name="Declaration.Data.ClientNetwork" xml:space="preserve"><value>endereço IP do visitante reduzido à sua rede</value></data>
+  <data name="Declaration.Data.VisitorIdentifier" xml:space="preserve"><value>identificador pseudônimo do visitante</value></data>
+  <data name="Declaration.Data.BrowserAndDevice" xml:space="preserve"><value>dados do navegador e do dispositivo</value></data>
+  <data name="Declaration.Data.ApproximateLocation" xml:space="preserve"><value>localização aproximada</value></data>
+  <data name="Declaration.Data.AdvertisingInteractions" xml:space="preserve"><value>interações com a publicidade</value></data>
+  <data name="Declaration.Data.PageViewsAndEvents" xml:space="preserve"><value>visualizações de página e eventos</value></data>
+  <data name="Declaration.Data.ConversionEvent" xml:space="preserve"><value>nome e identificador do evento de conversão</value></data>
+  <data name="Declaration.Data.ConversionValue" xml:space="preserve"><value>valor e moeda da conversão</value></data>
+  <data name="Declaration.Data.GoogleClientIdentifier" xml:space="preserve"><value>identificador de cliente do Google Analytics no cookie _ga</value></data>
+  <data name="Declaration.Data.GoogleConsentSignals" xml:space="preserve"><value>sinais de consentimento para publicidade (ad_user_data, ad_personalization)</value></data>
+  <data name="Declaration.Data.GoogleHashedContact" xml:space="preserve"><value>hashes SHA-256 do e-mail e do telefone, somente quando o visitante os informou e consentiu com o marketing</value></data>
+  <data name="Declaration.Data.MetaHashedContact" xml:space="preserve"><value>hashes do e-mail e do telefone, quando o visitante os informou</value></data>
+  <data name="Declaration.Data.MetaBrowserIdentifiers" xml:space="preserve"><value>identificadores de navegador do Pixel da Meta nos cookies _fbp e _fbc</value></data>
+  <data name="Declaration.Region.OwnServer" xml:space="preserve"><value>Servidor do próprio responsável pelo site</value></data>
+  <data name="Declaration.Region.UnitedStates" xml:space="preserve"><value>Estados Unidos (fora da UE e do Brasil)</value></data>
+  <data name="Declaration.Region.Google" xml:space="preserve"><value>Fora da UE e do Brasil: Estados Unidos e outros países onde o Google opera</value></data>
+  <data name="Declaration.Region.Meta" xml:space="preserve"><value>Fora da UE e do Brasil: Estados Unidos e outros países onde a Meta opera</value></data>
 </root>

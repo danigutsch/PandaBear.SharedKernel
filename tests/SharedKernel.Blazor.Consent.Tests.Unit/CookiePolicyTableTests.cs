@@ -1,4 +1,5 @@
 using System.Globalization;
+using SharedKernel.Privacy;
 
 namespace SharedKernel.Blazor.Consent.Tests.Unit;
 
@@ -79,6 +80,28 @@ public sealed class CookiePolicyTableTests : BunitContext
 
         // Assert
         written.ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData("en", 1, "1 month")]
+    [InlineData("en", 13, "13 months")]
+    [InlineData("en", 12, "1 year")]
+    [InlineData("en", 60, "5 years")]
+    [InlineData("pt-BR", 1, "1 mês")]
+    [InlineData("pt-BR", 13, "13 meses")]
+    [InlineData("pt-BR", 12, "1 ano")]
+    [InlineData("pt-BR", 60, "5 anos")]
+    public void A_retention_in_calendar_months_is_shown_in_months_or_whole_years(string culture, int months, string expected)
+    {
+        // Arrange
+        using var site = ConsentSite.Create([Features.SelfHostedCounterKept(RetentionPeriod.FromMonths(months))]);
+        site.Install(this);
+
+        // Act
+        var cut = Render<CookiePolicyTable>(parameters => parameters.Add(component => component.Texts, ConsentTexts.For(new CultureInfo(culture))));
+
+        // Assert
+        cut.Find("section[aria-labelledby=consent-policy-analytics] tbody tr").Children[4].TextContent.ShouldBe(expected);
     }
 
     [Fact]

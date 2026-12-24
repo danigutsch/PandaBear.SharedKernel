@@ -4,7 +4,11 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using SharedKernel.AspNetCore.Authentication.Bff;
 using SharedKernel.AspNetCore.Consent;
+using SharedKernel.AspNetCore.Conversions;
+using SharedKernel.AspNetCore.Localization;
+using SharedKernel.AspNetCore.WebAnalytics;
 using SharedKernel.Privacy;
 
 namespace SharedKernel.Blazor.Consent.Tests.Unit;
@@ -52,6 +56,38 @@ internal sealed class ConsentSite : IDisposable
     /// <returns>The site.</returns>
     public static ConsentSite WithMetaPixel() =>
         Create([Features.Marketing], services => services.AddMetaPixel(options => options.PixelId = "1234567890"));
+
+    /// <summary>Builds a site that uses every feature whose declaration a package of this repository registers.</summary>
+    /// <param name="declarations">The declarations of the application's own features.</param>
+    /// <returns>The site.</returns>
+    public static ConsentSite WithEveryBuiltInFeature(params ProcessingDeclaration[] declarations)
+    {
+        var builder = Host.CreateApplicationBuilder();
+        builder.Configuration["ConnectionStrings:umami"] = "Endpoint=https://umami.example;WebsiteId=5f0f3d7e-6d0c-4c0e-9d53-0e4d3b7a1c11";
+        builder.Configuration["ConnectionStrings:ga4"] = "MeasurementId=G-TEST123456;ApiSecret=secret";
+        builder.Configuration["ConnectionStrings:meta"] = "DatasetId=1234567890;AccessToken=token";
+        builder.AddConsent();
+        builder.Services.AddCultureChoiceCookie();
+        builder.Services.AddUserTokenManagement();
+        builder.Services.AddGoogleTag(options =>
+        {
+            options.MeasurementId = "G-ABC123XYZ9";
+            options.AdvertisingSignals = true;
+        });
+        builder.Services.AddMetaPixel(options => options.PixelId = "1234567890");
+        builder.AddPageViews().AddUmami(configure: options =>
+        {
+            options.RequireConsent = true;
+            options.Retention = TimeSpan.FromDays(396);
+        });
+        builder.AddConversions().AddGa4().AddMeta();
+        foreach (var declaration in declarations)
+        {
+            builder.Services.AddProcessingDeclaration(declaration);
+        }
+
+        return new ConsentSite(builder.Build());
+    }
 
     /// <summary>Resolves a service of the site.</summary>
     /// <typeparam name="T">The service.</typeparam>

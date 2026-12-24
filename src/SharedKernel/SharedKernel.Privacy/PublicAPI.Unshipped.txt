@@ -15,9 +15,9 @@ SharedKernel.Privacy.CookieDeclaration.Name.get -> string!
 SharedKernel.Privacy.CookieDeclaration.Purpose.get -> string!
 SharedKernel.Privacy.DataFlowDeclaration
 SharedKernel.Privacy.DataFlowDeclaration.DataCategories.get -> System.Collections.Generic.IReadOnlyList<string!>!
-SharedKernel.Privacy.DataFlowDeclaration.DataFlowDeclaration(System.Collections.Generic.IEnumerable<string!>? dataCategories = null, SharedKernel.Privacy.ProcessorDeclaration? processor = null, System.TimeSpan? retention = null) -> void
+SharedKernel.Privacy.DataFlowDeclaration.DataFlowDeclaration(System.Collections.Generic.IEnumerable<string!>? dataCategories = null, SharedKernel.Privacy.ProcessorDeclaration? processor = null, SharedKernel.Privacy.RetentionPeriod? retention = null) -> void
 SharedKernel.Privacy.DataFlowDeclaration.Processor.get -> SharedKernel.Privacy.ProcessorDeclaration?
-SharedKernel.Privacy.DataFlowDeclaration.Retention.get -> System.TimeSpan?
+SharedKernel.Privacy.DataFlowDeclaration.Retention.get -> SharedKernel.Privacy.RetentionPeriod?
 SharedKernel.Privacy.DataProtectionOfficer
 SharedKernel.Privacy.DataProtectionOfficer.DataProtectionOfficer() -> void
 SharedKernel.Privacy.DataProtectionOfficer.Email.get -> string?
@@ -74,7 +74,7 @@ SharedKernel.Privacy.OperatorProfile.Regions.get -> System.Collections.Generic.I
 SharedKernel.Privacy.OperatorProfile.Representative.get -> SharedKernel.Privacy.OperatorRepresentative?
 SharedKernel.Privacy.OperatorProfile.Representative.set -> void
 SharedKernel.Privacy.OperatorProfile.Retention.get -> System.Collections.Generic.IList<SharedKernel.Privacy.RetentionStatement!>!
-SharedKernel.Privacy.OperatorProfile.ServerLogRetention.get -> System.TimeSpan?
+SharedKernel.Privacy.OperatorProfile.ServerLogRetention.get -> SharedKernel.Privacy.RetentionPeriod?
 SharedKernel.Privacy.OperatorProfile.ServerLogRetention.set -> void
 SharedKernel.Privacy.OperatorProfile.SupervisoryAuthorities.get -> System.Collections.Generic.IList<SharedKernel.Privacy.SupervisoryAuthority!>!
 SharedKernel.Privacy.OperatorProfile.Transfers.get -> System.Collections.Generic.IList<SharedKernel.Privacy.DataTransfer!>!
@@ -107,7 +107,7 @@ SharedKernel.Privacy.ProcessingDeclaration.ProcessingDeclaration(string! feature
 SharedKernel.Privacy.ProcessingDeclaration.Processor.get -> SharedKernel.Privacy.ProcessorDeclaration?
 SharedKernel.Privacy.ProcessingDeclaration.Purpose.get -> string!
 SharedKernel.Privacy.ProcessingDeclaration.RequiresConsent.get -> bool
-SharedKernel.Privacy.ProcessingDeclaration.Retention.get -> System.TimeSpan?
+SharedKernel.Privacy.ProcessingDeclaration.Retention.get -> SharedKernel.Privacy.RetentionPeriod?
 SharedKernel.Privacy.ProcessingDeclarationServiceCollectionExtensions
 SharedKernel.Privacy.ProcessorDeclaration
 SharedKernel.Privacy.ProcessorDeclaration.Name.get -> string!
@@ -118,7 +118,7 @@ SharedKernel.Privacy.ProcessorDeclaration.SelfHosted.get -> bool
 SharedKernel.Privacy.RetentionStatement
 SharedKernel.Privacy.RetentionStatement.Label.get -> string?
 SharedKernel.Privacy.RetentionStatement.Label.set -> void
-SharedKernel.Privacy.RetentionStatement.Period.get -> System.TimeSpan?
+SharedKernel.Privacy.RetentionStatement.Period.get -> SharedKernel.Privacy.RetentionPeriod?
 SharedKernel.Privacy.RetentionStatement.Period.set -> void
 SharedKernel.Privacy.RetentionStatement.RetentionStatement() -> void
 SharedKernel.Privacy.SupervisoryAuthority
@@ -136,3 +136,21 @@ SharedKernel.Privacy.TransferSafeguard.StandardContractualClauses = 1 -> SharedK
 const SharedKernel.Privacy.OperatorProfile.SectionName = "OperatorProfile" -> string!
 static SharedKernel.Privacy.DataFlowDeclaration.None.get -> SharedKernel.Privacy.DataFlowDeclaration!
 static SharedKernel.Privacy.ProcessingDeclarationServiceCollectionExtensions.AddProcessingDeclaration(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, SharedKernel.Privacy.ProcessingDeclaration! declaration) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+SharedKernel.Privacy.ProcessorDeclaration.Recipient.get -> string!
+SharedKernel.Privacy.ProcessorDeclaration.Recipient.init -> void
+SharedKernel.Privacy.RetentionPeriod
+SharedKernel.Privacy.RetentionPeriod.Duration.get -> System.TimeSpan
+SharedKernel.Privacy.RetentionPeriod.IsPositive.get -> bool
+SharedKernel.Privacy.RetentionPeriod.Months.get -> int
+SharedKernel.Privacy.RetentionPeriod.RetentionPeriod() -> void
+override SharedKernel.Privacy.RetentionPeriod.ToString() -> string!
+static SharedKernel.Privacy.RetentionPeriod.FromMonths(int months) -> SharedKernel.Privacy.RetentionPeriod
+static SharedKernel.Privacy.RetentionPeriod.FromTimeSpan(System.TimeSpan duration) -> SharedKernel.Privacy.RetentionPeriod
+static SharedKernel.Privacy.RetentionPeriod.FromYears(int years) -> SharedKernel.Privacy.RetentionPeriod
+static SharedKernel.Privacy.RetentionPeriod.TryParse(string? text, out SharedKernel.Privacy.RetentionPeriod period) -> bool
+static SharedKernel.Privacy.RetentionPeriod.implicit operator SharedKernel.Privacy.RetentionPeriod(System.TimeSpan duration) -> SharedKernel.Privacy.RetentionPeriod
+SharedKernel.Privacy.RetentionPeriod.Equals(SharedKernel.Privacy.RetentionPeriod other) -> bool
+override SharedKernel.Privacy.RetentionPeriod.GetHashCode() -> int
+static SharedKernel.Privacy.RetentionPeriod.operator !=(SharedKernel.Privacy.RetentionPeriod left, SharedKernel.Privacy.RetentionPeriod right) -> bool
+static SharedKernel.Privacy.RetentionPeriod.operator ==(SharedKernel.Privacy.RetentionPeriod left, SharedKernel.Privacy.RetentionPeriod right) -> bool
+~override SharedKernel.Privacy.RetentionPeriod.Equals(object obj) -> bool

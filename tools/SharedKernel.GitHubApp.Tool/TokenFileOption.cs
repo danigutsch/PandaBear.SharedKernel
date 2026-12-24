@@ -9,7 +9,7 @@ internal sealed class TokenFileOption : Option<string>
     public TokenFileOption()
         : base("--token-file")
     {
-        Description = "File with mode 0600 that holds an installation token. With it the command reads no credential directory and mints nothing. Not with --directory.";
+        Description = "File with mode 0600 that holds an installation token. With it the command reads no credential directory and mints nothing; status judges the file without reading it. Not with --directory.";
         HelpName = "file";
         Validators.Add(static result =>
         {
@@ -31,6 +31,6 @@ internal sealed class TokenFileOption : Option<string>
 
         return parseResult.GetValue(directory) is null
             ? Path.GetFullPath(value, environment.WorkingDirectory)
-            : throw new GitHubAppException("Pass --token-file or --directory, not both: with a token file no credential directory is read.");
+            : throw CommandRun.Invalid("Pass --token-file or --directory, not both: with a token file no credential directory is read.");
     }
 }

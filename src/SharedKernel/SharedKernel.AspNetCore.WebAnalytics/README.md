@@ -56,7 +56,7 @@ names the key and never repeats the value.
 | --- | --- | --- |
 | `ClientIpHeader` | `X-Forwarded-For` | The header that carries the visitor's shortened address to Umami (see below). |
 | `RequireConsent` | `false` | Send a page view to Umami only when the visitor consented to `Analytics`, and declare the page views as requiring consent (see [Consent](#consent)). |
-| `Retention` | none | How long Umami keeps the page views, greater than zero, stated in the privacy catalog (see [Privacy catalog](#privacy-catalog)). |
+| `Retention` | none | How long Umami keeps the page views, greater than zero, as a `TimeSpan` or in calendar months or years (`RetentionPeriod.FromMonths(13)`), stated in the privacy catalog (see [Privacy catalog](#privacy-catalog)). |
 
 `RequireConsent` and `Retention` are read from the `configure` argument of `AddUmami` when it registers the target, so set them there:
 `.AddUmami(configure: options => { options.RequireConsent = true; options.Retention = TimeSpan.FromDays(396); })`. `configure` runs
@@ -82,7 +82,7 @@ cookie or declares one.
 
 A test pins the declaration of a site that sets neither option, so the `PrivacyCatalog.Version` of such a site and the consents its
 visitors stored stay valid. Setting `RequireConsent` or `Retention`, or changing `Retention`, changes the version and asks
-every visitor again.
+every visitor again. 396 days and 13 months are different periods, so restating one as the other is such a change.
 
 `Retention` only states the period. A self-hosted Umami keeps its data until it is deleted, so **the operator has to enforce the
 period in Umami's database**, for example with a scheduled job that deletes the page views older than it (the `website_event`

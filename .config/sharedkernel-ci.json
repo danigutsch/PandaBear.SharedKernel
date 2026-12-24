@@ -70,7 +70,8 @@
           "tests/SharedKernel.Aspire.Hosting.Umami.Tests.Integration/SharedKernel.Aspire.Hosting.Umami.Tests.Integration.csproj",
           "tests/SharedKernel.EntityFrameworkCore.Tests/SharedKernel.EntityFrameworkCore.Tests.csproj",
           "tests/SharedKernel.EventSourcing.Npgsql.Tests.Integration/SharedKernel.EventSourcing.Npgsql.Tests.Integration.csproj",
-          "tests/SharedKernel.Npgsql.Tests/SharedKernel.Npgsql.Tests.csproj"
+          "tests/SharedKernel.Npgsql.Tests/SharedKernel.Npgsql.Tests.csproj",
+          "tests/SharedKernel.UmamiRetention.Tests.Integration/SharedKernel.UmamiRetention.Tests.Integration.csproj"
         ]
       },
       {
@@ -85,6 +86,7 @@
           "tests/SharedKernel.EntityFrameworkCore.Tests/SharedKernel.EntityFrameworkCore.Tests.csproj",
           "tests/SharedKernel.EventSourcing.Npgsql.Tests.Integration/SharedKernel.EventSourcing.Npgsql.Tests.Integration.csproj",
           "tests/SharedKernel.Npgsql.Tests/SharedKernel.Npgsql.Tests.csproj",
+          "tests/SharedKernel.UmamiRetention.Tests.Integration/SharedKernel.UmamiRetention.Tests.Integration.csproj",
           "tests/SharedKernel.CI.Tool.Tests/SharedKernel.CI.Tool.Tests.csproj"
         ]
       }
@@ -121,7 +123,8 @@
         "tests/SharedKernel.Aspire.Hosting.Umami.Tests.Integration/SharedKernel.Aspire.Hosting.Umami.Tests.Integration.csproj",
         "tests/SharedKernel.EntityFrameworkCore.Tests/SharedKernel.EntityFrameworkCore.Tests.csproj",
         "tests/SharedKernel.EventSourcing.Npgsql.Tests.Integration/SharedKernel.EventSourcing.Npgsql.Tests.Integration.csproj",
-        "tests/SharedKernel.Npgsql.Tests/SharedKernel.Npgsql.Tests.csproj"
+        "tests/SharedKernel.Npgsql.Tests/SharedKernel.Npgsql.Tests.csproj",
+        "tests/SharedKernel.UmamiRetention.Tests.Integration/SharedKernel.UmamiRetention.Tests.Integration.csproj"
       ],
       "service": {
         "project": "tests/SharedKernel.TestServices.Host/SharedKernel.TestServices.Host.csproj",
@@ -135,7 +138,8 @@
           "tests/SharedKernel.Aspire.Hosting.Umami.Tests.Integration/SharedKernel.Aspire.Hosting.Umami.Tests.Integration.csproj": ["SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING"],
           "tests/SharedKernel.EntityFrameworkCore.Tests/SharedKernel.EntityFrameworkCore.Tests.csproj": ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING"],
           "tests/SharedKernel.EventSourcing.Npgsql.Tests.Integration/SharedKernel.EventSourcing.Npgsql.Tests.Integration.csproj": ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING"],
-          "tests/SharedKernel.Npgsql.Tests/SharedKernel.Npgsql.Tests.csproj": ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING"]
+          "tests/SharedKernel.Npgsql.Tests/SharedKernel.Npgsql.Tests.csproj": ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING"],
+          "tests/SharedKernel.UmamiRetention.Tests.Integration/SharedKernel.UmamiRetention.Tests.Integration.csproj": ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING"]
         },
         "readyTimeoutSeconds": 600,
         "stopTimeoutSeconds": 180
@@ -195,6 +199,7 @@
         { "tests": "SharedKernel.Testing.ObjectStorage.Tests.Unit", "covers": ["src/SharedKernel/SharedKernel.ObjectStorage/*"] },
         { "tests": "SharedKernel.Idempotency.Abstractions.Tests.Unit", "covers": ["src/SharedKernel/SharedKernel.Testing.Idempotency/*"] },
         { "tests": "SharedKernel.Npgsql.Tests", "covers": ["src/SharedKernel/SharedKernel.AspNetCore.Authentication.Bff.Npgsql/*", "src/SharedKernel/SharedKernel.IntegrationTesting/*", "src/SharedKernel/SharedKernel.Scheduling.Npgsql/*"] },
+        { "tests": "SharedKernel.UmamiRetention.Tests.Integration", "covers": ["tools/SharedKernel.UmamiRetention.Tool/*"] },
         { "tests": "SharedKernel.ServiceDefaults.Tests.Component", "covers": ["src/SharedKernel/SharedKernel.Observability.EntityFrameworkCore/*"] },
         { "tests": "SharedKernel.Observability.Tests.Unit", "covers": ["src/SharedKernel/SharedKernel.Observability.Npgsql/*"] },
         { "tests": "SharedKernel.RepoConfig.Tool.Tests.Component", "covers": [

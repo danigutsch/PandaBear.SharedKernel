@@ -33,7 +33,7 @@ public sealed class UmamiPageViewTargetOptions
     /// <see cref="UmamiPageViewBuilderExtensions.AddUmami"/>, which reads it when it registers the declaration; a value set anywhere
     /// else stops the host at start.
     /// </summary>
-    public TimeSpan? Retention { get; set; }
+    public RetentionPeriod? Retention { get; set; }
 
     /// <summary>Gets or sets the connection string read from the configuration, which <see cref="UmamiConnection"/> parses.</summary>
     internal string? ConnectionString { get; set; }

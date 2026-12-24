@@ -3,7 +3,7 @@ namespace SharedKernel.Privacy;
 /// <summary>The safeguard of a transfer, for one processor or for every processor of a region. Exactly one of <see cref="Processor"/> and <see cref="Region"/> is set.</summary>
 public sealed class DataTransfer
 {
-    /// <summary>Gets or sets the processor, spelled as <see cref="ProcessorDeclaration.Name"/>.</summary>
+    /// <summary>Gets or sets the processor, spelled as <see cref="ProcessorDeclaration.Recipient"/>, which covers every declaration of the recipient, or as <see cref="ProcessorDeclaration.Name"/>, which covers that one.</summary>
     public string? Processor { get; set; }
 
     /// <summary>Gets or sets the region, spelled as <see cref="ProcessorDeclaration.Region"/>.</summary>

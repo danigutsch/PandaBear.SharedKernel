@@ -47,6 +47,38 @@ public sealed class LanguageSwitcherTests : BunitContext
     }
 
     [Fact]
+    public void A_switcher_that_posts_the_choice_is_a_labelled_form_with_one_submit_button_per_language()
+    {
+        // Arrange
+        LanguageLink[] choices =
+        [
+            new(Culture("pt-br"), "Portugues", Link("/language/pt?page=%2Ftours%3Fpage%3D2"), IsCurrent: true),
+            new(Culture("en"), "English", Link("/language/en?page=%2Ftours%3Fpage%3D2")),
+        ];
+
+        // Act
+        var cut = Render<LanguageSwitcher>(parameters => parameters
+            .Add(component => component.Label, "Language")
+            .Add(component => component.Languages, choices)
+            .Add(component => component.PostsChoice, true)
+            .Add(component => component.Class, "extra")
+            .AddUnmatched("data-test", "x"));
+
+        // Assert
+        var form = cut.Find("form");
+        form.GetAttribute("method").ShouldBe("post");
+        form.GetAttribute("aria-label").ShouldBe("Language");
+        BunitElementAssertions.HasClass(form.ClassList, "site-language-switcher");
+        form.ShouldCarryExtraClassAndAttribute();
+        cut.FindAll("nav, a, script").ShouldBeEmpty("a choice is posted, not followed, and needs no script");
+        cut.FindAll("form ul li button").Select(button => button.OuterHtml).ShouldBe(
+        [
+            "<button type=\"submit\" formaction=\"/language/pt?page=%2Ftours%3Fpage%3D2\" lang=\"pt-BR\" aria-current=\"true\">Portugues</button>",
+            "<button type=\"submit\" formaction=\"/language/en?page=%2Ftours%3Fpage%3D2\" lang=\"en\">English</button>",
+        ]);
+    }
+
+    [Fact]
     public void A_missing_culture_is_rejected()
     {
         // Act

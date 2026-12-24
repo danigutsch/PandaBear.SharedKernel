@@ -175,7 +175,7 @@ public sealed class PublishCommandTests
         // Assert
         empty.ExitCode.ShouldBe(0);
         empty.Output.ShouldContain("nothing to publish", StringComparison.Ordinal);
-        bad.ExitCode.ShouldBe(2);
+        bad.ExitCode.ShouldBe(78);
         tool.GitHub.Handler.Requests.ShouldBeEmpty();
     }
 }

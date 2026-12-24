@@ -52,7 +52,7 @@ the consuming repository supplies them, as [Consumer configuration](#consumer-co
 - Each action returns an `int` exit code. A command tree is either synchronous or asynchronous, never mixed.
 - Parse errors exit with code 1, write the errors to standard error, and write help to standard output, except in
   `SharedKernel.CodeMetrics.Tool`. The README documents every other exit code.
-- The GitHub App tool and the operator tools (inventory, secrets, service recovery and vault) share `ToolExitCodes` of SharedKernel.Processes:
+- The GitHub App tool and the operator tools (inventory, secrets, service recovery, Umami retention and vault) share `ToolExitCodes` of SharedKernel.Processes:
 
   | Code | Meaning |
   | --- | --- |
@@ -61,7 +61,9 @@ the consuming repository supplies them, as [Consumer configuration](#consumer-co
   | 2 | There is no answer: the request was refused (invalid input, a missing credential or program, an account with the wrong rights), or the result cannot be known. |
 
   A run that judges several things exits with the highest code it reached, so 1 means that everything could be judged. A tool
-  may add a code from 3 upwards and documents it in its README.
+  may add a code from 3 upwards and documents it in its README. The GitHub App tool does: it exits 66, 75, 77 or 78 for a
+  credential, an unreachable GitHub, a refused request or invalid input, so that a scheduler can tell a failure that
+  repeats from one that may pass.
 - Ctrl+C and SIGTERM cancel the `CancellationToken` of an asynchronous action. Actions pass it to child
   processes, kill the child process tree when it is canceled, and wait for the tree to exit. Cleanup that must
   still run uses its own bounded token.
@@ -291,6 +293,7 @@ incrementally. Each wrapped tool and the libraries it wraps:
   `SharedKernel.Vault.Keeper` providers.
 - `SharedKernel.Secrets.Tool`: the `SharedKernel.Secrets` core and its `SharedKernel.Secrets.Age` and `SharedKernel.Secrets.Sops`
   providers, which run the local `age`, `age-keygen`, and `sops` programs.
+- `SharedKernel.UmamiRetention.Tool`: the `SharedKernel.UmamiRetention` engine.
 
 ## Secrets
 
@@ -300,7 +303,8 @@ incrementally. Each wrapped tool and the libraries it wraps:
   `GH_TOKEN` or `GITHUB_TOKEN`, as [`gh`](https://cli.github.com/manual/gh_help_environment) does, and a Forgejo token
   from `FORGEJO_TOKEN`. Every child process that needs no forge access starts without any of them, nor gh's GitHub
   Enterprise Server tokens `GH_ENTERPRISE_TOKEN` and `GITHUB_ENTERPRISE_TOKEN`, through
-  `SharedKernel.Processes.ProcessEnvironment.RemoveForgeTokens`.
+  `SharedKernel.Processes.ProcessEnvironment.RemoveForgeTokens`. `umami-retention` starts no child process and
+  reads its connection string from a file or from `UMAMI_RETENTION_CONNECTION_STRING`, which container schedulers set from their secrets.
 - Do not use `SecureString` ([DE0001](https://github.com/dotnet/platform-compat/blob/master/docs/DE0001.md)).
   Keep secret bytes in arrays you own and clear them with
   [`CryptographicOperations.ZeroMemory`](https://learn.microsoft.com/dotnet/api/system.security.cryptography.cryptographicoperations.zeromemory).

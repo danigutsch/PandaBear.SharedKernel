@@ -3,24 +3,39 @@ using SharedKernel.Processes;
 
 namespace SharedKernel.GitHubApp.Tool;
 
-/// <summary>The <c>status</c> command: reports whether the credentials exist, are private, and parse.</summary>
+/// <summary>The <c>status</c> command: reports whether the credentials exist, are private, and parse, or whether a token file is safe and fresh.</summary>
 internal static class StatusCommand
 {
     /// <summary>Creates the command.</summary>
     public static Command Create(GitHubAppEnvironment environment)
     {
         var directory = new DirectoryOption();
-        var command = new Command("status", "Report whether the credential files exist, their modes, and whether the key and settings parse. Exits 1 on a problem, including a mode wider than 0600 for a file or 0700 for the directory.")
+        var tokenFile = new TokenFileOption();
+        var maxAge = new MaxAgeOption();
+        var command = new Command("status", "Report whether the credential files exist, their modes, and whether the key and settings parse. With --token-file, report instead whether that file exists, is the owner's alone, is reached through no symbolic link, and is newer than --max-age, without reading it. Exits 1 on a problem.")
         {
-            directory,
+            directory, tokenFile, maxAge,
         };
-        command.SetAction(async (parseResult, cancellationToken) => await CommandRun.Execute(parseResult, async output => await Run(directory.Resolve(parseResult, environment), output, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false));
+        command.SetAction(async (parseResult, cancellationToken) => await CommandRun.Execute(
+            parseResult,
+            async output => await Run(Inspect(parseResult, environment, directory, tokenFile, maxAge), output, cancellationToken).ConfigureAwait(false),
+            cancellationToken).ConfigureAwait(false));
         return command;
     }
 
-    private static async Task<int> Run(CredentialFiles files, TextWriter output, CancellationToken cancellationToken)
+    private static IReadOnlyList<CredentialFinding> Inspect(ParseResult parseResult, GitHubAppEnvironment environment, DirectoryOption directory, TokenFileOption tokenFile, MaxAgeOption maxAge)
     {
-        var findings = files.Inspect();
+        var age = parseResult.GetValue(maxAge);
+        return tokenFile.Resolve(parseResult, environment, directory) switch
+        {
+            { } path => TokenFilePath.Inspect(path, environment.HomeDirectory, age, environment.Time.GetUtcNow()),
+            null when age is not null => throw CommandRun.Invalid("--max-age judges a token file: pass --token-file with it."),
+            null => directory.Resolve(parseResult, environment).Inspect(),
+        };
+    }
+
+    private static async Task<int> Run(IReadOnlyList<CredentialFinding> findings, TextWriter output, CancellationToken cancellationToken)
+    {
         foreach (var finding in findings)
         {
             await CommandRun.Line(output, (finding.IsProblem ? "problem: " : "ok: ") + finding.Message, cancellationToken).ConfigureAwait(false);
