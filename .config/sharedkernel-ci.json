@@ -587,8 +587,7 @@
       { "name": "inventory-tool-6", "configFile": "tests/SharedKernel.Inventory.Tool.Tests.Component/stryker-config.json", "mutate": ["**/I[m-z]*.cs", "**/[J-K]*.cs"] },
       { "name": "inventory-tool-7", "configFile": "tests/SharedKernel.Inventory.Tool.Tests.Component/stryker-config.json", "mutate": ["**/L*.cs", "**/M*.cs", "**/N*.cs", "**/O*.cs", "**/P[a-k]*.cs"] },
       { "name": "inventory-tool-8", "configFile": "tests/SharedKernel.Inventory.Tool.Tests.Component/stryker-config.json", "mutate": ["**/P[l-z]*.cs", "**/[Q-R]*.cs"] },
-      { "name": "inventory-tool-9", "configFile": "tests/SharedKernel.Inventory.Tool.Tests.Component/stryker-config.json", "mutate": ["**/S*.cs"] },
-      { "name": "inventory-tool-10", "configFile": "tests/SharedKernel.Inventory.Tool.Tests.Component/stryker-config.json", "mutate": ["**/[T-Z]*.cs"] }
+      { "name": "inventory-tool-9", "configFile": "tests/SharedKernel.Inventory.Tool.Tests.Component/stryker-config.json", "mutate": ["**/S*.cs", "**/[T-Z]*.cs"] }
     ]
   }
 }

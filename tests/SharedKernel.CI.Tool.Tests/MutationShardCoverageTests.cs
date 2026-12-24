@@ -45,6 +45,30 @@ public static class MutationShardCoverageTests
         problems.ShouldBeEmpty();
     }
 
+    [Fact]
+    public static void A_mutation_config_filters_out_the_explicit_tests_of_its_test_project()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        using var configuration = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, ".config", "sharedkernel-ci.json")));
+        var configFiles = configuration.RootElement.GetProperty("mutation").GetProperty("configFiles").EnumerateArray()
+            .Select(static file => file.GetString()!).ToList();
+
+        // Act: Stryker leaves a mutant that every test must assess untested while its MTP runner discovers a test that never runs.
+        var unfiltered = configFiles.Where(file =>
+        {
+            var directory = Path.GetDirectoryName(Path.Combine(root, file))!;
+            var hasExplicitTest = Directory.EnumerateFiles(directory, "*.cs", SearchOption.TopDirectoryOnly)
+                .Any(static source => File.ReadLines(source).Any(static line => line.TrimStart() is ['[', ..] && !line.Contains('"', StringComparison.Ordinal) && line.Contains("Explicit = true", StringComparison.Ordinal)));
+            using var strykerConfig = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, file)));
+            return hasExplicitTest && !strykerConfig.RootElement.GetProperty("stryker-config").TryGetProperty("test-case-filter", out _);
+        }).ToList();
+
+        // Assert
+        configFiles.ShouldNotBeEmpty();
+        unfiltered.ShouldBeEmpty();
+    }
+
     [Theory]
     [InlineData("**/A[a-t]*.cs", "Account.cs", true)]
     [InlineData("**/A[a-t]*.cs", "Au.cs", false)]
