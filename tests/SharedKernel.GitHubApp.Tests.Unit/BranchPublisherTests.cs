@@ -241,7 +241,7 @@ public sealed class BranchPublisherTests
 
         // Assert
         exception.Message.ShouldContain("HTTP 422", StringComparison.Ordinal);
-        exception.Message.ShouldContain("must exist on the remote", StringComparison.Ordinal);
+        exception.Message.ShouldContain("the base commit is not on the remote", StringComparison.Ordinal);
     }
 
     [Fact]

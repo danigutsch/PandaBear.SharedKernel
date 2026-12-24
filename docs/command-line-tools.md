@@ -61,7 +61,9 @@ the consuming repository supplies them, as [Consumer configuration](#consumer-co
   | 2 | There is no answer: the request was refused (invalid input, a missing credential or program, an account with the wrong rights), or the result cannot be known. |
 
   A run that judges several things exits with the highest code it reached, so 1 means that everything could be judged. A tool
-  may add a code from 3 upwards and documents it in its README.
+  may add a code from 3 upwards and documents it in its README. The GitHub App tool does: it exits 66, 75, 77 or 78 for a
+  credential, an unreachable GitHub, a refused request or invalid input, so that a scheduler can tell a failure that
+  repeats from one that may pass.
 - Ctrl+C and SIGTERM cancel the `CancellationToken` of an asynchronous action. Actions pass it to child
   processes, kill the child process tree when it is canceled, and wait for the tree to exit. Cleanup that must
   still run uses its own bounded token.

@@ -22,6 +22,12 @@
           "System.CommandLine": "[3.0.1, )"
         }
       },
+      "PandaBear.SharedKernel.ConfigurationFiles": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )"
+        }
+      },
       "PandaBear.SharedKernel.Forgejo": {
         "type": "Project",
         "dependencies": {
