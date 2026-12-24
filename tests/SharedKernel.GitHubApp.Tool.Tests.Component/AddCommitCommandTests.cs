@@ -12,15 +12,15 @@ public sealed class AddCommitCommandTests
     {
         // Arrange
         using var scenario = await AddCommitScenario.Create();
-        var commit = await scenario.CommitWorkflow();
-        await scenario.PublishHooksOnTheBranch();
+        var commit = await scenario.Repository.CommitWorkflow();
+        await scenario.Repository.PublishHooksOnTheBranch();
 
         // Act
         var result = await scenario.AddCommit("--commit", commit, "--force");
 
         // Assert
         result.ExitCode.ShouldBe(0, result.Error);
-        scenario.BranchProgramRan.ShouldBeFalse();
+        scenario.Repository.BranchProgramRan.ShouldBeFalse();
     }
 
     [Theory]
@@ -32,16 +32,16 @@ public sealed class AddCommitCommandTests
     {
         // Arrange
         using var scenario = await AddCommitScenario.Create();
-        var commit = await scenario.CommitSharedFile();
-        await scenario.PublishProgramOnTheBranch(attribute, key, command);
+        var commit = await scenario.Repository.CommitSharedFile();
+        await scenario.Repository.PublishProgramOnTheBranch(attribute, key, command);
 
         // Act
         var result = await scenario.AddCommit("--commit", commit, "--force");
 
         // Assert
-        scenario.BranchProgramRan.ShouldBeFalse();
+        scenario.Repository.BranchProgramRan.ShouldBeFalse();
         result.ExitCode.ShouldBe(0, result.Error);
-        var merged = await scenario.RemoteFile(".github/shared.yml");
+        var merged = await scenario.Repository.RemoteFile(".github/shared.yml");
         merged.ShouldBe("A\nb\nc\nd\nE");
     }
 
@@ -50,15 +50,15 @@ public sealed class AddCommitCommandTests
     {
         // Arrange
         using var scenario = await AddCommitScenario.Create();
-        var commit = await scenario.CommitWorkflow();
-        scenario.InstallMaintainerHooks();
+        var commit = await scenario.Repository.CommitWorkflow();
+        scenario.Repository.InstallMaintainerHooks();
 
         // Act
         var result = await scenario.AddCommit("--commit", commit, "--force");
 
         // Assert
         result.ExitCode.ShouldBe(0, result.Error);
-        scenario.MaintainerHooksThatRan().ShouldBe(["pre-push", "reference-transaction"]);
+        scenario.Repository.MaintainerHooksThatRan().ShouldBe(["pre-push", "reference-transaction"]);
     }
 
     [Fact]
@@ -66,18 +66,18 @@ public sealed class AddCommitCommandTests
     {
         // Arrange
         using var scenario = await AddCommitScenario.Create();
-        var commit = await scenario.CommitAsAnotherAuthor();
+        var commit = await scenario.Repository.CommitAsAnotherAuthor();
 
         // Act
         var result = await scenario.AddCommit("--commit", commit, "--force");
 
         // Assert
         result.ExitCode.ShouldBe(0, result.Error);
-        var history = await scenario.RemoteHistory();
-        var expected = await scenario.Authorship(commit);
-        var actual = await scenario.Authorship(history[0]);
+        var history = await scenario.Repository.RemoteHistory();
+        var expected = await scenario.Repository.Authorship(commit);
+        var actual = await scenario.Repository.Authorship(history[0]);
         actual.ShouldBe(expected);
-        var committer = await scenario.Committer(history[0]);
+        var committer = await scenario.Repository.Committer(history[0]);
         committer.ShouldBe("Test Author <test@example.invalid>");
     }
 
@@ -86,16 +86,16 @@ public sealed class AddCommitCommandTests
     {
         // Arrange
         using var scenario = await AddCommitScenario.Create();
-        var first = await scenario.CommitWorkflow();
-        var second = await scenario.Commit(".github/dependabot.yml", "version: 2\n");
-        await scenario.SignCommitsThatCannotBeRead();
+        var first = await scenario.Repository.CommitWorkflow();
+        var second = await scenario.Repository.Commit(".github/dependabot.yml", "version: 2\n");
+        await scenario.Repository.SignCommitsThatCannotBeRead();
 
         // Act
         var result = await scenario.AddCommit("--commit", first, "--commit", second, "--force");
 
         // Assert
         result.ExitCode.ShouldBe(0, result.Error);
-        var history = await scenario.RemoteHistory();
+        var history = await scenario.Repository.RemoteHistory();
         result.Output.ShouldEndWith(
             $"added {first} as {history[1]}\nadded {second} as {history[0]}\nsignature of {history[1]}: could not be read\nsignature of {history[0]}: could not be read\n",
             StringComparison.Ordinal);
@@ -106,22 +106,22 @@ public sealed class AddCommitCommandTests
     {
         // Arrange
         using var scenario = await AddCommitScenario.Create();
-        var commit = await scenario.CommitWorkflow();
-        var before = await scenario.LocalState();
-        var oldTip = await scenario.RemoteTip();
+        var commit = await scenario.Repository.CommitWorkflow();
+        var before = await scenario.Repository.LocalState();
+        var oldTip = await scenario.Repository.RemoteTip();
 
         // Act
         var result = await scenario.AddCommit("--commit", commit, "--force");
 
         // Assert
         result.ExitCode.ShouldBe(0, result.Error);
-        var history = await scenario.RemoteHistory();
+        var history = await scenario.Repository.RemoteHistory();
         history[1].ShouldBe(oldTip);
         result.Output.ShouldContain($"added {commit} as {history[0]}\n", StringComparison.Ordinal);
         result.Output.ShouldContain($"signature of {history[0]}: none\n", StringComparison.Ordinal);
-        var workflow = await scenario.RemoteFile(".github/workflows/ci.yml");
+        var workflow = await scenario.Repository.RemoteFile(".github/workflows/ci.yml");
         workflow.ShouldBe("on: pull_request");
-        var after = await scenario.LocalState();
+        var after = await scenario.Repository.LocalState();
         after.ShouldBe(before);
         scenario.Tool.GitHub.Handler.Requests.ShouldBeEmpty();
     }
@@ -131,16 +131,16 @@ public sealed class AddCommitCommandTests
     {
         // Arrange
         using var scenario = await AddCommitScenario.Create();
-        var first = await scenario.CommitWorkflow();
-        var second = await scenario.Commit(".github/dependabot.yml", "version: 2\n");
-        var oldTip = await scenario.RemoteTip();
+        var first = await scenario.Repository.CommitWorkflow();
+        var second = await scenario.Repository.Commit(".github/dependabot.yml", "version: 2\n");
+        var oldTip = await scenario.Repository.RemoteTip();
 
         // Act
         var result = await scenario.AddCommit("--commit", first, "--commit", second, "--force");
 
         // Assert
         result.ExitCode.ShouldBe(0, result.Error);
-        var history = await scenario.RemoteHistory();
+        var history = await scenario.Repository.RemoteHistory();
         history[2].ShouldBe(oldTip);
         result.Output.ShouldContain($"added {first} as {history[1]}\n", StringComparison.Ordinal);
         result.Output.ShouldContain($"added {second} as {history[0]}\n", StringComparison.Ordinal);
@@ -157,15 +157,15 @@ public sealed class AddCommitCommandTests
     {
         // Arrange
         using var scenario = await AddCommitScenario.Create();
-        var commit = await scenario.CommitWorkflow();
-        await scenario.SignCommits(status);
+        var commit = await scenario.Repository.CommitWorkflow();
+        await scenario.Repository.SignCommits(status);
 
         // Act
         var result = await scenario.AddCommit("--commit", commit, "--force");
 
         // Assert
         result.ExitCode.ShouldBe(0, result.Error);
-        var tip = await scenario.RemoteTip();
+        var tip = await scenario.Repository.RemoteTip();
         result.Output.ShouldContain($"signature of {tip}: {expected}\n", StringComparison.Ordinal);
     }
 
@@ -174,8 +174,8 @@ public sealed class AddCommitCommandTests
     {
         // Arrange
         using var scenario = await AddCommitScenario.Create();
-        var commit = await scenario.CommitWorkflow();
-        var oldTip = await scenario.RemoteTip();
+        var commit = await scenario.Repository.CommitWorkflow();
+        var oldTip = await scenario.Repository.RemoteTip();
 
         // Act
         var result = await scenario.AddCommit("--commit", commit);
@@ -184,9 +184,9 @@ public sealed class AddCommitCommandTests
         result.ExitCode.ShouldBe(0, result.Error);
         result.Output.ShouldContain("  .github/workflows/ci.yml\n", StringComparison.Ordinal);
         result.Output.ShouldContain("Preview only", StringComparison.Ordinal);
-        var tip = await scenario.RemoteTip();
+        var tip = await scenario.Repository.RemoteTip();
         tip.ShouldBe(oldTip);
-        var fetched = await scenario.HasFetched();
+        var fetched = await scenario.Repository.HasFetched();
         fetched.ShouldBeFalse();
     }
 
@@ -195,13 +195,13 @@ public sealed class AddCommitCommandTests
     {
         // Arrange
         using var scenario = await AddCommitScenario.Create();
-        var commit = await scenario.Commit("src.txt", "s\n");
-        var oldTip = await scenario.RemoteTip();
+        var commit = await scenario.Repository.Commit("src.txt", "s\n");
+        var oldTip = await scenario.Repository.RemoteTip();
 
         // Act
         var refused = await scenario.AddCommit("--commit", commit, "--force");
-        var tipAfterRefusal = await scenario.RemoteTip();
-        var fetchedAfterRefusal = await scenario.HasFetched();
+        var tipAfterRefusal = await scenario.Repository.RemoteTip();
+        var fetchedAfterRefusal = await scenario.Repository.HasFetched();
         var allowed = await scenario.AddCommit("--commit", commit, "--allow-outside-github", "--force");
 
         // Assert
@@ -211,7 +211,7 @@ public sealed class AddCommitCommandTests
         tipAfterRefusal.ShouldBe(oldTip);
         fetchedAfterRefusal.ShouldBeFalse();
         allowed.ExitCode.ShouldBe(0, allowed.Error);
-        var added = await scenario.RemoteFile("src.txt");
+        var added = await scenario.Repository.RemoteFile("src.txt");
         added.ShouldBe("s");
     }
 
@@ -220,10 +220,10 @@ public sealed class AddCommitCommandTests
     {
         // Arrange
         using var scenario = await AddCommitScenario.Create();
-        await scenario.PublishConflictingWorkflow();
-        var commit = await scenario.CommitWorkflow();
-        var before = await scenario.LocalState();
-        var oldTip = await scenario.RemoteTip();
+        await scenario.Repository.PublishConflictingWorkflow();
+        var commit = await scenario.Repository.CommitWorkflow();
+        var before = await scenario.Repository.LocalState();
+        var oldTip = await scenario.Repository.RemoteTip();
 
         // Act
         var result = await scenario.AddCommit("--commit", commit, "--force");
@@ -231,9 +231,9 @@ public sealed class AddCommitCommandTests
         // Assert
         result.ExitCode.ShouldBe(2, result.Error);
         result.Error.ShouldContain("conflicts with origin/feature/a in '.github/workflows/ci.yml'", StringComparison.Ordinal);
-        var tip = await scenario.RemoteTip();
+        var tip = await scenario.Repository.RemoteTip();
         tip.ShouldBe(oldTip);
-        var after = await scenario.LocalState();
+        var after = await scenario.Repository.LocalState();
         after.ShouldBe(before);
     }
 
@@ -242,10 +242,10 @@ public sealed class AddCommitCommandTests
     {
         // Arrange
         using var scenario = await AddCommitScenario.Create();
-        var commit = await scenario.CommitWorkflow();
-        await scenario.PublishTheChangesOf(commit);
-        var oldTip = await scenario.RemoteTip();
-        var before = await scenario.LocalState();
+        var commit = await scenario.Repository.CommitWorkflow();
+        await scenario.Repository.PublishTheChangesOf(commit);
+        var oldTip = await scenario.Repository.RemoteTip();
+        var before = await scenario.Repository.LocalState();
 
         // Act
         var result = await scenario.AddCommit("--commit", commit, "--force");
@@ -253,9 +253,9 @@ public sealed class AddCommitCommandTests
         // Assert
         result.ExitCode.ShouldBe(2, result.Error);
         result.Error.ShouldContain($"The branch already has the changes of commit {commit}. Nothing was pushed.", StringComparison.Ordinal);
-        var tip = await scenario.RemoteTip();
+        var tip = await scenario.Repository.RemoteTip();
         tip.ShouldBe(oldTip);
-        var after = await scenario.LocalState();
+        var after = await scenario.Repository.LocalState();
         after.ShouldBe(before);
     }
 
@@ -264,8 +264,8 @@ public sealed class AddCommitCommandTests
     {
         // Arrange
         using var scenario = await AddCommitScenario.Create();
-        var commit = await scenario.CommitWorkflow();
-        var oldTip = await scenario.RemoteTip();
+        var commit = await scenario.Repository.CommitWorkflow();
+        var oldTip = await scenario.Repository.RemoteTip();
 
         // Act
         var result = await scenario.AddCommitWithAnOldGit("--commit", commit, "--force");
@@ -273,7 +273,7 @@ public sealed class AddCommitCommandTests
         // Assert
         result.ExitCode.ShouldBe(2, result.Error);
         result.Error.ShouldContain("git 2.43 or later is needed", StringComparison.Ordinal);
-        var tip = await scenario.RemoteTip();
+        var tip = await scenario.Repository.RemoteTip();
         tip.ShouldBe(oldTip);
     }
 
@@ -282,9 +282,9 @@ public sealed class AddCommitCommandTests
     {
         // Arrange
         using var scenario = await AddCommitScenario.Create();
-        var history = await scenario.RemoteHistory();
-        var commit = await scenario.CommitWorkflow();
-        await scenario.RewindTheBranchAfterTheFetch();
+        var history = await scenario.Repository.RemoteHistory();
+        var commit = await scenario.Repository.CommitWorkflow();
+        await scenario.Repository.RewindTheBranchAfterTheFetch();
 
         // Act
         var result = await scenario.AddCommit("--commit", commit, "--force");
@@ -292,7 +292,7 @@ public sealed class AddCommitCommandTests
         // Assert
         result.ExitCode.ShouldBe(2, result.Error);
         result.Error.ShouldContain("git push failed", StringComparison.Ordinal);
-        var tip = await scenario.RemoteTip();
+        var tip = await scenario.Repository.RemoteTip();
         tip.ShouldBe(history[1]);
     }
 
@@ -301,8 +301,8 @@ public sealed class AddCommitCommandTests
     {
         // Arrange
         using var scenario = await AddCommitScenario.Create();
-        var commit = await scenario.CommitWorkflow();
-        await scenario.DeleteTheBranchAfterTheFetch();
+        var commit = await scenario.Repository.CommitWorkflow();
+        await scenario.Repository.DeleteTheBranchAfterTheFetch();
 
         // Act
         var result = await scenario.AddCommit("--commit", commit, "--force");
@@ -310,7 +310,7 @@ public sealed class AddCommitCommandTests
         // Assert
         result.ExitCode.ShouldBe(2, result.Error);
         result.Error.ShouldContain("git push failed", StringComparison.Ordinal);
-        var exists = await scenario.RemoteHasTheBranch();
+        var exists = await scenario.Repository.RemoteHasTheBranch();
         exists.ShouldBeFalse();
     }
 
@@ -319,15 +319,15 @@ public sealed class AddCommitCommandTests
     {
         // Arrange
         using var scenario = await AddCommitScenario.Create();
-        var commit = await scenario.CommitWorkflow();
-        await scenario.ConfigureSubmoduleRecursion();
+        var commit = await scenario.Repository.CommitWorkflow();
+        await scenario.Repository.ConfigureSubmoduleRecursion();
 
         // Act
         var result = await scenario.AddCommit("--commit", commit, "--force");
 
         // Assert
         result.ExitCode.ShouldBe(0, result.Error);
-        var workflow = await scenario.RemoteFile(".github/workflows/ci.yml");
+        var workflow = await scenario.Repository.RemoteFile(".github/workflows/ci.yml");
         workflow.ShouldBe("on: pull_request");
     }
 
@@ -336,9 +336,9 @@ public sealed class AddCommitCommandTests
     {
         // Arrange
         using var scenario = await AddCommitScenario.Create();
-        var commit = await scenario.CommitWorkflow();
-        await scenario.MoveTheBranchAfterTheFetch();
-        var before = await scenario.LocalState();
+        var commit = await scenario.Repository.CommitWorkflow();
+        await scenario.Repository.MoveTheBranchAfterTheFetch();
+        var before = await scenario.Repository.LocalState();
 
         // Act
         var result = await scenario.AddCommit("--commit", commit, "--force");
@@ -347,9 +347,9 @@ public sealed class AddCommitCommandTests
         result.ExitCode.ShouldBe(2, result.Error);
         result.Error.ShouldContain("git push failed", StringComparison.Ordinal);
         result.Error.ShouldContain("rejected", StringComparison.Ordinal);
-        var workflow = await scenario.RemoteFile(".github/workflows/ci.yml");
+        var workflow = await scenario.Repository.RemoteFile(".github/workflows/ci.yml");
         workflow.ShouldBe("on: schedule");
-        var after = await scenario.LocalState();
+        var after = await scenario.Repository.LocalState();
         after.ShouldBe(before);
     }
 
@@ -362,15 +362,15 @@ public sealed class AddCommitCommandTests
     {
         // Arrange
         using var scenario = await AddCommitScenario.Create();
-        var commit = await scenario.CommitWorkflow();
-        var values = new Dictionary<string, string>(StringComparer.Ordinal) { ["--branch"] = AddCommitScenario.Branch, ["--commit"] = commit, ["--remote"] = "origin", [option] = value };
+        var commit = await scenario.Repository.CommitWorkflow();
+        var values = new Dictionary<string, string>(StringComparer.Ordinal) { ["--branch"] = PublishedBranchRepository.Branch, ["--commit"] = commit, ["--remote"] = "origin", [option] = value };
 
         // Act
         var result = await scenario.Tool.Run(["add-commit", .. values.SelectMany(static pair => new[] { pair.Key, pair.Value }), "--force"]);
 
         // Assert
         result.ExitCode.ShouldBe(expected, result.Error);
-        var fetched = await scenario.HasFetched();
+        var fetched = await scenario.Repository.HasFetched();
         fetched.ShouldBeFalse();
     }
 
@@ -386,7 +386,7 @@ public sealed class AddCommitCommandTests
         // Assert
         result.ExitCode.ShouldBe(2, result.Error);
         result.Error.ShouldContain("a merge, a root commit or a commit without file changes", StringComparison.Ordinal);
-        var fetched = await scenario.HasFetched();
+        var fetched = await scenario.Repository.HasFetched();
         fetched.ShouldBeFalse();
     }
 }
