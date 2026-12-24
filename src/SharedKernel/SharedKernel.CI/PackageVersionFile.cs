@@ -28,6 +28,40 @@ internal static class PackageVersionFile
         }
     }
 
+    /// <summary>
+    /// Returns the changed package version files of the repository at <paramref name="root"/> that differ from the revision
+    /// <paramref name="show"/> reads only in their package versions. It returns none unless every test project has a lock file.
+    /// </summary>
+    public static async Task<HashSet<string>> ChangedOnlyInPackages(
+        string root, IReadOnlySet<string> tests, IReadOnlyList<string>? changes, Func<string, Task<string>> show)
+    {
+        // WHY: A locked restore fails unless every lock file that a version change reaches changes with it, so those lock files bound
+        // the tests. That holds only while each test project has a lock file.
+        var files = new HashSet<string>(StringComparer.Ordinal);
+        if (changes is null || !tests.All(test => File.Exists(Path.Combine(root, Path.GetDirectoryName(test) ?? string.Empty, LockFileName))))
+        {
+            return files;
+        }
+
+        foreach (var path in changes.Where(static path => Path.GetFileName(path) == FileName))
+        {
+            try
+            {
+                var before = await show(path).ConfigureAwait(false);
+                if (DiffersOnlyInPackages(before, await File.ReadAllTextAsync(Path.Combine(root, path)).ConfigureAwait(false)))
+                {
+                    files.Add(path);
+                }
+            }
+            catch (Exception exception) when (exception is InvalidOperationException or TimeoutException or IOException or UnauthorizedAccessException)
+            {
+                // WHY: A file without a readable revision on both sides is classified as any other path.
+            }
+        }
+
+        return files;
+    }
+
     private static XDocument WithoutPackages(string text)
     {
         var document = XDocument.Parse(text);
