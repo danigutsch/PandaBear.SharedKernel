@@ -79,7 +79,7 @@ public sealed class TokenFileCommandTests
         var tokenFile = await tool.Run("verify-live", "--repo", "o/r", "--token-file", " ", "--force");
 
         // Assert
-        output.ExitCode.ShouldBe(2);
+        output.ExitCode.ShouldBe(78);
         output.Error.ShouldContain("--output requires a file path.", StringComparison.Ordinal);
         tokenFile.ExitCode.ShouldNotBe(0);
         tokenFile.Error.ShouldContain("--token-file requires a file path.", StringComparison.Ordinal);
@@ -148,7 +148,7 @@ public sealed class TokenFileCommandTests
         var result = await tool.Run([command, "--repo", "o/r", "--token-file", tokenFile, "--directory", tool.Credentials, .. rest]);
 
         // Assert
-        result.ExitCode.ShouldBe(2);
+        result.ExitCode.ShouldBe(78);
         result.Output.ShouldBeEmpty();
         result.Error.ShouldContain("--token-file or --directory, not both", StringComparison.Ordinal);
         tool.GitHub.Handler.Requests.ShouldBeEmpty();
@@ -171,7 +171,7 @@ public sealed class TokenFileCommandTests
         var result = await tool.Run("verify-live", "--repo", "o/r", "--token-file", tokenFile, "--force");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
+        result.ExitCode.ShouldBe(66);
         result.Error.ShouldContain(expected, StringComparison.Ordinal);
         result.Error.ShouldNotContain(FakeGitHub.Secret, StringComparison.Ordinal);
         result.Output.ShouldNotContain(FakeGitHub.Secret, StringComparison.Ordinal);
@@ -193,7 +193,7 @@ public sealed class TokenFileCommandTests
         var result = await tool.Run("verify-live", "--repo", "o/r", "--token-file", tokenFile, "--force", "--keep");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
+        result.ExitCode.ShouldBe(77);
         result.Error.ShouldContain(expected, StringComparison.Ordinal);
         result.Error.ShouldContain("refresh the token file", StringComparison.Ordinal);
         result.Error.ShouldContain(tokenFile, StringComparison.Ordinal);
@@ -221,11 +221,11 @@ public sealed class TokenFileCommandTests
         var minted = await tool.Run("publish", "--repo", "o/r", "--branch", "feature/a", "--base", "HEAD~1", "--head", "HEAD", "--force");
 
         // Assert
-        withFile.ExitCode.ShouldBe(2);
+        withFile.ExitCode.ShouldBe(77);
         withFile.Error.ShouldContain("HTTP 404", StringComparison.Ordinal);
         withFile.Error.ShouldContain("refresh the token file", StringComparison.Ordinal);
         withFile.Error.ShouldNotContain(FakeGitHub.Secret, StringComparison.Ordinal);
-        minted.ExitCode.ShouldBe(2);
+        minted.ExitCode.ShouldBe(77);
         minted.Error.ShouldContain("HTTP 404", StringComparison.Ordinal);
         minted.Error.ShouldNotContain("refresh the token file", StringComparison.Ordinal);
     }

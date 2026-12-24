@@ -74,7 +74,7 @@ public sealed class VerifyLiveCommandTests
         var result = await tool.Run("verify-live", "--repo", "o/r", "--force");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
+        result.ExitCode.ShouldBe(77);
         result.Error.ShouldContain("HTTP 403", StringComparison.Ordinal);
         tool.GitHub.Handler.Requests.ShouldHaveSingleItem();
     }

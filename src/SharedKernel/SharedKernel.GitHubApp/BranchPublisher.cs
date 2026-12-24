@@ -175,7 +175,7 @@ public sealed class BranchPublisher
             writer.WriteString("sha", baseId);
             writer.WriteEndObject();
         });
-        var request = GitHubCall.Request(HttpMethod.Post, $"repos/{_target.Repository}/git/refs", HttpStatusCode.Created, json) with { FailureDetail = "; the base commit must exist on the remote." };
+        var request = GitHubCall.Request(HttpMethod.Post, $"repos/{_target.Repository}/git/refs", HttpStatusCode.Created, json) with { FailureDetail = " (with HTTP 422, the base commit is not on the remote)." };
         _ = await GitHubCall.Send(_client, "branch creation", request, _token, cancellationToken).ConfigureAwait(false);
     }
 

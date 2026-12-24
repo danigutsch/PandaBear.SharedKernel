@@ -27,11 +27,12 @@ public sealed class PublishFailedException : GitHubAppException
     /// <summary>Creates the exception for a failure after <paramref name="published"/>.</summary>
     /// <param name="message">The message, which must not hold a secret.</param>
     /// <param name="published">The commits that were published before the failure.</param>
-    /// <param name="innerException">The failure, whose <see cref="GitHubAppException.StatusCode"/> this exception takes over.</param>
+    /// <param name="innerException">The failure, whose <see cref="GitHubAppException.StatusCode"/> and <see cref="GitHubAppException.Failure"/> this exception takes over.</param>
     public PublishFailedException(string message, IReadOnlyList<PublishedCommit> published, Exception innerException) : base(message, innerException)
     {
         Published = published;
         StatusCode = (innerException as GitHubAppException)?.StatusCode;
+        Failure = (innerException as GitHubAppException)?.Failure ?? GitHubAppFailure.Other;
     }
 
     /// <summary>Gets the commits that were published before the failure, in order.</summary>

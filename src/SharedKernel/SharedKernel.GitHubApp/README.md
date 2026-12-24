@@ -31,6 +31,9 @@ var token = await InstallationToken.Mint(client, identity, TokenPermissions.Pars
   token that carries only the given permissions (and only the given repositories, when named), and returns it. Failures are
   `GitHubAppException` values whose messages hold a status code at most, never an answer body, a token, or key text.
   `StatusCode` holds the status of a refused request.
+- `GitHubAppException.Failure` names the kind of every failure: `InvalidInput`, `Credentials`, `Refused` (GitHub answered
+  and the same request meets the same answer), `Unreachable` (transport failure, timeout, HTTP 408, 429 or 5xx), or
+  `Other`. A caller that retries uses it to stop on a failure that repeats.
 - `TokenFile.Write` publishes a token to a file with mode 0600 through `SecureFile`, staged in a sibling temporary file and
   renamed over the destination. `TokenFile.Read` returns the token without surrounding white space and refuses a file that
   is missing, unreadable, wider than mode 0600, larger than 4096 bytes, or not exactly one token. A process that reads only

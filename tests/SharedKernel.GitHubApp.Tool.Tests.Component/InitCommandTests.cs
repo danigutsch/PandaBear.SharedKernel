@@ -76,7 +76,7 @@ public sealed class InitCommandTests
         var result = await tool.Run("init", "--app-id", "11", "--installation-id", "22", "--private-key", key, "--force", "--move");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
+        result.ExitCode.ShouldBe(78);
         File.Exists(key).ShouldBeTrue();
     }
 
@@ -92,7 +92,7 @@ public sealed class InitCommandTests
         var result = await tool.Run("init", "--app-id", "11", "--installation-id", "22", "--private-key", key, "--force");
 
         // Assert
-        result.ExitCode.ShouldBe(2);
+        result.ExitCode.ShouldBe(66);
         result.Error.ShouldNotContain("QUJDREVGRw", StringComparison.Ordinal);
         Directory.Exists(tool.Credentials).ShouldBeFalse();
     }
@@ -130,9 +130,9 @@ public sealed class InitCommandTests
         var missing = await tool.Run("init", "--app-id", "1", "--installation-id", "2", "--private-key", tool.InWork("none.pem"), "--force");
 
         // Assert
-        existing.ExitCode.ShouldBe(2);
+        existing.ExitCode.ShouldBe(78);
         existing.Error.ShouldContain("already exists", StringComparison.Ordinal);
-        missing.ExitCode.ShouldBe(2);
+        missing.ExitCode.ShouldBe(66);
         var settings = await File.ReadAllTextAsync(Path.Combine(tool.Credentials, "github-app.json"), TestContext.Current.CancellationToken);
         settings.ShouldContain("\"appId\": 11", StringComparison.Ordinal);
     }
