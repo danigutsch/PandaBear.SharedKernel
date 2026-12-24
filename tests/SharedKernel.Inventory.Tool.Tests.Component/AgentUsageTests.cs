@@ -19,6 +19,39 @@ public sealed class AgentUsageTests
          {"metric":{"gen_ai_agent_name":"build","gen_ai_request_model":"model-b","gen_ai_token_type":"output"},"value":[1,"300"]}]
         """;
 
+    /// <summary>The sample's entry that tells token kinds apart by a label, from its counter to its end.</summary>
+    private const string LabelForm = """
+            metric: gen_ai_client_token_usage_total
+            function: increase   # cumulative temporality: each stored sample is a running total
+            labels:
+              model: gen_ai_request_model
+              agent: gen_ai_agent_name
+              tokenType: gen_ai_token_type
+            tokenTypes:
+              input: input
+              output: output
+        """;
+
+    /// <summary>The same entry with one counter for each token kind.</summary>
+    private const string MetricForm = """
+            function: increase
+            labels:
+              model: gen_ai_request_model
+              agent: gen_ai_agent_name
+            metrics:
+              input: gen_ai_client_inference_usage_input_tokens_total
+              output: gen_ai_client_inference_usage_output_tokens_total
+              cacheRead: gen_ai_client_inference_usage_cache_read_input_tokens_total
+              cacheWrite: gen_ai_client_inference_usage_cache_write_input_tokens_total
+        """;
+
+    private const string PerKind = """
+        [{"metric":{"__name__":"gen_ai_client_inference_usage_input_tokens_total","gen_ai_agent_name":"build","gen_ai_request_model":"model-b"},"value":[1,"20"]},
+         {"metric":{"__name__":"gen_ai_client_inference_usage_output_tokens_total","gen_ai_agent_name":"build","gen_ai_request_model":"model-b"},"value":[1,"300"]},
+         {"metric":{"__name__":"gen_ai_client_inference_usage_cache_read_input_tokens_total","gen_ai_agent_name":"build","gen_ai_request_model":"model-b"},"value":[1,"4000"]},
+         {"metric":{"__name__":"gen_ai_client_inference_usage_cache_write_input_tokens_total","gen_ai_agent_name":"build","gen_ai_request_model":"model-b"},"value":[1,"50"]}]
+        """;
+
     [Fact]
     public async Task Two_harnesses_with_different_label_names_report_in_one_table_by_output()
     {
@@ -246,6 +279,67 @@ public sealed class AgentUsageTests
         result.ShouldNotLeakSecrets();
         result.ShouldFail(2, "Invalid agent usage declaration");
         result.Output.ShouldBeEmpty();
+        f.Queries.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_harness_with_one_counter_for_each_token_kind_reports_in_the_same_table()
+    {
+        // Arrange
+        using var f = new AgentUsageFixture();
+        f.Series("gen_ai_client_inference_usage_input_tokens_total", PerKind);
+
+        // Act
+        var result = await f.Run([], LabelForm, MetricForm);
+
+        // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldSucceedQuietly();
+        result.Output.ShouldBe("""
+            harness   agent  model    input  output  cacheRead  cacheWrite  output share
+            opencode  build  model-b     20     300       4000          50        100.0%
+            claude-code: no data in window
+
+            """.ReplaceLineEndings("\n"));
+        f.Queries[1].ShouldBe("sum by (gen_ai_agent_name, gen_ai_request_model, __name__) (increase({__name__=~\"gen_ai_client_inference_usage_input_tokens_total|"
+            + "gen_ai_client_inference_usage_output_tokens_total|gen_ai_client_inference_usage_cache_read_input_tokens_total|"
+            + "gen_ai_client_inference_usage_cache_write_input_tokens_total\"}[7d]) keep_metric_names)");
+    }
+
+    [Theory]
+    [InlineData("    metric: gen_ai_client_token_usage_total\n")]
+    [InlineData("    tokenTypes:\n      input: input\n")]
+    [InlineData("      tokenType: gen_ai_token_type\n")]
+    public async Task A_harness_that_mixes_the_two_ways_to_tell_token_kinds_apart_is_refused_without_a_query(string extra)
+    {
+        // Arrange
+        using var f = new AgentUsageFixture();
+
+        // Act
+        var result = await f.Run([], LabelForm, MetricForm + extra);
+
+        // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldFail(2, "Invalid agent usage declaration");
+        f.Queries.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("      input: gen_ai_client_inference_usage_input_tokens_total\n", "      reasoning: gen_ai_client_inference_usage_input_tokens_total\n")]
+    [InlineData("input: gen_ai_client_inference_usage_input_tokens_total", "input: \"up|.+\"")]
+    [InlineData("input: gen_ai_client_inference_usage_input_tokens_total", "input: gen_ai.client.inference.usage.input_tokens")]
+    [InlineData("input: gen_ai_client_inference_usage_input_tokens_total", "input: gen_ai_client_inference_usage_output_tokens_total")]
+    public async Task An_invalid_counter_for_a_token_kind_is_refused_without_a_query(string from, string to)
+    {
+        // Arrange
+        using var f = new AgentUsageFixture();
+
+        // Act
+        var result = await f.Run([], LabelForm, MetricForm.Replace(from, to, StringComparison.Ordinal));
+
+        // Assert
+        result.ShouldNotLeakSecrets();
+        result.ShouldFail(2, "Invalid agent usage declaration");
         f.Queries.ShouldBeEmpty();
     }
 
