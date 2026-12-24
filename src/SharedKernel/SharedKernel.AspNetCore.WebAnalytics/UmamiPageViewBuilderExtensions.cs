@@ -56,7 +56,7 @@ public static class UmamiPageViewBuilderExtensions
         var services = builder.Services;
         var declared = new UmamiPageViewTargetOptions();
         configure?.Invoke(declared);
-        services.AddProcessingDeclaration(UmamiPrivacyDeclaration.Create(declared.RequireConsent, declared.Retention > TimeSpan.Zero ? declared.Retention : null));
+        services.AddProcessingDeclaration(UmamiPrivacyDeclaration.Create(declared.RequireConsent, declared.Retention is { IsPositive: true } ? declared.Retention : null));
         services.AddOptions<UmamiPageViewTargetOptions>(connectionName)
             .Configure(options => options.ConnectionString = connectionString)
             .ValidateOnStart();

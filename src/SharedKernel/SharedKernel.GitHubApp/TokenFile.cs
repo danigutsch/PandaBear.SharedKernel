@@ -40,7 +40,7 @@ public static class TokenFile
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         if (!File.Exists(path))
         {
-            throw new GitHubAppException($"The token file '{path}' does not exist.");
+            throw new GitHubAppException($"The token file '{path}' does not exist.") { Failure = GitHubAppFailure.Credentials };
         }
 
         try
@@ -49,18 +49,18 @@ public static class TokenFile
             RequireOwnerOnly(path, stream);
             if (stream.Length > MaxFileBytes)
             {
-                throw new GitHubAppException($"The token file '{path}' is larger than {MaxFileBytes} bytes.");
+                throw new GitHubAppException($"The token file '{path}' is larger than {MaxFileBytes} bytes.") { Failure = GitHubAppFailure.Credentials };
             }
 
             using var reader = new StreamReader(stream);
             var token = reader.ReadToEnd().Trim();
             return token.Length > 0 && token.All(static character => character is > ' ' and <= '~')
                 ? token
-                : throw new GitHubAppException($"The token file '{path}' does not hold one token.");
+                : throw new GitHubAppException($"The token file '{path}' does not hold one token.") { Failure = GitHubAppFailure.Credentials };
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            throw new GitHubAppException($"The token file '{path}' cannot be read.", exception);
+            throw new GitHubAppException($"The token file '{path}' cannot be read.", exception) { Failure = GitHubAppFailure.Credentials };
         }
     }
 
@@ -74,7 +74,7 @@ public static class TokenFile
         var mode = File.GetUnixFileMode(stream.SafeFileHandle);
         if ((mode & ~OwnerOnly) != 0)
         {
-            throw new GitHubAppException($"The token file '{path}' has mode {Convert.ToString((int)mode, 8).PadLeft(4, '0')}, which is wider than 0600; other users could read the token.");
+            throw new GitHubAppException($"The token file '{path}' has mode {Convert.ToString((int)mode, 8).PadLeft(4, '0')}, which is wider than 0600; other users could read the token.") { Failure = GitHubAppFailure.Credentials };
         }
     }
 }

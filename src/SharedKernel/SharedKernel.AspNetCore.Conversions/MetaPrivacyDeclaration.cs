@@ -29,5 +29,8 @@ internal static class MetaPrivacyDeclaration
                 "Meta Platforms",
                 "Outside the EU and Brazil: the United States and other countries where Meta operates",
                 selfHosted: false,
-                noticeLink: new Uri("https://www.facebook.com/privacy/policy/"))));
+                noticeLink: new Uri("https://www.facebook.com/privacy/policy/"))
+            {
+                Recipient = "Meta Platforms, Inc.",
+            }));
 }

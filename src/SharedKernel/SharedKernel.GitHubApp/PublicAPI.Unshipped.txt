@@ -181,3 +181,11 @@ static SharedKernel.GitHubApp.TokenFile.Read(string! path) -> string!
 static SharedKernel.GitHubApp.TokenFile.Write(string! path, string! token) -> void
 SharedKernel.GitHubApp.PlannedCommit.ChangesWorkflows.get -> bool
 const SharedKernel.GitHubApp.PlannedCommit.WorkflowDirectory = ".github/workflows/" -> string!
+SharedKernel.GitHubApp.GitHubAppException.Failure.get -> SharedKernel.GitHubApp.GitHubAppFailure
+SharedKernel.GitHubApp.GitHubAppException.Failure.init -> void
+SharedKernel.GitHubApp.GitHubAppFailure
+SharedKernel.GitHubApp.GitHubAppFailure.Credentials = 2 -> SharedKernel.GitHubApp.GitHubAppFailure
+SharedKernel.GitHubApp.GitHubAppFailure.InvalidInput = 1 -> SharedKernel.GitHubApp.GitHubAppFailure
+SharedKernel.GitHubApp.GitHubAppFailure.Other = 0 -> SharedKernel.GitHubApp.GitHubAppFailure
+SharedKernel.GitHubApp.GitHubAppFailure.Refused = 3 -> SharedKernel.GitHubApp.GitHubAppFailure
+SharedKernel.GitHubApp.GitHubAppFailure.Unreachable = 4 -> SharedKernel.GitHubApp.GitHubAppFailure

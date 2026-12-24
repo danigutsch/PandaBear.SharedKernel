@@ -1,0 +1,41 @@
+#nullable enable
+SharedKernel.UmamiRetention.UmamiDailyTotals
+SharedKernel.UmamiRetention.UmamiRetentionException
+SharedKernel.UmamiRetention.UmamiRetentionException.UmamiRetentionException() -> void
+SharedKernel.UmamiRetention.UmamiRetentionException.UmamiRetentionException(string! message) -> void
+SharedKernel.UmamiRetention.UmamiRetentionException.UmamiRetentionException(string! message, System.Exception! innerException) -> void
+SharedKernel.UmamiRetention.UmamiRetentionJob
+SharedKernel.UmamiRetention.UmamiRetentionJob.Run(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.UmamiRetention.UmamiRetentionReport!>!
+SharedKernel.UmamiRetention.UmamiRetentionJob.UmamiRetentionJob(Npgsql.NpgsqlDataSource! dataSource, SharedKernel.UmamiRetention.UmamiRetentionOptions! options, System.TimeProvider! timeProvider) -> void
+SharedKernel.UmamiRetention.UmamiRetentionOptions
+SharedKernel.UmamiRetention.UmamiRetentionOptions.BatchRows.get -> int
+SharedKernel.UmamiRetention.UmamiRetentionOptions.BatchRows.init -> void
+SharedKernel.UmamiRetention.UmamiRetentionOptions.MinimumVisitors.get -> int
+SharedKernel.UmamiRetention.UmamiRetentionOptions.MinimumVisitors.init -> void
+SharedKernel.UmamiRetention.UmamiRetentionOptions.RowMonths.get -> int
+SharedKernel.UmamiRetention.UmamiRetentionOptions.RowMonths.init -> void
+SharedKernel.UmamiRetention.UmamiRetentionOptions.UmamiRetentionOptions() -> void
+SharedKernel.UmamiRetention.UmamiRetentionReport
+SharedKernel.UmamiRetention.UmamiRetentionReport.<Clone>$() -> SharedKernel.UmamiRetention.UmamiRetentionReport!
+SharedKernel.UmamiRetention.UmamiRetentionReport.CombinationsSuppressed.get -> long
+SharedKernel.UmamiRetention.UmamiRetentionReport.CombinationsSuppressed.init -> void
+SharedKernel.UmamiRetention.UmamiRetentionReport.Cutoff.get -> System.DateOnly
+SharedKernel.UmamiRetention.UmamiRetentionReport.Cutoff.init -> void
+SharedKernel.UmamiRetention.UmamiRetentionReport.Deconstruct(out System.DateOnly Cutoff, out long RowsAggregated, out long RowsDeleted, out long CombinationsSuppressed, out long UndatedRowsDeleted) -> void
+SharedKernel.UmamiRetention.UmamiRetentionReport.Equals(SharedKernel.UmamiRetention.UmamiRetentionReport? other) -> bool
+SharedKernel.UmamiRetention.UmamiRetentionReport.RowsAggregated.get -> long
+SharedKernel.UmamiRetention.UmamiRetentionReport.RowsAggregated.init -> void
+SharedKernel.UmamiRetention.UmamiRetentionReport.RowsDeleted.get -> long
+SharedKernel.UmamiRetention.UmamiRetentionReport.RowsDeleted.init -> void
+SharedKernel.UmamiRetention.UmamiRetentionReport.UmamiRetentionReport(System.DateOnly Cutoff, long RowsAggregated, long RowsDeleted, long CombinationsSuppressed, long UndatedRowsDeleted) -> void
+SharedKernel.UmamiRetention.UmamiRetentionReport.UndatedRowsDeleted.get -> long
+SharedKernel.UmamiRetention.UmamiRetentionReport.UndatedRowsDeleted.init -> void
+const SharedKernel.UmamiRetention.UmamiDailyTotals.SchemaName = "umami_retention" -> string!
+const SharedKernel.UmamiRetention.UmamiDailyTotals.TableName = "daily_total" -> string!
+const SharedKernel.UmamiRetention.UmamiRetentionOptions.DefaultBatchRows = 10000 -> int
+const SharedKernel.UmamiRetention.UmamiRetentionOptions.DefaultMinimumVisitors = 5 -> int
+override SharedKernel.UmamiRetention.UmamiRetentionReport.Equals(object? obj) -> bool
+override SharedKernel.UmamiRetention.UmamiRetentionReport.GetHashCode() -> int
+override SharedKernel.UmamiRetention.UmamiRetentionReport.ToString() -> string!
+static SharedKernel.UmamiRetention.UmamiRetentionReport.operator !=(SharedKernel.UmamiRetention.UmamiRetentionReport? left, SharedKernel.UmamiRetention.UmamiRetentionReport? right) -> bool
+static SharedKernel.UmamiRetention.UmamiRetentionReport.operator ==(SharedKernel.UmamiRetention.UmamiRetentionReport? left, SharedKernel.UmamiRetention.UmamiRetentionReport? right) -> bool

@@ -16,7 +16,7 @@ internal static class UmamiPrivacyDeclaration
     /// <param name="requireConsent">Whether the visitor must consent before a page view is sent.</param>
     /// <param name="retention">How long Umami keeps the page views, or <see langword="null"/> to declare no period.</param>
     /// <returns>The declaration, in the category <see cref="ConsentCategory.Analytics"/>.</returns>
-    public static ProcessingDeclaration Create(bool requireConsent, TimeSpan? retention) =>
+    public static ProcessingDeclaration Create(bool requireConsent, RetentionPeriod? retention) =>
         new(
             FeatureName,
             "Counts page views on the operator's own Umami server, from the server, without a script or a cookie.",
@@ -30,7 +30,7 @@ internal static class UmamiPrivacyDeclaration
                 "browser User-Agent",
                 "client address shortened to its network",
             ],
-            new ProcessorDeclaration("Umami (self-hosted)", "The operator's own server", selfHosted: true),
+            new ProcessorDeclaration("Umami (self-hosted)", "The operator's own server", selfHosted: true) { Recipient = "Umami" },
             retention),
             requiresConsent: requireConsent);
 }

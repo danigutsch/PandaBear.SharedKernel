@@ -5,7 +5,7 @@
         <PackAsTool>true</PackAsTool>
         <ToolCommandName>github-app</ToolCommandName>
         <PackageId>PandaBear.SharedKernel.GitHubApp.Tool</PackageId>
-        <Description>Stores a GitHub App's credentials with owner-only modes, mints short-lived installation tokens narrowed to named permissions, and publishes local commits through createCommitOnBranch so that GitHub signs them. Previews by default; the token is written to standard output or to an owner-only file, and publish can use such a file instead of the private key.</Description>
+        <Description>Stores a GitHub App's credentials with owner-only modes, mints short-lived installation tokens narrowed to named permissions, and publishes local commits through createCommitOnBranch so that GitHub signs them. Previews by default; the token is written to standard output or to an owner-only file that a scheduler refreshes from a settings file, publish can use such a file instead of the private key, and exit codes tell a failure that repeats from one that may pass.</Description>
         <RootNamespace>SharedKernel.GitHubApp.Tool</RootNamespace>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageTags>github;github-app;signed-commits;agents;dotnet-tool</PackageTags>
@@ -22,6 +22,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.CommandLine\SharedKernel.CommandLine.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.ConfigurationFiles\SharedKernel.ConfigurationFiles.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.GitHub\SharedKernel.GitHub.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.GitHubApp\SharedKernel.GitHubApp.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.InputNormalization\SharedKernel.InputNormalization.csproj" />

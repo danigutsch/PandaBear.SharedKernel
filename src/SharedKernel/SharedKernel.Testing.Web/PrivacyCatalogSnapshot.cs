@@ -28,7 +28,7 @@ public static class PrivacyCatalogSnapshot
             Line(text, "purpose", declaration.Purpose);
             Line(text, "category", declaration.Category.ToString());
             Line(text, "requires consent", declaration.RequiresConsent ? "yes" : "no");
-            Line(text, "retention", Span(declaration.Retention));
+            Line(text, "retention", declaration.Retention?.ToString() ?? "session");
             Line(text, "storage keys", List(declaration.BrowserStorageKeys.Order(StringComparer.Ordinal)));
             Line(text, "data", List(declaration.DataCategories.Order(StringComparer.Ordinal)));
             Line(text, "processor", declaration.Processor is { } processor ? Processor(processor) : "none");

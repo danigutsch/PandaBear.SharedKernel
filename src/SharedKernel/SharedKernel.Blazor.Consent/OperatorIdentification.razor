@@ -1,0 +1,9 @@
+@if (_lines.Count > 0)
+{
+    <dl class="@CssClass" @attributes="AdditionalAttributes">
+        @foreach (var line in _lines)
+        {
+            <div @key="line"><dt>@ConfiguredValue.Render(line.Label, _words)</dt><dd>@ConfiguredValue.Render(line.Value, _words)</dd></div>
+        }
+    </dl>
+}

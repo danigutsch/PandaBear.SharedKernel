@@ -375,6 +375,9 @@
   <Project Path="tools/SharedKernel.Inventory.Tool/SharedKernel.Inventory.Tool.csproj" />
   <Project Path="tools/SharedKernel.ServiceRecovery.Tool/SharedKernel.ServiceRecovery.Tool.csproj" />
   <Project Path="tests/SharedKernel.ServiceRecovery.Tool.Tests.Component/SharedKernel.ServiceRecovery.Tool.Tests.Component.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.UmamiRetention/SharedKernel.UmamiRetention.csproj" />
+  <Project Path="tools/SharedKernel.UmamiRetention.Tool/SharedKernel.UmamiRetention.Tool.csproj" />
+  <Project Path="tests/SharedKernel.UmamiRetention.Tests.Integration/SharedKernel.UmamiRetention.Tests.Integration.csproj" />
   <Project Path="tests/SharedKernel.Inventory.Tool.Tests.Component/SharedKernel.Inventory.Tool.Tests.Component.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.InfrastructureInventory.Sops/SharedKernel.InfrastructureInventory.Sops.csproj" />
   <Project Path="tests/SharedKernel.InfrastructureInventory.Sops.Tests.Component/SharedKernel.InfrastructureInventory.Sops.Tests.Component.csproj" />

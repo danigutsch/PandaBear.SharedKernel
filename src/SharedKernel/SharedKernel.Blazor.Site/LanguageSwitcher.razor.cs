@@ -3,8 +3,9 @@ using Microsoft.AspNetCore.Components;
 namespace SharedKernel.Blazor.Site;
 
 /// <summary>
-/// A labelled navigation with one link per language. Each link carries <c>hreflang</c> and <c>lang</c> so its label is read in
-/// its own language, and the current language gets <c>aria-current="true"</c>. No script is involved.
+/// A labelled navigation with one link per language, or, with <see cref="PostsChoice" />, a labelled form with one submit button per
+/// language. Each link carries <c>hreflang</c> and <c>lang</c>, and each button <c>lang</c>, so its label is read in its own language,
+/// and the current language gets <c>aria-current="true"</c>. No script is involved.
 /// </summary>
 public sealed partial class LanguageSwitcher
 {
@@ -17,6 +18,14 @@ public sealed partial class LanguageSwitcher
     [Parameter]
     [EditorRequired]
     public IReadOnlyList<LanguageLink> Languages { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets whether choosing a language posts to <see cref="LanguageLink.Href" /> instead of following it, for a site that
+    /// remembers the choice. Each address is then the endpoint of the choice, such as <c>CultureChoice.Address</c> of
+    /// <c>PandaBear.SharedKernel.AspNetCore.Localization</c> gives. The default is <see langword="false" />.
+    /// </summary>
+    [Parameter]
+    public bool PostsChoice { get; set; }
 
     /// <inheritdoc />
     protected override void OnParametersSet()

@@ -91,9 +91,12 @@ the `Large` category so that mutation runs can leave them out while normal runs 
 
 `SharedKernel.ServiceRecovery.Tool.Tests.Component` exercises the recovery commands and site selection before a native operation.
 
+`SharedKernel.UmamiRetention.Tests.Integration` runs the Umami retention job and its command against PostgreSQL databases with the schema of Umami 3.4.1. `umami-3.4.1.sql` is
+Umami's own migration SQL in order, so each test gets an isolated database without starting Umami; replace it when the Umami pin moves to a version with new migrations.
+
 ## Shared test services
 
-`SharedKernel.Npgsql.Tests`, `SharedKernel.EventSourcing.Npgsql.Tests.Integration` and `SharedKernel.EntityFrameworkCore.Tests` need PostgreSQL;
+`SharedKernel.Npgsql.Tests`, `SharedKernel.EventSourcing.Npgsql.Tests.Integration`, `SharedKernel.EntityFrameworkCore.Tests` and `SharedKernel.UmamiRetention.Tests.Integration` need PostgreSQL;
 `SharedKernel.Aspire.Hosting.Umami.Tests.Integration` needs Umami with a website; `SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration` needs
 Redis. Their fixtures start nothing until a test needs the service, and then borrow it or start one of their own (see
 `SharedKernel.Npgsql.Testing/README.md`, `SharedKernel.Aspire.Hosting.Umami.Testing/README.md` and `SharedKernel.Redis.Testing/README.md`). The assemblies stay separate and run in parallel.

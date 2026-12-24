@@ -54,12 +54,40 @@ internal sealed class ToolHarness : IDisposable
         return path;
     }
 
+    /// <summary>Gets the time that the tool is told.</summary>
+    public static DateTimeOffset Now { get; } = new(2026, 12, 23, 10, 30, 5, TimeSpan.Zero);
+
+    /// <summary>Gets the token file that the settings of <see cref="WriteSettings"/> name by default.</summary>
+    public string TokenFile => Path.Combine(Home, ".cache", "github-app", "token");
+
+    /// <summary>Gets settings that name two repositories, three permissions and <see cref="TokenFile"/>.</summary>
+    public const string Settings = """{"version":1,"repositories":["Sample.Repository","other-repository"],"permissions":{"pull_requests":"write","contents":"write","metadata":"read"},"tokenFile":"~/.cache/github-app/token"}""";
+
+    /// <summary>Writes <paramref name="json"/> as the settings file and returns its path.</summary>
+    public string WriteSettings(string json = Settings)
+    {
+        var path = Path.Combine(Home, "token-settings.json");
+        File.WriteAllText(path, json);
+        return path;
+    }
+
+    /// <summary>Writes an owner-only <see cref="TokenFile"/> in an owner-only directory, last written at <paramref name="written"/>.</summary>
+    [UnsupportedOSPlatform("windows")]
+    public void WriteHomeToken(DateTimeOffset written)
+    {
+        var directory = Directory.CreateDirectory(Path.GetDirectoryName(TokenFile)!).FullName;
+        File.SetUnixFileMode(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        File.WriteAllText(TokenFile, FakeGitHub.Secret + "\n");
+        File.SetUnixFileMode(TokenFile, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        File.SetLastWriteTimeUtc(TokenFile, written.UtcDateTime);
+    }
+
     /// <summary>Runs the tool with <paramref name="arguments"/>.</summary>
     public async Task<ToolResult> Run(params string[] arguments)
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var environment = new GitHubAppEnvironment(WorkingDirectory, Home, GitHub.CreateClient, new FixedTime(new DateTimeOffset(2026, 12, 23, 10, 30, 5, TimeSpan.Zero)));
+        var environment = new GitHubAppEnvironment(WorkingDirectory, Home, GitHub.CreateClient, new FixedTime(Now));
         var exitCode = await GitHubAppCommandLine
             .Create(environment)
             .Parse(arguments)

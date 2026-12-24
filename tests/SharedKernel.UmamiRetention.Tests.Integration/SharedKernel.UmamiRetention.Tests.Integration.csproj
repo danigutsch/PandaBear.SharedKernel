@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <!-- The test runner starts this executable, which creates its own AppHost in process. -->
+        <ASPIRE_SUPPRESS_CLI_RUN_HOOK>true</ASPIRE_SUPPRESS_CLI_RUN_HOOK>
+        <RootNamespace>SharedKernel.UmamiRetention.Tests.Integration</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Using Include="Npgsql" />
+        <Using Include="SharedKernel.Npgsql.Testing" />
+        <Using Include="SharedKernel.Testing" />
+        <Using Include="SharedKernel.Testing.Assertions" />
+        <Using Include="Xunit" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <EmbeddedResource Include="umami-3.4.1.sql" LogicalName="umami.sql" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Aspire.Hosting.AppHost" />
+        <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+        <PackageReference Include="Aspire.Hosting.Testing" />
+        <PackageReference Include="coverlet.MTP">
+            <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+        <PackageReference Include="xunit.v3.mtp-v2" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../SharedKernel.Npgsql.Testing/SharedKernel.Npgsql.Testing.csproj" IsAspireProjectResource="false" />
+        <ProjectReference Include="../../src/SharedKernel/SharedKernel.IntegrationTesting/SharedKernel.IntegrationTesting.csproj" IsAspireProjectResource="false" />
+        <ProjectReference Include="../../src/SharedKernel/SharedKernel.Testing.Assertions/SharedKernel.Testing.Assertions.csproj" IsAspireProjectResource="false" />
+        <ProjectReference Include="../../src/SharedKernel/SharedKernel.Testing.Xunit/SharedKernel.Testing.Xunit.csproj" IsAspireProjectResource="false" />
+        <ProjectReference Include="../../src/SharedKernel/SharedKernel.Testing/SharedKernel.Testing.csproj" IsAspireProjectResource="false" />
+        <ProjectReference Include="../../src/SharedKernel/SharedKernel.UmamiRetention/SharedKernel.UmamiRetention.csproj" IsAspireProjectResource="false" />
+        <ProjectReference Include="../../tools/SharedKernel.UmamiRetention.Tool/SharedKernel.UmamiRetention.Tool.csproj" IsAspireProjectResource="false" />
+    </ItemGroup>
+
+</Project>

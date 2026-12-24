@@ -19,6 +19,9 @@ internal static class GitHubCall
     internal static ForgeRequest Request(HttpMethod method, string path, HttpStatusCode expected, byte[]? json = null) =>
         new(method, new Uri(Root + path), expected) { Body = json };
 
+    private static GitHubAppFailure Kind(HttpStatusCode status) =>
+        status is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests or >= HttpStatusCode.InternalServerError ? GitHubAppFailure.Unreachable : GitHubAppFailure.Refused;
+
     /// <summary>
     /// Sends the request with a bearer credential and returns the answer when its status is the expected or the handled one.
     /// An answer above 1 MiB is refused, a request is given 30 seconds, and no message repeats what GitHub answered.
@@ -28,22 +31,26 @@ internal static class GitHubCall
     /// <param name="request">The request.</param>
     /// <param name="bearer">The JSON Web Token of the App, or an installation token.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
-    /// <exception cref="GitHubAppException">GitHub answers another status, which <see cref="GitHubAppException.StatusCode"/> holds, the answer is too large, the request times out, or the transport fails.</exception>
+    /// <exception cref="GitHubAppException">
+    /// GitHub answers another status, which <see cref="GitHubAppException.StatusCode"/> holds, the answer is too large, the
+    /// request times out, or the transport fails. <see cref="GitHubAppException.Failure"/> is <see cref="GitHubAppFailure.Refused"/>
+    /// for a status that the same request meets again, and <see cref="GitHubAppFailure.Unreachable"/> for every other of these failures.
+    /// </exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
     internal static async Task<ForgeAnswer> Send(HttpClient client, string operation, ForgeRequest request, string bearer, CancellationToken cancellationToken)
     {
-        var http = new ForgeHttp("GitHub " + operation, MaxResponseBytes, TimeProvider.System, AddHeaders, static (message, status) => new GitHubAppException(message) { StatusCode = status });
+        var http = new ForgeHttp("GitHub " + operation, MaxResponseBytes, TimeProvider.System, AddHeaders, static (message, status) => new GitHubAppException(message) { StatusCode = status, Failure = Kind(status) });
         try
         {
             return await http.Send(client, request, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is (InvalidOperationException and not GitHubAppException) or TimeoutException)
         {
-            throw new GitHubAppException(exception.Message);
+            throw new GitHubAppException(exception.Message) { Failure = GitHubAppFailure.Unreachable };
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new GitHubAppException($"GitHub {operation} timed out.");
+            throw new GitHubAppException($"GitHub {operation} timed out.") { Failure = GitHubAppFailure.Unreachable };
         }
 
         void AddHeaders(HttpRequestHeaders headers)

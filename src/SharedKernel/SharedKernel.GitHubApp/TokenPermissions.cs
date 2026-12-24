@@ -19,7 +19,7 @@ public static class TokenPermissions
             var parts = pair.Split('=');
             if (parts is not [var name, var level] || !IsName(name) || !Levels.Contains(level, StringComparer.Ordinal) || !permissions.TryAdd(name, level))
             {
-                throw new GitHubAppException("Permissions must be a list of unique name=level pairs, such as contents=write,metadata=read, with level read, write, or admin.");
+                throw new GitHubAppException("Permissions must be a list of unique name=level pairs, such as contents=write,metadata=read, with level read, write, or admin.") { Failure = GitHubAppFailure.InvalidInput };
             }
         }
 

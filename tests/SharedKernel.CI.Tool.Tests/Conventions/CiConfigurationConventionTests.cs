@@ -204,6 +204,7 @@ public sealed class CiConfigurationConventionTests
             "tests/SharedKernel.EntityFrameworkCore.Tests/SharedKernel.EntityFrameworkCore.Tests.csproj",
             "tests/SharedKernel.EventSourcing.Npgsql.Tests.Integration/SharedKernel.EventSourcing.Npgsql.Tests.Integration.csproj",
             "tests/SharedKernel.Npgsql.Tests/SharedKernel.Npgsql.Tests.csproj",
+            "tests/SharedKernel.UmamiRetention.Tests.Integration/SharedKernel.UmamiRetention.Tests.Integration.csproj",
         ]);
         var service = services.Service.ShouldNotBeNull();
         service.Project.ShouldBe("tests/SharedKernel.TestServices.Host/SharedKernel.TestServices.Host.csproj");

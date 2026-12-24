@@ -1381,3 +1381,5 @@ static SharedKernel.Blazor.Site.Theming.BrandingSiteTheme.Create(SharedKernel.Br
 static SharedKernel.Blazor.Site.Theming.BrandingSiteTheme.CreateDraft(SharedKernel.Branding.BrandingSettingsDto! settings, System.Collections.Generic.IReadOnlyCollection<string!>! allowedFontFamilies) -> SharedKernel.Results.Result<SharedKernel.Blazor.Site.Theming.SiteTheme!>
 static SharedKernel.Blazor.Site.Theming.BrandingSiteTheme.FontFallback(string? fontFamily, System.Collections.Generic.IReadOnlyCollection<string!>! allowedFontFamilies) -> SharedKernel.Blazor.Site.Theming.GenericFontFamily?
 static SharedKernel.Blazor.Site.Theming.BrandingSiteTheme.Validate(SharedKernel.Branding.BrandingSettingsDto! settings, System.Collections.Generic.IReadOnlyCollection<string!>! allowedFontFamilies) -> SharedKernel.Results.Result
+SharedKernel.Blazor.Site.LanguageSwitcher.PostsChoice.get -> bool
+SharedKernel.Blazor.Site.LanguageSwitcher.PostsChoice.set -> void
