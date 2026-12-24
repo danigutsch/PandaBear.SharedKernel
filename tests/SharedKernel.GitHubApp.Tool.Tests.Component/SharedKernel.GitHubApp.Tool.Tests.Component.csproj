@@ -32,6 +32,7 @@
 
     <ItemGroup>
         <Compile Include="..\SharedKernel.GitHubApp.Tests.Unit\FakeGitHub.cs" Link="GitHubApp\FakeGitHub.cs" />
+        <Compile Include="..\SharedKernel.GitHubApp.Tests.Unit\PublishedBranchRepository.cs" Link="GitHubApp\PublishedBranchRepository.cs" />
         <Compile Include="..\SharedKernel.GitHubApp.Tests.Unit\TestKeys.cs" Link="GitHubApp\TestKeys.cs" />
     </ItemGroup>
 

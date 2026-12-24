@@ -35,7 +35,8 @@ public sealed record BranchTarget
     private static bool IsPart(string part) =>
         part.Length > 0 && part is not ("." or "..") && part.All(static character => char.IsAsciiLetterOrDigit(character) || character is '-' or '.' or '_');
 
-    private static bool IsBranch(string value) =>
+    /// <summary>Returns whether <paramref name="value"/> is a branch name within the rules of <see cref="Create"/>.</summary>
+    internal static bool IsBranch(string value) =>
         value.Length > 0
         && value.All(static character => char.IsAsciiLetterOrDigit(character) || character is '-' or '.' or '_' or '/')
         && value[0] is not ('-' or '.' or '/')

@@ -7,7 +7,8 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 `dotnet github-app` gives an agent GitHub-signed commits and short-lived tokens without a signing key on a personal
 account. A GitHub App holds the credentials; the tool stores them with owner-only modes, mints installation tokens
 narrowed to named permissions, and replays local commits through the `createCommitOnBranch` GraphQL mutation, which GitHub
-signs. It is a thin command line over [`PandaBear.SharedKernel.GitHubApp`](../../src/SharedKernel/SharedKernel.GitHubApp/README.md).
+signs. A commit that the App may not publish goes to the branch with a maintainer's own credentials through
+[`add-commit`](#add-commit). It is a thin command line over [`PandaBear.SharedKernel.GitHubApp`](../../src/SharedKernel/SharedKernel.GitHubApp/README.md).
 It adds no NuGet dependency beyond `System.CommandLine`.
 
 Every command that writes previews unless `--force` is given. A secret never travels in an argument, and no message holds
@@ -255,6 +256,11 @@ with an installation token of `contents=write,metadata=read` that it mints for t
   accepts such a commit only from a token with the `workflows` permission. The token that `publish` mints carries
   `contents=write,metadata=read`, so such a commit needs `--token-file` with a token of `workflows=write`. A rejection
   of such a commit names the permission.
+- After those warnings it prints the [`add-commit`](#add-commit) command line that previews adding the workflow commits with
+  a maintainer's own credentials, such as `dotnet github-app add-commit --branch feat/example --commit <id>`. When such a
+  commit also changes files outside `.github/`, a line before it names the commit and `--allow-outside-github`, which the
+  maintainer then has to add. Publish the range without those commits first, so that the branch exists; `publish` itself
+  leaves no commit out.
 - Previews by default: it lists the commits and files and sends nothing.
 - `--repo` is an alias of `--repository`.
 
@@ -267,6 +273,55 @@ express: a merge commit, a root commit, an executable file or an executable-bit 
 commit without file changes. File modes are not expressible, so a file always has mode 100644. Each `git` call has 30
 seconds and reads at most 100 MiB, and each request has 30 seconds. Request size limits are GitHub's; a commit that is
 too large fails at the API.
+
+## add-commit
+
+`github-app add-commit --branch <name> --commit <ref>... [--remote <name>] [--allow-outside-github] [--force]`
+
+Adds local commits to a branch that is already on the remote, with plain `git`, the credentials and the signing key of
+the person who runs it. It uses no App token and reads no credential directory. It is for a commit that the App may not
+publish, such as a change of a workflow file when the App has no `workflows` permission:
+
+```text
+dotnet github-app add-commit --branch feat/example --commit 1a2b3c4
+```
+
+That previews. Add `--force` to push. It needs Git 2.43 or later, for the options of `git merge-tree` that it uses, and
+says so when the installed one is older.
+
+- Fetches the branch from `--remote` (default `origin`), makes each `--commit` again in the given order on top of its tip,
+  and pushes the result. It never checks the branch out: `git merge-tree` computes the files and `git commit-tree` makes
+  the commit. The checkout, the local branches and the worktrees stay as they are.
+- Keeps the author, the author date and the message of each commit. The person who runs it is the committer. The commit is
+  signed as `git` is configured when `commit.gpgSign` is `true`.
+- Never overwrites a commit of the branch, with `--force` too: that option only turns the preview into a run. The new
+  commits descend from the fetched tip. The push still passes `--force-with-lease` with that tip, because a plain push also
+  succeeds when the branch was deleted or moved back after the fetch, and then brings back what was removed. With the lease,
+  a branch that is not at the fetched tip refuses the push; run the command again.
+- Refuses a commit that changes a file outside `.github/` with exit code 78, unless `--allow-outside-github` is given.
+- Refuses a commit that conflicts with the branch and names the files, and a commit whose changes the branch already
+  has. A change of a file that the branch renamed is a conflict too. A merge, a root commit and a commit without file
+  changes are refused before the fetch.
+- Prints the id of each new commit, then the signature of each as the local `git` configuration judges it: `none`, `good`
+  with the signer, what is wrong with it, or `could not be read`, which does not fail the command. An unsigned commit is
+  pushed; whether the branch accepts it is the remote's rule.
+- Previews by default: it lists the commits and files, and neither fetches nor pushes.
+
+The files of the remote branch are never written to disk as a working tree, so the hooks, filters, merge drivers and file
+system monitor programs among them do not run, and its `.gitattributes` selects no filter or merge driver. The maintainer's
+own configuration does apply. A program that it names with a relative path is looked up in the checkout that the command is
+started in, so start it from a checkout whose files you trust. The maintainer's hooks for a fetch and a push run, such as
+`reference-transaction` and `pre-push`. The hooks of a commit and a checkout, such as `pre-commit`, `commit-msg` and
+`post-checkout`, do not. Submodules are neither fetched nor pushed, whatever `submodule.recurse`, `fetch.recurseSubmodules`
+and `push.recurseSubmodules` say.
+
+A stale remote-tracking ref whose name is a prefix of the branch, such as `origin/feat` for `feat/example`, makes the fetch
+fail. `git remote prune <remote>` removes it.
+
+`git` reads its configuration files, credential helpers and the SSH agent as usual. It does not receive `GIT_*` and
+`SSH_ASKPASS` variables or forge tokens such as `GH_TOKEN`, and it does not ask for a user name or password. The fetch,
+each merge, each new commit and the push have five minutes each, which leaves time for hooks and for a signing key that
+asks for confirmation.
 
 ## verify-live
 
@@ -302,10 +357,10 @@ parts of the request.
 | ---- | ------- | ------------- |
 | 0 | The command did what it was asked, or previewed it. | |
 | 1 | `status` found a problem, or `verify-live` found a commit that is not verified. Also a command line that does not parse, a canceled command and an unexpected error. | No |
-| 2 | Another failure: a file or directory could not be read or written, `git` failed, a commit cannot be published, or GitHub's answer was not understood. | For `token`, yes |
+| 2 | Another failure: a file or directory could not be read or written, `git` failed, a commit cannot be published or added, or GitHub's answer was not understood. | For `token`, yes |
 | 66 | A credential is missing, unreadable or malformed: a credential file, the private key, or the token file of `--token-file`. | No, until the credential is fixed |
 | 75 | GitHub was not reached: the transport failed, the request timed out, or GitHub answered HTTP 408, 429 or 5xx. | Yes |
 | 77 | GitHub refused the request with another status: a wrong key or an expired token, a missing permission, an unknown installation or repository. | No, until the App, its installation or the token is fixed |
-| 78 | A value is outside the rules: an option or a combination of options, the settings file of `--config`, or a token file path that is refused. | No |
+| 78 | A value is outside the rules: an option or a combination of options, the settings file of `--config`, or a token file path that is refused. Also a commit that `add-commit` refuses because it changes a file outside `.github/`. | No |
 
 Codes 66, 75, 77 and 78 have the values of `EX_NOINPUT`, `EX_TEMPFAIL`, `EX_NOPERM` and `EX_CONFIG` of `sysexits.h`.
