@@ -24,6 +24,10 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.AspNetCore.Authentication.Bff\SharedKernel.AspNetCore.Authentication.Bff.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.AspNetCore.Conversions\SharedKernel.AspNetCore.Conversions.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.AspNetCore.Localization\SharedKernel.AspNetCore.Localization.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.AspNetCore.WebAnalytics\SharedKernel.AspNetCore.WebAnalytics.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Blazor.Consent\SharedKernel.Blazor.Consent.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing\SharedKernel.Testing.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Assertions\SharedKernel.Testing.Assertions.csproj" />

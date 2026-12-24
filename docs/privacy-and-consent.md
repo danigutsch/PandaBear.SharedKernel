@@ -45,7 +45,7 @@ that it can. Features of this repository that declare themselves:
 | Feature | Registered by | Declares |
 | --- | --- | --- |
 | Consent | `AddConsent` | The consent cookie and the antiforgery cookie family, both strictly necessary. |
-| Localization | `AddCultureChoiceCookie` | The culture-choice cookie, strictly necessary, session. |
+| Localization | `AddCultureChoiceCookie` | The culture-choice cookie, strictly necessary, session. Only the endpoint of `MapCultureChoice` sets it, on an explicit language switch. |
 | Web analytics | `AddUmami`, only when `ConnectionStrings:umami` is present | Cookieless, self-hosted page views. `RequiresConsent` follows `UmamiPageViewTargetOptions.RequireConsent` (off by default); `Retention` states how long the rows are kept. |
 | Authentication | `AddAntiforgeryProtectedSignOut` | The antiforgery cookie family. |
 | Authentication.Bff | `AddUserTokenManagement` | The session, correlation and nonce cookies. |
@@ -65,7 +65,7 @@ stops the host instead of producing two policies.
 | Output | Derived from the catalog |
 | --- | --- |
 | Banner | `IConsentAccessor.GetState(context).IsDecisionNeeded` is `false` when no declaration requires consent, so a site whose features need none shows no banner. The banner markup is the application's. |
-| Consent cookie | `{catalog version}.{category mask}.{decided at}`, followed by `.{record id}` when a consent record store is registered. `PrivacyCatalog.Version` is a hash of every declaration, purpose text included, so adding a feature or changing a declaration makes a stored consent stale and asks again. |
+| Consent cookie | `{catalog version}.{category mask}.{decided at}`, followed by `.{record id}` when a consent record store is registered. `PrivacyCatalog.Version` is a hash of every declaration, purpose text as declared included and translations left out, so adding a feature or changing a declaration makes a stored consent stale and asks again. |
 | Cookie audit | `UseConsent` checks every `Set-Cookie` before the response leaves. An undeclared cookie throws in Development and Testing and is counted and logged by name elsewhere. A cookie whose category was not granted is removed. |
 | Policy page | `CookiePolicyTable` renders the cookies and processors; the sample also renders `PrivacyCatalog.Declarations` as plain HTML. |
 | Privacy notice | `PrivacyNotice` renders the declarations together with the operator profile (below). |
@@ -151,19 +151,36 @@ the notice shows a marker in their place. Invalid values stop the host everywher
 | Setting | Required | What it answers | Source |
 | --- | --- | --- | --- |
 | `LegalName`, `PostalAddress`, `Email` | yes | Who the controller is and how to reach it. `Email` is also the channel for the rights. | GDPR Art. 13(1)(a); LGPD Art. 9, III and IV |
-| `Identification` (`Label`, `Value`) | no; both parts when a line is present | Company details that other laws of the operator's place ask a site to show, such as a tax number, a registry entry or the share capital. Shown in order. | outside these texts |
+| `Identification` (`Label`, `Value`) | no; both parts when a line is present | Company details that other laws of the operator's place ask a site to show, such as a tax number, a registry entry or the share capital. Shown in order in the notice, and on their own, for example in a footer, by `OperatorIdentification`. | outside these texts |
 | `DataProtectionOfficer` (`Name`, `Email`) | no; `Email` when the section is present | The officer, when the operator has one. GDPR Art. 37 lists when an officer is designated. LGPD Art. 41 has the controller name one and publish the officer's identity and contact; Resolução CD/ANPD nº 2/2022 Art. 11 exempts small agents, which then keep a contact channel (`Email` of the profile). | GDPR Art. 13(1)(b), Art. 37; LGPD Art. 41; Resolução CD/ANPD nº 2/2022 Art. 11 |
 | `Representative` (`Name`, `PostalAddress`, `Email`) | no; all when the section is present | The representative of an operator that is not established in the Union and that the GDPR still covers. | GDPR Art. 13(1)(a), Art. 27 |
 | `Regions` | yes | Where a processor is no transfer. Spell each region as the `ProcessorDeclaration.Region` of the declarations; case does not matter. | GDPR Art. 13(1)(f); LGPD Art. 33 |
-| `Transfers` (`Processor` or `Region`, `Safeguard`, `CopyAddress`) | an entry for each declared processor outside `Regions` that is not self-hosted | The safeguard of a transfer, `AdequacyDecision`, `StandardContractualClauses` or `Consent`, and where to obtain a copy. An entry that names a processor wins over one that names its region. An entry that matches no declaration is shown too. | GDPR Art. 13(1)(f); LGPD Art. 33 |
+| `Transfers` (`Processor` or `Region`, `Safeguard`, `CopyAddress`) | an entry for each declared processor outside `Regions` that is not self-hosted | The safeguard of a transfer, `AdequacyDecision`, `StandardContractualClauses` or `Consent`, and where to obtain a copy. `Processor` is spelled as the `ProcessorDeclaration.Recipient`, such as `Google LLC`, and one entry covers every declaration of that recipient. An entry that names the `ProcessorDeclaration.Name` of one declaration wins over it, and both win over one that names the region. An entry that matches no declaration is shown too. | GDPR Art. 13(1)(f); LGPD Art. 33 |
 | `Regimes` | yes, at least one | Which lists of rights appear: `Gdpr` (Art. 15 to 22), `Lgpd` (Art. 18). | GDPR Art. 13(2)(b); LGPD Art. 9, VII, Art. 18 |
 | `SupervisoryAuthorities` (`Name`, `ComplaintAddress`, `Region`) | yes, at least one with `Name` and `ComplaintAddress` | Who takes complaints. `ComplaintAddress` is an absolute `https` address; `Region` is an optional label. | GDPR Art. 13(2)(d); LGPD Art. 18, paragraph 1 |
 | `LegalBases` (`Feature`, `Basis`, `Interest`) | an entry for each active feature with a declaration that needs no consent; `Interest` when the basis is `LegitimateInterests` | The legal basis of that processing: `LegitimateInterests`, `Contract` or `LegalObligation`, and the interest pursued. `Feature` is spelled as `ProcessingDeclaration.Feature`; case does not matter. Processing that needs consent has consent as its basis and takes no setting. An entry for a feature that is not active has no effect. | GDPR Art. 13(1)(c) and (d) |
-| `ServerLogRetention` | no | How long server logs are kept, as a time span: `30.00:00:00` is 30 days. Without it the notice has no line about server logs. | GDPR Art. 13(2)(a); LGPD Art. 9, II |
-| `Retention` (`Label`, `Period`) | no; both parts when an entry is present | How long other data is kept that no declaration covers. | GDPR Art. 13(2)(a); LGPD Art. 9, II |
+| `ServerLogRetention` | no | How long server logs are kept, as a [period](#periods). Without it the notice has no line about server logs. | GDPR Art. 13(2)(a); LGPD Art. 9, II |
+| `Retention` (`Label`, `Period`) | no; both parts when an entry is present | How long other data is kept that no declaration covers. `Period` is a [period](#periods). | GDPR Art. 13(2)(a); LGPD Art. 9, II |
 
 `AddConsent` declares the features `Consent` and `Antiforgery`, and `AddCultureChoiceCookie` declares `Localization`. All three need no
 consent, so each needs a `LegalBases` entry while it is active. The code states no basis for them; which one applies is the operator's decision.
+
+### Periods
+
+A period is a `RetentionPeriod`, in settings and in declarations, and a page shows it in the unit it is stated in:
+
+| Setting | Code | Shown in English | Shown in Brazilian Portuguese |
+| --- | --- | --- | --- |
+| `30.00:00:00` | `TimeSpan.FromDays(30)` | 30 days | 30 dias |
+| `P13M` | `RetentionPeriod.FromMonths(13)` | 13 months | 13 meses |
+| `P5Y` or `P60M` | `RetentionPeriod.FromYears(5)` | 5 years | 5 anos |
+
+Months and years are calendar units and have no exact length, so code that deletes data subtracts `RetentionPeriod.Months` from a date
+instead of converting them to days. Cookie lifetimes stay a `TimeSpan`, because a browser counts them in seconds.
+
+A retention in days has the same catalog version whether it is written as a `TimeSpan` or a `RetentionPeriod`. Restating a declared
+retention in another unit, such as 13 months for 396 days, changes the declaration and its version, so every visitor is asked again. The periods of the
+operator profile are not part of the version.
 
 ### Texts per culture
 
@@ -183,7 +200,29 @@ profile is valid without any. The components use `CultureInfo.CurrentUICulture`.
 - **Processing that no feature declares**, such as delivering pages, bookings or a hosting provider. Register a `ProcessingDeclaration`
   for it and the notice lists it.
 - **Whether the visitor has to provide data, and automated decisions** (GDPR Art. 13(2)(e) and (f)).
-- **Translations of declarations.** Purposes, data categories and processor regions appear as written in every language.
+- **Translations of its own declarations.** See [Texts of declarations](#texts-of-declarations).
+
+### Texts of declarations
+
+A declaration states its purposes, data categories and processor regions once, in English. Those words are what `PrivacyCatalog.Version`
+hashes and what the operator profile matches a region against, so neither depends on the language of a page. The components look the words
+up when they render, with `ConsentTexts.DeclaredText`:
+
+1. the text that the application supplies for the declared words, `ConsentTexts.For(culture, declaredTexts: ...)`;
+2. the shipped text, for the declarations that packages of this repository register: a `Declaration.<...>` entry in both resource files,
+   found by its English words and replaceable by its key like every other text;
+3. the words as declared.
+
+An application translates its own declarations with the first step and passes the result as `Texts`. Words that a shipped declaration also
+uses, such as `page address`, need no entry.
+
+A declaration whose processor is a third party that another package also declares names it the same way in `ProcessorDeclaration.Recipient`,
+with the same privacy notice address; a test fails while two built-in declarations name one recipient differently. Pages show the
+recipient. The catalog version covers `Name` and `Region`, not `Recipient`.
+
+To add a declaration to a package of this repository, add its words to `ConsentTexts.resx` exactly as declared and their translation to
+`ConsentTexts.pt-BR.resx`, and register the feature in `ConsentSite.WithEveryBuiltInFeature` of the component tests; a test fails while a
+text is missing. Changing the English words of a declaration changes the version and asks every visitor again; changing a translation does not.
 
 To add a regime to the package, add a `PrivacyRegime` value, its list of rights in `NoticeKeys` and the texts in both resource files; a
 test fails while one is missing. No existing member changes.

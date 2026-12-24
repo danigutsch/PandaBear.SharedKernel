@@ -31,7 +31,7 @@ internal static class Declarations
         string key = "k",
         string data = "d",
         ProcessorDeclaration? declared = null,
-        TimeSpan? retention = null) =>
+        RetentionPeriod? retention = null) =>
         new(
             "Feature",
             purpose,

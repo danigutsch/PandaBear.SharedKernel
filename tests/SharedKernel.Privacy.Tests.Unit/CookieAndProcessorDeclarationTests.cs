@@ -100,4 +100,22 @@ public sealed class CookieAndProcessorDeclarationTests
         processor.SelfHosted.ShouldBeTrue();
         processor.NoticeLink.ShouldBe(new Uri("https://example.com/privacy"));
     }
+
+    [Fact]
+    public void A_recipient_is_the_name_unless_stated_and_is_not_part_of_the_catalog_version()
+    {
+        // Arrange
+        var unstated = new ProcessorDeclaration("Example Mailer Reports", "Northland", selfHosted: false);
+        var stated = new ProcessorDeclaration("Example Mailer Reports", "Northland", selfHosted: false) { Recipient = "Example Mailer" };
+
+        // Act
+        var versions = new[] { unstated, stated }.Select(static processor => new PrivacyCatalog([Declarations.Variant(declared: processor)]).Version);
+        var blank = () => new ProcessorDeclaration("Example Mailer", "Northland", selfHosted: false) { Recipient = " " };
+
+        // Assert
+        unstated.Recipient.ShouldBe("Example Mailer Reports");
+        stated.Recipient.ShouldBe("Example Mailer");
+        versions.Distinct().ShouldHaveSingleItem();
+        blank.ShouldThrow<ArgumentException>().ParamName.ShouldBe("value");
+    }
 }

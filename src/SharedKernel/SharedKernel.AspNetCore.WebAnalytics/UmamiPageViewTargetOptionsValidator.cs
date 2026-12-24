@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using SharedKernel.Privacy;
 
 namespace SharedKernel.AspNetCore.WebAnalytics;
 
@@ -11,7 +12,7 @@ namespace SharedKernel.AspNetCore.WebAnalytics;
 /// <param name="connectionName">The connection name, which is also the options name.</param>
 /// <param name="registeredRequireConsent">The <see cref="UmamiPageViewTargetOptions.RequireConsent"/> the target was registered with.</param>
 /// <param name="registeredRetention">The <see cref="UmamiPageViewTargetOptions.Retention"/> the declaration was registered with.</param>
-internal sealed class UmamiPageViewTargetOptionsValidator(string connectionName, bool registeredRequireConsent, TimeSpan? registeredRetention) : IValidateOptions<UmamiPageViewTargetOptions>
+internal sealed class UmamiPageViewTargetOptionsValidator(string connectionName, bool registeredRequireConsent, RetentionPeriod? registeredRetention) : IValidateOptions<UmamiPageViewTargetOptions>
 {
     private const string HeaderTokenSymbols = "!#$%&'*+-.^_`|~";
 
@@ -37,7 +38,7 @@ internal sealed class UmamiPageViewTargetOptionsValidator(string connectionName,
             return ValidateOptionsResult.Fail($"{nameof(UmamiPageViewTargetOptions.ClientIpHeader)} must be an HTTP header name, such as X-Forwarded-For.");
         }
 
-        if (options.Retention <= TimeSpan.Zero)
+        if (options.Retention is { IsPositive: false })
         {
             return ValidateOptionsResult.Fail($"{nameof(UmamiPageViewTargetOptions.Retention)} must be greater than zero, or null to declare no period.");
         }

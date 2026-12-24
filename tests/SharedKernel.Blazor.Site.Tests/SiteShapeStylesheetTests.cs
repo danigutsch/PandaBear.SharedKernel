@@ -10,6 +10,7 @@ public sealed class SiteShapeStylesheetTests
     [InlineData(".site-button")]
     [InlineData(".site-pager a")]
     [InlineData(".site-language-switcher a")]
+    [InlineData(".site-language-switcher button")]
     public void Controls_take_the_control_radius(string selector)
     {
         // Act

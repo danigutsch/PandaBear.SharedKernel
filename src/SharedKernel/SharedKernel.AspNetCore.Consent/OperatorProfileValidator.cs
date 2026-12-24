@@ -124,7 +124,7 @@ internal sealed class OperatorProfileValidator(IHostEnvironment environment, IEn
             .Select(static declaration => declaration.Processor)
             .OfType<ProcessorDeclaration>()
             .Where(processor => profile.IsTransfer(processor) && profile.FindTransfer(processor) is null)
-            .Select(static processor => processor.Name)
+            .Select(static processor => processor.Recipient)
             .Distinct(StringComparer.Ordinal);
         missing.AddRange(uncovered.Select(static processor =>
             $"{Full(nameof(OperatorProfile.Transfers))} has no entry for the declared processor '{processor}', whose region is not one of {Full(nameof(OperatorProfile.Regions))}."));
@@ -155,9 +155,9 @@ internal sealed class OperatorProfileValidator(IHostEnvironment environment, IEn
         }
     }
 
-    private static void CheckPeriod(TimeSpan? value, string path, List<string> invalid)
+    private static void CheckPeriod(RetentionPeriod? value, string path, List<string> invalid)
     {
-        if (value <= TimeSpan.Zero)
+        if (value is { IsPositive: false })
         {
             invalid.Add($"{Full(path)} must be greater than zero.");
         }
