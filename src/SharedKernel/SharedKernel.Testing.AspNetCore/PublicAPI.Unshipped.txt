@@ -120,3 +120,5 @@ SharedKernel.Testing.AspNetCore.RequestProbeStartupFilter
 SharedKernel.Testing.AspNetCore.RequestProbeStartupFilter.Configure(System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder!>! next) -> System.Action<Microsoft.AspNetCore.Builder.IApplicationBuilder!>!
 SharedKernel.Testing.AspNetCore.RequestProbeStartupFilter.RequestProbeStartupFilter(SharedKernel.Testing.AspNetCore.RequestLifetimeProbe! probe) -> void
 static SharedKernel.Testing.AspNetCore.RequestProbeStartupFilter.Register(Microsoft.Extensions.DependencyInjection.IServiceCollection! services, SharedKernel.Testing.AspNetCore.RequestLifetimeProbe! probe) -> void
+SharedKernel.Testing.AspNetCore.EndpointPermissionAssertions
+static SharedKernel.Testing.AspNetCore.EndpointPermissionAssertions.ShouldNamePermissionOnEveryEndpoint(this System.IServiceProvider! services, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? exclusions = null) -> void

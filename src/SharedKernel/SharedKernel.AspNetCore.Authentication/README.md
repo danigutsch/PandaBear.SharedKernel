@@ -25,6 +25,9 @@ application owns those decisions and passes them in explicitly.
 - `AuthorizationPolicyBuilderExtensions.RequirePermission` and `ClaimsPrincipalExtensions.GetSubjectId`. The subject
   helper returns the opaque subject of a validated principal; missing or blank subjects return null, and name
   identifiers, email and display names are never fallback audit IDs.
+- The fallback policy admits every authenticated caller, so an endpoint mapped without a permission is open to all of them.
+  `ShouldNamePermissionOnEveryEndpoint` of [`SharedKernel.Testing.AspNetCore`](../SharedKernel.Testing.AspNetCore/README.md#endpoint-permissions)
+  fails a test for such endpoints.
 - `MapAntiforgeryProtectedSignOut`: an antiforgery-protected sign-out endpoint for a local and a remote scheme.
 - `AddAuthenticationEventTelemetry`: bounded log and metric events for JWT bearer failures, challenges and forbidden
   results, under the names in `AuthenticationTelemetry`. Tokens, claims and exception messages never reach logs or metric tags. See
