@@ -236,8 +236,8 @@ with an installation token of `contents=write,metadata=read` that it mints for t
   (not checked on Windows) and hold one token; white space around the token is ignored. A file that is missing,
   unreadable, empty, or readable by the group or by others fails with exit code 66 before any request. `--token-file`
   together with `--directory` is refused.
-- A token file that GitHub refuses with status 401, 403, or 404 (expired, or without access to the repository) is
-  reported by the status code with a hint to refresh the file. The token is never printed.
+- A token file that GitHub refuses with status 401, 403, or 404 is reported by the status code and the path of the
+  file. The token is never printed.
 
 - Creates the remote branch at the base commit when it does not exist; the base commit must exist on the remote. A branch
   that exists must already be at the base commit.
@@ -287,6 +287,14 @@ A pass shows that the App, its installation and its permissions produce verified
 of the default branch, such as required signatures or pull request reviews, and it does not cover file modes, which the
 API cannot express. Run it again when the App is installed on another repository, its key is rotated, or its permissions
 change.
+
+## Failure messages
+
+A failure is one line on standard error. A request that GitHub refused or that did not reach it adds a second line that
+starts with `hint:` and says what that status usually means and what to check: an expired token or a wrong key for
+401, a missing permission for 403, an installation or repository out of reach for 404, a repository outside the
+installation for 422. The hint comes from the status alone. GitHub's answer is never printed, because it can repeat
+parts of the request.
 
 ## Exit codes
 

@@ -190,6 +190,48 @@ public sealed class ExitCodeTests
     }
 
     [Theory]
+    [InlineData(HttpStatusCode.Unauthorized, "private key")]
+    [InlineData(HttpStatusCode.Forbidden, "permission")]
+    [InlineData(HttpStatusCode.NotFound, "installation id")]
+    [InlineData(HttpStatusCode.UnprocessableEntity, "outside the installation")]
+    [InlineData(HttpStatusCode.BadGateway, "later run")]
+    public async Task A_refused_mint_says_what_that_status_usually_means(HttpStatusCode status, string expected)
+    {
+        // Arrange
+        using var tool = new ToolHarness();
+        tool.Install();
+        tool.GitHub.TokenStatus = status;
+
+        // Act
+        var result = await tool.Run("token", "--permissions", "contents=read", "--all-repositories");
+
+        // Assert
+        result.Error.ShouldContain($"HTTP {(int)status}", StringComparison.Ordinal);
+        result.Error.ShouldContain("hint: ", StringComparison.Ordinal);
+        result.Error.ShouldContain(expected, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task A_publish_that_a_token_file_may_not_do_names_the_permission_and_not_an_expiry_or_the_base_commit()
+    {
+        // Arrange
+        using var scenario = await PublishScenario.Create();
+        scenario.Tool.GitHub.RefStatus = HttpStatusCode.Forbidden;
+
+        // Act
+        var result = await scenario.Publish(withTokenFile: true);
+
+        // Assert
+        result.ExitCode.ShouldBe(77, result.Error);
+        result.Error.ShouldContain("HTTP 403", StringComparison.Ordinal);
+        result.Error.ShouldContain("contents=write", StringComparison.Ordinal);
+        result.Error.ShouldContain(scenario.TokenFile, StringComparison.Ordinal);
+        result.Error.ShouldNotContain("expired", StringComparison.Ordinal);
+        result.Error.ShouldNotContain("base commit must exist", StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData(66)]
     [InlineData(75)]
     [InlineData(77)]

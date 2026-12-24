@@ -16,7 +16,7 @@ internal sealed record BearerOptions(DirectoryOption Directory, TokenFileOption 
 
     /// <summary>
     /// Runs <paramref name="send"/> with a client and the token of the token file or, without one, a token minted for
-    /// <paramref name="repository"/>. A token file that GitHub refuses adds a hint to refresh it.
+    /// <paramref name="repository"/>. A token file that GitHub refuses is named in the failure.
     /// </summary>
     /// <param name="parseResult">The parsed command line.</param>
     /// <param name="environment">The machine.</param>
@@ -37,7 +37,7 @@ internal sealed record BearerOptions(DirectoryOption Directory, TokenFileOption 
         }
         catch (GitHubAppException exception) when (tokenFile is not null && exception.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.NotFound)
         {
-            throw new GitHubAppException($"{exception.Message} The token of '{tokenFile}' is expired or does not reach the repository; refresh the token file and run the command again.", exception) { StatusCode = exception.StatusCode, Failure = exception.Failure };
+            throw new GitHubAppException($"{exception.Message} The token came from '{tokenFile}': refresh the token file with what the hint names, and run the command again.", exception) { StatusCode = exception.StatusCode, Failure = exception.Failure };
         }
     }
 
