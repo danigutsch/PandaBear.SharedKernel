@@ -60,7 +60,7 @@ jobs:
     name: Mutate ${{ matrix.name }}
     needs: plan
     runs-on: ubuntu-latest
-    # A hosted runner has about four cores; the largest Inventory shard is expected to need well under two hours.
+    # A hosted runner has about four cores; an Inventory shard needs up to about 3.5 hours.
     timeout-minutes: 240
     strategy:
       fail-fast: false

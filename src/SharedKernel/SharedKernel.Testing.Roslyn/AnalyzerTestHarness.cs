@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Reflection;
 using Microsoft.CodeAnalysis;
@@ -11,6 +12,8 @@ namespace SharedKernel.Testing.Roslyn;
 public static class AnalyzerTestHarness
 {
     private static readonly Lazy<ImmutableArray<MetadataReference>> TrustedPlatformReferences = new(CreateTrustedPlatformReferences);
+    // A reference keeps the metadata of its file in native memory, so each file gets one for the life of the test host.
+    private static readonly ConcurrentDictionary<string, MetadataReference> FileReferences = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Creates a preview C# compilation with trusted-platform and caller-provided references.
@@ -52,7 +55,7 @@ public static class AnalyzerTestHarness
 
         foreach (var assembly in additionalReferenceAssemblies ?? [])
         {
-            yield return MetadataReference.CreateFromFile(assembly.Location);
+            yield return FileReferences.GetOrAdd(assembly.Location, static path => MetadataReference.CreateFromFile(path));
         }
     }
 

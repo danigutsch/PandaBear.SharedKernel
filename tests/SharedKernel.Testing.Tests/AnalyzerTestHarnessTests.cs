@@ -22,4 +22,20 @@ public sealed class AnalyzerTestHarnessTests
         // Assert
         diagnostics.ShouldBeEmpty();
     }
+
+    [Fact]
+    public void Compilations_share_one_metadata_reference_per_extra_assembly()
+    {
+        // Arrange
+        Assembly[] references = [typeof(FactAttribute).Assembly];
+        var location = typeof(FactAttribute).Assembly.Location;
+
+        // Act
+        var first = Roslyn.AnalyzerTestHarness.CreateCompilation("class First;", string.Empty, references);
+        var second = Roslyn.AnalyzerTestHarness.CreateCompilation("class Second;", string.Empty, references);
+
+        // Assert
+        second.References.Last(reference => reference.Display == location)
+            .ShouldBeSameAs(first.References.Last(reference => reference.Display == location));
+    }
 }
