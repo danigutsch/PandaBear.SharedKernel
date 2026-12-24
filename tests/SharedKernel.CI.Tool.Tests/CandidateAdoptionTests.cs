@@ -128,6 +128,29 @@ public sealed class CandidateAdoptionTests
     }
 
     [Fact]
+    public async Task With_forgejo_the_library_global_JSON_is_read_from_the_raw_file_of_the_released_revision()
+    {
+        // Arrange
+        using var consumer = new CandidateAdoptionScenario();
+        const string Forge = "https://forge.example";
+        const string Raw = Forge + "/" + CandidateStagingScope.Repository + "/raw/commit/" + CandidateStagingScope.Revision + "/global.json";
+        var release = $$"""{"assets":[{"name":"candidate.json","browser_download_url":"{{FakeReleaseServer.ReleaseUrl("candidate.json")}}"}]}""";
+        consumer.Server.Set(
+            Forge + "/api/v1/repos/" + CandidateStagingScope.Repository + "/releases/tags/v" + New,
+            () => FakeReleaseServer.Ok(Encoding.UTF8.GetBytes(release)));
+        consumer.Server.Set(Raw, static () => FakeReleaseServer.Ok("""{ "sdk": { "version": "10.0.500", "rollForward": "disable" } }"""u8.ToArray()));
+
+        // Act
+        var result = await consumer.Adopt(TestContext.Current.CancellationToken, "--forgejo", Forge);
+
+        // Assert
+        result.ShouldSucceed();
+        result.Error.ShouldContain($"the library at {CandidateStagingScope.Revision} has sdk.version 10.0.500", StringComparison.Ordinal);
+        consumer.Server.Addresses.ShouldContain(Raw);
+        consumer.Server.Addresses.ShouldNotContain(CandidateAdoptionScenario.LibraryGlobalJsonUrl);
+    }
+
+    [Fact]
     public async Task A_library_global_JSON_that_cannot_be_read_is_reported_and_does_not_stop_the_adoption()
     {
         // Arrange
@@ -163,18 +186,207 @@ public sealed class CandidateAdoptionTests
     }
 
     [Fact]
-    public async Task A_properties_file_that_names_neither_version_is_reported()
+    public async Task A_properties_file_that_names_neither_version_is_reported_and_stops_the_move_before_any_file_changes()
     {
         // Arrange
         using var consumer = new CandidateAdoptionScenario();
         consumer.Write("Directory.Packages.props", "<Project />\n");
+        var before = consumer.Files();
+
+        // Act
+        var preview = await consumer.Adopt(TestContext.Current.CancellationToken);
+        var result = await consumer.Adopt(TestContext.Current.CancellationToken, "--force");
+
+        // Assert
+        preview.ShouldSucceed();
+        preview.Error.ShouldContain($"Directory.Packages.props names neither {Old} nor {New}; set the version by hand.", StringComparison.Ordinal);
+        result.ShouldFail(2, $"Directory.Packages.props names neither {Old} nor {New}; set the version by hand.");
+        consumer.Files().ShouldBe(before, "The pin would otherwise vouch for packages that the lock files do not hold.");
+        consumer.Scope.ShouldHaveNoOutput();
+        consumer.Dotnet.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_failed_restore_leaves_the_pin_and_a_second_run_completes_the_move()
+    {
+        // Arrange
+        using var consumer = new CandidateAdoptionScenario { RestoreFails = true };
+        var pinBefore = consumer.Read(".config/sharedkernel-candidate.json");
+
+        // Act
+        var halted = await consumer.Adopt(TestContext.Current.CancellationToken, "--force");
+        var pinAfterHalt = consumer.Read(".config/sharedkernel-candidate.json");
+        consumer.RestoreFails = false;
+        var completed = await consumer.Adopt(TestContext.Current.CancellationToken, "--force");
+
+        // Assert
+        halted.ShouldFail(2, "dotnet restore failed.");
+        pinAfterHalt.ShouldBe(pinBefore, "The pin is written last.");
+        File.Exists(consumer.Scope.PinPath + ".adopting").ShouldBeFalse();
+        completed.ShouldSucceed();
+        var pin = await File.ReadAllBytesAsync(consumer.Scope.PinPath, TestContext.Current.CancellationToken);
+        pin.ShouldBe(consumer.Release);
+        completed.Output.ShouldContain($"Directory.Packages.props: already {New}", StringComparison.Ordinal);
+        consumer.Read("src/App/packages.lock.json").ShouldBe(CandidateAdoptionScenario.Lock(New));
+    }
+
+    [Fact]
+    public async Task A_link_is_not_followed_when_files_are_searched_for_the_previous_version()
+    {
+        // Arrange
+        if (OperatingSystem.IsWindows())
+        {
+            // WHY: creating a symbolic link needs a privilege there.
+            return;
+        }
+
+        using var consumer = new CandidateAdoptionScenario();
+        var outside = Path.Combine(consumer.Scope.Base, "outside.txt");
+        await File.WriteAllTextAsync(outside, $"pins {Old}\n", TestContext.Current.CancellationToken);
+        File.CreateSymbolicLink(Path.Combine(consumer.Scope.Root, "linked.txt"), outside);
 
         // Act
         var result = await consumer.Adopt(TestContext.Current.CancellationToken, "--force");
 
         // Assert
         result.ShouldSucceed();
-        result.Error.ShouldContain($"Directory.Packages.props names neither {Old} nor {New}; set the version by hand.", StringComparison.Ordinal);
+        result.Error.ShouldNotContain("linked.txt", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_listed_file_that_is_gone_does_not_fail_a_completed_move()
+    {
+        // Arrange
+        using var consumer = new CandidateAdoptionScenario();
+        consumer.AlsoListed.Add("docs/removed.md");
+
+        // Act
+        var result = await consumer.Adopt(TestContext.Current.CancellationToken, "--force");
+
+        // Assert
+        result.ShouldSucceed();
+        result.Output.ShouldContain($"Adopted {New}", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("-p:RestoreConfigFile=evil.config;Y=.sln", false, "must not start with - or @")]
+    [InlineData("@responses.slnx", false, "must not start with - or @")]
+    [InlineData("-x.csproj|Properties/PublishProfiles/linux.pubxml", true, "must not start with - or @")]
+    [InlineData("src/App/Properties/PublishProfiles/a;RestoreSources=evil.pubxml", true, "may hold only letters, digits")]
+    public async Task A_file_name_that_dotnet_would_read_as_an_option_is_refused_before_any_file_changes(string listed, bool keepSolution, string expectedError)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(listed);
+        using var consumer = new CandidateAdoptionScenario();
+        if (!keepSolution)
+        {
+            File.Delete(Path.Combine(consumer.Scope.Root, "Consumer.slnx"));
+        }
+
+        consumer.AlsoListed.AddRange(listed.Split('|'));
+        var before = consumer.Files();
+
+        // Act
+        var result = await consumer.Adopt(TestContext.Current.CancellationToken, "--force");
+
+        // Assert
+        result.ShouldFail(2, expectedError);
+        consumer.Files().ShouldBe(before);
+        consumer.Dotnet.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Control_characters_of_a_tool_ID_do_not_reach_the_terminal()
+    {
+        // Arrange
+        using var consumer = new CandidateAdoptionScenario();
+        consumer.Write(".config/dotnet-tools.json", """{"tools":{"PandaBear.SharedKernel.\u001b[31mTool":{"version":"1.0.0"}}}""");
+
+        // Act
+        var result = await consumer.Adopt(TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ShouldSucceed();
+        result.Output.ShouldNotContain("\u001b", StringComparison.Ordinal);
+        result.Output.ShouldContain("[31mTool", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_file_that_git_lists_once_for_each_side_of_a_conflict_counts_once()
+    {
+        // Arrange
+        using var consumer = new CandidateAdoptionScenario();
+        consumer.AlsoListed.AddRange(["Consumer.slnx", "Consumer.slnx", "src/App/App.csproj", "src/App/Properties/PublishProfiles/linux-x64.pubxml"]);
+
+        // Act
+        var result = await consumer.Adopt(TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ShouldSucceed();
+        result.Output.ShouldContain("Lock files: Consumer.slnx, src/App/App.csproj (linux-x64)\n", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Only_the_tools_object_of_the_manifest_is_changed()
+    {
+        // Arrange
+        using var consumer = new CandidateAdoptionScenario();
+        const string manifest = """{"tools":{"PandaBear.SharedKernel.A":{"version":"1"}},"tools":[{"version":"7"}],"other":{"PandaBear.SharedKernel.B":{"version":"8"}}}""";
+        consumer.Write(".config/dotnet-tools.json", manifest);
+
+        // Act
+        var result = await consumer.Adopt(TestContext.Current.CancellationToken, "--force");
+
+        // Assert
+        result.ShouldSucceed();
+        consumer.Read(".config/dotnet-tools.json").ShouldBe(manifest.Replace("\"version\":\"1\"", $"\"version\":\"{New}\"", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("v1.2.3-alpha.4.1")]
+    [InlineData("1.2.3+build")]
+    [InlineData("1.2.3 ../x")]
+    public async Task A_version_that_is_no_package_version_is_refused_without_a_request(string version)
+    {
+        // Arrange
+        using var consumer = new CandidateAdoptionScenario { Requested = version };
+
+        // Act
+        var result = await consumer.Adopt(TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ShouldFail(1, "--version requires a package version");
+        consumer.Server.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_library_global_JSON_that_is_not_valid_is_reported_and_does_not_stop_the_adoption()
+    {
+        // Arrange
+        using var consumer = new CandidateAdoptionScenario();
+        consumer.Server.Set(CandidateAdoptionScenario.LibraryGlobalJsonUrl, static () => FakeReleaseServer.Ok("not JSON"u8.ToArray()));
+
+        // Act
+        var result = await consumer.Adopt(TestContext.Current.CancellationToken, "--force");
+
+        // Assert
+        result.ShouldSucceed();
+        result.Error.ShouldContain("global.json was not compared with the library's", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_connection_that_breaks_while_the_library_global_JSON_arrives_is_reported_and_does_not_stop_the_adoption()
+    {
+        // Arrange
+        using var consumer = new CandidateAdoptionScenario();
+        consumer.Server.Set(CandidateAdoptionScenario.LibraryGlobalJsonUrl, static () => throw new IOException("The response ended prematurely."));
+
+        // Act
+        var result = await consumer.Adopt(TestContext.Current.CancellationToken, "--force");
+
+        // Assert
+        result.ShouldSucceed();
+        result.Error.ShouldContain("global.json was not compared with the library's: The response ended prematurely.", StringComparison.Ordinal);
     }
 
     [Theory]

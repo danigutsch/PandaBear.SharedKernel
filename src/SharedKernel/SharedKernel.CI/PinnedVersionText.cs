@@ -31,9 +31,12 @@ internal static class PinnedVersionText
             switch (reader.CurrentDepth)
             {
                 case 1 when reader.ValueTextEquals("tools"):
+                    tool = string.Empty;
+                    SkipUnlessObject(ref reader);
                     break;
                 case 2:
                     tool = reader.GetString()!;
+                    SkipUnlessObject(ref reader);
                     break;
                 case 3 when reader.ValueTextEquals("version") && tool.StartsWith(ToolPrefix, StringComparison.OrdinalIgnoreCase):
                     reader.Read();
@@ -52,6 +55,15 @@ internal static class PinnedVersionText
         }
 
         return (places, tools);
+    }
+
+    private static void SkipUnlessObject(ref Utf8JsonReader reader)
+    {
+        reader.Read();
+        if (reader.TokenType != JsonTokenType.StartObject)
+        {
+            reader.Skip();
+        }
     }
 
     /// <summary>

@@ -689,8 +689,8 @@ The first check of a download is `sha256sum` against the pinned hash, because
 ### adopt-candidate
 
 ```text
-dotnet tool run ci -- adopt-candidate --version <version> --repository danigutsch/PandaBear.SharedKernel --output .local/sharedkernel-feed
-dotnet tool run ci -- adopt-candidate --version <version> --repository danigutsch/PandaBear.SharedKernel --output .local/sharedkernel-feed --force
+dotnet tool run ci -- adopt-candidate --version 1.0.0-alpha.1.1 --repository danigutsch/PandaBear.SharedKernel --output .local/sharedkernel-feed
+dotnet tool run ci -- adopt-candidate --version 1.0.0-alpha.1.1 --repository danigutsch/PandaBear.SharedKernel --output .local/sharedkernel-feed --force
 ```
 
 Moves the repository at `--root`, a Git work tree, to the published candidate `--version`. Without `--force` it lists
@@ -724,13 +724,25 @@ The command reads the release's `candidate.json`, checks it as `stage-candidate`
 4. It writes the release's `candidate.json`, byte for byte, as the pin. A pin that already has the release's
    `libraryRevision`, `libraryDirty`, `packageVersion`, and `packageSha256` is kept, with the evidence it records.
 
-The pin moves last, so a run that stopped halfway is completed by running the command again, and a completed move
-changes nothing when it is repeated.
+Each of the three files is replaced in one step, and the pin moves last, so a run that stopped halfway is completed
+by running the command again for the same version, and a completed move leaves every file as it is when it is
+repeated.
+
+`--force` stops before a file changes, with exit code 2, when:
+
+- `Directory.Packages.props` names neither the version of the pin nor the new one, as after a stopped move to yet
+  another version. The pin would otherwise vouch for packages that the lock files do not hold. Set the version by
+  hand, then run the command again. A repository without a pin is not stopped; it gets the note below.
+- the solution or a project file has a name that starts with `-` or `@`, or a publish profile has a name with a
+  character other than a letter, a digit, `.`, `_`, or `-`. `dotnet restore` would read such a name as an option, a
+  response file, or a further property.
 
 The command reports on standard error, without failing, what the caller must look at:
 
-- every file that Git lists, tracked or untracked and not ignored, that still names the previous version, such as a
-  lock file outside the solution or a document;
+- every regular file of at most 16 MiB that Git lists, tracked or untracked and not ignored, that still names the
+  previous version as a whole version, such as a lock file outside the solution or a document. A link is not followed,
+  a package file name such as `<id>.<version>.nupkg` does not count as naming the version, and a file that cannot be
+  read is named instead;
 - a `Directory.Packages.props` that names neither the previous version nor the new one;
 - a `global.json` whose `sdk.version` or `sdk.rollForward` differs from the library's at the release's
   `libraryRevision`, which matters to a consumer that
@@ -1022,8 +1034,9 @@ command starts no process.
 `adopt-candidate` sends the requests of `stage-candidate --repository` and one more, also without credentials and
 under the same HTTPS, redirect, retry, and timeout rules: the library's `global.json` of at most 1 MiB, from
 `https://raw.githubusercontent.com/<owner>/<name>/<libraryRevision>/global.json`, or with `--forgejo <url>` from
-`<url>/<owner>/<name>/raw/commit/<libraryRevision>/global.json`. That file is only compared, and a failed request is
-reported without stopping the command. `dotnet restore` then reaches the NuGet sources of the repository. The command
+`<url>/<owner>/<name>/raw/commit/<libraryRevision>/global.json`. That file is only compared, and only when the repository has a `global.json`; a
+failed request is reported without stopping the command, while a `global.json` of the repository that is not valid
+stops it before a file changes. `dotnet restore` then reaches the NuGet sources of the repository. The command
 starts `git ls-files` and `dotnet restore` in the root and no other process.
 
 `prune-prereleases` sends requests only to `https://api.github.com/repos/<owner>/<name>/releases`, built from the

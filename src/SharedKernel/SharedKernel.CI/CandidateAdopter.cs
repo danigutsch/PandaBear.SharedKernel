@@ -45,9 +45,11 @@ public sealed class CandidateAdopter
     /// </summary>
     /// <remarks>
     /// <para>
-    /// A package that does not match stops the move before a file of the repository changes. The pin is written last, so
-    /// a move that stopped halfway is completed by running it again, and a completed move changes nothing when it is
-    /// repeated. A pin that already has the identity of the release is kept, with the evidence it records.
+    /// A package that does not match stops the move before a file of the repository changes, and so does a
+    /// <c>Directory.Packages.props</c> that names neither the pinned version nor the new one. The pin is written last, so
+    /// a move that stopped halfway is completed by running it again for the same version, and a completed move leaves
+    /// every file as it is when it is repeated. A pin that already has the identity of the release is kept, with the
+    /// evidence it records.
     /// </para>
     /// <para>
     /// The version is moved where the previous pin's version stands in <c>Directory.Packages.props</c>. Files that still
@@ -60,7 +62,10 @@ public sealed class CandidateAdopter
     /// <param name="output">Receives the list of changes.</param>
     /// <param name="error">Receives what the caller must look at.</param>
     /// <param name="ct">Cancels Git, the downloads, and the restores.</param>
-    /// <exception cref="InvalidOperationException">The repository has no single solution or project to restore, or Git or a restore failed.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The repository has no single solution or project to restore, a name that <c>dotnet</c> would read as an option, or
+    /// central package versions that name neither the pinned version nor the new one, or Git or a restore failed.
+    /// </exception>
     /// <exception cref="InvalidDataException">The release manifest is not valid or of another version, or a package does not match it.</exception>
     /// <exception cref="HttpRequestException">A download failed.</exception>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>

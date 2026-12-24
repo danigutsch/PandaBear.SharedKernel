@@ -1,4 +1,5 @@
 using System.Text;
+using SharedKernel.IO;
 using SharedKernel.InputNormalization;
 
 namespace SharedKernel.CI;
@@ -9,10 +10,14 @@ internal static class CandidateAdoption
     private const string PropsName = "Directory.Packages.props";
     private const string ToolsName = ".config/dotnet-tools.json";
 
-    /// <summary>The largest file that is searched for the previous version; a larger one is not a text file that pins a version.</summary>
-    private const long MaxSearchedBytes = 16 * 1024 * 1024;
+    /// <summary>The largest file that is read for a version; a larger one is not a text file that pins a version.</summary>
+    private const int MaxSearchedBytes = 16 * 1024 * 1024;
 
     /// <summary>Plans the move, and with <see cref="CandidateAdoptionRequest.Force"/> performs it.</summary>
+    /// <exception cref="InvalidOperationException">
+    /// The central package versions name neither the pinned version nor the new one, so a forced move would pin packages
+    /// that the lock files do not hold.
+    /// </exception>
     public static async Task Run(
         CandidateAdoptionRequest request,
         IReleaseAssets release,
@@ -25,7 +30,7 @@ internal static class CandidateAdoption
         var (manifest, released, sdkNote) = await CandidateRelease.Read(request, release, services, ct).ConfigureAwait(false);
         var version = released.PackageVersion;
         var listed = await machine.RunGit(["ls-files", "-z", "--cached", "--others", "--exclude-standard"], request.Root, ct).ConfigureAwait(false);
-        var files = listed.Split('\0', StringSplitOptions.RemoveEmptyEntries);
+        var files = listed.Split('\0', StringSplitOptions.RemoveEmptyEntries).Distinct(StringComparer.Ordinal).ToArray();
         var solution = request.Solution is null ? null : Relative(request.Root, request.Solution);
         var restores = LockFileRestores.Plan(request.Root, solution, files);
 
@@ -49,10 +54,15 @@ internal static class CandidateAdoption
 
         if (request.Force)
         {
+            if (moved is not null && props.Unmoved is { } unmoved)
+            {
+                throw new InvalidOperationException(unmoved + " Then run the command again.");
+            }
+
             var staging = new CandidateStagingRequest(request.Root, request.Pin, null, request.Output, null);
             await CandidateStaging.Run(staging, manifest, release, services, output, error, ct).ConfigureAwait(false);
-            await Write(request.Root, PropsName, props, ct).ConfigureAwait(false);
-            await Write(request.Root, ToolsName, tools, ct).ConfigureAwait(false);
+            await Replace(Path.Combine(request.Root, PropsName), props.Content).ConfigureAwait(false);
+            await Replace(Path.Combine(request.Root, ToolsName), tools).ConfigureAwait(false);
             foreach (var (arguments, _) in restores)
             {
                 await machine.Run("dotnet", arguments, request.Root, ct).ConfigureAwait(false);
@@ -60,7 +70,8 @@ internal static class CandidateAdoption
 
             if (!pinned)
             {
-                await WritePin(request.Pin, manifest).ConfigureAwait(false);
+                Directory.CreateDirectory(Path.GetDirectoryName(request.Pin)!);
+                await Replace(request.Pin, manifest).ConfigureAwait(false);
             }
 
             if (moved is not null)
@@ -72,10 +83,15 @@ internal static class CandidateAdoption
         var header = request.Force
             ? $"Adopted {version} of library revision {released.LibraryRevision}:"
             : $"Adopting {version} of library revision {released.LibraryRevision} would change the following; --force writes it:";
+        await Report(header, changes, notes, output, error).ConfigureAwait(false);
+    }
+
+    private static async Task Report(string header, List<string> changes, List<string> notes, TextWriter output, TextWriter error)
+    {
         await output.WriteLineAsync(header.AsMemory(), CancellationToken.None).ConfigureAwait(false);
         foreach (var change in changes)
         {
-            await output.WriteLineAsync(("  " + change).AsMemory(), CancellationToken.None).ConfigureAwait(false);
+            await output.WriteLineAsync(("  " + ControlCharacters.Escape(change)).AsMemory(), CancellationToken.None).ConfigureAwait(false);
         }
 
         foreach (var note in notes)
@@ -84,34 +100,34 @@ internal static class CandidateAdoption
         }
     }
 
-    private static async Task<byte[]?> PlanProps(string root, string? moved, string version, List<string> changes, List<string> notes, CancellationToken ct)
+    /// <summary>Plans the central package versions: the new content, or why the file is left to the caller.</summary>
+    private static async Task<(byte[]? Content, string? Unmoved)> PlanProps(string root, string? moved, string version, List<string> changes, List<string> notes, CancellationToken ct)
     {
         var path = Path.Combine(root, PropsName);
         if (!File.Exists(path))
         {
-            return null;
+            return default;
         }
 
-        var content = await File.ReadAllBytesAsync(path, ct).ConfigureAwait(false);
+        var content = await BoundedFile.Read(path, MaxSearchedBytes, path, ct).ConfigureAwait(false);
         var places = moved is null ? [] : PinnedVersionText.Occurrences(content, Encoding.UTF8.GetBytes(moved));
         if (places.Count > 0)
         {
             changes.Add($"{PropsName}: {places.Count} version{(places.Count == 1 ? string.Empty : "s")}");
-            return PinnedVersionText.Splice(content, places, Encoding.UTF8.GetByteCount(moved!), Encoding.UTF8.GetBytes(version));
+            return (PinnedVersionText.Splice(content, places, Encoding.UTF8.GetByteCount(moved!), Encoding.UTF8.GetBytes(version)), null);
         }
 
         if (PinnedVersionText.Occurrences(content, Encoding.UTF8.GetBytes(version)).Count > 0)
         {
             changes.Add($"{PropsName}: already {version}");
-        }
-        else
-        {
-            notes.Add(moved is null
-                ? $"{PropsName} does not name {version}; set the version by hand."
-                : $"{PropsName} names neither {moved} nor {version}; set the version by hand.");
+            return default;
         }
 
-        return null;
+        var unmoved = moved is null
+            ? $"{PropsName} does not name {version}; set the version by hand."
+            : $"{PropsName} names neither {moved} nor {version}; set the version by hand.";
+        notes.Add(unmoved);
+        return (null, unmoved);
     }
 
     private static async Task<byte[]?> PlanTools(string root, string version, List<string> changes, CancellationToken ct)
@@ -122,7 +138,7 @@ internal static class CandidateAdoption
             return null;
         }
 
-        var content = await File.ReadAllBytesAsync(path, ct).ConfigureAwait(false);
+        var content = await BoundedFile.Read(path, MaxSearchedBytes, path, ct).ConfigureAwait(false);
         var (places, tools) = PinnedVersionText.ToolVersions(content, version);
         if (places.Count == 0)
         {
@@ -139,26 +155,31 @@ internal static class CandidateAdoption
         return content;
     }
 
-    private static async Task Write(string root, string name, byte[]? content, CancellationToken ct)
+    /// <summary>Replaces <paramref name="path"/> in one step, so a run that is stopped leaves the previous file or the new one, never part of one.</summary>
+    private static async Task Replace(string path, byte[]? content)
     {
-        if (content is not null)
+        if (content is null)
         {
-            await File.WriteAllBytesAsync(Path.Combine(root, name), content, ct).ConfigureAwait(false);
+            return;
+        }
+
+        var staged = path + ".adopting";
+        try
+        {
+            await File.WriteAllBytesAsync(staged, content, CancellationToken.None).ConfigureAwait(false);
+            File.Move(staged, path, overwrite: true);
+        }
+        finally
+        {
+            File.Delete(staged);
         }
     }
 
-    private static async Task WritePin(string pin, byte[] manifest)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(pin)!);
-        var staged = pin + ".adopting";
-        await File.WriteAllBytesAsync(staged, manifest, CancellationToken.None).ConfigureAwait(false);
-        File.Move(staged, pin, overwrite: true);
-    }
-
     /// <summary>
-    /// Reads every listed file of at most <see cref="MaxSearchedBytes"/> whole and reports those that name
-    /// <paramref name="moved"/>. That is one read per file of the repository; search with Git instead if a repository
-    /// ever makes that slow.
+    /// Reads every listed regular file of at most <see cref="MaxSearchedBytes"/> whole and reports those that name
+    /// <paramref name="moved"/>. A link is not followed, and a file that cannot be read is reported, because the move is
+    /// complete by then. That is one read per file of the repository; search with Git instead if a repository ever makes
+    /// that slow.
     /// </summary>
     private static async Task<List<string>> StillNaming(string root, string[] files, string moved, CancellationToken ct)
     {
@@ -166,10 +187,23 @@ internal static class CandidateAdoption
         List<string> notes = [];
         foreach (var file in files.Order(StringComparer.Ordinal))
         {
-            var info = new FileInfo(Path.Combine(root, file));
-            if (info.Exists && info.Length <= MaxSearchedBytes && PinnedVersionText.Occurrences(await File.ReadAllBytesAsync(info.FullName, ct).ConfigureAwait(false), version).Count > 0)
+            try
             {
-                notes.Add($"{file} still names {moved}.");
+                var info = new FileInfo(Path.Combine(root, file));
+                if (!info.Exists || info.LinkTarget is not null || (info.Attributes & (FileAttributes.Device | FileAttributes.ReparsePoint)) != 0)
+                {
+                    continue;
+                }
+
+                var content = await BoundedReader.ReadFile(info.FullName, MaxSearchedBytes, ct).ConfigureAwait(false);
+                if (content is not null && PinnedVersionText.Occurrences(content, version).Count > 0)
+                {
+                    notes.Add($"{file} still names {moved}.");
+                }
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                notes.Add($"{file} was not searched for {moved}: {exception.Message}");
             }
         }
 

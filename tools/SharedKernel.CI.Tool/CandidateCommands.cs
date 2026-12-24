@@ -2,6 +2,7 @@ using System.CommandLine;
 using SharedKernel.CI.Forgejo;
 using SharedKernel.CI.GitHub;
 using SharedKernel.CommandLine;
+using SharedKernel.InputNormalization;
 
 namespace SharedKernel.CI.Tool;
 
@@ -92,6 +93,14 @@ internal static class CandidateCommands
             HelpName = "version",
             Required = true,
         };
+        versionOption.Validators.Add(static result =>
+        {
+            if (result.GetValueOrDefault<string>() is { } version && !RepositoryCommandLine.PackageVersion().IsMatch(version))
+            {
+                result.AddError(
+                    $"--version requires a package version without the v of its tag and without build metadata, such as 1.0.0-alpha.1.1: {ControlCharacters.Escape(version)}.");
+            }
+        });
         var repositoryOption = new RepositoryOption("GitHub repository whose v<version> release supplies candidate.json and the packages.") { Required = true };
         var outputOption = RepositoryCommandLine.PathOption(
             "--output", "Local feed that receives the packages and candidate.json: the one NuGet.Config maps the packages to. Relative to the root.", "directory");

@@ -85,8 +85,17 @@ internal sealed class CandidateAdoptionScenario : IDisposable
     /// <summary>Gets the exact bytes of the release's candidate.json.</summary>
     public byte[] Release { get; }
 
+    /// <summary>Gets or sets the version the command is asked for.</summary>
+    public string Requested { get; set; } = CandidateStagingScope.Version;
+
     /// <summary>Gets each <c>dotnet</c> command that ran, as its space-joined arguments, in order.</summary>
     public List<string> Dotnet { get; } = [];
+
+    /// <summary>Gets names that Git lists besides the files on disk.</summary>
+    public List<string> AlsoListed { get; } = [];
+
+    /// <summary>Gets or sets a value indicating whether <c>dotnet restore</c> fails.</summary>
+    public bool RestoreFails { get; set; }
 
     /// <summary>Returns the lock file text for <paramref name="version"/>.</summary>
     public static string Lock(string version) => "{ \"PandaBear.SharedKernel.Results\": \"" + version + "\" }\n";
@@ -111,7 +120,7 @@ internal sealed class CandidateAdoptionScenario : IDisposable
             Scope.Base,
             [
                 "adopt-candidate",
-                "--version", CandidateStagingScope.Version,
+                "--version", Requested,
                 "--repository", CandidateStagingScope.Repository,
                 "--output", Scope.Output,
                 "--root", Scope.Root,
@@ -141,11 +150,16 @@ internal sealed class CandidateAdoptionScenario : IDisposable
         workingDirectory.ShouldBe(Scope.Root);
         if (fileName == "git" && arguments is ["ls-files", ..])
         {
-            return Task.FromResult(string.Concat(TrackedFiles().Select(static file => file + "\0")));
+            return Task.FromResult(string.Concat(TrackedFiles().Concat(AlsoListed).Select(static file => file + "\0")));
         }
 
         fileName.ShouldBe("dotnet");
         Dotnet.Add(string.Join(' ', arguments));
+        if (RestoreFails)
+        {
+            throw new InvalidOperationException("dotnet restore failed.");
+        }
+
         var version = Read(Props).Contains(CandidateStagingScope.Version, StringComparison.Ordinal) ? CandidateStagingScope.Version : PreviousVersion;
         Write(arguments.Contains("-p:PublishProfile=linux-x64") ? "src/App/packages.linux-x64.lock.json" : "src/App/packages.lock.json", Lock(version));
         return Task.FromResult(string.Empty);

@@ -56,7 +56,7 @@ internal static class CandidateRelease
         {
             library = SdkLockstep.Parse(await Download(assets, uri, MaxSdkPinBytes, ct).ConfigureAwait(false), uri.AbsoluteUri);
         }
-        catch (Exception exception) when (exception is HttpRequestException or TimeoutException or InvalidDataException)
+        catch (Exception exception) when (exception is HttpRequestException or IOException or TimeoutException or InvalidDataException)
         {
             return "global.json was not compared with the library's: " + exception.Message;
         }
