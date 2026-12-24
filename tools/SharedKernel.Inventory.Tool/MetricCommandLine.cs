@@ -20,7 +20,7 @@ internal static class MetricCommandLine
             Operation("assess", "Assess the site's required observations against its freshness and health rules.", true, openTransport, clock)
         };
         MetricInspectionCommands.Add(metrics, openTransport);
-        RecordRunCommandLine.Add(metrics, openTransport, clock);
+        MetricPushCommands.Add(metrics, openTransport, clock);
         DrillCommandLine.Add(metrics, openTransport, clock);
         return metrics;
     }

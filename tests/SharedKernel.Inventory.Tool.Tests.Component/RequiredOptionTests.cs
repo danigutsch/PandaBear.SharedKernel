@@ -164,6 +164,7 @@ public sealed class RequiredOptionTests
         jellyfin verify --site
         list-documents --site
         metrics agent-usage --site
+        metrics agent-usage-export --site
         metrics alerts --site
         metrics archives --site
         metrics assess --service
