@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 
 namespace SharedKernel.GitHubApp;
@@ -13,6 +12,8 @@ public sealed class BranchCommitAdder(string directory)
     /// <summary>The directory whose files a commit may change without an explicit permission of the caller.</summary>
     public const string DefaultDirectory = ".github/";
 
+    private const int MergeConflict = 1;
+    private const int UsageError = 129;
     private static readonly TimeSpan InteractiveTimeout = TimeSpan.FromMinutes(5);
 
     /// <summary>Reads local commits and refuses those that cannot or may not be added. It changes nothing.</summary>
@@ -31,7 +32,8 @@ public sealed class BranchCommitAdder(string directory)
         foreach (var revision in revisions)
         {
             var id = await reader.Resolve(revision, cancellationToken).ConfigureAwait(false);
-            var paths = await Paths(directory, ["diff-tree", "--name-only", "-r", "-z", "--no-renames", "--no-relative", "--ignore-submodules=none", "--no-commit-id", id], cancellationToken).ConfigureAwait(false);
+            var diff = await GitProcess.Run(directory, ["diff-tree", "--name-only", "-r", "-z", "--no-renames", "--no-relative", "--ignore-submodules=none", "--no-commit-id", id], cancellationToken).ConfigureAwait(false);
+            var paths = Names(diff);
             if (paths.Length == 0)
             {
                 throw new GitHubAppException($"Commit {id} is a merge, a root commit or a commit without file changes, which cannot be added.");
@@ -42,26 +44,35 @@ public sealed class BranchCommitAdder(string directory)
                 throw new GitHubAppException($"Commit {id} changes '{outside}', which is outside {DefaultDirectory}.") { Failure = GitHubAppFailure.InvalidInput };
             }
 
-            commits.Add(new LocalCommit(id, await Text(directory, ["show", "--no-patch", "--no-show-signature", "--format=%s", id], cancellationToken).ConfigureAwait(false), paths));
+            commits.Add(new LocalCommit(id, await Text(["show", "--no-patch", "--no-show-signature", "--format=%s", id], cancellationToken).ConfigureAwait(false), paths));
         }
 
         return commits;
     }
 
     /// <summary>
-    /// Fetches the branch, cherry-picks the commits onto its tip in a temporary worktree, removes the worktree and pushes
-    /// the result. The push is never forced, so a branch that moved after the fetch refuses it. Renames are not followed:
-    /// a change of a file that the branch renamed is a conflict, so a commit never changes a path that it does not name.
-    /// Hooks run from the hooks directory of the repository's own checkout, never from the files of the remote branch.
+    /// Fetches the branch, makes each commit again on top of its tip, and pushes the result. The branch is never checked
+    /// out: <c>git merge-tree</c> computes the files and <c>git commit-tree</c> makes the commit, so no hook, filter, merge
+    /// driver or file system monitor that the branch holds runs, and the checkout stays as it is. A commit keeps its author,
+    /// author date and message; the caller is the committer and signs when <c>commit.gpgSign</c> is set. Renames are not
+    /// followed: a change of a file that the branch renamed is a conflict, so a commit never changes a path that it does not name.
     /// </summary>
+    /// <remarks>
+    /// The push names the fetched tip with <c>--force-with-lease</c>, although the new commits descend from that tip and so
+    /// never overwrite a commit of the branch. A plain push also succeeds when the branch was deleted or moved back after
+    /// the fetch, and then restores what was removed; with the lease, a branch that is not at the fetched tip refuses the push.
+    /// </remarks>
     /// <param name="remote">The name of the remote.</param>
     /// <param name="branch">The branch, which must exist on the remote.</param>
     /// <param name="commits">The commits that <see cref="Read"/> returned, at least one.</param>
-    /// <param name="cancellationToken">Cancels the run. The worktree is removed even then.</param>
+    /// <param name="cancellationToken">Cancels the run.</param>
     /// <returns>The ids of the commits on the remote branch, in the order of <paramref name="commits"/>.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="commits"/> is empty.</exception>
-    /// <exception cref="GitHubAppException">A name is outside the rules, the branch is not on the remote, a commit does not apply, or the push is refused.</exception>
+    /// <exception cref="GitHubAppException">
+    /// A name or a commit id is outside the rules, the branch is not on the remote, a commit conflicts with the branch or
+    /// changes nothing on it, <c>git</c> is older than 2.43, or the push is refused.
+    /// </exception>
     public async Task<IReadOnlyList<string>> Add(string remote, string branch, IReadOnlyList<LocalCommit> commits, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(remote);
@@ -73,30 +84,48 @@ public sealed class BranchCommitAdder(string directory)
             throw new GitHubAppException("The remote and the branch must be plain names of letters, digits, '-', '.', '_', and '/'.") { Failure = GitHubAppFailure.InvalidInput };
         }
 
+        foreach (var commit in commits)
+        {
+            RequireFullId(commit.Id);
+        }
+
         var tracking = $"refs/remotes/{remote}/{branch}";
-        _ = await GitProcess.Run(directory, ["fetch", "--quiet", "--no-tags", remote, $"+refs/heads/{branch}:{tracking}"], InteractiveTimeout, cancellationToken).ConfigureAwait(false);
-        var tip = await new GitCommitReader(directory).Resolve(tracking, cancellationToken).ConfigureAwait(false);
-        var added = await Apply(tip, $"{remote}/{branch}", commits, cancellationToken).ConfigureAwait(false);
-        _ = await GitProcess.Run(directory, ["push", "--quiet", "--no-follow-tags", remote, $"{added[^1]}:refs/heads/{branch}"], InteractiveTimeout, cancellationToken).ConfigureAwait(false);
+        _ = await GitProcess.Run(directory, ["fetch", "--quiet", "--no-tags", "--no-recurse-submodules", remote, $"+refs/heads/{branch}:{tracking}"], InteractiveTimeout, cancellationToken).ConfigureAwait(false);
+        var fetched = await new GitCommitReader(directory).Resolve(tracking, cancellationToken).ConfigureAwait(false);
+        var sign = await Text(["config", "--type=bool", "--default=false", "--get", "commit.gpgSign"], cancellationToken).ConfigureAwait(false) == "true";
+        var added = new List<string>();
+        foreach (var commit in commits)
+        {
+            var tip = added.LastOrDefault(fetched);
+            var tree = await Merge(tip, commit.Id, $"{remote}/{branch}", cancellationToken).ConfigureAwait(false);
+            added.Add(await CreateCommit(tree, tip, commit.Id, sign, cancellationToken).ConfigureAwait(false));
+        }
+
+        _ = await GitProcess.Run(
+            directory,
+            ["push", "--quiet", "--no-follow-tags", "--no-recurse-submodules", $"--force-with-lease=refs/heads/{branch}:{fetched}", remote, $"{added[^1]}:refs/heads/{branch}"],
+            InteractiveTimeout,
+            cancellationToken).ConfigureAwait(false);
         return added;
     }
 
     /// <summary>Describes the signature of a commit as the local <c>git</c> configuration judges it.</summary>
-    /// <param name="commitId">The commit id.</param>
+    /// <param name="commitId">The full commit id.</param>
     /// <param name="cancellationToken">Cancels the run.</param>
     /// <exception cref="ArgumentNullException"><paramref name="commitId"/> is <see langword="null"/>.</exception>
-    /// <exception cref="GitHubAppException">The commit does not exist.</exception>
+    /// <exception cref="GitHubAppException"><paramref name="commitId"/> is not a full id, the commit does not exist, or <c>git</c> failed.</exception>
     public async Task<string> ReadSignature(string commitId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(commitId);
-        var commit = await Text(directory, ["cat-file", "commit", commitId], cancellationToken).ConfigureAwait(false);
+        RequireFullId(commitId);
+        var commit = await Text(["cat-file", "commit", commitId], cancellationToken).ConfigureAwait(false);
         var headers = commit.Split("\n\n", 2)[0];
         if (!headers.Contains("\ngpgsig", StringComparison.Ordinal))
         {
             return "none";
         }
 
-        var fields = await Text(directory, ["show", "--no-patch", "--no-show-signature", "--format=%G?%n%GS", "--end-of-options", commitId], cancellationToken).ConfigureAwait(false);
+        var fields = await Text(["show", "--no-patch", "--no-show-signature", "--format=%G?%n%GS", commitId], cancellationToken).ConfigureAwait(false);
         var signer = fields.Length > 2 ? ", by " + fields[2..] : string.Empty;
         return fields[..1] switch
         {
@@ -109,88 +138,66 @@ public sealed class BranchCommitAdder(string directory)
         };
     }
 
-    private static async Task<string> Text(string workingDirectory, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    private static void RequireFullId(string id)
     {
-        var output = await GitProcess.Run(workingDirectory, arguments, cancellationToken).ConfigureAwait(false);
+        if (id.Length is not (40 or 64) || !id.All(char.IsAsciiHexDigit))
+        {
+            throw new GitHubAppException($"'{id}' is not a full commit id.") { Failure = GitHubAppFailure.InvalidInput };
+        }
+    }
+
+    private static string[] Names(ReadOnlySpan<byte> output) => Encoding.UTF8.GetString(output).Split('\0', StringSplitOptions.RemoveEmptyEntries);
+
+    private async Task<string> Text(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    {
+        var output = await GitProcess.Run(directory, arguments, cancellationToken).ConfigureAwait(false);
         return Encoding.UTF8.GetString(output).Trim();
     }
 
-    private static async Task<string[]> Paths(string workingDirectory, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
-    {
-        var output = await GitProcess.Run(workingDirectory, arguments, cancellationToken).ConfigureAwait(false);
-        return Encoding.UTF8.GetString(output).Split('\0', StringSplitOptions.RemoveEmptyEntries);
-    }
-
-    private async Task<List<string>> Apply(string tip, string target, IReadOnlyList<LocalCommit> commits, CancellationToken cancellationToken)
-    {
-        var hooks = await OwnHooks(cancellationToken).ConfigureAwait(false);
-        var worktree = Directory.CreateTempSubdirectory("github-app-add-commit-").FullName;
-        var created = false;
-        try
-        {
-            _ = await GitProcess.Run(directory, [.. hooks, "worktree", "add", "--quiet", "--detach", worktree, tip], InteractiveTimeout, cancellationToken).ConfigureAwait(false);
-            created = true;
-            var added = new List<string>();
-            foreach (var commit in commits)
-            {
-                await CherryPick(worktree, hooks, target, commit.Id, cancellationToken).ConfigureAwait(false);
-                added.Add(await new GitCommitReader(worktree).Resolve("HEAD", cancellationToken).ConfigureAwait(false));
-            }
-
-            return added;
-        }
-        finally
-        {
-            await RemoveWorktree(worktree, created).ConfigureAwait(false);
-        }
-    }
-
     /// <summary>
-    /// Returns the <c>git</c> options that pin the hooks directory to the one of the repository's own checkout. A relative
-    /// <c>core.hooksPath</c> otherwise resolves inside the temporary worktree, whose files come from the remote branch.
+    /// Returns the tree of <paramref name="tip"/> with the changes of the commit. Renormalizing is off because
+    /// <c>merge.renormalize</c> makes <c>git</c> choose filters and merge drivers by the <c>.gitattributes</c> of the branch.
     /// </summary>
-    private async Task<string[]> OwnHooks(CancellationToken cancellationToken)
+    private async Task<string> Merge(string tip, string commitId, string target, CancellationToken cancellationToken)
     {
-        var hooks = await Text(directory, ["rev-parse", "--git-path", "hooks"], cancellationToken).ConfigureAwait(false);
-        return ["-c", "core.hooksPath=" + Path.GetFullPath(hooks, Path.GetFullPath(directory))];
+        string[] arguments = ["merge-tree", "--write-tree", "-z", "--name-only", "--no-messages", "-Xno-renames", "-Xno-renormalize", $"--merge-base={commitId}^", tip, commitId];
+        var output = await GitProcess.Capture(directory, arguments, ReadOnlyMemory<byte>.Empty, [], InteractiveTimeout, cancellationToken).ConfigureAwait(false);
+        var names = Names(output.StandardOutput.Span);
+        switch (output.ExitCode)
+        {
+            case 0:
+                break;
+            case MergeConflict when names.Length > 1:
+                throw new GitHubAppException($"Commit {commitId} conflicts with {target} in '{string.Join("', '", names[1..])}'. Nothing was pushed.");
+            case UsageError:
+                throw new GitHubAppException("The installed git does not know the options of merge-tree that add-commit uses; git 2.43 or later is needed. Nothing was pushed.");
+            default:
+                throw GitProcess.Failure(arguments, output);
+        }
+
+        var tree = names[0];
+        return tree == await Text(["rev-parse", "--verify", tip + "^{tree}"], cancellationToken).ConfigureAwait(false)
+            ? throw new GitHubAppException($"The branch already has the changes of commit {commitId}. Nothing was pushed.")
+            : tree;
     }
 
-    private static async Task CherryPick(string worktree, string[] hooks, string target, string commitId, CancellationToken cancellationToken)
+    private async Task<string> CreateCommit(string tree, string parent, string commitId, bool sign, CancellationToken cancellationToken)
     {
-        try
-        {
-            _ = await GitProcess.Run(worktree, [.. hooks, "cherry-pick", "--strategy-option=no-renames", commitId], InteractiveTimeout, cancellationToken).ConfigureAwait(false);
-        }
-        catch (GitHubAppException exception)
-        {
-            var conflicts = await Paths(worktree, ["diff", "--name-only", "--diff-filter=U", "-z"], cancellationToken).ConfigureAwait(false);
-            if (conflicts.Length == 0)
-            {
-                throw;
-            }
-
-            throw new GitHubAppException(string.Create(CultureInfo.InvariantCulture, $"Commit {commitId} conflicts with {target} in '{string.Join("', '", conflicts)}'. Nothing was pushed."), exception);
-        }
-    }
-
-    /// <summary>
-    /// Deletes the directory before its registration, because <c>git</c> refuses to remove a worktree that a stopped
-    /// <c>worktree add</c> left incomplete but accepts one whose directory is gone.
-    /// </summary>
-    private async Task RemoveWorktree(string worktree, bool created)
-    {
-        if (Directory.Exists(worktree))
-        {
-            Directory.Delete(worktree, recursive: true);
-        }
-
-        try
-        {
-            _ = await GitProcess.Run(directory, ["worktree", "remove", "--force", "--force", worktree], CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (GitHubAppException) when (!created)
-        {
-            // WHY: A failed `git worktree add` usually removes its own registration, so there is nothing left to remove.
-        }
+        string[] show = ["show", "--no-patch", "--no-show-signature", "--encoding=UTF-8", "--date=raw"];
+        var identity = await GitProcess.Run(directory, [.. show, "--format=%an%n%ae%n%ad", commitId], cancellationToken).ConfigureAwait(false);
+        var author = Encoding.UTF8.GetString(identity).Split('\n');
+        var message = await GitProcess.Run(directory, [.. show, "--format=format:%B", commitId], cancellationToken).ConfigureAwait(false);
+        string[] arguments = ["commit-tree", .. sign ? ["-S"] : Array.Empty<string>(), "-p", parent, "-F", "-", tree];
+        (string, string)[] variables =
+        [
+            ("GIT_AUTHOR_NAME", author[0]),
+            ("GIT_AUTHOR_EMAIL", author[1]),
+            ("GIT_AUTHOR_DATE", "@" + author[2]),
+            ("GIT_CONFIG_COUNT", "1"),
+            ("GIT_CONFIG_KEY_0", "i18n.commitEncoding"),
+            ("GIT_CONFIG_VALUE_0", "UTF-8"),
+        ];
+        var output = await GitProcess.Capture(directory, arguments, message, variables, InteractiveTimeout, cancellationToken).ConfigureAwait(false);
+        return output.ExitCode == 0 ? Encoding.UTF8.GetString(output.StandardOutput.Span).Trim() : throw GitProcess.Failure(arguments, output);
     }
 }

@@ -20,7 +20,85 @@ public sealed class AddCommitCommandTests
 
         // Assert
         result.ExitCode.ShouldBe(0, result.Error);
-        scenario.BranchHookRan.ShouldBeFalse();
+        scenario.BranchProgramRan.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData("filter=own", "filter.own.clean", "./tools/run")]
+    [InlineData("filter=own", "filter.own.smudge", "./tools/run")]
+    [InlineData("merge=own", "merge.own.driver", "./tools/run %O %A %B")]
+    [InlineData("text", "core.fsmonitor", "./tools/run")]
+    public async Task A_program_that_the_remote_branch_published_does_not_run(string attribute, string key, string command)
+    {
+        // Arrange
+        using var scenario = await AddCommitScenario.Create();
+        var commit = await scenario.CommitSharedFile();
+        await scenario.PublishProgramOnTheBranch(attribute, key, command);
+
+        // Act
+        var result = await scenario.AddCommit("--commit", commit, "--force");
+
+        // Assert
+        scenario.BranchProgramRan.ShouldBeFalse();
+        result.ExitCode.ShouldBe(0, result.Error);
+        var merged = await scenario.RemoteFile(".github/shared.yml");
+        merged.ShouldBe("A\nb\nc\nd\nE");
+    }
+
+    [Fact]
+    public async Task Only_the_fetch_and_push_hooks_of_the_maintainer_run()
+    {
+        // Arrange
+        using var scenario = await AddCommitScenario.Create();
+        var commit = await scenario.CommitWorkflow();
+        scenario.InstallMaintainerHooks();
+
+        // Act
+        var result = await scenario.AddCommit("--commit", commit, "--force");
+
+        // Assert
+        result.ExitCode.ShouldBe(0, result.Error);
+        scenario.MaintainerHooksThatRan().ShouldBe(["pre-push", "reference-transaction"]);
+    }
+
+    [Fact]
+    public async Task The_author_and_the_message_are_kept_and_the_maintainer_is_the_committer()
+    {
+        // Arrange
+        using var scenario = await AddCommitScenario.Create();
+        var commit = await scenario.CommitAsAnotherAuthor();
+
+        // Act
+        var result = await scenario.AddCommit("--commit", commit, "--force");
+
+        // Assert
+        result.ExitCode.ShouldBe(0, result.Error);
+        var history = await scenario.RemoteHistory();
+        var expected = await scenario.Authorship(commit);
+        var actual = await scenario.Authorship(history[0]);
+        actual.ShouldBe(expected);
+        var committer = await scenario.Committer(history[0]);
+        committer.ShouldBe("Test Author <test@example.invalid>");
+    }
+
+    [Fact]
+    public async Task A_signature_that_cannot_be_read_does_not_fail_a_push_that_succeeded()
+    {
+        // Arrange
+        using var scenario = await AddCommitScenario.Create();
+        var first = await scenario.CommitWorkflow();
+        var second = await scenario.Commit(".github/dependabot.yml", "version: 2\n");
+        await scenario.SignCommitsThatCannotBeRead();
+
+        // Act
+        var result = await scenario.AddCommit("--commit", first, "--commit", second, "--force");
+
+        // Assert
+        result.ExitCode.ShouldBe(0, result.Error);
+        var history = await scenario.RemoteHistory();
+        result.Output.ShouldEndWith(
+            $"added {first} as {history[1]}\nadded {second} as {history[0]}\nsignature of {history[1]}: could not be read\nsignature of {history[0]}: could not be read\n",
+            StringComparison.Ordinal);
     }
 
     [Fact]
@@ -40,12 +118,11 @@ public sealed class AddCommitCommandTests
         var history = await scenario.RemoteHistory();
         history[1].ShouldBe(oldTip);
         result.Output.ShouldContain($"added {commit} as {history[0]}\n", StringComparison.Ordinal);
-        result.Output.ShouldContain("signature: none\n", StringComparison.Ordinal);
+        result.Output.ShouldContain($"signature of {history[0]}: none\n", StringComparison.Ordinal);
         var workflow = await scenario.RemoteFile(".github/workflows/ci.yml");
         workflow.ShouldBe("on: pull_request");
         var after = await scenario.LocalState();
         after.ShouldBe(before);
-        scenario.CreatedWorktree().ShouldNotExistAsDirectory();
         scenario.Tool.GitHub.Handler.Requests.ShouldBeEmpty();
     }
 
@@ -88,7 +165,8 @@ public sealed class AddCommitCommandTests
 
         // Assert
         result.ExitCode.ShouldBe(0, result.Error);
-        result.Output.ShouldContain($"signature: {expected}\n", StringComparison.Ordinal);
+        var tip = await scenario.RemoteTip();
+        result.Output.ShouldContain($"signature of {tip}: {expected}\n", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -108,7 +186,8 @@ public sealed class AddCommitCommandTests
         result.Output.ShouldContain("Preview only", StringComparison.Ordinal);
         var tip = await scenario.RemoteTip();
         tip.ShouldBe(oldTip);
-        scenario.HasCreatedWorktree.ShouldBeFalse();
+        var fetched = await scenario.HasFetched();
+        fetched.ShouldBeFalse();
     }
 
     [Fact]
@@ -122,7 +201,7 @@ public sealed class AddCommitCommandTests
         // Act
         var refused = await scenario.AddCommit("--commit", commit, "--force");
         var tipAfterRefusal = await scenario.RemoteTip();
-        var worktreeAfterRefusal = scenario.HasCreatedWorktree;
+        var fetchedAfterRefusal = await scenario.HasFetched();
         var allowed = await scenario.AddCommit("--commit", commit, "--allow-outside-github", "--force");
 
         // Assert
@@ -130,14 +209,14 @@ public sealed class AddCommitCommandTests
         refused.Error.ShouldContain("'src.txt'", StringComparison.Ordinal);
         refused.Error.ShouldContain("--allow-outside-github", StringComparison.Ordinal);
         tipAfterRefusal.ShouldBe(oldTip);
-        worktreeAfterRefusal.ShouldBeFalse();
+        fetchedAfterRefusal.ShouldBeFalse();
         allowed.ExitCode.ShouldBe(0, allowed.Error);
         var added = await scenario.RemoteFile("src.txt");
         added.ShouldBe("s");
     }
 
     [Fact]
-    public async Task A_conflict_is_refused_and_leaves_no_worktree()
+    public async Task A_conflict_is_refused_with_the_file_names_and_changes_nothing()
     {
         // Arrange
         using var scenario = await AddCommitScenario.Create();
@@ -156,34 +235,16 @@ public sealed class AddCommitCommandTests
         tip.ShouldBe(oldTip);
         var after = await scenario.LocalState();
         after.ShouldBe(before);
-        scenario.CreatedWorktree().ShouldNotExistAsDirectory();
     }
 
     [Fact]
-    public async Task A_commit_that_the_branch_already_has_is_refused_and_leaves_no_worktree()
+    public async Task A_commit_whose_changes_the_branch_already_has_is_refused()
     {
         // Arrange
         using var scenario = await AddCommitScenario.Create();
         var commit = await scenario.CommitWorkflow();
-        var before = await scenario.LocalState();
-
-        // Act
-        var result = await scenario.AddCommit("--commit", commit, "--commit", commit, "--force");
-
-        // Assert
-        result.ExitCode.ShouldBe(2, result.Error);
-        var after = await scenario.LocalState();
-        after.ShouldBe(before);
-        scenario.CreatedWorktree().ShouldNotExistAsDirectory();
-    }
-
-    [Fact]
-    public async Task A_worktree_that_cannot_be_created_leaves_no_registration()
-    {
-        // Arrange
-        using var scenario = await AddCommitScenario.Create();
-        scenario.FailTheWorktreeCreation();
-        var commit = await scenario.CommitWorkflow();
+        await scenario.PublishTheChangesOf(commit);
+        var oldTip = await scenario.RemoteTip();
         var before = await scenario.LocalState();
 
         // Act
@@ -191,19 +252,92 @@ public sealed class AddCommitCommandTests
 
         // Assert
         result.ExitCode.ShouldBe(2, result.Error);
-        result.Error.ShouldContain("git worktree failed", StringComparison.Ordinal);
+        result.Error.ShouldContain($"The branch already has the changes of commit {commit}. Nothing was pushed.", StringComparison.Ordinal);
+        var tip = await scenario.RemoteTip();
+        tip.ShouldBe(oldTip);
         var after = await scenario.LocalState();
         after.ShouldBe(before);
-        scenario.CreatedWorktree().ShouldNotExistAsDirectory();
     }
 
     [Fact]
-    public async Task A_push_that_is_not_a_fast_forward_is_refused_and_keeps_the_other_commit()
+    public async Task A_git_without_the_needed_merge_tree_options_is_named_as_the_reason()
     {
         // Arrange
         using var scenario = await AddCommitScenario.Create();
-        await scenario.MoveTheBranchAfterTheFetch();
         var commit = await scenario.CommitWorkflow();
+        var oldTip = await scenario.RemoteTip();
+
+        // Act
+        var result = await scenario.AddCommitWithAnOldGit("--commit", commit, "--force");
+
+        // Assert
+        result.ExitCode.ShouldBe(2, result.Error);
+        result.Error.ShouldContain("git 2.43 or later is needed", StringComparison.Ordinal);
+        var tip = await scenario.RemoteTip();
+        tip.ShouldBe(oldTip);
+    }
+
+    [Fact]
+    public async Task A_branch_that_was_rewound_after_the_fetch_does_not_get_its_commits_back()
+    {
+        // Arrange
+        using var scenario = await AddCommitScenario.Create();
+        var history = await scenario.RemoteHistory();
+        var commit = await scenario.CommitWorkflow();
+        await scenario.RewindTheBranchAfterTheFetch();
+
+        // Act
+        var result = await scenario.AddCommit("--commit", commit, "--force");
+
+        // Assert
+        result.ExitCode.ShouldBe(2, result.Error);
+        result.Error.ShouldContain("git push failed", StringComparison.Ordinal);
+        var tip = await scenario.RemoteTip();
+        tip.ShouldBe(history[1]);
+    }
+
+    [Fact]
+    public async Task A_branch_that_was_deleted_after_the_fetch_is_not_created_again()
+    {
+        // Arrange
+        using var scenario = await AddCommitScenario.Create();
+        var commit = await scenario.CommitWorkflow();
+        await scenario.DeleteTheBranchAfterTheFetch();
+
+        // Act
+        var result = await scenario.AddCommit("--commit", commit, "--force");
+
+        // Assert
+        result.ExitCode.ShouldBe(2, result.Error);
+        result.Error.ShouldContain("git push failed", StringComparison.Ordinal);
+        var exists = await scenario.RemoteHasTheBranch();
+        exists.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Submodule_settings_do_not_change_what_is_fetched_and_pushed()
+    {
+        // Arrange
+        using var scenario = await AddCommitScenario.Create();
+        var commit = await scenario.CommitWorkflow();
+        await scenario.ConfigureSubmoduleRecursion();
+
+        // Act
+        var result = await scenario.AddCommit("--commit", commit, "--force");
+
+        // Assert
+        result.ExitCode.ShouldBe(0, result.Error);
+        var workflow = await scenario.RemoteFile(".github/workflows/ci.yml");
+        workflow.ShouldBe("on: pull_request");
+    }
+
+    [Fact]
+    public async Task A_branch_that_moved_forward_after_the_fetch_keeps_the_other_commit()
+    {
+        // Arrange
+        using var scenario = await AddCommitScenario.Create();
+        var commit = await scenario.CommitWorkflow();
+        await scenario.MoveTheBranchAfterTheFetch();
         var before = await scenario.LocalState();
 
         // Act
@@ -217,7 +351,6 @@ public sealed class AddCommitCommandTests
         workflow.ShouldBe("on: schedule");
         var after = await scenario.LocalState();
         after.ShouldBe(before);
-        scenario.CreatedWorktree().ShouldNotExistAsDirectory();
     }
 
     [Theory]
@@ -225,7 +358,7 @@ public sealed class AddCommitCommandTests
     [InlineData("--remote", "ext::sh", 78)]
     [InlineData("--branch", "missing", 2)]
     [InlineData("--commit", "missing", 2)]
-    public async Task An_invalid_or_unknown_name_is_refused_without_a_worktree(string option, string value, int expected)
+    public async Task An_invalid_or_unknown_name_is_refused_before_the_fetch(string option, string value, int expected)
     {
         // Arrange
         using var scenario = await AddCommitScenario.Create();
@@ -237,7 +370,8 @@ public sealed class AddCommitCommandTests
 
         // Assert
         result.ExitCode.ShouldBe(expected, result.Error);
-        scenario.HasCreatedWorktree.ShouldBeFalse();
+        var fetched = await scenario.HasFetched();
+        fetched.ShouldBeFalse();
     }
 
     [Fact]
@@ -252,6 +386,7 @@ public sealed class AddCommitCommandTests
         // Assert
         result.ExitCode.ShouldBe(2, result.Error);
         result.Error.ShouldContain("a merge, a root commit or a commit without file changes", StringComparison.Ordinal);
-        scenario.HasCreatedWorktree.ShouldBeFalse();
+        var fetched = await scenario.HasFetched();
+        fetched.ShouldBeFalse();
     }
 }

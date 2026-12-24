@@ -129,12 +129,12 @@ public sealed class PublishCommandTests
         result.ExitCode.ShouldBe(0);
         result.Output.ShouldContain("Preview only", StringComparison.Ordinal);
         result.Error.ShouldContain(".github/workflows/; GitHub accepts it only from a token with the workflows permission", StringComparison.Ordinal);
-        result.Error.ShouldEndWith($"\ndotnet github-app add-commit --branch feature/a --commit {workflowId.Trim()} --force\n", StringComparison.Ordinal);
+        result.Error.ShouldEndWith($"\ndotnet github-app add-commit --branch feature/a --commit {workflowId.Trim()}\n", StringComparison.Ordinal);
         tool.GitHub.Handler.Requests.ShouldBeEmpty();
     }
 
     [Fact]
-    public async Task The_printed_command_allows_other_files_when_a_workflow_commit_changes_them()
+    public async Task A_workflow_commit_that_changes_other_files_names_the_flag_outside_the_printed_command()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -145,13 +145,15 @@ public sealed class PublishCommandTests
         repository.WriteText("a.txt", "a\n");
         await repository.RunGit(["add", "a.txt"], ct);
         await repository.Commit(".github/workflows/ci.yml", "on: push\n", "ci: add a workflow", ct);
+        var id = await repository.RunGit(["rev-parse", "HEAD"], ct);
 
         // Act
         var result = await tool.Run("publish", "--repository", "o/r", "--branch", "feature/a", "--base", "HEAD~1", "--head", "HEAD");
 
         // Assert
         result.ExitCode.ShouldBe(0);
-        result.Error.ShouldEndWith(" --allow-outside-github --force\n", StringComparison.Ordinal);
+        result.Error.ShouldContain($"commit {id[..12]} also changes files outside .github/; add-commit accepts it only with --allow-outside-github", StringComparison.Ordinal);
+        result.Error.ShouldEndWith($"\ndotnet github-app add-commit --branch feature/a --commit {id.Trim()}\n", StringComparison.Ordinal);
     }
 
     [Fact]

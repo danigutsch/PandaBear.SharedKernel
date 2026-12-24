@@ -96,7 +96,12 @@ internal static class PublishCommand
 
         if (workflowCommits.Length > 0)
         {
-            await CommandRun.Line(error, $"Or leave {(workflowCommits.Length == 1 ? "that commit" : "those commits")} out of the range; once the branch is on the remote, a maintainer adds what was left out with their own git credentials:", cancellationToken).ConfigureAwait(false);
+            foreach (var commit in workflowCommits.Where(static commit => commit.Changes.Any(static change => !change.Path.StartsWith(BranchCommitAdder.DefaultDirectory, StringComparison.Ordinal))))
+            {
+                await CommandRun.Line(error, $"commit {Short(commit.Id)} also changes files outside {BranchCommitAdder.DefaultDirectory}; add-commit accepts it only with {AddCommitCommand.AllowOutsideName}", cancellationToken).ConfigureAwait(false);
+            }
+
+            await CommandRun.Line(error, $"Or leave {(workflowCommits.Length == 1 ? "that commit" : "those commits")} out of the range; once the branch is on the remote, a maintainer adds what was left out with their own git credentials. This command previews that:", cancellationToken).ConfigureAwait(false);
             await CommandRun.Line(error, AddCommitCommand.CommandLine(branch, workflowCommits), cancellationToken).ConfigureAwait(false);
         }
     }

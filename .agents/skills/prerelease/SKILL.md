@@ -107,8 +107,8 @@ A consumer whose pinned candidate lacks the command does its steps by hand:
 8. When the branch is published through the GitHub App and the pin also changes `.github/workflows/`, keep the workflow
    change in a commit of its own and leave it out of `publish`: the App may not push it. Once the branch is on the
    remote, the maintainer adds it from their own terminal, with their own credentials and signing key:
-   `dotnet github-app add-commit --branch <branch> --commit <commit> --force`. The
-   [GitHub App tool README](../../../tools/SharedKernel.GitHubApp.Tool/README.md#add-commit) has the rules.
+   `dotnet github-app add-commit --branch <branch> --commit <commit>` previews it, and the same command with `--force`
+   pushes it. The [GitHub App tool README](../../../tools/SharedKernel.GitHubApp.Tool/README.md#add-commit) has the rules.
 
 ## 5. Record consumption evidence
 

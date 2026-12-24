@@ -27,31 +27,38 @@ internal static class GitProcess
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
     internal static async Task<byte[]> Run(string directory, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken)
     {
-        CapturedProcessOutput output;
+        var output = await Capture(directory, arguments, ReadOnlyMemory<byte>.Empty, [], timeout, cancellationToken).ConfigureAwait(false);
+        return output.ExitCode == 0 ? output.StandardOutput.ToArray() : throw Failure(arguments, output);
+    }
+
+    /// <summary>Runs <c>git</c> with standard input and variables of its own, and returns the output whatever the exit code is.</summary>
+    /// <exception cref="GitHubAppException"><c>git</c> cannot be found or started, runs longer than <paramref name="timeout"/>, or writes more than a limit.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    internal static async Task<CapturedProcessOutput> Capture(
+        string directory,
+        IReadOnlyList<string> arguments,
+        ReadOnlyMemory<byte> input,
+        IReadOnlyList<(string Name, string Value)> variables,
+        TimeSpan timeout,
+        CancellationToken cancellationToken)
+    {
         try
         {
-            output = await new BoundedProcessRunner(timeout)
-                .Capture(GitStartInfo.Create(directory, arguments), ReadOnlyMemory<byte>.Empty, MaxOutputBytes, MaxErrorBytes, cancellationToken)
-                .ConfigureAwait(false);
+            var startInfo = GitStartInfo.Create(directory, arguments);
+            foreach (var (name, value) in variables)
+            {
+                startInfo.Environment[name] = value;
+            }
+
+            return await new BoundedProcessRunner(timeout).Capture(startInfo, input, MaxOutputBytes, MaxErrorBytes, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is InvalidOperationException or TimeoutException)
         {
-            throw new GitHubAppException($"git {Subcommand(arguments)} could not run: {exception.Message}");
+            throw new GitHubAppException($"git {arguments[0]} could not run: {exception.Message}");
         }
-
-        return output.ExitCode == 0
-            ? output.StandardOutput.ToArray()
-            : throw new GitHubAppException(string.Create(CultureInfo.InvariantCulture, $"git {Subcommand(arguments)} failed with exit code {output.ExitCode}: {output.StandardError.Trim()}"));
     }
 
-    private static string Subcommand(IReadOnlyList<string> arguments)
-    {
-        var index = 0;
-        while (index + 2 < arguments.Count && arguments[index] == "-c")
-        {
-            index += 2;
-        }
-
-        return arguments[index];
-    }
+    /// <summary>Describes a failed exit, with the standard error.</summary>
+    internal static GitHubAppException Failure(IReadOnlyList<string> arguments, CapturedProcessOutput output) =>
+        new(string.Create(CultureInfo.InvariantCulture, $"git {arguments[0]} failed with exit code {output.ExitCode}: {output.StandardError.Trim()}"));
 }
