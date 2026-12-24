@@ -1,4 +1,30 @@
 #nullable enable
+SharedKernel.CI.CandidateAdopter
+SharedKernel.CI.CandidateAdopter.Adopt(SharedKernel.CI.CandidateAdoptionRequest! request, SharedKernel.CI.IReleaseAssets! release, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.CI.CandidateAdopter.CandidateAdopter(SharedKernel.CI.CiMachine! machine, System.Func<System.Net.Http.HttpMessageHandler!>! createHttpHandler, System.Net.Http.Headers.ProductInfoHeaderValue! userAgent) -> void
+SharedKernel.CI.CandidateAdopter.DownloadTimeProvider.get -> System.TimeProvider?
+SharedKernel.CI.CandidateAdopter.DownloadTimeProvider.init -> void
+SharedKernel.CI.CandidateAdopter.Limits.get -> SharedKernel.CI.CandidateDownloadLimits!
+SharedKernel.CI.CandidateAdopter.Limits.init -> void
+SharedKernel.CI.CandidateAdoptionRequest
+SharedKernel.CI.CandidateAdoptionRequest.<Clone>$() -> SharedKernel.CI.CandidateAdoptionRequest!
+SharedKernel.CI.CandidateAdoptionRequest.CandidateAdoptionRequest(string! Root, string! Version, string! Pin, string! Output, string? Solution, System.Uri? RevisionFiles, bool Force) -> void
+SharedKernel.CI.CandidateAdoptionRequest.Deconstruct(out string! Root, out string! Version, out string! Pin, out string! Output, out string? Solution, out System.Uri? RevisionFiles, out bool Force) -> void
+SharedKernel.CI.CandidateAdoptionRequest.Equals(SharedKernel.CI.CandidateAdoptionRequest? other) -> bool
+SharedKernel.CI.CandidateAdoptionRequest.Force.get -> bool
+SharedKernel.CI.CandidateAdoptionRequest.Force.init -> void
+SharedKernel.CI.CandidateAdoptionRequest.Output.get -> string!
+SharedKernel.CI.CandidateAdoptionRequest.Output.init -> void
+SharedKernel.CI.CandidateAdoptionRequest.Pin.get -> string!
+SharedKernel.CI.CandidateAdoptionRequest.Pin.init -> void
+SharedKernel.CI.CandidateAdoptionRequest.RevisionFiles.get -> System.Uri?
+SharedKernel.CI.CandidateAdoptionRequest.RevisionFiles.init -> void
+SharedKernel.CI.CandidateAdoptionRequest.Root.get -> string!
+SharedKernel.CI.CandidateAdoptionRequest.Root.init -> void
+SharedKernel.CI.CandidateAdoptionRequest.Solution.get -> string?
+SharedKernel.CI.CandidateAdoptionRequest.Solution.init -> void
+SharedKernel.CI.CandidateAdoptionRequest.Version.get -> string!
+SharedKernel.CI.CandidateAdoptionRequest.Version.init -> void
 SharedKernel.CI.CandidateArchive
 SharedKernel.CI.CandidateDownloadLimits
 SharedKernel.CI.CandidateDownloadLimits.<Clone>$() -> SharedKernel.CI.CandidateDownloadLimits!
@@ -377,6 +403,9 @@ const SharedKernel.CI.SelectionPlanFile.FileName = "selection.json" -> string!
 const SharedKernel.CI.ServiceConfiguration.DefaultReadyTimeoutSeconds = 300 -> int
 const SharedKernel.CI.ServiceConfiguration.DefaultStopTimeoutSeconds = 60 -> int
 const SharedKernel.CI.ServiceConfiguration.MaxTimeoutSeconds = 3600 -> int
+override SharedKernel.CI.CandidateAdoptionRequest.Equals(object? obj) -> bool
+override SharedKernel.CI.CandidateAdoptionRequest.GetHashCode() -> int
+override SharedKernel.CI.CandidateAdoptionRequest.ToString() -> string!
 override SharedKernel.CI.CandidateDownloadLimits.Equals(object? obj) -> bool
 override SharedKernel.CI.CandidateDownloadLimits.GetHashCode() -> int
 override SharedKernel.CI.CandidateDownloadLimits.ToString() -> string!
@@ -440,6 +469,8 @@ override SharedKernel.CI.SliceSelection.ToString() -> string!
 override SharedKernel.CI.TestPathRule.Equals(object? obj) -> bool
 override SharedKernel.CI.TestPathRule.GetHashCode() -> int
 override SharedKernel.CI.TestPathRule.ToString() -> string!
+static SharedKernel.CI.CandidateAdoptionRequest.operator !=(SharedKernel.CI.CandidateAdoptionRequest? left, SharedKernel.CI.CandidateAdoptionRequest? right) -> bool
+static SharedKernel.CI.CandidateAdoptionRequest.operator ==(SharedKernel.CI.CandidateAdoptionRequest? left, SharedKernel.CI.CandidateAdoptionRequest? right) -> bool
 static SharedKernel.CI.CandidateArchive.Pack(string! candidateDirectory, string! archive, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 static SharedKernel.CI.CandidateDownloadLimits.Default.get -> SharedKernel.CI.CandidateDownloadLimits!
 static SharedKernel.CI.CandidateDownloadLimits.operator !=(SharedKernel.CI.CandidateDownloadLimits? left, SharedKernel.CI.CandidateDownloadLimits? right) -> bool

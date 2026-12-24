@@ -26,6 +26,18 @@ internal static class CandidateStaging
         CandidateStagingRequest request, IReleaseAssets? release, CandidateStagingServices services, TextWriter output, TextWriter error, CancellationToken ct)
     {
         var pinBytes = await BoundedFile.Read(request.Pin, CandidatePin.MaxBytes, "The pin " + request.Pin, ct).ConfigureAwait(false);
+        await Run(request, pinBytes, release, services, output, error, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Stages as <see cref="Run(CandidateStagingRequest, IReleaseAssets?, CandidateStagingServices, TextWriter, TextWriter, CancellationToken)"/>
+    /// does, with <paramref name="pinBytes"/> as the pin instead of the content of the request's pin file, which is not read.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The feed directory does not exist.</exception>
+    /// <exception cref="InvalidDataException">The pin is not valid, or a staged package does not match its pinned SHA-256 hash.</exception>
+    public static async Task Run(
+        CandidateStagingRequest request, byte[] pinBytes, IReleaseAssets? release, CandidateStagingServices services, TextWriter output, TextWriter error, CancellationToken ct)
+    {
         var pin = CandidatePin.Parse(pinBytes, "The pin " + request.Pin);
         if (request.Feed is not null && !Directory.Exists(request.Feed))
         {
@@ -103,7 +115,8 @@ internal static class CandidateStaging
         }
     }
 
-    private static HttpClient CreateHttpClient(HttpMessageHandler handler, CandidateStagingServices services)
+    /// <summary>Creates the client of one run, which owns <paramref name="handler"/>, never times out itself, and names the caller.</summary>
+    public static HttpClient CreateHttpClient(HttpMessageHandler handler, CandidateStagingServices services)
     {
         var client = new HttpClient(handler, disposeHandler: true) { Timeout = Timeout.InfiniteTimeSpan };
         client.DefaultRequestHeaders.UserAgent.Add(services.UserAgent);
