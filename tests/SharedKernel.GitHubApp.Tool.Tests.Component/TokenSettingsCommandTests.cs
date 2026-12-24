@@ -205,6 +205,58 @@ public sealed class TokenSettingsCommandTests
         File.Exists(Path.Combine(tool.Credentials, "token")).ShouldBeFalse("a token must never land beside the private key");
     }
 
+    [UnixTheory]
+    [InlineData("~/.secrets/token")]
+    [InlineData("~/.secrets/agent-vm/token")]
+    public async Task A_token_directory_that_holds_the_credential_directory_is_refused(string tokenFile)
+    {
+        // Arrange
+        using var tool = new ToolHarness();
+        tool.Install();
+        var settings = tool.WriteSettings(ToolHarness.Settings.Replace("~/.cache/github-app/token", tokenFile, StringComparison.Ordinal));
+
+        // Act
+        var result = await tool.Run("token", "--config", settings);
+
+        // Assert
+        result.ExitCode.ShouldBe(78, result.Error);
+        tool.GitHub.Handler.Requests.ShouldBeEmpty();
+        Directory.GetFiles(Path.Combine(tool.Home, ".secrets"), "token", SearchOption.AllDirectories).ShouldBeEmpty();
+    }
+
+    [UnixFact]
+    public async Task A_token_file_that_is_a_directory_is_refused_before_any_request()
+    {
+        // Arrange
+        using var tool = new ToolHarness();
+        tool.Install();
+        Directory.CreateDirectory(tool.TokenFile, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        File.SetUnixFileMode(Path.GetDirectoryName(tool.TokenFile)!, OwnerDirectory);
+
+        // Act
+        var result = await tool.Run("token", "--config", tool.WriteSettings());
+
+        // Assert
+        result.ExitCode.ShouldBe(78, result.Error);
+        tool.GitHub.Handler.Requests.ShouldBeEmpty();
+    }
+
+    [UnixFact]
+    public async Task A_token_file_with_a_null_character_is_refused_in_one_line()
+    {
+        // Arrange
+        using var tool = new ToolHarness();
+        tool.Install();
+        var settings = tool.WriteSettings(ToolHarness.Settings.Replace("~/.cache/github-app/token", "~/t/a\\u0000b", StringComparison.Ordinal));
+
+        // Act
+        var result = await tool.Run("token", "--config", settings);
+
+        // Assert
+        result.ExitCode.ShouldBe(78, result.Error);
+        result.Error.Trim().Split('\n').ShouldHaveSingleItem();
+    }
+
     [SymbolicLinkTheory]
     [InlineData("~/x/agent-vm/token", "x", "hidden")]
     [InlineData("~/.cache/github-app/token", ".cache/github-app", "elsewhere")]

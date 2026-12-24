@@ -44,6 +44,44 @@ public sealed class ExitCodeTests
         tool.GitHub.Handler.Requests.ShouldBeEmpty();
     }
 
+    [AccessDenialFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task Token_exits_66_for_credential_files_that_cannot_be_opened()
+    {
+        // Arrange
+        using var tool = new ToolHarness();
+        tool.Install();
+        var key = Path.Combine(tool.Credentials, "github-app.pem");
+        File.SetUnixFileMode(key, UnixFileMode.None);
+        var lockedKey = await tool.Run("token", "--permissions", "contents=read", "--all-repositories");
+        File.SetUnixFileMode(key, UnixFileMode.UserRead);
+        File.SetUnixFileMode(Path.Combine(tool.Credentials, "github-app.json"), UnixFileMode.None);
+
+        // Act
+        var lockedSettings = await tool.Run("token", "--permissions", "contents=read", "--all-repositories");
+
+        // Assert
+        lockedKey.ExitCode.ShouldBe(66, lockedKey.Error);
+        lockedSettings.ExitCode.ShouldBe(66, lockedSettings.Error);
+        tool.GitHub.Handler.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Token_exits_2_for_an_answer_with_a_blank_token()
+    {
+        // Arrange
+        using var tool = new ToolHarness();
+        tool.Install();
+        tool.GitHub.TokenBody = """{"token":"  "}""";
+
+        // Act
+        var result = await tool.Run("token", "--permissions", "contents=read", "--all-repositories", "--output", "token");
+
+        // Assert
+        result.ExitCode.ShouldBe(2, result.Error);
+        tool.InWork("token").ShouldNotExistAsFile();
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.Unauthorized, 77)]
     [InlineData(HttpStatusCode.Forbidden, 77)]

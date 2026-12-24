@@ -31,7 +31,9 @@ public static class InstallationToken
         var request = GitHubCall.Request(HttpMethod.Post, $"app/installations/{identity.Credentials.InstallationId}/access_tokens", HttpStatusCode.Created, Body(permissions, repositories));
         var answer = await GitHubCall.Send(client, "token minting", request, jwt, cancellationToken).ConfigureAwait(false);
         using var document = JsonText.Parse(answer.Content);
-        return JsonText.FindString(document.RootElement, "token") ?? throw new GitHubAppException("GitHub returned no installation token.");
+        return JsonText.FindString(document.RootElement, "token") is { } token && !string.IsNullOrWhiteSpace(token)
+            ? token
+            : throw new GitHubAppException("GitHub returned no installation token.");
     }
 
     private static byte[] Body(IReadOnlyDictionary<string, string> permissions, IReadOnlyList<string>? repositories) =>

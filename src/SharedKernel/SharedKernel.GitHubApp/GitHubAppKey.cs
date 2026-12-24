@@ -20,8 +20,22 @@ internal static class GitHubAppKey
         }
 
         return file.Length <= MaxFileBytes
-            ? File.ReadAllText(path)
+            ? Read(path, "private key file")
             : throw new GitHubAppException($"The private key file '{path}' is larger than {MaxFileBytes} bytes.") { Failure = GitHubAppFailure.Credentials };
+    }
+
+    /// <summary>Reads a credential file whose size the caller bounded.</summary>
+    /// <exception cref="GitHubAppException">Access to the file is denied.</exception>
+    internal static string Read(string path, string what)
+    {
+        try
+        {
+            return File.ReadAllText(path);
+        }
+        catch (UnauthorizedAccessException exception)
+        {
+            throw new GitHubAppException($"The {what} '{path}' cannot be read: access is denied.", exception) { Failure = GitHubAppFailure.Credentials };
+        }
     }
 
     /// <summary>Parses a PEM private key and proves that it can sign.</summary>

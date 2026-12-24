@@ -111,6 +111,11 @@ internal static class TokenCommand
             return 0;
         }
 
+        if (request.IsGuarded)
+        {
+            TokenFilePath.RequireNoLink(path, environment.HomeDirectory);
+        }
+
         TokenFile.Write(path, token);
         if (request.IsGuarded)
         {

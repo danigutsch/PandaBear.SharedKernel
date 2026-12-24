@@ -59,6 +59,9 @@ Judges a token file from its metadata and never opens it. It exits 1 and names t
 - the mode of the file is wider than 0600 or the mode of its directory is wider than 0700 (not checked on Windows);
 - the file was last written longer ago than `--max-age`, or in the future.
 
+The verdict rests on the path, the modes and the modification time. It does not check who owns the file, and whoever
+can write the file can renew its time.
+
 `--max-age` is a positive whole number with the unit `s`, `m` or `h`, such as `90s`, `40m` or `1h`. Without it any age
 passes. `--token-file` reads no credential directory and is refused together with `--directory`.
 
@@ -116,16 +119,22 @@ The token file must be the owner's alone, and the tool checks that before it sen
 
 - It is in a directory of its own under the home directory: not in the home directory itself and not outside it, which
   keeps it out of world-writable locations such as `/tmp`.
-- It is not under the credential directory, nor under a directory named with `--refuse-under`. Name there every
-  directory that the reader of the token cannot read, such as the ones a sandbox hides: a token in such a place is
-  useless to that reader. Paths are compared as written.
+- It is not under the credential directory, nor under a directory named with `--refuse-under`, and its directory holds
+  neither. Name there every directory that the reader of the token must not or cannot read, such as the ones a sandbox
+  hides: a token in such a place is useless to that reader, and a token directory around such a place opens it. Paths
+  are compared as written, letter case included, so on a file system that ignores case name the directories in the
+  case they have on disk.
+- It is not an existing directory.
 - No existing part of the path below the home directory is a symbolic link, the file included.
 - The directory is created with mode 0700 when it is missing, together with its missing parents. A directory that exists
   with a mode wider than 0700 is refused (not checked on Windows).
 
-After the write the tool reads the file back and requires that no symbolic link leads to it, that its mode is 0600 or
+The tool checks the path for a symbolic link again right before the write. After the write it reads the file back and requires that no symbolic link leads to it, that its mode is 0600 or
 narrower, and that it holds the token of this run. Only then does it report success, so exit code 0 proves a newly
 written owner-only file.
+
+The settings file decides what every later token may reach. Keep it, the unit files and the tool where the reader of
+the token cannot write: a reader that can change the settings widens its own next token.
 
 ## Token file for a sandboxed agent
 

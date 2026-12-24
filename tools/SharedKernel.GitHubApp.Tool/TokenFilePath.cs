@@ -17,17 +17,20 @@ internal static class TokenFilePath
     /// <summary>Resolves the token file that the settings name, from its text alone.</summary>
     /// <param name="tokenFile">An absolute path, or one that starts with <c>~/</c>.</param>
     /// <param name="home">The home directory.</param>
-    /// <param name="refused">Absolute directories that the token file must not be, or be under. They are compared as written.</param>
+    /// <param name="refused">
+    /// Absolute directories that the token file must not be or be under, and that its directory must not hold: whoever may
+    /// read the token directory must not reach them through it. They are compared as written.
+    /// </param>
     /// <returns>The absolute path of the token file.</returns>
     /// <exception cref="GitHubAppException">
     /// The path is relative, is not in its shortest form, ends in a separator, is outside the home directory or directly in
-    /// it, or is under a refused directory. Its kind is <see cref="GitHubAppFailure.InvalidInput"/>.
+    /// it, is under a refused directory, or is in a directory that holds one. Its kind is <see cref="GitHubAppFailure.InvalidInput"/>.
     /// </exception>
     internal static string Resolve(string tokenFile, string home, IReadOnlyList<string> refused)
     {
         home = Home(home);
-        var path = tokenFile is ['~', '/', ..] ? Path.Combine(home, tokenFile[2..]) : tokenFile;
-        if (!Path.IsPathFullyQualified(path) || Path.GetFullPath(path) != path || Path.EndsInDirectorySeparator(path))
+        var path = tokenFile is ['~', '/', ..] ? Path.Combine(home, tokenFile[2..].Replace('/', Path.DirectorySeparatorChar)) : tokenFile;
+        if (path.Contains('\0', StringComparison.Ordinal) || !Path.IsPathFullyQualified(path) || Path.GetFullPath(path) != path || Path.EndsInDirectorySeparator(path))
         {
             throw CommandRun.Invalid("The token file must be an absolute file path or start with ~/, without '.' or '..' parts.");
         }
@@ -37,8 +40,9 @@ internal static class TokenFilePath
             throw CommandRun.Invalid("The token file must be in its own directory under the home directory, which keeps it out of world-writable locations.");
         }
 
-        return refused.FirstOrDefault(directory => path == Path.TrimEndingDirectorySeparator(directory) || IsUnder(path, directory)) is { } hidden
-            ? throw CommandRun.Invalid($"The token file must not be under '{hidden}'.")
+        var own = Path.GetDirectoryName(path)!;
+        return refused.FirstOrDefault(directory => path == Path.TrimEndingDirectorySeparator(directory) || IsUnder(path, directory) || IsUnder(directory, own)) is { } hidden
+            ? throw CommandRun.Invalid($"The token file must not be under '{hidden}', nor in a directory that holds it.")
             : path;
     }
 
@@ -64,13 +68,18 @@ internal static class TokenFilePath
 
     /// <summary>Creates the directory of the token file with mode 0700 when it is missing, and refuses a place that is not the owner's alone.</summary>
     /// <exception cref="GitHubAppException">
-    /// A part of the path is a symbolic link, or group or others have access to the directory (not checked on Windows).
+    /// A part of the path is a symbolic link, the path names a directory, or group or others have access to the directory (not checked on Windows).
     /// Its kind is <see cref="GitHubAppFailure.InvalidInput"/>.
     /// </exception>
     /// <exception cref="IOException">The directory cannot be created.</exception>
     internal static void Prepare(string path, string home)
     {
         RequireNoLink(path, home);
+        if (Directory.Exists(path))
+        {
+            throw CommandRun.Invalid($"The token file '{path}' is refused: it is a directory.");
+        }
+
         var directory = Path.GetDirectoryName(path)!;
         if (OperatingSystem.IsWindows())
         {
@@ -140,7 +149,9 @@ internal static class TokenFilePath
         return findings;
     }
 
-    private static void RequireNoLink(string path, string home)
+    /// <summary>Refuses a path that a symbolic link leads to.</summary>
+    /// <exception cref="GitHubAppException">A part of the path is a symbolic link. Its kind is <see cref="GitHubAppFailure.InvalidInput"/>.</exception>
+    internal static void RequireNoLink(string path, string home)
     {
         if (LinkedComponent(path, home) is { } linked)
         {

@@ -165,9 +165,10 @@ public sealed partial class CredentialFiles
             throw new GitHubAppException($"The settings file '{SettingsPath}' does not exist.") { Failure = GitHubAppFailure.Credentials };
         }
 
+        var text = GitHubAppKey.Read(SettingsPath, "settings file");
         try
         {
-            using var document = JsonDocument.Parse(File.ReadAllText(SettingsPath));
+            using var document = JsonDocument.Parse(text);
             var root = document.RootElement;
             var credentials = new AppCredentials(root.GetProperty("appId").GetInt64(), root.GetProperty("installationId").GetInt64());
             return credentials.AppId > 0 && credentials.InstallationId > 0 ? credentials : throw new FormatException();
