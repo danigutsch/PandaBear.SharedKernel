@@ -27,6 +27,25 @@ public sealed class ProcessorDeclaration
     /// <summary>Gets the name of the processor.</summary>
     public string Name { get; }
 
+    /// <summary>
+    /// Gets the name of the party that a visitor reads and that <see cref="DataTransfer.Processor"/> matches, by default
+    /// <see cref="Name"/>. Set it where features declare one party under different names, so a page names the party one way.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="PrivacyCatalog.Version"/> covers <see cref="Name"/> and not this, so setting it does not ask visitors again. When the
+    /// data goes to another party, change <see cref="Name"/>.
+    /// </remarks>
+    /// <exception cref="ArgumentException">The value is blank.</exception>
+    public string Recipient
+    {
+        get => field ?? Name;
+        init
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(value);
+            field = value;
+        }
+    }
+
     /// <summary>Gets the country or region where the processor handles the data.</summary>
     public string Region { get; }
 

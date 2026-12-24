@@ -82,6 +82,14 @@ public sealed class ConsentTexts
     internal const string LifetimeDay = "Lifetime.Day";
     /// <summary>The key of the text LifetimeDays.</summary>
     internal const string LifetimeDays = "Lifetime.Days";
+    /// <summary>The key of the text LifetimeMonth.</summary>
+    internal const string LifetimeMonth = "Lifetime.Month";
+    /// <summary>The key of the text LifetimeMonths.</summary>
+    internal const string LifetimeMonths = "Lifetime.Months";
+    /// <summary>The key of the text LifetimeYear.</summary>
+    internal const string LifetimeYear = "Lifetime.Year";
+    /// <summary>The key of the text LifetimeYears.</summary>
+    internal const string LifetimeYears = "Lifetime.Years";
     /// <summary>The key of the text LifetimeUnknown.</summary>
     internal const string LifetimeUnknown = "Lifetime.Unknown";
 
@@ -114,7 +122,8 @@ public sealed class ConsentTexts
         WithdrawAll, CurrentStatusGranted, CurrentStatusNone, PolicyColumnName, PolicyColumnPurpose, PolicyColumnLifetime,
         PolicyColumnProvider, PolicyFirstParty, PolicyThirdParty, PolicyCookiesCaption, PolicyProcessorsCaption, PolicyColumnProcessor,
         PolicyColumnRegion, PolicyColumnData, PolicyColumnRetention, PolicyNoticeLink, PolicySelfHosted, PolicyNothing, LifetimeSession,
-        LifetimeMinute, LifetimeMinutes, LifetimeHour, LifetimeHours, LifetimeDay, LifetimeDays, LifetimeUnknown, .. CategoryKeys, .. NoticeKeys.All,
+        LifetimeMinute, LifetimeMinutes, LifetimeHour, LifetimeHours, LifetimeDay, LifetimeDays,
+        LifetimeMonth, LifetimeMonths, LifetimeYear, LifetimeYears, LifetimeUnknown, .. CategoryKeys, .. NoticeKeys.All,
         .. DeclarationKeys.Values,
     ];
 
@@ -229,6 +238,21 @@ public sealed class ConsentTexts
         return span >= TimeSpan.FromHours(1)
             ? Count(span.TotalHours, LifetimeHour, LifetimeHours)
             : Count(Math.Max(1, span.TotalMinutes), LifetimeMinute, LifetimeMinutes);
+    }
+
+    /// <summary>Writes how long data is kept.</summary>
+    /// <param name="retention">The period.</param>
+    /// <returns>The period in calendar months, in years when they are whole, or as <see cref="Lifetime"/> writes an exact length.</returns>
+    internal string Retention(RetentionPeriod retention)
+    {
+        if (retention.Months == 0)
+        {
+            return Lifetime(retention.Duration);
+        }
+
+        return retention.Months % 12 == 0
+            ? Count(retention.Months / 12, LifetimeYear, LifetimeYears)
+            : Count(retention.Months, LifetimeMonth, LifetimeMonths);
     }
 
     private static string NameKey(ConsentCategory category) => "Category." + Defined(category) + ".Name";

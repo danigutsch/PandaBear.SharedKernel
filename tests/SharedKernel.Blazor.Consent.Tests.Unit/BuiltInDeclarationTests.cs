@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
+using SharedKernel.Privacy;
 
 namespace SharedKernel.Blazor.Consent.Tests.Unit;
 
@@ -80,5 +81,44 @@ public sealed class BuiltInDeclarationTests : BunitContext
         // Assert
         cut.Find(".privacy-notice").TextContent.ShouldShowInPortuguese(DeclaredTexts.OfProcessing(site.Catalog));
         cut.Find(NoticeMarkup.Section("transfers")).TextContent.ShouldContain("Estados Unidos", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Every_built_in_declaration_names_a_recipient_the_same_way()
+    {
+        // Arrange
+        using var site = ConsentSite.WithEveryBuiltInFeature();
+        var recipients = site.Catalog.Declarations.Select(static declaration => declaration.Processor).OfType<ProcessorDeclaration>().Where(static processor => !processor.SelfHosted).ToArray();
+
+        // Act
+        var names = recipients.GroupBy(static processor => processor.NoticeLink, static processor => processor.Recipient).Select(static names => string.Join(" | ", names.Distinct())).ToArray();
+
+        // Assert
+        recipients.ShouldAllSatisfy(static processor => processor.NoticeLink.ShouldNotBeNull("the privacy notice tells which declarations have the same recipient"));
+        names.ShouldBeEquivalentTo("Google LLC", "Meta Platforms, Inc.");
+    }
+
+    [Fact]
+    public void One_transfer_for_each_recipient_covers_the_built_in_declarations_and_the_pages_use_its_name()
+    {
+        // Arrange
+        using var site = ConsentSite.WithEveryBuiltInFeature();
+        site.Install(this);
+        var profile = Profiles.Large();
+        profile.Transfers.Clear();
+        profile.Transfers.Add(new DataTransfer { Processor = "Google LLC", Safeguard = TransferSafeguard.AdequacyDecision });
+        profile.Transfers.Add(new DataTransfer { Processor = "Meta Platforms, Inc.", Safeguard = TransferSafeguard.StandardContractualClauses });
+        Services.AddSingleton(profile);
+
+        // Act
+        var notice = this.RenderNotice();
+        var table = Render<CookiePolicyTable>();
+
+        // Assert
+        NoticeMarkup.Facts(notice, "transfers").ShouldAllSatisfy(static fact =>
+            fact.ShouldEndWith(fact.StartsWith("Google LLC, ", StringComparison.Ordinal) ? ": adequacy decision" : ": standard contractual clauses", StringComparison.Ordinal));
+        string[] pages = [notice.Markup, table.Markup];
+        pages.ShouldAllSatisfy(static page => page.ShouldNotContain("Google Analytics (Google LLC)", StringComparison.Ordinal));
+        pages.ShouldAllSatisfy(static page => page.ShouldContain("Umami (run by this site)", StringComparison.Ordinal));
     }
 }

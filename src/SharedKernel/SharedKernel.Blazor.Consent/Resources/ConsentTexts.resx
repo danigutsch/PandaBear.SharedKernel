@@ -46,6 +46,10 @@
   <data name="Lifetime.Hours" xml:space="preserve"><value>{0} hours</value></data>
   <data name="Lifetime.Day" xml:space="preserve"><value>1 day</value></data>
   <data name="Lifetime.Days" xml:space="preserve"><value>{0} days</value></data>
+  <data name="Lifetime.Month" xml:space="preserve"><value>1 month</value></data>
+  <data name="Lifetime.Months" xml:space="preserve"><value>{0} months</value></data>
+  <data name="Lifetime.Year" xml:space="preserve"><value>1 year</value></data>
+  <data name="Lifetime.Years" xml:space="preserve"><value>{0} years</value></data>
   <data name="Lifetime.Unknown" xml:space="preserve"><value>Not stated</value></data>
   <data name="Notice.NotConfigured" xml:space="preserve"><value>(not configured)</value></data>
   <data name="Notice.Name" xml:space="preserve"><value>Name</value></data>

@@ -80,19 +80,7 @@ public abstract class PrivacyNoticeComponent : ComponentBase
     /// <summary>Renders a configured value, or a visible marker when it is missing.</summary>
     /// <param name="value">The value.</param>
     /// <returns>The markup.</returns>
-    private protected RenderFragment Value(string? value) => builder =>
-    {
-        if (!string.IsNullOrWhiteSpace(value))
-        {
-            builder.AddContent(0, value);
-            return;
-        }
-
-        builder.OpenElement(1, "mark");
-        builder.AddAttribute(2, "class", "privacy-notice__missing");
-        builder.AddContent(3, Words.Get(NoticeKeys.NotConfigured));
-        builder.CloseElement();
-    };
+    private protected RenderFragment Value(string? value) => ConfiguredValue.Render(value, Words);
 
     /// <summary>Renders a link to an e-mail address, or the marker when it is missing.</summary>
     /// <param name="address">The address.</param>
@@ -103,7 +91,7 @@ public abstract class PrivacyNoticeComponent : ComponentBase
     /// <summary>Renders a period, or the marker when it is missing.</summary>
     /// <param name="period">The period.</param>
     /// <returns>The markup.</returns>
-    private protected RenderFragment Period(TimeSpan? period) => Value(period is { } span ? Words.Lifetime(span) : null);
+    private protected RenderFragment Period(RetentionPeriod? period) => Value(period is { } stated ? Words.Retention(stated) : null);
 
     /// <summary>Renders a link.</summary>
     /// <param name="address">The address.</param>
@@ -122,7 +110,7 @@ public abstract class PrivacyNoticeComponent : ComponentBase
     /// <param name="processor">The processor.</param>
     /// <returns>The name.</returns>
     private protected string ProcessorName(ProcessorDeclaration processor) =>
-        processor.SelfHosted ? Words.Format(ConsentTexts.PolicySelfHosted, processor.Name) : processor.Name;
+        processor.SelfHosted ? Words.Format(ConsentTexts.PolicySelfHosted, processor.Recipient) : processor.Recipient;
 
     /// <summary>Gets each declared processor once per region.</summary>
     /// <returns>The processors.</returns>
@@ -131,7 +119,7 @@ public abstract class PrivacyNoticeComponent : ComponentBase
         .. Catalog.Declarations
             .Select(static declaration => declaration.Processor)
             .OfType<ProcessorDeclaration>()
-            .DistinctBy(static processor => (processor.Name, processor.Region)),
+            .DistinctBy(static processor => (processor.Recipient, processor.Region)),
     ];
 
     private static RenderFragment Heading(int level, string cssClass, string? id, string text) => builder =>

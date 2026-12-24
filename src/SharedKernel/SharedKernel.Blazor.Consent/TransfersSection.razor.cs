@@ -16,7 +16,7 @@ public sealed partial class TransfersSection
         base.OnParametersSet();
         var declared = Processors()
             .Where(Profile.IsTransfer)
-            .Select(processor => ((string?)$"{processor.Name}, {Words.DeclaredText(processor.Region)}", Profile.FindTransfer(processor)))
+            .Select(processor => ((string?)$"{processor.Recipient}, {Words.DeclaredText(processor.Region)}", Profile.FindTransfer(processor)))
             .ToArray();
         var others = Profile.Transfers
             .Except(declared.Select(static item => item.Item2).OfType<DataTransfer>())

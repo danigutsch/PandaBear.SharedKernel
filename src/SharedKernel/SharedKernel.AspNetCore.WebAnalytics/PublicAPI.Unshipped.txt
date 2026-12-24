@@ -56,7 +56,7 @@ SharedKernel.AspNetCore.WebAnalytics.UmamiPageViewTargetOptions.ClientIpHeader.g
 SharedKernel.AspNetCore.WebAnalytics.UmamiPageViewTargetOptions.ClientIpHeader.set -> void
 SharedKernel.AspNetCore.WebAnalytics.UmamiPageViewTargetOptions.RequireConsent.get -> bool
 SharedKernel.AspNetCore.WebAnalytics.UmamiPageViewTargetOptions.RequireConsent.set -> void
-SharedKernel.AspNetCore.WebAnalytics.UmamiPageViewTargetOptions.Retention.get -> System.TimeSpan?
+SharedKernel.AspNetCore.WebAnalytics.UmamiPageViewTargetOptions.Retention.get -> SharedKernel.Privacy.RetentionPeriod?
 SharedKernel.AspNetCore.WebAnalytics.UmamiPageViewTargetOptions.Retention.set -> void
 SharedKernel.AspNetCore.WebAnalytics.UmamiPageViewTargetOptions.UmamiPageViewTargetOptions() -> void
 SharedKernel.AspNetCore.WebAnalytics.WebAnalyticsTelemetry

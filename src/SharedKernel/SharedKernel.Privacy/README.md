@@ -38,7 +38,8 @@ nothing; a different declaration of the same feature and purpose throws.
 | `ProcessingDeclaration` | one purpose of one feature: category, cookies, other browser storage keys, a `DataFlowDeclaration`, `RequiresConsent` |
 | `CookieDeclaration` | a cookie name, or a name prefix for a family such as `.AspNetCore.Antiforgery.`, with purpose, lifetime (`null` for a session cookie), category and first-party flag |
 | `DataFlowDeclaration` | what is sent: data categories, the processor that receives them, retention |
-| `ProcessorDeclaration` | who receives data: name, country or region, self-hosted flag, privacy notice link |
+| `RetentionPeriod` | how long data is kept: an exact length (a `TimeSpan` converts implicitly) or calendar months or years (`FromMonths(13)`, `FromYears(5)`) |
+| `ProcessorDeclaration` | who receives data: name, recipient (the name that pages show, by default the name), country or region, self-hosted flag, privacy notice link |
 | `ConsentCategory` | `StrictlyNecessary`, `Functional`, `Analytics`, `Marketing` |
 | `OperatorProfile` | the facts about the operator that a privacy notice states and the catalog cannot know |
 
@@ -66,6 +67,10 @@ reading for a given site is the operator's decision; the declaration records it 
   not depend on registration order, culture or machine, and changes when any declaration, including a purpose text, changes. A consent
   that stores another version is stale and asks again. Declare a text once, in one language: `ConsentTexts.DeclaredText` of
   `PandaBear.SharedKernel.Blazor.Consent` translates it when a page shows it, outside the version.
+  `ProcessorDeclaration.Recipient` is outside the version too, so features that declare one party under different names can name it
+  one way on every page. When the data goes to another party, change `Name`.
+- A retention of an exact length enters the version by its length and one in months by its months, so restating 396 days as 13 months
+  changes the version.
 
 ## The operator profile
 
@@ -76,7 +81,8 @@ model without validation. `AddOperatorProfile` of `PandaBear.SharedKernel.AspNet
 [Privacy and consent](../../../docs/privacy-and-consent.md#the-operator-profile-and-the-privacy-notice).
 
 - `IsTransfer(processor)` is `true` when the processor is not self-hosted and its region is not one of `Regions`.
-- `FindTransfer(processor)` returns the configured safeguard that names the processor, else the one that names its region, else `null`.
+- `FindTransfer(processor)` returns the configured safeguard that names the processor (`Name`), else the one that names
+  its `Recipient`, else the one that names its region, else `null`.
 - `FindLegalBasis(feature)` returns the configured basis of a feature, or `null`.
 - `For(culture)` returns the profile of the culture from `Localized`, else of its nearest parent culture, else the profile itself. Each
   localized profile is complete.

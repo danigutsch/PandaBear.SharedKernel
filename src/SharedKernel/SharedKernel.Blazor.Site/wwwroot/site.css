@@ -493,7 +493,11 @@ a {
     border-color: transparent;
 }
 
-.site-header--over-hero .site-language-switcher a[aria-current="true"] {
+.site-header--over-hero .site-language-switcher button {
+    color: inherit;
+}
+
+.site-header--over-hero .site-language-switcher :is(a, button)[aria-current="true"] {
     background: var(--site-color-on-primary);
     color: var(--site-color-primary);
 }
@@ -1911,6 +1915,26 @@ body:has(.site-floating-link):not(:has(.site-footer)) {
 }
 
 .site-language-switcher a[aria-current="true"] {
+    background: var(--site-color-primary);
+    color: var(--site-color-on-primary);
+}
+
+/* The buttons of a switcher that posts the choice look like its links and are tap targets at every width. */
+.site-language-switcher button {
+    min-block-size: 2.75rem;
+    min-inline-size: 2.75rem;
+    padding: var(--site-space-1) var(--site-space-2);
+    border: 0;
+    border-radius: var(--site-control-radius);
+    background: none;
+    color: var(--site-color-primary);
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+}
+
+.site-language-switcher button[aria-current="true"] {
     background: var(--site-color-primary);
     color: var(--site-color-on-primary);
 }

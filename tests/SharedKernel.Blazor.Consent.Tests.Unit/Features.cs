@@ -31,10 +31,15 @@ internal static class Features
         [new CookieDeclaration("theme", "Colour scheme.", ConsentCategory.Functional)]);
 
     /// <summary>Gets a feature that needs no consent because its self-hosted processor stores nothing in the browser.</summary>
-    public static ProcessingDeclaration SelfHostedCounter { get; } = new(
+    public static ProcessingDeclaration SelfHostedCounter { get; } = SelfHostedCounterKept(null);
+
+    /// <summary>Gets the feature of <see cref="SelfHostedCounter"/> with a stated retention.</summary>
+    /// <param name="retention">How long the counts are kept, or <see langword="null"/> for no statement.</param>
+    /// <returns>The declaration.</returns>
+    public static ProcessingDeclaration SelfHostedCounterKept(RetentionPeriod? retention) => new(
         "Counter",
         "Counts pages.",
         ConsentCategory.Analytics,
-        dataFlow: new DataFlowDeclaration(processor: new ProcessorDeclaration("Our server", "Brazil", selfHosted: true)),
+        dataFlow: new DataFlowDeclaration(processor: new ProcessorDeclaration("Our server", "Brazil", selfHosted: true), retention: retention),
         requiresConsent: false);
 }

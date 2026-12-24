@@ -7,5 +7,5 @@ public sealed class RetentionStatement
     public string? Label { get; set; }
 
     /// <summary>Gets or sets how long it is kept.</summary>
-    public TimeSpan? Period { get; set; }
+    public RetentionPeriod? Period { get; set; }
 }

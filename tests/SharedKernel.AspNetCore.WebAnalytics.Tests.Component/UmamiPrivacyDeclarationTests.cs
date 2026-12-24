@@ -98,6 +98,20 @@ public sealed class UmamiPrivacyDeclarationTests
         declaration.RequiresConsent.ShouldBeFalse("a retention alone does not ask for consent");
     }
 
+    [Fact]
+    public async Task A_retention_in_months_is_declared_in_months()
+    {
+        // Arrange
+        using var umami = new RecordingHttpMessageHandler();
+        await using var site = await PageViewTestApp.Start(umami, UmamiConnections.Default, configureUmami: options => options.Retention = RetentionPeriod.FromMonths(13));
+
+        // Act
+        var catalog = site.Services.GetRequiredService<PrivacyCatalog>();
+
+        // Assert
+        catalog.Declarations.ShouldHaveSingleItem().Retention.ShouldBe(RetentionPeriod.FromMonths(13));
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

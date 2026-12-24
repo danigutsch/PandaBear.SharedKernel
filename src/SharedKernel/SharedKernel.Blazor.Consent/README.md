@@ -107,6 +107,12 @@ own texts come from the profile of `CultureInfo.CurrentUICulture` (`OperatorProf
 the request to the language of the page. Purposes, data categories and processor regions go through
 [`DeclaredText`](#texts-of-declarations).
 
+### OperatorIdentification
+
+`<OperatorIdentification />` renders the identification lines of the `OperatorProfile` on their own, for a page footer: a description list
+in the texts of `CultureInfo.CurrentUICulture`, or nothing when the profile has no line. It takes `Class` and HTML attributes, and needs
+`builder.AddOperatorProfile()` but no catalog, no HTTP context and no script. It inherits the colours of its surroundings.
+
 ### Texts
 
 Every component takes `Texts`, a `ConsentTexts`. Without it the words of `CultureInfo.CurrentUICulture` are used: English and
@@ -123,8 +129,8 @@ categories), `CurrentStatusNone`, `Category.<Category>.Name` and `Category.<Cate
 `PolicyColumnName`, `PolicyColumnPurpose`, `PolicyColumnLifetime`, `PolicyColumnProvider`, `PolicyColumnProcessor`, `PolicyColumnRegion`,
 `PolicyColumnData`, `PolicyColumnRetention`, `PolicyFirstParty`, `PolicyThirdParty`, `PolicyCookiesCaption` and
 `PolicyProcessorsCaption` (`{0}` the category), `PolicyNoticeLink`, `PolicySelfHosted` (`{0}` the processor), `PolicyNothing`, and
-`Lifetime.Session`, `Lifetime.Minute`, `Lifetime.Minutes`, `Lifetime.Hour`, `Lifetime.Hours`, `Lifetime.Day`, `Lifetime.Days`
-(`{0}` the number) and `Lifetime.Unknown`.
+`Lifetime.Session`, `Lifetime.Minute`, `Lifetime.Minutes`, `Lifetime.Hour`, `Lifetime.Hours`, `Lifetime.Day`, `Lifetime.Days`,
+`Lifetime.Month`, `Lifetime.Months`, `Lifetime.Year`, `Lifetime.Years` (`{0}` the number) and `Lifetime.Unknown`.
 
 Keys of the privacy notice: `Notice.NotConfigured`, `Notice.Name`, `Notice.PostalAddress`, `Notice.Email`, `Notice.Controller.Title`,
 `Notice.Controller.Description`, `Notice.Officer.Title`, `Notice.Officer.Description`, `Notice.Representative.Title`,

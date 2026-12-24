@@ -110,3 +110,9 @@ static SharedKernel.Blazor.Consent.GoogleTagOptions.MaximumWaitForUpdate.get -> 
 static SharedKernel.Blazor.Consent.TagServiceCollectionExtensions.AddGoogleTag(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<SharedKernel.Blazor.Consent.GoogleTagOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static SharedKernel.Blazor.Consent.TagServiceCollectionExtensions.AddMetaPixel(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<SharedKernel.Blazor.Consent.MetaPixelOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 SharedKernel.Blazor.Consent.ConsentTexts.DeclaredText(string! text) -> string!
+SharedKernel.Blazor.Consent.OperatorIdentification
+SharedKernel.Blazor.Consent.OperatorIdentification.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+SharedKernel.Blazor.Consent.OperatorIdentification.AdditionalAttributes.set -> void
+SharedKernel.Blazor.Consent.OperatorIdentification.Class.get -> string?
+SharedKernel.Blazor.Consent.OperatorIdentification.Class.set -> void
+SharedKernel.Blazor.Consent.OperatorIdentification.OperatorIdentification() -> void

@@ -74,7 +74,7 @@ public sealed class ProcessingDeclaration
     public ProcessorDeclaration? Processor { get; }
 
     /// <summary>Gets how long the processor keeps the data, or <see langword="null"/> when it is not kept or not known.</summary>
-    public TimeSpan? Retention { get; }
+    public RetentionPeriod? Retention { get; }
 
     /// <summary>Gets a value indicating whether the visitor must consent before the feature runs.</summary>
     public bool RequiresConsent { get; }

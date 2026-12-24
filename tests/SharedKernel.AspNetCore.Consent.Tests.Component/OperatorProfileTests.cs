@@ -49,6 +49,22 @@ public sealed class OperatorProfileTests
             [("Counter", LegalBasis.LegitimateInterests, "Knowing which pages are read"), ("Booking", LegalBasis.Contract, null)]);
     }
 
+    [Fact]
+    public async Task A_period_can_be_set_in_months_or_years()
+    {
+        // Arrange
+        var settings = OperatorProfileApp.Complete();
+        settings["ServerLogRetention"] = "P6M";
+        settings["Retention:0:Period"] = "P5Y";
+
+        // Act
+        var profile = await OperatorProfileApp.Start(settings);
+
+        // Assert
+        profile.ServerLogRetention.ShouldBe(RetentionPeriod.FromMonths(6));
+        profile.Retention.ShouldHaveSingleItem().Period.ShouldBe(RetentionPeriod.FromYears(5));
+    }
+
     [Theory]
     [InlineData("LegalName", "LegalName")]
     [InlineData("PostalAddress", "PostalAddress")]
@@ -124,6 +140,7 @@ public sealed class OperatorProfileTests
     [InlineData("ServerLogRetention", "bad-secret")]
     [InlineData("ServerLogRetention", "-1.00:00:00")]
     [InlineData("Retention:0:Period", "00:00:00")]
+    [InlineData("Retention:0:Period", "P0M")]
     public async Task An_invalid_value_stops_the_host_in_every_environment_and_is_not_repeated(string key, string value)
     {
         // Arrange

@@ -52,7 +52,7 @@ public sealed partial class CookiePolicyTable
                 _texts.DeclaredText(declaration.Processor!.Region),
                 _texts.DeclaredText(declaration.Purpose),
                 string.Join(", ", declaration.DataCategories.Select(_texts.DeclaredText)),
-                declaration.Retention is { } retention ? _texts.Lifetime(retention) : _texts.Get(ConsentTexts.LifetimeUnknown),
+                declaration.Retention is { } retention ? _texts.Retention(retention) : _texts.Get(ConsentTexts.LifetimeUnknown),
                 declaration.Processor.NoticeLink))
             .ToArray();
         return new CategoryGroup(category, cookies, processors);
@@ -64,7 +64,7 @@ public sealed partial class CookiePolicyTable
             : _texts.Get(cookie.FirstParty ? ConsentTexts.PolicyFirstParty : ConsentTexts.PolicyThirdParty);
 
     private string ProcessorName(ProcessorDeclaration processor) =>
-        processor.SelfHosted ? _texts.Format(ConsentTexts.PolicySelfHosted, processor.Name) : processor.Name;
+        processor.SelfHosted ? _texts.Format(ConsentTexts.PolicySelfHosted, processor.Recipient) : processor.Recipient;
 
     private sealed record CategoryGroup(ConsentCategory Category, IReadOnlyList<CookieRow> Cookies, IReadOnlyList<ProcessorRow> Processors);
 
