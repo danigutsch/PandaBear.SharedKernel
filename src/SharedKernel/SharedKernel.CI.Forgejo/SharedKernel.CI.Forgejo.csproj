@@ -3,7 +3,7 @@
     <PropertyGroup>
         <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
         <PackageId>PandaBear.SharedKernel.CI.Forgejo</PackageId>
-        <Description>Forgejo provider of the SharedKernel CI engine: Forgejo Actions run outputs and step summaries, and Forgejo releases for prerelease pruning and candidate staging.</Description>
+        <Description>Forgejo provider of the SharedKernel CI engine: Forgejo Actions run outputs and step summaries, Forgejo releases for prerelease pruning and candidate staging, and commit statuses.</Description>
         <PackageTags>ci;forgejo;forgejo-actions;releases;shared-kernel;dotnet</PackageTags>
         <PackageReadmeFile>README.md</PackageReadmeFile>
     </PropertyGroup>

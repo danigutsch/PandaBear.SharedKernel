@@ -188,6 +188,32 @@ non-interactive commands and to how they start a UI.
 - Workflows set a GitHub token only on the steps that call the GitHub API, as described under
   [Secrets](#secrets). Every `actions/checkout` sets `persist-credentials: false`.
 
+## Skipping a tree that already passed
+
+`dotnet ci find-green-tree` tells a workflow of a Forgejo repository that the job of a push can be skipped, because a parent
+commit with the same Git tree has a green status for the same check. It writes `skip` and `reason` to `--github-output`
+and exits 0 with either answer; whatever it cannot prove runs the job. A step sets the output, and the later steps read it:
+
+```yaml
+- name: Find a parent that passed with this tree
+  id: green-tree
+  if: github.event_name == 'push'
+  env:
+    FORGEJO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  run: |
+    dotnet ci find-green-tree --forgejo "$GITHUB_SERVER_URL" --repository "$GITHUB_REPOSITORY" \
+      --event "$GITHUB_EVENT_NAME" --sha "$GITHUB_SHA" \
+      --context-prefix "check / test (" --github-output "$GITHUB_OUTPUT" \
+      || echo "skip=false" >> "$GITHUB_OUTPUT"
+- name: Test
+  if: steps.green-tree.outputs.skip != 'true'
+  run: make test
+```
+
+The step treats a nonzero exit, such as that of an invalid argument, as `run`: it writes `skip=false` instead of failing the
+job. The checkout needs `fetch-depth: 2`. The [CI tool guide](../tools/SharedKernel.CI.Tool/README.md#find-green-tree) gives the
+rules and their limits.
+
 ## Running before a candidate is staged
 
 A consumer job that runs before its pinned candidate is staged, such as the job that stages it, has no installed

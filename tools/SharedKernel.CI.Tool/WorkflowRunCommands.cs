@@ -6,12 +6,13 @@ using SharedKernel.GitHub;
 
 namespace SharedKernel.CI.Tool;
 
-/// <summary>Builds the commands about whole workflow runs: the manifest of the current one and the rerun of a cancelled one.</summary>
+/// <summary>Builds the commands about whole workflow runs: whether the tree of the current one already passed, its manifest, and the rerun of a cancelled one.</summary>
 internal static class WorkflowRunCommands
 {
-    /// <summary>Adds <c>write-run-manifest</c> and <c>rerun-cancelled-run</c> to <paramref name="root"/>.</summary>
+    /// <summary>Adds <c>find-green-tree</c>, <c>write-run-manifest</c> and <c>rerun-cancelled-run</c> to <paramref name="root"/>.</summary>
     public static void Add(RootCommand root, string workingDirectory, CiToolServices services)
     {
+        root.Subcommands.Add(GreenTreeCommandLine.Create(workingDirectory, services));
         root.Subcommands.Add(RunManifestCommandLine.Create(workingDirectory));
         root.Subcommands.Add(CreateRerun(services));
     }

@@ -65,6 +65,10 @@ internal static class RepositoryToolInvocation
         }), args, ct);
     }
 
+    /// <summary>Invokes <paramref name="args"/> with exactly <paramref name="services"/>.</summary>
+    public static async Task<CommandRun> Run(string workingDirectory, IReadOnlyList<string> args, CiToolServices services, CancellationToken ct) =>
+        await Invoke(RepositoryCommandLine.Create(workingDirectory, services), args, ct);
+
     /// <summary>Creates the command tree with processes that answer nothing, for tests that only parse.</summary>
     public static RootCommand CreateCommand(string workingDirectory) =>
         RepositoryCommandLine.Create(workingDirectory, Services(new ProcessLog(static (_, _, _) => Task.FromResult(string.Empty)).Machine()));

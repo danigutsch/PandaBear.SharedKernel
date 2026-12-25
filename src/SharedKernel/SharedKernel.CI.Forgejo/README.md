@@ -4,9 +4,9 @@
 
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
-The Forgejo provider of `PandaBear.SharedKernel.CI`: Forgejo Actions step outputs and step summaries, and the Forgejo
-releases that prerelease pruning and candidate staging use. It builds on `PandaBear.SharedKernel.Forgejo` for the token,
-the API base address, and the headers.
+The Forgejo provider of `PandaBear.SharedKernel.CI`: Forgejo Actions step outputs and step summaries, the Forgejo
+releases that prerelease pruning and candidate staging use, and the commit statuses that prove a tree green.
+It builds on `PandaBear.SharedKernel.Forgejo` for the token, the API base address, and the headers.
 
 ```csharp
 using System.Net.Http.Headers;
@@ -38,6 +38,11 @@ Checked on 2026-11-15 against the Forgejo documentation and the API description 
   `DELETE /api/v1/repos/{owner}/{repo}/releases/{id}` (204 No Content), which keeps the tag.
 - `ForgejoReleaseAssets` reads `GET /api/v1/repos/{owner}/{repo}/releases/tags/{tag}` once per tag without credentials
   and returns the `browser_download_url` of the attachment with the requested name.
+- `ForgejoCommitStatuses` reads the latest status of each context of a commit from
+  `GET /api/v1/repos/{owner}/{repo}/commits/{ref}/status`, 50 a page at most, through `ForgejoPager`. Forgejo answers a commit
+  without statuses with `"statuses": null`.
+  `GreenTreeFinder` of the engine reads them to decide whether the job of a push can be skipped. It compares trees with Git,
+  because `GET /api/v1/repos/{owner}/{repo}/git/commits/{sha}` returns the ID of the commit as `commit.tree.sha`.
 
 Forgejo Actions documents no workflow-command annotations (`::error::` and similar), so this package offers none; the
 engine emits none either.
