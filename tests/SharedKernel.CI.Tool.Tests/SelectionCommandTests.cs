@@ -277,13 +277,10 @@ public static class SelectionCommandTests
         using var repository = new RepositoryTestScope();
         repository.AddTestProject("tests/Other.Tests/Other.Tests.csproj");
         repository.AddTestProject("tests/Hosted.Tests/Hosted.Tests.csproj");
-        repository.WriteFile("tests/Core.Tests/CoreTests.cs", "one\ntwo\n");
-        repository.WriteFile("tests/Other.Tests/OtherTests.cs", "one\n");
-        repository.WriteFile("tests/Other.Tests/obj/Generated.cs", "one\ntwo\nthree\nfour\n");
-        repository.WriteFile("tests/Hosted.Tests/HostedTests.cs", "one\ntwo\nthree\n");
+        repository.WriteFile(".config/test-durations.json", """{ "tests/Core.Tests/Core.Tests.csproj": 2, "tests/Hosted.Tests/Hosted.Tests.csproj": 3 }""");
         repository.Configure("""
             [
-              { "name": "library", "projects": [], "shardSourceLines": 2 },
+              { "name": "library", "projects": [], "shardSeconds": 2 },
               { "name": "hosted", "projects": ["tests/Hosted.Tests/Hosted.Tests.csproj"] }
             ]
             """);
@@ -298,7 +295,7 @@ public static class SelectionCommandTests
         outputs.ShouldContain(
             "matrix=[{\"id\":\"library-1\",\"slice\":\"library\",\"shard\":\"1/2\"},{\"id\":\"library-2\",\"slice\":\"library\",\"shard\":\"2/2\"},{\"id\":\"hosted\",\"slice\":\"hosted\",\"shard\":\"\"}]\n",
             StringComparison.Ordinal,
-            "Three source lines at two a shard are two shards; a slice without a size is one job whatever its size.");
+            "Two measured seconds and one for the unmeasured project, at two a shard, are two shards; a slice without a size is one job whatever its time.");
     }
 
     [Fact]

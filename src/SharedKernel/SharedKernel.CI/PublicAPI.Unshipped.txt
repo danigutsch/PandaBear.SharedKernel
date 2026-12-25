@@ -381,6 +381,7 @@ SharedKernel.CI.SolutionGraph.Closure(string! project) -> System.Collections.Gen
 SharedKernel.CI.SolutionGraph.Projects.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.CI.SolutionGraph.Solution.get -> string!
 SharedKernel.CI.SolutionGraph.Tests.get -> System.Collections.Generic.IReadOnlySet<string!>!
+SharedKernel.CI.TestDurations
 SharedKernel.CI.TestPathRule
 SharedKernel.CI.TestPathRule.<Clone>$() -> SharedKernel.CI.TestPathRule!
 SharedKernel.CI.TestPathRule.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! Paths, out System.Collections.Generic.IReadOnlyList<string!>! Tests) -> void
@@ -636,8 +637,9 @@ SharedKernel.CI.MutationConfiguration.MutationConfiguration(string! StrykerVersi
 SharedKernel.CI.MutationConfiguration.ShardSourceLines.get -> int?
 SharedKernel.CI.MutationConfiguration.ShardSourceLines.init -> void
 static SharedKernel.CI.MutationTestRunner.Plan(string! root, System.IO.TextWriter! output, string? only, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+static SharedKernel.CI.TestDurations.Record(string! root, string! evidence, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 static SharedKernel.CI.MutationTestRunner.VerifyScore(string! root, string! reports, System.IO.TextWriter! output, string? only, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
-SharedKernel.CI.SliceConfiguration.ShardSourceLines.get -> int?
-SharedKernel.CI.SliceConfiguration.ShardSourceLines.init -> void
+SharedKernel.CI.SliceConfiguration.ShardSeconds.get -> int?
+SharedKernel.CI.SliceConfiguration.ShardSeconds.init -> void
 SharedKernel.CI.SliceRunOptions.Shard.get -> string?
 SharedKernel.CI.SliceRunOptions.Shard.init -> void

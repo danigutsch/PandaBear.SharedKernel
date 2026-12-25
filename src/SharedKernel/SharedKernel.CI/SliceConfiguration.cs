@@ -14,8 +14,9 @@ public sealed record SliceConfiguration(
     ServiceConfiguration? Service = null)
 {
     /// <summary>
-    /// The number of C# source lines of test projects that one job of the slice runs. A selection whose test projects have
-    /// more is split into shards of about that size, each a job of its own. Without it the slice is one job.
+    /// The seconds of measured test time that one job of the slice runs, from <c>.config/test-durations.json</c>. A selection
+    /// whose test projects have more is split into shards of about that size, each a job of its own. Without it the slice is
+    /// one job.
     /// </summary>
-    public int? ShardSourceLines { get; init; }
+    public int? ShardSeconds { get; init; }
 }

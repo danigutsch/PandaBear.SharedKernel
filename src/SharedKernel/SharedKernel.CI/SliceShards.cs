@@ -8,17 +8,22 @@ namespace SharedKernel.CI;
 internal static class SliceShards
 {
     /// <summary>
-    /// Returns the shards of <paramref name="projects"/>: one when <paramref name="shardSourceLines"/> is <see langword="null"/>,
-    /// and otherwise as many as their C# source lines need at that size, each project in one shard.
+    /// Returns the shards of <paramref name="projects"/>: one when <paramref name="shardSeconds"/> is <see langword="null"/>,
+    /// and otherwise as many as their measured test seconds need at that size, each project in one shard. A project without
+    /// a measurement counts one second.
     /// </summary>
-    // ponytail: source lines stand in for test time, which no file records. Shards are uneven where a small project runs long;
-    // weigh by recorded durations if that matters.
-    public static IReadOnlyList<IReadOnlyList<string>> Of(string root, IEnumerable<string> projects, int? shardSourceLines)
+    // ponytail: the seconds of a shard are summed, but its test projects run in parallel, so a shard is never faster than its
+    // longest project. Pack by the longest project and the sum over the cores if one project comes to dominate a shard.
+    public static IReadOnlyList<IReadOnlyList<string>> Of(string root, IEnumerable<string> projects, int? shardSeconds)
     {
         string[] selected = [.. projects.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
-        return shardSourceLines is { } size && selected.Length > 1
-            ? MutationShards.Pack([.. selected.Select(project => (project, Lines(Path.GetDirectoryName(Path.Combine(root, project))!)))], size)
-            : [selected];
+        if (shardSeconds is not { } size || selected.Length < 2)
+        {
+            return [selected];
+        }
+
+        var seconds = TestDurations.Read(root);
+        return MutationShards.Pack([.. selected.Select(project => (project, seconds.GetValueOrDefault(project, 1)))], size);
     }
 
     /// <summary>
@@ -36,7 +41,7 @@ internal static class SliceShards
 
         // WHY: The selection job split the same projects of the same revision, so the shards are the same here.
         var shards = planned.Count == 1
-            ? Of(root, projects, configured.Count == 0 ? null : configured[0].ShardSourceLines)
+            ? Of(root, projects, configured.Count == 0 ? null : configured[0].ShardSeconds)
             : throw new ArgumentException("--shard requires exactly one --slice.");
         var (index, count) = MutationShards.Parse(shard);
         return count == shards.Count
@@ -61,7 +66,7 @@ internal static class SliceShards
             writer.WriteStartArray();
             foreach (var slice in slices.Where(static slice => slice.Required))
             {
-                var size = configuration.Slices.FirstOrDefault(candidate => candidate.Name == slice.Name)?.ShardSourceLines;
+                var size = configuration.Slices.FirstOrDefault(candidate => candidate.Name == slice.Name)?.ShardSeconds;
                 var count = Of(root, slice.Tests.Select(static test => test.Project), size).Count;
                 for (var index = 1; index <= count; index++)
                 {
@@ -79,10 +84,4 @@ internal static class SliceShards
 
         return Encoding.UTF8.GetString(buffer.ToArray());
     }
-
-    private static int Lines(string directory) =>
-        Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories)
-            .Where(file => Path.GetRelativePath(directory, file).Replace('\\', '/') is var path
-                && !path.StartsWith("bin/", StringComparison.Ordinal) && !path.StartsWith("obj/", StringComparison.Ordinal))
-            .Sum(static file => File.ReadLines(file).Count());
 }

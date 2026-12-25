@@ -63,9 +63,8 @@ public sealed class RepositoryValidationTests
         var ct = TestContext.Current.CancellationToken;
         using var scope = new RepositoryTestScope();
         scope.AddTestProject(OtherTests);
-        scope.WriteFile("tests/Core.Tests/CoreTests.cs", "one\ntwo\n");
-        scope.WriteFile("tests/Other.Tests/OtherTests.cs", "one\n");
-        scope.Configure("""[{ "name": "library", "projects": [], "shardSourceLines": 2 }]""");
+        scope.WriteFile(".config/test-durations.json", """{ "tests/Core.Tests/Core.Tests.csproj": 2 }""");
+        scope.Configure("""[{ "name": "library", "projects": [], "shardSeconds": 2 }]""");
         var selection = scope.WriteSelection("fixture", ("library", [CoreTests, OtherTests]));
 
         // Act
@@ -76,7 +75,7 @@ public sealed class RepositoryValidationTests
         // Assert
         second.ShouldSucceed();
         var shard = await SelectionTestFiles.Projects(Path.Combine(selection, "execution-library-2"), "tests", ct);
-        shard.ShouldBe([OtherTests], "The larger project fills the first shard.");
+        shard.ShouldBe([OtherTests], "The project measured at two seconds fills the first shard; the unmeasured one counts one second.");
         unsplit.ShouldSucceed();
         var all = await SelectionTestFiles.Projects(Path.Combine(selection, "execution-library"), "tests", ct);
         all.ShouldBe([CoreTests, OtherTests], "An empty shard is the whole slice, as a matrix entry of an unsplit slice passes it.");
