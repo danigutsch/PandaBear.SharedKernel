@@ -1,0 +1,154 @@
+name: CI selection (reusable)
+# Selects the test projects that the event's change affects, from .config/sharedkernel-ci.json of the calling repository, and
+# shares the compiled CI tool with the other jobs of the run. ci-reusable.yml takes the outputs.
+on:
+  workflow_call:
+    inputs:
+      runner:
+        description: Runner label for the job.
+        type: string
+        default: ubuntu-latest
+      source-repository:
+        description: >-
+          Repository that holds the CI tool source, such as danigutsch/PandaBear.SharedKernel. Empty builds the tool from the calling
+          repository.
+        type: string
+        default: ''
+      source-ref:
+        description: >-
+          Full 40-character commit SHA of the tool source. Required when source-repository is set; empty uses the event revision of
+          the calling repository.
+        type: string
+        default: ''
+      stage-candidate:
+        description: >-
+          Stage the SharedKernel candidate that .config/sharedkernel-candidate.json of the calling repository pins, and use the CI
+          tool built from the pinned revision. Set source-ref to that revision.
+        type: boolean
+        default: false
+      candidate-excluded-source:
+        description: Glob of changed sources that never require a package candidate, such as benchmarks/**/*.cs. Empty excludes none.
+        type: string
+        default: ''
+    outputs:
+      build_required:
+        description: Whether the change needs a build, as true or false. A documentation change needs none.
+        value: ${{ jobs.selection.outputs.build_required }}
+      full_validation:
+        description: Whether every project is built and tested, as true or false.
+        value: ${{ jobs.selection.outputs.full_validation }}
+      matrix:
+        description: JSON array of the slices that have a selected test project.
+        value: ${{ jobs.selection.outputs.matrix }}
+      candidate_required:
+        description: Whether the change needs a package candidate, as true or false.
+        value: ${{ jobs.selection.outputs.candidate_required }}
+      base_sha:
+        description: The revision the change is compared with, or empty when every project is selected.
+        value: ${{ jobs.selection.outputs.base_sha }}
+      ci_tool_artifact_id:
+        description: Numeric ID of the artifact that holds the compiled CI tool, or empty when no build is required.
+        value: ${{ jobs.selection.outputs.ci_tool_artifact_id }}
+permissions:
+  contents: read
+jobs:
+  selection:
+    name: Select affected projects
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      build_required: ${{ steps.selection.outputs.build_required }}
+      full_validation: ${{ steps.selection.outputs.full_validation }}
+      matrix: ${{ steps.selection.outputs.matrix }}
+      candidate_required: ${{ steps.selection.outputs.candidate_required }}
+      base_sha: ${{ steps.selection.outputs.base_sha }}
+      ci_tool_artifact_id: ${{ steps.ci-tool-artifact.outputs.artifact-id }}
+    steps:
+      - name: Require a pinned tool source
+        env:
+          SOURCE_REPOSITORY: ${{ inputs.source-repository }}
+          SOURCE_REF: ${{ inputs.source-ref }}
+        shell: bash
+        run: |
+          if [[ -n "$SOURCE_REPOSITORY" && ! "$SOURCE_REF" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "source-ref must be a full 40-character lowercase commit SHA when source-repository is set." >&2
+            exit 1
+          fi
+      - name: Checkout the repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Checkout the CI tool source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: ${{ inputs.source-repository || github.repository }}
+          ref: ${{ inputs.source-ref }}
+          path: tool-source
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            scripts
+            src
+            tools
+          sparse-checkout-cone-mode: true
+      - name: Set up the SDK and build the CI tool
+        uses: ./tool-source/.github/actions/setup-dotnet-tool
+        with:
+          project: ${{ inputs.stage-candidate && '' || 'tools/SharedKernel.CI.Tool' }}
+          global-json-file: tool-source/global.json
+          working-directory: tool-source
+          cache-dependency-path: tool-source/**/packages.lock.json
+      - name: Stage the pinned candidate and build its CI tool
+        if: inputs.stage-candidate
+        uses: ./tool-source/.github/actions/stage-candidate
+      - name: Stage the compiled CI tool and the checkout identity
+        shell: bash
+        run: |
+          # Staging a candidate exports SHAREDKERNEL_SOURCE, the checkout of the pinned revision whose tool it built.
+          shopt -s nullglob
+          tools=("${SHAREDKERNEL_SOURCE:-tool-source}"/tools/SharedKernel.CI.Tool/bin/Release/*/SharedKernel.CI.Tool.dll)
+          test "${#tools[@]}" -eq 1
+          directory="$RUNNER_TEMP/sharedkernel-ci-tool"
+          mkdir "$directory"
+          cp -R "$(dirname "${tools[0]}")"/. "$directory/"
+          git rev-parse HEAD > "$directory/revision"
+          (
+            cd "$directory"
+            find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum
+          ) > "$RUNNER_TEMP/sharedkernel-ci-tool.sha256"
+          mv "$RUNNER_TEMP/sharedkernel-ci-tool.sha256" "$directory/checksums.sha256"
+      - name: Select affected test projects
+        id: selection
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          MERGE_GROUP_BASE: ${{ github.event.merge_group.base_sha }}
+          CANDIDATE_EXCLUDED_SOURCE: ${{ inputs.candidate-excluded-source }}
+        shell: bash
+        run: |
+          # A pull request compares with its base, a push with the commit before it and a merge group with its base; scheduled
+          # and manual runs select everything.
+          dotnet "$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll" resolve-base --event "$EVENT_NAME" --push-before "$PUSH_BEFORE" --merge-group-base "$MERGE_GROUP_BASE" --github-output "$GITHUB_OUTPUT"
+          BASE_SHA="$(sed -n 's/^base_sha=//p' "$GITHUB_OUTPUT" | tail -n 1)"
+          args=()
+          if [[ -n "$CANDIDATE_EXCLUDED_SOURCE" ]]; then
+            args+=(--candidate-excluded-source "$CANDIDATE_EXCLUDED_SOURCE")
+          fi
+          dotnet "$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll" select --base "$BASE_SHA" --github-output "$GITHUB_OUTPUT" "${args[@]}"
+      - name: Upload selection reasons
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: selection-and-reasons
+          path: TestResults/selection/*
+          if-no-files-found: error
+      - name: Upload the selection CI tool
+        id: ci-tool-artifact
+        if: steps.selection.outputs.build_required == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: selection-ci-tool-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/sharedkernel-ci-tool
+          if-no-files-found: error

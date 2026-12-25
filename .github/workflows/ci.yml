@@ -24,149 +24,26 @@ concurrency:
 jobs:
   selection:
     if: ${{ (github.event.action != 'labeled' || github.event.label.name == 'ci:rerun') && inputs.candidate_version == '' && inputs.baseline_candidate_version == '' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    outputs:
-      build_required: ${{ steps.selection.outputs.build_required }}
-      full_validation: ${{ steps.selection.outputs.full_validation }}
-      matrix: ${{ steps.selection.outputs.matrix }}
-      candidate_required: ${{ steps.selection.outputs.candidate_required }}
-      ci_tool_artifact_id: ${{ steps.ci-tool-artifact.outputs.artifact-id }}
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: ./.github/actions/setup-dotnet-tool
-        with:
-          project: tools/SharedKernel.CI.Tool
-      - name: Select affected test projects
-        id: selection
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          PUSH_BEFORE: ${{ github.event.before }}
-        run: |
-          # A pull request compares with its base and a push with the commit before it; scheduled and manual runs select everything.
-          dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- resolve-base --event "$EVENT_NAME" --push-before "$PUSH_BEFORE" --github-output "$GITHUB_OUTPUT"
-          BASE_SHA="$(sed -n 's/^base_sha=//p' "$GITHUB_OUTPUT" | tail -n 1)"
-          dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- select --base "$BASE_SHA" --candidate-excluded-source "benchmarks/**/*.cs" --github-output "$GITHUB_OUTPUT"
-      - name: Upload selection reasons
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: selection-and-reasons
-          path: TestResults/selection/*
-          if-no-files-found: error
-      - name: Stage the compiled CI tool and its checkout identity
-        if: steps.selection.outputs.build_required == 'true' && steps.selection.outputs.matrix != '[]'
-        shell: bash
-        run: |
-          shopt -s nullglob
-          tools=(tools/SharedKernel.CI.Tool/bin/Release/*/SharedKernel.CI.Tool.dll)
-          test "${#tools[@]}" -eq 1
-          directory="$RUNNER_TEMP/sharedkernel-ci-tool"
-          mkdir "$directory"
-          cp -R "$(dirname "${tools[0]}")"/. "$directory/"
-          git rev-parse HEAD > "$directory/revision"
-          (
-            cd "$directory"
-            find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum
-          ) > "$RUNNER_TEMP/sharedkernel-ci-tool.sha256"
-          mv "$RUNNER_TEMP/sharedkernel-ci-tool.sha256" "$directory/checksums.sha256"
-      - name: Upload the selection CI tool
-        id: ci-tool-artifact
-        if: steps.selection.outputs.build_required == 'true' && steps.selection.outputs.matrix != '[]'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: selection-ci-tool-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/sharedkernel-ci-tool
-          if-no-files-found: error
+    uses: ./.github/workflows/ci-selection-reusable.yml
+    with:
+      candidate-excluded-source: benchmarks/**/*.cs
 
   validate:
     needs: selection
-    if: needs.selection.outputs.build_required == 'true' && needs.selection.outputs.matrix != '[]'
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        slice: ${{ fromJSON(needs.selection.outputs.matrix) }}
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: ./.github/actions/setup-dotnet-tool
-      - uses: ./.github/actions/download-selection-tool
-        with:
-          artifact-id: ${{ needs.selection.outputs.ci_tool_artifact_id }}
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: selection-and-reasons
-          path: TestResults/selection
-      - name: Prepare native age for selected secrets or recovery tests
-        if: matrix.slice == 'library' || matrix.slice == 'services'
-        run: dotnet run --property:ImportDirectoryBuildProps=false --file .github/ci/PrepareAge.cs -- TestResults/selection/selection.json '${{ matrix.slice }}'
-      - name: Run the selected test projects of the slice
-        env:
-          DOTNET_CLI_CONTEXT_VERBOSE: 'true'
-          SLICE: ${{ matrix.slice }}
-          REQUIRE_BROWSER_TESTS: 'true'
-          # The hosted Ubuntu runner provides these to the unprivileged runner user; see docs/TEST_GUIDELINES.md.
-          REQUIRE_HOST_CAPABILITIES: unix-tools,symbolic-links,access-denial,shared-memory,powershell,podman
-        run: dotnet "$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll" run --slice "$SLICE" --coverage --install-playwright --playwright-dependencies --github-summary "$GITHUB_STEP_SUMMARY"
-      - name: Retain validation evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: validation-${{ matrix.slice }}-evidence
-          path: TestResults/selection/execution-${{ matrix.slice }}/**
-          if-no-files-found: ignore
-
-  coverage-gate:
-    needs:
-      - selection
-      - validate
-    if: ${{ github.event_name == 'pull_request' && needs.validate.result == 'success' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: ./.github/actions/setup-dotnet-tool
-      - uses: ./.github/actions/download-selection-tool
-        with:
-          artifact-id: ${{ needs.selection.outputs.ci_tool_artifact_id }}
-      - name: Download the affected build filter
-        if: needs.selection.outputs.full_validation == 'false'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: selection-and-reasons
-          path: TestResults/selection
-      - name: Build the selected projects in Release for symbol evidence
-        env:
-          SYMBOL_SOLUTION: ${{ needs.selection.outputs.full_validation == 'false' && 'TestResults/selection/affected.build.slnf' || 'SharedKernel.slnx' }}
-        run: |
-          dotnet restore "$SYMBOL_SOLUTION" --locked-mode
-          dotnet build "$SYMBOL_SOLUTION" -c Release --no-restore
-      - name: Record revision and symbol hashes
-        run: dotnet "$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll" coverage record-symbols
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: validation-*-evidence
-          path: artifacts
-      - name: Enforce changed-code coverage
-        run: |
-          BASE_SHA="$(git rev-parse HEAD^1)"
-          dotnet "$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll" coverage verify --report artifacts --base "$BASE_SHA" --symbols TestResults/symbol-evidence.json
-      - name: Retain coverage evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: coverage-gate-evidence
-          path: TestResults/coverage-gate.json
-          if-no-files-found: ignore
+    uses: ./.github/workflows/ci-reusable.yml
+    with:
+      build-required: ${{ needs.selection.outputs.build_required }}
+      full-validation: ${{ needs.selection.outputs.full_validation }}
+      matrix: ${{ needs.selection.outputs.matrix }}
+      base-sha: ${{ needs.selection.outputs.base_sha }}
+      tool-artifact-id: ${{ needs.selection.outputs.ci_tool_artifact_id }}
+      # The hosted Ubuntu runner provides these to the unprivileged runner user; see docs/TEST_GUIDELINES.md.
+      host-capabilities: unix-tools,symbolic-links,access-denial,shared-memory,powershell,podman
+      require-browser-tests: true
+      prepare-script: .github/ci/prepare-slice.sh
+      post-build-script: .github/ci/post-build.sh
+      # The style analyzers are project references, so the formatter needs their assemblies.
+      build-before-format: true
 
   source-build:
     needs: selection
@@ -367,11 +244,11 @@ jobs:
           path: artifacts/candidate/**/candidate.json
           if-no-files-found: error
 
-  repository-quality:
+  contract-tests:
     needs: selection
-    if: ${{ github.event.action != 'labeled' || github.event.label.name == 'ci:rerun' }}
+    if: needs.selection.outputs.build_required == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     env:
       # The hosted Ubuntu runner provides these to the unprivileged runner user; see docs/TEST_GUIDELINES.md.
       REQUIRE_HOST_CAPABILITIES: unix-tools,symbolic-links,access-denial,shared-memory,powershell
@@ -381,80 +258,27 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup-dotnet-tool
-      - name: Download the validation plan
-        if: needs.selection.outputs.build_required == 'true'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: selection-and-reasons
-          path: TestResults/selection
-      - name: Bootstrap from clean checkout
-        if: needs.selection.outputs.build_required == 'true' && needs.selection.outputs.full_validation != 'false'
-        run: bash setup-dev.sh
-      - name: Build required and affected projects for repository quality
-        if: needs.selection.outputs.build_required == 'true' && needs.selection.outputs.full_validation == 'false'
-        run: |
-          dotnet restore SharedKernel.slnx --locked-mode
-          dotnet build TestResults/selection/quality.build.slnf -c Release --no-restore
       - name: Validate setup and workflow contracts
-        if: needs.selection.outputs.build_required == 'true'
         run: |
-          dotnet test --project tests/SharedKernel.RepoConfig.Tool.Tests.Component/SharedKernel.RepoConfig.Tool.Tests.Component.csproj -c Release --no-build --no-restore
-          dotnet test --project tests/SharedKernel.CI.Tool.Tests/SharedKernel.CI.Tool.Tests.csproj -c Release --no-build --no-restore
-      - name: Check governed literals against every library of the solution build
-        if: needs.selection.outputs.build_required == 'true'
-        run: dotnet test --project tests/SharedKernel.Style.Analyzers.Tests.Unit/SharedKernel.Style.Analyzers.Tests.Unit.csproj -c Release --no-build --no-restore --explicit only
-      - name: Enforce production code metrics
-        id: production-metrics
-        if: needs.selection.outputs.build_required == 'true'
-        env:
-          FULL: ${{ needs.selection.outputs.full_validation }}
-        run: |
-          inventory="$RUNNER_TEMP/metrics-projects.txt"
-          if [[ "$FULL" == true ]]; then
-            git ls-files 'src/**/*.csproj' 'tools/**/*.csproj' > "$inventory"
-          else
-            jq -r '.buildProjects[] | select(startswith("src/") or startswith("tools/"))' TestResults/selection/selection.json > "$inventory"
-            if [[ ! -s "$inventory" ]]; then
-              echo "No affected production projects."
-              exit 0
-            fi
-          fi
-          BuildProjectReferences=false dotnet run --project tools/SharedKernel.CodeMetrics.Tool -c Release --no-build --no-restore -- scan "$inventory" .config/code-metrics/targets.json .config/code-metrics/allowances TestResults/code-metrics
-      - name: Upload code metrics
-        if: ${{ !cancelled() && (steps.production-metrics.outcome == 'success' || steps.production-metrics.outcome == 'failure') }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+          dotnet restore tests/SharedKernel.RepoConfig.Tool.Tests.Component --locked-mode
+          dotnet test --project tests/SharedKernel.RepoConfig.Tool.Tests.Component/SharedKernel.RepoConfig.Tool.Tests.Component.csproj -c Release --no-restore
+          dotnet restore tests/SharedKernel.CI.Tool.Tests --locked-mode
+          dotnet test --project tests/SharedKernel.CI.Tool.Tests/SharedKernel.CI.Tool.Tests.csproj -c Release --no-restore
+
+  repository-quality:
+    if: ${{ github.event.action != 'labeled' || github.event.label.name == 'ci:rerun' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          name: production-code-metrics
-          path: TestResults/code-metrics/
-          if-no-files-found: ignore
-      - name: Verify pinned third-party actions
-        if: needs.selection.outputs.build_required == 'true'
-        run: dotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release --no-build --no-restore -- verify-action-pins
-      - name: Verify central package versions and explained warning suppressions
-        if: needs.selection.outputs.build_required == 'true'
-        run: dotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release --no-build --no-restore -- verify-msbuild-overrides
-      - name: Verify protected analyzer rules stay enforced
-        if: needs.selection.outputs.build_required == 'true'
-        run: dotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release --no-build --no-restore -- verify-analyzer-policy
-      - name: Verify test taxonomy
-        if: needs.selection.outputs.build_required == 'true'
-        run: dotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release --no-build --no-restore -- verify-test-taxonomy
-      - name: Verify lock coverage of the lock-free libraries
-        if: needs.selection.outputs.build_required == 'true'
-        run: dotnet run --project tools/SharedKernel.Versioning.Tool -c Release --no-build --no-restore -- verify-lock-coverage
-      - name: Verify formatting of selected files
-        if: needs.selection.outputs.build_required == 'true' && needs.selection.outputs.full_validation == 'false'
-        run: dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- verify-format
-      - name: Verify full solution formatting
-        if: needs.selection.outputs.build_required == 'true' && needs.selection.outputs.full_validation != 'false'
-        run: dotnet format SharedKernel.slnx --verify-no-changes --no-restore
-      - name: Build only documentation tooling for documentation changes
-        if: needs.selection.outputs.build_required == 'false'
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Build the documentation tool
         uses: ./.github/actions/setup-dotnet-tool
         with:
           project: tools/SharedKernel.Documentation.Tool
-      - name: Build only repository tooling for documentation changes
-        if: needs.selection.outputs.build_required == 'false'
+      - name: Build the repository tool
         uses: ./.github/actions/setup-dotnet-tool
         with:
           project: tools/SharedKernel.RepoConfig.Tool
@@ -652,7 +476,7 @@ jobs:
 
   validation-summary:
     name: ${{ github.event.action == 'labeled' && github.event.label.name != 'ci:rerun' && 'Ignored label event' || 'SharedKernel Validation' }}
-    needs: [selection, validate, coverage-gate, source-build, candidate, linux-package-consumption, windows-package-consumption, repository-quality, published-candidate-consumption, published-candidate-comparison]
+    needs: [selection, validate, contract-tests, source-build, candidate, linux-package-consumption, windows-package-consumption, repository-quality, published-candidate-consumption, published-candidate-comparison]
     if: ${{ always() && (github.event.action != 'labeled' || github.event.label.name == 'ci:rerun') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -669,7 +493,7 @@ jobs:
           FULL_VALIDATION: ${{ needs.selection.outputs.full_validation }}
           MATRIX: ${{ needs.selection.outputs.matrix }}
           VALIDATE_RESULT: ${{ needs.validate.result }}
-          COVERAGE_RESULT: ${{ needs.coverage-gate.result }}
+          CONTRACT_RESULT: ${{ needs.contract-tests.result }}
           EVENT_NAME: ${{ github.event_name }}
           SOURCE_BUILD_RESULT: ${{ needs.source-build.result }}
           CANDIDATE_REQUIRED: ${{ needs.selection.outputs.candidate_required }}
@@ -695,11 +519,9 @@ jobs:
           test "$SELECTION_RESULT" = success
           test "$QUALITY_RESULT" = success
           if [[ "$BUILD_REQUIRED" == true ]]; then
-            if [[ "$MATRIX" == '[]' ]]; then
-              test "$VALIDATE_RESULT" = skipped || exit 1
-            else
-              test "$VALIDATE_RESULT" = success || exit 1
-            fi
+            # The called workflow fails unless its tests, build, formatting and changed-code coverage have the result that the selection calls for.
+            test "$VALIDATE_RESULT" = success || exit 1
+            test "$CONTRACT_RESULT" = success || exit 1
             test "$SOURCE_BUILD_RESULT" = success || exit 1
             expected_package_result=success
             if [[ "$EVENT_NAME" == pull_request && "$FULL_VALIDATION" == false && "$MATRIX" == '[]' && "$CANDIDATE_REQUIRED" == false ]]; then
@@ -708,9 +530,6 @@ jobs:
             for result in "$CANDIDATE_RESULT" "$LINUX_RESULT" "$WINDOWS_RESULT"; do
               test "$result" = "$expected_package_result" || exit 1
             done
-            if [[ "$EVENT_NAME" == pull_request && "$MATRIX" != '[]' ]]; then
-              test "$COVERAGE_RESULT" = success || exit 1
-            fi
           elif [[ "$BUILD_REQUIRED" != false ]]; then
             echo "Missing selection evidence." >&2
             exit 1

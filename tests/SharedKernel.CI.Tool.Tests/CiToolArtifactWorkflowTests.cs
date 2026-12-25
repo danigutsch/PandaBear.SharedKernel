@@ -6,25 +6,27 @@ namespace SharedKernel.CI.Tool.Tests;
 public sealed class CiToolArtifactWorkflowTests
 {
     [Fact]
-    public void Validation_and_coverage_use_the_tool_artifact_from_selection()
+    public void Every_job_after_selection_uses_the_tool_artifact_from_selection()
     {
         // Arrange
         var root = PackagingConventionTestFiles.GetRepositoryRoot();
-        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        var caller = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        var selecting = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci-selection-reusable.yml")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        var reusable = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci-reusable.yml")).Replace("\r\n", "\n", StringComparison.Ordinal);
 
         // Act
-        var selection = WorkflowJobs.Read(workflow, "selection");
-        var validate = WorkflowJobs.Read(workflow, "validate");
-        var coverage = WorkflowJobs.Read(workflow, "coverage-gate");
+        var selection = WorkflowJobs.Read(selecting, "selection");
 
         // Assert
         selection.ShouldContain("ci_tool_artifact_id: ${{ steps.ci-tool-artifact.outputs.artifact-id }}", StringComparison.Ordinal);
-        selection.ShouldContain("if: steps.selection.outputs.build_required == 'true' && steps.selection.outputs.matrix != '[]'", StringComparison.Ordinal);
+        selection.ShouldContain("        id: ci-tool-artifact\n        if: steps.selection.outputs.build_required == 'true'\n", StringComparison.Ordinal);
         selection.ShouldContain("path: ${{ runner.temp }}/sharedkernel-ci-tool", StringComparison.Ordinal);
-        foreach (var consumer in new[] { validate, coverage })
+        WorkflowJobs.Read(caller, "validate").ShouldContain("      tool-artifact-id: ${{ needs.selection.outputs.ci_tool_artifact_id }}\n", StringComparison.Ordinal);
+        foreach (var job in new[] { "tests", "build", "format", "coverage" })
         {
-            consumer.ShouldContain("uses: ./.github/actions/download-selection-tool", StringComparison.Ordinal);
-            consumer.ShouldContain("artifact-id: ${{ needs.selection.outputs.ci_tool_artifact_id }}", StringComparison.Ordinal);
+            var consumer = WorkflowJobs.Read(reusable, job);
+            consumer.ShouldContain("uses: ./tool-source/.github/actions/download-selection-tool", StringComparison.Ordinal);
+            consumer.ShouldContain("artifact-id: ${{ inputs.tool-artifact-id }}", StringComparison.Ordinal);
             consumer.ShouldNotContain("project: tools/SharedKernel.CI.Tool", StringComparison.Ordinal);
         }
     }

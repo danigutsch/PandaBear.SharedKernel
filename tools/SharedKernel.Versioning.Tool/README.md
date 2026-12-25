@@ -130,7 +130,7 @@ project and the remedy, for each of these findings:
   file covers its packages; remove one such library at a time in sorted order, because dropping one can make the next one needed;
 - a project in the closure of a `lockRuntimeIdentifiers` project whose lock file has no target for a listed runtime identifier.
 
-It writes nothing and needs no package directory; the validation workflow runs it in `repository-quality`, which restores the whole
+It writes nothing and needs no package directory; the validation workflow runs it in its build job, which restores the whole
 solution. `release verify-consumer` still validates the exemptions of a consumer candidate itself.
 
 `has-breaking-change-marker` succeeds when a commit in the range has a `!` header or a `BREAKING CHANGE:` or
