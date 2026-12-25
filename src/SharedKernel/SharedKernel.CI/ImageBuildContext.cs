@@ -32,7 +32,7 @@ internal sealed partial class ImageBuildContext(CiMachine machine)
         // WHY: Line-ending conversion is a setting of the machine, so it is turned off; a conversion that an attribute of
         // the repository asks for is refused below.
         var archive = Path.Join(work, "recipe.tar");
-        await machine.RunGit(["--no-replace-objects", "--literal-pathspecs", "archive", "--format=tar", "--output=" + archive, request.Commit, "--", prefix], root, ct).ConfigureAwait(false);
+        await machine.RunGit(["--no-replace-objects", "--literal-pathspecs", "-c", "core.autocrlf=false", "archive", "--format=tar", "--output=" + archive, request.Commit, "--", prefix], root, ct).ConfigureAwait(false);
         var context = Directory.CreateDirectory(Path.Join(work, "context")).FullName;
         var extracted = await Extract(archive, context, prefix, committed, ct).ConfigureAwait(false);
 
