@@ -39,7 +39,15 @@ public sealed class MutationTestRunner
         ArgumentNullException.ThrowIfNull(output);
         var configuration = await CiConfigurationFile.Read(root, ct).ConfigureAwait(false);
         var mutation = configuration.Mutation ?? throw CiConfigurationFile.Invalid("$.mutation is required by run-mutation-tests.");
-        await MutationTestRun.Run(root, mutation, only, shard, _machine.Run, output, ct).ConfigureAwait(false);
+        // WHY: A run takes hours and a job can end it, so each line is written as Stryker prints it and not when it exits.
+        await MutationTestRun.Run(
+            root,
+            mutation,
+            only,
+            shard,
+            async (fileName, arguments, directory, token) => await _machine.RunStreaming(fileName, arguments, directory, output, token).ConfigureAwait(false),
+            output,
+            ct).ConfigureAwait(false);
     }
 
     /// <summary>
