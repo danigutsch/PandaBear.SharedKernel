@@ -80,6 +80,9 @@ internal sealed class ProjectBuild(string project, string framework) : IDisposab
     private int Start(IEnumerable<string> arguments)
     {
         var start = new ProcessStartInfo("dotnet", arguments) { WorkingDirectory = ProjectDirectory, RedirectStandardOutput = true };
+
+        // WHY: The MSBuild server runs one build at a time, and the scan measures several projects at once.
+        start.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "false";
         using var process = Process.Start(start)!;
         Console.Error.Write(process.StandardOutput.ReadToEnd());
         process.WaitForExit();

@@ -22,19 +22,30 @@ internal static class ProjectScan
                 throw new InvalidDataException("Supply at least one project.");
             }
 
-            int status = 0;
-            foreach (var project in projects)
+            if (Array.Find(projects, static project => Path.IsPathRooted(project) || !Contains(".", project) || !project.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase))
+                is { } invalid)
             {
-                if (Path.IsPathRooted(project) || !Contains(".", project) || !project.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase))
-                {
-                    throw new InvalidDataException($"Expected a repository-relative C# project path, found '{project}'.");
-                }
-
-                var relative = Path.GetRelativePath(".", project);
-                status = Math.Max(status, CheckProject(relative, targets, baselines, output));
+                throw new InvalidDataException($"Expected a repository-relative C# project path, found '{invalid}'.");
             }
 
-            return status;
+            // WHY: A project is measured by processes of its own and writes below its own directory, so projects do not wait for each other.
+            return projects.AsParallel().WithDegreeOfParallelism(Environment.ProcessorCount)
+                .Select(project => CheckProjectOrReport(Path.GetRelativePath(".", project), targets, baselines, output))
+                .Aggregate(0, Math.Max);
+        }
+        catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException or InvalidOperationException
+            or InvalidDataException or KeyNotFoundException)
+        {
+            Console.Error.WriteLine(error.Message);
+            return 2;
+        }
+    }
+
+    private static int CheckProjectOrReport(string project, string targets, string baselines, string output)
+    {
+        try
+        {
+            return CheckProject(project, targets, baselines, output);
         }
         catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException or InvalidOperationException
             or InvalidDataException or KeyNotFoundException)
