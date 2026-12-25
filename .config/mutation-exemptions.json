@@ -216,6 +216,62 @@
       "original": "value.Length > MaximumErrorTypeLength",
       "replacement": "value.Length >= MaximumErrorTypeLength",
       "reason": "A value of exactly 256 characters is replaced by its own first 256 characters, which is the same value."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.AI.Agents/AgentLoop.cs",
+      "mutator": "Boolean mutation",
+      "original": "true",
+      "replacement": "false",
+      "reason": "The session's own loop answers every tool call, so the decorators the agent would add around it by default see only the final answer and change nothing a caller or the record can observe."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.AI.Agents/AgentRunner.cs",
+      "mutator": "Statement mutation",
+      "original": "throw;",
+      "replacement": ";",
+      "reason": "The statement before it always throws; the compiler needs this one to know that the method does not return."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.AI.Agents/SessionProgress.cs",
+      "mutator": "Boolean mutation",
+      "original": "true",
+      "replacement": "false",
+      "reason": "The value only satisfies the signature of Guard and is never read."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.AI.Agents/SessionText.cs",
+      "mutator": "String mutation",
+      "original": "\"\"",
+      "replacement": "\"Stryker was here!\"",
+      "reason": "GetString returns null only for a JSON null, and this arm takes only a JSON string."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.AI.Agents/TextFile.cs",
+      "mutator": "Equality mutation",
+      "original": "exception is IOException or UnauthorizedAccessException",
+      "replacement": "exception is not IOException or UnauthorizedAccessException",
+      "reason": "On Linux the file is opened for reading just before, so reading fails here only when the file changes between the two calls."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.AI.Agents/TextFile.cs",
+      "mutator": "Statement mutation",
+      "original": "throw new AgentToolException($\"'{file.Relative}' cannot be read.\", exception);",
+      "replacement": ";",
+      "reason": "On Linux the file is opened for reading just before, so reading fails here only when the file changes between the two calls."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.AI.Agents/WorkspaceReader.cs",
+      "mutator": "Block removal mutation",
+      "original": "{\n            return null;\n        }",
+      "replacement": "{}",
+      "reason": "Stryker replaces the block with one that returns the default value, which is the same null."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.AI.Agents/WorkspaceWriter.cs",
+      "mutator": "String mutation",
+      "original": "\"\"",
+      "replacement": "\"Stryker was here!\"",
+      "reason": "The replacement only has to remove the pairs of carriage return and line feed; any text without a line feed gives the same answer."
     }
   ]
 }

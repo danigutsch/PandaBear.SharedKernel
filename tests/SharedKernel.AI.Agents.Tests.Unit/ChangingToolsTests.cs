@@ -171,6 +171,7 @@ public sealed class ChangingToolsTests
     [InlineData("one\r\ntwo\r\n", "one\r\ntwo", "1\r\n2", "1\r\n2\r\n")]
     [InlineData("one\r\ntwo\nthree\n", "two\nthree", "2\n3", "one\r\n2\n3\n")]
     [InlineData("one\ntwo\n", "one\ntwo", "1\n2", "1\n2\n")]
+    [InlineData("abc", "b", "1\n2", "a1\n2c")]
     public async Task An_edit_adds_no_other_line_ends(string text, string oldText, string newText, string expected)
     {
         // Arrange

@@ -581,7 +581,7 @@
     ],
     "shardSourceLines": 2000,
     "minimumScores": {
-      "tests/SharedKernel.AI.Agents.Tests.Unit/stryker-config.json": 89,
+      "tests/SharedKernel.AI.Agents.Tests.Unit/stryker-config.json": 100,
       "tests/SharedKernel.AI.Models.Tests.Unit/stryker-config.json": 100,
       "tests/SharedKernel.BuildingBlocks.Tests.Unit/stryker-config.json": 89,
       "tests/SharedKernel.Domain.Tests.Unit/stryker-config.json": 100,
