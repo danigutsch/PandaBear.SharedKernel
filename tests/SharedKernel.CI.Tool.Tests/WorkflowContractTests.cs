@@ -41,7 +41,6 @@ public sealed class WorkflowContractTests
     {
         // Arrange
         var root = PackagingConventionTestFiles.GetRepositoryRoot();
-        var caller = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
         var reusable = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci-reusable.yml"));
 
         // Act
@@ -52,14 +51,11 @@ public sealed class WorkflowContractTests
         format.ShouldContain("          name: selection-and-reasons\n          path: TestResults/selection\n", StringComparison.Ordinal);
         format.ShouldContain(
             "          if [[ \"$FULL_VALIDATION\" == false ]]; then\n"
-                + "            if [[ \"$BUILD_BEFORE_FORMAT\" == true ]]; then\n"
-                + "              dotnet build TestResults/selection/affected.build.slnf -c Release --no-restore\n"
-                + "            fi\n"
                 + "            dotnet \"$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll\" verify-format\n",
             StringComparison.Ordinal);
         format.ShouldContain("            dotnet format \"$solution\" --verify-no-changes --no-restore\n", StringComparison.Ordinal);
-        WorkflowJobs.Read(caller, "validate").ShouldContain(
-            "      build-before-format: true\n", StringComparison.Ordinal, "The style analyzers are project references, so the formatter needs their assemblies.");
+        format.ShouldNotContain(
+            "dotnet build", StringComparison.Ordinal, "The formatter loads projects in Debug, so a Release build gives it no analyzer assembly and only costs time.");
     }
 
     [Fact]
@@ -136,7 +132,7 @@ public sealed class WorkflowContractTests
         tests.ShouldContain("          SLICE: ${{ matrix.slice }}\n", StringComparison.Ordinal);
         tests.ShouldContain(
             "dotnet \"$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll\" run --slice \"$SLICE\" --shard \"$SHARD\" --coverage"
-                + " --install-playwright --playwright-dependencies --github-summary \"$GITHUB_STEP_SUMMARY\"\n",
+                + " --install-playwright --github-summary \"$GITHUB_STEP_SUMMARY\" \"${args[@]}\"\n",
             StringComparison.Ordinal);
         tests.ShouldContain("          name: validation-${{ matrix.id }}-evidence\n          path: TestResults/selection/execution-${{ matrix.id }}/**\n", StringComparison.Ordinal);
     }
@@ -239,7 +235,7 @@ public sealed class WorkflowContractTests
             StringComparison.Ordinal,
             "A whole-solution restore creates obj/project.assets.json for every lock-free library.");
         build.ShouldContain(
-            "          dotnet restore \"$solution\" --locked-mode\n"
+            "          dotnet restore \"$solution\" --locked-mode 2>&1 | tee TestResults/restore.log\n"
                 + "          dotnet build \"$target\" -c Release --no-restore\n",
             StringComparison.Ordinal);
         var lockedRestore = build.IndexOf("dotnet restore \"$solution\" --locked-mode", StringComparison.Ordinal);

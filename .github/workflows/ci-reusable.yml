@@ -54,6 +54,12 @@ on:
         description: Fail a browser test that cannot start its browser instead of skipping it.
         type: boolean
         default: false
+      playwright-dependencies:
+        description: >-
+          Install the operating system dependencies of the Playwright browsers of a slice. Set false for a runner image that
+          already holds them.
+        type: boolean
+        default: true
       prepare-script:
         description: >-
           Bash script of the calling repository that a test job runs before its slice, with the slice name in SLICE and the
@@ -63,13 +69,10 @@ on:
       post-build-script:
         description: >-
           Bash script of the calling repository that the build job runs after the build, with full_validation in FULL_VALIDATION
-          and the selection in TestResults/selection. The job retains TestResults/code-metrics. Empty runs none.
+          and the selection in TestResults/selection, and the output of the restore in TestResults/restore.log. The job retains
+          TestResults/code-metrics. Empty runs none.
         type: string
         default: ''
-      build-before-format:
-        description: Build before the formatting check, for a repository whose analyzers are project references.
-        type: boolean
-        default: false
       test-timeout-minutes:
         description: Time limit of one test job.
         type: number
@@ -135,8 +138,14 @@ jobs:
           SHARD: ${{ matrix.shard }}
           REQUIRE_BROWSER_TESTS: ${{ inputs.require-browser-tests }}
           REQUIRE_HOST_CAPABILITIES: ${{ inputs.host-capabilities }}
+          PLAYWRIGHT_DEPENDENCIES: ${{ inputs.playwright-dependencies }}
         shell: bash
-        run: dotnet "$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll" run --slice "$SLICE" --shard "$SHARD" --coverage --install-playwright --playwright-dependencies --github-summary "$GITHUB_STEP_SUMMARY"
+        run: |
+          args=()
+          if [[ "$PLAYWRIGHT_DEPENDENCIES" == true ]]; then
+            args+=(--playwright-dependencies)
+          fi
+          dotnet "$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll" run --slice "$SLICE" --shard "$SHARD" --coverage --install-playwright --github-summary "$GITHUB_STEP_SUMMARY" "${args[@]}"
       - name: Retain validation evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -199,7 +208,7 @@ jobs:
               target=TestResults/selection/affected.build.slnf
             fi
           fi
-          dotnet restore "$solution" --locked-mode
+          dotnet restore "$solution" --locked-mode 2>&1 | tee TestResults/restore.log
           dotnet build "$target" -c Release --no-restore
       - name: Record revision and symbol hashes
         id: symbols
@@ -279,20 +288,15 @@ jobs:
       - name: Restore the solution and verify formatting
         env:
           FULL_VALIDATION: ${{ inputs.full-validation }}
-          BUILD_BEFORE_FORMAT: ${{ inputs.build-before-format }}
         shell: bash
         run: |
+          # The formatter loads every project in the Debug configuration and nothing is built here, so an analyzer that is a
+          # project reference does not run. The build job reports its diagnostics as errors.
           solution="$(jq -er '.solution' .config/sharedkernel-ci.json)"
           dotnet restore "$solution" --locked-mode
           if [[ "$FULL_VALIDATION" == false ]]; then
-            if [[ "$BUILD_BEFORE_FORMAT" == true ]]; then
-              dotnet build TestResults/selection/affected.build.slnf -c Release --no-restore
-            fi
             dotnet "$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll" verify-format
           else
-            if [[ "$BUILD_BEFORE_FORMAT" == true ]]; then
-              dotnet build "$solution" -c Release --no-restore
-            fi
             dotnet format "$solution" --verify-no-changes --no-restore
           fi
 

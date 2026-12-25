@@ -42,8 +42,6 @@ jobs:
       require-browser-tests: true
       prepare-script: .github/ci/prepare-slice.sh
       post-build-script: .github/ci/post-build.sh
-      # The style analyzers are project references, so the formatter needs their assemblies.
-      build-before-format: true
 
   source-build:
     needs: selection
