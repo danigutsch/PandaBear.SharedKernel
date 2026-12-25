@@ -166,11 +166,18 @@ nothing. With `--force` it writes the files. A second run with the same argument
 
 - `--image` is `<registry>/<name>` without tag and digest. Only a reference that starts with this name changes: an
   image whose name merely ends in it, such as the same path behind a mirror, is another image.
-- The command exits 2 when no file names the image with a tag and a SHA-256 digest, when a file that would change has
-  changes that are not committed, is untracked, ignored, a link, larger than 1 MiB or not UTF-8, or when the root is no
-  Git work tree. No file is written in any of these cases.
-- A reference that an expression or a variable composes is not a literal, so the command does not find it; the pin
-  check refuses it.
+- The command exits 2 and writes no file when no file names the image with a tag and a SHA-256 digest, when the root
+  is no Git work tree, or when a file that would change is not the content that `HEAD` holds at its path: a file with
+  changes, an untracked or ignored file, a file that `git status` is told to overlook, and a file of a submodule or of
+  a nested repository.
+- It also exits 2 when any workflow or action file is a link, larger than 1 MiB or not UTF-8, and when YAML writes a
+  reference of the image with an escape or over several lines, because text replacement cannot reach that form and the
+  pin check would still accept the old reference.
+- A reference inside a command line of a `run:` step changes too. A reference that an expression or a variable composes
+  is not a literal, so the command does not find it; the pin check refuses it.
+- `--workflows` names the further workflow directory that `verify-workflows` is given.
+- The files are written one after another. When writing one fails, the earlier ones are already written; each was the
+  content of `HEAD` before, so `git restore` returns them.
 
 One call updates one checkout. To move several repositories to a published image, run in each one:
 

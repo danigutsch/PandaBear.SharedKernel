@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using SharedKernel.InputNormalization;
+using YamlDotNet.RepresentationModel;
 
 namespace SharedKernel.CI;
 
@@ -17,7 +18,7 @@ public sealed class ImagePinUpdater(CiMachine machine)
     private const string SampleDigest = "sha256:0000000000000000000000000000000000000000000000000000000000000000";
     private const int MaxFileBytes = 1024 * 1024;
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
-    private static readonly string[] Status = ["--no-optional-locks", "status", "--porcelain=v1", "--untracked-files=all", "--ignored=matching", "--ignore-submodules=none", "-z", "--"];
+    private static readonly string[] Status = ["--literal-pathspecs", "--no-optional-locks", "status", "--porcelain=v1", "--untracked-files=all", "--ignored=matching", "--ignore-submodules=none", "-z", "--"];
 
     /// <summary>Checks whether <paramref name="image"/> is <c>&lt;registry&gt;/&lt;name&gt;</c> as a job image names it, without tag and digest.</summary>
     public static bool IsImage(string image) => image is not null && WorkflowPins.IsLiteralImage($"{image}:{SampleTag}@{SampleDigest}");
@@ -37,8 +38,9 @@ public sealed class ImagePinUpdater(CiMachine machine)
     /// <param name="ct">Cancels the update.</param>
     /// <exception cref="ArgumentException">The image, the tag or the digest of <paramref name="request"/> is not one.</exception>
     /// <exception cref="InvalidOperationException">
-    /// No file names the image with a tag and a SHA-256 digest; a file that would change has changes that are not
-    /// committed, is a link, is larger than 1 MiB or is not UTF-8; the root has no workflow file; or Git failed.
+    /// No file names the image with a tag and a SHA-256 digest; a file that would change is not the content that HEAD
+    /// holds; a reference is written with an escape or over several lines; a workflow or action file is a link, larger
+    /// than 1 MiB or not UTF-8; the root has no workflow file; or Git failed.
     /// </exception>
     public async Task Update(ImagePinRequest request, TextWriter output, CancellationToken ct)
     {
@@ -54,11 +56,11 @@ public sealed class ImagePinUpdater(CiMachine machine)
 
         // WHY: The image must start the reference, so a mirror path that ends in the same name is another image.
         var pattern = new Regex(
-            @"(?<=\A|[\s'""\[,{]|docker://)" + Regex.Escape(request.Image) + @":[A-Za-z0-9_][A-Za-z0-9._-]{0,127}@sha256:[0-9a-f]{64}(?![0-9A-Za-z])",
+            @"(?:(?<=docker://)|(?<![A-Za-z0-9._/:@-]))" + Regex.Escape(request.Image) + @":[A-Za-z0-9_][A-Za-z0-9._-]{0,127}@sha256:[0-9a-f]{64}(?![0-9A-Za-z])",
             RegexOptions.CultureInvariant,
             TimeSpan.FromSeconds(5));
         List<string> linked = [];
-        var (workflows, actions) = WorkflowPins.Files(root, workflows: null, linked);
+        var (workflows, actions) = WorkflowPins.Files(root, request.Workflows, linked);
         if (linked.Count != 0)
         {
             throw new InvalidOperationException(string.Join('\n', linked));
@@ -98,13 +100,22 @@ public sealed class ImagePinUpdater(CiMachine machine)
                 lines.Add($"{relative}:{text.AsSpan(0, match.Index).Count('\n') + 1}: {match.Value}");
                 return reference;
             });
+            // WHY: YAML can write a reference with an escape or over several lines. The text search misses that form, and
+            // the pin check would still accept the old reference, so the update would end half done without a sign.
+            if (WorkflowPins.TryLoad(updated, out var yaml, out _, out _)
+                && yaml.Documents.SelectMany(static document => document.AllNodes).OfType<YamlScalarNode>()
+                    .FirstOrDefault(scalar => pattern.Matches(scalar.Value ?? string.Empty).Any(match => !string.Equals(match.Value, reference, StringComparison.Ordinal))) is { } unreached)
+            {
+                throw new InvalidOperationException(
+                    $"{relative}:{unreached.Start.Line}: A reference of {request.Image} is written with an escape or over several lines, so it cannot be replaced. Write it on one line without escapes.");
+            }
+
             if (lines.Count == before)
             {
                 continue;
             }
 
-            var status = await machine.RunGit([.. Status, WorkflowPins.Relative(root, file)], root, ct).ConfigureAwait(false);
-            if (status.Length != 0)
+            if (!await IsCommitted(root, WorkflowPins.Relative(root, file), ct).ConfigureAwait(false))
             {
                 throw new InvalidOperationException($"{relative} has changes that are not committed. Commit or discard them first.");
             }
@@ -141,6 +152,28 @@ public sealed class ImagePinUpdater(CiMachine machine)
         }
 
         await output.WriteLineAsync($"Wrote {summary}: they name {reference}.".AsMemory(), ct).ConfigureAwait(false);
+    }
+
+    // WHY: git status reports nothing for a file it is told to overlook, for a file of a submodule and for a nested
+    // repository, so the file must also be the very content that HEAD holds at its path.
+    private async Task<bool> IsCommitted(string root, string relative, CancellationToken ct)
+    {
+        var status = await machine.RunGit([.. Status, relative], root, ct).ConfigureAwait(false);
+        if (status.Length != 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            var committed = await machine.RunGit(["rev-parse", "--verify", "--end-of-options", "HEAD:./" + relative], root, ct).ConfigureAwait(false);
+            var present = await machine.RunGit(["hash-object", "--", relative], root, ct).ConfigureAwait(false);
+            return string.Equals(committed.Trim(), present.Trim(), StringComparison.Ordinal);
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
     }
 
     private static string Count(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";

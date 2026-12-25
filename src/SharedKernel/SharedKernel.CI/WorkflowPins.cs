@@ -167,32 +167,9 @@ public static partial class WorkflowPins
             return;
         }
 
-        YamlStream yaml = [];
-        try
+        if (!TryLoad(text, out var yaml, out var line, out var problem))
         {
-            // WHY: The representation graph is built recursively, so nesting and size are bounded before it is built.
-            using (var preflight = new StringReader(text))
-            {
-                var parser = new Parser(preflight);
-                var depth = 0;
-                var events = 0;
-                while (parser.MoveNext())
-                {
-                    depth += parser.Current!.NestingIncrease;
-                    if (depth > MaxDepth || ++events > MaxEvents)
-                    {
-                        document.Report(1, $"The file nests deeper than {MaxDepth} levels or holds more than {MaxEvents} YAML events.");
-                        return;
-                    }
-                }
-            }
-
-            using var reader = new StringReader(text);
-            yaml.Load(reader);
-        }
-        catch (YamlException exception)
-        {
-            document.Report((int)exception.Start.Line, "The file is not valid YAML: " + ControlCharacters.Escape(exception.Message));
+            document.Report(line, problem);
             return;
         }
 
@@ -237,6 +214,46 @@ public static partial class WorkflowPins
 
                 VerifySteps(document, job);
             }
+        }
+    }
+
+    /// <summary>
+    /// Reads <paramref name="text"/> as YAML when it nests no deeper and holds no more events than the check allows.
+    /// Otherwise <paramref name="line"/> and <paramref name="problem"/> say why it was not read.
+    /// </summary>
+    internal static bool TryLoad(string text, out YamlStream yaml, out int line, out string problem)
+    {
+        yaml = [];
+        line = 1;
+        problem = string.Empty;
+        try
+        {
+            // WHY: The representation graph is built recursively, so nesting and size are bounded before it is built.
+            using (var preflight = new StringReader(text))
+            {
+                var parser = new Parser(preflight);
+                var depth = 0;
+                var events = 0;
+                while (parser.MoveNext())
+                {
+                    depth += parser.Current!.NestingIncrease;
+                    if (depth > MaxDepth || ++events > MaxEvents)
+                    {
+                        problem = $"The file nests deeper than {MaxDepth} levels or holds more than {MaxEvents} YAML events.";
+                        return false;
+                    }
+                }
+            }
+
+            using var reader = new StringReader(text);
+            yaml.Load(reader);
+            return true;
+        }
+        catch (YamlException exception)
+        {
+            line = (int)exception.Start.Line;
+            problem = "The file is not valid YAML: " + ControlCharacters.Escape(exception.Message);
+            return false;
         }
     }
 

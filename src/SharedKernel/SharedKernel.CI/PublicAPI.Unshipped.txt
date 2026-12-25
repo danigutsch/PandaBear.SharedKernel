@@ -593,7 +593,9 @@ SharedKernel.CI.ImagePinRequest.Force.get -> bool
 SharedKernel.CI.ImagePinRequest.Force.init -> void
 SharedKernel.CI.ImagePinRequest.Image.get -> string!
 SharedKernel.CI.ImagePinRequest.Image.init -> void
-SharedKernel.CI.ImagePinRequest.ImagePinRequest(string! Root, string! Image, string! Tag, string! Digest, bool Force) -> void
+SharedKernel.CI.ImagePinRequest.ImagePinRequest(string! Root, string! Image, string! Tag, string! Digest, bool Force, string? Workflows = null) -> void
+SharedKernel.CI.ImagePinRequest.Workflows.get -> string?
+SharedKernel.CI.ImagePinRequest.Workflows.init -> void
 SharedKernel.CI.ImagePinRequest.Root.get -> string!
 SharedKernel.CI.ImagePinRequest.Root.init -> void
 SharedKernel.CI.ImagePinRequest.Tag.get -> string!
@@ -605,7 +607,7 @@ static SharedKernel.CI.ImagePinUpdater.IsDigest(string! digest) -> bool
 static SharedKernel.CI.ImagePinUpdater.IsImage(string! image) -> bool
 static SharedKernel.CI.ImagePinUpdater.IsTag(string! tag) -> bool
 SharedKernel.CI.ImagePinRequest.<Clone>$() -> SharedKernel.CI.ImagePinRequest!
-SharedKernel.CI.ImagePinRequest.Deconstruct(out string! Root, out string! Image, out string! Tag, out string! Digest, out bool Force) -> void
+SharedKernel.CI.ImagePinRequest.Deconstruct(out string! Root, out string! Image, out string! Tag, out string! Digest, out bool Force, out string? Workflows) -> void
 SharedKernel.CI.ImagePinRequest.Equals(SharedKernel.CI.ImagePinRequest? other) -> bool
 override SharedKernel.CI.ImagePinRequest.Equals(object? obj) -> bool
 override SharedKernel.CI.ImagePinRequest.GetHashCode() -> int

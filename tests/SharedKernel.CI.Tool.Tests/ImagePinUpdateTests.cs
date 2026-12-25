@@ -202,7 +202,7 @@ public sealed class ImagePinUpdateTests
 
     [Theory]
     [InlineData("\"registry.example.test/team/c\\x69:1.2.3@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"")]
-    [InlineData("\"registry.example.test/team/\\\n      ci:1.2.3@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"")]
+    [InlineData("\"registry.example.test/team/\\\n        ci:1.2.3@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"")]
     public async Task A_reference_that_text_replacement_cannot_reach_is_refused_and_no_file_is_written(string image)
     {
         // Arrange

@@ -6,4 +6,5 @@ namespace SharedKernel.CI;
 /// <param name="Tag">The tag to write.</param>
 /// <param name="Digest">The digest to write, as <c>sha256:</c> and 64 lowercase hexadecimal digits.</param>
 /// <param name="Force">Whether to write; <see langword="false"/> only lists what would change.</param>
-public sealed record ImagePinRequest(string Root, string Image, string Tag, string Digest, bool Force);
+/// <param name="Workflows">A further workflow directory relative to <paramref name="Root"/>, as the pin check takes it, or <see langword="null"/>.</param>
+public sealed record ImagePinRequest(string Root, string Image, string Tag, string Digest, bool Force, string? Workflows = null);
