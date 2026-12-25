@@ -75,6 +75,7 @@ public sealed class OpenResponsesTests
         answer.Text.ShouldBe("Hello");
         answer.ResponseId.ShouldBe("resp_1");
         answer.ModelId.ShouldBe("small-model-2026");
+        answer.CreatedAt.ShouldBe(DateTimeOffset.FromUnixTimeSeconds(1797674400));
         answer.FinishReason.ShouldBe(ChatFinishReason.Stop);
         var usage = answer.Usage.ShouldNotBeNull();
         usage.InputTokenCount.ShouldBe(60);

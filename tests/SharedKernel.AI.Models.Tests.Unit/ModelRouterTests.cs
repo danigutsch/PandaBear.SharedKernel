@@ -402,6 +402,34 @@ public sealed class ModelRouterTests
         handler.Requests.Select(static request => request.Property("model")).ShouldBe(["\"small-model\"", "\"another\"", "\"another\""]);
     }
 
+    /// <summary>A model that rests for its own failure is still named as resting for the limit of its provider, which lasts for every model.</summary>
+    [Fact]
+    public async Task The_rest_of_the_provider_is_named_before_the_rest_of_the_model()
+    {
+        // Arrange
+        using var handler = new RecordingHttpMessageHandler(static request => request.Property("model") == "\"small-model\""
+            ? HttpResponseFactory.Json("{}", HttpStatusCode.ServiceUnavailable)
+            : TestProviders.Limited(120));
+        var provider = TestProviders.Custom(handler);
+        var source = new FixedModelSource(new ModelCandidate(provider, TestProviders.Model), new ModelCandidate(provider, TestProviders.Model with { Id = "another" }));
+        using var router = new ModelRouter(source, TestProviders.Clock());
+        Func<Task> ask = async () => await router.GetResponseAsync(Question, null, TestContext.Current.CancellationToken);
+        await ask.ShouldThrow<NoModelAvailableException>();
+
+        // Act
+        var exception = await ask.ShouldThrow<NoModelAvailableException>();
+
+        // Assert
+        handler.Requests.ShouldHaveCount(2);
+        exception.Rejections.ShouldHaveCount(2);
+        exception.Rejections.ShouldAllSatisfy(static rejection =>
+        {
+            rejection.Problem.ShouldBe(ModelProblem.RateLimited);
+            rejection.ConcernsProvider.ShouldBeTrue();
+            rejection.RetryAt.ShouldBe(TestProviders.Now.AddSeconds(120));
+        });
+    }
+
     /// <summary>When a limit is reached again after its end, the new end counts.</summary>
     [Fact]
     public async Task A_new_limit_replaces_one_that_ended()
