@@ -1,4 +1,13 @@
 #nullable enable
+SharedKernel.CI.GitHub.CancelledRunOutcome
+SharedKernel.CI.GitHub.CancelledRunOutcome.<Clone>$() -> SharedKernel.CI.GitHub.CancelledRunOutcome!
+SharedKernel.CI.GitHub.CancelledRunOutcome.CancelledRunOutcome(bool Rerun, string! Reason) -> void
+SharedKernel.CI.GitHub.CancelledRunOutcome.Deconstruct(out bool Rerun, out string! Reason) -> void
+SharedKernel.CI.GitHub.CancelledRunOutcome.Equals(SharedKernel.CI.GitHub.CancelledRunOutcome? other) -> bool
+SharedKernel.CI.GitHub.CancelledRunOutcome.Reason.get -> string!
+SharedKernel.CI.GitHub.CancelledRunOutcome.Reason.init -> void
+SharedKernel.CI.GitHub.CancelledRunOutcome.Rerun.get -> bool
+SharedKernel.CI.GitHub.CancelledRunOutcome.Rerun.init -> void
 SharedKernel.CI.GitHub.GitHubActionsOutputs
 SharedKernel.CI.GitHub.GitHubActionsOutputs.GitHubActionsOutputs(string! path) -> void
 SharedKernel.CI.GitHub.GitHubActionsOutputs.Write(System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, string!>>! outputs, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
@@ -13,3 +22,12 @@ SharedKernel.CI.GitHub.GitHubReleaseStore.Delete(SharedKernel.CI.RepositoryRelea
 SharedKernel.CI.GitHub.GitHubReleaseStore.Dispose() -> void
 SharedKernel.CI.GitHub.GitHubReleaseStore.GitHubReleaseStore(System.Net.Http.HttpMessageHandler! handler, string! repository, System.Net.Http.Headers.ProductInfoHeaderValue! userAgent, string? token) -> void
 SharedKernel.CI.GitHub.GitHubReleaseStore.List(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.CI.RepositoryRelease!>!>!
+SharedKernel.CI.GitHub.GitHubWorkflowRuns
+SharedKernel.CI.GitHub.GitHubWorkflowRuns.Dispose() -> void
+SharedKernel.CI.GitHub.GitHubWorkflowRuns.GitHubWorkflowRuns(System.Net.Http.HttpMessageHandler! handler, string! repository, System.Net.Http.Headers.ProductInfoHeaderValue! userAgent, string! token) -> void
+SharedKernel.CI.GitHub.GitHubWorkflowRuns.RerunCancelledDuplicate(long runId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.CI.GitHub.CancelledRunOutcome!>!
+override SharedKernel.CI.GitHub.CancelledRunOutcome.Equals(object? obj) -> bool
+override SharedKernel.CI.GitHub.CancelledRunOutcome.GetHashCode() -> int
+override SharedKernel.CI.GitHub.CancelledRunOutcome.ToString() -> string!
+static SharedKernel.CI.GitHub.CancelledRunOutcome.operator !=(SharedKernel.CI.GitHub.CancelledRunOutcome? left, SharedKernel.CI.GitHub.CancelledRunOutcome? right) -> bool
+static SharedKernel.CI.GitHub.CancelledRunOutcome.operator ==(SharedKernel.CI.GitHub.CancelledRunOutcome? left, SharedKernel.CI.GitHub.CancelledRunOutcome? right) -> bool

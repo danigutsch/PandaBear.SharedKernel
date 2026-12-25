@@ -4,8 +4,8 @@
 
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
-The GitHub provider of `PandaBear.SharedKernel.CI`: GitHub Actions step outputs and job summaries, and the GitHub
-releases that prerelease pruning and candidate staging use. It builds on `PandaBear.SharedKernel.GitHub` for the token
+The GitHub provider of `PandaBear.SharedKernel.CI`: GitHub Actions step outputs and job summaries, the rerun of cancelled
+duplicate runs, and the GitHub releases that prerelease pruning and candidate staging use. It builds on `PandaBear.SharedKernel.GitHub` for the token
 and the REST headers.
 
 ```csharp
@@ -36,6 +36,12 @@ await PrereleasePruner.Prune(new PrereleasePruningRequest("owner/name", 20, [], 
   refuses redirects, so the token never reaches another address.
 - `GitHubReleaseAssets` returns `https://github.com/{owner}/{repo}/releases/download/{tag}/{asset}` without a request;
   the engine downloads it without credentials, following at most five redirects, each only to HTTPS.
+
+- `GitHubWorkflowRuns.RerunCancelledDuplicate(runId, ct)` reruns a cancelled `pull_request` run with
+  `POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun` when it is the newest run of its workflow on the head commit of an
+  open pull request and an older run on that commit was alive when it started. It returns whether it did and why. The
+  [CI tool README](../../../tools/SharedKernel.CI.Tool/README.md#rerun-cancelled-run) lists the conditions. It owns its handler as
+  `GitHubReleaseStore` does.
 
 ## Package identity and availability
 

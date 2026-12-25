@@ -1,0 +1,16 @@
+name: Rerun cancelled duplicates
+# Two pull request runs of a workflow on one commit cancel each other, and the cancelled one can be the one that the required
+# check reads. A workflow_run event runs this file and the tool from the default branch, never the code of a pull request.
+on:
+  workflow_run:
+    workflows: [PR Metadata, SharedKernel validation]
+    types: [completed]
+permissions: {}
+jobs:
+  rerun:
+    name: Rerun cancelled duplicate
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/rerun-cancelled-reusable.yml
