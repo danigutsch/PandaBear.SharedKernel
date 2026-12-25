@@ -12,4 +12,12 @@ internal static class ValueObjectTestsHelpers
     {
         return instance.Equals(other);
     }
+
+    /// <summary>
+    /// Calls the typed overload of Equals on the instance with the given, possibly null, argument.
+    /// </summary>
+    public static bool EqualsTyped(ValueObject instance, ValueObject? other)
+    {
+        return instance.Equals(other);
+    }
 }

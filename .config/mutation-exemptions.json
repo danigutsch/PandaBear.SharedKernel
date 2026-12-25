@@ -1,6 +1,41 @@
 {
   "exemptions": [
     {
+      "file": "src/SharedKernel/SharedKernel.Domain/DomainEvents/CompositeDomainEventDispatcher.cs",
+      "mutator": "Statement mutation",
+      "original": "ArgumentNullException.ThrowIfNull(domainEvent);",
+      "replacement": ";",
+      "reason": "A public method checks its own arguments. The generic overload passes the event to the other overload, which rejects null with the same exception, so no test can tell the first check from the second."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.Results.AspNet/VersionedResultHttpExtensions.cs",
+      "mutator": "Boolean mutation",
+      "original": "false",
+      "replacement": "true",
+      "reason": "`ConfigureAwait(false)` and `ConfigureAwait(true)` differ only under a synchronization context, which no caller of a library installs in a test; CA2007 requires the call."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.Messaging.IntegrationEvents/IntegrationEventPayloadLimitServiceCollectionExtensions.cs",
+      "mutator": "String mutation",
+      "original": "\"The integration event serializer registration has no implementation.\"",
+      "replacement": "\"\"",
+      "reason": "Unreachable: every unkeyed `ServiceDescriptor` has an instance, a factory or a type, and a keyed one is rejected before. The arm exists because a switch expression must be exhaustive."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.Domain/DomainEvents/CompositeDomainEventDispatcher.cs",
+      "mutator": "Boolean mutation",
+      "original": "false",
+      "replacement": "true",
+      "reason": "`ConfigureAwait(false)` and `ConfigureAwait(true)` differ only under a synchronization context, which no caller of a library installs in a test; CA2007 requires the call."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.Messaging.IntegrationEvents.CloudEvents/CloudEventMapper.cs",
+      "mutator": "String mutation",
+      "original": "\"D\"",
+      "replacement": "\"\"",
+      "reason": "`Guid.ToString(\"\")` and `Guid.ToString(\"D\")` return the same text: an empty format is the D format. The explicit format states the wire format of the event ID."
+    },
+    {
       "file": "src/SharedKernel/SharedKernel.Results/OptionTaskExtensions.cs",
       "mutator": "Boolean mutation",
       "original": "false",
