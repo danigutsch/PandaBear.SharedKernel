@@ -139,7 +139,6 @@ jobs:
         run: bash "$PREPARE_SCRIPT"
       - name: Run the selected test projects of the slice
         env:
-          DOTNET_CLI_CONTEXT_VERBOSE: 'true'
           SLICE: ${{ matrix.slice }}
           SHARD: ${{ matrix.shard }}
           REQUIRE_BROWSER_TESTS: ${{ inputs.require-browser-tests }}

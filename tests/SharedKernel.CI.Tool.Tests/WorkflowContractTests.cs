@@ -799,4 +799,21 @@ public sealed class WorkflowContractTests
         uses.Where(use => !Regex.IsMatch(use, "@[0-9a-f]{40}$", RegexOptions.CultureInvariant) || !pins.Contains(use.Split('@')[0], StringComparison.Ordinal))
             .ShouldBeEmpty("Every action is pinned to a full SHA listed in .github/action-pins.json.");
     }
+
+    [Fact]
+    public void Reusable_workflows_leave_the_output_of_dotnet_to_the_tests()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflows = Directory.GetFiles(Path.Combine(root, ".github", "workflows"), "*-reusable.yml");
+
+        // Act
+        var verbose = workflows.Where(static workflow => File.ReadAllText(workflow).Contains("DOTNET_CLI_CONTEXT_VERBOSE", StringComparison.Ordinal))
+            .Select(Path.GetFileName);
+
+        // Assert
+        workflows.ShouldNotBeEmpty();
+        verbose.ShouldBeEmpty(
+            "Every dotnet process that a test starts inherits the variable and then prints a telemetry line before its output, which breaks a tool that reads that output, such as dotnet-ef.");
+    }
 }
