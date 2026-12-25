@@ -60,35 +60,13 @@ public sealed class ImagePinUpdater(CiMachine machine)
             @"(?:(?<=docker://)|(?<![A-Za-z0-9._/:@-]))" + Regex.Escape(request.Image) + @":[A-Za-z0-9_][A-Za-z0-9._-]{0,127}@sha256:[0-9a-f]{64}(?![0-9A-Za-z])",
             RegexOptions.CultureInvariant,
             TimeSpan.FromSeconds(5));
-        List<string> linked = [];
-        var (workflows, actions) = WorkflowPins.Files(root, request.Workflows, linked);
-        if (linked.Count != 0)
-        {
-            throw new InvalidOperationException(string.Join('\n', linked));
-        }
-
         List<(string File, byte[] Content)> changes = [];
         List<string> lines = [];
         var current = 0;
-        foreach (var file in workflows.Concat(actions))
+        foreach (var file in Files(root, request.Workflows))
         {
             var relative = ControlCharacters.Escape(WorkflowPins.Relative(root, file));
-            var info = new FileInfo(file);
-            if (info.LinkTarget is not null || info.Length > MaxFileBytes)
-            {
-                throw new InvalidOperationException($"{relative} is a link or larger than 1 MiB, so it cannot be updated.");
-            }
-
-            string text;
-            try
-            {
-                text = Utf8.GetString(await File.ReadAllBytesAsync(file, ct).ConfigureAwait(false));
-            }
-            catch (DecoderFallbackException)
-            {
-                throw new InvalidOperationException($"{relative} is not UTF-8, so it cannot be updated.");
-            }
-
+            var text = await ReadText(file, relative, ct).ConfigureAwait(false);
             var before = lines.Count;
             var updated = pattern.Replace(text, match =>
             {
@@ -122,6 +100,42 @@ public sealed class ImagePinUpdater(CiMachine machine)
             changes.Add((file, Utf8.GetBytes(updated)));
         }
 
+        await Finish(request, reference, lines, changes, current, output, ct).ConfigureAwait(false);
+    }
+
+    private static List<string> Files(string root, string? directory)
+    {
+        List<string> linked = [];
+        var (workflows, actions) = WorkflowPins.Files(root, directory, linked);
+        if (linked.Count != 0)
+        {
+            throw new InvalidOperationException(string.Join('\n', linked));
+        }
+
+        return [.. workflows, .. actions];
+    }
+
+    private static async Task<string> ReadText(string file, string relative, CancellationToken ct)
+    {
+        var info = new FileInfo(file);
+        if (info.LinkTarget is not null || info.Length > MaxFileBytes)
+        {
+            throw new InvalidOperationException($"{relative} is a link or larger than 1 MiB, so it cannot be updated.");
+        }
+
+        try
+        {
+            return Utf8.GetString(await File.ReadAllBytesAsync(file, ct).ConfigureAwait(false));
+        }
+        catch (DecoderFallbackException)
+        {
+            throw new InvalidOperationException($"{relative} is not UTF-8, so it cannot be updated.");
+        }
+    }
+
+    // Prints the references that change, then previews or writes the files.
+    private static async Task Finish(ImagePinRequest request, string reference, List<string> lines, List<(string File, byte[] Content)> changes, int current, TextWriter output, CancellationToken ct)
+    {
         if (lines.Count == 0)
         {
             if (current == 0)
