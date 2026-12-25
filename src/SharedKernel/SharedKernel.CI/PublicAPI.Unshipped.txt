@@ -614,3 +614,34 @@ override SharedKernel.CI.ImagePinRequest.GetHashCode() -> int
 override SharedKernel.CI.ImagePinRequest.ToString() -> string!
 static SharedKernel.CI.ImagePinRequest.operator !=(SharedKernel.CI.ImagePinRequest? left, SharedKernel.CI.ImagePinRequest? right) -> bool
 static SharedKernel.CI.ImagePinRequest.operator ==(SharedKernel.CI.ImagePinRequest? left, SharedKernel.CI.ImagePinRequest? right) -> bool
+SharedKernel.CI.ImagePublishRequest
+SharedKernel.CI.ImagePublishRequest.<Clone>$() -> SharedKernel.CI.ImagePublishRequest!
+SharedKernel.CI.ImagePublishRequest.Commit.get -> string!
+SharedKernel.CI.ImagePublishRequest.Commit.init -> void
+SharedKernel.CI.ImagePublishRequest.Deconstruct(out string! Root, out string! Commit, out string! Recipe, out string! Inputs, out string! Image, out System.Uri? Source, out System.Collections.Generic.IReadOnlyList<string!>! Rehearsal) -> void
+SharedKernel.CI.ImagePublishRequest.Equals(SharedKernel.CI.ImagePublishRequest? other) -> bool
+SharedKernel.CI.ImagePublishRequest.Image.get -> string!
+SharedKernel.CI.ImagePublishRequest.Image.init -> void
+SharedKernel.CI.ImagePublishRequest.ImagePublishRequest(string! Root, string! Commit, string! Recipe, string! Inputs, string! Image, System.Uri? Source, System.Collections.Generic.IReadOnlyList<string!>! Rehearsal) -> void
+SharedKernel.CI.ImagePublishRequest.Inputs.get -> string!
+SharedKernel.CI.ImagePublishRequest.Inputs.init -> void
+SharedKernel.CI.ImagePublishRequest.Recipe.get -> string!
+SharedKernel.CI.ImagePublishRequest.Recipe.init -> void
+SharedKernel.CI.ImagePublishRequest.Rehearsal.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.CI.ImagePublishRequest.Rehearsal.init -> void
+SharedKernel.CI.ImagePublishRequest.Root.get -> string!
+SharedKernel.CI.ImagePublishRequest.Root.init -> void
+SharedKernel.CI.ImagePublishRequest.Source.get -> System.Uri?
+SharedKernel.CI.ImagePublishRequest.Source.init -> void
+override SharedKernel.CI.ImagePublishRequest.Equals(object? obj) -> bool
+override SharedKernel.CI.ImagePublishRequest.GetHashCode() -> int
+override SharedKernel.CI.ImagePublishRequest.ToString() -> string!
+static SharedKernel.CI.ImagePublishRequest.operator !=(SharedKernel.CI.ImagePublishRequest? left, SharedKernel.CI.ImagePublishRequest? right) -> bool
+static SharedKernel.CI.ImagePublishRequest.operator ==(SharedKernel.CI.ImagePublishRequest? left, SharedKernel.CI.ImagePublishRequest? right) -> bool
+SharedKernel.CI.ImagePublisher
+SharedKernel.CI.ImagePublisher.ImagePublisher(SharedKernel.CI.CiMachine! machine) -> void
+SharedKernel.CI.ImagePublisher.Publish(SharedKernel.CI.ImagePublishRequest! request, System.IO.TextWriter! output, System.IO.TextWriter! progress, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+const SharedKernel.CI.ImagePublisher.ImagePlaceholder = "{image}" -> string!
+static SharedKernel.CI.ImagePublisher.IsCommit(string! commit) -> bool
+static SharedKernel.CI.ImagePublisher.IsTaggedImage(string! image) -> bool
+static SharedKernel.CI.ImagePublisher.IsSource(System.Uri! source) -> bool
