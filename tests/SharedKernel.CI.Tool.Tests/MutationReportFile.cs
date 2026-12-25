@@ -7,9 +7,9 @@ internal static class MutationReportFile
 {
     private const string Source = "class A\n{\n    bool F(int x) => x > 1;\n    string S = \"s\";\n}\n";
 
-    /// <summary>Returns the JSON of one mutant of a report.</summary>
-    public static string Mutant(int id, string status, string mutator, int line, int column, int endLine, int endColumn, string replacement, bool isStatic = false) =>
-        $$"""{ "id": "{{id}}", "mutatorName": "{{mutator}}", "replacement": {{JsonSerializer.Serialize(replacement)}}, "location": { "start": { "line": {{line}}, "column": {{column}} }, "end": { "line": {{endLine}}, "column": {{endColumn}} } }, "status": "{{status}}", "statusReason": "{{(status == "Ignored" ? "Removed by mutate filter" : string.Empty)}}", "static": {{(isStatic ? "true" : "false")}} }""";
+    /// <summary>Returns the JSON of one mutant of a report. An <c>Ignored</c> mutant is outside the run unless <paramref name="reason"/> says otherwise.</summary>
+    public static string Mutant(int id, string status, string mutator, int line, int column, int endLine, int endColumn, string replacement, bool isStatic = false, string reason = "Removed by mutate filter") =>
+        $$"""{ "id": "{{id}}", "mutatorName": "{{mutator}}", "replacement": {{JsonSerializer.Serialize(replacement)}}, "location": { "start": { "line": {{line}}, "column": {{column}} }, "end": { "line": {{endLine}}, "column": {{endColumn}} } }, "status": "{{status}}", "statusReason": "{{(status == "Ignored" ? reason : string.Empty)}}", "static": {{(isStatic ? "true" : "false")}} }""";
 
     /// <summary>Writes the report of <paramref name="job"/> for the config in <c>tests/Core.Tests</c> under <c>reports</c>.</summary>
     public static void Write(RepositoryTestScope scope, string job, params string[] mutants) =>

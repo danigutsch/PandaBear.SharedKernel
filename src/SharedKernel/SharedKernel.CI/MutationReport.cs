@@ -19,8 +19,8 @@ internal static class MutationReport
     internal sealed record Mutant(string File, string Mutator, string Original, string Replacement, string Status, bool IsStatic, bool IsOutsideRun);
 
     /// <summary>
-    /// Returns each mutant once. Every shard report lists every mutant and marks the ones of other shards <c>Ignored</c>, so
-    /// the status that is not <c>Ignored</c> wins.
+    /// Returns each mutant once. Every shard report lists every mutant and marks the ones of other shards as outside its
+    /// run, so the result of the shard that holds the mutant wins.
     /// </summary>
     /// <exception cref="JsonException">A report is not a mutation report.</exception>
     public static IReadOnlyCollection<Mutant> Merge(IEnumerable<string> reports)
@@ -36,7 +36,7 @@ internal static class MutationReport
                 foreach (var mutant in file.Value.GetProperty("mutants").EnumerateArray())
                 {
                     var key = (name, mutant.GetProperty("id").ToString());
-                    if (!merged.TryGetValue(key, out var known) || known.Status == "Ignored")
+                    if (!merged.TryGetValue(key, out var known) || known.IsOutsideRun)
                     {
                         merged[key] = Read(name, lines, mutant);
                     }

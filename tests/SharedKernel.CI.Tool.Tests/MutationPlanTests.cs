@@ -96,6 +96,22 @@ public sealed class MutationPlanTests : IDisposable
     }
 
     [Fact]
+    public async Task A_mutant_that_its_own_shard_ignores_is_not_a_sign_of_an_unfinished_shard()
+    {
+        // Arrange
+        scope.ConfigureMutationShards(DomainConfig);
+        MutationReportFile.Write(scope, "shard-1", MutationReportFile.Mutant(1, "Killed", "Equality mutation", 3, 22, 3, 27, "x >= 1"), MutationReportFile.Mutant(2, "Ignored", "String mutation", 4, 16, 4, 19, "\"\""), MutationReportFile.Mutant(3, "Ignored", "Equality mutation", 3, 22, 3, 27, "x < 1", reason: "Removed by block already covered filter"));
+        MutationReportFile.Write(scope, "shard-2", MutationReportFile.Mutant(1, "Ignored", "Equality mutation", 3, 22, 3, 27, "x >= 1"), MutationReportFile.Mutant(2, "Ignored", "String mutation", 4, 16, 4, 19, "\"\"", reason: "Removed by block already covered filter"), MutationReportFile.Mutant(3, "Ignored", "Equality mutation", 3, 22, 3, 27, "x < 1"));
+
+        // Act
+        var result = await RepositoryToolInvocation.Run(scope.Root, ["verify-mutation-score", "--reports", "reports"], new ProcessLog().Run, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ShouldSucceed();
+        result.Output.ShouldContain("| `tests/Core.Tests/stryker-domain.json` | 100.00% | n/a | 1 | 0 | 0 | 0 | 0 | 0 |", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_shards_leave_out_the_file_names_that_the_config_excludes()
     {
         // Arrange
