@@ -586,3 +586,31 @@ SharedKernel.CI.WorkflowPins
 const SharedKernel.CI.WorkflowPins.ImageForm = "<registry>/<name>:<tag>@sha256:<64 hex>" -> string!
 static SharedKernel.CI.WorkflowPins.IsLiteralImage(string! value) -> bool
 static SharedKernel.CI.WorkflowPins.Verify(string! root, string? workflows, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.CI.WorkflowPinResult!>!
+SharedKernel.CI.ImagePinRequest
+SharedKernel.CI.ImagePinRequest.Digest.get -> string!
+SharedKernel.CI.ImagePinRequest.Digest.init -> void
+SharedKernel.CI.ImagePinRequest.Force.get -> bool
+SharedKernel.CI.ImagePinRequest.Force.init -> void
+SharedKernel.CI.ImagePinRequest.Image.get -> string!
+SharedKernel.CI.ImagePinRequest.Image.init -> void
+SharedKernel.CI.ImagePinRequest.ImagePinRequest(string! Root, string! Image, string! Tag, string! Digest, bool Force, string? Workflows = null) -> void
+SharedKernel.CI.ImagePinRequest.Workflows.get -> string?
+SharedKernel.CI.ImagePinRequest.Workflows.init -> void
+SharedKernel.CI.ImagePinRequest.Root.get -> string!
+SharedKernel.CI.ImagePinRequest.Root.init -> void
+SharedKernel.CI.ImagePinRequest.Tag.get -> string!
+SharedKernel.CI.ImagePinRequest.Tag.init -> void
+SharedKernel.CI.ImagePinUpdater
+SharedKernel.CI.ImagePinUpdater.ImagePinUpdater(SharedKernel.CI.CiMachine! machine) -> void
+SharedKernel.CI.ImagePinUpdater.Update(SharedKernel.CI.ImagePinRequest! request, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+static SharedKernel.CI.ImagePinUpdater.IsDigest(string! digest) -> bool
+static SharedKernel.CI.ImagePinUpdater.IsImage(string! image) -> bool
+static SharedKernel.CI.ImagePinUpdater.IsTag(string! tag) -> bool
+SharedKernel.CI.ImagePinRequest.<Clone>$() -> SharedKernel.CI.ImagePinRequest!
+SharedKernel.CI.ImagePinRequest.Deconstruct(out string! Root, out string! Image, out string! Tag, out string! Digest, out bool Force, out string? Workflows) -> void
+SharedKernel.CI.ImagePinRequest.Equals(SharedKernel.CI.ImagePinRequest? other) -> bool
+override SharedKernel.CI.ImagePinRequest.Equals(object? obj) -> bool
+override SharedKernel.CI.ImagePinRequest.GetHashCode() -> int
+override SharedKernel.CI.ImagePinRequest.ToString() -> string!
+static SharedKernel.CI.ImagePinRequest.operator !=(SharedKernel.CI.ImagePinRequest? left, SharedKernel.CI.ImagePinRequest? right) -> bool
+static SharedKernel.CI.ImagePinRequest.operator ==(SharedKernel.CI.ImagePinRequest? left, SharedKernel.CI.ImagePinRequest? right) -> bool
