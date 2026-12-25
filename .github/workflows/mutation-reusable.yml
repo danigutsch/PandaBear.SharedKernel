@@ -28,6 +28,12 @@ on:
         description: Run only this entry of mutation.shards. Empty runs the whole config file. Not together with config.
         type: string
         default: ''
+      stage-candidate:
+        description: >-
+          Stage the SharedKernel candidate that .config/sharedkernel-candidate.json of the calling repository pins before the run, and
+          run the CI tool built from the pinned revision. Set source-ref to that revision.
+        type: boolean
+        default: false
       timeout-minutes:
         description: Time limit of the job.
         type: number
@@ -65,16 +71,20 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             .github
+            scripts
             src
             tools
           sparse-checkout-cone-mode: true
       - name: Set up the SDK and build the CI tool
         uses: ./tool-source/.github/actions/setup-dotnet-tool
         with:
-          project: tools/SharedKernel.CI.Tool
+          project: ${{ inputs.stage-candidate && '' || 'tools/SharedKernel.CI.Tool' }}
           global-json-file: tool-source/global.json
           working-directory: tool-source
           cache-dependency-path: tool-source/**/packages.lock.json
+      - name: Stage the pinned candidate and build its CI tool
+        if: inputs.stage-candidate
+        uses: ./tool-source/.github/actions/stage-candidate
       - name: Run the mutation targets
         env:
           CONFIG: ${{ inputs.config }}
@@ -85,12 +95,14 @@ jobs:
             echo "Set config or shard, not both." >&2
             exit 1
           fi
+          # Staging exports SHAREDKERNEL_SOURCE, the checkout of the pinned revision whose tool it built.
+          tool="${SHAREDKERNEL_SOURCE:-tool-source}/tools/SharedKernel.CI.Tool"
           if [[ -n "$SHARD" ]]; then
-            dotnet run --project tool-source/tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- run-mutation-tests --root . --shard "$SHARD"
+            dotnet run --project "$tool" -c Release --no-build --no-restore -- run-mutation-tests --root . --shard "$SHARD"
           elif [[ -n "$CONFIG" ]]; then
-            dotnet run --project tool-source/tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- run-mutation-tests --root . --config "$CONFIG"
+            dotnet run --project "$tool" -c Release --no-build --no-restore -- run-mutation-tests --root . --config "$CONFIG"
           else
-            dotnet run --project tool-source/tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- run-mutation-tests --root .
+            dotnet run --project "$tool" -c Release --no-build --no-restore -- run-mutation-tests --root .
           fi
       - name: Upload the mutation reports
         if: ${{ !cancelled() }}

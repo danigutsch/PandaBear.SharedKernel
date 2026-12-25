@@ -90,4 +90,27 @@ public static class MutationShardCoverageTests
         workflow.ShouldContain("github.repository == 'danigutsch/PandaBear.SharedKernel'", StringComparison.Ordinal);
         workflow.ShouldContain("permissions:\n  contents: read\n", StringComparison.Ordinal);
     }
+
+    [Fact]
+    public static void The_reusable_mutation_workflow_stages_a_pinned_candidate_only_on_request_and_then_runs_its_tool()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+
+        // Act
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "mutation-reusable.yml")).Replace("\r\n", "\n", StringComparison.Ordinal);
+
+        // Assert
+        workflow.ShouldContain("      stage-candidate:\n", StringComparison.Ordinal);
+        workflow.ShouldContain(
+            "        if: inputs.stage-candidate\n        uses: ./tool-source/.github/actions/stage-candidate\n",
+            StringComparison.Ordinal,
+            "A repository that restores SharedKernel packages from a pinned candidate needs its feed before Stryker builds.");
+        workflow.ShouldContain("            scripts\n", StringComparison.Ordinal, "The staging action runs scripts/stage-candidate.sh of the tool source.");
+        workflow.ShouldContain(
+            "project: ${{ inputs.stage-candidate && '' || 'tools/SharedKernel.CI.Tool' }}",
+            StringComparison.Ordinal,
+            "Staging builds the tool of the pinned revision, so the tool source is not built a second time.");
+        workflow.ShouldContain("tool=\"${SHAREDKERNEL_SOURCE:-tool-source}/tools/SharedKernel.CI.Tool\"\n", StringComparison.Ordinal);
+    }
 }

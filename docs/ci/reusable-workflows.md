@@ -177,3 +177,19 @@ manual runs, and pull requests whose head repository is the calling repository a
 SharedKernel does not run dependency review itself, because dependency submission is not available for this repository.
 A repository adopting the snapshot and review workflows needs the Dependency graph enabled (Settings, Advanced Security)
 and dependency submission available before the caller can pass.
+
+## Mutation tests
+
+`mutation-reusable.yml` runs `dotnet ci run-mutation-tests` for the calling repository: every Stryker.NET config of `mutation.configFiles`
+in its `.config/sharedkernel-ci.json`, or the one `config` or `shard` names. A config below its break threshold fails the job. The job
+uploads `StrykerOutput/**/reports` as the `mutation-reports` artifact. A full run takes far longer than a pull request should wait, so call
+it from a `schedule` and a `workflow_dispatch` trigger, and run one config locally while working on its tests.
+
+| Input | Default | Purpose |
+| --- | --- | --- |
+| `runner` | `ubuntu-latest` | Runner label of the job. |
+| `source-repository`, `source-ref` | empty | CI tool source, as for PR Metadata. |
+| `config` | empty | Run only this entry of `mutation.configFiles`. |
+| `shard` | empty | Run only this entry of `mutation.shards`. Not together with `config`. |
+| `stage-candidate` | `false` | Stage the candidate that `.config/sharedkernel-candidate.json` pins before the run, for a repository that restores SharedKernel packages from it, and run the tool built from the pinned revision. Set `source-ref` to that revision. |
+| `timeout-minutes` | `30` | Time limit of the job. |
