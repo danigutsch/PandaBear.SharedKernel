@@ -240,8 +240,9 @@ jobs, such as a package candidate, depend on the selection and start with the te
 | `test-timeout-minutes` | `40` | Time limit of one test job. |
 
 The two scripts hold the steps that only one repository needs and that must run inside a job: a tool a slice needs on the runner,
-or a check that reads the build output. Every job checks the setup actions out into `tool-source` and removes that folder before
-it restores, builds or tests, so the workspace holds only the calling repository.
+or a check that reads the build output. Every job checks the setup actions out into `tool-source`, which holds the
+`.github` and `scripts` folders of the tool source and stays until the job ends, because the setup action still reads it then. The
+job lists the folder in `.git/info/exclude`, so the working tree of the calling repository stays clean.
 
 ```yaml
 jobs:

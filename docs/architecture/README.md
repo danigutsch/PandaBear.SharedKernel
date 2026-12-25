@@ -326,24 +326,23 @@ flowchart TB
     trigger[Pull request, main push, nightly, or manual run]
     selection[selection]
     validate[validate]
-    coverage_gate[coverage-gate]
     source_build[source-build]
     candidate[candidate]
     linux_package_consumption[linux-package-consumption]
     windows_package_consumption[windows-package-consumption]
+    contract_tests[contract-tests]
     repository_quality[repository-quality]
     published_candidate_consumption[published-candidate-consumption]
     published_candidate_comparison[published-candidate-comparison]
     validation_summary[validation-summary]
     trigger --> selection
     selection --> validate
-    selection --> coverage_gate
-    validate --> coverage_gate
     selection --> source_build
     selection --> candidate
     candidate --> linux_package_consumption
     candidate --> windows_package_consumption
-    selection --> repository_quality
+    selection --> contract_tests
+    trigger --> repository_quality
     trigger --> published_candidate_consumption
     trigger --> published_candidate_comparison
     trigger --> validation_summary
