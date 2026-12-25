@@ -137,6 +137,7 @@ public sealed class AgentFailureTests
         // Assert
         result.Outcome.ShouldBe(AgentOutcome.Completed);
         session.Log.Of(AgentEventKind.ToolCall).Count.ShouldBe(2);
+        session.Log.Of(AgentEventKind.ToolCall).ShouldContain(static entry => entry.Text == "(The arguments are not valid text.)");
         session.Log.Of(AgentEventKind.ToolResult).ShouldAllSatisfy(static entry => entry.IsError.ShouldBeTrue());
         Directory.GetFiles(files.Root).ShouldBeEmpty();
     }
