@@ -65,7 +65,7 @@ public sealed class WorkflowPinTests
     public async Task A_job_image_from_an_expression_is_refused(string image)
     {
         // Arrange
-        using var scenario = new WorkflowPinScenario().WithForgejoJob("'" + image + "'");
+        using var scenario = new WorkflowPinScenario().WithForgejoJob('"' + image + '"');
 
         // Act
         var result = await scenario.Verify("--no-lint");

@@ -578,3 +578,11 @@ const SharedKernel.CI.ToolAssets.ManifestFileName = "tool-assets.json" -> string
 static SharedKernel.CI.ToolAssets.ArchiveName(string! platform) -> string!
 static SharedKernel.CI.ToolAssets.Pack(string! input, string! output, string! version, string! revision, string! platform, System.IO.TextWriter! writer, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 static SharedKernel.CI.ToolAssets.Verify(string! manifest, string! archive, string? pinnedSha256, System.IO.TextWriter! writer, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.CI.WorkflowPinResult
+SharedKernel.CI.WorkflowPinResult.Files.get -> int
+SharedKernel.CI.WorkflowPinResult.Problems.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.CI.WorkflowPinResult.WorkflowPinResult(int files, System.Collections.Generic.IReadOnlyList<string!>! problems) -> void
+SharedKernel.CI.WorkflowPins
+const SharedKernel.CI.WorkflowPins.ImageForm = "<registry>/<name>:<tag>@sha256:<64 hex>" -> string!
+static SharedKernel.CI.WorkflowPins.IsLiteralImage(string! value) -> bool
+static SharedKernel.CI.WorkflowPins.Verify(string! root, string? workflows, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.CI.WorkflowPinResult!>!
