@@ -65,7 +65,8 @@ public sealed class MisePackageTools : IExecutableResolver
         return result.ExitCode == 0 && Path.IsPathFullyQualified(path) ? path : null;
     }
 
-    private static void Isolate(ProcessStartInfo startInfo, string workingDirectory)
+    /// <summary>Makes a mise run read only its configuration in <paramref name="workingDirectory"/>, install nothing, and stay offline.</summary>
+    internal static void Isolate(ProcessStartInfo startInfo, string workingDirectory)
     {
         startInfo.WorkingDirectory = workingDirectory;
         startInfo.Environment["MISE_AUTO_INSTALL"] = "false";

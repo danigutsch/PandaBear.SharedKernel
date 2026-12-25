@@ -101,19 +101,19 @@ public sealed class PlanCommandTests
     }
 
     [Fact]
-    public async Task A_missing_tool_fails_before_any_tool_is_run()
+    public async Task A_missing_tool_fails_the_run_but_the_other_managers_are_still_planned()
     {
         // Arrange
         using var repository = CreateRepository("""{"version":1,"packages":{"apt":["git"],"cargo":["bat"]}}""");
-        var runner = ScriptedProcessRunner.ByFileName([]);
+        var runner = ScriptedProcessRunner.ByFileName(new Dictionary<string, ProcessOutput> { ["/fake/dpkg-query"] = new(0, "") });
 
         // Act
-        var (exitCode, _, error) = await Run(repository.Path, runner, ResolveWithoutCargo);
+        var (exitCode, output, error) = await Run(repository.Path, runner, ResolveWithoutCargo);
 
         // Assert
         exitCode.ShouldBe(2);
-        error.ShouldContain("cargo was not found on PATH", StringComparison.Ordinal);
-        runner.Runs.ShouldBeEmpty();
+        output.ShouldBe("apt: install git\n");
+        error.ShouldBe("cargo was not found on PATH; the declared cargo packages await it.\n");
     }
 
     [Fact]
@@ -169,7 +169,7 @@ public sealed class PlanCommandTests
     }
 
     [Fact]
-    public async Task Every_missing_tool_is_reported_before_any_tool_is_run()
+    public async Task Every_missing_tool_is_reported()
     {
         // Arrange
         using var repository = CreateRepository("""{"version":1,"packages":{"apt":["git"],"cargo":["bat"]}}""");

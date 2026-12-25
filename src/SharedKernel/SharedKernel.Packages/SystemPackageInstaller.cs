@@ -16,6 +16,7 @@ public sealed partial class SystemPackageInstaller : IPackageChangeExecutor
     private readonly IProcessRunner _runner;
     private readonly PackageInstallationPolicy _policy;
     private readonly string _workingDirectory;
+    private readonly AptDownloadInstall? _downloads;
 
     /// <summary>Creates an installer for this host.</summary>
     /// <param name="executables">Finds <c>cargo-binstall</c> and <c>npm</c> and returns their absolute paths.</param>
@@ -37,6 +38,13 @@ public sealed partial class SystemPackageInstaller : IPackageChangeExecutor
         _runner = runner;
         _policy = policy;
     }
+
+    /// <summary>Creates an installer that satisfies apt packages from pinned files where one is declared.</summary>
+    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="workingDirectory"/> is not an absolute path.</exception>
+    internal SystemPackageInstaller(
+        IExecutableResolver executables, IProcessRunner runner, PackageInstallationPolicy policy, string workingDirectory, AptDownloadInstall downloads)
+        : this(executables, runner, policy, workingDirectory) => _downloads = downloads;
 
     /// <summary>Says which privilege <see cref="Apply"/> needs for a change, or that it refuses it. It runs nothing.</summary>
     /// <param name="manager">The manager that owns the package.</param>
@@ -100,6 +108,11 @@ public sealed partial class SystemPackageInstaller : IPackageChangeExecutor
 
     private async Task<Result> InstallApt(PackageRequirement requirement, CancellationToken cancellationToken)
     {
+        if (_downloads?.Provides(requirement) == true)
+        {
+            return await _downloads.Install(requirement, _runner, cancellationToken).ConfigureAwait(false);
+        }
+
         if (requirement.Version is not null)
         {
             var bootstrap = new AptBootstrap(_runner, new SudoProcessRunner(_runner));

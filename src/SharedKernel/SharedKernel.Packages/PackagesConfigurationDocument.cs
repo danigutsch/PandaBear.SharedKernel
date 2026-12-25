@@ -1,5 +1,3 @@
-using System.Text.Json.Serialization;
-
 namespace SharedKernel.Packages;
 
 /// <summary>The consumer policy in <c>.config/sharedkernel-packages.json</c>.</summary>
@@ -13,8 +11,18 @@ namespace SharedKernel.Packages;
 /// that <c>updates</c> needs <c>--minimum-release-age-days</c>.
 /// </param>
 /// <param name="Installation">Optional. How <c>apply</c> installs packages.</param>
+/// <param name="Sources">Optional. The vendor repositories and remotes that packages come from.</param>
+/// <param name="Prerequisites">Optional. The packages that provide package managers.</param>
+/// <param name="Downloads">Optional. The pinned files that satisfy declared packages.</param>
+/// <param name="SnapConnections">Optional. The snap connections.</param>
+/// <param name="Mise">Optional. The tools that mise selects for the account.</param>
 internal sealed record PackagesConfigurationDocument(
     int Version,
     Dictionary<string, string[]> Packages,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? MinimumReleaseAgeDays = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PackageInstallationDocument? Installation = null);
+    int? MinimumReleaseAgeDays = null,
+    PackageInstallationDocument? Installation = null,
+    PackageSourcesDocument? Sources = null,
+    PackagePrerequisitesDocument? Prerequisites = null,
+    PackageDownloadsDocument? Downloads = null,
+    SnapConnection[]? SnapConnections = null,
+    MiseDocument? Mise = null);

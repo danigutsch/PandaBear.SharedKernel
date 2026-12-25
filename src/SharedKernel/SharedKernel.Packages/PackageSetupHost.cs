@@ -1,0 +1,57 @@
+using SharedKernel.Processes;
+
+namespace SharedKernel.Packages;
+
+/// <summary>The programs, directories, and downloads of the host that <see cref="PackageSetup"/> prepares.</summary>
+public sealed class PackageSetupHost
+{
+    /// <summary>Creates the description of a host.</summary>
+    /// <param name="executables">Finds the unprivileged programs. Elevated programs run from fixed system paths instead.</param>
+    /// <param name="observer">Runs the read-only programs; hosts pass <see cref="BoundedProcessRunner"/>.</param>
+    /// <param name="installer">Runs the changing programs. Installations take long, so do not pass a runner with a short time limit.</param>
+    /// <param name="createClient">
+    /// Creates the client of one download, which is disposed after it. It is called only when a download is about to be installed.
+    /// Give the client a timeout above ten minutes, which is the limit of one download, and let it follow HTTPS redirects.
+    /// </param>
+    /// <param name="homeDirectory">The absolute home directory, in which the unprivileged programs start and that search paths are relative to.</param>
+    /// <param name="repositoryRoot">The absolute directory that key files are relative to.</param>
+    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">A directory is not an absolute path.</exception>
+    public PackageSetupHost(
+        IExecutableResolver executables,
+        IProcessRunner observer,
+        IProcessRunner installer,
+        Func<HttpClient> createClient,
+        string homeDirectory,
+        string repositoryRoot)
+    {
+        ArgumentNullException.ThrowIfNull(executables);
+        ArgumentNullException.ThrowIfNull(observer);
+        ArgumentNullException.ThrowIfNull(installer);
+        ArgumentNullException.ThrowIfNull(createClient);
+        Executables = executables;
+        Observer = observer;
+        Installer = installer;
+        CreateClient = createClient;
+        HomeDirectory = PackageReaderSupport.RequireAbsolute(homeDirectory, nameof(homeDirectory));
+        RepositoryRoot = PackageReaderSupport.RequireAbsolute(repositoryRoot, nameof(repositoryRoot));
+    }
+
+    /// <summary>Gets the lookup of unprivileged programs.</summary>
+    internal IExecutableResolver Executables { get; }
+
+    /// <summary>Gets the runner of read-only programs.</summary>
+    internal IProcessRunner Observer { get; }
+
+    /// <summary>Gets the runner of changing programs.</summary>
+    internal IProcessRunner Installer { get; }
+
+    /// <summary>Gets the factory of download clients.</summary>
+    internal Func<HttpClient> CreateClient { get; }
+
+    /// <summary>Gets the home directory.</summary>
+    internal string HomeDirectory { get; }
+
+    /// <summary>Gets the repository root.</summary>
+    internal string RepositoryRoot { get; }
+}

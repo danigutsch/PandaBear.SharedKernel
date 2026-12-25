@@ -81,17 +81,18 @@ public sealed class ApplyCommandTests
     }
 
     [Fact]
-    public async Task A_missing_tool_fails_and_nothing_is_installed()
+    public async Task A_missing_tool_fails_the_run_and_installs_nothing_for_that_manager()
     {
         // Arrange
         using var repository = PackagesToolHarness.CreateRepository(Configuration);
         var installer = ScriptedProcessRunner.InOrder();
 
         // Act
-        var (exitCode, _, error) = await Run(repository.Path, NothingInstalled(), installer, static command => command == "cargo" ? null : "/fake/" + command, "--execute");
+        var (exitCode, output, error) = await Run(repository.Path, NothingInstalled(), installer, static command => command == "cargo" ? null : "/fake/" + command, "--execute");
 
         // Assert
         exitCode.ShouldBe(2);
+        output.ShouldBe("apt: install example-tool: elevation denied; pass --allow-elevation\napt: still needed: install example-tool\n");
         error.ShouldContain("cargo was not found on PATH", StringComparison.Ordinal);
         installer.Runs.ShouldBeEmpty();
     }

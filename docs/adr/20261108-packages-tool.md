@@ -19,6 +19,15 @@ those from a second declaration with the same preview and exit codes.
 - **Installing is explicit, per privilege.** `apply` previews by default, installs only with `--execute`, runs `sudo` changes only with
   `--allow-elevation`, and reads the installed state again. Elevated programs start from fixed system paths. cargo and npm packages
   need an exact version.
+- **One declaration prepares the host.** Package sources, prerequisite packages, Flatpak remotes, mise tools, and snap connections are
+  optional sections of the same file, and `apply` runs them as ordered phases around the packages. Remotes follow the prerequisites,
+  because a prerequisite can install Flatpak. A phase is read when it begins, so one run can start from a host without package managers.
+- **Root installs only what it verified in its own directory.** A signing key and a downloaded package file are pinned by SHA-256. Root
+  copies them into a private directory and checks the copy, because the account that started the run could exchange its own file.
+- **Search paths apply without elevation only.** A directory below the home directory is writable by the user, so it never selects a
+  program that runs through `sudo`.
+- **An existing Flatpak remote is never changed.** Another address under the declared name is an error for the user to resolve.
+- **A downloaded package takes its dependencies from the apt sources of the host.** Only the declared file is pinned; apt authenticates the rest.
 - **Ambiguous installed state is an error, never a guess.** When Homebrew keeps several versions of a formula installed, the reader
   reports an error instead of picking the highest, as it does for a package listed twice.
 - **External assets are pinned twice.** An entry holds the SHA-256 of the download and the digest of what is installed. The first is
@@ -42,9 +51,10 @@ those from a second declaration with the same preview and exit codes.
 - A user must run `brew cleanup` before `plan` can read a formula with old versions installed.
 - Differently named packages that provide the same program, such as the Ubuntu apt packages `firefox` and `thunderbird` that install the
   snap, are not seen as two owners. Declare such packages under one manager only.
+- A source, remote, or connection that leaves the declaration stays on the host.
 - Every repaired or updated archive leaves its previous tree on disk until the user deletes it.
 
 ## Deferred
 
-- Installing Homebrew packages, apt vendor repositories, and downloaded Debian package files from the tool.
+- Installing Homebrew packages from the tool.
 - Reporting a declared package that another manager also installs (an undeclared second owner).

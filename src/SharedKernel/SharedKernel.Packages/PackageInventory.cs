@@ -24,9 +24,9 @@ public sealed class PackageInventory
     }
 
     /// <summary>
-    /// Plans the declared packages: what is missing or installed at another version than an exact requirement. Every
-    /// program is found first, and when any is missing nothing is run. A manager whose installed packages cannot be read
-    /// gets an error and the others are still planned.
+    /// Plans the declared packages: what is missing or installed at another version than an exact requirement. A manager
+    /// whose program is missing is listed in <see cref="PackagePlanReport.MissingTools"/>, a manager whose installed packages
+    /// cannot be read gets an error, and the others are still planned.
     /// </summary>
     /// <param name="declared">The declared packages.</param>
     /// <param name="cancellationToken">Cancels the run; cancellation throws.</param>
@@ -37,11 +37,6 @@ public sealed class PackageInventory
         ArgumentNullException.ThrowIfNull(declared);
         cancellationToken.ThrowIfCancellationRequested();
         var (readers, missing) = Resolve(declared.Managers);
-        if (missing.Count > 0)
-        {
-            return new PackagePlanReport(missing, []);
-        }
-
         List<ManagerPlan> managers = [];
         foreach (var (manager, reader) in readers)
         {
@@ -54,7 +49,7 @@ public sealed class PackageInventory
                 : new ManagerPlan(manager, requirements.Count, PackagePlanner.Plan(requirements, installed.Value), null));
         }
 
-        return new PackagePlanReport([], managers);
+        return new PackagePlanReport(missing, managers);
     }
 
     /// <summary>

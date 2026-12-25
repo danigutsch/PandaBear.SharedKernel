@@ -74,10 +74,10 @@ public sealed class PackageInventoryTests
     }
 
     [Fact]
-    public async Task Plan_runs_nothing_when_a_program_is_missing_and_names_every_missing_one()
+    public async Task Plan_names_every_missing_program_and_still_plans_the_other_managers()
     {
         // Arrange
-        var runner = ScriptedProcessRunner.ByFileName([]);
+        var runner = ScriptedProcessRunner.ByFileName(new Dictionary<string, ProcessOutput> { ["/fake/flatpak"] = new(0, "") });
         var inventory = new PackageInventory(runner, new ExecutableMap(static command => command == "flatpak" ? "/fake/flatpak" : null));
 
         // Act
@@ -85,9 +85,8 @@ public sealed class PackageInventoryTests
 
         // Assert
         report.IsComplete.ShouldBeFalse();
-        report.Managers.ShouldBeEmpty();
+        report.Managers.ShouldHaveSingleItem().Changes.Select(static c => c.ToString()).ShouldBe(["Install org.x.App"]);
         report.MissingTools.Select(static t => (t.Manager, t.Executable)).ShouldBe([(PackageManagerKind.Apt, "dpkg-query"), (PackageManagerKind.Brew, "brew")]);
-        runner.Runs.ShouldBeEmpty();
     }
 
     [Fact]

@@ -39,12 +39,17 @@ internal static class PackageReaderSupport
         string executable,
         string tool,
         IReadOnlyList<string> arguments,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken) =>
+        await Run(runner, CreateStartInfo(executable, arguments), tool, cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Runs a tool as <paramref name="startInfo"/> describes it, with the same failures.</summary>
+    public static async Task<(ProcessOutput? Output, string? Failure)> Run(
+        IProcessRunner runner, ProcessStartInfo startInfo, string tool, CancellationToken cancellationToken)
     {
         ProcessOutput output;
         try
         {
-            output = await runner.Run(CreateStartInfo(executable, arguments), null, cancellationToken).ConfigureAwait(false);
+            output = await runner.Run(startInfo, null, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is InvalidOperationException or TimeoutException)
         {

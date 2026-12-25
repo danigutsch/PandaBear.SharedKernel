@@ -41,7 +41,7 @@ var updates = await inventory.CheckUpdates(
 - `PackagesConfiguration.Read` reads `.config/sharedkernel-packages.json` under a root through
   `PandaBear.SharedKernel.ConfigurationFiles` (at most 1 MiB, no symbolic links, strict source-generated JSON) and
   validates it: version 1, known manager IDs, `name` or `name=version` entries, one owner per package, and an optional
-  `minimumReleaseAgeDays` from 0 to 3650. Any problem throws `InvalidOperationException` whose message names the file
+  `minimumReleaseAgeDays` from 0 to 3650, and the optional sections that `PackageSetup` applies. Any problem throws `InvalidOperationException` whose message names the file
   and the JSON path.
 - `PackageConfigurationEdit.Open` reads the same file and keeps its exact bytes. `EntriesFor` lists one manager's entries,
   `Prepare` validates a replacement list for that manager and returns the new file, or `null` when nothing changes, and
@@ -61,8 +61,8 @@ var updates = await inventory.CheckUpdates(
   programs of these names, only after it passed its pin, with a limit on their time and output. Give the client a timeout above
   ten minutes, which is the installer's own limit for one download, and let it follow HTTPS redirects.
 - `PackageInventory` takes an `IProcessRunner` and an `IExecutableResolver`. The host decides how to display its reports
-  and which exit codes they map to. `Plan` finds every manager's listing
-  program first and runs nothing when one is missing (`PackagePlanReport.MissingTools`); otherwise each `ManagerPlan`
+  and which exit codes they map to. `Plan` lists each manager whose listing
+  program is missing in `PackagePlanReport.MissingTools` and plans the others; each `ManagerPlan`
   carries its changes or the reason its installed list could not be read. `CheckUpdates` judges the declared, installed,
   unpinned cargo and npm packages; other managers are `Unsupported`, pinned packages and packages the registry does not
   know are listed per `ManagerUpdates`, and a failed list or lookup gives that manager an `Error` and no decisions. It
@@ -136,6 +136,28 @@ The package manager readers and the OSV and registry sources stay in this packag
 format names, so a new manager changes this package either way, and none of them adds a package dependency a consumer
 could avoid.
 
+## Setup
+
+`PackageSetup` brings a host to the whole declaration of `PackagesConfiguration`: vendor apt repositories and their index,
+prerequisite apt packages, system Flatpak remotes, mise tools, the packages, and snap connections, in this order.
+
+```csharp
+var setup = new PackageSetup(configuration, new PackageSetupHost(
+    PathExecutableResolver.Default, new BoundedProcessRunner(), new SystemProcessRunner(), CreateClient, homeDirectory, repositoryRoot));
+var plan = await setup.Plan(ct);
+var report = await setup.Apply(allowElevation: approved, ct);
+```
+
+- `Plan` reads only, never through `sudo`, and creates no HTTP client. `PackageSetupPlan.Steps` lists the pending steps with their
+  privilege, `Problems` what a phase could not determine, and `Packages` the package plan.
+- `Apply` attempts each phase and plans again. `PackageSetupReport.IsComplete` means that every attempt succeeded and the second plan is
+  complete and empty. A failed step does not stop later ones, but packages of apt and Flatpak are not attempted while the
+  declared sources of that manager are not in place.
+- Elevated programs have fixed paths under `/usr/bin` and run through `/usr/bin/sudo`. Root installs files only from a directory that it
+  owns, after it verified their digest there. `PackagePrograms` applies `PackageInstallationPolicy.SearchPaths` to unprivileged
+  programs only.
+- The [tool README](../../../tools/SharedKernel.Packages.Tool/README.md#sources-prerequisites-and-tools) describes the format and every step.
+
 ## Convergence
 
 `PackageConvergence.Run` previews current differences by default. A host can explicitly enable application and supply
@@ -148,7 +170,8 @@ var result = await convergence.Run(
     configuration.Packages, apply: true, ports: hostApplyPorts, cancellationToken: ct);
 ```
 
-Each run starts with a fresh observation. Application requires a complete initial plan and follows package manager order,
+Each run starts with a fresh observation. Application requires that the installed list of every manager whose program exists
+can be read; a manager without its program is skipped, and the run is incomplete. It follows package manager order,
 then ordinal package-name order. An elevated step requires a dedicated executor and approval for its manager and exact
 change. The report records the selected privilege and outcome for each change. A failed, unsupported, or denied change
 leaves later independent changes eligible to run.
@@ -170,7 +193,7 @@ var ports = new PackageApplyPorts(installer, SystemPackageInstaller.Classify, in
 apt, snap and Flatpak run through `/usr/bin/sudo` from fixed paths. cargo and npm require an exact version. A checksum pin
 is honoured for apt only, through `AptBootstrap`. `MisePackageTools.Select` finds the npm of the active mise installation;
 use it as the resolver and `Wrap` the runners of both the inventory and the installer, so npm is read and installed through
-`mise exec`. `PackagesConfiguration.Installation` carries the declaration's choices.
+`mise exec`. `PackagePrograms.Select` does this for a declaration and adds its search paths. `PackagesConfiguration.Installation` carries the declaration's choices.
 
 The CLI offers `plan`, `apply`, `updates`, and a terminal `review` view with confirmed changes to the package declaration.
 

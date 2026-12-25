@@ -5,7 +5,7 @@
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
 Compares the packages that a repository declares in `.config/sharedkernel-packages.json`, per package manager, with the
-packages that are installed, and installs the pinned release assets that `.config/sharedkernel-externals.json` declares. Only
+packages that are installed, prepares the package sources and managers that they need, and installs the pinned release assets that `.config/sharedkernel-externals.json` declares. Only
 `apply --execute` and `externals --execute` install; every other command reads and reports, and nothing removes
 packages. It refuses a declaration in
 which one package has more than one owner, because two package managers would then fight over it.
@@ -13,7 +13,9 @@ which one package has more than one owner, because two package managers would th
 ## Prerequisites
 
 The tools of the declared managers on `PATH`: `dpkg-query` for `apt`, `cargo`, `npm`, `flatpak`, `snap`, and `brew`. Executables resolve
-only from the absolute directories of `PATH`. A manager with no declared package needs no tool. `externals --execute` needs `xz`
+only from the absolute directories of `PATH` and from the declared `searchPaths` before them. A manager with no declared package needs no tool. A
+missing tool is reported, and the other managers are still planned. The setup steps read the host with `/usr/bin/stat`, `sha256sum`, `cat`,
+`dpkg-query`, `flatpak` and `snap`, and need Linux. `externals --execute` needs `xz`
 for a `tar.xz` archive and `bzip2` for a `tar.bz2` archive or a `bz2` executable, and no other program.
 
 ## Installation
@@ -80,8 +82,8 @@ the original declaration. Saving installs nothing; run `apply` for that.
 
 `plan` takes `--root <path>`, the repository root, which defaults to the current directory. A relative root resolves from
 the current directory, an empty value is a command-line error, and a root that is not an existing directory fails with `--root is not an existing directory: <path>`. It prints one line for each
-declared package that is not met, then a summary. When a manager cannot be read, the other managers are still reported, the
-error is printed, and there is no summary:
+pending setup step and each declared package that is not met, then a summary. When a phase or a manager cannot be read, or the
+tool of a manager is missing, the others are still reported, the error is printed, and there is no summary:
 
 ```text
 apt: install libreoffice
@@ -91,7 +93,7 @@ cargo: change ripgrep from 13.0.0 to 14.1.0
 
 ## Applying
 
-`apply` lists each missing or differing package with the privilege its installation needs, and installs nothing:
+`apply` lists each pending setup step and each missing or differing package with the privilege it needs, and changes nothing:
 
 ```text
 dotnet syspackages apply
@@ -100,19 +102,43 @@ dotnet syspackages apply --execute --allow-elevation
 ```
 
 ```text
+sources: configure the apt repository vendor (elevated)
+sources: refresh the apt package index (elevated)
+prerequisites: install the apt package snapd (elevated)
+remotes: add the Flatpak remote flathub from https://dl.flathub.org/repo/flathub.flatpakrepo (elevated)
+tools: select node@24 with mise (unprivileged)
 apt: install git (elevated)
 cargo: install ripgrep=14.1.0 (unprivileged)
+connections: connect tool:hardware-observe (elevated)
 Preview only. Pass --execute to install.
 ```
 
-`--execute` installs the unprivileged changes. apt, snap and Flatpak changes also need `--allow-elevation`; they run
+`--execute` applies the unprivileged steps and changes. Elevated ones also need `--allow-elevation`; they run
 through `/usr/bin/sudo` with fixed program paths, and `sudo` asks for a password on the terminal when it needs one. A failed
-or refused change does not stop the later ones. The installed packages are then read again, so exit code 0 means the
-declaration is met.
+or refused step or change does not stop the later ones, with one exception: apt and Flatpak packages are not attempted while the
+declared sources of that manager are not in place. Everything is then read again, so exit code 0 means the declaration is met.
+
+The phases run in this order. Each one is read when it begins, so a manager that an earlier phase installed is used by a later one:
+
+| Phase | Declared in | What a step does | Privilege |
+| --- | --- | --- | --- |
+| `sources` | `sources.apt` | Installs the signing key as `/etc/apt/keyrings/<name>.asc` or `.gpg` and the repository as `/etc/apt/sources.list.d/<name>.list`, both `root:root` with mode `0644`, when content, owner, or mode differ. Then refreshes the package index, also when apt has no index of a declared repository. | Elevated |
+| `prerequisites` | `prerequisites.apt` | Installs a missing apt package with `apt-get --no-remove`. | Elevated |
+| `remotes` | `sources.flatpak` | Adds a system remote that does not exist. | Elevated |
+| `tools` | `mise.tools` | Runs `mise use --global <name>@<version>` when no installed, active version matches. Node downloads are verified. | Unprivileged |
+| Packages | `packages` | Installs packages, as the next table describes. | By manager |
+| `connections` | `snapConnections` | Connects a snap plug that is not connected. | Elevated |
+
+- A signing key is a file of the repository. It is refused when it is larger than 64 KiB, is behind a symbolic link, or differs from
+  `keySha256`, and then nothing of its repository is written.
+- Root copies every file that it installs into a private directory of its own and verifies the copy there, so another program of the
+  same account cannot exchange the file after the check.
+- A Flatpak remote that exists with another address, or is disabled, is an error. It is never changed.
+- Sources, prerequisites, remotes, and connections that are no longer declared stay on the host.
 
 | Manager | Installed with | Supported declaration |
 | --- | --- | --- |
-| `apt` | `apt-get --no-remove` | A name, after `apt-cache` shows a package with exactly that name. `name=version` refreshes the apt sources and installs without recommended packages. |
+| `apt` | `apt-get --no-remove` | A name, after `apt-cache` shows a package with exactly that name. `name=version` refreshes the apt sources and installs without recommended packages, or installs the file that `downloads.apt` declares for it. |
 | `snap` | `snap install` | A name. |
 | `flatpak` | `flatpak install --system` from the configured remote | An application ID. |
 | `cargo` | `cargo-binstall`, never compiling | `name=version` with a full `major.minor.patch` version. |
@@ -120,8 +146,12 @@ declaration is met.
 | `brew` | Not supported | |
 
 Everything else is listed as `unsupported`. The programs start in the home directory, so configuration files in the
-repository do not change what is installed. The tool adds no package sources or Flatpak remotes and installs no package
-manager.
+repository do not change what is installed.
+
+A file from `downloads.apt` is downloaded with `--execute` over HTTPS, up to 256 MiB, and refused when its SHA-256 differs. Root copies it into
+a private directory, verifies that copy, compares the package name, version, and architecture that `dpkg-deb` reads from it with
+the declaration, and installs that copy. Its dependencies come from the apt sources of the host, without recommended packages and
+without removals.
 
 ## External assets
 
@@ -180,7 +210,7 @@ this platform is installed as pinned.
 {
   "version": 1,
   "packages": {
-    "apt": ["git", "libreoffice"],
+    "apt": ["git", "libreoffice", "tool=1.2.3-1"],
     "cargo": ["ripgrep=14.1.0", "bat"],
     "npm": ["corepack"],
     "flatpak": ["org.telegram.desktop"],
@@ -191,8 +221,37 @@ this platform is installed as pinned.
   "installation": {
     "npm": "mise",
     "flatpakRemote": "flathub",
-    "aptWithoutRecommends": ["podman-docker"]
-  }
+    "aptWithoutRecommends": ["podman-docker"],
+    "searchPaths": [".cargo/bin", ".local/share/mise/shims"]
+  },
+  "sources": {
+    "apt": [
+      {
+        "name": "vendor",
+        "keyFile": "files/apt/vendor.asc",
+        "keySha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "uri": "https://packages.example.com/apt",
+        "suite": "{codename}",
+        "components": ["main"],
+        "architectures": ["amd64"]
+      }
+    ],
+    "flatpak": [{ "name": "flathub", "url": "https://dl.flathub.org/repo/flathub.flatpakrepo" }]
+  },
+  "prerequisites": { "apt": ["cargo", "flatpak", "snapd"] },
+  "downloads": {
+    "apt": [
+      {
+        "name": "tool",
+        "version": "1.2.3-1",
+        "architecture": "amd64",
+        "url": "https://example.com/tool_1.2.3-1_amd64.deb",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    ]
+  },
+  "snapConnections": [{ "snap": "tool", "plug": "hardware-observe" }],
+  "mise": { "tools": [{ "name": "node", "version": "24" }] }
 }
 ```
 
@@ -200,8 +259,10 @@ this platform is installed as pinned.
   exactly that version.
 - `installation` and each of its settings are optional. `npm` is `npm` (the default, found on `PATH`) or `mise`, which
   makes every command read and install global packages with the npm that mise selects in the home directory, through
-  `mise exec`, without installing tools. `flatpakRemote` names a system remote that is already configured; the default is
-  `flathub`. `aptWithoutRecommends` lists apt packages installed without their recommended packages.
+  `mise exec`, without installing tools. `flatpakRemote` names the system remote that applications come from; the default is
+  `flathub`. `aptWithoutRecommends` lists apt packages installed without their recommended packages. `searchPaths` lists directories
+  below the home directory that are searched before `PATH` for programs that run without elevation, and by those programs. They never
+  affect a program that runs through `sudo`.
 - `minimumReleaseAgeDays` is optional, a whole number from 0 to 3650, and read by `updates` only.
 - **One owner per package.** A name that appears under two managers, or twice under one, is an error that names the
   package and the managers, and nothing is run. The owner is the name: a pin does not make two declarations different.
@@ -209,6 +270,26 @@ this platform is installed as pinned.
 - Versions are compared as text, exactly. apt names include an architecture, such as `libc6:amd64`, when a bare name is
   ambiguous. A Homebrew formula with more than one installed version is an error until `brew cleanup` removes the old
   ones; brew prints nothing when it has nothing installed, which reads as an empty list.
+
+### Sources, prerequisites, and tools
+
+Every section below is optional. An unknown, repeated, or invalid property fails the command before anything runs, with its JSON path.
+
+| Property | Meaning |
+| --- | --- |
+| `sources.apt[].name` | A plain identifier that names the two installed files. |
+| `sources.apt[].keyFile` | The signing key, relative to the repository root with `/` separators. It ends in `.asc` (armored) or `.gpg` (binary). |
+| `sources.apt[].keySha256` | The SHA-256 of the key file, 64 hexadecimal digits. |
+| `sources.apt[].uri` | An `https` address with the default port and without user information, query, or fragment. |
+| `sources.apt[].suite` | A plain identifier, or `{codename}` for the `VERSION_CODENAME` of `/etc/os-release`. |
+| `sources.apt[].components` | One or more plain identifiers. |
+| `sources.apt[].architectures` | Optional: `amd64`, `arm64`, `armhf`, `i386`, `ppc64el`, `riscv64`, or `s390x`. Without it apt uses the architectures of the host. |
+| `sources.flatpak[].name`, `url` | The remote and its `https` address, which ends in `.flatpakrepo`. |
+| `sources.flatpak[].repositoryUrl` | Optional: the address that `flatpak remotes` shows for the remote. Without it, that is the directory of `url`. |
+| `prerequisites.apt` | Package names without a version. |
+| `downloads.apt[]` | `name`, `version`, `architecture` (an architecture from above, or `all`), `url` (`https`), and `sha256`. `packages.apt` must hold the same `name=version`. Two architectures of one package are two entries. |
+| `snapConnections[].snap`, `plug`, `slot` | The plug to connect. `slot` is optional, `<snap>:<slot>`, or `:<slot>` for a slot of the system; without it snapd chooses, and any connection of the plug counts. |
+| `mise.tools[].name`, `version` | A plain tool name and a version that starts with a digit. `24` matches every `24.x`. |
 
 ### External asset configuration
 
@@ -262,12 +343,13 @@ Control characters are not allowed in `target`, `url`, `localSource`, `ignoredFi
 
 | Code | Meaning |
 | --- | --- |
-| 0 | Every declared package is installed. |
-| 1 | A declared package is missing or at another version. Nothing else is wrong. |
-| 2 | The result cannot be known: a package has more than one owner, the configuration is invalid or missing, a tool is not on `PATH`, `--root` is not an existing directory, or a tool failed, ran too long, wrote too much, or printed something unreadable. |
+| 0 | Every declared package is installed, and no setup step is pending. |
+| 1 | A setup step is pending, or a declared package is missing or at another version. Nothing else is wrong. |
+| 2 | The result cannot be known: a package has more than one owner, the configuration is invalid or missing, a tool is not on `PATH`, a signing key does not match its pin, a Flatpak remote has another address, `--root` is not an existing directory, or a tool failed, ran too long, wrote too much, or printed something unreadable. |
 
 For `apply` without `--execute` the codes are those of `plan`. With `--execute`, 0 means the second read found every
-declared package, and 2 means a change failed, was refused or is unsupported, or a package is still missing.
+declared package and no pending step, and 2 means a step or change failed, was refused or is unsupported, or something is still
+pending.
 
 For `externals` without `--execute`, 0 means every external asset for this platform is installed as pinned, 1 means one would be
 installed, and 2 means the configuration is invalid or missing, `--root` or `--home` is not an existing directory, the user

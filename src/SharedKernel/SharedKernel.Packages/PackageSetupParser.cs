@@ -1,0 +1,103 @@
+using System.Text.RegularExpressions;
+using SharedKernel.IO;
+using static SharedKernel.Packages.SetupRules;
+
+namespace SharedKernel.Packages;
+
+/// <summary>Validates the sources, prerequisites, downloads, connections, and mise tools. Each message starts with the JSON path of the problem.</summary>
+internal static partial class PackageSetupParser
+{
+    /// <summary>Returns the validated sections of <paramref name="document"/>.</summary>
+    /// <param name="document">The configuration as read.</param>
+    /// <param name="packages">The declared packages, which every download must satisfy one of.</param>
+    /// <exception cref="InvalidOperationException">An entry is invalid or repeated.</exception>
+    public static PackageSetupDeclaration Parse(PackagesConfigurationDocument document, DeclaredPackages packages) => new(
+        Each("$.sources.apt", document.Sources?.Apt, CheckAptSource, static source => source.Name),
+        Each("$.sources.flatpak", document.Sources?.Flatpak, CheckRemote, static remote => remote.Name),
+        [.. Each("$.prerequisites.apt", document.Prerequisites?.Apt, CheckPrerequisite, static name => name).Select(Prerequisite)],
+        Each("$.downloads.apt", document.Downloads?.Apt, (path, download) => CheckDownload(path, download, packages),
+            static download => $"{download.Name}={download.Version} for {download.Architecture}"),
+        Each("$.snapConnections", document.SnapConnections, CheckConnection, static connection => $"{connection.PlugReference} {connection.Slot}"),
+        Each("$.mise.tools", document.Mise?.Tools, CheckTool, static tool => tool.Name));
+
+    /// <summary>Returns the directories of <c>installation.searchPaths</c> after checking them.</summary>
+    /// <exception cref="InvalidOperationException">A directory is not a relative path below the home directory.</exception>
+    public static IReadOnlyList<string> SearchPaths(string[]? directories) => Each(
+        "$.installation.searchPaths",
+        directories,
+        static (path, directory) => Require(
+            PackageInstallationPolicy.ValidSearchPath(directory), path,
+            "must be a path relative to the home directory, with '/' separators and without empty, '.', or '..' segments."),
+        static directory => directory);
+
+    private static void CheckAptSource(string path, AptSource source)
+    {
+        RequireIdentifier($"{path}.name", source.Name);
+        Require(
+            RepositoryPath.IsValid(source.KeyFile) && !source.KeyFile.Any(char.IsControl)
+            && (source.KeyFile.EndsWith(".asc", StringComparison.Ordinal) || source.KeyFile.EndsWith(".gpg", StringComparison.Ordinal)),
+            $"{path}.keyFile", "must be a repository-relative path that ends in .asc or .gpg.");
+        RequireDigest($"{path}.keySha256", source.KeySha256);
+        RequirePlainAddress($"{path}.uri", source.Uri);
+        Require(source.NeedsCodename || ValidIdentifier(source.Suite), $"{path}.suite", $"must be {AptSource.Codename}, or {IdentifierRule}.");
+        Require(source.Components.Length > 0, $"{path}.components", "must name at least one component.");
+        Each($"{path}.components", source.Components, RequireIdentifier, static component => component);
+        Require(source.Architectures is not { Length: 0 }, $"{path}.architectures", "must name at least one architecture when it is present.");
+        Each($"{path}.architectures", source.Architectures, static (entry, architecture) => RequireArchitecture(entry, architecture), static architecture => architecture);
+    }
+
+    private static void CheckRemote(string path, FlatpakRemote remote)
+    {
+        Require(PackageInstallationPolicy.ValidRemote(remote.Name), $"{path}.name", "must be a Flatpak remote name.");
+        RequirePlainAddress($"{path}.url", remote.Url);
+        Require(remote.Url.EndsWith(".flatpakrepo", StringComparison.Ordinal), $"{path}.url", "must be the address of a .flatpakrepo file.");
+        if (remote.RepositoryUrl is { } repository)
+        {
+            RequirePlainAddress($"{path}.repositoryUrl", repository);
+        }
+    }
+
+    private static void CheckPrerequisite(string path, string name) => Require(
+        PackageName.Create(name).IsSuccess
+        && SystemPackageInstaller.Classify(PackageManagerKind.Apt, new PackageChange(PackageChangeKind.Install, Prerequisite(name))) == PackageChangePrivilege.Elevated,
+        path, "must be an apt package name without a version.");
+
+    private static PackageRequirement Prerequisite(string name) => new(PackageName.Create(name).Value);
+
+    private static void CheckDownload(string path, AptDownload download, DeclaredPackages packages)
+    {
+        Require(AptBootstrap.ValidName(download.Name), $"{path}.name", "must be a Debian package name.");
+        Require(AptBootstrap.ValidVersion(download.Version), $"{path}.version", "must be a Debian package version.");
+        RequireArchitecture($"{path}.architecture", download.Architecture, "all");
+        RequireAddress($"{path}.url", download.Url);
+        RequireDigest($"{path}.sha256", download.Sha256);
+        Require(
+            packages.For(PackageManagerKind.Apt).Any(package => package.Name.Value == download.Name && package.Version?.Value == download.Version),
+            path, $"must match an entry {download.Name}={download.Version} of $.packages.apt.");
+    }
+
+    private static void CheckConnection(string path, SnapConnection connection)
+    {
+        Require(SnapName().IsMatch(connection.Snap), $"{path}.snap", "must be a snap name.");
+        Require(SnapName().IsMatch(connection.Plug), $"{path}.plug", "must be a plug name without its snap.");
+        Require(connection.Slot is null || SlotReference().IsMatch(connection.Slot), $"{path}.slot", "must be snap:slot, or :slot for a slot of the system.");
+    }
+
+    private static void CheckTool(string path, MiseTool tool)
+    {
+        Require(MiseToolName().IsMatch(tool.Name), $"{path}.name", "must be a mise tool name without a backend, such as node.");
+        Require(MiseToolVersion().IsMatch(tool.Version), $"{path}.version", "must be a version that starts with a digit, such as 24 or 24.1.0.");
+    }
+
+    [GeneratedRegex(@"\A[a-z0-9](?:-?[a-z0-9])*\z")]
+    private static partial Regex SnapName();
+
+    [GeneratedRegex(@"\A(?:[a-z0-9](?:-?[a-z0-9])*)?:[a-z0-9](?:-?[a-z0-9])*\z")]
+    private static partial Regex SlotReference();
+
+    [GeneratedRegex(@"\A[a-z0-9][a-z0-9_-]*\z")]
+    private static partial Regex MiseToolName();
+
+    [GeneratedRegex(@"\A[0-9][0-9A-Za-z]*(?:[.+-][0-9A-Za-z]+)*\z")]
+    private static partial Regex MiseToolVersion();
+}

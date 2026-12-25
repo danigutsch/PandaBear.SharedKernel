@@ -1,0 +1,16 @@
+namespace SharedKernel.Packages;
+
+/// <summary>The validated declaration of everything that a host needs besides its packages.</summary>
+/// <param name="AptSources">The vendor apt repositories.</param>
+/// <param name="FlatpakRemotes">The system Flatpak remotes.</param>
+/// <param name="AptPrerequisites">The apt packages that provide package managers.</param>
+/// <param name="AptDownloads">The pinned files that satisfy declared apt packages.</param>
+/// <param name="SnapConnections">The snap connections.</param>
+/// <param name="MiseTools">The tools that mise selects for the account.</param>
+internal sealed record PackageSetupDeclaration(
+    IReadOnlyList<AptSource> AptSources,
+    IReadOnlyList<FlatpakRemote> FlatpakRemotes,
+    IReadOnlyList<PackageRequirement> AptPrerequisites,
+    IReadOnlyList<AptDownload> AptDownloads,
+    IReadOnlyList<SnapConnection> SnapConnections,
+    IReadOnlyList<MiseTool> MiseTools);

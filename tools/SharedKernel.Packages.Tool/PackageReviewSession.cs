@@ -26,9 +26,9 @@ internal sealed record PackageReviewSession(
         {
             lines.Add(error);
         }
-        else if (Plan.MissingTools.Count > 0)
+        else if (Plan.MissingTools.FirstOrDefault(tool => tool.Manager == manager) is { } missing)
         {
-            lines.Add($"Installed state unavailable. Missing on PATH: {string.Join(", ", Plan.MissingTools.Select(static tool => tool.Executable))}.");
+            lines.Add($"Installed state unavailable. Missing on PATH: {missing.Executable}.");
         }
 
         foreach (var requirement in Declared.For(manager))

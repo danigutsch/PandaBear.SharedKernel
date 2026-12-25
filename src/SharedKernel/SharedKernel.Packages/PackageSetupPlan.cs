@@ -1,0 +1,28 @@
+namespace SharedKernel.Packages;
+
+/// <summary>What a host needs to match its declaration, observed without changing anything.</summary>
+public sealed class PackageSetupPlan
+{
+    /// <summary>Creates the plan.</summary>
+    internal PackageSetupPlan(IEnumerable<PackageSetupStep> steps, IEnumerable<PackageSetupProblem> problems, PackagePlanReport packages)
+    {
+        Steps = Array.AsReadOnly(steps.ToArray());
+        Problems = Array.AsReadOnly(problems.ToArray());
+        Packages = packages;
+    }
+
+    /// <summary>Gets the pending steps, in the order in which they run.</summary>
+    public IReadOnlyList<PackageSetupStep> Steps { get; }
+
+    /// <summary>Gets what could not be determined or must be resolved by the user.</summary>
+    public IReadOnlyList<PackageSetupProblem> Problems { get; }
+
+    /// <summary>Gets the plan of the declared packages.</summary>
+    public PackagePlanReport Packages { get; }
+
+    /// <summary>Gets whether every phase and every installed list was read, so the pending changes are the whole answer.</summary>
+    public bool IsComplete => Problems.Count == 0 && Packages.IsComplete;
+
+    /// <summary>Gets how many steps and package changes are pending.</summary>
+    public int PendingCount => Steps.Count + Packages.ChangeCount;
+}
