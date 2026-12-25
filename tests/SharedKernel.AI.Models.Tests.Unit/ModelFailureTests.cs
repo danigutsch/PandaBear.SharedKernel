@@ -43,6 +43,7 @@ public sealed class ModelFailureTests
     [InlineData("""{"error":{"code":null}}""", null)]
     [InlineData("""{"error":{"code":""}}""", null)]
     [InlineData("""{"error":{"code":"a-code-longer-than-any-provider-has-ever-sent-so-it-can-be-anything"}}""", null)]
+    [InlineData("""{"error":{"code":"a-code-of-64-characters-is-the-longest-that-is-still-passed-on_."}}""", "a-code-of-64-characters-is-the-longest-that-is-still-passed-on_.")]
     [InlineData("""{"error":{"code":"first"},"errors":[{"code":"second"}],"error_type":"third"}""", "first")]
     [InlineData("""{"errors":[{"code":"second"}],"error_type":"third"}""", "second")]
     [InlineData("<html>", null)]
@@ -66,6 +67,9 @@ public sealed class ModelFailureTests
     [InlineData("X-RateLimit-Reset", "soon", null)]
     [InlineData("Retry-After", "999999999999999999", null)]
     [InlineData("Retry-After", "7776000", 32 * 24 * 60 * 60)]
+    [InlineData("Retry-After", "0", null)]
+    [InlineData("X-RateLimit-Reset", "100000000000", null)]
+    [InlineData("X-RateLimit-Reset", "253402300799999", 32 * 24 * 60 * 60)]
     public async Task The_end_of_a_limit_is_read(string header, string value, int? expectedSeconds)
     {
         // Act
@@ -232,6 +236,7 @@ public sealed class ModelFailureTests
 
         // Assert
         exception.Problem.ShouldBe(ModelProblem.InvalidAnswer);
+        exception.Message.ShouldBe("The provider gave an answer that does not follow its format.");
     }
 
     /// <summary>A model that takes too long is unavailable, and a caller who cancels is not told so.</summary>

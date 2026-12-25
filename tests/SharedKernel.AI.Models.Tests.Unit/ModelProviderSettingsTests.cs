@@ -117,6 +117,22 @@ public sealed class ModelProviderSettingsTests
         settings.Problems().ShouldBe(isUsable ? [] : [ModelProviderProblem.TimeoutInvalid]);
     }
 
+    /// <summary>A provider outside the list is an argument error, not a missing element.</summary>
+    [Fact]
+    public void A_provider_that_is_not_known_has_no_preset()
+    {
+        // Arrange
+        var unknown = (ModelProviderKind)int.MaxValue;
+
+        // Act
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>((Func<object?>)(() => ModelProviderPreset.For(unknown)));
+
+        // Assert
+        exception.ParamName.ShouldBe("kind");
+        exception.ActualValue.ShouldBe(unknown);
+        exception.Message.ShouldStartWith("The provider is not known.", StringComparison.Ordinal);
+    }
+
     /// <summary>Broken settings cannot be used, and the message does not show the key.</summary>
     [Fact]
     public void A_provider_refuses_broken_settings()

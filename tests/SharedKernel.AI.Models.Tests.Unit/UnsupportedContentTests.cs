@@ -44,7 +44,8 @@ public sealed class UnsupportedContentTests
         var act = async () => await TestProviders.Custom(handler, format).Ask(TestProviders.Model, TestProviders.Anything, [image], null, TestContext.Current.CancellationToken);
 
         // Assert
-        await act.ShouldThrow<NotSupportedException>();
+        var exception = await act.ShouldThrow<NotSupportedException>();
+        exception.Message.ShouldBe("'DataContent' cannot be sent to the model.");
         handler.Requests.ShouldBeEmpty();
     }
 
