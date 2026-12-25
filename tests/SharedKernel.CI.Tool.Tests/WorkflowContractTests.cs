@@ -132,13 +132,13 @@ public sealed class WorkflowContractTests
                 + "      full-validation: ${{ needs.selection.outputs.full_validation }}\n"
                 + "      matrix: ${{ needs.selection.outputs.matrix }}\n",
             StringComparison.Ordinal);
-        tests.ShouldContain("        slice: ${{ fromJSON(inputs.matrix) }}\n", StringComparison.Ordinal);
+        tests.ShouldContain("        include: ${{ fromJSON(inputs.matrix) }}\n", StringComparison.Ordinal);
         tests.ShouldContain("          SLICE: ${{ matrix.slice }}\n", StringComparison.Ordinal);
         tests.ShouldContain(
-            "dotnet \"$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll\" run --slice \"$SLICE\" --coverage"
+            "dotnet \"$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll\" run --slice \"$SLICE\" --shard \"$SHARD\" --coverage"
                 + " --install-playwright --playwright-dependencies --github-summary \"$GITHUB_STEP_SUMMARY\"\n",
             StringComparison.Ordinal);
-        tests.ShouldContain("          name: validation-${{ matrix.slice }}-evidence\n          path: TestResults/selection/execution-${{ matrix.slice }}/**\n", StringComparison.Ordinal);
+        tests.ShouldContain("          name: validation-${{ matrix.id }}-evidence\n          path: TestResults/selection/execution-${{ matrix.id }}/**\n", StringComparison.Ordinal);
     }
 
     [Fact]

@@ -237,7 +237,7 @@ internal static partial class RepositoryCommandLine
         return command;
     }
 
-    private static Command CreateRun(string workingDirectory, CiMachine machine)
+    private static Option<string[]> CreateSliceOption()
     {
         var sliceOption = new Option<string[]>("--slice")
         {
@@ -251,6 +251,23 @@ internal static partial class RepositoryCommandLine
                 result.AddError("--slice requires a slice name: lowercase letters and digits in words separated by '-'.");
             }
         });
+        return sliceOption;
+    }
+
+    private static Option<string?> CreateSliceShardOption() =>
+        new("--shard")
+        {
+            Description = "Shard of the one --slice to run, as <index>/<count>, when the selection splits that slice; the matrix output of select lists the shards.",
+            HelpName = "index/count",
+        };
+
+    // WHY: A matrix entry of an unsplit slice has an empty shard, so one command line serves both: empty is no shard.
+    private static string? ShardOf(string? value) => string.IsNullOrEmpty(value) ? null : value;
+
+    private static Command CreateRun(string workingDirectory, CiMachine machine)
+    {
+        var sliceOption = CreateSliceOption();
+        var sliceShardOption = CreateSliceShardOption();
         var configurationOption = CreateConfigurationOption("Release");
         var coverageOption = new Option<bool>("--coverage")
         {
@@ -289,6 +306,7 @@ internal static partial class RepositoryCommandLine
             "Restore, build, and test the selected test projects of the validation plan through one solution filter, after the slices' OpenAPI targets and Playwright browsers, with the slices' services running during the tests.")
         {
             sliceOption,
+            sliceShardOption,
             configurationOption,
             coverageOption,
             coverageEvidenceOption,
@@ -333,6 +351,7 @@ internal static partial class RepositoryCommandLine
                         parseResult.GetValue(excludeTraitOption) ?? [])
                     {
                         CoverageEvidence = parseResult.GetValue(coverageEvidenceOption),
+                        Shard = ShardOf(parseResult.GetValue(sliceShardOption)),
                     },
                     parseResult.GetValue(summaryOption) is { } summary ? new GitHubActionsStepSummary(Path.GetFullPath(summary, root)) : null,
                     output,

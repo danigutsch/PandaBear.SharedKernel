@@ -6,6 +6,7 @@ namespace SharedKernel.CI.Tool.Tests;
 public sealed class RepositoryValidationTests
 {
     private const string CoreTests = "tests/Core.Tests/Core.Tests.csproj";
+    private const string OtherTests = "tests/Other.Tests/Other.Tests.csproj";
     private const string HostedTests = "tests/Hosted/Hosted.csproj";
     private const string HostedSlices = """
         [
@@ -53,6 +54,33 @@ public sealed class RepositoryValidationTests
         processes.Calls.ShouldAllSatisfy(call => call.WorkingDirectory.ShouldBe(scope.Root));
         var projects = await SelectionTestFiles.Projects(Path.GetDirectoryName(filter)!, "tests", ct);
         projects.ShouldBe(["tests/Core.Tests/Core.Tests.csproj"]);
+    }
+
+    [Fact]
+    public async Task A_shard_runs_only_its_test_projects_and_keeps_its_evidence_apart()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var scope = new RepositoryTestScope();
+        scope.AddTestProject(OtherTests);
+        scope.WriteFile("tests/Core.Tests/CoreTests.cs", "one\ntwo\n");
+        scope.WriteFile("tests/Other.Tests/OtherTests.cs", "one\n");
+        scope.Configure("""[{ "name": "library", "projects": [], "shardSourceLines": 2 }]""");
+        var selection = scope.WriteSelection("fixture", ("library", [CoreTests, OtherTests]));
+
+        // Act
+        var second = await RepositoryToolInvocation.Run(scope.Root, ["run", "--slice", "library", "--shard", "2/2"], new ProcessLog().Run, ct);
+        var unsplit = await RepositoryToolInvocation.Run(scope.Root, ["run", "--slice", "library", "--shard", ""], new ProcessLog().Run, ct);
+        var stale = await RepositoryToolInvocation.Run(scope.Root, ["run", "--slice", "library", "--shard", "2/3"], new ProcessLog().Run, ct);
+
+        // Assert
+        second.ShouldSucceed();
+        var shard = await SelectionTestFiles.Projects(Path.Combine(selection, "execution-library-2"), "tests", ct);
+        shard.ShouldBe([OtherTests], "The larger project fills the first shard.");
+        unsplit.ShouldSucceed();
+        var all = await SelectionTestFiles.Projects(Path.Combine(selection, "execution-library"), "tests", ct);
+        all.ShouldBe([CoreTests, OtherTests], "An empty shard is the whole slice, as a matrix entry of an unsplit slice passes it.");
+        stale.ShouldFail(2, "--shard names 2/3, but the selection splits the slice library into 2.");
     }
 
     [Fact]

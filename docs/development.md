@@ -236,7 +236,7 @@ source builds, and repository quality checks still run. Each candidate build use
 the governed literal check (`--explicit only`) against every library. The test projects that borrow a shared service share the
 `services` slice, which runs one instance of every shared test service for all of them (see [Shared test services](#shared-test-services));
 the `browser` slice runs the test projects that need a Playwright browser, which it installs first; the `library` slice runs
-every other selected test project. Linux and Windows consume the same candidate bytes
+every other selected test project, split by `slices[].shardSourceLines` into parallel shards when the selection is large. Linux and Windows consume the same candidate bytes
 in parallel. Repository quality runs on every validation. A documentation-only change skips candidates, tests,
 and full-solution bootstrap and formatting while every tracked build file is inert: no `Exec`, `UsingTask`, `ReadLinesFromFile` or `System.IO.File`, and no import except the SDK, the
 parent `Directory.Build.*` file, or a tracked `.props` or `.targets` file below its own directory. Repository quality then builds only the

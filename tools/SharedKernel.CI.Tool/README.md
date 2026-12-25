@@ -362,6 +362,7 @@ the file and the JSON path of the problem.
 | `selection.requireCoveringTests` | Whether a changed project that no selected test project depends on selects every test project. |
 | `slices[].name` | Lowercase letters and digits in words separated by `-`, other than `build`. It names the matrix entry, the filter, and the `<name>_required` output. |
 | `slices[].projects` | The slice's test projects. Each is a test project of the solution, listed in one slice. Only the default slice may list none. |
+| `slices[].shardSourceLines` | Optional, at least 1. The number of C# source lines of test projects that one job of the slice runs. `select` splits the selected test projects of the slice into shards of about that size, each project in one shard, and lists one `matrix` entry for each. Source lines stand in for test time, so shards are uneven where a small project runs long. Without it the slice is one job. |
 | `slices[].openApi` | Optional names of `openApi` targets that the slice generates after its build and before its tests run. |
 | `slices[].playwright.project` | Optional; a test project that the slice lists, whose build output holds `playwright.ps1`. `run --install-playwright` installs the browsers whenever the slice has a selected test project, and builds this project for it when it is not selected. |
 | `slices[].playwright.browsers` | The browsers to install, such as `chromium`: lowercase letters, digits, and `-`, starting with a letter. At least one. |
@@ -472,17 +473,20 @@ are deleted. Selection reasons go to standard output.
 | --- | --- |
 | `build_required` | `true` when any project is selected. |
 | `documentation_only` | `true` when the change selects nothing because it touches only documentation, or nothing. |
-| `matrix` | A JSON array of the slices with a selected test project, in configuration order, such as `["fast"]`. |
+| `matrix` | A JSON array with one object for each test job, in configuration order: `id` names the job and its evidence, `slice` is the slice, and `shard` is `<index>/<count>` or empty. A slice with a selected test project is one entry, such as `[{"id":"fast","slice":"fast","shard":""}]`; a slice that `slices[].shardSourceLines` splits is one entry for each shard, with the ids `fast-1`, `fast-2` and so on. |
 | `<slice>_required` | `true` when the slice has a selected test project; one line per configured slice. |
 
 ### run
 
 ```text
 dotnet tool run ci -- run --slice <name> --coverage --install-playwright --playwright-dependencies --github-summary "$GITHUB_STEP_SUMMARY"
+dotnet tool run ci -- run --slice <name> --shard <index>/<count>
 ```
 
 Runs the selected test projects of the plan in `--selection` (default `TestResults/selection`). Each `--slice` names a
-slice; several slices run together, and without `--slice` every required slice runs. The run rejects a plan recorded for
+slice; several slices run together, and without `--slice` every required slice runs. `--shard` takes the `shard` of a
+`matrix` entry and runs that shard of the one slice named, with its evidence in `execution-<id>`; an empty value runs
+the whole slice, and a count other than the one the selection gives fails. The run rejects a plan recorded for
 another revision, an unknown slice, and a plan that names a test project outside the checkout or through a symbolic
 link. When the slices have no selected test project, standard output says so and nothing is built.
 

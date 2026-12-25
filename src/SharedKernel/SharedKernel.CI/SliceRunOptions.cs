@@ -17,4 +17,17 @@ public sealed record SliceRunOptions(
 {
     /// <summary>Gets whether coverage must be freshly built and collected for a matching Git index tree.</summary>
     public bool CoverageEvidence { get; init; }
+
+    /// <summary>
+    /// The shard of the one slice to run, as <c>index/count</c> counted from one, when the selection splits that slice
+    /// into shards; <see langword="null"/> runs every selected test project of the slices.
+    /// </summary>
+    public string? Shard { get; init; }
+
+    /// <summary>The directory, below the selection, that holds the evidence of the run: one for each set of slices and each shard.</summary>
+    internal string ExecutionName => Slices.Count == 0 ? "execution" : "execution-" + SliceShards.Id(string.Join('+', Slices), Shard);
+
+    /// <summary>Returns the test projects of <paramref name="planned"/> that the run covers: all of them, or those of <see cref="Shard"/>.</summary>
+    internal string[] Projects(string root, IReadOnlyList<SliceSelection> planned, IReadOnlyList<SliceConfiguration> configured) =>
+        SliceShards.Projects(root, planned, configured, Shard);
 }
