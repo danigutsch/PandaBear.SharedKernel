@@ -715,4 +715,21 @@ public sealed class WorkflowPinTests
         // Assert
         result.ShouldFail(2, ".forgejo/workflows/check.yml:9: '${{ matrix.image }}' names a matrix value");
     }
+
+    [Theory]
+    [InlineData("|-")]
+    [InlineData(">-")]
+    public async Task A_comment_on_the_line_after_a_block_scalar_action_is_no_release_comment(string style)
+    {
+        // Arrange
+        using var scenario = new WorkflowPinScenario().WithFile(
+            ".forgejo/workflows/check.yml",
+            $"jobs:\n  a:\n    steps:\n      - uses: {style}\n          {WorkflowPinScenario.Action}\n        # v4\n");
+
+        // Act
+        var result = await scenario.Verify("--no-lint");
+
+        // Assert
+        result.ShouldFail(2, "needs its release as a trailing comment, such as '# v4'.");
+    }
 }

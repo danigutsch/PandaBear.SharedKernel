@@ -472,8 +472,9 @@ public static partial class WorkflowPins
             return;
         }
 
+        // WHY: A block scalar ends on a later line, where a comment no longer belongs to the reference.
         var index = (int)action.End.Line - 1;
-        var line = index < document.Lines.Length ? document.Lines[index] : string.Empty;
+        var line = action.Start.Line == action.End.Line && index < document.Lines.Length ? document.Lines[index] : string.Empty;
         if (!ReleaseComment().IsMatch(line.AsSpan(Math.Min(line.Length, Math.Max(0, (int)action.End.Column - 1)))))
         {
             document.Report(action, $"'{value}' needs its release as a trailing comment, such as '# v4'.");
