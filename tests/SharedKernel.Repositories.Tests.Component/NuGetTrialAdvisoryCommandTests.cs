@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace SharedKernel.RepoConfig.Tool.Tests.Component;
+namespace SharedKernel.Repositories.Tests.Component;
 
 /// <summary>Exercises the real SDK's NuGet Audit and proposal paths using synthetic metadata.</summary>
 [Trait(TestTraitNames.CategoryName, TestTraits.CommandLineCategory)]

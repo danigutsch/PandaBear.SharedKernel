@@ -57,7 +57,7 @@ public sealed class CoverageOwnershipConfigurationTests
     [InlineData("SharedKernel.Inventory.Tool.Tests.Component", "SharedKernel.ServiceRecovery", "Ed25519RestoreKey")]
     [InlineData("SharedKernel.Inventory.Tool.Tests.Component", "SharedKernel.ServiceRecovery", "RestoredSyncthingConfig")]
     [InlineData("SharedKernel.Inventory.Tool.Tests.Component", "SharedKernel.ServiceRecovery", "SyncthingRestore")]
-    [InlineData("SharedKernel.RepoConfig.Tool.Tests.Component", "SharedKernel.Repositories", "NuGetAuditMinimum")]
+    [InlineData("SharedKernel.RepoConfig.Tool.Tests.Component", "SharedKernel.Repositories", "TargetFrameworkVerifier")]
     [InlineData("SharedKernel.RepoConfig.Tool.Tests.Component", "SharedKernel.Repositories.GitHub", "GitHubRoadmapIntake")]
     [InlineData("SharedKernel.RepoConfig.Tool.Tests.Component", "SharedKernel.DevContainers", "DevcontainerVerification")]
     [InlineData("SharedKernel.Secrets.Tool.Tests.Component", "SharedKernel.Secrets", "SopsFileReader")]

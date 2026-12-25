@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace SharedKernel.RepoConfig.Tool.Tests.Component;
+namespace SharedKernel.Repositories.Tests.Component;
 
 /// <summary>Exercises the trial fixture with a conflicting package in a caller-owned cache.</summary>
 [Trait(TestTraitNames.CategoryName, TestTraits.CommandLineCategory)]

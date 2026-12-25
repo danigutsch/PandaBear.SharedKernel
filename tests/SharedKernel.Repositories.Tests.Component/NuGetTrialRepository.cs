@@ -1,6 +1,6 @@
 using SharedKernel.Testing.Packaging;
 
-namespace SharedKernel.RepoConfig.Tool.Tests.Component;
+namespace SharedKernel.Repositories.Tests.Component;
 
 /// <summary>Creates a disposable CPM solution using only small packages from its mapped local source.</summary>
 internal sealed class NuGetTrialRepository : IDisposable
@@ -245,9 +245,9 @@ internal sealed class NuGetTrialRepository : IDisposable
             repository.WriteText("NuGet.Config", config);
         }
 
-        var stage = await repository.RunGit(["add", "--all"], ct);
+        var stage = await repository.TryRunGit(["add", "--all"], ct);
         stage.ExitCode.ShouldBe(0);
-        var commit = await repository.RunGit(
+        var commit = await repository.TryRunGit(
             ["-c", "user.name=Trial fixture", "-c", "user.email=trial@example.invalid", "-c", "commit.gpgsign=false",
                 "commit", "--quiet", "-m", "Fixture"], ct);
         commit.ExitCode.ShouldBe(0);
@@ -270,27 +270,26 @@ internal sealed class NuGetTrialRepository : IDisposable
     public const string Core = "PandaBear.NuGetTrialFixture.Core";
 
     /// <summary>Invokes the trial against the local feed and imported versions.</summary>
-    public async Task<TemporaryGitRepository.CommandResult> RunTrial(string plan, params string[] arguments) =>
+    public async Task<TestProcessResult> RunTrial(string plan, params string[] arguments) =>
         await Run(plan, ["--props", VersionsPath, "--remove-pin", Core, .. arguments]);
 
     /// <summary>Invokes the SDK advisory proposal against the synthetic sources.</summary>
-    public async Task<TemporaryGitRepository.CommandResult> RunAudit(string plan, params string[] arguments) => await Run(plan, ["--vulnerable", .. arguments]);
+    public async Task<TestProcessResult> RunAudit(string plan, params string[] arguments) => await Run(plan, ["--vulnerable", .. arguments]);
 
-    private async Task<TemporaryGitRepository.CommandResult> Run(string plan, string[] arguments) =>
+    private async Task<TestProcessResult> Run(string plan, string[] arguments) =>
         await RunDependency("trial-upgrade", ["--plan", plan, "--copy-local-source", FeedPath, .. arguments]);
 
     /// <summary>Runs a dependency subcommand against the restored Git fixture.</summary>
-    public async Task<TemporaryGitRepository.CommandResult> RunDependency(string command, params string[] arguments)
+    public async Task<TestProcessResult> RunDependency(string command, params string[] arguments)
     {
         var tool = typeof(RepoConfigCommandLine).Assembly.Location;
-        var result = await TestProcess.Run("dotnet", Root, [tool, "dependency", command, "--root", Root, .. arguments],
+        return await TestProcess.Run("dotnet", Root, [tool, "dependency", command, "--root", Root, .. arguments],
             TestContext.Current.CancellationToken, PackageCacheEnvironment);
-        return new(result.ExitCode, result.StandardOutput, result.StandardError);
     }
 
     /// <summary>Checks or applies the reviewed patch in the source fixture.</summary>
     public async Task<TestProcessResult> Git(params string[] arguments) =>
-        await repository.RunGit(arguments, TestContext.Current.CancellationToken);
+        await repository.TryRunGit(arguments, TestContext.Current.CancellationToken);
 
     /// <inheritdoc />
     public void Dispose() => repository.Dispose();

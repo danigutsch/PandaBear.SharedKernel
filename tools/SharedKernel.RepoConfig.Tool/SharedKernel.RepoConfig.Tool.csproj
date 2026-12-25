@@ -31,6 +31,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="SharedKernel.RepoConfig.Tool.Tests.Component" />
+        <InternalsVisibleTo Include="SharedKernel.Repositories.Tests.Component" />
     </ItemGroup>
 
     <ItemGroup>

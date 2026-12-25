@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace SharedKernel.RepoConfig.Tool.Tests.Component;
+namespace SharedKernel.Repositories.Tests.Component;
 
 /// <summary>Exercises ordered upgrade planning under real locked restore and package source mapping.</summary>
 [Trait(TestTraitNames.CategoryName, TestTraits.CommandLineCategory)]
