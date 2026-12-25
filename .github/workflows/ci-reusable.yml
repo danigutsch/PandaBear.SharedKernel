@@ -1,0 +1,389 @@
+name: CI (reusable)
+# Validates the selection of ci-selection-reusable.yml in parallel jobs: one test job per slice, a Release build with symbol
+# evidence, formatting, and changed-code coverage for a pull request or a merge group. The last job fails unless every job
+# that the selection requires succeeded, so the caller checks only the result of this workflow.
+on:
+  workflow_call:
+    inputs:
+      runner:
+        description: Runner label for every job.
+        type: string
+        default: ubuntu-latest
+      source-repository:
+        description: >-
+          Repository that holds the setup actions, such as danigutsch/PandaBear.SharedKernel. Empty uses the calling repository.
+        type: string
+        default: ''
+      source-ref:
+        description: >-
+          Full 40-character commit SHA of the setup actions. Required when source-repository is set; empty uses the event revision
+          of the calling repository.
+        type: string
+        default: ''
+      stage-candidate:
+        description: >-
+          Stage the SharedKernel candidate that .config/sharedkernel-candidate.json of the calling repository pins before each
+          restore. Set source-ref to the pinned revision.
+        type: boolean
+        default: false
+      build-required:
+        description: The build_required output of the selection.
+        type: string
+        required: true
+      full-validation:
+        description: The full_validation output of the selection.
+        type: string
+        required: true
+      matrix:
+        description: The matrix output of the selection.
+        type: string
+        required: true
+      base-sha:
+        description: The base_sha output of the selection.
+        type: string
+        required: true
+      tool-artifact-id:
+        description: The ci_tool_artifact_id output of the selection.
+        type: string
+        required: true
+      host-capabilities:
+        description: Comma-separated host capabilities that the tests must find, as REQUIRE_HOST_CAPABILITIES. Empty requires none.
+        type: string
+        default: ''
+      require-browser-tests:
+        description: Fail a browser test that cannot start its browser instead of skipping it.
+        type: boolean
+        default: false
+      prepare-script:
+        description: >-
+          Bash script of the calling repository that a test job runs before its slice, with the slice name in SLICE and the
+          selection in TestResults/selection. Empty runs none.
+        type: string
+        default: ''
+      post-build-script:
+        description: >-
+          Bash script of the calling repository that the build job runs after the build, with full_validation in FULL_VALIDATION
+          and the selection in TestResults/selection. The job retains TestResults/code-metrics. Empty runs none.
+        type: string
+        default: ''
+      build-before-format:
+        description: Build before the formatting check, for a repository whose analyzers are project references.
+        type: boolean
+        default: false
+      test-timeout-minutes:
+        description: Time limit of one test job.
+        type: number
+        default: 40
+permissions:
+  contents: read
+jobs:
+  tests:
+    name: Test (${{ matrix.slice }})
+    if: inputs.build-required == 'true' && inputs.matrix != '[]'
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    timeout-minutes: ${{ inputs.test-timeout-minutes }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        slice: ${{ fromJSON(inputs.matrix) }}
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Checkout the setup actions
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: ${{ inputs.source-repository || github.repository }}
+          ref: ${{ inputs.source-ref }}
+          path: tool-source
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            scripts
+          sparse-checkout-cone-mode: true
+      - name: Set up the SDK
+        uses: ./tool-source/.github/actions/setup-dotnet-tool
+      - name: Stage the pinned candidate
+        if: inputs.stage-candidate
+        uses: ./tool-source/.github/actions/stage-candidate
+      - name: Download the selection CI tool
+        uses: ./tool-source/.github/actions/download-selection-tool
+        with:
+          artifact-id: ${{ inputs.tool-artifact-id }}
+      - name: Remove the setup actions from the workspace
+        shell: bash
+        run: rm -rf tool-source
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: selection-and-reasons
+          path: TestResults/selection
+      - name: Prepare the slice
+        if: inputs.prepare-script != ''
+        env:
+          SLICE: ${{ matrix.slice }}
+          PREPARE_SCRIPT: ${{ inputs.prepare-script }}
+        shell: bash
+        run: bash "$PREPARE_SCRIPT"
+      - name: Run the selected test projects of the slice
+        env:
+          DOTNET_CLI_CONTEXT_VERBOSE: 'true'
+          SLICE: ${{ matrix.slice }}
+          REQUIRE_BROWSER_TESTS: ${{ inputs.require-browser-tests }}
+          REQUIRE_HOST_CAPABILITIES: ${{ inputs.host-capabilities }}
+        shell: bash
+        run: dotnet "$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll" run --slice "$SLICE" --coverage --install-playwright --playwright-dependencies --github-summary "$GITHUB_STEP_SUMMARY"
+      - name: Retain validation evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: validation-${{ matrix.slice }}-evidence
+          path: TestResults/selection/execution-${{ matrix.slice }}/**
+          if-no-files-found: ignore
+
+  build:
+    name: Build
+    if: inputs.build-required == 'true'
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Checkout the setup actions
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: ${{ inputs.source-repository || github.repository }}
+          ref: ${{ inputs.source-ref }}
+          path: tool-source
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            scripts
+          sparse-checkout-cone-mode: true
+      - name: Set up the SDK
+        uses: ./tool-source/.github/actions/setup-dotnet-tool
+      - name: Stage the pinned candidate
+        if: inputs.stage-candidate
+        uses: ./tool-source/.github/actions/stage-candidate
+      - name: Download the selection CI tool
+        uses: ./tool-source/.github/actions/download-selection-tool
+        with:
+          artifact-id: ${{ inputs.tool-artifact-id }}
+      - name: Remove the setup actions from the workspace
+        shell: bash
+        run: rm -rf tool-source
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: selection-and-reasons
+          path: TestResults/selection
+      - name: Restore the solution and build the selected projects in Release
+        env:
+          FULL_VALIDATION: ${{ inputs.full-validation }}
+        shell: bash
+        run: |
+          # The whole solution is restored in locked mode, so a stale lock file fails every run. A selective run builds the
+          # affected projects, with the quality build roots when the configuration names any.
+          solution="$(jq -er '.solution' .config/sharedkernel-ci.json)"
+          target="$solution"
+          if [[ "$FULL_VALIDATION" == false ]]; then
+            target=TestResults/selection/quality.build.slnf
+            if [[ ! -f "$target" ]]; then
+              target=TestResults/selection/affected.build.slnf
+            fi
+          fi
+          dotnet restore "$solution" --locked-mode
+          dotnet build "$target" -c Release --no-restore
+      - name: Record revision and symbol hashes
+        id: symbols
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        shell: bash
+        run: |
+          dotnet "$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll" coverage record-symbols
+          {
+            echo 'paths<<EOF'
+            echo TestResults/symbol-evidence.json
+            jq -er '.coverage.symbolDirectories[] | . + "/**/bin/Release/**/*.pdb"' .config/sharedkernel-ci.json
+            echo EOF
+          } >> "$GITHUB_OUTPUT"
+      - name: Retain the symbol evidence
+        if: steps.symbols.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-symbol-evidence
+          path: ${{ steps.symbols.outputs.paths }}
+          if-no-files-found: error
+          retention-days: 7
+      - name: Run the post-build script
+        if: inputs.post-build-script != ''
+        env:
+          FULL_VALIDATION: ${{ inputs.full-validation }}
+          POST_BUILD_SCRIPT: ${{ inputs.post-build-script }}
+        shell: bash
+        run: bash "$POST_BUILD_SCRIPT"
+      - name: Retain code metrics
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: production-code-metrics
+          path: TestResults/code-metrics/
+          if-no-files-found: ignore
+
+  format:
+    name: Format
+    if: inputs.build-required == 'true'
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Checkout the setup actions
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: ${{ inputs.source-repository || github.repository }}
+          ref: ${{ inputs.source-ref }}
+          path: tool-source
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            scripts
+          sparse-checkout-cone-mode: true
+      - name: Set up the SDK
+        uses: ./tool-source/.github/actions/setup-dotnet-tool
+      - name: Stage the pinned candidate
+        if: inputs.stage-candidate
+        uses: ./tool-source/.github/actions/stage-candidate
+      - name: Download the selection CI tool
+        uses: ./tool-source/.github/actions/download-selection-tool
+        with:
+          artifact-id: ${{ inputs.tool-artifact-id }}
+      - name: Remove the setup actions from the workspace
+        shell: bash
+        run: rm -rf tool-source
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: selection-and-reasons
+          path: TestResults/selection
+      - name: Restore the solution and verify formatting
+        env:
+          FULL_VALIDATION: ${{ inputs.full-validation }}
+          BUILD_BEFORE_FORMAT: ${{ inputs.build-before-format }}
+        shell: bash
+        run: |
+          solution="$(jq -er '.solution' .config/sharedkernel-ci.json)"
+          dotnet restore "$solution" --locked-mode
+          if [[ "$FULL_VALIDATION" == false ]]; then
+            if [[ "$BUILD_BEFORE_FORMAT" == true ]]; then
+              dotnet build TestResults/selection/affected.build.slnf -c Release --no-restore
+            fi
+            dotnet "$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll" verify-format
+          else
+            if [[ "$BUILD_BEFORE_FORMAT" == true ]]; then
+              dotnet build "$solution" -c Release --no-restore
+            fi
+            dotnet format "$solution" --verify-no-changes --no-restore
+          fi
+
+  coverage:
+    name: Changed-code coverage
+    needs: [tests, build]
+    if: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.tests.result == 'success' && needs.build.result == 'success' }}
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Checkout the setup actions
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: ${{ inputs.source-repository || github.repository }}
+          ref: ${{ inputs.source-ref }}
+          path: tool-source
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+          sparse-checkout-cone-mode: true
+      - name: Set up the SDK
+        uses: ./tool-source/.github/actions/setup-dotnet-tool
+      - name: Download the selection CI tool
+        uses: ./tool-source/.github/actions/download-selection-tool
+        with:
+          artifact-id: ${{ inputs.tool-artifact-id }}
+      - name: Remove the setup actions from the workspace
+        shell: bash
+        run: rm -rf tool-source
+      - name: Download the symbol evidence of the build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-symbol-evidence
+          path: .
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: validation-*-evidence
+          path: artifacts
+      - name: Enforce changed-code coverage
+        env:
+          BASE_SHA: ${{ inputs.base-sha }}
+        shell: bash
+        run: dotnet "$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll" coverage verify --report artifacts --base "$BASE_SHA" --symbols TestResults/symbol-evidence.json
+      - name: Retain coverage evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-gate-evidence
+          path: TestResults/coverage-gate.json
+          if-no-files-found: ignore
+
+  result:
+    name: Require every selected job
+    needs: [tests, build, format, coverage]
+    if: always()
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Require the result that the selection calls for
+        env:
+          BUILD_REQUIRED: ${{ inputs.build-required }}
+          MATRIX: ${{ inputs.matrix }}
+          EVENT_NAME: ${{ github.event_name }}
+          TESTS_RESULT: ${{ needs.tests.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          FORMAT_RESULT: ${{ needs.format.result }}
+          COVERAGE_RESULT: ${{ needs.coverage.result }}
+        shell: bash
+        run: |
+          if [[ "$BUILD_REQUIRED" == false ]]; then
+            exit 0
+          fi
+          if [[ "$BUILD_REQUIRED" != true ]]; then
+            echo "Missing selection evidence." >&2
+            exit 1
+          fi
+          test "$BUILD_RESULT" = success
+          test "$FORMAT_RESULT" = success
+          if [[ "$MATRIX" == '[]' ]]; then
+            test "$TESTS_RESULT" = skipped
+            exit 0
+          fi
+          test "$TESTS_RESULT" = success
+          if [[ "$EVENT_NAME" == pull_request || "$EVENT_NAME" == merge_group ]]; then
+            test "$COVERAGE_RESULT" = success
+          fi

@@ -8,28 +8,31 @@ namespace SharedKernel.CI.Tool.Tests;
 public sealed class WorkflowContractTests
 {
     [Fact]
-    public void Documentation_only_validation_avoids_bootstrap_tests_and_full_solution_formatting()
+    public void Documentation_only_validation_builds_only_the_documentation_and_repository_tools()
     {
         // Arrange
         var root = PackagingConventionTestFiles.GetRepositoryRoot();
-        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+        var caller = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+        var reusable = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci-reusable.yml"));
 
         // Act
-        var quality = workflow.Split("  repository-quality:", StringSplitOptions.None)[1]
-            .Split("\n  validation-summary:", StringSplitOptions.None)[0];
+        var quality = WorkflowJobs.Read(caller, "repository-quality");
+        var contracts = WorkflowJobs.Read(caller, "contract-tests");
 
         // Assert
-        quality.ShouldContain("needs: selection", StringComparison.Ordinal);
-        quality.ShouldContain(
-            "if: needs.selection.outputs.build_required == 'true' && needs.selection.outputs.full_validation != 'false'\n"
-                + "        run: bash setup-dev.sh",
-            StringComparison.Ordinal);
-        quality.ShouldContain("if: needs.selection.outputs.build_required == 'true'\n        run: |\n          dotnet test", StringComparison.Ordinal);
-        quality.ShouldContain(
-            "if: needs.selection.outputs.build_required == 'true' && needs.selection.outputs.full_validation != 'false'\n        run: dotnet format",
-            StringComparison.Ordinal);
-        quality.ShouldContain("if: needs.selection.outputs.build_required == 'false'\n        uses: ./.github/actions/setup-dotnet-tool", StringComparison.Ordinal);
+        foreach (var job in new[] { "build", "format" })
+        {
+            WorkflowJobs.Read(reusable, job).ShouldContain("    if: inputs.build-required == 'true'\n", StringComparison.Ordinal);
+        }
+
+        WorkflowJobs.Read(reusable, "tests").ShouldContain("    if: inputs.build-required == 'true' && inputs.matrix != '[]'\n", StringComparison.Ordinal);
+        contracts.ShouldContain("    needs: selection\n    if: needs.selection.outputs.build_required == 'true'\n", StringComparison.Ordinal);
+        quality.ShouldNotContain("needs:", StringComparison.Ordinal, "The documentation checks wait for no other job.");
+        quality.ShouldNotContain("dotnet restore", StringComparison.Ordinal);
+        quality.ShouldNotContain("dotnet test", StringComparison.Ordinal);
+        quality.ShouldNotContain("dotnet format", StringComparison.Ordinal);
         quality.ShouldContain("project: tools/SharedKernel.Documentation.Tool", StringComparison.Ordinal);
+        quality.ShouldContain("project: tools/SharedKernel.RepoConfig.Tool", StringComparison.Ordinal);
         quality.ShouldContain("-- verify --config docs/architecture/generated-diagrams.json\n", StringComparison.Ordinal);
     }
 
@@ -38,18 +41,25 @@ public sealed class WorkflowContractTests
     {
         // Arrange
         var root = PackagingConventionTestFiles.GetRepositoryRoot();
-        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+        var caller = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+        var reusable = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci-reusable.yml"));
 
         // Act
-        var quality = WorkflowJobs.Read(workflow, "repository-quality");
+        var format = WorkflowJobs.Read(reusable, "format");
 
         // Assert
-        quality.ShouldContain("          fetch-depth: 0\n", StringComparison.Ordinal);
-        quality.ShouldContain("          name: selection-and-reasons\n          path: TestResults/selection\n", StringComparison.Ordinal);
-        quality.ShouldContain(
-            "if: needs.selection.outputs.build_required == 'true' && needs.selection.outputs.full_validation == 'false'\n"
-                + "        run: dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- verify-format",
+        format.ShouldContain("          fetch-depth: 0\n", StringComparison.Ordinal);
+        format.ShouldContain("          name: selection-and-reasons\n          path: TestResults/selection\n", StringComparison.Ordinal);
+        format.ShouldContain(
+            "          if [[ \"$FULL_VALIDATION\" == false ]]; then\n"
+                + "            if [[ \"$BUILD_BEFORE_FORMAT\" == true ]]; then\n"
+                + "              dotnet build TestResults/selection/affected.build.slnf -c Release --no-restore\n"
+                + "            fi\n"
+                + "            dotnet \"$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll\" verify-format\n",
             StringComparison.Ordinal);
+        format.ShouldContain("            dotnet format \"$solution\" --verify-no-changes --no-restore\n", StringComparison.Ordinal);
+        WorkflowJobs.Read(caller, "validate").ShouldContain(
+            "      build-before-format: true\n", StringComparison.Ordinal, "The style analyzers are project references, so the formatter needs their assemblies.");
     }
 
     [Fact]
@@ -96,15 +106,18 @@ public sealed class WorkflowContractTests
     }
 
     [Fact]
-    public void Selection_feeds_one_validate_job_per_slice_with_selected_test_projects()
+    public void Selection_feeds_one_test_job_per_slice_with_selected_test_projects()
     {
         // Arrange
         var root = PackagingConventionTestFiles.GetRepositoryRoot();
-        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+        var caller = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+        var reusable = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci-reusable.yml"));
+        var selecting = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci-selection-reusable.yml"));
 
         // Act
-        var selection = WorkflowJobs.Read(workflow, "selection");
-        var validate = WorkflowJobs.Read(workflow, "validate");
+        var selection = WorkflowJobs.Read(selecting, "selection");
+        var validate = WorkflowJobs.Read(caller, "validate");
+        var tests = WorkflowJobs.Read(reusable, "tests");
 
         // Assert
         selection.ShouldContain(
@@ -112,14 +125,20 @@ public sealed class WorkflowContractTests
                 + "      full_validation: ${{ steps.selection.outputs.full_validation }}\n"
                 + "      matrix: ${{ steps.selection.outputs.matrix }}\n",
             StringComparison.Ordinal);
-        validate.ShouldContain("    if: needs.selection.outputs.build_required == 'true' && needs.selection.outputs.matrix != '[]'\n", StringComparison.Ordinal);
-        validate.ShouldContain("        slice: ${{ fromJSON(needs.selection.outputs.matrix) }}\n", StringComparison.Ordinal);
-        validate.ShouldContain("          SLICE: ${{ matrix.slice }}\n", StringComparison.Ordinal);
+        WorkflowJobs.Read(caller, "selection").ShouldContain("    uses: ./.github/workflows/ci-selection-reusable.yml\n", StringComparison.Ordinal);
+        validate.ShouldContain("    needs: selection\n    uses: ./.github/workflows/ci-reusable.yml\n", StringComparison.Ordinal);
         validate.ShouldContain(
+            "      build-required: ${{ needs.selection.outputs.build_required }}\n"
+                + "      full-validation: ${{ needs.selection.outputs.full_validation }}\n"
+                + "      matrix: ${{ needs.selection.outputs.matrix }}\n",
+            StringComparison.Ordinal);
+        tests.ShouldContain("        slice: ${{ fromJSON(inputs.matrix) }}\n", StringComparison.Ordinal);
+        tests.ShouldContain("          SLICE: ${{ matrix.slice }}\n", StringComparison.Ordinal);
+        tests.ShouldContain(
             "dotnet \"$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll\" run --slice \"$SLICE\" --coverage"
                 + " --install-playwright --playwright-dependencies --github-summary \"$GITHUB_STEP_SUMMARY\"\n",
             StringComparison.Ordinal);
-        validate.ShouldContain("          name: validation-${{ matrix.slice }}-evidence\n          path: TestResults/selection/execution-${{ matrix.slice }}/**\n", StringComparison.Ordinal);
+        tests.ShouldContain("          name: validation-${{ matrix.slice }}-evidence\n          path: TestResults/selection/execution-${{ matrix.slice }}/**\n", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -127,31 +146,41 @@ public sealed class WorkflowContractTests
     {
         // Arrange
         var root = PackagingConventionTestFiles.GetRepositoryRoot();
-        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+        var caller = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+        var reusable = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci-reusable.yml"));
 
         // Act
-        var gate = WorkflowJobs.Read(workflow, "coverage-gate");
-        var summary = WorkflowJobs.Read(workflow, "validation-summary");
+        var build = WorkflowJobs.Read(reusable, "build");
+        var gate = WorkflowJobs.Read(reusable, "coverage");
+        var result = WorkflowJobs.Read(reusable, "result");
+        var summary = WorkflowJobs.Read(caller, "validation-summary");
 
         // Assert
-        gate.ShouldContain("    needs:\n      - selection\n      - validate\n    if: ${{ github.event_name == 'pull_request' && needs.validate.result == 'success' }}\n", StringComparison.Ordinal);
-        gate.ShouldContain("          name: selection-and-reasons\n          path: TestResults/selection\n", StringComparison.Ordinal);
+        build.ShouldContain("dotnet \"$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll\" coverage record-symbols\n", StringComparison.Ordinal);
+        build.ShouldContain("          name: build-symbol-evidence\n", StringComparison.Ordinal);
         gate.ShouldContain(
-            "SYMBOL_SOLUTION: ${{ needs.selection.outputs.full_validation == 'false' && 'TestResults/selection/affected.build.slnf' || 'SharedKernel.slnx' }}",
+            "    needs: [tests, build]\n"
+                + "    if: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.tests.result == 'success' && needs.build.result == 'success' }}\n",
             StringComparison.Ordinal);
-        gate.ShouldContain("          dotnet restore \"$SYMBOL_SOLUTION\" --locked-mode\n          dotnet build \"$SYMBOL_SOLUTION\" -c Release --no-restore", StringComparison.Ordinal);
-        gate.ShouldContain("dotnet \"$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll\" coverage record-symbols\n", StringComparison.Ordinal);
+        gate.ShouldNotContain("dotnet build", StringComparison.Ordinal, "The gate reads the symbols that the build job recorded.");
+        gate.ShouldContain("          name: build-symbol-evidence\n          path: .\n", StringComparison.Ordinal);
+        gate.ShouldContain("          pattern: validation-*-evidence\n", StringComparison.Ordinal);
         gate.ShouldContain(
-            "          BASE_SHA=\"$(git rev-parse HEAD^1)\"\n"
-                + "          dotnet \"$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll\" coverage verify --report artifacts"
+            "          BASE_SHA: ${{ inputs.base-sha }}\n"
+                + "        shell: bash\n"
+                + "        run: dotnet \"$RUNNER_TEMP/sharedkernel-ci-tool/SharedKernel.CI.Tool.dll\" coverage verify --report artifacts"
                 + " --base \"$BASE_SHA\" --symbols TestResults/symbol-evidence.json\n",
             StringComparison.Ordinal);
-        gate.ShouldContain("          pattern: validation-*-evidence\n", StringComparison.Ordinal);
-        summary.ShouldContain("          COVERAGE_RESULT: ${{ needs.coverage-gate.result }}\n", StringComparison.Ordinal);
-        summary.ShouldContain(
-            "if [[ \"$EVENT_NAME\" == pull_request && \"$MATRIX\" != '[]' ]]; then\n"
-                + "              test \"$COVERAGE_RESULT\" = success || exit 1\n",
+        reusable.ShouldNotContain(
+            "pull_request.base.sha",
+            StringComparison.Ordinal,
+            "The base commit of the event can be older than the merge, so the comparison would include changes that are already on main.");
+        result.ShouldContain("    needs: [tests, build, format, coverage]\n    if: always()\n", StringComparison.Ordinal);
+        result.ShouldContain(
+            "          if [[ \"$EVENT_NAME\" == pull_request || \"$EVENT_NAME\" == merge_group ]]; then\n"
+                + "            test \"$COVERAGE_RESULT\" = success\n",
             StringComparison.Ordinal);
+        summary.ShouldContain("            test \"$VALIDATE_RESULT\" = success || exit 1\n", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -159,66 +188,63 @@ public sealed class WorkflowContractTests
     {
         // Arrange
         var root = PackagingConventionTestFiles.GetRepositoryRoot();
-        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+        var caller = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+        var reusable = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci-reusable.yml"));
+        var script = File.ReadAllText(Path.Combine(root, ".github", "ci", "post-build.sh"));
 
         // Act
-        var quality = WorkflowJobs.Read(workflow, "repository-quality");
+        var build = WorkflowJobs.Read(reusable, "build");
 
         // Assert
-        quality.ShouldContain(
-            "      - name: Check governed literals against every library of the solution build\n"
-                + "        if: needs.selection.outputs.build_required == 'true'\n"
-                + "        run: dotnet test --project tests/SharedKernel.Style.Analyzers.Tests.Unit/SharedKernel.Style.Analyzers.Tests.Unit.csproj -c Release --no-build --no-restore --explicit only\n",
+        WorkflowJobs.Read(caller, "validate").ShouldContain("      post-build-script: .github/ci/post-build.sh\n", StringComparison.Ordinal);
+        script.ShouldContain(
+            "dotnet test --project tests/SharedKernel.Style.Analyzers.Tests.Unit/SharedKernel.Style.Analyzers.Tests.Unit.csproj -c Release --no-build --no-restore --explicit only\n",
             StringComparison.Ordinal);
-        var governedCheck = quality.IndexOf("--explicit only", StringComparison.Ordinal);
-        quality.IndexOf("run: bash setup-dev.sh", StringComparison.Ordinal).ShouldBeInRange(0, governedCheck - 1);
-        quality.IndexOf("dotnet build TestResults/selection/quality.build.slnf", StringComparison.Ordinal).ShouldBeInRange(0, governedCheck - 1);
+        var postBuild = build.IndexOf("run: bash \"$POST_BUILD_SCRIPT\"", StringComparison.Ordinal);
+        build.IndexOf("target=TestResults/selection/quality.build.slnf", StringComparison.Ordinal).ShouldBeInRange(0, postBuild - 1);
+        build.IndexOf("dotnet build \"$target\" -c Release --no-restore", StringComparison.Ordinal).ShouldBeInRange(0, postBuild - 1);
     }
 
     [Fact]
-    public void Repository_quality_enforces_the_production_metrics_policy()
+    public void The_build_enforces_the_production_metrics_policy()
     {
         // Arrange
         var root = PackagingConventionTestFiles.GetRepositoryRoot();
-        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+        var reusable = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci-reusable.yml"));
 
         // Act
-        var quality = WorkflowJobs.Read(workflow, "repository-quality");
+        var script = File.ReadAllText(Path.Combine(root, ".github", "ci", "post-build.sh"));
 
         // Assert
-        quality.ShouldContain("git ls-files 'src/**/*.csproj' 'tools/**/*.csproj'", StringComparison.Ordinal);
-        quality.ShouldContain(".buildProjects[] | select(startswith(\"src/\") or startswith(\"tools/\"))", StringComparison.Ordinal);
-        quality.ShouldContain("-- scan \"$inventory\" .config/code-metrics/targets.json .config/code-metrics/allowances TestResults/code-metrics", StringComparison.Ordinal);
+        script.ShouldContain("git ls-files 'src/**/*.csproj' 'tools/**/*.csproj'", StringComparison.Ordinal);
+        script.ShouldContain(".buildProjects[] | select(startswith(\"src/\") or startswith(\"tools/\"))", StringComparison.Ordinal);
+        script.ShouldContain("-- scan \"$inventory\" .config/code-metrics/targets.json .config/code-metrics/allowances TestResults/code-metrics", StringComparison.Ordinal);
+        WorkflowJobs.Read(reusable, "build").ShouldContain("          name: production-code-metrics\n          path: TestResults/code-metrics/\n", StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Repository_quality_restores_the_whole_solution_before_a_selective_build_and_lock_checks()
+    public void The_build_restores_the_whole_solution_before_a_selective_build_and_lock_checks()
     {
         // Arrange
         var root = PackagingConventionTestFiles.GetRepositoryRoot();
-        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+        var reusable = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci-reusable.yml"));
+        var script = File.ReadAllText(Path.Combine(root, ".github", "ci", "post-build.sh"));
 
         // Act
-        var quality = WorkflowJobs.Read(workflow, "repository-quality");
+        var build = WorkflowJobs.Read(reusable, "build");
 
         // Assert
-        quality.ShouldContain(
-            "      - name: Verify lock coverage of the lock-free libraries\n"
-                + "        if: needs.selection.outputs.build_required == 'true'\n"
-                + "        run: dotnet run --project tools/SharedKernel.Versioning.Tool -c Release --no-build --no-restore -- verify-lock-coverage\n",
+        script.ShouldContain(
+            "dotnet run --project tools/SharedKernel.Versioning.Tool -c Release --no-build --no-restore -- verify-lock-coverage\n",
             StringComparison.Ordinal,
             "A whole-solution restore creates obj/project.assets.json for every lock-free library.");
-        quality.ShouldContain(
-            "if: needs.selection.outputs.build_required == 'true' && needs.selection.outputs.full_validation == 'false'\n"
-                + "        run: |\n"
-                + "          dotnet restore SharedKernel.slnx --locked-mode\n"
-                + "          dotnet build TestResults/selection/quality.build.slnf -c Release --no-restore\n",
+        build.ShouldContain(
+            "          dotnet restore \"$solution\" --locked-mode\n"
+                + "          dotnet build \"$target\" -c Release --no-restore\n",
             StringComparison.Ordinal);
-        var lockedRestore = quality.IndexOf("dotnet restore SharedKernel.slnx --locked-mode", StringComparison.Ordinal);
-        var verifyLocks = quality.IndexOf("-- verify-lock-coverage", StringComparison.Ordinal);
-        quality.IndexOf("path: TestResults/selection", StringComparison.Ordinal).ShouldBeInRange(0, lockedRestore - 1);
-        quality.IndexOf("run: bash setup-dev.sh", StringComparison.Ordinal).ShouldBeInRange(0, verifyLocks - 1);
-        lockedRestore.ShouldBeLessThan(verifyLocks);
+        var lockedRestore = build.IndexOf("dotnet restore \"$solution\" --locked-mode", StringComparison.Ordinal);
+        build.IndexOf("path: TestResults/selection", StringComparison.Ordinal).ShouldBeInRange(0, lockedRestore - 1);
+        lockedRestore.ShouldBeLessThan(build.IndexOf("run: bash \"$POST_BUILD_SCRIPT\"", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -238,20 +264,16 @@ public sealed class WorkflowContractTests
         // Assert
         needs.ShouldContain("source-build");
         needs.ShouldContain("validate");
+        needs.ShouldContain("contract-tests");
         summary.ShouldContain("          SOURCE_BUILD_RESULT: ${{ needs.source-build.result }}\n", StringComparison.Ordinal);
         summary.ShouldContain(
-            "if [[ \"$BUILD_REQUIRED\" == true ]]; then\n"
-                + "            if [[ \"$MATRIX\" == '[]' ]]; then\n"
-                + "              test \"$VALIDATE_RESULT\" = skipped || exit 1\n"
-                + "            else\n"
-                + "              test \"$VALIDATE_RESULT\" = success || exit 1\n"
-                + "            fi\n"
+            "            test \"$VALIDATE_RESULT\" = success || exit 1\n"
+                + "            test \"$CONTRACT_RESULT\" = success || exit 1\n"
                 + "            test \"$SOURCE_BUILD_RESULT\" = success || exit 1\n",
             StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData("tools/SharedKernel.CI.Tool", "select")]
     [InlineData("tools/SharedKernel.CI.Tool", "stage-candidate")]
     [InlineData("tools/SharedKernel.Versioning.Tool", "calculate")]
     [InlineData("tools/SharedKernel.Versioning.Tool", "create-candidate")]

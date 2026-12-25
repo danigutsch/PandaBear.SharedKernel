@@ -33,14 +33,14 @@ public sealed class RepositoryToolCallerTests
 
         // Act
         var selections = RepositoryToolCallers.Find(root)
-            .Where(static caller => caller.File == ".github/workflows/ci.yml" && caller.Arguments is ["select", ..])
+            .Where(static caller => caller.File == ".github/workflows/ci-selection-reusable.yml" && caller.Arguments is ["select", ..])
             .Select(static caller => string.Join(' ', caller.Arguments))
             .ToArray();
 
         // Assert
-        selections.ShouldBe(
-            ["select --base $BASE_SHA --candidate-excluded-source benchmarks/**/*.cs --github-output $GITHUB_OUTPUT"],
-            "An empty base selects every test project with a reason.");
+        selections.ShouldNotBeEmpty();
+        selections.ShouldAllSatisfy(static selection =>
+            selection.ShouldStartWith("select --base $BASE_SHA --github-output $GITHUB_OUTPUT", "An empty base selects every test project with a reason."));
     }
 
     [Fact]
@@ -106,10 +106,10 @@ public sealed class RepositoryToolCallerTests
     }
 
     [Theory]
-    [InlineData(".github/workflows/ci.yml", "select")]
-    [InlineData(".github/workflows/ci.yml", "run")]
-    [InlineData(".github/workflows/ci.yml", "record-symbols")]
-    [InlineData(".github/workflows/ci.yml", "verify")]
+    [InlineData(".github/workflows/ci-selection-reusable.yml", "select")]
+    [InlineData(".github/workflows/ci-reusable.yml", "run")]
+    [InlineData(".github/workflows/ci-reusable.yml", "record-symbols")]
+    [InlineData(".github/workflows/ci-reusable.yml", "verify")]
     [InlineData(".github/workflows/ci.yml", "stage-candidate")]
     [InlineData(".github/workflows/pr-metadata-reusable.yml", "verify-commit-message")]
     [InlineData(".github/workflows/prune-prereleases.yml", "prune-prereleases")]

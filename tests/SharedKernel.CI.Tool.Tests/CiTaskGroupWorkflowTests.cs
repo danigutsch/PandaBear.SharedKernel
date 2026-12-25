@@ -11,35 +11,35 @@ public static class CiTaskGroupWorkflowTests
         // Arrange
         var root = PackagingConventionTestFiles.GetRepositoryRoot();
         var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+        var selecting = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci-selection-reusable.yml"));
 
         // Act
-        var selection = WorkflowJobs.Read(workflow, "selection");
+        var selection = WorkflowJobs.Read(selecting, "selection");
 
         // Assert
         selection.ShouldContain(
             "          EVENT_NAME: ${{ github.event_name }}\n"
-                + "          PUSH_BEFORE: ${{ github.event.before }}\n",
+                + "          PUSH_BEFORE: ${{ github.event.before }}\n"
+                + "          MERGE_GROUP_BASE: ${{ github.event.merge_group.base_sha }}\n",
             StringComparison.Ordinal);
         selection.ShouldContain(
-            "-- resolve-base --event \"$EVENT_NAME\" --push-before \"$PUSH_BEFORE\" --github-output \"$GITHUB_OUTPUT\"\n"
+            " resolve-base --event \"$EVENT_NAME\" --push-before \"$PUSH_BEFORE\" --merge-group-base \"$MERGE_GROUP_BASE\" --github-output \"$GITHUB_OUTPUT\"\n"
                 + "          BASE_SHA=\"$(sed -n 's/^base_sha=//p' \"$GITHUB_OUTPUT\" | tail -n 1)\"\n",
             StringComparison.Ordinal,
             "Scheduled and ordinary manual runs resolve no base and select the whole solution.");
         workflow.ShouldContain("  push:\n    branches: [main]\n", StringComparison.Ordinal);
         workflow.ShouldContain("  schedule:\n", StringComparison.Ordinal);
-        selection.ShouldContain("inputs.candidate_version == '' && inputs.baseline_candidate_version == ''", StringComparison.Ordinal);
+        WorkflowJobs.Read(workflow, "selection").ShouldContain("inputs.candidate_version == '' && inputs.baseline_candidate_version == ''", StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData("ci.yml")]
-    [InlineData("actionlint-reusable.yml")]
-    public static void Pull_requests_are_compared_with_the_first_parent_of_the_tested_merge(string file)
+    [Fact]
+    public static void The_workflow_lint_compares_a_pull_request_with_the_first_parent_of_the_tested_merge()
     {
         // Arrange
         var root = PackagingConventionTestFiles.GetRepositoryRoot();
 
         // Act
-        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", file));
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "actionlint-reusable.yml"));
 
         // Assert
         workflow.ShouldContain("BASE_SHA=\"$(git rev-parse HEAD^1)\"\n", StringComparison.Ordinal);

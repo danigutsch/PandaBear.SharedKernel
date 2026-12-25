@@ -154,9 +154,10 @@ public static class BenchmarkPackageApplicabilityTests
         // Arrange
         var root = PackagingConventionTestFiles.GetRepositoryRoot();
         var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+        var selecting = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci-selection-reusable.yml"));
 
         // Act
-        var selection = WorkflowJobs.Read(workflow, "selection");
+        var selection = WorkflowJobs.Read(selecting, "selection");
         var candidate = WorkflowJobs.Read(workflow, "candidate");
         var linux = WorkflowJobs.Read(workflow, "linux-package-consumption");
         var windows = WorkflowJobs.Read(workflow, "windows-package-consumption");
@@ -164,7 +165,8 @@ public static class BenchmarkPackageApplicabilityTests
 
         // Assert
         selection.ShouldContain("candidate_required: ${{ steps.selection.outputs.candidate_required }}", StringComparison.Ordinal);
-        selection.ShouldContain("--candidate-excluded-source \"" + Exclusion + "\"", StringComparison.Ordinal);
+        selection.ShouldContain("args+=(--candidate-excluded-source \"$CANDIDATE_EXCLUDED_SOURCE\")", StringComparison.Ordinal);
+        WorkflowJobs.Read(workflow, "selection").ShouldContain("      candidate-excluded-source: " + Exclusion + "\n", StringComparison.Ordinal);
         candidate.ShouldContain("needs.selection.outputs.build_required == 'true'", StringComparison.Ordinal);
         candidate.ShouldContain("github.event_name != 'pull_request'", StringComparison.Ordinal);
         candidate.ShouldContain("needs.selection.outputs.full_validation != 'false'", StringComparison.Ordinal);

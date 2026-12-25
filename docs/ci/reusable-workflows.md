@@ -5,8 +5,8 @@ references each piece by full commit SHA of this repository, never by branch or 
 dependency: review the diff of the piece, then update every reference together. A reusable piece never receives
 secrets implicitly, and a called workflow cannot widen the permissions its caller grants.
 
-Application policy stays in the caller: triggers, concurrency groups, label handling, candidate staging, test
-slicing, quality gates, and license allow-list values.
+Application policy stays in the caller: triggers, concurrency groups, label handling, the slices and selection rules of
+`.config/sharedkernel-ci.json`, and license allow-list values.
 
 ## PR Metadata
 
@@ -89,7 +89,7 @@ repositories, such as this one, that need a full SHA but no manifest entry or ve
 
 Every external `uses:` reference in `.github/workflows` and `.github/actions` pins that SHA and repeats the version as
 its trailing comment (`uses: actions/checkout@<sha> # v6.0.2`). Tags and branches fail, whatever they name.
-`dotnet repo verify-action-pins` checks this and runs in the repository quality job of the validation workflow:
+`dotnet repo verify-action-pins` checks this and runs in the build job of the validation workflow:
 
 ```sh
 dotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release -- verify-action-pins
@@ -196,3 +196,69 @@ it from a `schedule` and a `workflow_dispatch` trigger, and run one config local
 | `shard` | empty | Run only this shard of `config`, as `index/count` from `plan-mutation-tests`. |
 | `stage-candidate` | `false` | Stage the candidate that `.config/sharedkernel-candidate.json` pins before the run, for a repository that restores SharedKernel packages from it, and run the tool built from the pinned revision. Set `source-ref` to that revision. |
 | `timeout-minutes` | `30` | Time limit of the job. |
+
+## Validation
+
+Two workflows validate a change. `ci-selection-reusable.yml` runs `dotnet ci resolve-base` and `dotnet ci select` for the event:
+it compares a pull request with the first parent of its merge commit, a push with the commit before it and a merge group with its
+base, and selects every project for a scheduled or manual run. It uploads the selection as the `selection-and-reasons` artifact
+and the compiled CI tool as a second artifact, so the tool is built once for a run. Its outputs are `build_required`,
+`full_validation`, `matrix`, `candidate_required`, `base_sha` and `ci_tool_artifact_id`.
+
+`ci-reusable.yml` takes those outputs and runs these jobs in parallel:
+
+| Job | Runs | Does |
+| --- | --- | --- |
+| `tests` | Once for each slice of `matrix`, when a build is required. | Runs `prepare-script`, then `dotnet ci run --slice` with coverage, and retains the evidence of the slice. |
+| `build` | When a build is required. | Restores the solution in locked mode and builds it in Release, or the quality or affected build filter of a selective run. Records symbol evidence for a pull request or a merge group, then runs `post-build-script` and retains `TestResults/code-metrics`. |
+| `format` | When a build is required. | Runs `dotnet ci verify-format` on a selective run and `dotnet format --verify-no-changes` on the solution otherwise. |
+| `coverage` | For a pull request or a merge group, after `tests` and `build` succeed. | Runs `dotnet ci coverage verify` on the evidence of the test jobs and the symbols of the build job. It builds nothing. |
+| `result` | Always. | Fails unless every job above has the result that the selection calls for. |
+
+The caller checks the result of the called workflow and nothing inside it. A change that needs no build skips every job but
+`result`. Selection is its own workflow because a job that depends on a called workflow waits for all of its jobs: a caller's own
+jobs, such as a package candidate, depend on the selection and start with the tests.
+
+| Input of `ci-selection-reusable.yml` | Default | Purpose |
+| --- | --- | --- |
+| `runner` | `ubuntu-latest` | Runner label of the job. |
+| `source-repository`, `source-ref` | empty | CI tool source, as for PR Metadata. |
+| `stage-candidate` | `false` | Stage the candidate that `.config/sharedkernel-candidate.json` pins, and use the tool built from the pinned revision. |
+| `candidate-excluded-source` | empty | Glob of changed sources that never require a package candidate. |
+
+| Input of `ci-reusable.yml` | Default | Purpose |
+| --- | --- | --- |
+| `runner` | `ubuntu-latest` | Runner label of every job. |
+| `source-repository`, `source-ref` | empty | Source of the setup actions, as for PR Metadata. |
+| `stage-candidate` | `false` | Stage the pinned candidate before each restore. |
+| `build-required`, `full-validation`, `matrix`, `base-sha`, `tool-artifact-id` | required | The outputs of the selection with the same names. |
+| `host-capabilities` | empty | `REQUIRE_HOST_CAPABILITIES` of the test jobs. |
+| `require-browser-tests` | `false` | Fail a browser test that cannot start its browser. |
+| `prepare-script` | empty | Bash script of the calling repository that a test job runs before its slice, with the slice name in `SLICE`. |
+| `post-build-script` | empty | Bash script of the calling repository that the build job runs after the build, with `FULL_VALIDATION` set. |
+| `build-before-format` | `false` | Build before the formatting check, for a repository whose analyzers are project references. |
+| `test-timeout-minutes` | `40` | Time limit of one test job. |
+
+The two scripts hold the steps that only one repository needs and that must run inside a job: a tool a slice needs on the runner,
+or a check that reads the build output. Every job checks the setup actions out into `tool-source` and removes that folder before
+it restores, builds or tests, so the workspace holds only the calling repository.
+
+```yaml
+jobs:
+  selection:
+    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/ci-selection-reusable.yml@<sha>
+    with:
+      source-repository: danigutsch/PandaBear.SharedKernel
+      source-ref: <sha>
+  validate:
+    needs: selection
+    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/ci-reusable.yml@<sha>
+    with:
+      source-repository: danigutsch/PandaBear.SharedKernel
+      source-ref: <sha>
+      build-required: ${{ needs.selection.outputs.build_required }}
+      full-validation: ${{ needs.selection.outputs.full_validation }}
+      matrix: ${{ needs.selection.outputs.matrix }}
+      base-sha: ${{ needs.selection.outputs.base_sha }}
+      tool-artifact-id: ${{ needs.selection.outputs.ci_tool_artifact_id }}
+```

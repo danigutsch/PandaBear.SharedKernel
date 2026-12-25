@@ -88,9 +88,8 @@ an exempt library and still lists its packages through the retained locks. `dotn
 that no committed lock file resolves; the remedy is to remove the project from the list, delete the property, and restore to create its lock
 file. Run it after a restore of the solution.
 
-The `repository-quality` job of the validation workflow enforces the same rule on every run that builds: after `setup-dev.sh`
-restores and builds the whole solution, or, on a run without full validation, after a locked restore of the whole solution and a
-build of the selected quality filter (`quality.build.slnf`), `dotnet release verify-lock-coverage` reads the restored assets of every lock-free library and
+The build job of the validation workflow enforces the same rule on every run that builds: after a locked restore of the whole
+solution and a build of it, or, on a run without full validation, of the selected quality filter (`quality.build.slnf`), `dotnet release verify-lock-coverage` reads the restored assets of every lock-free library and
 fails, naming `project: package@version`, for a pair that no committed lock resolves, or when a lock-free library has no restored assets.
 
 ## Central package versions
@@ -113,7 +112,7 @@ only that shape, and the samples it consumes set no selector property, so they g
 | `UseSdkMSBuildStringTools` | `Microsoft.NET.StringTools` 18.12.2 | The code-fix runner and its MSBuild workspace load the SDK's MSBuild at run time and compile against its StringTools; the Aspire test hosts keep their transitive 18.9.6. |
 | `UseNet10SdkRoslyn` | `Microsoft.CodeAnalysis.CSharp` 5.9.0 | When the repository builds for .NET 10, the Results generator compiles against a Roslyn that the .NET 10 SDK compiler loads. |
 
-`dotnet repo verify-msbuild-overrides` runs in the repository quality job and fails on a version on a
+`dotnet repo verify-msbuild-overrides` runs in the build job of the validation workflow and fails on a version on a
 `PackageReference`, or a `NoWarn` without an explaining comment directly above it; see the
 [repo tool README](../tools/SharedKernel.RepoConfig.Tool/README.md#msbuild-overrides).
 
