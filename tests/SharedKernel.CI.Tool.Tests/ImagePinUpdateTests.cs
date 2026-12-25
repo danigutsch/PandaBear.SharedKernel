@@ -1,0 +1,202 @@
+namespace SharedKernel.CI.Tool.Tests;
+
+/// <summary>Guards <c>ci update-image-pin</c>, which rewrites the tag and digest of a job image in workflow files.</summary>
+public sealed class ImagePinUpdateTests
+{
+    [Fact]
+    public async Task Without_force_the_changes_are_listed_and_no_file_is_written()
+    {
+        // Arrange
+        using var scenario = await ImagePinScenario.Create(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await scenario.Update();
+
+        // Assert
+        result.ShouldSucceed();
+        result.Output.ShouldBe(
+            $"{ImagePinScenario.Check}:6: {ImagePinScenario.OldReference}\n"
+            + $"{ImagePinScenario.Check}:14: {ImagePinScenario.OldReference}\n"
+            + $"{ImagePinScenario.Check}:20: {ImagePinScenario.OldReference}\n"
+            + $"{ImagePinScenario.Ci}:6: {ImagePinScenario.OldReference}\n"
+            + $"Preview: 4 references in 2 files would name {ImagePinScenario.NewReference}. Pass --force to write them.\n");
+        scenario.Read(ImagePinScenario.Check).ShouldBe(ImagePinScenario.CheckWorkflow(ImagePinScenario.OldReference));
+        scenario.Read(ImagePinScenario.Ci).ShouldBe(ImagePinScenario.CiWorkflow(ImagePinScenario.OldReference));
+    }
+
+    [Fact]
+    public async Task With_force_tag_and_digest_change_together_and_nothing_else_does()
+    {
+        // Arrange
+        using var scenario = await ImagePinScenario.Create(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await scenario.Update("--force");
+
+        // Assert
+        result.ShouldSucceed();
+        result.Output.ShouldEndWith($"Wrote 4 references in 2 files: they name {ImagePinScenario.NewReference}.\n", StringComparison.Ordinal);
+        scenario.Read(ImagePinScenario.Check).ShouldBe(ImagePinScenario.CheckWorkflow(ImagePinScenario.NewReference), "Comments, the other images and the layout stay.");
+        scenario.Read(ImagePinScenario.Ci).ShouldBe(ImagePinScenario.CiWorkflow(ImagePinScenario.NewReference), "Windows line endings stay.");
+    }
+
+    [Fact]
+    public async Task A_second_run_with_the_same_arguments_changes_nothing()
+    {
+        // Arrange
+        using var scenario = await ImagePinScenario.Create(TestContext.Current.CancellationToken);
+        var written = await scenario.Update("--force");
+        written.ShouldSucceed();
+
+        // Act
+        var result = await scenario.Update("--force");
+
+        // Assert
+        result.ShouldSucceed();
+        result.Output.ShouldBe($"Nothing to change: 4 references already name {ImagePinScenario.NewReference}.\n");
+        scenario.Read(ImagePinScenario.Check).ShouldBe(ImagePinScenario.CheckWorkflow(ImagePinScenario.NewReference));
+    }
+
+    [Fact]
+    public async Task The_written_files_pass_the_workflow_pin_check()
+    {
+        // Arrange
+        using var scenario = await ImagePinScenario.Create(TestContext.Current.CancellationToken);
+        var written = await scenario.Update("--force");
+        written.ShouldSucceed();
+
+        // Act
+        var result = await scenario.Run("verify-workflows", "--no-lint");
+
+        // Assert
+        result.ShouldSucceed();
+    }
+
+    [Fact]
+    public async Task A_byte_order_mark_stays_where_it_was()
+    {
+        // Arrange
+        using var scenario = await ImagePinScenario.Create(TestContext.Current.CancellationToken);
+        scenario.Write(ImagePinScenario.Ci, "\uFEFF" + ImagePinScenario.CiWorkflow(ImagePinScenario.OldReference));
+        await GitCheckout.CommitAll(scenario.Root, TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await scenario.Update("--force");
+
+        // Assert
+        result.ShouldSucceed();
+        var bytes = await File.ReadAllBytesAsync(Path.Combine(scenario.Root, ImagePinScenario.Ci), TestContext.Current.CancellationToken);
+        bytes.ShouldBe([0xEF, 0xBB, 0xBF, .. System.Text.Encoding.UTF8.GetBytes(ImagePinScenario.CiWorkflow(ImagePinScenario.NewReference))]);
+    }
+
+    [Theory]
+    [InlineData("--digest", "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210")]
+    [InlineData("--digest", "sha256:fedcba9876543210fedcba9876543210fedcba9876543210fedcba987654321")]
+    [InlineData("--digest", "sha256:fedcba9876543210fedcba9876543210fedcba9876543210fedcba98765432100")]
+    [InlineData("--digest", "sha256:FEDCBA9876543210fedcba9876543210fedcba9876543210fedcba9876543210")]
+    [InlineData("--digest", "sha512:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210")]
+    [InlineData("--tag", "2.0.0@sha256:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210")]
+    [InlineData("--tag", "-latest")]
+    [InlineData("--tag", "a b")]
+    [InlineData("--image", "registry.example.test/team/ci:2.0.0")]
+    [InlineData("--image", "team/ci")]
+    [InlineData("--image", "ci")]
+    [InlineData("--image", "registry.example.test/Team/ci")]
+    public async Task An_image_tag_or_digest_that_is_not_one_is_refused_before_any_file_is_read(string option, string value)
+    {
+        // Arrange
+        using var scenario = await ImagePinScenario.Create(TestContext.Current.CancellationToken);
+        string[] arguments = ["update-image-pin", "--image", ImagePinScenario.Image, "--tag", ImagePinScenario.NewTag, "--digest", ImagePinScenario.NewDigest, "--force"];
+        arguments[Array.IndexOf(arguments, option) + 1] = value;
+
+        // Act
+        var result = await scenario.Run(arguments);
+
+        // Assert
+        result.ShouldFail(2, option + " requires ");
+        scenario.Read(ImagePinScenario.Check).ShouldBe(ImagePinScenario.CheckWorkflow(ImagePinScenario.OldReference));
+    }
+
+    [Fact]
+    public async Task An_image_that_no_workflow_file_names_is_refused()
+    {
+        // Arrange
+        using var scenario = await ImagePinScenario.Create(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await scenario.Run("update-image-pin", "--image", "registry.example.test/team/other", "--tag", ImagePinScenario.NewTag, "--digest", ImagePinScenario.NewDigest, "--force");
+
+        // Assert
+        result.ShouldFail(2, "No workflow file names registry.example.test/team/other with a tag and a SHA-256 digest.");
+    }
+
+    [Theory]
+    [InlineData("--force")]
+    [InlineData("--root")]
+    public async Task A_file_with_uncommitted_changes_is_refused_and_no_file_is_written(string mode)
+    {
+        // Arrange
+        using var scenario = await ImagePinScenario.Create(TestContext.Current.CancellationToken);
+        var edited = ImagePinScenario.CiWorkflow(ImagePinScenario.OldReference) + "# edited\r\n";
+        scenario.Write(ImagePinScenario.Ci, edited);
+
+        // Act
+        var result = await scenario.Update(mode == "--force" ? ["--force"] : ["--root", "."]);
+
+        // Assert
+        result.ShouldFail(2, $"{ImagePinScenario.Ci} has changes that are not committed. Commit or discard them first.");
+        scenario.Read(ImagePinScenario.Ci).ShouldBe(edited);
+        scenario.Read(ImagePinScenario.Check).ShouldBe(ImagePinScenario.CheckWorkflow(ImagePinScenario.OldReference));
+    }
+
+    [Fact]
+    public async Task A_new_workflow_file_that_names_the_image_is_refused_until_it_is_committed()
+    {
+        // Arrange
+        using var scenario = await ImagePinScenario.Create(TestContext.Current.CancellationToken);
+        scenario.Write(".forgejo/workflows/new.yml", ImagePinScenario.CiWorkflow(ImagePinScenario.OldReference));
+
+        // Act
+        var result = await scenario.Update("--force");
+
+        // Assert
+        result.ShouldFail(2, ".forgejo/workflows/new.yml has changes that are not committed. Commit or discard them first.");
+    }
+
+    [Fact]
+    public async Task An_uncommitted_change_in_a_file_that_does_not_name_the_image_is_left_alone()
+    {
+        // Arrange
+        using var scenario = await ImagePinScenario.Create(TestContext.Current.CancellationToken);
+        scenario.Write(".forgejo/workflows/other.yml", "on: push\njobs: {}\n");
+        scenario.Write("README.md", "text\n");
+
+        // Act
+        var result = await scenario.Update("--force");
+
+        // Assert
+        result.ShouldSucceed();
+        scenario.Read(".forgejo/workflows/other.yml").ShouldBe("on: push\njobs: {}\n");
+    }
+
+    [Fact]
+    public async Task A_directory_that_is_no_git_checkout_is_refused()
+    {
+        // Arrange
+        using var directory = new TemporaryDirectory();
+        Directory.CreateDirectory(Path.Combine(directory.Path, ".forgejo/workflows"));
+        await File.WriteAllTextAsync(Path.Combine(directory.Path, ImagePinScenario.Check), ImagePinScenario.CheckWorkflow(ImagePinScenario.OldReference), TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await RepositoryToolInvocation.Run(
+            directory.Path,
+            ["update-image-pin", "--image", ImagePinScenario.Image, "--tag", ImagePinScenario.NewTag, "--digest", ImagePinScenario.NewDigest, "--force"],
+            GitCheckout.RealGit(new ProcessLog()),
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ExitCode.ShouldBe(2);
+        var content = await File.ReadAllTextAsync(Path.Combine(directory.Path, ImagePinScenario.Check), TestContext.Current.CancellationToken);
+        content.ShouldBe(ImagePinScenario.CheckWorkflow(ImagePinScenario.OldReference));
+    }
+}
