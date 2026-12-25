@@ -330,6 +330,7 @@ flowchart TB
     candidate[candidate]
     linux_package_consumption[linux-package-consumption]
     windows_package_consumption[windows-package-consumption]
+    windows_contract_tests[windows-contract-tests]
     contract_tests[contract-tests]
     repository_quality[repository-quality]
     published_candidate_consumption[published-candidate-consumption]
@@ -341,6 +342,7 @@ flowchart TB
     selection --> candidate
     candidate --> linux_package_consumption
     candidate --> windows_package_consumption
+    selection --> windows_contract_tests
     selection --> contract_tests
     trigger --> repository_quality
     trigger --> published_candidate_consumption

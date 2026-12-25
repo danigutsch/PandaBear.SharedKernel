@@ -357,7 +357,7 @@ incrementally. Each wrapped tool and the libraries it wraps:
    installs it and runs the installed command with `--help` on Linux and Windows.
 3. Add System.CommandLine's `DiagramDirective` to the root command, so consumer caller tests can parse command lines
    with `[diagram]` without running them.
-4. Write the packed README, and add the test project to the `windows-package-consumption` job's test step when
+4. Write the packed README, and add the test project to the `windows-contract-tests` job's test step when
    consumers run the tool on Windows.
 
 ## C# code metrics

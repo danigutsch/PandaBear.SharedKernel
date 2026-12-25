@@ -210,6 +210,28 @@ jobs:
       - name: Verify native encrypted file operations from the candidate
         timeout-minutes: 5
         run: dotnet run --property:ImportDirectoryBuildProps=false --file .github/ci/RunSecretsFiles.cs -- artifacts/candidate
+      - name: Retain Windows compatibility evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-package-evidence
+          path: artifacts/candidate/**/candidate.json
+          if-no-files-found: error
+
+  windows-contract-tests:
+    needs: selection
+    # The condition of the candidate job: these tests guard what a package candidate is built from.
+    if: >-
+      needs.selection.outputs.build_required == 'true' &&
+      (github.event_name != 'pull_request' || needs.selection.outputs.full_validation != 'false' ||
+      needs.selection.outputs.matrix != '[]' || needs.selection.outputs.candidate_required != 'false')
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-dotnet-tool
       - name: Validate Windows setup and workflow contracts
         shell: pwsh
         run: |
@@ -237,12 +259,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet test --project tests/SharedKernel.Aspire.Hosting.K6.Tests.Component/SharedKernel.Aspire.Hosting.K6.Tests.Component.csproj -c Release --no-restore
           exit $LASTEXITCODE
-      - name: Retain Windows compatibility evidence
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: windows-package-evidence
-          path: artifacts/candidate/**/candidate.json
-          if-no-files-found: error
 
   contract-tests:
     needs: selection
@@ -476,7 +492,7 @@ jobs:
 
   validation-summary:
     name: ${{ github.event.action == 'labeled' && github.event.label.name != 'ci:rerun' && 'Ignored label event' || 'SharedKernel Validation' }}
-    needs: [selection, validate, contract-tests, source-build, candidate, linux-package-consumption, windows-package-consumption, repository-quality, published-candidate-consumption, published-candidate-comparison]
+    needs: [selection, validate, contract-tests, windows-contract-tests, source-build, candidate, linux-package-consumption, windows-package-consumption, repository-quality, published-candidate-consumption, published-candidate-comparison]
     if: ${{ always() && (github.event.action != 'labeled' || github.event.label.name == 'ci:rerun') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -500,6 +516,7 @@ jobs:
           CANDIDATE_RESULT: ${{ needs.candidate.result }}
           LINUX_RESULT: ${{ needs.linux-package-consumption.result }}
           WINDOWS_RESULT: ${{ needs.windows-package-consumption.result }}
+          WINDOWS_CONTRACT_RESULT: ${{ needs.windows-contract-tests.result }}
         run: |
           if [[ -n "$PUBLISHED_BASELINE_VERSION" && -z "$PUBLISHED_CANDIDATE_VERSION" ]]; then
             echo "baseline_candidate_version requires candidate_version." >&2
@@ -527,7 +544,7 @@ jobs:
             if [[ "$EVENT_NAME" == pull_request && "$FULL_VALIDATION" == false && "$MATRIX" == '[]' && "$CANDIDATE_REQUIRED" == false ]]; then
               expected_package_result=skipped
             fi
-            for result in "$CANDIDATE_RESULT" "$LINUX_RESULT" "$WINDOWS_RESULT"; do
+            for result in "$CANDIDATE_RESULT" "$LINUX_RESULT" "$WINDOWS_RESULT" "$WINDOWS_CONTRACT_RESULT"; do
               test "$result" = "$expected_package_result" || exit 1
             done
           elif [[ "$BUILD_REQUIRED" != false ]]; then
