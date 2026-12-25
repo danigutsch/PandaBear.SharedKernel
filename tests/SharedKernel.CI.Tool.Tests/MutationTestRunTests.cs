@@ -49,8 +49,27 @@ public sealed class MutationTestRunTests : IDisposable
             Path.Combine(scope.Root, "tests", "Core.Tests"),
             Path.Combine(scope.Root, "tests", "Other.Tests"),
         ]);
-        result.Output.ShouldContain("==> " + DomainConfig + "\nmutation score stryker-domain.json", StringComparison.Ordinal);
-        result.Output.ShouldContain("==> " + OtherConfig + "\nmutation score stryker-config.json", StringComparison.Ordinal);
+        result.Output.ShouldContain("==> " + DomainConfig + "\n", StringComparison.Ordinal);
+        result.Output.ShouldContain("==> " + OtherConfig + "\n", StringComparison.Ordinal);
+    }
+
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task The_output_of_a_run_that_fails_reaches_standard_output()
+    {
+        // Arrange
+        scope.ConfigureMutation(FailingConfig);
+        FakeExecutable.WriteScript(Stryker, """
+            echo "tested 1 of 2 mutants"
+            exit 3
+            """);
+
+        // Act
+        var result = await CiToolProcess.Run(scope.Root, ["run-mutation-tests"], new Dictionary<string, string?>(), TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ExitCode.ShouldBe(2, result.Error);
+        result.Output.ShouldContain("tested 1 of 2 mutants", StringComparison.Ordinal, "A run that fails or is stopped still shows how far it came.");
     }
 
     [UnixFact]
@@ -98,7 +117,7 @@ public sealed class MutationTestRunTests : IDisposable
         ];
         first.ExitCode.ShouldBe(2, first.Error);
         firstLog.ShouldBe([scope.Root + "|dotnet tool install dotnet-stryker --version 4.15.0 --tool-path " + ToolPath, .. strykerRuns]);
-        first.Output.ShouldContain("mutation score stryker-domain.json", StringComparison.Ordinal);
+        first.Output.ShouldMatch("==> " + DomainConfig + @"\n\[\d\d:\d\d:\d\d\] mutation score stryker-domain\.json\n");
         first.Output.ShouldNotContain(OtherConfig, StringComparison.Ordinal);
         first.Error.ShouldContain("Command failed (3): " + Stryker + " --config-file stryker-failing.json", StringComparison.Ordinal);
         first.Error.ShouldContain("mutation score stryker-failing.json", StringComparison.Ordinal);
@@ -131,7 +150,7 @@ public sealed class MutationTestRunTests : IDisposable
             "dotnet tool install dotnet-stryker --version 4.15.0 --tool-path " + ToolPath,
             Stryker + " --config-file stryker-config.json",
         ]);
-        result.Output.ShouldContain("==> " + OtherConfig + "\nmutation score stryker-config.json", StringComparison.Ordinal);
+        result.Output.ShouldContain("==> " + OtherConfig + "\n", StringComparison.Ordinal);
         result.Output.ShouldNotContain(DomainConfig, StringComparison.Ordinal);
     }
 

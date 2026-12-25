@@ -14,10 +14,10 @@ internal static class MutationTestRun
     /// </summary>
     /// <param name="root">The repository root.</param>
     /// <param name="mutation">The configured Stryker version and config files.</param>
-    /// <param name="run">Runs a child process and returns its standard output.</param>
+    /// <param name="run">Runs a child process and writes its output as it arrives.</param>
     /// <param name="only">The one configured config file to run, or <see langword="null"/> to run all of them.</param>
     /// <param name="shard">The shard of <paramref name="only"/> to run, as <c>index/count</c>, or <see langword="null"/> for the whole config.</param>
-    /// <param name="output">Receives a line for each config and the output of each Stryker run.</param>
+    /// <param name="output">Receives a line for each config.</param>
     /// <param name="ct">Cancels the running process.</param>
     /// <exception cref="InvalidOperationException"><paramref name="only"/> is not configured, <paramref name="shard"/> is given without it or names no shard of it, a config file is missing, or the installation or a Stryker run failed.</exception>
     public static async Task Run(
@@ -46,19 +46,13 @@ internal static class MutationTestRun
         var stryker = Path.Combine(toolPath, OperatingSystem.IsWindows() ? PackageId + ".exe" : PackageId);
         if (!File.Exists(stryker))
         {
-            var installOutput = await run(
-                "dotnet", ["tool", "install", PackageId, "--version", mutation.StrykerVersion, "--tool-path", toolPath], root, ct).ConfigureAwait(false);
-            await output.WriteAsync(installOutput.AsMemory(), CancellationToken.None)
-                .ConfigureAwait(false);
+            await run("dotnet", ["tool", "install", PackageId, "--version", mutation.StrykerVersion, "--tool-path", toolPath], root, ct).ConfigureAwait(false);
         }
 
         for (var index = 0; index < configFiles.Length; index++)
         {
             await output.WriteLineAsync(("==> " + selected[index].Label).AsMemory(), CancellationToken.None).ConfigureAwait(false);
-            var mutationOutput = await run(
-                stryker, Arguments(configFiles[index], selected[index].Mutate), Path.GetDirectoryName(configFiles[index])!, ct).ConfigureAwait(false);
-            await output.WriteAsync(mutationOutput.AsMemory(), CancellationToken.None)
-                .ConfigureAwait(false);
+            await run(stryker, Arguments(configFiles[index], selected[index].Mutate), Path.GetDirectoryName(configFiles[index])!, ct).ConfigureAwait(false);
         }
     }
 
