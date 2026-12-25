@@ -5,10 +5,10 @@
         <PackAsTool>true</PackAsTool>
         <ToolCommandName>syspackages</ToolCommandName>
         <PackageId>PandaBear.SharedKernel.Packages.Tool</PackageId>
-        <Description>Compares the packages that .config/sharedkernel-packages.json declares per package manager with the installed packages, installs them only on request, and refuses a declaration in which a package has more than one owner.</Description>
+        <Description>Compares the packages that .config/sharedkernel-packages.json declares per package manager with the installed packages, installs them only on request, and refuses a declaration in which a package has more than one owner. Installs the pinned release archives and executables that .config/sharedkernel-externals.json declares.</Description>
         <RootNamespace>SharedKernel.Packages.Tool</RootNamespace>
         <PackageReadmeFile>README.md</PackageReadmeFile>
-        <PackageTags>packages;apt;cargo;npm;flatpak;snap;homebrew;dotnet-tool</PackageTags>
+        <PackageTags>packages;release-assets;apt;cargo;npm;flatpak;snap;homebrew;dotnet-tool</PackageTags>
         <IsAotCompatible>true</IsAotCompatible>
     </PropertyGroup>
 

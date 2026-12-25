@@ -51,8 +51,12 @@ internal static class PackageReaderSupport
             return (null, $"{tool} could not run: {exception.Message}");
         }
 
-        return output.ExitCode == 0 ? (output, null) : (null, $"{tool} failed with exit code {output.ExitCode}.{Detail(output.StandardError)}");
+        return output.ExitCode == 0 ? (output, null) : (null, Failed(tool, output.ExitCode, output.StandardError));
     }
+
+    /// <summary>Describes a tool that exited with a non-zero code, with the first line of its error output.</summary>
+    public static string Failed(string tool, int exitCode, string standardError) =>
+        $"{tool} failed with exit code {exitCode}.{Detail(standardError)}";
 
     /// <summary>
     /// Describes a tool run from an absolute path without a shell, with redirected streams and an empty standard input, in

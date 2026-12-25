@@ -3,7 +3,8 @@
 A model of the packages on a machine with validated names, versions, checksum pins, and package sets.
 `dotnet syspackages` reads `.config/sharedkernel-packages.json`, compares installed packages with the
 declaration, and checks update candidates against advisories and a minimum release age. A host can also
-reconcile a declaration through execution ports it supplies. Targets .NET 11.
+reconcile a declaration through execution ports it supplies. `ExternalAssetInstaller` installs the pinned release archives and
+executables that `.config/sharedkernel-externals.json` declares. Targets .NET 11.
 
 For an Ubuntu host, construct `AptBootstrap` with a read-only process runner and an approved privileged runner for the
 same target. `Plan` accepts a `PackageSet` and reads the guest's dpkg database. `Apply` refreshes the configured apt
@@ -46,6 +47,19 @@ var updates = await inventory.CheckUpdates(
   `Prepare` validates a replacement list for that manager and returns the new file, or `null` when nothing changes, and
   `Save` writes it only while the file still matches the opened bytes, under a lock, through a temporary file that keeps
   the file mode. A file changed in the meantime throws `InvalidOperationException`; open the edit again.
+- `ExternalsConfiguration.Read` reads `.config/sharedkernel-externals.json` the same way and returns a `Result`. Every problem is an
+  `invalid` error whose detail names the file, the JSON path, and the target of the entry. The
+  [tool README](../../../tools/SharedKernel.Packages.Tool/README.md#external-asset-configuration) describes the format.
+- `ExternalAssetInstaller` takes an `HttpClient`, an `IExecutableResolver`, the home directory, and the repository root. `Plan`
+  reads only local files and lists the assets for this platform that differ from their pins; an asset whose target cannot be
+  read or cannot take it carries a `Problem`, and `Replaces` tells whether something exists at the target. `Apply` installs what
+  a new plan lists and plans again. It checks each download against its SHA-256 before anything reads it, and the extracted tree
+  or executable against its own pin before it replaces the previous installation. The previous tree of an archive is kept beside
+  the target and named in `ExternalAssetOutcome.Detail`; the caller or the user deletes it. A failed asset keeps its previous
+  installation, has its reason in `ExternalAssetOutcome.Detail`, and does not stop the later ones;
+  `ExternalAssetReport.IsComplete` means that the second plan is empty. `xz` and `bzip2` content is decoded by the external
+  programs of these names, only after it passed its pin, with a limit on their time and output. Give the client a timeout above
+  ten minutes, which is the installer's own limit for one download, and let it follow HTTPS redirects.
 - `PackageInventory` takes an `IProcessRunner` and an `IExecutableResolver`. The host decides how to display its reports
   and which exit codes they map to. `Plan` finds every manager's listing
   program first and runs nothing when one is missing (`PackagePlanReport.MissingTools`); otherwise each `ManagerPlan`
