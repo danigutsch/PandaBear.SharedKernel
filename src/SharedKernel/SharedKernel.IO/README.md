@@ -146,6 +146,7 @@ platform choice; nothing here knows a release host or a tool.
 | --- | --- | --- |
 | Plan an executable | `InstalledExecutable.Matches(path, sha256, ct)` | No |
 | Plan a directory | `FileTree.Matches(root, treeSha256, ct)` | No |
+| Plan a directory that its tool writes files into | `FileTree.Matches(root, treeSha256, ignoredFiles, ct)` | No |
 | Fetch | `PinnedDownload.Read(client, uri, algorithm, digest, maxBytes, ct)` | Yes |
 | Take one archive member | `TarContent.CopyFile(tar, member, destination, maxBytes, ct)` | No |
 | Read a tar or ZIP containing exactly one regular file | `TarContent.ReadSingleFile(tar, member, maxBytes, ct)` or `ZipContent.ReadSingleFile(zip, member, maxBytes, ct)` | No |
@@ -198,6 +199,10 @@ if (!await InstalledExecutable.Matches(path, asset.InstalledSha256, ct))
 forward-slash path relative to the root, a zero byte, the state, a zero byte, in UTF-8. The state is `directory`,
 `link <target>`, or `file <SHA-256>` or `executable <SHA-256>` with the uppercase content digest. Links are recorded and
 never followed.
+
+`FileTree.Digest(root, ignoredFiles, ct)` and `FileTree.Matches(root, treeSha256, ignoredFiles, ct)` leave out files that a tool
+writes into its own installation directory, such as a log. `ignoredFiles` holds paths relative to the root with forward
+slashes, compared exactly. A file at such a path adds no record; a link or a directory there is recorded as everywhere else.
 
 `TarContent.Extract` leaves the entries written so far when it fails. Extract into a staging directory, verify it with
 `FileTree.Matches`, then publish it with `FileTree.Replace`, and delete the staging directory on failure. The

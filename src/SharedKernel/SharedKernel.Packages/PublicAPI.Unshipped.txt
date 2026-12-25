@@ -285,3 +285,29 @@ SharedKernel.Packages.SystemPackageInstaller.SystemPackageInstaller(SharedKernel
 static SharedKernel.Packages.MisePackageTools.Select(SharedKernel.Processes.IExecutableResolver! executables, SharedKernel.Processes.IProcessRunner! observer, string! workingDirectory, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.MisePackageTools!>!
 static SharedKernel.Packages.PackageInstallationPolicy.Default.get -> SharedKernel.Packages.PackageInstallationPolicy!
 static SharedKernel.Packages.SystemPackageInstaller.Classify(SharedKernel.Packages.PackageManagerKind manager, SharedKernel.Packages.PackageChange! change) -> SharedKernel.Packages.PackageChangePrivilege
+SharedKernel.Packages.ExternalAsset
+SharedKernel.Packages.ExternalAsset.Kind.get -> SharedKernel.Packages.ExternalAssetKind
+SharedKernel.Packages.ExternalAsset.Problem.get -> string?
+SharedKernel.Packages.ExternalAsset.Replaces.get -> bool
+SharedKernel.Packages.ExternalAsset.Target.get -> string!
+SharedKernel.Packages.ExternalAssetInstaller
+SharedKernel.Packages.ExternalAssetInstaller.Apply(SharedKernel.Packages.ExternalsConfiguration! configuration, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.ExternalAssetReport!>!
+SharedKernel.Packages.ExternalAssetInstaller.ExternalAssetInstaller(System.Net.Http.HttpClient! client, SharedKernel.Processes.IExecutableResolver! executables, string! homeDirectory, string! repositoryRoot) -> void
+SharedKernel.Packages.ExternalAssetInstaller.Plan(SharedKernel.Packages.ExternalsConfiguration! configuration, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.ExternalAssetPlan!>!
+SharedKernel.Packages.ExternalAssetKind
+SharedKernel.Packages.ExternalAssetKind.Archive = 0 -> SharedKernel.Packages.ExternalAssetKind
+SharedKernel.Packages.ExternalAssetKind.Executable = 1 -> SharedKernel.Packages.ExternalAssetKind
+SharedKernel.Packages.ExternalAssetOutcome
+SharedKernel.Packages.ExternalAssetOutcome.Asset.get -> SharedKernel.Packages.ExternalAsset!
+SharedKernel.Packages.ExternalAssetOutcome.Detail.get -> string?
+SharedKernel.Packages.ExternalAssetOutcome.Installed.get -> bool
+SharedKernel.Packages.ExternalAssetPlan
+SharedKernel.Packages.ExternalAssetPlan.DeclaredCount.get -> int
+SharedKernel.Packages.ExternalAssetPlan.Pending.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.ExternalAsset!>!
+SharedKernel.Packages.ExternalAssetReport
+SharedKernel.Packages.ExternalAssetReport.IsComplete.get -> bool
+SharedKernel.Packages.ExternalAssetReport.Outcomes.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.ExternalAssetOutcome!>!
+SharedKernel.Packages.ExternalAssetReport.Remaining.get -> SharedKernel.Packages.ExternalAssetPlan!
+SharedKernel.Packages.ExternalsConfiguration
+const SharedKernel.Packages.ExternalsConfiguration.RelativePath = ".config/sharedkernel-externals.json" -> string!
+static SharedKernel.Packages.ExternalsConfiguration.Read(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Packages.ExternalsConfiguration!>>!

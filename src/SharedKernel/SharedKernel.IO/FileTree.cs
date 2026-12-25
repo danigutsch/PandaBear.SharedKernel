@@ -24,9 +24,27 @@ public static class FileTree
     /// <exception cref="IOException">An entry cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">Access is denied.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
-    public static async Task<string> Digest(string root, CancellationToken ct)
+    public static async Task<string> Digest(string root, CancellationToken ct) => await Digest(root, [], ct).ConfigureAwait(false);
+
+    /// <summary>
+    /// Computes the digest of the tree below <paramref name="root"/> as <see cref="Digest(string, CancellationToken)"/> does,
+    /// without the files that a tool writes into its own installation directory, such as a log. A file at an ignored path
+    /// contributes nothing; a link or a directory there is recorded as everywhere else.
+    /// </summary>
+    /// <param name="root">The directory that holds the tree.</param>
+    /// <param name="ignoredFiles">The ignored paths, relative to the root, with forward slashes, compared exactly.</param>
+    /// <param name="ct">Cancels the read.</param>
+    /// <returns>The digest as 64 uppercase hexadecimal digits.</returns>
+    /// <exception cref="ArgumentException"><paramref name="root"/> is null or empty.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="ignoredFiles"/> is null.</exception>
+    /// <exception cref="DirectoryNotFoundException"><paramref name="root"/> does not exist.</exception>
+    /// <exception cref="IOException">An entry cannot be read.</exception>
+    /// <exception cref="UnauthorizedAccessException">Access is denied.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
+    public static async Task<string> Digest(string root, IReadOnlyCollection<string> ignoredFiles, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrEmpty(root);
+        ArgumentNullException.ThrowIfNull(ignoredFiles);
         var top = Path.GetFullPath(root);
         var entries = new SortedDictionary<string, string>(StringComparer.Ordinal);
         var pending = new Stack<DirectoryInfo>();
@@ -46,14 +64,9 @@ public static class FileTree
                     entries.Add(path, "directory");
                     pending.Push(child);
                 }
-                else
+                else if (!ignoredFiles.Contains(path, StringComparer.Ordinal))
                 {
-                    var stream = new FileStream(entry.FullName, new FileStreamOptions { Options = FileOptions.Asynchronous | FileOptions.SequentialScan });
-                    await using (stream.ConfigureAwait(false))
-                    {
-                        var kind = !OperatingSystem.IsWindows() && (entry.UnixFileMode & UnixFileMode.UserExecute) != 0 ? "executable " : "file ";
-                        entries.Add(path, kind + Convert.ToHexString(await SHA256.HashDataAsync(stream, ct).ConfigureAwait(false)));
-                    }
+                    entries.Add(path, await FileState(entry, ct).ConfigureAwait(false));
                 }
             }
         }
@@ -67,8 +80,18 @@ public static class FileTree
         return Convert.ToHexString(digest.GetHashAndReset());
     }
 
+    private static async Task<string> FileState(FileSystemInfo file, CancellationToken ct)
+    {
+        var stream = new FileStream(file.FullName, new FileStreamOptions { Options = FileOptions.Asynchronous | FileOptions.SequentialScan });
+        await using (stream.ConfigureAwait(false))
+        {
+            var kind = !OperatingSystem.IsWindows() && (file.UnixFileMode & UnixFileMode.UserExecute) != 0 ? "executable " : "file ";
+            return kind + Convert.ToHexString(await SHA256.HashDataAsync(stream, ct).ConfigureAwait(false));
+        }
+    }
+
     /// <summary>
-    /// Reports whether <paramref name="root"/> is a directory whose <see cref="Digest"/> equals the pin. A missing
+    /// Reports whether <paramref name="root"/> is a directory whose <see cref="Digest(string, CancellationToken)"/> equals the pin. A missing
     /// directory, a link and a file report <see langword="false"/>.
     /// </summary>
     /// <param name="root">The installed directory.</param>
@@ -79,14 +102,32 @@ public static class FileTree
     /// <exception cref="IOException">An entry cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">Access is denied.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
-    public static async Task<bool> Matches(string root, string sha256, CancellationToken ct)
+    public static async Task<bool> Matches(string root, string sha256, CancellationToken ct) => await Matches(root, sha256, [], ct).ConfigureAwait(false);
+
+    /// <summary>
+    /// Reports whether <paramref name="root"/> is a directory whose
+    /// <see cref="Digest(string, IReadOnlyCollection{string}, CancellationToken)"/> equals the pin. A missing directory, a
+    /// link and a file report <see langword="false"/>.
+    /// </summary>
+    /// <param name="root">The installed directory.</param>
+    /// <param name="sha256">The pinned tree digest as 64 hexadecimal digits.</param>
+    /// <param name="ignoredFiles">The ignored paths, relative to the root, with forward slashes, compared exactly.</param>
+    /// <param name="ct">Cancels the read.</param>
+    /// <returns>Whether nothing needs to be installed.</returns>
+    /// <exception cref="ArgumentException"><paramref name="root"/> is null or empty, or <paramref name="sha256"/> is not a SHA-256 value.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="ignoredFiles"/> is null.</exception>
+    /// <exception cref="IOException">An entry cannot be read.</exception>
+    /// <exception cref="UnauthorizedAccessException">Access is denied.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
+    public static async Task<bool> Matches(string root, string sha256, IReadOnlyCollection<string> ignoredFiles, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrEmpty(root);
         _ = Sha256Pin.Parse(sha256);
+        ArgumentNullException.ThrowIfNull(ignoredFiles);
         var directory = new DirectoryInfo(root);
         return directory.Exists
             && directory.LinkTarget is null
-            && string.Equals(await Digest(root, ct).ConfigureAwait(false), sha256, StringComparison.OrdinalIgnoreCase);
+            && string.Equals(await Digest(root, ignoredFiles, ct).ConfigureAwait(false), sha256, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Populates a private sibling directory, then publishes the completed tree only if the target is still absent.</summary>
@@ -130,7 +171,7 @@ public static class FileTree
     /// <summary>
     /// Moves the verified directory <paramref name="staged"/> to <paramref name="target"/>. An existing target is first
     /// renamed beside itself and comes back when the move fails. Both paths must be on one volume, so each step is a
-    /// rename. A process that ends between the two renames leaves no target, which <see cref="Matches"/> reports, and the
+    /// rename. A process that ends between the two renames leaves no target, which <see cref="Matches(string, string, CancellationToken)"/> reports, and the
     /// previous tree under its new name. Missing parent directories are created.
     /// </summary>
     /// <param name="staged">The complete new tree, for example the directory <see cref="TarContent.Extract"/> filled.</param>

@@ -3,8 +3,8 @@
     <PropertyGroup>
         <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
         <PackageId>PandaBear.SharedKernel.Packages</PackageId>
-        <Description>Package declarations and convergence, including verified Ubuntu apt bootstrap: validated package names and versions, the .config/sharedkernel-packages.json declaration, installed-state readers, a plan of missing or mismatched packages, and update decisions against advisories and a minimum release age.</Description>
-        <PackageTags>packages;apt;cargo;npm;flatpak;snap;homebrew;osv;shared-kernel;dotnet</PackageTags>
+        <Description>Package declarations and convergence, including verified Ubuntu apt bootstrap: validated package names and versions, the .config/sharedkernel-packages.json declaration, installed-state readers, a plan of missing or mismatched packages, update decisions against advisories and a minimum release age, and pinned release archives and executables from .config/sharedkernel-externals.json.</Description>
+        <PackageTags>packages;release-assets;apt;cargo;npm;flatpak;snap;homebrew;osv;shared-kernel;dotnet</PackageTags>
         <PackageReadmeFile>README.md</PackageReadmeFile>
     </PropertyGroup>
 
@@ -15,6 +15,7 @@
     <ItemGroup>
         <ProjectReference Include="..\SharedKernel.ConfigurationFiles\SharedKernel.ConfigurationFiles.csproj" />
         <ProjectReference Include="..\SharedKernel.Domain\SharedKernel.Domain.csproj" />
+        <ProjectReference Include="..\SharedKernel.IO\SharedKernel.IO.csproj" />
         <ProjectReference Include="..\SharedKernel.Processes\SharedKernel.Processes.csproj" />
         <ProjectReference Include="..\SharedKernel.Results\SharedKernel.Results.csproj" />
     </ItemGroup>
