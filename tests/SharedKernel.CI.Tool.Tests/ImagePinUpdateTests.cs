@@ -284,4 +284,77 @@ public sealed class ImagePinUpdateTests
         result.ShouldSucceed();
         scenario.Read(".forgejo/workflows/aliases.yml").ShouldContain(ImagePinScenario.NewReference, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task A_workflow_file_that_is_a_link_is_refused_and_no_file_is_written()
+    {
+        // Arrange
+        if (OperatingSystem.IsWindows())
+        {
+            // WHY: Creating a symbolic link needs a privilege on Windows.
+            return;
+        }
+
+        using var scenario = await ImagePinScenario.Create(TestContext.Current.CancellationToken);
+        File.CreateSymbolicLink(Path.Combine(scenario.Root, ".forgejo/workflows/linked.yml"), Path.Combine(scenario.Root, ImagePinScenario.Check));
+
+        // Act
+        var result = await scenario.Update("--force");
+
+        // Assert
+        result.ShouldFail(2, ".forgejo/workflows/linked.yml is a link or larger than 1 MiB, so it cannot be updated.");
+        scenario.Read(ImagePinScenario.Check).ShouldBe(ImagePinScenario.CheckWorkflow(ImagePinScenario.OldReference));
+    }
+
+    [Fact]
+    public async Task A_workflow_directory_that_is_a_link_is_refused_and_no_file_is_written()
+    {
+        // Arrange
+        if (OperatingSystem.IsWindows())
+        {
+            // WHY: Creating a symbolic link needs a privilege on Windows.
+            return;
+        }
+
+        using var scenario = await ImagePinScenario.Create(TestContext.Current.CancellationToken);
+        Directory.CreateSymbolicLink(Path.Combine(scenario.Root, ".forgejo/workflows/linked"), Path.Combine(scenario.Root, ".github/workflows"));
+
+        // Act
+        var result = await scenario.Update("--force");
+
+        // Assert
+        result.ShouldFail(2, ".forgejo/workflows/linked:1: The directory is a link, so it cannot be checked.");
+        scenario.Read(ImagePinScenario.Check).ShouldBe(ImagePinScenario.CheckWorkflow(ImagePinScenario.OldReference));
+    }
+
+    [Fact]
+    public async Task A_workflow_file_over_the_size_limit_is_refused_and_no_file_is_written()
+    {
+        // Arrange
+        using var scenario = await ImagePinScenario.Create(TestContext.Current.CancellationToken);
+        scenario.Write(".forgejo/workflows/large.yml", new string('#', (1024 * 1024) + 1));
+
+        // Act
+        var result = await scenario.Update("--force");
+
+        // Assert
+        result.ShouldFail(2, ".forgejo/workflows/large.yml is a link or larger than 1 MiB, so it cannot be updated.");
+        scenario.Read(ImagePinScenario.Check).ShouldBe(ImagePinScenario.CheckWorkflow(ImagePinScenario.OldReference));
+    }
+
+    [Fact]
+    public async Task A_workflow_file_in_another_encoding_is_refused_and_no_file_is_written()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var scenario = await ImagePinScenario.Create(ct);
+        await File.WriteAllBytesAsync(Path.Combine(scenario.Root, ".forgejo/workflows/other.yml"), [0x6A, 0x6F, 0x62, 0x73, 0x3A, 0xFF, 0x0A], ct);
+
+        // Act
+        var result = await scenario.Update("--force");
+
+        // Assert
+        result.ShouldFail(2, ".forgejo/workflows/other.yml is not UTF-8, so it cannot be updated.");
+        scenario.Read(ImagePinScenario.Check).ShouldBe(ImagePinScenario.CheckWorkflow(ImagePinScenario.OldReference));
+    }
 }
