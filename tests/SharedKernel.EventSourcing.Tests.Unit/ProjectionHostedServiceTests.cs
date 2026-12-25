@@ -90,9 +90,11 @@ public sealed class ProjectionHostedServiceTests
         var options = new ProjectionRunnerOptions(capture.Telemetry, "test-projections");
         Func<object?> withoutScopes = () => new ProjectionHostedService(null!, meters, logger, options);
         Func<object?> withoutOptions = () => new ProjectionHostedService(scopes, meters, logger, null!);
+        Func<object?> invalid = () => new ProjectionHostedService(scopes, meters, logger, options with { BatchSize = 0 });
 
         // Act, Assert
         withoutScopes.ShouldThrow<ArgumentNullException>().ParamName.ShouldBe("scopeFactory");
         withoutOptions.ShouldThrow<ArgumentNullException>().ParamName.ShouldBe("options");
+        invalid.ShouldThrow<ArgumentOutOfRangeException>().ParamName.ShouldBe("BatchSize");
     }
 }

@@ -37,6 +37,34 @@ public sealed class EventSourcedAggregateRootTests
     }
 
     [Fact]
+    public void Replay_rejects_missing_events()
+    {
+        // Arrange
+        var aggregate = new TestAggregate("tour-1");
+
+        // Act
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Action)(() => aggregate.Replay(null!)));
+
+        // Assert
+        exception.ParamName.ShouldBe("events");
+    }
+
+    [Fact]
+    public void AddEvent_rejects_a_null_event_without_advancing_version()
+    {
+        // Arrange
+        var aggregate = new TestAggregate("tour-1");
+
+        // Act
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>((Action)(() => aggregate.Add(null!)));
+
+        // Assert
+        exception.ParamName.ShouldBe("domainEvent");
+        aggregate.Version.ShouldBe(0);
+        aggregate.GetUncommittedEvents().ShouldBeEmpty();
+    }
+
+    [Fact]
     public void AddEvent_applies_and_tracks_uncommitted_event()
     {
         // Arrange

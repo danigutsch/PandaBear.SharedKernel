@@ -86,6 +86,7 @@ public sealed class ProjectionRunnerTests
         projected.ShouldBe(0);
         var activity = scenario.Capture.ShouldHaveSingleActivityWithOutcome("skipped");
         activity.Status.ShouldBe(ActivityStatusCode.Ok);
+        activity.GetTagItem(ProjectionTelemetry.TagCheckpointPosition).ShouldBe(0L, "A skipped batch still says where it looked.");
         var batch = scenario.Capture.ShouldHaveSingleMeasurementWithOutcome("skipped");
         batch.Instrument.ShouldBe(ProjectionTelemetry.MetricProjectionBatch);
         batch.Tags[ProjectionTelemetry.TagProjectionName].ShouldBe("tours");
@@ -107,6 +108,12 @@ public sealed class ProjectionRunnerTests
         // Assert
         var activity = scenario.Capture.ShouldHaveSingleActivityWithOutcome("success");
         activity.OperationName.ShouldBe(ProjectionTelemetry.ActivityProjectionProcess);
+        activity.Status.ShouldBe(ActivityStatusCode.Ok);
+        scenario.Capture.Instruments.ShouldBe(
+        [
+            (ProjectionTelemetry.MetricProjectionEvent, "{event}", "Number of events processed by projections."),
+            (ProjectionTelemetry.MetricProjectionBatch, "{batch}", "Number of projection batches processed."),
+        ]);
         activity.GetTagItem(ProjectionTelemetry.TagBoundedContext).ShouldBe("ctx");
         activity.GetTagItem(ProjectionTelemetry.TagProjectionName).ShouldBe("tours");
         activity.GetTagItem(ProjectionTelemetry.TagEventCount).ShouldBe(1);
@@ -189,6 +196,7 @@ public sealed class ProjectionRunnerTests
         Func<object?> withoutCheckpoints = () => new ProjectionRunner(store, null!, [], options);
         Func<object?> withoutProjections = () => new ProjectionRunner(store, checkpoints, null!, options);
         Func<object?> withoutOptions = () => new ProjectionRunner(store, checkpoints, [], null!);
+        Func<object?> withoutTelemetry = () => new ProjectionRunner(store, checkpoints, [], options with { Telemetry = null! });
         Func<object?> zeroBatch = () => new ProjectionRunner(store, checkpoints, [], options with { BatchSize = 0 });
         Func<object?> blankName = () => new ProjectionRunner(store, checkpoints, [], options with { ServiceName = " " });
         Func<object?> noInterval = () => new ProjectionRunner(store, checkpoints, [], options with { PollInterval = TimeSpan.Zero });
@@ -198,6 +206,7 @@ public sealed class ProjectionRunnerTests
         withoutCheckpoints.ShouldThrow<ArgumentNullException>().ParamName.ShouldBe("checkpointStore");
         withoutProjections.ShouldThrow<ArgumentNullException>().ParamName.ShouldBe("projections");
         withoutOptions.ShouldThrow<ArgumentNullException>().ParamName.ShouldBe("options");
+        withoutTelemetry.ShouldThrow<ArgumentNullException>().ParamName.ShouldBe("Telemetry");
         zeroBatch.ShouldThrow<ArgumentOutOfRangeException>().ParamName.ShouldBe("BatchSize");
         blankName.ShouldThrow<ArgumentException>().ParamName.ShouldBe("ServiceName");
         noInterval.ShouldThrow<ArgumentOutOfRangeException>().ParamName.ShouldBe("PollInterval");

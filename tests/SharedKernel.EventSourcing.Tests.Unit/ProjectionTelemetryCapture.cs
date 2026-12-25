@@ -12,6 +12,7 @@ internal sealed class ProjectionTelemetryCapture : IDisposable
     private readonly ActivityListener activityListener;
     private readonly MeterListener meterListener;
     private readonly ConcurrentQueue<Activity> activities = new();
+    private readonly ConcurrentQueue<(string Name, string? Unit, string? Description)> instruments = new();
     private readonly ConcurrentQueue<(string Instrument, long Value, Dictionary<string, object?> Tags)> measurements = new();
 
     /// <summary>Starts listening to a source and meter named after the test.</summary>
@@ -34,6 +35,7 @@ internal sealed class ProjectionTelemetryCapture : IDisposable
             {
                 if (ReferenceEquals(instrument.Meter, meter))
                 {
+                    instruments.Enqueue((instrument.Name, instrument.Unit, instrument.Description));
                     listener.EnableMeasurementEvents(instrument);
                 }
             },
@@ -48,6 +50,9 @@ internal sealed class ProjectionTelemetryCapture : IDisposable
 
     /// <summary>Gets the finished activities.</summary>
     public IReadOnlyList<Activity> Activities => [.. activities];
+
+    /// <summary>Gets the instruments of the telemetry with their unit and description.</summary>
+    public IReadOnlyList<(string Name, string? Unit, string? Description)> Instruments => [.. instruments];
 
     /// <summary>Gets the counter measurements.</summary>
     public IReadOnlyList<(string Instrument, long Value, Dictionary<string, object?> Tags)> Measurements => [.. measurements];
