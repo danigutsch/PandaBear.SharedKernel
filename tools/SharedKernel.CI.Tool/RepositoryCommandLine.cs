@@ -35,8 +35,7 @@ internal static partial class RepositoryCommandLine
         root.Directives.Add(new DiagramDirective());
         root.Subcommands.Add(CreateSelect(workingDirectory, machine));
         root.Subcommands.Add(CreateVerifyFormat(workingDirectory, machine));
-        root.Subcommands.Add(WorkflowLintCommand.Create(workingDirectory, machine));
-        root.Subcommands.Add(ImagePinCommand.Create(workingDirectory, machine));
+        JobImageCommands.Add(root, workingDirectory, machine);
         root.Subcommands.Add(CreateRun(workingDirectory, machine));
         root.Subcommands.Add(CreateLocalCheck(workingDirectory, machine));
         root.Subcommands.Add(CreateOpenApi(workingDirectory, machine));
