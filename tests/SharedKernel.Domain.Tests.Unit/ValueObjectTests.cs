@@ -49,6 +49,19 @@ public sealed class ValueObjectTests
     }
 
     [Fact]
+    public void Typed_equals_returns_false_when_other_is_null()
+    {
+        // Arrange
+        var address = new TestAddress("123 Main St", "Springfield");
+
+        // Act
+        var result = EqualsTyped(address, null);
+
+        // Assert
+        result.ShouldBeFalse();
+    }
+
+    [Fact]
     public void Equals_returns_false_for_different_types()
     {
         // Arrange

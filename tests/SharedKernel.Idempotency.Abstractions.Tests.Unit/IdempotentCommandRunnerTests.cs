@@ -157,17 +157,33 @@ public sealed class IdempotentCommandRunnerTests
     [Theory]
     [InlineData("")]
     [InlineData(" ")]
-    [InlineData("A1:B2")]
-    public async Task Request_fingerprint_must_be_nonblank_without_the_outcome_separator(string fingerprint)
+    public async Task Request_fingerprint_must_be_nonblank(string fingerprint)
     {
         // Arrange
         var runner = new IdempotentCommandRunner(store, clock);
 
         // Act
         Func<Task> execute = async () => await runner.Execute(Operation, fingerprint, Owner, command.Run, TestContext.Current.CancellationToken);
+        var exception = await execute.ShouldThrow<ArgumentException>();
 
         // Assert
-        _ = await execute.ShouldThrow<ArgumentException>();
+        exception.ParamName.ShouldBe("requestFingerprint");
+        command.Runs.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Request_fingerprint_must_not_contain_the_outcome_separator()
+    {
+        // Arrange
+        var runner = new IdempotentCommandRunner(store, clock);
+
+        // Act
+        Func<Task> execute = async () => await runner.Execute(Operation, "A1:B2", Owner, command.Run, TestContext.Current.CancellationToken);
+        var exception = await execute.ShouldThrow<ArgumentException>();
+
+        // Assert
+        exception.ParamName.ShouldBe("requestFingerprint");
+        exception.Message.ShouldStartWith("The request fingerprint must not contain ':'.", StringComparison.Ordinal);
         command.Runs.ShouldBe(0);
     }
 
@@ -180,9 +196,11 @@ public sealed class IdempotentCommandRunnerTests
 
         // Act
         Func<Task> execute = async () => await runner.Execute(operation, Fingerprint, Owner, command.Run, TestContext.Current.CancellationToken);
+        var exception = await execute.ShouldThrow<ArgumentException>();
 
         // Assert
-        _ = await execute.ShouldThrow<ArgumentException>();
+        exception.ParamName.ShouldBe("operation");
+        exception.Message.ShouldStartWith("The idempotency operation must have a scope and a key.", StringComparison.Ordinal);
         command.Runs.ShouldBe(0);
     }
 }

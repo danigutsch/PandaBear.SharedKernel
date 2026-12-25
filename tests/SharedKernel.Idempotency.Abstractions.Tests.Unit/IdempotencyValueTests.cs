@@ -35,9 +35,13 @@ public sealed class IdempotencyValueTests
         // Arrange
         var key = default(IdempotencyKey);
 
-        // Act, Assert
-        ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<object?>)(() => key.Value));
-        ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<object?>)(() => key.ToString()));
+        // Act
+        var value = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<object?>)(() => key.Value));
+        var text = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<object?>)(() => key.ToString()));
+
+        // Assert
+        value.Message.ShouldBe("IdempotencyKey must be created through IdempotencyKey.From before it can be used.");
+        text.Message.ShouldBe(value.Message);
     }
 
     [Theory]
@@ -45,8 +49,12 @@ public sealed class IdempotencyValueTests
     [InlineData("   ")]
     public void Key_from_rejects_blank_values(string value)
     {
-        // Act, Assert
-        ShouldAssertionExtensions.ShouldThrow<ArgumentException>((Func<object?>)(() => IdempotencyKey.From(value)));
+        // Act
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>((Func<object?>)(() => IdempotencyKey.From(value)));
+
+        // Assert
+        exception.ParamName.ShouldBe("value");
+        exception.Message.ShouldStartWith("Idempotency keys cannot be empty or whitespace.", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -98,8 +106,13 @@ public sealed class IdempotencyValueTests
     [InlineData("key#fragment")]
     public void Key_from_rejects_values_outside_token_format(string value)
     {
-        // Act, Assert
-        ShouldAssertionExtensions.ShouldThrow<ArgumentException>((Func<object?>)(() => IdempotencyKey.From(value)));
+        // Act
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>((Func<object?>)(() => IdempotencyKey.From(value)));
+
+        // Assert
+        exception.ParamName.ShouldBe("value");
+        exception.Message.ShouldStartWith(
+            "Idempotency keys must be 1 to 255 characters and contain only letters, digits, '.', '_', ':', or '-'.", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -141,8 +154,12 @@ public sealed class IdempotencyValueTests
     [InlineData("   ")]
     public void Scope_from_rejects_blank_values(string value)
     {
-        // Act, Assert
-        ShouldAssertionExtensions.ShouldThrow<ArgumentException>((Func<object?>)(() => IdempotencyScope.From(value)));
+        // Act
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>((Func<object?>)(() => IdempotencyScope.From(value)));
+
+        // Assert
+        exception.ParamName.ShouldBe("value");
+        exception.Message.ShouldStartWith("Idempotency scopes cannot be empty or whitespace.", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -151,9 +168,13 @@ public sealed class IdempotencyValueTests
         // Arrange
         var scope = default(IdempotencyScope);
 
-        // Act, Assert
-        ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<object?>)(() => scope.Value));
-        ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<object?>)(() => scope.ToString()));
+        // Act
+        var value = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<object?>)(() => scope.Value));
+        var text = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<object?>)(() => scope.ToString()));
+
+        // Assert
+        value.Message.ShouldBe("IdempotencyScope must be created through IdempotencyScope.From before it can be used.");
+        text.Message.ShouldBe(value.Message);
     }
 
     [Fact]

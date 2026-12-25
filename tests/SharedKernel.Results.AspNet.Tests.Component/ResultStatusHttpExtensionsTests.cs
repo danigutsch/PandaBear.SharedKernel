@@ -54,5 +54,6 @@ public sealed class ResultStatusHttpExtensionsTests
         // Assert
         exception.ParamName.ShouldBe("status");
         exception.ActualValue.ShouldBe(status);
+        exception.Message.ShouldStartWith("The result status does not have a conventional HTTP status code.", StringComparison.Ordinal);
     }
 }

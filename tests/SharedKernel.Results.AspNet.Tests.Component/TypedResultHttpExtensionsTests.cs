@@ -128,6 +128,30 @@ public sealed class TypedResultHttpExtensionsTests
     }
 
     [Fact]
+    public void A_successful_result_cannot_become_a_problem()
+    {
+        // Act
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<object?>)(() => Result.Ok().ToProblem()));
+
+        // Assert
+        exception.Message.ShouldBe("A result with status Ok cannot become a problem response.");
+    }
+
+    [Fact]
+    public void A_typed_response_requires_a_success_builder_even_for_a_failure()
+    {
+        // Act
+        var withoutValue = ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(
+            (Func<object?>)(() => Result.NotFound("missing").ToTypedHttpResult<Ok>(null!)));
+        var withValue = ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(
+            (Func<object?>)(() => Result.NotFound<string>("missing").ToTypedHttpResult<string, Ok<string>>(null!)));
+
+        // Assert
+        withoutValue.ParamName.ShouldBe("success");
+        withValue.ParamName.ShouldBe("success");
+    }
+
+    [Fact]
     public void The_success_response_is_not_built_for_a_failure()
     {
         // Arrange

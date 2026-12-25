@@ -117,7 +117,8 @@ public sealed class LimitedIntegrationEventSerializerTests
         Func<object?> withoutLimitsForSerializer = () => new LimitedIntegrationEventSerializer(new FixedPayloadIntegrationEventSerializer("x"), null!);
 
         // Act, Assert
-        withoutSerializer.ShouldThrow<InvalidOperationException>();
+        withoutSerializer.ShouldThrow<InvalidOperationException>().Message
+            .ShouldBe("Register the integration event serializer before limiting its payloads.");
         withoutServices.ShouldThrow<ArgumentNullException>().ParamName.ShouldBe("services");
         withoutLimits.ShouldThrow<ArgumentNullException>().ParamName.ShouldBe("limits");
         noDefault.ShouldThrow<ArgumentOutOfRangeException>();

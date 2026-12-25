@@ -21,6 +21,22 @@ public sealed class VersionedResultHttpExtensionsTests
         // Assert
         context.Response.StatusCode.ShouldBe(StatusCodes.Status200OK);
         context.Response.Headers[HeaderNames.ETag].ToString().ShouldBe("\"3\"");
+        using var body = await HttpResultTestSupport.ReadBody(context, TestContext.Current.CancellationToken);
+        body.RootElement.GetProperty("name").GetString().ShouldBe("a", "The entity tag is added to the response of the record, not sent in its place.");
+    }
+
+    [Fact]
+    public async Task A_read_response_requires_a_context()
+    {
+        // Arrange
+        var http = Result.Ok(new VersionedResultTestSupport.Row("a", 3)).ToHttpResult(row => row.Version);
+        Func<Task> execute = async () => await http.ExecuteAsync(null!);
+
+        // Act
+        var exception = await execute.ShouldThrow<ArgumentNullException>();
+
+        // Assert
+        exception.ParamName.ShouldBe("httpContext");
     }
 
     [Fact]
