@@ -153,6 +153,69 @@
       "original": "false",
       "replacement": "true",
       "reason": "`ConfigureAwait(false)` and `ConfigureAwait(true)` differ only under a synchronization context, which no caller of a library installs in a test; CA2007 requires the call."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.Observability/ActivityPrivacyProcessor.cs",
+      "mutator": "Equality mutation",
+      "original": "value.Length > MaximumErrorTypeLength",
+      "replacement": "value.Length >= MaximumErrorTypeLength",
+      "reason": "A value of exactly 256 characters is replaced by its own first 256 characters, which is the same value."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.Observability/LogRecordPrivacyProcessor.cs",
+      "mutator": "Statement mutation",
+      "original": "return;",
+      "replacement": ";",
+      "reason": "Returning early only avoids a copy: without it the record gets a new list with the same attributes and no exception type."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.Observability/LogRecordPrivacyProcessor.cs",
+      "mutator": "Boolean mutation",
+      "original": "false",
+      "replacement": "true",
+      "reason": "Starting from true only sends every record down the copying path, which yields the same attributes. OpenTelemetry gives every record an attribute list, so the return for a missing list is not reached."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.Observability/LogRecordPrivacyProcessor.cs",
+      "mutator": "Null coalescing mutation (remove left)",
+      "original": "attributes?.Count ?? 0",
+      "replacement": "0",
+      "reason": "The value is only the initial capacity of the list, which grows as needed."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.Observability/LogRecordPrivacyProcessor.cs",
+      "mutator": "Conditional (true) mutation",
+      "original": "exceptionType is null ? 0 : 1",
+      "replacement": "(true?0 :1)",
+      "reason": "The value is only the initial capacity of the list, which grows as needed."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.Observability/LogRecordPrivacyProcessor.cs",
+      "mutator": "Conditional (false) mutation",
+      "original": "exceptionType is null ? 0 : 1",
+      "replacement": "(false?0 :1)",
+      "reason": "The value is only the initial capacity of the list, which grows as needed."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.Observability/LogRecordPrivacyProcessor.cs",
+      "mutator": "Equality mutation",
+      "original": "exceptionType is null",
+      "replacement": "exceptionType is not null",
+      "reason": "The value is only the initial capacity of the list, which grows as needed."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.Observability/LogRecordPrivacyProcessor.cs",
+      "mutator": "Equality mutation",
+      "original": "value.Length <= MaximumErrorTypeLength",
+      "replacement": "value.Length < MaximumErrorTypeLength",
+      "reason": "A value of exactly 256 characters is replaced by its own first 256 characters, which is the same value."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.Observability/LogRecordPrivacyProcessor.cs",
+      "mutator": "Equality mutation",
+      "original": "value.Length > MaximumErrorTypeLength",
+      "replacement": "value.Length >= MaximumErrorTypeLength",
+      "reason": "A value of exactly 256 characters is replaced by its own first 256 characters, which is the same value."
     }
   ]
 }

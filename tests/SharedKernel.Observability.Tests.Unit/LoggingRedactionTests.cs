@@ -40,6 +40,9 @@ public sealed class LoggingRedactionTests
         structuredValues.ShouldNotContain(sensitiveValue, StringComparer.Ordinal);
         structuredValues.ShouldNotContain(financialValue, StringComparer.Ordinal);
         structuredValues.ShouldContain("completed", StringComparer.Ordinal);
+        message.ShouldBe("Imported customer  using ; sensitive ; financial ; outcome completed.", "A classified value is logged erased, not left out.");
+        provider.StructuredValues.Where(static value => string.IsNullOrEmpty(value.Value)).Select(static value => value.Key).Order(StringComparer.Ordinal).ToArray()
+            .ShouldBe(["Credential", "Email", "FinancialValue", "SensitiveValue"]);
     }
 
     [Fact]

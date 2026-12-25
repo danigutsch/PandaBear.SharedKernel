@@ -84,6 +84,22 @@ public sealed class InstrumentationTests
     }
 
     [Fact]
+    public void A_missing_provider_builder_is_rejected()
+    {
+        // Arrange
+        Func<object?> metrics = static () => ((MeterProviderBuilder)null!).AddInstrumentation();
+        Func<object?> tracing = static () => ((TracerProviderBuilder)null!).AddInstrumentation();
+
+        // Act
+        var withoutMetrics = metrics.ShouldThrow<ArgumentNullException>();
+        var withoutTracing = tracing.ShouldThrow<ArgumentNullException>();
+
+        // Assert
+        withoutMetrics.ParamName.ShouldBe("metrics");
+        withoutTracing.ParamName.ShouldBe("tracing");
+    }
+
+    [Fact]
     public void The_name_patterns_cover_only_the_shared_kernel_prefix()
     {
         // Act

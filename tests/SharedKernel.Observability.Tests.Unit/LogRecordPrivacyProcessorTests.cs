@@ -52,6 +52,73 @@ public sealed class LogRecordPrivacyProcessorTests
     }
 
     [Fact]
+    public void A_missing_log_record_is_ignored()
+    {
+        // Arrange
+        using var processor = new LogRecordPrivacyProcessor();
+
+        // Act
+        var exception = Record.Exception(() => processor.OnEnd(null!));
+
+        // Assert
+        exception.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Log_export_names_the_thrown_exception_and_not_one_passed_as_a_value()
+    {
+        // Arrange
+        using var scope = new PrivacyLogTestScope();
+        var log = LoggerMessage.Define<Exception, string>(LogLevel.Error, new EventId(1),
+            "Operation failed with {DiagnosticFailure} and {Outcome}");
+
+        // Act
+        log(scope.Logger, new ArgumentException("private@example.test"), "retryable", new InvalidOperationException("private"));
+
+        // Assert
+        var result = scope.Records.ShouldHaveSingleItem();
+        result.ShouldHaveAttribute("exception.type", typeof(InvalidOperationException).FullName);
+    }
+
+    [Fact]
+    public void Log_export_of_a_record_without_attributes_keeps_only_the_exception_type()
+    {
+        // Arrange
+        using var scope = new PrivacyLogHost(static builder =>
+            builder.Logging.AddOpenTelemetry(static logging => logging.AddProcessor(new LogRecordPrivacyProcessor())));
+
+        // Act
+        scope.LogWithoutAttributes(new InvalidOperationException("private"));
+
+        // Assert
+        var result = scope.Records.ShouldHaveSingleItem();
+        result.Exception.ShouldBeNull();
+        result.FormattedMessage.ShouldBeNull();
+        var attribute = result.Attributes.ShouldHaveSingleItem();
+        attribute.Key.ShouldBe("exception.type");
+        attribute.Value.ShouldBe(typeof(InvalidOperationException).FullName);
+    }
+
+    [Fact]
+    public void Log_export_bounds_the_type_name_of_the_exception()
+    {
+        // Arrange
+        using var scope = new PrivacyLogHost(static builder =>
+            builder.Logging.AddOpenTelemetry(static logging => logging.AddProcessor(new LogRecordPrivacyProcessor())));
+        var log = LoggerMessage.Define<string>(LogLevel.Error, new EventId(1), "Operation ended with {Outcome}");
+        var exception = new WideException<Dictionary<string, Dictionary<string, List<int>>>>();
+        var fullName = exception.GetType().FullName.ShouldNotBeNull();
+
+        // Act
+        log(scope.Logger, "failed", exception);
+
+        // Assert
+        fullName.Length.ShouldBeGreaterThan(256);
+        var result = scope.Records.ShouldHaveSingleItem();
+        result.ShouldHaveAttribute("exception.type", fullName[..256]);
+    }
+
+    [Fact]
     public void Log_export_removes_database_commands_and_parameters()
     {
         // Arrange

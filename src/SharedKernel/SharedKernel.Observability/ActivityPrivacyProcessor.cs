@@ -53,22 +53,15 @@ public sealed class ActivityPrivacyProcessor(Func<string, bool>? additionalSensi
 
     private static void LimitErrorType(Activity activity, string attributeName)
     {
-        (string Name, string Value)? limitedAttribute = null;
-
-        foreach (var attribute in activity.TagObjects)
-        {
-            if (string.Equals(attribute.Key, attributeName, StringComparison.OrdinalIgnoreCase)
+        var oversized = activity.TagObjects
+            .Where(attribute => string.Equals(attribute.Key, attributeName, StringComparison.OrdinalIgnoreCase)
                 && attribute.Value is string value
                 && value.Length > MaximumErrorTypeLength)
-            {
-                limitedAttribute = (attribute.Key, value[..MaximumErrorTypeLength]);
-                break;
-            }
-        }
+            .ToArray();
 
-        if (limitedAttribute is { } attributeToUpdate)
+        foreach (var attribute in oversized)
         {
-            activity.SetTag(attributeToUpdate.Name, attributeToUpdate.Value);
+            activity.SetTag(attribute.Key, ((string)attribute.Value!)[..MaximumErrorTypeLength]);
         }
     }
 }

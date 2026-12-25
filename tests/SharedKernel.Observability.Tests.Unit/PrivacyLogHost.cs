@@ -31,6 +31,15 @@ internal sealed class PrivacyLogHost : IDisposable
     /// <summary>Gets a logger resolved from the host.</summary>
     public ILogger Logger { get; }
 
+    /// <summary>Writes an error whose state is an empty list of values, so the record has no attributes.</summary>
+    /// <param name="exception">The exception of the record.</param>
+    public void LogWithoutAttributes(Exception exception)
+    {
+#pragma warning disable SKSTYLE007 // Only a state that is an empty list of values gives a record without attributes.
+        Logger.Log(LogLevel.Error, new EventId(1), Array.Empty<KeyValuePair<string, object?>>(), exception, static (_, _) => "private");
+#pragma warning restore SKSTYLE007
+    }
+
     /// <summary>Disposes the underlying host.</summary>
     public void Dispose() => host.Dispose();
 }
