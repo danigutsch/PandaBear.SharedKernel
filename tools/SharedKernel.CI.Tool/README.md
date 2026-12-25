@@ -167,10 +167,13 @@ The steps run in this order, and a step that fails ends the command, so nothing 
 
 1. The command refuses a commit that is not the one checked out and a work tree with changes or untracked files.
 2. It takes the `--recipe` directory from the commit, not from the work tree, so a file that Git ignores is not built.
-   The directory holds `Containerfile` and `SHA256SUMS`, and only regular files.
+   The directory holds `Containerfile` and `SHA256SUMS`, and only regular files. Each file of the build context must
+   hash to the blob that the commit names, read without replacement objects, so a filter, a line-ending conversion or
+   an export attribute of the repository cannot change what is built. A file is readable by all, and executable when
+   the commit marks it so.
 3. `SHA256SUMS` lists each further input as `<SHA-256>  <relative path>`. The command copies each from `--inputs` to
-   the same path of the build context and hashes the copy. A missing file, another hash, a path outside the context and
-   a path that the recipe already holds are refused.
+   the same path of the build context, hashes the copy and makes it readable by all. A missing file, another hash, a
+   path outside the context and a path that the recipe already holds are refused.
 4. `podman build` runs with `--network=none --pull=never --layers=false --timestamp=0` and without a tag. The image
    carries the commit as `org.opencontainers.image.revision` and `--source` as `org.opencontainers.image.source`.
    `--source` is an https address without user information, query and fragment, because the label is published.
@@ -185,6 +188,19 @@ Standard output receives one line, `<registry>/<name>:<tag>@sha256:<digest>`, on
 operator already has. The build context lives in a temporary directory of the current user and is removed afterwards.
 
 The options are arguments only, the rehearsal is one command, and `podman` is the only container engine.
+
+What the command does not prove, so the review of the recipe has to:
+
+- It does not read the `Containerfile`. With `--pull=never` a `FROM <name>:<tag>` and a `COPY --from=<image>` take
+  whatever the operator's local store holds under that name, so name base images by digest or copy them in as inputs.
+  `--network=none` covers `RUN` steps; an `ADD <url>` and a `RUN --network` or `RUN --mount=type=cache` are not held
+  back by it.
+- The read-back proves that the registry serves a manifest with the pushed digest whose image ID is the rehearsed one.
+  `podman` reuses layers it already holds, so it does not prove that the registry can serve every layer to a machine
+  that has none.
+- A step that fails after the push leaves the tag in the registry, and no reference is printed. Push the next attempt
+  under a new tag.
+- A file under `--inputs` must be a regular file; the command does not guard against a pipe or a device there.
 
 ### Update a job image pin
 
