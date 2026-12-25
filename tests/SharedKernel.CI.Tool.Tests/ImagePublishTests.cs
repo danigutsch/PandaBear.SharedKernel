@@ -107,6 +107,7 @@ public sealed class ImagePublishTests
     [InlineData("{hash}  /etc/passwd\n", "SHA256SUMS has a line that is not <SHA-256>  <relative path>: ")]
     [InlineData("{hash} tools/input.bin\n", "SHA256SUMS has a line that is not <SHA-256>  <relative path>: ")]
     [InlineData("{hash}  tools/input.bin\n{hash}  Containerfile\n", "Containerfile is listed in SHA256SUMS and is a file of the recipe or listed twice.")]
+    [InlineData("{hash}  tools/input.bin\n{hash}  tools/input.bin\n", "tools/input.bin is listed in SHA256SUMS and is a file of the recipe or listed twice.")]
     public async Task An_input_that_the_list_does_not_prove_is_refused_before_the_build(string sums, string problem)
     {
         // Arrange
@@ -206,5 +207,97 @@ public sealed class ImagePublishTests
         result.ShouldFail(1, problem);
         result.Error.ShouldNotContain("secret", StringComparison.Ordinal);
         scenario.Steps.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_replacement_of_the_commit_does_not_change_what_is_built()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var scenario = await ImagePublishScenario.Create(ct);
+        scenario.Write(ImagePublishScenario.Recipe + "/Containerfile", "FROM other.example.test/base\n");
+        await GitCheckout.CommitAll(scenario.Root, ct);
+        var other = await RealProcess.Run("git", ["rev-parse", "HEAD"], scenario.Root, ct);
+        await RealProcess.Run("git", ["reset", "--quiet", "--hard", scenario.Commit], scenario.Root, ct);
+        await RealProcess.Run("git", ["replace", scenario.Commit, other.Trim()], scenario.Root, ct);
+
+        // Act
+        var result = await scenario.Publish();
+
+        // Assert
+        result.ShouldSucceed();
+        scenario.Context["Containerfile"].ShouldBe("FROM scratch\nCOPY tools/input.bin /input.bin\n");
+    }
+
+    [Fact]
+    public async Task A_filter_that_rewrites_a_recipe_file_is_refused_before_the_build()
+    {
+        // Arrange
+        if (OperatingSystem.IsWindows())
+        {
+            // WHY: The filter is a sed command line.
+            return;
+        }
+
+        var ct = TestContext.Current.CancellationToken;
+        using var scenario = await ImagePublishScenario.Create(ct);
+        await RealProcess.Run("git", ["config", "filter.rewrite.smudge", "sed s/scratch/other/"], scenario.Root, ct);
+        await RealProcess.Run("git", ["config", "filter.rewrite.clean", "sed s/other/scratch/"], scenario.Root, ct);
+        Directory.CreateDirectory(Path.Combine(scenario.Root, ".git/info"));
+        await File.WriteAllTextAsync(Path.Combine(scenario.Root, ".git/info/attributes"), ImagePublishScenario.Recipe + "/Containerfile filter=rewrite\n", ct);
+
+        // Act
+        var result = await scenario.Publish();
+
+        // Assert
+        result.ShouldFail(2, "ci/image/Containerfile in the build context is not the content that the commit holds.");
+        scenario.Steps.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_link_in_the_recipe_is_refused_before_the_build()
+    {
+        // Arrange
+        if (OperatingSystem.IsWindows())
+        {
+            // WHY: Creating a symbolic link needs a privilege on Windows.
+            return;
+        }
+
+        var ct = TestContext.Current.CancellationToken;
+        using var scenario = await ImagePublishScenario.Create(ct);
+        File.CreateSymbolicLink(Path.Combine(scenario.Root, ImagePublishScenario.Recipe, "linked"), "/etc/hostname");
+        await GitCheckout.CommitAll(scenario.Root, ct);
+        var head = await RealProcess.Run("git", ["rev-parse", "HEAD"], scenario.Root, ct);
+
+        // Act
+        var result = await scenario.Run("publish-image", "--commit", head.Trim(), "--recipe", ImagePublishScenario.Recipe, "--inputs", scenario.Inputs, "--image", ImagePublishScenario.Image, "--", "rehearse", "{image}");
+
+        // Assert
+        result.ShouldFail(2, "ci/image/linked in the recipe is not a regular file, so the recipe cannot be built.");
+        scenario.Steps.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task The_files_of_the_build_context_get_their_mode_from_the_commit_and_not_from_the_machine()
+    {
+        // Arrange
+        if (OperatingSystem.IsWindows())
+        {
+            // WHY: Windows has no file mode.
+            return;
+        }
+
+        var ct = TestContext.Current.CancellationToken;
+        using var scenario = await ImagePublishScenario.Create(ct);
+        File.SetUnixFileMode(Path.Combine(scenario.Inputs, "tools/input.bin"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.OtherWrite);
+
+        // Act
+        var result = await scenario.Publish();
+
+        // Assert
+        result.ShouldSucceed();
+        scenario.Modes["Containerfile"].ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
+        scenario.Modes["tools/input.bin"].ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
     }
 }

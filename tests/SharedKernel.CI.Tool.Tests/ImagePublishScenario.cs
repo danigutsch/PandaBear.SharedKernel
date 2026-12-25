@@ -53,6 +53,9 @@ internal sealed class ImagePublishScenario : IDisposable
     /// <summary>Gets the files of the build context when the build ran, each as its relative path and content.</summary>
     public Dictionary<string, string> Context { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Gets the mode of each file of the build context when the build ran; empty on Windows.</summary>
+    public Dictionary<string, UnixFileMode> Modes { get; } = new(StringComparer.Ordinal);
+
     /// <summary>Gets the build context directory that the build received.</summary>
     public string ContextDirectory { get; private set; } = string.Empty;
 
@@ -130,6 +133,10 @@ internal sealed class ImagePublishScenario : IDisposable
                 foreach (var file in Directory.EnumerateFiles(ContextDirectory, "*", SearchOption.AllDirectories))
                 {
                     Context[Path.GetRelativePath(ContextDirectory, file).Replace(Path.DirectorySeparatorChar, '/')] = await File.ReadAllTextAsync(file, ct);
+                    if (!OperatingSystem.IsWindows())
+                    {
+                        Modes[Path.GetRelativePath(ContextDirectory, file).Replace(Path.DirectorySeparatorChar, '/')] = File.GetUnixFileMode(file);
+                    }
                 }
 
                 await File.WriteAllTextAsync(arguments[Array.IndexOf(arguments, "--iidfile") + 1], BuiltId + "\n", ct);
