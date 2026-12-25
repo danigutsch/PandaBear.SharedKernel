@@ -187,6 +187,10 @@ public sealed class ImagePublishTests
     [InlineData("--commit", "HEAD", "--commit requires ")]
     [InlineData("--commit", "abc123", "--commit requires ")]
     [InlineData("--source", "not a url", "--source requires ")]
+    [InlineData("--source", "https://user:secret@forge.example.test/team/repo", "--source requires ")]
+    [InlineData("--source", "https://forge.example.test/team/repo?token=secret", "--source requires ")]
+    [InlineData("--source", "https://forge.example.test/team/repo#secret", "--source requires ")]
+    [InlineData("--source", "http://forge.example.test/team/repo", "--source requires ")]
     [InlineData("{image}", "image", "The rehearsal must name {image}")]
     public async Task An_argument_that_is_not_what_its_option_needs_is_a_command_line_error(string argument, string value, string problem)
     {
@@ -200,6 +204,7 @@ public sealed class ImagePublishTests
 
         // Assert
         result.ShouldFail(1, problem);
+        result.Error.ShouldNotContain("secret", StringComparison.Ordinal);
         scenario.Steps.ShouldBeEmpty();
     }
 }

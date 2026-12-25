@@ -31,6 +31,13 @@ public sealed partial class ImagePublisher(CiMachine machine)
     /// <summary>Checks whether <paramref name="commit"/> is a full commit ID in lowercase hexadecimal digits.</summary>
     public static bool IsCommit(string commit) => commit is not null && FullCommit().IsMatch(commit);
 
+    /// <summary>
+    /// Checks whether <paramref name="source"/> is an absolute https address without user information, query and
+    /// fragment. The address becomes a label of a published image, so it must not carry a credential.
+    /// </summary>
+    public static bool IsSource(Uri source) =>
+        source is { IsAbsoluteUri: true } && source.Scheme == Uri.UriSchemeHttps && source.UserInfo.Length == 0 && source.Query.Length == 0 && source.Fragment.Length == 0;
+
     /// <summary>Builds, rehearses and pushes the image, and writes <c>&lt;image&gt;@sha256:&lt;digest&gt;</c> to <paramref name="output"/> when the registry serves it.</summary>
     /// <param name="request">The checkout, the commit, the recipe, the inputs, the image and the rehearsal.</param>
     /// <param name="output">Receives the published reference as its only line.</param>
@@ -46,10 +53,10 @@ public sealed partial class ImagePublisher(CiMachine machine)
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(progress);
-        if (!IsTaggedImage(request.Image) || !IsCommit(request.Commit) || !RepositoryPath.IsValid(request.Recipe) || request.Recipe[0] == '-'
+        if ((request.Source is not null && !IsSource(request.Source)) || !IsTaggedImage(request.Image) || !IsCommit(request.Commit) || !RepositoryPath.IsValid(request.Recipe) || request.Recipe[0] == '-'
             || request.Rehearsal.Count == 0 || !request.Rehearsal.Skip(1).Any(static argument => argument.Contains(ImagePlaceholder, StringComparison.Ordinal)))
         {
-            throw new ArgumentException("The request needs an image with a tag, a full commit, a recipe directory in the repository, and a rehearsal that names " + ImagePlaceholder + ".", nameof(request));
+            throw new ArgumentException("The request needs an image with a tag, a full commit, a recipe directory in the repository, a source without credentials, and a rehearsal that names " + ImagePlaceholder + ".", nameof(request));
         }
 
         var root = Path.GetFullPath(request.Root);

@@ -173,6 +173,7 @@ The steps run in this order, and a step that fails ends the command, so nothing 
    a path that the recipe already holds are refused.
 4. `podman build` runs with `--network=none --pull=never --layers=false --timestamp=0` and without a tag. The image
    carries the commit as `org.opencontainers.image.revision` and `--source` as `org.opencontainers.image.source`.
+   `--source` is an https address without user information, query and fragment, because the label is published.
 5. The rehearsal is the program and arguments after the first `--`, started in the root. The program is a name on
    `PATH` or an absolute path. `{image}` in an argument stands for the ID of the image that was built; a rehearsal
    that does not name it is a command-line error.

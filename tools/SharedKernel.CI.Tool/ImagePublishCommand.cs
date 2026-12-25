@@ -1,5 +1,4 @@
 using System.CommandLine;
-using SharedKernel.InputNormalization;
 
 namespace SharedKernel.CI.Tool;
 
@@ -17,9 +16,10 @@ internal static partial class RepositoryCommandLine
             var sourceOption = new Option<string>("--source") { Description = "Repository address that the image names as its source.", HelpName = "url" };
             sourceOption.Validators.Add(static result =>
             {
-                if (result.GetValueOrDefault<string>() is { } value && !(Uri.TryCreate(value, UriKind.Absolute, out var address) && address.Scheme == Uri.UriSchemeHttps))
+                // WHY: The value can hold a credential, so the message does not repeat it.
+                if (result.GetValueOrDefault<string>() is { } value && !(Uri.TryCreate(value, UriKind.Absolute, out var address) && ImagePublisher.IsSource(address)))
                 {
-                    result.AddError($"--source requires an absolute https address: {ControlCharacters.Escape(value)}.");
+                    result.AddError("--source requires an absolute https address without user information, query and fragment.");
                 }
             });
             var rehearsalArgument = new Argument<string[]>("rehearsal")

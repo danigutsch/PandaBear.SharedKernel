@@ -644,3 +644,4 @@ SharedKernel.CI.ImagePublisher.Publish(SharedKernel.CI.ImagePublishRequest! requ
 const SharedKernel.CI.ImagePublisher.ImagePlaceholder = "{image}" -> string!
 static SharedKernel.CI.ImagePublisher.IsCommit(string! commit) -> bool
 static SharedKernel.CI.ImagePublisher.IsTaggedImage(string! image) -> bool
+static SharedKernel.CI.ImagePublisher.IsSource(System.Uri! source) -> bool
