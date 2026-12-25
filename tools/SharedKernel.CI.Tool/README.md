@@ -11,7 +11,7 @@ domain socket for a sandbox that refuses them, generates OpenAPI documents, inst
 Playwright browsers, verifies the coverage of changed code, stages pinned package candidates in a local feed, moves a consuming repository to a published candidate, packs
 the packages of a candidate into the one archive that a release publishes beside them, packs the files of a built tool
 with their hashes and verifies a download of them, deletes
-GitHub or Forgejo prereleases older than the newest few while keeping protected versions and every tag, verifies Conventional Commit messages in pull request events and git commit message files, and runs Stryker.NET mutation tests.
+GitHub or Forgejo prereleases older than the newest few while keeping protected versions and every tag, verifies Conventional Commit messages in pull request events and git commit message files, verifies the job image and action pins of workflow files, and runs Stryker.NET mutation tests.
 
 The tool is a command-line wrapper over the
 [`PandaBear.SharedKernel.CI`](../../src/SharedKernel/SharedKernel.CI/README.md) engine and its
@@ -24,6 +24,7 @@ same operations.
 Git and the .NET SDK pinned in `global.json`. `select` reads `.config/sharedkernel-ci.json` and the solution it names in a
 Git checkout, and `run` reads the configuration and the plan that `select` wrote; `openapi` reads the configuration;
 `verify-format` reads the plan in the same checkout after its solution or affected filter has been restored;
+`verify-workflows` reads the workflow files and then starts Actionlint; with `--no-lint` it needs neither Git, the SDK nor Actionlint;
 `local-check` reads the configuration in a Git work tree and runs `git`, `dotnet`, and the built test executables, and needs no socket;
 `coverage` reads the configuration in a Git checkout; `coverage verify` also needs the history of `--base`;
 `install-playwright`, and `run --install-playwright`, need PowerShell (`pwsh`);
@@ -56,8 +57,8 @@ dotnet tool run ci -- verify-commit-message --file <commit-message-file>
 A job that runs before a candidate is staged has no feed to install from. On Linux x64 it runs the prebuilt `ci`
 executable of a release, which needs no .NET SDK: [Stage with the prebuilt tool](#stage-with-the-prebuilt-tool) gives
 the steps. On other platforms the tool builds from a cone sparse checkout of `src` and `tools` at the SharedKernel
-revision. Its only package dependency is
-System.CommandLine. In this repository, run the project
+revision. Its package dependencies are
+System.CommandLine and YamlDotNet. In this repository, run the project
 without installing it:
 
 ```sh
@@ -102,9 +103,55 @@ revision and path list to the checkout, preserves filenames with spaces, and omi
 When selection requests full validation, restore the full solution and the verifier formats against that solution.
 `dotnet ci verify-format --report TestResults/format` requests the formatter's JSON report when it runs.
 
+### Verify job image and action pins
+
+`dotnet ci verify-workflows` first reads every `*.yml` and `*.yaml` file of `.github/workflows`, of `.forgejo/workflows`
+and `.gitea/workflows` with their subdirectories, of the `--workflows` directory when it names another one, and every
+`action.yml` and `action.yaml` under `.forgejo/actions` and `.gitea/actions`. This check starts no process and sends no
+request, so the prebuilt `ci` runs it without an SDK. `--no-lint` ends the command after it, for a job image that
+carries no Actionlint:
+
+```sh
+ci verify-workflows --no-lint
+```
+
+- Every job `container:` image and every `services:` image is the literal
+  `<registry>/<name>:<tag>@sha256:<64 hex>`. The registry is a host name with a dot or a port, or `localhost`, so a
+  Docker Hub image is written as `docker.io/library/<name>`. A `container:` or a service without an image is refused.
+- An image that an expression supplies is refused, whether it reads `vars`, `env` or anything else. The one exception is
+  a plain `${{ matrix.<key> }}` or `${{ matrix.<key>.<field> }}`: every value that the job's `strategy.matrix` lists
+  for the key, and every `include` entry that sets it, must itself be such a literal, and each is checked at its own
+  line. Every `include` entry must set the key, because an entry that matches no listed combination adds a job, and
+  that job would start without an image.
+- In a file under `.forgejo` or `.gitea`, every `uses:` of a step, of a job that calls a reusable workflow, and of a
+  composite action step is `https://<host>/<owner>/<repository>@<40-hex commit>` with the release as a comment on the
+  same line, such as `# v4`. A local reference must name a file that this check read: for a step, a directory under
+  `./.forgejo/actions/` or `./.gitea/actions/` that holds `action.yml` or `action.yaml`; for a job that calls a
+  reusable workflow, a workflow file under `./.forgejo/workflows/` or `./.gitea/workflows/`, written without a
+  revision. Any other local reference is refused. Action references in GitHub workflows, `docker://`
+  steps included, are checked against the pin manifest by
+  [`repo verify-action-pins`](../SharedKernel.RepoConfig.Tool/README.md#usage).
+- An action with `runs.image` names it as `docker://` followed by the literal image. A Dockerfile is refused, because
+  its base image is not read. An action without a `runs` mapping, and a Docker action without an image, are refused.
+- A key that differs from a checked key only in case, such as `Container` or a matrix key `Image` beside
+  `${{ matrix.image }}`, is refused, because a runner that ignores case would read a field this check does not.
+- A file is refused when the check cannot read it as written: invalid YAML, a symbolic link, more than 1 MiB, nesting
+  deeper than 64 levels, a line break other than LF or CRLF anywhere in the file, a comment or a quoted value
+  included, or a YAML merge key (`<<`) that supplies the fields of a
+  job, container, service, matrix or step. A linked directory under the Forgejo and Gitea directories is refused too.
+  Aliases and flow style are read like block style.
+
+The literal in the workflow file is the only record of an image pin; no manifest lists images. Each problem is one line
+`<path>:<line>: <message>` on standard error, the command exits 2, and Actionlint does not start. Nothing checked is an
+error: a root with no workflow directory, workflow directories without a workflow file, and a `--workflows` directory
+that does not exist or holds no workflow file.
+
+A job without `container:` runs in the image that the runner label names. That image is pinned in the runner's
+registration, which this check does not read.
+
 ### Lint workflow changes
 
-Install an Actionlint binary at the version and SHA-256 digest reviewed by the consuming repository. With complete
+After the pins pass, the command lints. Install an Actionlint binary at the version and SHA-256 digest reviewed by the consuming repository. With complete
 Git history and both pull request revisions available, pass those revisions as full object IDs:
 
 ```sh
@@ -989,7 +1036,7 @@ on standard error.
 | --- | --- |
 | 0 | Success. |
 | 1 | Invalid command line, cancellation, or an unexpected error. |
-| 2 | The configuration is invalid, or a run, local check (a failed lane, a lane that could not run with `--strict`, or nothing selected), generation, installation, coverage check, staging, candidate adoption, prerelease pruning (a missing token for `--force`, or a failed GitHub API request), the commit message check, or a mutation run failed, or `--root` is not an existing directory; the reason is on standard error. |
+| 2 | The configuration is invalid, a workflow pin is refused, or a run, local check (a failed lane, a lane that could not run with `--strict`, or nothing selected), generation, installation, coverage check, staging, candidate adoption, prerelease pruning (a missing token for `--force`, or a failed GitHub API request), the commit message check, or a mutation run failed, or `--root` is not an existing directory; the reason is on standard error. |
 | 130, 143 | Ctrl+C or SIGTERM during start-up, or cleanup did not finish within 90 seconds. |
 
 Ctrl+C or SIGTERM stops the running `git`, `dotnet`, `pwsh`, or `dotnet-stryker` process tree, then stops the services of
@@ -1007,7 +1054,7 @@ directory, or, for OpenAPI generation, the dotnet host that runs the tool, or th
 `run-mutation-tests` installs under `TestResults/tools`, and passes arguments as a list. A slice's service is a `dotnet run`
 of the solution project that the configuration names, started without a GitHub token in its environment. Slice,
 target, browser, configuration, and MSBuild property values are restricted to names, so none can become an option or
-another property. `select` and `coverage verify` pass `--base` to Git only when it is a hexadecimal object ID, so Git
+another property. The pin check of `verify-workflows` starts no process, and its messages escape the workflow text they repeat. `select` and `coverage verify` pass `--base` to Git only when it is a hexadecimal object ID, so Git
 cannot read it as an option, and escapes control characters in the changed paths that its reasons repeat. `verify-commit-message` starts no process. No command but `prune-prereleases` uses credentials. Every command
 runs Git without a prompt, an askpass program, a forge token, or the inherited `GIT_*` variables, which could point it
 at another repository, with bounded output, and stops Git after 30 seconds.
