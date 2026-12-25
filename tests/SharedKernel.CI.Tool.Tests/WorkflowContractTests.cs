@@ -21,12 +21,12 @@ public sealed class WorkflowContractTests
         // Assert
         quality.ShouldContain("needs: selection", StringComparison.Ordinal);
         quality.ShouldContain(
-            "if: needs.selection.outputs.build_required == 'true' && (github.event_name != 'pull_request' || needs.selection.outputs.full_validation != 'false')\n"
+            "if: needs.selection.outputs.build_required == 'true' && needs.selection.outputs.full_validation != 'false'\n"
                 + "        run: bash setup-dev.sh",
             StringComparison.Ordinal);
         quality.ShouldContain("if: needs.selection.outputs.build_required == 'true'\n        run: |\n          dotnet test", StringComparison.Ordinal);
         quality.ShouldContain(
-            "if: needs.selection.outputs.build_required == 'true' && github.event_name != 'pull_request'\n        run: dotnet format",
+            "if: needs.selection.outputs.build_required == 'true' && needs.selection.outputs.full_validation != 'false'\n        run: dotnet format",
             StringComparison.Ordinal);
         quality.ShouldContain("if: needs.selection.outputs.build_required == 'false'\n        uses: ./.github/actions/setup-dotnet-tool", StringComparison.Ordinal);
         quality.ShouldContain("project: tools/SharedKernel.Documentation.Tool", StringComparison.Ordinal);
@@ -34,7 +34,7 @@ public sealed class WorkflowContractTests
     }
 
     [Fact]
-    public void Pull_request_formatting_uses_the_selection_artifact_and_rechecks_the_checkout()
+    public void Selective_formatting_uses_the_selection_artifact_and_rechecks_the_checkout()
     {
         // Arrange
         var root = PackagingConventionTestFiles.GetRepositoryRoot();
@@ -47,7 +47,7 @@ public sealed class WorkflowContractTests
         quality.ShouldContain("          fetch-depth: 0\n", StringComparison.Ordinal);
         quality.ShouldContain("          name: selection-and-reasons\n          path: TestResults/selection\n", StringComparison.Ordinal);
         quality.ShouldContain(
-            "if: needs.selection.outputs.build_required == 'true' && github.event_name == 'pull_request'\n"
+            "if: needs.selection.outputs.build_required == 'true' && needs.selection.outputs.full_validation == 'false'\n"
                 + "        run: dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- verify-format",
             StringComparison.Ordinal);
     }
@@ -209,7 +209,7 @@ public sealed class WorkflowContractTests
             StringComparison.Ordinal,
             "A whole-solution restore creates obj/project.assets.json for every lock-free library.");
         quality.ShouldContain(
-            "if: needs.selection.outputs.build_required == 'true' && github.event_name == 'pull_request' && needs.selection.outputs.full_validation == 'false'\n"
+            "if: needs.selection.outputs.build_required == 'true' && needs.selection.outputs.full_validation == 'false'\n"
                 + "        run: |\n"
                 + "          dotnet restore SharedKernel.slnx --locked-mode\n"
                 + "          dotnet build TestResults/selection/quality.build.slnf -c Release --no-restore\n",

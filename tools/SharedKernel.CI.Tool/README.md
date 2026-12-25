@@ -102,7 +102,8 @@ Run `dotnet ci select --base <object-id>` from either forge checkout. A selectiv
 `affected.build.slnf` with the affected non-test projects and selected test projects, plus `changed-paths.nul` with
 the changed paths. Restore the affected filter, then run `dotnet ci verify-format`. The command compares the plan
 revision and path list to the checkout, preserves filenames with spaces, and omits files that were deleted.
-When selection requests full validation, restore the full solution and the verifier formats against that solution.
+When selection requests full validation, or a changed path matches a `selection.fullBuild` pattern, restore the full
+solution and the verifier formats against that solution.
 `dotnet ci verify-format --report TestResults/format` requests the formatter's JSON report when it runs.
 
 ### Verify job image and action pins
@@ -288,6 +289,7 @@ the file and the JSON path of the problem.
   "solution": "App.slnx",
   "selection": {
     "fullValidation": [".github/*", "*.props", "*.targets", "src/Shared/*"],
+    "fullBuild": [".editorconfig", "src/Analyzers/*"],
     "documentation": ["docs/*", "README.md"],
     "alwaysSelected": ["tests/Architecture.Tests/Architecture.Tests.csproj"],
     "requireCoveringTests": true,
@@ -350,6 +352,7 @@ the file and the JSON path of the problem.
 | `qualityBuild.governedPackageIdPrefix` | Optional quality build configuration. Include packable projects with this explicit package ID prefix and projects with `GovernedLiteralProject=true`. |
 | `qualityBuild.projects` | Solution project paths required for repository quality checks on every partial build. |
 | `selection.fullValidation` | Path patterns whose change selects every test project. |
+| `selection.fullBuild` | Optional. Path patterns whose change builds every project and selects tests as any other path does. |
 | `selection.documentation` | Path patterns whose change selects nothing while every tracked build file is inert. |
 | `selection.alwaysSelected` | Test projects that run whenever a change selects any project. |
 | `selection.testPaths[].paths` | Optional section. Path patterns, at least one, of files that no solution project owns and that only some test projects read. |
@@ -400,8 +403,17 @@ an object ID.
 
 Each changed path is classified in order:
 
-1. A path that matches a `fullValidation` pattern selects every test project.
-2. A path that matches a `documentation` pattern selects nothing while every tracked build file is inert and no project
+1. A `Directory.Packages.props` whose `git show <base>:<path>` differs from the checkout only in `PackageVersion` and
+   `GlobalPackageReference` items and comments builds every project and selects no test project itself: a locked
+   restore fails unless every lock file that the version reaches changes with it, and those `packages.lock.json` files
+   select their projects through rule 6. The rule applies only while every test project of the solution has a
+   `packages.lock.json` beside it; otherwise, and for any other change of the file, the path is classified by the rules below.
+2. A path that matches a `fullValidation` pattern selects every test project.
+3. A path that matches a `fullBuild` pattern builds every project: the plan lists every solution project in
+   `buildProjects`, and the rules below select its tests. A matching path that no project owns and no `testPaths` rule
+   names selects no test project. Use it for inputs that change what compiles and not what tests do, such as analyzer
+   sources and `.editorconfig`.
+4. A path that matches a `documentation` pattern selects nothing while every tracked build file is inert and no project
    includes the path through an explicit item path; an included path is classified as any other path, and when a
    project has an item that selection cannot resolve, the path selects every test project. A build file
    is a `*.csproj`, `*.props`, or `*.targets` file that `git ls-files` lists. An inert file has no `Exec`, `UsingTask`,
@@ -409,9 +421,9 @@ Each changed path is classified in order:
    `Sdk.targets` of `Microsoft.NET.Sdk`, or, in a `Directory.Build.props` or `Directory.Build.targets`, the file of the
    same name above it through `$([MSBuild]::GetPathOfFileAbove('<name>', '$(MSBuildThisFileDirectory)..'))` (or `../`).
    Otherwise the path is classified as any other path.
-3. A path that matches a `testPaths` pattern selects the test projects of the first matching rule, even when a solution
+5. A path that matches a `testPaths` pattern selects the test projects of the first matching rule, even when a solution
    project directory contains it, and no other project.
-4. Any other path is owned by the projects that compile it through an explicit `Compile` path or include it through an
+6. Any other path is owned by the projects that compile it through an explicit `Compile` path or include it through an
    explicit `None`, `Content`, `EmbeddedResource`, or `AdditionalFiles` path (a linked fixture or data file), and by the
    solution project whose directory most closely contains it. A path without an owner selects every test project.
 

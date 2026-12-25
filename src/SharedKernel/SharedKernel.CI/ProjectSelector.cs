@@ -79,7 +79,41 @@ public static class ProjectSelector
     /// <param name="nonInertBuildFile">Why a tracked build file is not inert, or <see langword="null"/> when every one is.</param>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     public static SelectionPlan Select(
-        CiConfiguration configuration, SolutionGraph graph, IReadOnlyList<string>? changes, string? fullReason, string? nonInertBuildFile)
+        CiConfiguration configuration, SolutionGraph graph, IReadOnlyList<string>? changes, string? fullReason, string? nonInertBuildFile) =>
+        Select(configuration, graph, changes, fullReason, nonInertBuildFile, new HashSet<string>(StringComparer.Ordinal));
+
+    /// <summary>
+    /// Selects the projects for a change, reading each changed package version file of the repository at <paramref name="root"/>
+    /// at the base revision through <paramref name="show"/>.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="configuration"/> or <paramref name="graph"/> is <see langword="null"/>.</exception>
+    internal static async Task<SelectionPlan> Select(
+        CiConfiguration configuration,
+        SolutionGraph graph,
+        IReadOnlyList<string>? changes,
+        string? fullReason,
+        string? nonInertBuildFile,
+        string root,
+        Func<string, Task<string>> show)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(graph);
+        var packageVersionFiles = await PackageVersionFile.ChangedOnlyInPackages(root, graph.Tests, changes, show).ConfigureAwait(false);
+        return Select(configuration, graph, changes, fullReason, nonInertBuildFile, packageVersionFiles);
+    }
+
+    /// <summary>
+    /// Selects the projects for a change in which each of <paramref name="packageVersionFiles"/> differs from the base only in its
+    /// package versions: such a path builds every project and selects no test project, as the changed lock files select them.
+    /// </summary>
+    /// <exception cref="ArgumentNullException"><paramref name="configuration"/> or <paramref name="graph"/> is <see langword="null"/>.</exception>
+    private static SelectionPlan Select(
+        CiConfiguration configuration,
+        SolutionGraph graph,
+        IReadOnlyList<string>? changes,
+        string? fullReason,
+        string? nonInertBuildFile,
+        IReadOnlySet<string> packageVersionFiles)
     {
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(graph);
@@ -97,8 +131,10 @@ public static class ProjectSelector
         var owners = new Dictionary<string, string[]>(StringComparer.Ordinal);
         var mapped = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         var mappedBuildOwners = new HashSet<string>(StringComparer.Ordinal);
-        var classification = new PathClassification(reasons, owners, mapped, mappedBuildOwners);
-        foreach (var path in changes.Distinct(StringComparer.Ordinal))
+        string[] versionsOnly = [.. changes.Where(packageVersionFiles.Contains).Distinct(StringComparer.Ordinal)];
+        reasons.AddRange(versionsOnly.Select(static path => path + ": only package versions changed, so every project is built and the changed lock files select the tests."));
+        var classification = new PathClassification(reasons, owners, mapped, mappedBuildOwners) { FullBuild = versionsOnly.Length > 0 };
+        foreach (var path in changes.Except(versionsOnly, StringComparer.Ordinal))
         {
             if (Classify(configuration, graph, path, nonInertBuildFile, classification) is { } reason)
             {
@@ -108,7 +144,7 @@ public static class ProjectSelector
 
         if (owners.Count == 0 && mapped.Count == 0)
         {
-            return Plan(configuration, false, true, [.. reasons], [], []);
+            return Plan(configuration, false, !classification.FullBuild, [.. reasons], classification.Build(graph, []), []);
         }
 
         var changed = owners.Values.SelectMany(static projects => projects).ToHashSet(StringComparer.Ordinal);
@@ -143,7 +179,7 @@ public static class ProjectSelector
 
         var affectedBuild = mappedBuildOwners.Count == 0 ? affected : graph.WithDependents(changed.Concat(mappedBuildOwners));
         string[] build = [.. affectedBuild.Where(project => !graph.Tests.Contains(project)).Order(StringComparer.Ordinal)];
-        return Plan(configuration, false, false, [.. reasons], build, tests);
+        return Plan(configuration, false, false, [.. reasons], classification.Build(graph, build), tests);
     }
 
     /// <summary>
@@ -155,6 +191,13 @@ public static class ProjectSelector
         if (Match(configuration.Selection.FullValidation, path) is { } pattern)
         {
             return path + ": matches the full-validation pattern " + pattern + ".";
+        }
+
+        var fullBuild = Match(configuration.Selection.FullBuild ?? [], path);
+        if (fullBuild is not null)
+        {
+            classification.FullBuild = true;
+            classification.Reasons.Add(path + ": matches the full-build pattern " + fullBuild + ", so every project is built.");
         }
 
         // WHY: A documentation path that a project includes is classified as any other path, so it selects its owners.
@@ -194,6 +237,11 @@ public static class ProjectSelector
 
         if (owning.Length == 0)
         {
+            if (fullBuild is not null)
+            {
+                return null;
+            }
+
             return documentation is null
                 ? path + ": no solution project owns it."
                 : path + ": documentation patterns apply only while every tracked build file is inert, and " + nonInertBuildFile;
@@ -271,5 +319,12 @@ public static class ProjectSelector
         List<string> Reasons,
         Dictionary<string, string[]> Owners,
         Dictionary<string, IReadOnlyList<string>> Mapped,
-        HashSet<string> MappedBuildOwners);
+        HashSet<string> MappedBuildOwners)
+    {
+        /// <summary>Whether a changed path builds every project.</summary>
+        public bool FullBuild { get; set; }
+
+        /// <summary>Returns every project when a changed path builds every project, and otherwise <paramref name="affected"/>.</summary>
+        public IReadOnlyList<string> Build(SolutionGraph graph, IReadOnlyList<string> affected) => FullBuild ? graph.Projects : affected;
+    }
 }

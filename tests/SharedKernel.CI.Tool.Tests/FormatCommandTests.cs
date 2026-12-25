@@ -48,6 +48,28 @@ public static class FormatCommandTests
         format.Arguments.ShouldBe(["format", "SharedKernel.slnx", "--verify-no-changes", "--no-restore"]);
     }
 
+    [Fact]
+    public static async Task A_changed_full_build_path_formats_the_whole_solution()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var repository = new RepositoryTestScope();
+        repository.Configure("""[{ "name": "library", "projects": [] }]""", fullBuild: """[".editorconfig"]""");
+        var processes = new ProcessLog(SelectionTestFiles.Git(".editorconfig\0src/Core/Changed.cs\0"));
+        var selection = await RepositoryToolInvocation.Run(repository.Root, ["select", "--base", BaseRevision], processes.Run, ct);
+        selection.ShouldSucceed();
+
+        // Act
+        var result = await RepositoryToolInvocation.Run(repository.Root, ["verify-format"], processes.Run, ct);
+
+        // Assert
+        result.ShouldSucceed();
+        var format = processes.Calls.Where(static call => call.FileName == "dotnet").ShouldHaveSingleItem();
+        format.Arguments.ShouldBe(
+            ["format", "SharedKernel.slnx", "--verify-no-changes", "--no-restore"],
+            "A full-build path, such as a deleted .editorconfig, changes how every file is formatted.");
+    }
+
     [Theory]
     [InlineData("", "The validation plan requires no project formatting.")]
     [InlineData("src/Core/Deleted.cs\0", "No changed files remain in the checkout to format.")]

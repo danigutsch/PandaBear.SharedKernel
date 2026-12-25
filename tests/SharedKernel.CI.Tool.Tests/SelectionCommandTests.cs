@@ -105,6 +105,58 @@ public static class SelectionCommandTests
         result.Output.ShouldContain("src/Core/Changed.cs: owned by src/Core/Core.csproj.", StringComparison.Ordinal);
     }
 
+    [Fact]
+    public static async Task A_package_version_change_builds_every_project_and_selects_through_the_changed_lock_files()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var repository = SelectionTestFiles.PackageVersionRepository();
+        var processes = new ProcessLog(SelectionTestFiles.Git(
+            diff: "Directory.Packages.props\0tests/Core.Tests/packages.lock.json\0",
+            show: SelectionTestFiles.PackageVersions.Replace("5.0.0", "4.0.0", StringComparison.Ordinal)));
+
+        // Act
+        var result = await RepositoryToolInvocation.Run(repository.Root, ["select", "--base", BaseRevision], processes.Run, ct);
+
+        // Assert
+        result.ShouldSucceed();
+        var selection = Path.Combine(repository.Root, "TestResults", "selection");
+        var plan = await SelectionTestFiles.ReadPlan(selection, ct);
+        plan.FullValidation.ShouldBeFalse("Only package versions changed, so the changed lock files bound the tests.");
+        SelectionTestFiles.Tests(plan, "library").ShouldBe(["tests/Core.Tests/Core.Tests.csproj"]);
+        plan.BuildProjects.Count.ShouldBe(4, "A package version change builds the whole solution.");
+        processes.Commands.ShouldContain("git show " + BaseRevision + ":Directory.Packages.props");
+        result.Output.ShouldContain(
+            "Directory.Packages.props: only package versions changed, so every project is built and the changed lock files select the tests.",
+            StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("""<Project><PropertyGroup><ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally></PropertyGroup><ItemGroup><PackageVersion Include="Shouldly" Version="5.0.0" /></ItemGroup></Project>""", true)]
+    [InlineData("""<Project><ItemGroup><PackageVersion Include="Shouldly" Version="4.0.0" /></ItemGroup></Project>""", false)]
+    [InlineData(null, true)]
+    public static async Task A_package_file_change_that_lock_files_do_not_bound_selects_every_test_project(string? before, bool lockFiles)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var repository = SelectionTestFiles.PackageVersionRepository();
+        if (!lockFiles)
+        {
+            File.Delete(Path.Combine(repository.Root, "tests/Unrelated.Tests/packages.lock.json"));
+        }
+
+        var processes = new ProcessLog(SelectionTestFiles.Git(diff: "Directory.Packages.props\0tests/Core.Tests/packages.lock.json\0", show: before));
+
+        // Act
+        var result = await RepositoryToolInvocation.Run(repository.Root, ["select", "--base", BaseRevision], processes.Run, ct);
+
+        // Assert
+        result.ShouldSucceed();
+        var plan = await SelectionTestFiles.ReadPlan(Path.Combine(repository.Root, "TestResults", "selection"), ct);
+        plan.FullValidation.ShouldBeTrue("A property change, a file without a base version, or a test project without a lock file is not bounded by lock files.");
+        plan.Reasons.ShouldHaveSingleItem().ShouldBe("Full validation: Directory.Packages.props: matches the full-validation pattern *.props.");
+    }
+
     [Theory]
     [InlineData("benchmarks/Speed/Changed.cs", true)]
     [InlineData("src/Core/Changed.cs", false)]

@@ -41,8 +41,7 @@ public static partial class CiConfigurationFile
         }
 
         var selection = configuration.Selection;
-        ValidatePatterns(selection.FullValidation, "$.selection.fullValidation");
-        ValidatePatterns(selection.Documentation, "$.selection.documentation");
+        ValidateSelectionPatterns(selection);
         ValidateProjects(selection.AlwaysSelected, "$.selection.alwaysSelected", new Dictionary<string, string>(StringComparer.Ordinal));
         ValidateTestPaths(selection.TestPaths ?? []);
 
@@ -395,6 +394,13 @@ public static partial class CiConfigurationFile
 
             ValidatePatterns(owner.Covers, path + ".covers");
         }
+    }
+
+    private static void ValidateSelectionPatterns(SelectionConfiguration selection)
+    {
+        ValidatePatterns(selection.FullValidation, "$.selection.fullValidation");
+        ValidatePatterns(selection.FullBuild ?? [], "$.selection.fullBuild");
+        ValidatePatterns(selection.Documentation, "$.selection.documentation");
     }
 
     private static void ValidateTestPaths(IReadOnlyList<TestPathRule> rules)

@@ -670,6 +670,76 @@ public sealed class ProjectSelectorTests : IDisposable
     }
 
     [Fact]
+    public async Task A_full_build_pattern_builds_every_project_and_runs_only_the_tests_of_the_changed_project()
+    {
+        // Arrange
+        scope.AddTestProject("tests/Unrelated.Tests/Unrelated.Tests.csproj");
+        scope.Configure("""[{ "name": "library", "projects": [] }]""", fullBuild: """["src/Core/*"]""");
+
+        // Act
+        var selection = await scope.Select(["src/Core/Changed.cs"]);
+
+        // Assert
+        selection.FullValidation.ShouldBeFalse("A full-build pattern bounds the tests to the dependents of the changed project.");
+        selection.BuildProjects.ShouldBe([
+            "src/Core/Core.csproj",
+            "src/Dependent/Dependent.csproj",
+            CoreTests,
+            "tests/Unrelated.Tests/Unrelated.Tests.csproj"]);
+        SliceTests.Of(selection, "library").ShouldBe([CoreTests]);
+        selection.Reasons.ShouldContain("src/Core/Changed.cs: matches the full-build pattern src/Core/*, so every project is built.");
+    }
+
+    [Fact]
+    public async Task A_full_build_path_that_no_project_owns_builds_every_project_and_selects_no_test()
+    {
+        // Arrange
+        scope.Configure("""[{ "name": "library", "projects": [] }]""", fullBuild: """[".editorconfig"]""");
+
+        // Act
+        var selection = await scope.Select([".editorconfig"]);
+
+        // Assert
+        selection.FullValidation.ShouldBeFalse();
+        selection.DocumentationOnly.ShouldBeFalse("The change builds every project.");
+        selection.BuildRequired.ShouldBeTrue();
+        selection.BuildProjects.Count.ShouldBe(3, "A full-build pattern builds the whole solution.");
+        selection.Slices.ShouldAllSatisfy(static slice => slice.Required.ShouldBeFalse());
+    }
+
+    [Fact]
+    public async Task A_full_build_path_runs_the_tests_that_a_test_path_names_for_it()
+    {
+        // Arrange
+        scope.AddTestProject(ConfigTests);
+        scope.Configure(
+            """[{ "name": "library", "projects": [] }]""",
+            testPaths: """[{ "paths": [".editorconfig"], "tests": ["tests/Config.Tests/Config.Tests.csproj"] }]""",
+            fullBuild: """[".editorconfig"]""");
+
+        // Act
+        var selection = await scope.Select([".editorconfig"]);
+
+        // Assert
+        selection.FullValidation.ShouldBeFalse();
+        selection.BuildProjects.Count.ShouldBe(4, "A full-build pattern builds the whole solution.");
+        SliceTests.Of(selection, "library").ShouldBe([ConfigTests]);
+    }
+
+    [Fact]
+    public async Task Full_validation_patterns_win_over_full_build_patterns()
+    {
+        // Arrange
+        scope.Configure("""[{ "name": "library", "projects": [] }]""", fullBuild: """["*.props"]""");
+
+        // Act
+        var selection = await scope.Select(["Directory.Build.props"]);
+
+        // Assert
+        selection.ShouldRequireFullValidationMentioning("matches the full-validation pattern *.props");
+    }
+
+    [Fact]
     public async Task An_empty_diff_selects_nothing_and_counts_as_documentation_only()
     {
         // Act

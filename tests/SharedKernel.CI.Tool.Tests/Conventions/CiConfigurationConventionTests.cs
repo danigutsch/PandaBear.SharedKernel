@@ -63,7 +63,7 @@ public sealed class CiConfigurationConventionTests
     [InlineData("src/SharedKernel/SharedKernel.Testing.Analyzers/TestingAnalyzer.cs", true)]
     [InlineData("src/SharedKernel/SharedKernel.Testing.CodeFixes/TestingCodeFixProvider.cs", true)]
     [InlineData("src/SharedKernel/SharedKernel.PageSections/PageSection.cs", false)]
-    public async Task Global_compiler_inputs_select_full_validation_and_ordinary_sources_stay_selective(string path, bool fullValidation)
+    public async Task Global_compiler_inputs_build_every_project_and_ordinary_sources_stay_selective(string path, bool everyProject)
     {
         // Arrange
         var root = PackagingConventionTestFiles.GetRepositoryRoot();
@@ -74,7 +74,9 @@ public sealed class CiConfigurationConventionTests
         var plan = ProjectSelector.Select(configuration, graph, [path], null, null);
 
         // Assert
-        plan.FullValidation.ShouldBe(fullValidation, "Inherited build files apply the analyzers and literal catalog outside the explicit project graph.");
+        var buildsEveryProject = plan.BuildProjects.Count == graph.Projects.Count;
+        buildsEveryProject.ShouldBe(everyProject, "Inherited build files apply the analyzers and literal catalog outside the explicit project graph.");
+        plan.FullValidation.ShouldBeFalse("An analyzer changes what compiles, not what the tests of other projects do.");
         plan.BuildRequired.ShouldBeTrue();
     }
 

@@ -5,15 +5,33 @@ namespace SharedKernel.CI.Tool.Tests;
 /// <summary>Answers the Git commands of <c>select</c> and reads the plan files it writes.</summary>
 internal static class SelectionTestFiles
 {
-    /// <summary>Answers <c>git diff</c> with <paramref name="diff"/>, <c>git ls-files</c> with <paramref name="files"/>, and <c>git rev-parse</c> with <c>fixture</c>.</summary>
-    public static Func<string, string[], CancellationToken, Task<string>> Git(string diff, string files = "") =>
+    /// <summary>
+    /// Answers <c>git diff</c> with <paramref name="diff"/>, <c>git ls-files</c> with <paramref name="files"/>, <c>git rev-parse</c> with
+    /// <c>fixture</c>, and <c>git show</c> with <paramref name="show"/>, or with a failure when it is <see langword="null"/>.
+    /// </summary>
+    public static Func<string, string[], CancellationToken, Task<string>> Git(string diff, string files = "", string? show = null) =>
         (_, arguments, _) => Task.FromResult(arguments[0] switch
         {
             "diff" => diff,
             "ls-files" => files,
             "rev-parse" => "fixture",
+            "show" => show ?? throw new InvalidOperationException("Command failed (128): git show"),
             _ => string.Empty,
         });
+
+    /// <summary>The <c>Directory.Packages.props</c> that <see cref="PackageVersionRepository"/> writes.</summary>
+    public const string PackageVersions = """<Project><ItemGroup><PackageVersion Include="Shouldly" Version="5.0.0" /></ItemGroup></Project>""";
+
+    /// <summary>Creates a repository with <see cref="PackageVersions"/>, a second test project, and a lock file beside each test project.</summary>
+    public static RepositoryTestScope PackageVersionRepository()
+    {
+        var repository = new RepositoryTestScope();
+        repository.AddTestProject("tests/Unrelated.Tests/Unrelated.Tests.csproj");
+        repository.WriteFile("Directory.Packages.props", PackageVersions);
+        repository.WriteFile("tests/Core.Tests/packages.lock.json", "{}");
+        repository.WriteFile("tests/Unrelated.Tests/packages.lock.json", "{}");
+        return repository;
+    }
 
     /// <summary>Answers the comparison with a change of <paramref name="path"/> and runs every other Git command in the checkout.</summary>
     public static Func<string, string[], string, CancellationToken, Task<string>> CheckoutGit(string path) =>

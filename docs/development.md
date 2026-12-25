@@ -221,8 +221,11 @@ The source workflow selects test projects once with `dotnet ci select`, as `.con
 configures, then overlaps one `validate` job per test slice with selected test projects, which runs `dotnet ci run
 --slice <name>`, source builds of the CI and RepoConfig tools from a `src` and `tools` cone checkout on Linux and Windows, and candidate
 creation. A change to a project selects the test projects that depend on it; a change to a repository-wide build input
-(`.config`, `.github`, `*.props`, `*.targets`, `*.slnx`, analyzer configuration, `global.json`, `NuGet.Config`, the
-style analyzer tests, or the shared test configuration) selects every test project. A project change normally runs candidate
+(`.config/sharedkernel-ci.json`, `*.props`, `*.targets`, `*.slnx`, `*.globalconfig`, `global.json`, `NuGet.Config`, or the
+shared test configuration) selects every test project. A change to `.editorconfig`, the style and testing analyzers and code fixes, or the
+style analyzer tests builds every project and runs the tests that depend on or read the changed file. A change to `.github` or to
+another file of `.config` runs the test projects that `selection.testPaths` names for it. A `Directory.Packages.props` change that
+only changes package versions builds every project and runs the test projects whose `packages.lock.json` changed. A project change normally runs candidate
 packaging and consumption on both operating systems. A PR that changes only existing tracked benchmark C# files without
 changing their modes can skip these three jobs when selection proves the comparison and selects no test slices. The benchmark,
 source builds, and repository quality checks still run. Each candidate build uses a complete checkout. Repository quality runs
@@ -230,13 +233,13 @@ the governed literal check (`--explicit only`) against every library. The test p
 `services` slice, which runs one instance of every shared test service for all of them (see [Shared test services](#shared-test-services));
 the `browser` slice runs the test projects that need a Playwright browser, which it installs first; the `library` slice runs
 every other selected test project. Linux and Windows consume the same candidate bytes
-in parallel. Repository quality runs on every validation. A documentation-only PR skips candidates, tests,
+in parallel. Repository quality runs on every validation. A documentation-only change skips candidates, tests,
 and full-solution bootstrap and formatting while every tracked build file is inert: no `Exec`, `UsingTask`, `ReadLinesFromFile` or `System.IO.File`, and no import except the SDK, the
 parent `Directory.Build.*` file, or a tracked `.props` or `.targets` file below its own directory. Repository quality then builds only the
 documentation and repository tools, checks generated-document drift and documentation links, and lints Markdown. Package READMEs, scripts, and uncertain inputs select
 validation. Pull requests compare against the first parent of the tested merge commit, so changes that are already on `main` do
-not count. Main pushes, nightly runs, and manual runs without `candidate_version` select full validation. An unavailable or
-invalid PR comparison also selects full validation.
+not count. A push to `main` compares against the commit before the push. Nightly runs and manual runs without `candidate_version`
+select full validation. An unavailable or invalid comparison also selects full validation.
 
 Keep the validation workflow eligible to run for every PR. Conditional jobs report their applicability to the aggregate,
 which evaluates all job results even when a dependency fails or is skipped.

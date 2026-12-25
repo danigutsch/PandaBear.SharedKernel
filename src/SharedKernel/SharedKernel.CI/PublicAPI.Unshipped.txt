@@ -276,15 +276,17 @@ SharedKernel.CI.SelectionConfiguration
 SharedKernel.CI.SelectionConfiguration.<Clone>$() -> SharedKernel.CI.SelectionConfiguration!
 SharedKernel.CI.SelectionConfiguration.AlwaysSelected.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.CI.SelectionConfiguration.AlwaysSelected.init -> void
-SharedKernel.CI.SelectionConfiguration.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! FullValidation, out System.Collections.Generic.IReadOnlyList<string!>! Documentation, out System.Collections.Generic.IReadOnlyList<string!>! AlwaysSelected, out bool RequireCoveringTests, out System.Collections.Generic.IReadOnlyList<SharedKernel.CI.TestPathRule!>? TestPaths) -> void
+SharedKernel.CI.SelectionConfiguration.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! FullValidation, out System.Collections.Generic.IReadOnlyList<string!>! Documentation, out System.Collections.Generic.IReadOnlyList<string!>! AlwaysSelected, out bool RequireCoveringTests, out System.Collections.Generic.IReadOnlyList<SharedKernel.CI.TestPathRule!>? TestPaths, out System.Collections.Generic.IReadOnlyList<string!>? FullBuild) -> void
 SharedKernel.CI.SelectionConfiguration.Documentation.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.CI.SelectionConfiguration.Documentation.init -> void
 SharedKernel.CI.SelectionConfiguration.Equals(SharedKernel.CI.SelectionConfiguration? other) -> bool
+SharedKernel.CI.SelectionConfiguration.FullBuild.get -> System.Collections.Generic.IReadOnlyList<string!>?
+SharedKernel.CI.SelectionConfiguration.FullBuild.init -> void
 SharedKernel.CI.SelectionConfiguration.FullValidation.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.CI.SelectionConfiguration.FullValidation.init -> void
 SharedKernel.CI.SelectionConfiguration.RequireCoveringTests.get -> bool
 SharedKernel.CI.SelectionConfiguration.RequireCoveringTests.init -> void
-SharedKernel.CI.SelectionConfiguration.SelectionConfiguration(System.Collections.Generic.IReadOnlyList<string!>! FullValidation, System.Collections.Generic.IReadOnlyList<string!>! Documentation, System.Collections.Generic.IReadOnlyList<string!>! AlwaysSelected, bool RequireCoveringTests, System.Collections.Generic.IReadOnlyList<SharedKernel.CI.TestPathRule!>? TestPaths = null) -> void
+SharedKernel.CI.SelectionConfiguration.SelectionConfiguration(System.Collections.Generic.IReadOnlyList<string!>! FullValidation, System.Collections.Generic.IReadOnlyList<string!>! Documentation, System.Collections.Generic.IReadOnlyList<string!>! AlwaysSelected, bool RequireCoveringTests, System.Collections.Generic.IReadOnlyList<SharedKernel.CI.TestPathRule!>? TestPaths = null, System.Collections.Generic.IReadOnlyList<string!>? FullBuild = null) -> void
 SharedKernel.CI.SelectionConfiguration.TestPaths.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.CI.TestPathRule!>?
 SharedKernel.CI.SelectionConfiguration.TestPaths.init -> void
 SharedKernel.CI.SelectionPlan

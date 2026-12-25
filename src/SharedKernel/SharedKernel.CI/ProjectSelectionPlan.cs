@@ -108,7 +108,7 @@ internal static class ProjectSelectionPlan
             }
         }
 
-        var selection = ProjectSelector.Select(configuration, graph, changes, fullReason, nonInert);
+        var selection = await ProjectSelector.Select(configuration, graph, changes, fullReason, nonInert, root, async path => await Git(["show", baseRevision + ":" + path]).ConfigureAwait(false)).ConfigureAwait(false);
         var revision = "unavailable";
         try
         {

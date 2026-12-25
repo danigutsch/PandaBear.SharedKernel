@@ -65,13 +65,14 @@ internal sealed class RepositoryTestScope : IDisposable
         string? defaultSlice = "library",
         string alwaysSelected = "[]",
         bool requireCoveringTests = false,
-        string? testPaths = null) =>
+        string? testPaths = null,
+        string? fullBuild = null) =>
         WriteFile(".config/sharedkernel-ci.json", $$"""
             {
               "version": 1,
               "solution": "SharedKernel.slnx",
               "selection": {
-                "fullValidation": ["*.props", ".github/*"],
+                "fullValidation": ["*.props", ".github/*"],{{(fullBuild is null ? string.Empty : "\n    \"fullBuild\": " + fullBuild + ",")}}
                 "documentation": ["docs/*", "README.md"],
                 "alwaysSelected": {{alwaysSelected}},
                 "requireCoveringTests": {{(requireCoveringTests ? "true" : "false")}}{{(testPaths is null ? string.Empty : ",\n    \"testPaths\": " + testPaths)}}
