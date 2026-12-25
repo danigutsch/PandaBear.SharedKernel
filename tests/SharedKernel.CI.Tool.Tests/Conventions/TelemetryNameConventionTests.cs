@@ -17,7 +17,7 @@ public sealed partial class TelemetryNameConventionTests
     private static readonly HashSet<string> PassThroughAttributeKeys = new(StringComparer.Ordinal)
     {
         "SharedKernel.Observability/ActivityPrivacyProcessor.cs: attributeName",
-        "SharedKernel.Observability/ActivityPrivacyProcessor.cs: attributeToUpdate.Name",
+        "SharedKernel.Observability/ActivityPrivacyProcessor.cs: attribute.Key",
         "SharedKernel.Observability/LogRecordPrivacyProcessor.cs: attribute.Key",
     };
 
