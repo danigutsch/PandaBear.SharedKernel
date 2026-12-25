@@ -209,7 +209,7 @@ and the compiled CI tool as a second artifact, so the tool is built once for a r
 
 | Job | Runs | Does |
 | --- | --- | --- |
-| `tests` | Once for each entry of `matrix`, when a build is required: a slice, or one shard of a slice that `slices[].shardSourceLines` splits. | Runs `prepare-script`, then `dotnet ci run --slice` with the shard and coverage, and retains the evidence as `validation-<id>-evidence`. |
+| `tests` | Once for each entry of `matrix`, when a build is required: a slice, or one shard of a slice that `slices[].shardSeconds` splits. | Runs `prepare-script`, then `dotnet ci run --slice` with the shard and coverage, and retains the evidence as `validation-<id>-evidence`. |
 | `build` | When a build is required. | Restores the solution in locked mode and builds it in Release, or the quality or affected build filter of a selective run. Records symbol evidence for a pull request or a merge group, then runs `post-build-script` and retains `TestResults/code-metrics`. |
 | `format` | When a build is required. | Runs `dotnet ci verify-format` on a selective run and `dotnet format --verify-no-changes` on the solution otherwise, without a build: an analyzer that is a project reference does not run here, and the `build` job reports its diagnostics as errors. |
 | `coverage` | For a pull request or a merge group, after `tests` and `build` succeed. | Runs `dotnet ci coverage verify` on the evidence of the test jobs and the symbols of the build job. It builds nothing. |

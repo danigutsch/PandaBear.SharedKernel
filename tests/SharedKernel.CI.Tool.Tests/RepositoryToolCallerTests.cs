@@ -100,6 +100,7 @@ public sealed class RepositoryToolCallerTests
                 "warning-report --tool Markdown lint --outcome $MARKDOWN_OUTCOME --report markdown-warnings.json",
                 "verify-commit-message --file $1",
                 "plan-mutation-tests",
+                "record-test-durations --evidence <directory>",
                 "verify-mutation-score --reports TestResults/mutation-reports",
                 "run-mutation-tests",
             ],

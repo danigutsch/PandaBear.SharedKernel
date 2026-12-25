@@ -428,9 +428,9 @@ public static partial class CiConfigurationFile
     private static void ValidateSliceProjects(SliceConfiguration slice, string path, Dictionary<string, string> owners)
     {
         ValidateProjects(slice.Projects, path + ".projects", owners, slice.Name);
-        if (slice.ShardSourceLines is < 1)
+        if (slice.ShardSeconds is < 1)
         {
-            throw Invalid(path + ".shardSourceLines must be a positive number of source lines.");
+            throw Invalid(path + ".shardSeconds must be a positive number of seconds.");
         }
     }
 

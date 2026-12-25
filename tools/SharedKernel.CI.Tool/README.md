@@ -11,7 +11,7 @@ domain socket for a sandbox that refuses them, generates OpenAPI documents, inst
 Playwright browsers, verifies the coverage of changed code, stages pinned package candidates in a local feed, moves a consuming repository to a published candidate, packs
 the packages of a candidate into the one archive that a release publishes beside them, packs the files of a built tool
 with their hashes and verifies a download of them, deletes
-GitHub or Forgejo prereleases older than the newest few while keeping protected versions and every tag, verifies Conventional Commit messages in pull request events and git commit message files, verifies the job image and action pins of workflow files, runs Stryker.NET mutation tests in automatically sized shards, and checks their scores.
+GitHub or Forgejo prereleases older than the newest few while keeping protected versions and every tag, verifies Conventional Commit messages in pull request events and git commit message files, verifies the job image and action pins of workflow files, runs Stryker.NET mutation tests in automatically sized shards, checks their scores, and records the measured test time of each test project for the shards of a slice.
 
 The tool is a command-line wrapper over the
 [`PandaBear.SharedKernel.CI`](../../src/SharedKernel/SharedKernel.CI/README.md) engine and its
@@ -298,7 +298,7 @@ the file and the JSON path of the problem.
     ]
   },
   "slices": [
-    { "name": "fast", "projects": [] },
+    { "name": "fast", "projects": [], "shardSeconds": 600 },
     {
       "name": "system",
       "projects": ["tests/System.Tests/System.Tests.csproj"],
@@ -362,7 +362,7 @@ the file and the JSON path of the problem.
 | `selection.requireCoveringTests` | Whether a changed project that no selected test project depends on selects every test project. |
 | `slices[].name` | Lowercase letters and digits in words separated by `-`, other than `build`. It names the matrix entry, the filter, and the `<name>_required` output. |
 | `slices[].projects` | The slice's test projects. Each is a test project of the solution, listed in one slice. Only the default slice may list none. |
-| `slices[].shardSourceLines` | Optional, at least 1. The number of C# source lines of test projects that one job of the slice runs. `select` splits the selected test projects of the slice into shards of about that size, each project in one shard, and lists one `matrix` entry for each. Source lines stand in for test time, so shards are uneven where a small project runs long. Without it the slice is one job. |
+| `slices[].shardSeconds` | Optional, at least 1. The seconds of measured test time that one job of the slice runs. `select` splits the selected test projects of the slice into shards of about that size, each project in one shard, and lists one `matrix` entry for each. The seconds of a test project come from `.config/test-durations.json`, which [`record-test-durations`](#record-test-durations) writes; a project without an entry counts one second. The projects of a shard run in parallel, so a shard is never faster than its longest project. Without it the slice is one job. |
 | `slices[].openApi` | Optional names of `openApi` targets that the slice generates after its build and before its tests run. |
 | `slices[].playwright.project` | Optional; a test project that the slice lists, whose build output holds `playwright.ps1`. `run --install-playwright` installs the browsers whenever the slice has a selected test project, and builds this project for it when it is not selected. |
 | `slices[].playwright.browsers` | The browsers to install, such as `chromium`: lowercase letters, digits, and `-`, starting with a letter. At least one. |
@@ -473,7 +473,7 @@ are deleted. Selection reasons go to standard output.
 | --- | --- |
 | `build_required` | `true` when any project is selected. |
 | `documentation_only` | `true` when the change selects nothing because it touches only documentation, or nothing. |
-| `matrix` | A JSON array with one object for each test job, in configuration order: `id` names the job and its evidence, `slice` is the slice, and `shard` is `<index>/<count>` or empty. A slice with a selected test project is one entry, such as `[{"id":"fast","slice":"fast","shard":""}]`; a slice that `slices[].shardSourceLines` splits is one entry for each shard, with the ids `fast-1`, `fast-2` and so on. |
+| `matrix` | A JSON array with one object for each test job, in configuration order: `id` names the job and its evidence, `slice` is the slice, and `shard` is `<index>/<count>` or empty. A slice with a selected test project is one entry, such as `[{"id":"fast","slice":"fast","shard":""}]`; a slice that `slices[].shardSeconds` splits is one entry for each shard, with the ids `fast-1`, `fast-2` and so on. |
 | `<slice>_required` | `true` when the slice has a selected test project; one line per configured slice. |
 
 ### run
@@ -1142,6 +1142,20 @@ the one that the config's `project` names among the `ProjectReference` items of 
 `!**/AssemblyInfo.cs`. The files are put into as many shards as their lines need at that size, the largest file first, each
 into the shard that is smallest so far, so the same files always give the same shards. A config whose `mutate` holds any
 pattern other than `**/*.cs` and such exclusions is one job.
+
+### record-test-durations
+
+```text
+dotnet tool run ci -- record-test-durations --evidence <directory>
+```
+
+Writes `.config/test-durations.json`, an object that maps each test project to its measured test time in whole seconds, for
+`slices[].shardSeconds`. `--evidence` names a directory that holds the `test.log` files that `run` retains, in any depth, such as
+the `validation-*-evidence` artifacts of a full run downloaded with `gh run download <run> -p 'validation-*-evidence' -D <directory>`.
+A test project that a log reports as passed gets the seconds of that line, rounded up. A project that no log names keeps its
+entry while its file exists. The command fails, and leaves the file, when no log names a passed test project of the checkout.
+
+Record again after test projects change in duration: the shards follow the file, not the last run.
 
 ### verify-mutation-score
 

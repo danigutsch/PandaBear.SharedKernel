@@ -29,7 +29,7 @@ internal static partial class RepositoryCommandLine
     {
         var machine = services.Machine;
         var root = new RootCommand(
-            "Selects and runs affected test projects, checks changed projects without sockets, generates OpenAPI documents, installs Playwright browsers, verifies changed-code coverage, stages package candidates, publishes job images, updates job image pins, packs candidate archives, prunes old prereleases, verifies commit messages, and runs mutation tests.");
+            "Selects and runs affected test projects, records their durations, checks changed projects without sockets, generates OpenAPI documents, installs Playwright browsers, verifies changed-code coverage, stages package candidates, publishes job images, updates job image pins, packs candidate archives, prunes old prereleases, verifies commit messages, and runs mutation tests.");
 
         // WHY: Consumer caller tests parse command lines with [diagram] without running them.
         root.Directives.Add(new DiagramDirective());
@@ -53,6 +53,7 @@ internal static partial class RepositoryCommandLine
         root.Subcommands.Add(CreateRunMutationTests(workingDirectory, machine));
         root.Subcommands.Add(CreatePlanMutationTests(workingDirectory));
         root.Subcommands.Add(CreateVerifyMutationScore(workingDirectory));
+        root.Subcommands.Add(CreateRecordTestDurations(workingDirectory));
         root.Subcommands.Add(CreateResolveBase(workingDirectory, machine));
         root.Subcommands.Add(RunManifestCommandLine.Create(workingDirectory));
         return root;
@@ -113,6 +114,29 @@ internal static partial class RepositoryCommandLine
         command.SetAction(async (parseResult, ct) => await Execute(
             parseResult,
             async (output, _) => await MutationTestRunner.Plan(rootOption.GetExistingDirectory(parseResult), output, parseResult.GetValue(configOption), ct).ConfigureAwait(false),
+            ct).ConfigureAwait(false));
+        return command;
+    }
+
+    private static Command CreateRecordTestDurations(string workingDirectory)
+    {
+        var rootOption = CreateRootOption(workingDirectory);
+        var evidenceOption = PathOption("--evidence", "Directory that holds the test.log files that run retains, in any depth, such as the downloaded evidence artifacts of a full run. Relative to the root.", "directory");
+        evidenceOption.Required = true;
+        var command = new Command(
+            "record-test-durations",
+            "Write .config/test-durations.json, the measured test seconds of each test project that slices[].shardSeconds packs into shards, from the test logs of earlier runs.")
+        {
+            rootOption,
+            evidenceOption,
+        };
+        command.SetAction(async (parseResult, ct) => await Execute(
+            parseResult,
+            async (output, _) =>
+            {
+                var root = rootOption.GetExistingDirectory(parseResult);
+                await TestDurations.Record(root, Path.GetFullPath(parseResult.GetRequiredValue(evidenceOption), root), output, ct).ConfigureAwait(false);
+            },
             ct).ConfigureAwait(false));
         return command;
     }

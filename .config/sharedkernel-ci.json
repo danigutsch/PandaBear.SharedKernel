@@ -149,7 +149,7 @@
     {
       "name": "library",
       "projects": [],
-      "shardSourceLines": 120000
+      "shardSeconds": 750
     },
     {
       "name": "browser",
