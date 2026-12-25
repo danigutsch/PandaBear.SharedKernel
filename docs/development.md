@@ -175,9 +175,9 @@ dotnet run --project tools/SharedKernel.CI.Tool -c Release -- run-mutation-tests
 
 For the files a branch changed, run the installed tool from the config directory with a diff base, such as `cd tests/SharedKernel.Results.Tests.Unit && ../../TestResults/tools/dotnet-stryker/<version>/dotnet-stryker --config-file stryker-config.json --since:main`. `--mutate "**/Name.cs"` limits a run to one file, and `--concurrency <n>` limits the workers when the machine is shared. Reports go to `<config directory>/StrykerOutput/<timestamp>/reports/`; that folder is git-ignored. Open `mutation-report.json` in the Stryker report viewer or read the ClearText table in the log: `Survived` and `NoCoverage` mutants name the lines whose behaviour no test pins. The score is (killed + timeout) divided by all mutants that are not ignored and did not fail to compile.
 
-Stryker's MTP runner keeps one test host across mutants, and a static initializer runs once in a host, so a mutant in one takes effect only in a host that has not yet run that initializer. The report marks such a mutant `static`. One that no test killed is untested, not survived: the job summary leaves it out of the score and counts it under `Static, untested`. The runner also leaves a mutant that every test must assess `Pending` while it discovers a test that never runs, so a config whose test project has an explicit test names it in `test-case-filter`; `MutationShardCoverageTests` fails otherwise.
+Stryker's MTP runner keeps one test host across mutants, and a static initializer runs once in a host, so a mutant in one is active only in a host that has not yet run that initializer, and stays active there for later mutants. The report marks such a mutant `static`. Its result belongs to whichever static mutant the host met first, so the job summary leaves every static mutant out of the score and counts them under `Static, not judged`. The runner also leaves a mutant that every test must assess `Pending` while it discovers a test that never runs, so a config whose test project has an explicit test names it in `test-case-filter`; `MutationShardCoverageTests` fails otherwise.
 
-Reference figures with `dotnet-stryker` 5.2.0 on a 24-core workstation under heavy load from other jobs, at `--concurrency 6`. Every config and one Inventory shard run to the end as committed; the duration includes the build, the initial test run, and the per-test coverage capture. The score counts killed and timed-out mutants over all mutants that were tested or lacked coverage; the two analyzer rows leave out untested static mutants, as the job summary does.
+Reference figures with `dotnet-stryker` 5.2.0 on a 24-core workstation under heavy load from other jobs, at `--concurrency 6`. Every config and one Inventory shard run to the end as committed; the duration includes the build, the initial test run, and the per-test coverage capture. The score counts killed and timed-out mutants over all mutants that were tested or lacked coverage; the two analyzer rows leave out static mutants, as the job summary does.
 
 | Config | Score | Mutants | Minutes |
 | --- | --- | --- | --- |
@@ -195,7 +195,7 @@ Reference figures with `dotnet-stryker` 5.2.0 on a 24-core workstation under hea
 | `SharedKernel.Results.SourceGenerator.Tests.Unit` | 54.79% | 219 | 1.6 |
 | `SharedKernel.Results.Tests.Unit` | 53.83% | 483 | 2.5 |
 | `SharedKernel.Sandbox.Containers.Tests.Unit` | 91.85% | 135 | 0.5 |
-| `SharedKernel.Style.Analyzers.Tests.Unit` | 85.22% | 1,218 | 4.9 |
+| `SharedKernel.Style.Analyzers.Tests.Unit` | 84.72% | 1,178 | 4.9 |
 | `SharedKernel.Testing.Analyzers.Tests.Unit` | 81.36% | 1,202 | 5.1 |
 | `SharedKernel.Inventory.Tool.Tests.Component`, shard `inventory-tool-4` | 70.68% | 1,736 | 22.9 |
 

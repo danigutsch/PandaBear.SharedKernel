@@ -98,17 +98,18 @@ jobs:
             printf '### %s\n\nStryker wrote no report.\n' "$RUN" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          # Ignored and compile-error mutants do not count, as in the Stryker score. A static mutant that no test killed is
-          # untested and does not count either: a test host runs many mutants, and a static initializer runs once in it.
+          # Ignored and compile-error mutants do not count, as in the Stryker score. A static mutant does not count either:
+          # a test host runs many mutants and a static initializer runs once in it, so its result belongs to another mutant.
           jq -r --arg run "$RUN" '
-            [.files[].mutants[]] as $mutants
+            [.files[].mutants[] | select(.status != "Ignored" and .status != "CompileError")] as $counted
+            | ($counted | map(select(.static != true))) as $mutants
             | ($mutants | map(select(.status == "Killed")) | length) as $killed
             | ($mutants | map(select(.status == "Timeout")) | length) as $timeout
-            | ($mutants | map(select(.status == "Survived" and .static != true)) | length) as $survived
+            | ($mutants | map(select(.status == "Survived")) | length) as $survived
             | ($mutants | map(select(.status == "NoCoverage")) | length) as $none
-            | ($mutants | map(select(.static == true and (.status == "Survived" or .status == "Pending"))) | length) as $untested
+            | ($counted | map(select(.static == true)) | length) as $untested
             | ($killed + $timeout + $survived + $none) as $valid
-            | "### \($run)\n\n| Score | Killed | Timeout | Survived | No coverage | Static, untested |\n| --- | --- | --- | --- | --- | --- |\n| \(if $valid == 0 then "n/a" else (($killed + $timeout) * 10000 / $valid | round / 100 | tostring + "%") end) | \($killed) | \($timeout) | \($survived) | \($none) | \($untested) |"' \
+            | "### \($run)\n\n| Score | Killed | Timeout | Survived | No coverage | Static, not judged |\n| --- | --- | --- | --- | --- | --- |\n| \(if $valid == 0 then "n/a" else (($killed + $timeout) * 10000 / $valid | round / 100 | tostring + "%") end) | \($killed) | \($timeout) | \($survived) | \($none) | \($untested) |"' \
             "$report" >> "$GITHUB_STEP_SUMMARY"
       - name: Retain the mutation reports
         if: always()
