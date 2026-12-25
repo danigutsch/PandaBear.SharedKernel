@@ -8,11 +8,11 @@ internal static partial class RepositoryCommandLine
     {
         public static Command Create(string workingDirectory, CiMachine machine)
         {
-            var commitOption = Checked("--commit", "object-id", "Full commit that is checked out; the recipe comes from it.", "the full commit ID of HEAD in lowercase hexadecimal digits", ImagePublisher.IsCommit);
+            var commitOption = JobImageCommands.Checked("--commit", "object-id", "Full commit that is checked out; the recipe comes from it.", "the full commit ID of HEAD in lowercase hexadecimal digits", ImagePublisher.IsCommit);
             var recipeOption = PathOption("--recipe", "Recipe directory relative to the root. It holds Containerfile and SHA256SUMS.", "directory");
             recipeOption.Required = true;
             var inputsOption = new Option<string>("--inputs") { Description = "Directory with the files that SHA256SUMS lists. Relative to the root.", HelpName = "directory", Required = true };
-            var imageOption = Checked("--image", "registry/name:tag", "Image to push, with its tag and without a digest.", "an image as <registry>/<name>:<tag>", ImagePublisher.IsTaggedImage);
+            var imageOption = JobImageCommands.Checked("--image", "registry/name:tag", "Image to push, with its tag and without a digest.", "an image as <registry>/<name>:<tag>", ImagePublisher.IsTaggedImage);
             var sourceOption = new Option<string>("--source") { Description = "Repository address that the image names as its source.", HelpName = "url" };
             sourceOption.Validators.Add(static result =>
             {

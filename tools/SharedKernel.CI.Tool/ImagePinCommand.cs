@@ -8,9 +8,9 @@ internal static partial class RepositoryCommandLine
     {
         public static Command Create(string workingDirectory, CiMachine machine)
         {
-            var imageOption = Checked("--image", "registry/name", "Job image without tag and digest, such as registry.example/team/ci.", "an image as <registry>/<name> without tag and digest", ImagePinUpdater.IsImage);
-            var tagOption = Checked("--tag", "tag", "Tag of the published image.", "an image tag", ImagePinUpdater.IsTag);
-            var digestOption = Checked("--digest", "sha256:hex", "Digest of the published image, as the registry reports it.", "sha256: and 64 lowercase hexadecimal digits", ImagePinUpdater.IsDigest);
+            var imageOption = JobImageCommands.Checked("--image", "registry/name", "Job image without tag and digest, such as registry.example/team/ci.", "an image as <registry>/<name> without tag and digest", ImagePinUpdater.IsImage);
+            var tagOption = JobImageCommands.Checked("--tag", "tag", "Tag of the published image.", "an image tag", ImagePinUpdater.IsTag);
+            var digestOption = JobImageCommands.Checked("--digest", "sha256:hex", "Digest of the published image, as the registry reports it.", "sha256: and 64 lowercase hexadecimal digits", ImagePinUpdater.IsDigest);
             var workflowsOption = PathOption("--workflows", "Further workflow directory relative to the root, as verify-workflows takes it.", "directory");
             var forceOption = new Option<bool>("--force") { Description = "Write the files that the preview lists. Without it the command only previews." };
             var rootOption = CreateRootOption(workingDirectory);

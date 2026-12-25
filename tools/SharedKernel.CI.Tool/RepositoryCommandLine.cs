@@ -22,20 +22,6 @@ internal static partial class RepositoryCommandLine
     /// <summary>The largest <c>--keep</c> of <c>prune-prereleases</c>.</summary>
     private const int MaxKeep = 10_000;
 
-    /// <summary>Creates a required option whose value <paramref name="valid"/> accepts; another value is a command-line error that names <paramref name="form"/>.</summary>
-    private static Option<string> Checked(string name, string helpName, string description, string form, Func<string, bool> valid)
-    {
-        var option = new Option<string>(name) { Description = description, HelpName = helpName, Required = true };
-        option.Validators.Add(result =>
-        {
-            if (result.GetValueOrDefault<string>() is { } value && !valid(value))
-            {
-                result.AddError($"{name} requires {form}: {ControlCharacters.Escape(value)}.");
-            }
-        });
-        return option;
-    }
-
     /// <summary>Creates the command tree.</summary>
     /// <param name="workingDirectory">Directory that relative <c>--root</c>, <c>--event</c>, and <c>--file</c> paths resolve from.</param>
     /// <param name="services">What the commands use to reach processes, the network, the environment, and the clock.</param>
