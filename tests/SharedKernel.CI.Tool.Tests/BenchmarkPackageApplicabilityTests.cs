@@ -161,6 +161,7 @@ public static class BenchmarkPackageApplicabilityTests
         var candidate = WorkflowJobs.Read(workflow, "candidate");
         var linux = WorkflowJobs.Read(workflow, "linux-package-consumption");
         var windows = WorkflowJobs.Read(workflow, "windows-package-consumption");
+        var windowsContracts = WorkflowJobs.Read(workflow, "windows-contract-tests");
         var aggregate = WorkflowJobs.Read(workflow, "validation-summary");
 
         // Assert
@@ -177,7 +178,10 @@ public static class BenchmarkPackageApplicabilityTests
         linux.ShouldContain("needs: candidate", StringComparison.Ordinal);
         linux.ShouldContain("consume-candidate --candidate-directory artifacts/candidate --aot", StringComparison.Ordinal);
         windows.ShouldContain("needs: candidate", StringComparison.Ordinal);
-        windows.ShouldContain("Validate Windows setup and workflow contracts", StringComparison.Ordinal);
+        windows.ShouldNotContain("dotnet test", StringComparison.Ordinal, "Tests that need no candidate do not wait for it.");
+        windowsContracts.ShouldContain("    needs: selection\n", StringComparison.Ordinal);
+        windowsContracts.ShouldContain("Validate Windows setup and workflow contracts", StringComparison.Ordinal);
+        windowsContracts.ShouldContain("needs.selection.outputs.candidate_required != 'false'", StringComparison.Ordinal);
         windows.ShouldContain("consume-candidate --candidate-directory artifacts/candidate --aot", StringComparison.Ordinal);
         aggregate.ShouldContain("'SharedKernel Validation'", StringComparison.Ordinal);
         aggregate.ShouldContain("CANDIDATE_REQUIRED: ${{ needs.selection.outputs.candidate_required }}", StringComparison.Ordinal);
@@ -188,7 +192,7 @@ public static class BenchmarkPackageApplicabilityTests
             StringComparison.Ordinal);
         aggregate.ShouldContain("expected_package_result=skipped", StringComparison.Ordinal);
         aggregate.ShouldContain(
-            "for result in \"$CANDIDATE_RESULT\" \"$LINUX_RESULT\" \"$WINDOWS_RESULT\"; do\n"
+            "for result in \"$CANDIDATE_RESULT\" \"$LINUX_RESULT\" \"$WINDOWS_RESULT\" \"$WINDOWS_CONTRACT_RESULT\"; do\n"
                 + "              test \"$result\" = \"$expected_package_result\" || exit 1\n",
             StringComparison.Ordinal);
     }
