@@ -3,6 +3,21 @@ namespace SharedKernel.Observability.Tests.Unit;
 /// <summary>Tests the resource attributes produced by <see cref="ExplicitServiceNameDetector"/>.</summary>
 public class ExplicitServiceNameDetectorTests
 {
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void A_blank_service_name_is_rejected(string serviceName)
+    {
+        // Arrange
+        Func<object?> create = () => new ExplicitServiceNameDetector(serviceName);
+
+        // Act
+        var exception = create.ShouldThrow<ArgumentException>();
+
+        // Assert
+        exception.ParamName.ShouldBe("serviceName");
+    }
+
     [Fact]
     public void Detect_sets_service_name_attribute()
     {
