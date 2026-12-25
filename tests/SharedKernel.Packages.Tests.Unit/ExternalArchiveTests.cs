@@ -12,6 +12,8 @@ public sealed class ExternalArchiveTests : IDisposable
 {
     private const string Share = ".local/share/tool";
 
+    private static readonly ArchiveItem[] Rearranged = [new("bin/run", "static run", Executable: true), new("readme.txt", "read me")];
+
     private readonly ExternalsScenario _scenario = new();
 
     /// <inheritdoc />
@@ -90,6 +92,96 @@ public sealed class ExternalArchiveTests : IDisposable
         report.ShouldHaveInstalled(Share);
         Path.Combine(_scenario.Target(Share), "added").ShouldNotExistAsFile();
         Path.Combine(_scenario.Previous(Share), "added").ShouldExistAsFile();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_tree_in_an_accepted_layout_is_not_pending(bool lowercase)
+    {
+        // Arrange
+        var entry = await _scenario.ToolArchive(Share);
+        var accepted = await TreeSha256(Rearranged);
+        entry["acceptedTreeSha256"] = new JsonArray(new string('0', 64), lowercase ? accepted.ToLowerInvariant() : accepted);
+        await _scenario.Apply();
+        Write(_scenario.Target(Share), Rearranged);
+
+        // Act
+        var plan = await _scenario.Plan();
+        var report = await _scenario.Apply();
+
+        // Assert
+        plan.Pending.ShouldBeEmpty();
+        report.ShouldHaveInstalled();
+        _scenario.HomePaths.ShouldBe([".local", ".local/share", Share, Share + "/bin", Share + "/bin/run", Share + "/readme.txt"], "No previous tree is left behind.");
+    }
+
+    [Fact]
+    public async Task The_pinned_tree_stays_installed_beside_accepted_layouts()
+    {
+        // Arrange
+        var entry = await _scenario.ToolArchive(Share);
+        entry["acceptedTreeSha256"] = new JsonArray(await TreeSha256(Rearranged));
+
+        // Act
+        var report = await _scenario.Apply();
+
+        // Assert
+        report.ShouldHaveInstalled(Share);
+    }
+
+    [Fact]
+    public async Task A_change_that_no_accepted_layout_lists_is_replaced()
+    {
+        // Arrange
+        var entry = await _scenario.ToolArchive(Share);
+        entry["acceptedTreeSha256"] = new JsonArray(await TreeSha256(Rearranged));
+        await _scenario.Apply();
+        Write(_scenario.Target(Share), [.. Rearranged, new ArchiveItem("added", "added")]);
+
+        // Act
+        var plan = await _scenario.Plan();
+        var report = await _scenario.Apply();
+
+        // Assert
+        plan.ShouldBePending(Share);
+        plan.Pending[0].Replaces.ShouldBeTrue();
+        report.ShouldHaveInstalled(Share);
+        Path.Combine(_scenario.Previous(Share), "added").ShouldExistAsFile();
+    }
+
+    [Fact]
+    public async Task An_extracted_tree_that_equals_only_an_accepted_layout_is_not_installed()
+    {
+        // Arrange
+        var entry = await _scenario.ToolArchive(Share);
+        var extracted = await ExternalsScenario.ToolTreeSha256();
+        entry["treeSha256"] = await TreeSha256(Rearranged);
+        entry["acceptedTreeSha256"] = new JsonArray(extracted);
+
+        // Act
+        var report = await _scenario.Apply();
+
+        // Assert
+        report.ShouldHaveFailed($"The extracted tree does not match its pinned treeSha256; its digest is {extracted}.");
+        _scenario.HomePaths.ShouldBe([".local", ".local/share"]);
+    }
+
+    [Fact]
+    public async Task An_accepted_layout_is_compared_without_the_ignored_files()
+    {
+        // Arrange
+        var entry = await _scenario.ToolArchive(Share);
+        entry["ignoredFiles"] = new JsonArray("log.txt");
+        entry["acceptedTreeSha256"] = new JsonArray(await TreeSha256(Rearranged));
+        await _scenario.Apply();
+        Write(_scenario.Target(Share), [.. Rearranged, new ArchiveItem("log.txt", "started")]);
+
+        // Act
+        var plan = await _scenario.Plan();
+
+        // Assert
+        plan.Pending.ShouldBeEmpty();
     }
 
     [Fact]

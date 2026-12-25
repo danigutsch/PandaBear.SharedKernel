@@ -15,13 +15,8 @@ internal static class PackageReviewCommand
         {
             Description = "Allows update lookups at osv.dev, crates.io and registry.npmjs.org. The default reviews the declaration and installed state.",
         };
-        var ageOption = UpdatesCommand.MinimumAgeOption();
-        var managerOption = new Option<string?>("--manager")
-        {
-            Description = "Reviews only the packages of this package manager. The default reviews every declared manager.",
-            HelpName = "manager",
-        };
-        managerOption.AcceptOnlyFromAmong([.. PackageManagers.Ids]);
+        var ageOption = new MinimumAgeOption();
+        var managerOption = new ManagerOption("Reviews only the packages of this package manager. The default reviews every declared manager.");
         var command = new Command("review", "Review package declarations, installed differences, and optional update decisions. Confirm changes to the declaration in a terminal.")
         {
             rootOption,
@@ -37,7 +32,7 @@ internal static class PackageReviewCommand
                 var options = new UpdatesOptions(
                     parseResult.GetValue(networkOption) ? NetworkAccess.Allowed : NetworkAccess.Denied,
                     parseResult.GetValue(ageOption),
-                    Manager: PackageManagers.TryParse(parseResult.GetValue(managerOption), out var manager) ? manager : null);
+                    Manager: managerOption.GetManager(parseResult));
                 return terminal.IsInteractive()
                     ? await RunInteractive(root, options, host, createSources, terminal, error, cancellationToken).ConfigureAwait(false)
                     : await RunRedirected(root, options, host, createSources, output, error, cancellationToken).ConfigureAwait(false);
@@ -71,7 +66,7 @@ internal static class PackageReviewCommand
         MinimumReleaseAge? age = null;
         if (options.Access == NetworkAccess.Allowed)
         {
-            var minimumAge = UpdatesCommand.ResolveMinimumAge(configuration, options.MinimumAgeDays);
+            var minimumAge = MinimumAgeOption.Resolve(configuration, options.MinimumAgeDays);
             if (minimumAge.IsFailure)
             {
                 await error.WriteLineAsync(ControlCharacters.Escape(minimumAge.ErrorDetails.Detail).AsMemory(), cancellationToken).ConfigureAwait(false);

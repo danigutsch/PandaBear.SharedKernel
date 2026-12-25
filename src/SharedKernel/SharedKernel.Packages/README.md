@@ -54,7 +54,8 @@ var updates = await inventory.CheckUpdates(
   reads only local files and lists the assets for this platform that differ from their pins; an asset whose target cannot be
   read or cannot take it carries a `Problem`, and `Replaces` tells whether something exists at the target. `Apply` installs what
   a new plan lists and plans again. It checks each download against its SHA-256 before anything reads it, and the extracted tree
-  or executable against its own pin before it replaces the previous installation. The previous tree of an archive is kept beside
+  or executable against its own pin before it replaces the previous installation. An installed tree may also equal one of the
+  `acceptedTreeSha256` values of its entry; a tree that was just extracted may not. The previous tree of an archive is kept beside
   the target and named in `ExternalAssetOutcome.Detail`; the caller or the user deletes it. A failed asset keeps its previous
   installation, has its reason in `ExternalAssetOutcome.Detail`, and does not stop the later ones;
   `ExternalAssetReport.IsComplete` means that the second plan is empty. `xz` and `bzip2` content is decoded by the external
@@ -164,7 +165,8 @@ var report = await setup.Apply(allowElevation: approved, ct);
 - Elevated programs have fixed paths under `/usr/bin` and run through `/usr/bin/sudo` with a fixed environment. Root installs files only from a
   directory that it owns, after it verified there that they are regular files with the expected digest.
   `PackageInstallationPolicy.SearchPaths` applies to unprivileged programs only, never to `dpkg-query`, `flatpak`, and `snap`, which come
-  from `/usr/bin`, and never to `brew`, which comes from its declared prefix. A home directory that is the root of a file system means that it
+  from `/usr/bin`, and never to `brew`, which comes from its declared prefix. With a `brew` section, `pwsh` is also searched in
+  `<prefix>/bin`, after the search paths and before `PATH`, when the account owns the prefix. A home directory that is the root of a file system means that it
   is unknown; declared search paths are then a problem of the plan.
 - `Inventory` returns the inventory with the programs that the declaration selects. Use it instead of a `PackageInventory` over `PATH`
   when Homebrew, WinGet, search paths, or npm through mise are declared.

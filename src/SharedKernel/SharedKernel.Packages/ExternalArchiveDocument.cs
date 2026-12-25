@@ -6,6 +6,9 @@ internal sealed record ExternalArchiveDocument : ExternalAssetDocument
     /// <summary>The digest of the extracted tree.</summary>
     public required string TreeSha256 { get; init; }
 
+    /// <summary>Optional. The digests of the layouts that the tool gives its own installed tree; 1 to 8.</summary>
+    public string?[]? AcceptedTreeSha256 { get; init; }
+
     /// <summary>Optional. How many leading path segments are removed from every archive entry; 0 to 2.</summary>
     public int StripComponents { get; init; }
 

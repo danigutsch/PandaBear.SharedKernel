@@ -1,3 +1,5 @@
+using System.Runtime.Versioning;
+
 namespace SharedKernel.Packages.Tests.Unit;
 
 /// <summary>Tests that PowerShell modules reach their minimum version, and that no declared value is part of a script.</summary>
@@ -121,6 +123,76 @@ public sealed class PowerShellModuleSetupTests
         report.IsComplete.ShouldBeFalse();
         report.Remaining.Problems.ShouldHaveSingleItem().Message.ShouldBe("pwsh was not found on PATH; these modules await it: Example.Module.");
         report.Packages.ShouldHaveSingleItem().Outcome.ShouldBe(PackageChangeOutcome.Applied);
+    }
+
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task A_program_that_is_only_in_the_homebrew_prefix_is_used()
+    {
+        // Arrange
+        using var prefix = new HomebrewPrefix("pwsh");
+        using var scenario = new DesktopScenario("{}", $"{Section},{prefix.Section}") { NotOnPath = ["pwsh"] };
+        scenario.InstallHomebrew(prefix.Path, prefix.Path);
+
+        // Act
+        var report = await scenario.Apply();
+
+        // Assert
+        report.ShouldBeComplete();
+        scenario.ProgramsNamed("pwsh").ShouldBe([prefix.Program("pwsh")]);
+    }
+
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task The_program_of_the_homebrew_prefix_wins_over_the_path()
+    {
+        // Arrange
+        using var prefix = new HomebrewPrefix("pwsh");
+        using var scenario = new DesktopScenario("{}", $"{Section},{prefix.Section}");
+        scenario.InstallHomebrew(prefix.Path, prefix.Path);
+
+        // Act
+        await scenario.Apply();
+
+        // Assert
+        scenario.ProgramsNamed("pwsh").ShouldBe([prefix.Program("pwsh")]);
+    }
+
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task A_program_in_a_search_path_wins_over_the_homebrew_prefix()
+    {
+        // Arrange
+        using var prefix = new HomebrewPrefix("pwsh");
+        using var scenario = new DesktopScenario("{}", $"{Section},{prefix.Section}" + ""","installation":{"searchPaths":[".local/bin"]}""");
+        scenario.InstallHomebrew(prefix.Path, prefix.Path);
+        var expected = Path.Combine(scenario.Home, ".local", "bin", "pwsh");
+        FakeExecutable.WriteScript(expected, "exit 1\n");
+
+        // Act
+        await scenario.Apply();
+
+        // Assert
+        scenario.ProgramsNamed("pwsh").ShouldBe([expected]);
+    }
+
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task A_homebrew_prefix_of_another_account_is_not_searched()
+    {
+        // Arrange
+        using var prefix = new HomebrewPrefix("pwsh");
+        using var scenario = new DesktopScenario("{}", $"{Section},{prefix.Section}") { NotOnPath = ["pwsh"] };
+        scenario.InstallHomebrew(prefix.Path, prefix.Path);
+        scenario.Host.Owners[prefix.Path] = "502";
+
+        // Act
+        var report = await scenario.Apply();
+
+        // Assert
+        report.Remaining.Problems.ShouldHaveSingleItem(static problem => problem.Phase == PackageSetupPhase.Modules)
+            .Message.ShouldBe("pwsh was not found on PATH; these modules await it: Example.Module.");
+        scenario.ProgramsNamed("pwsh").ShouldBeEmpty();
     }
 
     [Theory]

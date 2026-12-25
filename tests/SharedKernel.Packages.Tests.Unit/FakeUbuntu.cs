@@ -16,6 +16,9 @@ internal sealed class FakeUbuntu : IProcessRunner
     /// <summary>The status of a regular file that root owns and everyone can read.</summary>
     public const string Declared = "0:0:81a4";
 
+    /// <summary>The user ID of the current account.</summary>
+    public const string Account = "1000";
+
     private readonly Dictionary<string, (string Status, byte[] Content)> _files = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _apt = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _mise = new(StringComparer.Ordinal);
@@ -124,7 +127,8 @@ internal sealed class FakeUbuntu : IProcessRunner
 
     private ProcessOutput Answer(string program, string[] arguments) => program switch
     {
-        "stat" => Stat(arguments[0], arguments[2..]),
+        "id" => Ok(Account + "\n"),
+        "stat" => arguments[0] == "-L" ? Stat(arguments[1], arguments[3..]) : Stat(arguments[0], arguments[2..]),
         "sha256sum" => Read(arguments[^1], content => $"{Convert.ToHexStringLower(SHA256.HashData(content))}  {arguments[^1]}\n"),
         "cat" => Read(arguments[^1], Encoding.UTF8.GetString),
         "cp" => Copy(arguments[1]["--target-directory=".Length..], arguments[3..]),
@@ -143,6 +147,7 @@ internal sealed class FakeUbuntu : IProcessRunner
         "cargo" => Ok(),
         "cargo-binstall" => Ok(),
         "pwsh" => Ok(),
+        "brew" => Ok(),
         _ => throw new InvalidOperationException($"The host has no program {program}."),
     };
 
@@ -157,7 +162,12 @@ internal sealed class FakeUbuntu : IProcessRunner
                 return Missing(path);
             }
 
-            lines.Add(format == "--format=%f" ? status.Split(':')[2] : status);
+            lines.Add(format switch
+            {
+                "--format=%f" => status.Split(':')[2],
+                "--format=%u" => status.Split(':')[0],
+                _ => status,
+            });
         }
 
         return Ok(string.Join('\n', lines) + "\n");

@@ -66,6 +66,10 @@ public sealed class ExternalsConfigurationTests
     [InlineData("""{"version":1,"archives":[{ARCHIVE,"localSource":"files/\u001ba"}]}""", "$.archives[0] (share/tool): localSource must not contain control characters.")]
     [InlineData("""{"version":1,"archives":[{ARCHIVE,"ignoredFiles":["a","b\u007f"]}]}""", "$.archives[0] (share/tool): ignoredFiles[1] must not contain control characters.")]
     [InlineData("""{"version":1,"executables":[{EXECUTABLE,"format":"zip","member":"tool\u0000"}]}""", "$.executables[0] (bin/tool): member must be the name of an archive entry without control characters.")]
+    [InlineData("""{"version":1,"archives":[{ARCHIVE,"acceptedTreeSha256":["1111111111111111111111111111111111111111111111111111111111111111","abc"]}]}""", "$.archives[0] (share/tool): acceptedTreeSha256[1] must be 64 hexadecimal digits.")]
+    [InlineData("""{"version":1,"archives":[{ARCHIVE,"acceptedTreeSha256":[null]}]}""", "$.archives[0] (share/tool): acceptedTreeSha256[0] must be 64 hexadecimal digits.")]
+    [InlineData("""{"version":1,"archives":[{ARCHIVE,"acceptedTreeSha256":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}]}""", "$.archives[0] (share/tool): acceptedTreeSha256[1] is listed more than once.")]
+    [InlineData("""{"version":1,"archives":[{ARCHIVE,"acceptedTreeSha256":["0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"]}]}""", "$.archives[0] (share/tool): acceptedTreeSha256[0] must differ from treeSha256.")]
     public async Task An_invalid_configuration_names_the_file_and_the_target(string json, string expected)
     {
         // Arrange
@@ -85,6 +89,11 @@ public sealed class ExternalsConfigurationTests
     [InlineData("""{"version":1,"executables":[{EXECUTABLE,"localSource":"tool"}]}""")]
     [InlineData("""{"version":1,"archives":[{"target":"share/tool"}]}""")]
     [InlineData("""{"version":1,"executables":[{"target":"bin/tool","url":"https://assets.test/b","sha256":"DIGEST","installedSha256":"DIGEST"}]}""")]
+    [InlineData("""{"version":1,"archives":[{ARCHIVE,"acceptedTreeSha256":"DIGEST"}]}""")]
+    [InlineData("""{"version":1,"archives":[{ARCHIVE,"acceptedTreeSha256":[1]}]}""")]
+    [InlineData("""{"version":1,"archives":[{ARCHIVE,"acceptedTreeSHA256":[]}]}""")]
+    [InlineData("""{"version":1,"archives":[{ARCHIVE,"acceptedTreeSha256":[],"acceptedTreeSha256":[]}]}""")]
+    [InlineData("""{"version":1,"executables":[{EXECUTABLE,"acceptedTreeSha256":[]}]}""")]
     [InlineData("""{"version":1,"version":1}""")]
     [InlineData("""{"version":1,"archives":[{ARCHIVE,"platform":"linux-x64","platform":"osx-x64"}]}""")]
     [InlineData("""{"version":1,/* note */"archives":[]}""")]
@@ -116,6 +125,37 @@ public sealed class ExternalsConfigurationTests
         // Assert
         var error = result.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid);
         error.Detail.ShouldBe(".config/sharedkernel-externals.json does not exist.");
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(8)]
+    public async Task One_to_eight_accepted_tree_digests_are_accepted(int count)
+    {
+        // Arrange
+        using var repository = ExternalsDeclaration.Repository(ExternalsDeclaration.WithAcceptedTrees(count));
+
+        // Act
+        var result = await ExternalsConfiguration.Read(repository.Path, Cancel);
+
+        // Assert
+        result.ShouldBeSuccess();
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(9)]
+    public async Task Another_number_of_accepted_tree_digests_is_refused(int count)
+    {
+        // Arrange
+        using var repository = ExternalsDeclaration.Repository(ExternalsDeclaration.WithAcceptedTrees(count));
+
+        // Act
+        var result = await ExternalsConfiguration.Read(repository.Path, Cancel);
+
+        // Assert
+        var error = result.ShouldBeFailure(ResultStatus.Invalid, ResultErrorCodes.Invalid);
+        error.Detail.ShouldBe(".config/sharedkernel-externals.json: $.archives[0] (share/tool): acceptedTreeSha256 must hold 1 to 8 values.");
     }
 
     [Theory]

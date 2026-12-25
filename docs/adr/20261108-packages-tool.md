@@ -23,6 +23,8 @@ those from a second declaration with the same preview and exit codes.
   neither a planted program nor the installation of another account is started. The home directory must belong to it too, because `brew`
   reads settings there, and no `HOMEBREW_*` variable of the caller is passed on. A forbidden package or one of the wrong kind stops every
   Homebrew change, and an undeclared one is only reported.
+- **PowerShell may come from the Homebrew prefix.** A `pwsh` that Homebrew installs in a run is often not on the `PATH` of that run. The prefix is
+  searched for `pwsh` only, when the account owns it, and never for a program that runs elevated.
 - **WinGet never runs elevated.** An installer that a package brings asks for elevation itself when it needs it. Its declaration has
   no versions: WinGet reports no installed version that an exact requirement can be checked against.
 - **PowerShell modules are a setup phase, not a package manager.** They need a minimum version, while a package entry requires an exact
@@ -50,6 +52,9 @@ those from a second declaration with the same preview and exit codes.
 - **External assets are pinned twice.** An entry holds the SHA-256 of the download and the digest of what is installed. The first is
   checked before anything reads the content, the second makes the plan possible without the network and detects drift. The
   declaration is a separate file, because an asset has an address and pins instead of an owning package manager.
+- **Accepted layouts describe installed trees only.** Some programs rearrange their own directory on first use. A declaration can list the
+  digests of these layouts, so that they are not replaced on every run. A fresh extraction must still equal its one pin, and a change that is
+  not listed is still drift.
 - **External decoders run only on pinned content.** .NET has no xz or bzip2 decoder, so the programs `xz` and `bzip2` decode these
   formats after the download passed its pin, each with a time and an output limit and without the forge tokens of the host.
 - **Replacing never deletes a tree.** A target can hold a directory that no earlier run installed. The preview marks an occupied

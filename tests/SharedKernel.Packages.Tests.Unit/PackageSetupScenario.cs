@@ -84,6 +84,15 @@ internal sealed class PackageSetupScenario : IDisposable
         Host.SetFile(Host.Index, "index");
     }
 
+    /// <summary>Makes the current account own a Homebrew installation in <paramref name="prefix"/>.</summary>
+    public void InstallHomebrew(string prefix)
+    {
+        foreach (var path in new[] { Home, prefix, prefix + "/bin/brew" })
+        {
+            Host.SetFile(path, string.Empty, FakeUbuntu.Account + ":" + FakeUbuntu.Account + ":81ed");
+        }
+    }
+
     /// <summary>Plans the setup without changing anything.</summary>
     public async Task<PackageSetupPlan> Plan()
     {
@@ -108,7 +117,7 @@ internal sealed class PackageSetupScenario : IDisposable
 
     private async Task<PackageSetup> Setup() => new(
         await PackagesConfiguration.Read(_repository.Path, TestContext.Current.CancellationToken),
-        new PackageSetupHost(new ExecutableMap(Resolve), Host, Host, CreateClient, Home, _repository.Path));
+        new PackageSetupHost(new ExecutableMap(Resolve), Host, Host, CreateClient, Home, _repository.Path) { IsElevated = false });
 
     private string? Resolve(string command) => NotOnPath.Contains(command) ? null : "/fake/" + command;
 

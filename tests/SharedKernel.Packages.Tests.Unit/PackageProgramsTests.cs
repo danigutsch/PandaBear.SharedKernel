@@ -57,6 +57,31 @@ public sealed class PackageProgramsTests
         });
     }
 
+    [LinuxFact]
+    [SupportedOSPlatform("linux")]
+    public async Task The_homebrew_prefix_supplies_only_pwsh_and_never_an_elevated_program()
+    {
+        // Arrange
+        using var prefix = new HomebrewPrefix("sudo", "snap", "apt-get", "apt-cache", "stat", "cargo", "cargo-binstall", "pwsh");
+        using var scenario = new PackageSetupScenario(Declaration, $$"""
+            "prerequisites":{"apt":["snapd"]},"snapConnections":[{"snap":"example-app","plug":"network"}],{{prefix.Section}},
+            "powershellModules":[{"name":"Example","minimumVersion":"1.0.0","repository":"PSGallery"}]
+            """) { NotOnPath = ["pwsh"] };
+        scenario.InstallHomebrew(prefix.Path);
+
+        // Act
+        await scenario.Apply();
+
+        // Assert
+        var runs = scenario.Host.Runs.ToList();
+        var forget = scenario.Host.Commands.ToList().IndexOf("sudo -k");
+        scenario.Host.Elevated.Count.ShouldBe(4, string.Join('\n', scenario.Host.Commands));
+        runs.Take(forget).ShouldNotContain(run => run.FileName.StartsWith(prefix.Path, StringComparison.Ordinal), "The prefix is searched only after sudo forgot its credentials.");
+        scenario.Host.Elevated.ShouldNotContain(command => command.Contains(prefix.Path, StringComparison.Ordinal));
+        runs.Skip(forget).Select(static run => run.FileName).Where(program => program.StartsWith(prefix.Path, StringComparison.Ordinal)).Distinct()
+            .ShouldBe([prefix.Program("brew"), prefix.Program("pwsh")]);
+    }
+
     [UnixFact]
     [UnsupportedOSPlatform("windows")]
     public async Task Without_a_home_directory_the_search_paths_are_a_problem_and_select_nothing()

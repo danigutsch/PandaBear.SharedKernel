@@ -15,7 +15,9 @@ namespace SharedKernel.Packages;
 internal sealed class PowerShellModuleSetup(
     IReadOnlyList<PowerShellModule> modules, IExecutableResolver programs, IProcessRunner observer, IProcessRunner installer, string homeDirectory)
 {
-    private const string Program = "pwsh";
+    /// <summary>The name of the PowerShell program.</summary>
+    public const string Program = "pwsh";
+
     private const string ReadVersions = "(Get-Module -ListAvailable -Name $args[0] -ErrorAction Stop).Version -join [Environment]::NewLine";
     private const string Install =
         "Install-PSResource -Name $args[0] -Version $args[1] -Repository $args[2] -Scope CurrentUser -TrustRepository -Quiet -ErrorAction Stop";
