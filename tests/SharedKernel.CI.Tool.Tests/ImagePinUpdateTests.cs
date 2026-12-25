@@ -199,4 +199,72 @@ public sealed class ImagePinUpdateTests
         var content = await File.ReadAllTextAsync(Path.Combine(directory.Path, ImagePinScenario.Check), TestContext.Current.CancellationToken);
         content.ShouldBe(ImagePinScenario.CheckWorkflow(ImagePinScenario.OldReference));
     }
+
+    [Theory]
+    [InlineData("\"registry.example.test/team/c\\x69:1.2.3@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"")]
+    [InlineData("\"registry.example.test/team/\\\n      ci:1.2.3@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"")]
+    public async Task A_reference_that_text_replacement_cannot_reach_is_refused_and_no_file_is_written(string image)
+    {
+        // Arrange
+        using var scenario = await ImagePinScenario.Create(TestContext.Current.CancellationToken);
+        scenario.Write(".forgejo/workflows/escaped.yml", $"jobs:\n  a:\n    container:\n      image: {image}\n");
+        await GitCheckout.CommitAll(scenario.Root, TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await scenario.Update("--force");
+
+        // Assert
+        result.ShouldFail(2, $".forgejo/workflows/escaped.yml:4: A reference of {ImagePinScenario.Image} is written with an escape or over several lines, so it cannot be replaced. Write it on one line without escapes.");
+        scenario.Read(ImagePinScenario.Check).ShouldBe(ImagePinScenario.CheckWorkflow(ImagePinScenario.OldReference));
+    }
+
+    [Fact]
+    public async Task A_reference_inside_a_command_line_changes_too()
+    {
+        // Arrange
+        using var scenario = await ImagePinScenario.Create(TestContext.Current.CancellationToken);
+        var workflow = $"jobs:\n  a:\n    steps:\n      - run: tool --image={ImagePinScenario.OldReference} ({ImagePinScenario.OldReference})\n";
+        scenario.Write(".forgejo/workflows/run.yml", workflow);
+        await GitCheckout.CommitAll(scenario.Root, TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await scenario.Update("--force");
+
+        // Assert
+        result.ShouldSucceed();
+        scenario.Read(".forgejo/workflows/run.yml").ShouldBe(workflow.Replace(ImagePinScenario.OldReference, ImagePinScenario.NewReference, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task The_workflows_directory_that_the_pin_check_is_given_is_updated_too()
+    {
+        // Arrange
+        using var scenario = await ImagePinScenario.Create(TestContext.Current.CancellationToken);
+        scenario.Write("ci/workflows/extra.yml", ImagePinScenario.CiWorkflow(ImagePinScenario.OldReference));
+        await GitCheckout.CommitAll(scenario.Root, TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await scenario.Update("--force", "--workflows", "ci/workflows");
+
+        // Assert
+        result.ShouldSucceed();
+        scenario.Read("ci/workflows/extra.yml").ShouldBe(ImagePinScenario.CiWorkflow(ImagePinScenario.NewReference));
+    }
+
+    [Fact]
+    public async Task A_change_that_git_status_is_told_to_overlook_is_still_refused()
+    {
+        // Arrange
+        using var scenario = await ImagePinScenario.Create(TestContext.Current.CancellationToken);
+        await RealProcess.Run("git", ["update-index", "--skip-worktree", ImagePinScenario.Ci], scenario.Root, TestContext.Current.CancellationToken);
+        var edited = ImagePinScenario.CiWorkflow(ImagePinScenario.OldReference) + "# edited\r\n";
+        scenario.Write(ImagePinScenario.Ci, edited);
+
+        // Act
+        var result = await scenario.Update("--force");
+
+        // Assert
+        result.ShouldFail(2, $"{ImagePinScenario.Ci} has changes that are not committed. Commit or discard them first.");
+        scenario.Read(ImagePinScenario.Ci).ShouldBe(edited);
+    }
 }
