@@ -1,0 +1,18 @@
+{
+  "exemptions": [
+    {
+      "file": "src/SharedKernel/SharedKernel.Results/OptionTaskExtensions.cs",
+      "mutator": "Boolean mutation",
+      "original": "false",
+      "replacement": "true",
+      "reason": "`ConfigureAwait(false)` and `ConfigureAwait(true)` differ only under a synchronization context, which no caller of a library installs in a test; CA2007 requires the call."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.Results/ResultTaskExtensions.cs",
+      "mutator": "Boolean mutation",
+      "original": "false",
+      "replacement": "true",
+      "reason": "`ConfigureAwait(false)` and `ConfigureAwait(true)` differ only under a synchronization context, which no caller of a library installs in a test; CA2007 requires the call."
+    }
+  ]
+}

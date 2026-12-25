@@ -542,26 +542,6 @@ SharedKernel.CI.MarkdownSummaryFile.MarkdownSummaryFile(string! path) -> void
 SharedKernel.CI.WorkflowLint
 SharedKernel.CI.WorkflowLint.WorkflowLint(SharedKernel.CI.CiMachine! machine, string! workflowDirectory = ".github/workflows") -> void
 SharedKernel.CI.WorkflowLint.Run(string! root, string? baseRevision, string? headRevision, string! actionlint, string? reportPath, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
-SharedKernel.CI.MutationConfiguration.Deconstruct(out string! StrykerVersion, out System.Collections.Generic.IReadOnlyList<string!>! ConfigFiles, out System.Collections.Generic.IReadOnlyList<SharedKernel.CI.MutationShard!>? Shards) -> void
-SharedKernel.CI.MutationConfiguration.MutationConfiguration(string! StrykerVersion, System.Collections.Generic.IReadOnlyList<string!>! ConfigFiles, System.Collections.Generic.IReadOnlyList<SharedKernel.CI.MutationShard!>? Shards = null) -> void
-SharedKernel.CI.MutationConfiguration.Shards.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.CI.MutationShard!>?
-SharedKernel.CI.MutationConfiguration.Shards.init -> void
-SharedKernel.CI.MutationShard
-SharedKernel.CI.MutationShard.<Clone>$() -> SharedKernel.CI.MutationShard!
-SharedKernel.CI.MutationShard.ConfigFile.get -> string!
-SharedKernel.CI.MutationShard.ConfigFile.init -> void
-SharedKernel.CI.MutationShard.Deconstruct(out string! Name, out string! ConfigFile, out System.Collections.Generic.IReadOnlyList<string!>! Mutate) -> void
-SharedKernel.CI.MutationShard.Equals(SharedKernel.CI.MutationShard? other) -> bool
-SharedKernel.CI.MutationShard.Mutate.get -> System.Collections.Generic.IReadOnlyList<string!>!
-SharedKernel.CI.MutationShard.Mutate.init -> void
-SharedKernel.CI.MutationShard.MutationShard(string! Name, string! ConfigFile, System.Collections.Generic.IReadOnlyList<string!>! Mutate) -> void
-SharedKernel.CI.MutationShard.Name.get -> string!
-SharedKernel.CI.MutationShard.Name.init -> void
-override SharedKernel.CI.MutationShard.Equals(object? obj) -> bool
-override SharedKernel.CI.MutationShard.GetHashCode() -> int
-override SharedKernel.CI.MutationShard.ToString() -> string!
-static SharedKernel.CI.MutationShard.operator !=(SharedKernel.CI.MutationShard? left, SharedKernel.CI.MutationShard? right) -> bool
-static SharedKernel.CI.MutationShard.operator ==(SharedKernel.CI.MutationShard? left, SharedKernel.CI.MutationShard? right) -> bool
 SharedKernel.CI.CiBaseRevision
 SharedKernel.CI.CiRunIdentity
 SharedKernel.CI.CiRunIdentity.CheckedCommit.get -> string!
@@ -647,3 +627,13 @@ const SharedKernel.CI.ImagePublisher.ImagePlaceholder = "{image}" -> string!
 static SharedKernel.CI.ImagePublisher.IsCommit(string! commit) -> bool
 static SharedKernel.CI.ImagePublisher.IsTaggedImage(string! image) -> bool
 static SharedKernel.CI.ImagePublisher.IsSource(System.Uri! source) -> bool
+SharedKernel.CI.MutationConfiguration.Deconstruct(out string! StrykerVersion, out System.Collections.Generic.IReadOnlyList<string!>! ConfigFiles, out int? ShardSourceLines, out System.Collections.Generic.IReadOnlyDictionary<string!, decimal>? MinimumScores, out string? Exemptions) -> void
+SharedKernel.CI.MutationConfiguration.Exemptions.get -> string?
+SharedKernel.CI.MutationConfiguration.Exemptions.init -> void
+SharedKernel.CI.MutationConfiguration.MinimumScores.get -> System.Collections.Generic.IReadOnlyDictionary<string!, decimal>?
+SharedKernel.CI.MutationConfiguration.MinimumScores.init -> void
+SharedKernel.CI.MutationConfiguration.MutationConfiguration(string! StrykerVersion, System.Collections.Generic.IReadOnlyList<string!>! ConfigFiles, int? ShardSourceLines = null, System.Collections.Generic.IReadOnlyDictionary<string!, decimal>? MinimumScores = null, string? Exemptions = null) -> void
+SharedKernel.CI.MutationConfiguration.ShardSourceLines.get -> int?
+SharedKernel.CI.MutationConfiguration.ShardSourceLines.init -> void
+static SharedKernel.CI.MutationTestRunner.Plan(string! root, System.IO.TextWriter! output, string? only, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+static SharedKernel.CI.MutationTestRunner.VerifyScore(string! root, string! reports, System.IO.TextWriter! output, string? only, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!

@@ -1,14 +1,15 @@
 name: Mutation tests
 # Stryker.NET reports how well the tests catch changed behaviour. The run is far too long for a pull request, so it runs
-# weekly and on demand only. Every config file of .config/sharedkernel-ci.json runs as its own job, and a config file
-# with shards runs as one job per shard.
+# weekly and on demand only. The CI tool plans the jobs: one for each config file of .config/sharedkernel-ci.json, or one
+# for each shard of a config whose project has more source lines than mutation.shardSourceLines. A last job computes the
+# score of each config from the reports of its jobs and holds it against mutation.minimumScores.
 on:
   schedule:
     - cron: '17 1 * * 0'
   workflow_dispatch:
     inputs:
       config:
-        description: Run only this config file or shard of .config/sharedkernel-ci.json, such as tests/SharedKernel.Results.Tests.Unit/stryker-config.json or inventory-tool-3. A config file with shards runs all of them. Leave empty to run everything.
+        description: Run only this config file of .config/sharedkernel-ci.json, such as tests/SharedKernel.Results.Tests.Unit/stryker-config.json, with all of its shards. Leave empty to run everything.
         required: false
         type: string
         default: ''
@@ -33,34 +34,27 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+      - uses: ./.github/actions/setup-dotnet-tool
+        with:
+          project: tools/SharedKernel.CI.Tool
       - name: List the runs
         id: plan
         env:
           ONLY: ${{ inputs.config }}
         run: |
-          # A config file with shards runs only as its shards; every other config file runs as one job.
-          matrix=$(jq -c --arg only "$ONLY" '
-            .mutation as $m
-            | [$m.configFiles[] as $config
-              | ($config | sub("/[^/]*$"; "")) as $directory
-              | [$m.shards[]? | select(.configFile == $config)] as $shards
-              | if ($shards | length) > 0
-                then $shards[] | {config: "", shard: .name, directory: $directory, name: .name, match: [$config, .name]}
-                else {config: $config, shard: "", directory: $directory,
-                  name: ($config | sub("^tests/"; "") | sub("\\.json$"; "") | gsub("/"; "-")), match: [$config]}
-                end
-              | select($only == "" or (.match | index($only) != null))
-              | del(.match)]' .config/sharedkernel-ci.json)
-          if [[ "$matrix" == '[]' ]]; then
-            echo "::error::'$ONLY' is not a config file or shard of mutation in .config/sharedkernel-ci.json."
-            exit 1
+          args=()
+          if [[ -n "$ONLY" ]]; then
+            args+=(--config "$ONLY")
           fi
-          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          plan() {
+            dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- plan-mutation-tests "${args[@]}"
+          }
+          echo "matrix=$(plan)" >> "$GITHUB_OUTPUT"
   mutate:
     name: Mutate ${{ matrix.name }}
     needs: plan
     runs-on: ubuntu-latest
-    # A hosted runner has about four cores; an Inventory shard of 3,000 mutants needs about 3 hours.
+    # A hosted runner has about four cores; a shard of 4,000 source lines needs about 2 hours.
     timeout-minutes: 240
     strategy:
       fail-fast: false
@@ -83,34 +77,10 @@ jobs:
           # Keep a copy of the log for the artifact. The step fails when dotnet fails, as bash runs with -e.
           exec > >(tee "TestResults/mutation/$NAME.log") 2>&1
           if [[ -n "$SHARD" ]]; then
-            dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- run-mutation-tests --shard "$SHARD"
+            dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- run-mutation-tests --config "$CONFIG" --shard "$SHARD"
           else
             dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- run-mutation-tests --config "$CONFIG"
           fi
-      - name: Summarize the mutation score
-        if: always()
-        env:
-          RUN: ${{ matrix.name }}
-          DIRECTORY: ${{ matrix.directory }}
-        run: |
-          report=$(find "$DIRECTORY/StrykerOutput" -name mutation-report.json 2>/dev/null | sort | tail -n 1)
-          if [[ -z "$report" ]]; then
-            printf '### %s\n\nStryker wrote no report.\n' "$RUN" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          # Ignored and compile-error mutants do not count, as in the Stryker score. A static mutant does not count either:
-          # a test host runs many mutants and a static initializer runs once in it, so its result belongs to another mutant.
-          jq -r --arg run "$RUN" '
-            [.files[].mutants[] | select(.status != "Ignored" and .status != "CompileError")] as $counted
-            | ($counted | map(select(.static != true))) as $mutants
-            | ($mutants | map(select(.status == "Killed")) | length) as $killed
-            | ($mutants | map(select(.status == "Timeout")) | length) as $timeout
-            | ($mutants | map(select(.status == "Survived")) | length) as $survived
-            | ($mutants | map(select(.status == "NoCoverage")) | length) as $none
-            | ($counted | map(select(.static == true)) | length) as $untested
-            | ($killed + $timeout + $survived + $none) as $valid
-            | "### \($run)\n\n| Score | Killed | Timeout | Survived | No coverage | Static, not judged |\n| --- | --- | --- | --- | --- | --- |\n| \(if $valid == 0 then "n/a" else (($killed + $timeout) * 10000 / $valid | round / 100 | tostring + "%") end) | \($killed) | \($timeout) | \($survived) | \($none) | \($untested) |"' \
-            "$report" >> "$GITHUB_STEP_SUMMARY"
       - name: Retain the mutation reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -121,3 +91,33 @@ jobs:
             TestResults/mutation/${{ matrix.name }}.log
           retention-days: 30
           if-no-files-found: warn
+  score:
+    name: Check the mutation scores
+    needs: [plan, mutate]
+    # A failed or timed-out job leaves its mutants without a result, which this job reports.
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-dotnet-tool
+        with:
+          project: tools/SharedKernel.CI.Tool
+      - name: Download the mutation reports
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: mutation-*
+          path: TestResults/mutation-reports
+      - name: Check the scores
+        env:
+          ONLY: ${{ inputs.config }}
+        run: |
+          args=()
+          if [[ -n "$ONLY" ]]; then
+            args+=(--config "$ONLY")
+          fi
+          # The table is the job summary whether or not the check passes. The step fails when dotnet fails, as bash runs with -e.
+          exec > >(tee -a "$GITHUB_STEP_SUMMARY")
+          dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- verify-mutation-score --reports TestResults/mutation-reports "${args[@]}"

@@ -95,10 +95,10 @@ internal sealed class RepositoryTestScope : IDisposable
     }
 
     /// <summary>Writes each of <paramref name="configFiles"/> and a configuration that runs them with Stryker 4.15.0.</summary>
-    public void ConfigureMutation(params string[] configFiles) => ConfigureMutationShards(null, configFiles);
+    public void ConfigureMutation(params string[] configFiles) => ConfigureMutationWith(null, configFiles);
 
-    /// <summary>Configures Stryker config files, and shards when <paramref name="shardsJson"/> is a JSON array, for <c>run-mutation-tests</c>.</summary>
-    public void ConfigureMutationShards(string? shardsJson, params string[] configFiles)
+    /// <summary>Configures Stryker config files for the mutation commands, with <paramref name="settingsJson"/> as further members of <c>mutation</c>.</summary>
+    public void ConfigureMutationWith(string? settingsJson, params string[] configFiles)
     {
         foreach (var configFile in configFiles)
         {
@@ -109,8 +109,22 @@ internal sealed class RepositoryTestScope : IDisposable
             "\"version\": 1,",
             "\"version\": 1,\n  \"mutation\": { \"strykerVersion\": \"4.15.0\", \"configFiles\": ["
                 + string.Join(", ", configFiles.Select(static file => "\"" + file + "\""))
-                + "]" + (shardsJson is null ? string.Empty : ", \"shards\": " + shardsJson) + " },",
+                + "]" + (settingsJson is null ? string.Empty : ", " + settingsJson) + " },",
             StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// Configures <paramref name="configFile"/> to mutate <c>Dependent.csproj</c>, gives that project the source files
+    /// <c>A.cs</c> (3 lines), <c>B.cs</c> (2 lines) and <c>Sub/C.cs</c> (1 line), and splits a config at 3 source lines.
+    /// </summary>
+    public void ConfigureMutationShards(string configFile, string? settingsJson = null)
+    {
+        ConfigureMutationWith("\"shardSourceLines\": 3" + (settingsJson is null ? string.Empty : ", " + settingsJson), configFile);
+        WriteFile(configFile, """{ "stryker-config": { "project": "Dependent.csproj" } }""");
+        WriteFile("src/Dependent/A.cs", "1\n2\n3\n");
+        WriteFile("src/Dependent/B.cs", "1\n2\n");
+        WriteFile("src/Dependent/Sub/C.cs", "1\n");
+        WriteFile("src/Dependent/obj/Generated.cs", "1\n2\n3\n4\n5\n6\n7\n8\n9\n");
     }
 
     /// <summary>Configures partial quality builds for <c>Fixture.</c> packages and <paramref name="project"/>.</summary>

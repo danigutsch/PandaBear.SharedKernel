@@ -181,7 +181,10 @@ and dependency submission available before the caller can pass.
 ## Mutation tests
 
 `mutation-reusable.yml` runs `dotnet ci run-mutation-tests` for the calling repository: every Stryker.NET config of `mutation.configFiles`
-in its `.config/sharedkernel-ci.json`, or the one `config` or `shard` names. A config below its break threshold fails the job. The job
+in its `.config/sharedkernel-ci.json`, or the one that `config` names, or one `shard` of it. A whole run ends with
+`dotnet ci verify-mutation-score`, which writes the scores to the job summary and fails the job when a config is below its
+`mutation.minimumScores` entry; a config below its Stryker break threshold also fails it. A caller that runs shards as a matrix lists
+them with `dotnet ci plan-mutation-tests` and runs `verify-mutation-score` over the downloaded reports of all of them. The job
 uploads `StrykerOutput/**/reports` as the `mutation-reports` artifact. A full run takes far longer than a pull request should wait, so call
 it from a `schedule` and a `workflow_dispatch` trigger, and run one config locally while working on its tests.
 
@@ -190,6 +193,6 @@ it from a `schedule` and a `workflow_dispatch` trigger, and run one config local
 | `runner` | `ubuntu-latest` | Runner label of the job. |
 | `source-repository`, `source-ref` | empty | CI tool source, as for PR Metadata. |
 | `config` | empty | Run only this entry of `mutation.configFiles`. |
-| `shard` | empty | Run only this entry of `mutation.shards`. Not together with `config`. |
+| `shard` | empty | Run only this shard of `config`, as `index/count` from `plan-mutation-tests`. |
 | `stage-candidate` | `false` | Stage the candidate that `.config/sharedkernel-candidate.json` pins before the run, for a repository that restores SharedKernel packages from it, and run the tool built from the pinned revision. Set `source-ref` to that revision. |
 | `timeout-minutes` | `30` | Time limit of the job. |

@@ -22,6 +22,8 @@ public sealed class RepositoryCommandLineTests
         result.Output.ShouldContain("  install-playwright ", StringComparison.Ordinal);
         result.Output.ShouldContain("  coverage ", StringComparison.Ordinal);
         result.Output.ShouldContain("  run-mutation-tests ", StringComparison.Ordinal);
+        result.Output.ShouldContain("  plan-mutation-tests ", StringComparison.Ordinal);
+        result.Output.ShouldContain("  verify-mutation-score ", StringComparison.Ordinal);
         result.Output.ShouldNotContain("  validate ", StringComparison.Ordinal);
         result.Output.ShouldContain("  stage-candidate ", StringComparison.Ordinal);
         result.Output.ShouldContain("  verify-commit-message ", StringComparison.Ordinal);
@@ -83,7 +85,9 @@ public sealed class RepositoryCommandLineTests
         "--root <path>")]
     [InlineData("pack-candidate-archive", "--candidate <directory> (REQUIRED)", "--output <file>", "candidate-packages.tar")]
     [InlineData("verify-commit-message", "--event <path>", "--file <path>")]
-    [InlineData("run-mutation-tests", "--root <path>", "--config <path>", "--shard <name>")]
+    [InlineData("run-mutation-tests", "--root <path>", "--config <path>", "--shard <index/count>")]
+    [InlineData("plan-mutation-tests", "--root <path>", "--config <path>")]
+    [InlineData("verify-mutation-score", "--root <path>", "--config <path>", "--reports <path>")]
     public async Task Command_help_lists_the_command_options(string command, params string[] expectedText)
     {
         // Arrange

@@ -3,48 +3,9 @@ using SharedKernel.CI.Tool.Tests.Conventions;
 
 namespace SharedKernel.CI.Tool.Tests;
 
-/// <summary>Guards the mutation shards of <c>.config/sharedkernel-ci.json</c> and the scheduled workflow that runs them.</summary>
-public static class MutationShardCoverageTests
+/// <summary>Guards the mutation configs of <c>.config/sharedkernel-ci.json</c> and the workflows that run them.</summary>
+public static class MutationWorkflowConventionTests
 {
-    [Fact]
-    public static void The_shards_of_each_sharded_config_mutate_every_source_file_of_its_project_exactly_once()
-    {
-        // Arrange
-        var root = PackagingConventionTestFiles.GetRepositoryRoot();
-        using var configuration = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, ".config", "sharedkernel-ci.json")));
-        var shards = configuration.RootElement.GetProperty("mutation").GetProperty("shards").EnumerateArray().ToList();
-
-        // Act
-        var problems = new List<string>();
-        foreach (var group in shards.GroupBy(static shard => shard.GetProperty("configFile").GetString()!, StringComparer.Ordinal))
-        {
-            using var strykerConfig = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, group.Key)));
-            var projectFile = strykerConfig.RootElement.GetProperty("stryker-config").GetProperty("project").GetString()!;
-            var projectDirectory = Path.GetDirectoryName(Directory.EnumerateFiles(Path.Combine(root, "src"), projectFile, SearchOption.AllDirectories)
-                .Concat(Directory.EnumerateFiles(Path.Combine(root, "tools"), projectFile, SearchOption.AllDirectories)).ToList().ShouldHaveSingleItem())!;
-            var sources = Directory.EnumerateFiles(projectDirectory, "*.cs", SearchOption.AllDirectories)
-                .Select(file => Path.GetRelativePath(projectDirectory, file).Replace('\\', '/'))
-                .Where(static path => !path.StartsWith("obj/", StringComparison.Ordinal) && !path.StartsWith("bin/", StringComparison.Ordinal))
-                .Order(StringComparer.Ordinal)
-                .ToList();
-            sources.ShouldNotBeEmpty();
-            foreach (var source in sources)
-            {
-                var matching = group
-                    .Where(shard => shard.GetProperty("mutate").EnumerateArray().Any(pattern => StrykerGlob.IsMatch(pattern.GetString()!, source)))
-                    .Select(static shard => shard.GetProperty("name").GetString()!)
-                    .ToList();
-                if (matching.Count != 1)
-                {
-                    problems.Add(source + " is mutated by " + matching.Count + " shards: " + string.Join(", ", matching));
-                }
-            }
-        }
-
-        // Assert
-        problems.ShouldBeEmpty();
-    }
-
     [Fact]
     public static void A_mutation_config_filters_out_the_explicit_tests_of_its_test_project()
     {
@@ -67,33 +28,6 @@ public static class MutationShardCoverageTests
         // Assert
         configFiles.ShouldNotBeEmpty();
         unfiltered.ShouldBeEmpty();
-    }
-
-    [Theory]
-    [InlineData("**/A[a-t]*.cs", "Account.cs", true)]
-    [InlineData("**/A[a-t]*.cs", "Au.cs", false)]
-    [InlineData("**/A[a-t]*.cs", "sub/Ab.cs", true)]
-    [InlineData("**/B*.cs", "AB.cs", false)]
-    [InlineData("**/[Q-R]*.cs", "Radicale.cs", true)]
-    [InlineData("**/[Q-R]*.cs", "Sub/Quota.cs", true)]
-    [InlineData("**/[J-K]*.cs", "Lan.cs", false)]
-    [InlineData("**/?b.cs", "Ab.cs", true)]
-    [InlineData("**/?b.cs", "Abc.cs", false)]
-    [InlineData("Program.cs", "Program.cs", true)]
-    [InlineData("Program.cs", "ProgramXcs", false)]
-    public static void The_shard_glob_helper_matches_names_by_class_range_and_wildcard(string pattern, string path, bool expected)
-    {
-        // Act, Assert
-        StrykerGlob.IsMatch(pattern, path).ShouldBe(expected);
-    }
-
-    [Theory]
-    [InlineData("!**/A.cs")]
-    [InlineData("**/{A,B}.cs")]
-    public static void The_shard_glob_helper_refuses_syntax_it_does_not_model(string pattern)
-    {
-        // Act, Assert
-        new Func<object?>(() => StrykerGlob.IsMatch(pattern, "A.cs")).ShouldThrow<NotSupportedException>();
     }
 
     [Fact]

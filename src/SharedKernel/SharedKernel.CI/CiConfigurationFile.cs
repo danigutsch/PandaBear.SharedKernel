@@ -296,47 +296,32 @@ public static partial class CiConfigurationFile
             }
         }
 
-        ValidateShards(mutation.Shards, configFiles);
+        ValidateMutationGate(mutation, configFiles);
     }
 
-    private static void ValidateShards(IReadOnlyList<MutationShard>? shards, HashSet<string> configFiles)
+    private static void ValidateMutationGate(MutationConfiguration mutation, HashSet<string> configFiles)
     {
-        if (shards is null)
+        if (mutation.ShardSourceLines is < 1)
         {
-            return;
+            throw Invalid("$.mutation.shardSourceLines must be at least 1.");
         }
 
-        var names = new HashSet<string>(StringComparer.Ordinal);
-        for (var index = 0; index < shards.Count; index++)
+        foreach (var (configFile, minimum) in mutation.MinimumScores ?? new Dictionary<string, decimal>())
         {
-            var path = "$.mutation.shards[" + index.ToString(CultureInfo.InvariantCulture) + "]";
-            var shard = shards[index] ?? throw Invalid(path + " must be an object.");
-
-            if (!IsName(shard.Name))
+            if (!configFiles.Contains(configFile))
             {
-                throw Invalid(path + ".name must be lowercase letters and digits in hyphen-separated words.");
+                throw Invalid("$.mutation.minimumScores names " + configFile + ", which is not in $.mutation.configFiles.");
             }
 
-            if (!names.Add(shard.Name))
+            if (minimum is < 0 or > 100)
             {
-                throw Invalid(path + ".name repeats " + shard.Name + ".");
+                throw Invalid("$.mutation.minimumScores." + configFile + " must be from 0 to 100.");
             }
+        }
 
-            if (!configFiles.Contains(shard.ConfigFile))
-            {
-                throw Invalid(path + ".configFile must be one of $.mutation.configFiles.");
-            }
-
-            if (shard.Mutate.Count == 0)
-            {
-                throw Invalid(path + ".mutate must name at least one glob pattern.");
-            }
-
-            // WHY: Each pattern reaches dotnet-stryker as the value of --mutate, so it must not read as another option.
-            if (shard.Mutate.Any(static pattern => string.IsNullOrWhiteSpace(pattern) || pattern[0] == '-' || pattern.Any(char.IsControl)))
-            {
-                throw Invalid(path + ".mutate must hold glob patterns without control characters that do not start with '-'.");
-            }
+        if (mutation.Exemptions is { } exemptions && !RepositoryPath.IsValid(exemptions))
+        {
+            throw Invalid("$.mutation.exemptions must be a repository-relative file path with '/' separators and without empty, '.', or '..' segments.");
         }
     }
 

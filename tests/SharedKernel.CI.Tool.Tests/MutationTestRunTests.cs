@@ -167,13 +167,10 @@ public sealed class MutationTestRunTests : IDisposable
     }
 
     [Fact]
-    public async Task A_shard_runs_its_config_with_only_the_globs_of_the_shard()
+    public async Task A_shard_runs_its_config_with_only_the_source_files_of_the_shard()
     {
         // Arrange
-        scope.ConfigureMutationShards(
-            """[{ "name": "first", "configFile": "tests/Core.Tests/stryker-domain.json", "mutate": ["**/A*.cs", "!**/Ab.cs"] }]""",
-            DomainConfig,
-            OtherConfig);
+        scope.ConfigureMutationShards(DomainConfig);
         var processes = new ProcessLog((fileName, _, _) =>
         {
             if (fileName == "dotnet")
@@ -185,46 +182,66 @@ public sealed class MutationTestRunTests : IDisposable
         });
 
         // Act
-        var result = await RepositoryToolInvocation.Run(scope.Root, ["run-mutation-tests", "--shard", "first"], processes.Run, TestContext.Current.CancellationToken);
+        var result = await RepositoryToolInvocation.Run(
+            scope.Root, ["run-mutation-tests", "--config", DomainConfig, "--shard", "2/2"], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldSucceed();
         processes.Commands.ShouldBe(
         [
             "dotnet tool install dotnet-stryker --version 4.15.0 --tool-path " + ToolPath,
-            Stryker + " --config-file stryker-domain.json --mutate **/A*.cs --mutate !**/Ab.cs",
+            Stryker + " --config-file stryker-domain.json --mutate B.cs --mutate Sub/C.cs",
         ]);
-        result.Output.ShouldContain("==> " + DomainConfig + " (shard first)", StringComparison.Ordinal);
+        result.Output.ShouldContain("==> " + DomainConfig + " (shard 2/2)", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("3/3", "--shard names 3/3, but tests/Core.Tests/stryker-domain.json has 2 shards. plan-mutation-tests lists them.")]
+    [InlineData("0/2", "--shard must be <index>/<count>, such as 2/9, with the index from 1 to the count.")]
+    [InlineData("first", "--shard must be <index>/<count>, such as 2/9, with the index from 1 to the count.")]
+    public async Task A_shard_that_the_config_does_not_have_fails_before_anything_runs(string shard, string error)
+    {
+        // Arrange
+        scope.ConfigureMutationShards(DomainConfig);
+        var processes = new ProcessLog();
+
+        // Act
+        var result = await RepositoryToolInvocation.Run(
+            scope.Root, ["run-mutation-tests", "--config", DomainConfig, "--shard", shard], processes.Run, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ShouldFail(2, error);
+        processes.Calls.ShouldBeEmpty();
     }
 
     [Fact]
-    public async Task A_shard_that_is_not_configured_fails_before_anything_runs()
+    public async Task A_shard_of_a_config_that_is_not_split_fails_before_anything_runs()
     {
         // Arrange
         scope.ConfigureMutation(DomainConfig);
         var processes = new ProcessLog();
 
         // Act
-        var result = await RepositoryToolInvocation.Run(scope.Root, ["run-mutation-tests", "--shard", "first"], processes.Run, TestContext.Current.CancellationToken);
+        var result = await RepositoryToolInvocation.Run(
+            scope.Root, ["run-mutation-tests", "--config", DomainConfig, "--shard", "1/2"], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ShouldFail(2, "--shard names first, which is not in $.mutation.shards.");
+        result.ShouldFail(2, "--shard names 1/2, but tests/Core.Tests/stryker-domain.json has no shards. plan-mutation-tests lists them.");
         processes.Calls.ShouldBeEmpty();
     }
 
     [Fact]
-    public async Task A_shard_and_a_config_cannot_be_combined()
+    public async Task A_shard_needs_the_config_it_belongs_to()
     {
         // Arrange
-        scope.ConfigureMutationShards("""[{ "name": "first", "configFile": "tests/Core.Tests/stryker-domain.json", "mutate": ["**/*.cs"] }]""", DomainConfig);
+        scope.ConfigureMutationShards(DomainConfig);
         var processes = new ProcessLog();
 
         // Act
-        var result = await RepositoryToolInvocation.Run(
-            scope.Root, ["run-mutation-tests", "--shard", "first", "--config", DomainConfig], processes.Run, TestContext.Current.CancellationToken);
+        var result = await RepositoryToolInvocation.Run(scope.Root, ["run-mutation-tests", "--shard", "1/2"], processes.Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ShouldFail(2, "--config and --shard cannot be used together.");
+        result.ShouldFail(2, "--shard requires --config.");
         processes.Calls.ShouldBeEmpty();
     }
 
