@@ -643,3 +643,53 @@ SharedKernel.CI.SliceConfiguration.ShardSeconds.get -> int?
 SharedKernel.CI.SliceConfiguration.ShardSeconds.init -> void
 SharedKernel.CI.SliceRunOptions.Shard.get -> string?
 SharedKernel.CI.SliceRunOptions.Shard.init -> void
+SharedKernel.CI.CommitStatus
+SharedKernel.CI.CommitStatus.<Clone>$() -> SharedKernel.CI.CommitStatus!
+SharedKernel.CI.CommitStatus.CommitStatus(string! Context, string! State) -> void
+SharedKernel.CI.CommitStatus.Context.get -> string!
+SharedKernel.CI.CommitStatus.Context.init -> void
+SharedKernel.CI.CommitStatus.Deconstruct(out string! Context, out string! State) -> void
+SharedKernel.CI.CommitStatus.Equals(SharedKernel.CI.CommitStatus? other) -> bool
+SharedKernel.CI.CommitStatus.State.get -> string!
+SharedKernel.CI.CommitStatus.State.init -> void
+SharedKernel.CI.GreenTreeDecision
+SharedKernel.CI.GreenTreeDecision.<Clone>$() -> SharedKernel.CI.GreenTreeDecision!
+SharedKernel.CI.GreenTreeDecision.Deconstruct(out bool Skip, out string! Reason) -> void
+SharedKernel.CI.GreenTreeDecision.Equals(SharedKernel.CI.GreenTreeDecision? other) -> bool
+SharedKernel.CI.GreenTreeDecision.GreenTreeDecision(bool Skip, string! Reason) -> void
+SharedKernel.CI.GreenTreeDecision.Reason.get -> string!
+SharedKernel.CI.GreenTreeDecision.Reason.init -> void
+SharedKernel.CI.GreenTreeDecision.Skip.get -> bool
+SharedKernel.CI.GreenTreeDecision.Skip.init -> void
+SharedKernel.CI.GreenTreeFinder
+SharedKernel.CI.GreenTreeRequest
+SharedKernel.CI.GreenTreeRequest.<Clone>$() -> SharedKernel.CI.GreenTreeRequest!
+SharedKernel.CI.GreenTreeRequest.Commit.get -> string!
+SharedKernel.CI.GreenTreeRequest.Commit.init -> void
+SharedKernel.CI.GreenTreeRequest.Context.get -> string!
+SharedKernel.CI.GreenTreeRequest.Context.init -> void
+SharedKernel.CI.GreenTreeRequest.ContextIsPrefix.get -> bool
+SharedKernel.CI.GreenTreeRequest.ContextIsPrefix.init -> void
+SharedKernel.CI.GreenTreeRequest.Deconstruct(out string! Root, out string! EventName, out string! Commit, out string! Context, out bool ContextIsPrefix) -> void
+SharedKernel.CI.GreenTreeRequest.Equals(SharedKernel.CI.GreenTreeRequest? other) -> bool
+SharedKernel.CI.GreenTreeRequest.EventName.get -> string!
+SharedKernel.CI.GreenTreeRequest.EventName.init -> void
+SharedKernel.CI.GreenTreeRequest.GreenTreeRequest(string! Root, string! EventName, string! Commit, string! Context, bool ContextIsPrefix) -> void
+SharedKernel.CI.GreenTreeRequest.Root.get -> string!
+SharedKernel.CI.GreenTreeRequest.Root.init -> void
+override SharedKernel.CI.CommitStatus.Equals(object? obj) -> bool
+override SharedKernel.CI.CommitStatus.GetHashCode() -> int
+override SharedKernel.CI.CommitStatus.ToString() -> string!
+override SharedKernel.CI.GreenTreeDecision.Equals(object? obj) -> bool
+override SharedKernel.CI.GreenTreeDecision.GetHashCode() -> int
+override SharedKernel.CI.GreenTreeDecision.ToString() -> string!
+override SharedKernel.CI.GreenTreeRequest.Equals(object? obj) -> bool
+override SharedKernel.CI.GreenTreeRequest.GetHashCode() -> int
+override SharedKernel.CI.GreenTreeRequest.ToString() -> string!
+static SharedKernel.CI.CommitStatus.operator !=(SharedKernel.CI.CommitStatus? left, SharedKernel.CI.CommitStatus? right) -> bool
+static SharedKernel.CI.CommitStatus.operator ==(SharedKernel.CI.CommitStatus? left, SharedKernel.CI.CommitStatus? right) -> bool
+static SharedKernel.CI.GreenTreeDecision.operator !=(SharedKernel.CI.GreenTreeDecision? left, SharedKernel.CI.GreenTreeDecision? right) -> bool
+static SharedKernel.CI.GreenTreeDecision.operator ==(SharedKernel.CI.GreenTreeDecision? left, SharedKernel.CI.GreenTreeDecision? right) -> bool
+static SharedKernel.CI.GreenTreeFinder.Find(SharedKernel.CI.GreenTreeRequest! request, SharedKernel.CI.CiMachine! machine, System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.CI.CommitStatus!>!>!>! readStatuses, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.CI.GreenTreeDecision!>!
+static SharedKernel.CI.GreenTreeRequest.operator !=(SharedKernel.CI.GreenTreeRequest? left, SharedKernel.CI.GreenTreeRequest? right) -> bool
+static SharedKernel.CI.GreenTreeRequest.operator ==(SharedKernel.CI.GreenTreeRequest? left, SharedKernel.CI.GreenTreeRequest? right) -> bool

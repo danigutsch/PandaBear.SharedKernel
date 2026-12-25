@@ -96,6 +96,8 @@ public sealed class RepositoryToolCallerTests
                 "prune-prereleases --repository danigutsch/PandaBear.SharedKernel --keep 3 --protect 0.1.0-alpha.530.1",
                 "prune-prereleases --repository danigutsch/PandaBear.SharedKernel --keep 3 --protect 0.1.0-alpha.530.1 --force",
                 "rerun-cancelled-run --repository danigutsch/PandaBear.SharedKernel --run 12345678901",
+                "find-green-tree --forgejo https://codeberg.org --repository owner/name --event push --sha 0123456789abcdef0123456789abcdef01234567"
+                    + " --context-prefix check / test ( --github-output $GITHUB_OUTPUT",
                 "verify-restore-warnings --log restore.log --report restore-warnings.json",
                 "warning-summary --report restore-warnings.json --report lint-warnings.json --summary $GITHUB_STEP_SUMMARY",
                 "warning-report --tool Markdown lint --outcome $MARKDOWN_OUTCOME --report markdown-warnings.json",

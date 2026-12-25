@@ -40,6 +40,9 @@ var plan = await new TestSelector(machine).Select(
 - `WorkflowPins.Verify` reads the workflow files of a checkout and returns one line for each job image that is not the
   literal `<registry>/<name>:<tag>@sha256:<digest>` and each Forgejo action that is not pinned to a commit. It starts no
   process and sends no request. It parses the files with YamlDotNet, the only package this library depends on.
+- `GreenTreeFinder.Find` decides whether the job of a push can be skipped, because the first parent with the same Git tree has a
+  `success` for every status that matches a context. The host passes the function that reads the statuses. A Git or request
+  failure does not throw: it is a decision to run the job.
 - `CiConfigurationFile.Read`, `SolutionGraph.Load`, and `ProjectSelector` read the configuration and the solution and
   select projects without Git, for repository convention tests. `SelectionPlanFile` reads and writes `selection.json`.
 - Forge-specific parts are seams that provider packages implement: `IRunOutputs` (step outputs), `IStepSummary` (step

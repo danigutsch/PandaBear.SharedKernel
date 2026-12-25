@@ -14,3 +14,7 @@ SharedKernel.CI.Forgejo.ForgejoReleaseStore.Delete(SharedKernel.CI.RepositoryRel
 SharedKernel.CI.Forgejo.ForgejoReleaseStore.Dispose() -> void
 SharedKernel.CI.Forgejo.ForgejoReleaseStore.ForgejoReleaseStore(System.Net.Http.HttpMessageHandler! handler, System.Uri! server, string! repository, System.Net.Http.Headers.ProductInfoHeaderValue! userAgent, string? token) -> void
 SharedKernel.CI.Forgejo.ForgejoReleaseStore.List(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.CI.RepositoryRelease!>!>!
+SharedKernel.CI.Forgejo.ForgejoCommitStatuses
+SharedKernel.CI.Forgejo.ForgejoCommitStatuses.Dispose() -> void
+SharedKernel.CI.Forgejo.ForgejoCommitStatuses.ForgejoCommitStatuses(System.Net.Http.HttpMessageHandler! handler, System.Uri! server, string! repository, System.Net.Http.Headers.ProductInfoHeaderValue! userAgent, string? token) -> void
+SharedKernel.CI.Forgejo.ForgejoCommitStatuses.Read(string! commit, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.CI.CommitStatus!>!>!

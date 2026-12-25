@@ -8,7 +8,7 @@ namespace SharedKernel.CI.Tool;
 /// <param name="Machine">Runs Git, dotnet, and the other child processes, starts services, and tells time.</param>
 /// <param name="CreateDownloadHandler">Creates the HTTP handler of one <c>stage-candidate</c> run, which disposes it.</param>
 /// <param name="DownloadLimits">Bounds what <c>stage-candidate --repository</c> downloads.</param>
-/// <param name="CreateApiHandler">Creates the HTTP handler of one <c>prune-prereleases</c> run, which disposes it.</param>
+/// <param name="CreateApiHandler">Creates the HTTP handler of one <c>prune-prereleases</c> or <c>find-green-tree</c> run, which disposes it.</param>
 /// <param name="GetEnvironmentVariable">Reads an environment variable, such as <c>GH_TOKEN</c>, or returns <see langword="null"/>.</param>
 /// <param name="DownloadTimeProvider">Times the downloads of <c>stage-candidate</c>, or <see langword="null"/> for the machine's clock.</param>
 internal sealed record CiToolServices(

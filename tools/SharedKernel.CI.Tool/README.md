@@ -11,7 +11,7 @@ domain socket for a sandbox that refuses them, generates OpenAPI documents, inst
 Playwright browsers, verifies the coverage of changed code, stages pinned package candidates in a local feed, moves a consuming repository to a published candidate, packs
 the packages of a candidate into the one archive that a release publishes beside them, packs the files of a built tool
 with their hashes and verifies a download of them, deletes
-GitHub or Forgejo prereleases older than the newest few while keeping protected versions and every tag, verifies Conventional Commit messages in pull request events and git commit message files, verifies the job image and action pins of workflow files, runs Stryker.NET mutation tests in automatically sized shards, checks their scores, and records the measured test time of each test project for the shards of a slice.
+GitHub or Forgejo prereleases older than the newest few while keeping protected versions and every tag, verifies Conventional Commit messages in pull request events and git commit message files, verifies the job image and action pins of workflow files, runs Stryker.NET mutation tests in automatically sized shards, checks their scores, tells a workflow when the tree of a push to a Forgejo repository already passed, and records the measured test time of each test project for the shards of a slice.
 
 The tool is a command-line wrapper over the
 [`PandaBear.SharedKernel.CI`](../../src/SharedKernel/SharedKernel.CI/README.md) engine and its
@@ -39,7 +39,9 @@ whatever the rehearsal starts; `prune-prereleases` needs HTTPS
 access to `api.github.com` and, to delete, a token in `GH_TOKEN` or `GITHUB_TOKEN` that may write the repository's
 contents, or with `--forgejo`, access to that instance and, to delete, a token in `FORGEJO_TOKEN`;
 `rerun-cancelled-run` needs HTTPS access to `api.github.com` and a token in `GH_TOKEN` or `GITHUB_TOKEN` that may write
-the repository's actions and read its pull requests; `verify-commit-message` reads only its event or message file;
+the repository's actions and read its pull requests; `find-green-tree` needs Git, a checkout that holds the parents of its
+commit, and HTTPS access to the Forgejo instance, with a token in `FORGEJO_TOKEN` when the repository is not public;
+`verify-commit-message` reads only its event or message file;
 `run-mutation-tests` reads the configuration and, until the configured `dotnet-stryker` is installed, needs a NuGet
 source, as the root's `NuGet.Config` names it, that serves the `dotnet-stryker` package.
 
@@ -94,7 +96,7 @@ that directory. An empty value is a command-line error. A missing directory fail
 `--root is not an existing directory: <path>`.
 
 Relative paths in `select`, `verify-format`, `run`, `install-playwright`, `coverage`, `stage-candidate`,
-`adopt-candidate`, `update-image-pin`, `publish-image`, and
+`adopt-candidate`, `update-image-pin`, `publish-image`, `find-green-tree`, and
 `verify-workflows` resolve from the repository root. Relative `--event` and `--file` paths resolve from the current
 directory. A command line that starts with `[diagram]` prints how it parses. An invalid command line exits 1.
 
@@ -1032,6 +1034,81 @@ Standard output says whether the run was rerun and why. A run that is left alone
 exits 2. The [reusable workflow](../../docs/ci/reusable-workflows.md#rerun-cancelled-duplicates) runs the command for every
 cancelled pull request run.
 
+### find-green-tree
+
+```text
+dotnet tool run ci -- find-green-tree --forgejo https://codeberg.org --repository owner/name --event push --sha 0123456789abcdef0123456789abcdef01234567 --context-prefix "check / test (" --github-output "$GITHUB_OUTPUT"
+```
+
+Decides whether the job of a push to a Forgejo repository can be skipped because a parent commit with the same Git tree
+already passed the same check. A merge commit has the tree of the pull request's head when that head contains the tip of
+its base, so the job would read the same files again.
+
+| Option | Meaning |
+| --- | --- |
+| `--forgejo` | Required. The HTTPS address of the instance, such as `$GITHUB_SERVER_URL`. |
+| `--repository` | Required. The repository as `owner/name`, such as `$GITHUB_REPOSITORY`. |
+| `--event` | Required. The event of the run, such as `$GITHUB_EVENT_NAME`. Any event but `push` runs the job. |
+| `--sha` | Required. The full object ID of the pushed commit, such as `$GITHUB_SHA`. |
+| `--context` | The status context that must have succeeded. Pass this or `--context-prefix`. |
+| `--context-prefix` | The start of the status contexts that must all have succeeded. |
+| `--github-output` | The step output file, relative to the root, that receives `skip` and `reason`. |
+| `--root` | The checkout. Defaults to the current directory. |
+
+Forgejo names a status `<workflow> / <job> (<event>)`, so the prefix `check / test (` covers a job for every event. End
+the prefix with `(`: `check / test` also matches the job `test-all`.
+
+The answer is `skip` only when all of this holds:
+
+1. The event is `push`, and the checkout is at `--sha`.
+2. A parent of the commit has the same tree. The parents are compared in order, and the first one with the same tree
+   decides. Git reads the trees from the checkout, because the commit API of Forgejo does not return them. A checkout with
+   `fetch-depth: 2` holds the parents; the default depth of 1 does not, and then the job runs.
+3. At least one status of that parent matches the context, and every status that matches is `success`. The command reads
+   every page of `GET /repos/<owner>/<name>/commits/<parent>/status`, which has the latest status of each context.
+
+Everything else runs the job: another tree, a status that is missing, pending, skipped or failed, a Git run that fails, and a
+request that fails, is refused, or takes more than a minute. The command exits 0 with either answer. It prints one line,
+`skip: <reason>` or `run: <reason>`, and writes `skip=true` or `skip=false` and `reason=<reason>` to `--github-output`.
+An invalid command line exits 1, and an output file that cannot be written exits 2.
+
+Skip the steps of the job, not the job: a job that does not run reports no status, so a required check never arrives and the
+next push has nothing to compare with.
+
+```yaml
+name: check
+on: [pull_request, push]
+jobs:
+  test:
+    runs-on: docker
+    steps:
+      - uses: actions/checkout@<commit>
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Find a parent that passed with this tree
+        id: green-tree
+        if: github.event_name == 'push'
+        env:
+          FORGEJO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          dotnet ci find-green-tree \
+            --forgejo "$GITHUB_SERVER_URL" --repository "$GITHUB_REPOSITORY" \
+            --event "$GITHUB_EVENT_NAME" --sha "$GITHUB_SHA" \
+            --context-prefix "check / test (" --github-output "$GITHUB_OUTPUT" \
+            || echo "skip=false" >> "$GITHUB_OUTPUT"
+      - name: Test
+        if: steps.green-tree.outputs.skip != 'true'
+        run: make test
+```
+
+The step treats a nonzero exit, such as that of an invalid argument or of a tool that did not start, as `run`: it writes
+`skip=false` instead of failing the job, and the error stays in the log. Compare with `!= 'true'`, so a step that did not run
+and left no output runs the tests too. Use the command only for a check whose
+result depends on the tree alone, not on the event, the commit message, or the date. A push that is skipped takes over exactly
+what the parent's run checked: a pull request run that tested only a part of the tree, or that succeeded without testing it,
+gives the push no more than that.
+
 ### verify-restore-warnings
 
 Classifies the NuGet warnings in the saved output of a `dotnet restore` run:
@@ -1269,7 +1346,7 @@ directory, or, for OpenAPI generation, the dotnet host that runs the tool, or th
 of the solution project that the configuration names, started without a GitHub token in its environment. Slice,
 target, browser, configuration, and MSBuild property values are restricted to names, so none can become an option or
 another property. The pin check of `verify-workflows` starts no process, and its messages escape the workflow text they repeat. `select` and `coverage verify` pass `--base` to Git only when it is a hexadecimal object ID, so Git
-cannot read it as an option, and escapes control characters in the changed paths that its reasons repeat. `verify-commit-message` starts no process. No command but `prune-prereleases` and `rerun-cancelled-run` uses credentials. Every command
+cannot read it as an option, and escapes control characters in the changed paths that its reasons repeat. `verify-commit-message` starts no process. No command but `prune-prereleases`, `rerun-cancelled-run` and `find-green-tree` uses credentials. Every command
 runs Git without a prompt, an askpass program, a forge token, or the inherited `GIT_*` variables, which could point it
 at another repository, with bounded output, and stops Git after 30 seconds.
 
@@ -1315,7 +1392,10 @@ and the output holds run numbers but no text of the pull request.
 With `--forgejo <url>`, which must be an absolute HTTPS address without user information, a query, or a fragment,
 `prune-prereleases` sends requests only to `<url>/api/v1/repos/<owner>/<name>/releases`, 50 releases a page and following
 the `Link` header's `next` relation, at most 200 pages, with the token of `FORGEJO_TOKEN` as an `Authorization: token`
-header; `--force` fails before any request without one. `stage-candidate --repository --forgejo <url>` reads
+header; `--force` fails before any request without one. `find-green-tree` sends `GET` requests only to
+`<url>/api/v1/repos/<owner>/<name>/commits/<parent>/status`, under the same address, paging, and redirect rules and with the same
+token header, or anonymously without a token; it never writes the token, starts only `git`, and escapes the contexts that its
+reasons repeat, so none can add a step output. `stage-candidate --repository --forgejo <url>` reads
 `<url>/api/v1/repos/<owner>/<name>/releases/tags/v<version>` once, without credentials, and downloads each asset from the
 `browser_download_url` that the release lists, under the same HTTPS, redirect, retry, and size rules as from GitHub.
 The outputs and summaries of `select`, `run`, `verify-restore-warnings`, and `warning-summary` keep the GitHub Actions
