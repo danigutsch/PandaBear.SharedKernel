@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <RootNamespace>SharedKernel.Repositories.Tests.Component</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Using Include="SharedKernel.Inventory.Tool.Tests.Component" />
+        <Using Include="SharedKernel.RepoConfig.Tool" />
+        <Using Include="SharedKernel.RepoConfig.Tool.Tests.Component" />
+        <Using Include="SharedKernel.Testing" />
+        <Using Include="SharedKernel.Testing.Assertions" />
+        <Using Include="Xunit" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+        <PackageReference Include="coverlet.MTP">
+            <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
+        <PackageReference Include="xunit.v3.mtp-v2" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Repositories\SharedKernel.Repositories.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Assertions\SharedKernel.Testing.Assertions.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Xunit\SharedKernel.Testing.Xunit.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing\SharedKernel.Testing.csproj" />
+        <ProjectReference Include="..\..\tools\SharedKernel.RepoConfig.Tool\SharedKernel.RepoConfig.Tool.csproj" />
+        <ProjectReference Include="..\SharedKernel.Testing.Packaging\SharedKernel.Testing.Packaging.csproj" />
+    </ItemGroup>
+
+    <!-- Trait values shared with the command-line tests of the repo tool. -->
+    <ItemGroup>
+        <Compile Include="..\SharedKernel.RepoConfig.Tool.Tests.Component\TestTraits.cs" Link="Shared\TestTraits.cs" />
+    </ItemGroup>
+
+    <!-- The loopback HTTP server shared with the inventory tool tests. -->
+    <ItemGroup>
+        <Compile Include="..\SharedKernel.Inventory.Tool.Tests.Component\LoopbackServer.cs" Link="Shared\LoopbackServer.cs" />
+    </ItemGroup>
+
+</Project>

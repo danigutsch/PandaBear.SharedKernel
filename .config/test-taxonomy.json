@@ -142,7 +142,7 @@
     {"path":"src/SharedKernel/SharedKernel.Blazor.Consent/SharedKernel.Blazor.Consent.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Repositories.Forgejo/SharedKernel.Repositories.Forgejo.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Repositories.GitHub/SharedKernel.Repositories.GitHub.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
-    {"path":"src/SharedKernel/SharedKernel.Repositories/SharedKernel.Repositories.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.Repositories/SharedKernel.Repositories.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit","Component"]},
     {"path":"src/SharedKernel/SharedKernel.Results.Analyzers/SharedKernel.Results.Analyzers.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Results.AspNet/SharedKernel.Results.AspNet.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.Results.SourceGenerator/SharedKernel.Results.SourceGenerator.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
@@ -1092,6 +1092,13 @@
       "register": "tests/README.md",
       "seams": [
         {"sut":"src/SharedKernel/SharedKernel.Repositories.GitHub/SharedKernel.Repositories.GitHub.csproj","type":"Unit","dependency":"in-process","capabilities":["GitHubDependencySubmission","GitHubForgeIssueReader"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.Repositories.Tests.Component/SharedKernel.Repositories.Tests.Component.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.Repositories/SharedKernel.Repositories.csproj","type":"Component","dependency":"dotnet-sdk-restores-and-loopback-feed","capabilities":["NuGetAuditMinimum","NuGetUpgradeTrial"],"lane":"library"}
       ]
     },
     {

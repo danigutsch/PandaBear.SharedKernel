@@ -304,6 +304,8 @@ jobs:
         run: |
           dotnet restore tests/SharedKernel.RepoConfig.Tool.Tests.Component --locked-mode
           dotnet test --project tests/SharedKernel.RepoConfig.Tool.Tests.Component/SharedKernel.RepoConfig.Tool.Tests.Component.csproj -c Release --no-restore
+          dotnet restore tests/SharedKernel.Repositories.Tests.Component --locked-mode
+          dotnet test --project tests/SharedKernel.Repositories.Tests.Component/SharedKernel.Repositories.Tests.Component.csproj -c Release --no-restore
           dotnet restore tests/SharedKernel.CI.Tool.Tests --locked-mode
           dotnet test --project tests/SharedKernel.CI.Tool.Tests/SharedKernel.CI.Tool.Tests.csproj -c Release --no-restore
 

@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace SharedKernel.RepoConfig.Tool.Tests.Component;
+namespace SharedKernel.Repositories.Tests.Component;
 
 /// <summary>Pins the fixtures' SDK to the one this repository builds with, which every environment that runs the tests has installed.</summary>
 internal static class NuGetTrialSdk

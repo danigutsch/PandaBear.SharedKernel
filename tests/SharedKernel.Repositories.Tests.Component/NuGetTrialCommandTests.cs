@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace SharedKernel.RepoConfig.Tool.Tests.Component;
+namespace SharedKernel.Repositories.Tests.Component;
 
 /// <summary>Exercises dependency trials with the repository-selected SDK and a mapped feed.</summary>
 [Trait(TestTraitNames.CategoryName, TestTraits.CommandLineCategory)]

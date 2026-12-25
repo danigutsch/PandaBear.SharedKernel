@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace SharedKernel.RepoConfig.Tool.Tests.Component;
+namespace SharedKernel.Repositories.Tests.Component;
 
 /// <summary>Exercises dependency evidence commands against a real restored solution.</summary>
 [Trait(TestTraitNames.CategoryName, TestTraits.CommandLineCategory)]

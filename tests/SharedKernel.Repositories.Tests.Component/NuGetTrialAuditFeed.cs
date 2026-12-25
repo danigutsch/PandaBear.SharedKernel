@@ -1,7 +1,7 @@
 using System.Text;
 using Microsoft.AspNetCore.Http;
 
-namespace SharedKernel.RepoConfig.Tool.Tests.Component;
+namespace SharedKernel.Repositories.Tests.Component;
 
 /// <summary>Serves synthetic NuGet Audit V3 metadata from a loopback address.</summary>
 internal sealed class NuGetTrialAuditFeed : IAsyncDisposable

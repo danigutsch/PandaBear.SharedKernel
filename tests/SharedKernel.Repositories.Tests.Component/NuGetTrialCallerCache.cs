@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using SharedKernel.Testing.Packaging;
 
-namespace SharedKernel.RepoConfig.Tool.Tests.Component;
+namespace SharedKernel.Repositories.Tests.Component;
 
 /// <summary>Seeds an external cache with a different synthetic archive for the trial's candidate.</summary>
 internal static class NuGetTrialCallerCache
