@@ -19,28 +19,41 @@ public static partial class WorkflowPins
 
     private const string GitHubWorkflows = ".github/workflows";
     private const string ForgejoWorkflows = ".forgejo/workflows";
-    private const string ForgejoActions = ".forgejo/actions";
-    private const string Forgejo = ".forgejo/";
+    private const string DockerScheme = "docker://";
+
+    // Forgejo reads workflows from .forgejo and from .gitea, in subdirectories too, and both hold local actions.
+    private static readonly string[] ForgeDirectories = [".forgejo/", ".gitea/"];
     private const string MergeKey = "<<";
     private const int MaxBytes = 1024 * 1024;
     private const int MaxDepth = 64;
     private const int MaxEvents = 100_000;
 
     /// <summary>
-    /// Checks <c>.github/workflows</c>, <c>.forgejo/workflows</c>, the composite actions under <c>.forgejo/actions</c> and
-    /// <paramref name="workflows"/> when it names another directory.
+    /// Checks <c>.github/workflows</c>, the <c>workflows</c> directories of <c>.forgejo</c> and <c>.gitea</c> with their
+    /// subdirectories, every action under the <c>actions</c> directories of both, and <paramref name="workflows"/> when
+    /// it names another directory.
     /// </summary>
     /// <param name="root">The absolute root of the checkout.</param>
     /// <param name="workflows">A further workflow directory relative to <paramref name="root"/>, or <see langword="null"/>.</param>
     /// <param name="ct">Cancels the check.</param>
     /// <returns>The number of files read and one line for each problem.</returns>
     /// <exception cref="ArgumentException"><paramref name="root"/> is blank.</exception>
-    /// <exception cref="InvalidOperationException">The root has none of the workflow directories, or <paramref name="workflows"/> is not a repository-relative path.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The root has no workflow directory or no workflow file, or <paramref name="workflows"/> is not an existing
+    /// repository-relative directory.
+    /// </exception>
     public static async Task<WorkflowPinResult> Verify(string root, string? workflows, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(root);
         root = Path.GetFullPath(root);
-        string[] directories = [.. new[] { GitHubWorkflows, ForgejoWorkflows, workflows?.Replace('\\', '/').TrimEnd('/') }
+        workflows = workflows?.Replace('\\', '/').TrimEnd('/');
+        if (workflows is not null && !Directory.Exists(RepositoryPath.Parse(workflows).ResolveUnder(root)))
+        {
+            throw new InvalidOperationException("--workflows is not an existing directory: " + ControlCharacters.Escape(workflows));
+        }
+
+        string?[] candidates = [GitHubWorkflows, .. ForgeDirectories.Select(static forge => forge + "workflows"), workflows];
+        string[] directories = [.. candidates
             .OfType<string>()
             .Distinct(StringComparer.Ordinal)
             .Where(directory => Directory.Exists(RepositoryPath.Parse(directory).ResolveUnder(root)))];
@@ -50,35 +63,70 @@ public static partial class WorkflowPins
         }
 
         List<string> problems = [];
-        var files = 0;
+        List<string> found = [];
         foreach (var directory in directories)
         {
-            foreach (var file in Directory.EnumerateFiles(RepositoryPath.Parse(directory).ResolveUnder(root)).Where(IsYaml).Order(StringComparer.Ordinal))
-            {
-                files++;
-                await VerifyFile(root, file, action: false, problems, ct).ConfigureAwait(false);
-            }
+            Collect(root, RepositoryPath.Parse(directory).ResolveUnder(root), IsForge(directory + "/"), static name => IsYaml(name), found, problems);
         }
 
-        var actions = RepositoryPath.Parse(ForgejoActions).ResolveUnder(root);
-        if (Directory.Exists(actions))
+        if (found.Count == 0)
         {
-            var options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false };
-            foreach (var file in Directory.EnumerateFiles(actions, "*", options).Where(static file => Path.GetFileName(file) is "action.yml" or "action.yaml").Order(StringComparer.Ordinal))
-            {
-                files++;
-                await VerifyFile(root, file, action: true, problems, ct).ConfigureAwait(false);
-            }
+            throw new InvalidOperationException("The workflow directories hold no workflow file, so no pin was checked.");
         }
 
-        return new WorkflowPinResult(files, [.. problems.Distinct(StringComparer.Ordinal)]);
+        foreach (var file in found)
+        {
+            await VerifyFile(root, file, action: false, problems, ct).ConfigureAwait(false);
+        }
+
+        var files = found.Count;
+        found.Clear();
+        foreach (var actions in ForgeDirectories.Select(forge => RepositoryPath.Parse(forge + "actions").ResolveUnder(root)).Where(Directory.Exists))
+        {
+            Collect(root, actions, recurse: true, static name => name.Equals("action.yml", StringComparison.OrdinalIgnoreCase) || name.Equals("action.yaml", StringComparison.OrdinalIgnoreCase), found, problems);
+        }
+
+        foreach (var file in found)
+        {
+            await VerifyFile(root, file, action: true, problems, ct).ConfigureAwait(false);
+        }
+
+        return new WorkflowPinResult(files + found.Count, [.. problems.Distinct(StringComparer.Ordinal)]);
     }
 
-    private static bool IsYaml(string path) => Path.GetExtension(path) is ".yml" or ".yaml";
+    private static bool IsYaml(string path) =>
+        Path.GetExtension(path) is var extension && (extension.Equals(".yml", StringComparison.OrdinalIgnoreCase) || extension.Equals(".yaml", StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsForge(string relative) => ForgeDirectories.Any(forge => relative.StartsWith(forge, StringComparison.Ordinal));
+
+    private static string Relative(string root, string path) => Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/');
+
+    // Lists the wanted files in name order. A linked directory is reported and not entered; a linked file is listed and refused when it is read.
+    private static void Collect(string root, string directory, bool recurse, Func<string, bool> wanted, List<string> files, List<string> problems)
+    {
+        foreach (var entry in new DirectoryInfo(directory).EnumerateFileSystemInfos().OrderBy(static entry => entry.Name, StringComparer.Ordinal))
+        {
+            if (entry is not DirectoryInfo)
+            {
+                if (wanted(entry.Name))
+                {
+                    files.Add(entry.FullName);
+                }
+            }
+            else if (recurse && entry.LinkTarget is not null)
+            {
+                problems.Add($"{ControlCharacters.Escape(Relative(root, entry.FullName))}:1: The directory is a link, so it cannot be checked.");
+            }
+            else if (recurse)
+            {
+                Collect(root, entry.FullName, recurse, wanted, files, problems);
+            }
+        }
+    }
 
     private static async Task VerifyFile(string root, string file, bool action, List<string> problems, CancellationToken ct)
     {
-        var relative = Path.GetRelativePath(root, file).Replace(Path.DirectorySeparatorChar, '/');
+        var relative = Relative(root, file);
         var document = new Document(relative, problems);
         if (new FileInfo(file).LinkTarget is not null)
         {
@@ -93,6 +141,12 @@ public static partial class WorkflowPins
         }
 
         var text = Encoding.UTF8.GetString(content);
+        if (OtherLineBreak().IsMatch(text))
+        {
+            document.Report(1, "The file has line breaks other than LF and CRLF, so its lines cannot be told apart.");
+            return;
+        }
+
         YamlStream yaml = [];
         try
         {
@@ -132,23 +186,18 @@ public static partial class WorkflowPins
         document.RefuseMergeKey(top);
         if (action)
         {
-            if (Field(top, "runs") is { Value: YamlMappingNode runs })
-            {
-                document.RefuseMergeKey(runs);
-                VerifySteps(document, runs);
-            }
-
+            VerifyActionFile(document, top);
             return;
         }
 
-        if (Field(top, "jobs") is not { Value: YamlMappingNode jobs })
+        if (document.Field(top, "jobs") is not { Value: YamlMappingNode jobs })
         {
             document.Report(1, "The workflow has no jobs mapping, so no pin was checked.");
             return;
         }
 
         document.RefuseMergeKey(jobs);
-        var forgejo = relative.StartsWith(Forgejo, StringComparison.Ordinal);
+        var forgejo = IsForge(relative);
         foreach (var (key, value) in jobs.Children)
         {
             if (value is not YamlMappingNode job)
@@ -161,7 +210,7 @@ public static partial class WorkflowPins
             VerifyImages(document, job);
             if (forgejo)
             {
-                if (Field(job, "uses") is { } reusable)
+                if (document.Field(job, "uses") is { } reusable)
                 {
                     VerifyAction(document, reusable.Value);
                 }
@@ -171,15 +220,40 @@ public static partial class WorkflowPins
         }
     }
 
+    private static void VerifyActionFile(Document document, YamlMappingNode top)
+    {
+        if (document.Field(top, "runs") is not { Value: YamlMappingNode runs })
+        {
+            document.Report(1, "The action has no runs mapping, so no pin was checked.");
+            return;
+        }
+
+        document.RefuseMergeKey(runs);
+        if (document.Field(runs, "image") is { } image)
+        {
+            // WHY: A Docker action runs in this image. A Dockerfile is refused, because its base image is not read here.
+            if (image.Value is not YamlScalarNode { Value: { } value })
+            {
+                document.Report(image.Key, "The action names no image.");
+            }
+            else if (!value.StartsWith(DockerScheme, StringComparison.Ordinal) || !IsLiteralImage(value[DockerScheme.Length..]))
+            {
+                document.Report(image.Value, $"'{ControlCharacters.Escape(value)}' is not {DockerScheme} followed by the literal {ImageForm}.");
+            }
+        }
+
+        VerifySteps(document, runs);
+    }
+
     private static void VerifyImages(Document document, YamlMappingNode job)
     {
-        if (Field(job, "container") is { } container)
+        if (document.Field(job, "container") is { } container)
         {
             var image = container.Value;
             if (image is YamlMappingNode specification)
             {
                 document.RefuseMergeKey(specification);
-                image = Field(specification, "image")?.Value;
+                image = document.Field(specification, "image")?.Value;
             }
 
             if (image is YamlScalarNode scalar)
@@ -192,7 +266,7 @@ public static partial class WorkflowPins
             }
         }
 
-        if (Field(job, "services") is not { } services)
+        if (document.Field(job, "services") is not { } services)
         {
             return;
         }
@@ -207,7 +281,7 @@ public static partial class WorkflowPins
         foreach (var (name, service) in named.Children)
         {
             document.RefuseMergeKey((YamlMappingNode)service);
-            if (Field((YamlMappingNode)service, "image") is { Value: YamlScalarNode scalar })
+            if (document.Field((YamlMappingNode)service, "image") is { Value: YamlScalarNode scalar })
             {
                 VerifyImage(document, scalar, job);
             }
@@ -246,8 +320,8 @@ public static partial class WorkflowPins
     // Returns false when an entry of the matrix does not supply the named value as a scalar; a scalar that is no literal image is reported at its own line.
     private static bool VerifyMatrix(Document document, YamlMappingNode job, string[] path)
     {
-        if (Field(job, "strategy") is not { Value: YamlMappingNode strategy }
-            || Field(strategy, "matrix") is not { Value: YamlMappingNode matrix }
+        if (document.Field(job, "strategy") is not { Value: YamlMappingNode strategy }
+            || document.Field(strategy, "matrix") is not { Value: YamlMappingNode matrix }
             || path[0] is "include" or "exclude")
         {
             return false;
@@ -256,9 +330,10 @@ public static partial class WorkflowPins
         document.RefuseMergeKey(strategy);
         document.RefuseMergeKey(matrix);
         List<YamlNode> entries = [];
-        if (Field(matrix, path[0]) is { } listed)
+        var listed = document.Field(matrix, path[0]);
+        if (listed is not null)
         {
-            if (listed.Value is not YamlSequenceNode values)
+            if (listed.Value.Value is not YamlSequenceNode values)
             {
                 return false;
             }
@@ -266,7 +341,7 @@ public static partial class WorkflowPins
             entries.AddRange(values.Children);
         }
 
-        if (Field(matrix, "include") is { } include)
+        if (document.Field(matrix, "include") is { } include)
         {
             if (include.Value is not YamlSequenceNode combinations || combinations.Children.Any(static combination => combination is not YamlMappingNode))
             {
@@ -276,9 +351,14 @@ public static partial class WorkflowPins
             foreach (var combination in combinations.Children.Cast<YamlMappingNode>())
             {
                 document.RefuseMergeKey(combination);
-                if (Field(combination, path[0]) is { } added)
+                if (document.Field(combination, path[0]) is { } added)
                 {
                     entries.Add(added.Value);
+                }
+                else if (listed is null)
+                {
+                    // WHY: With no listed values, this combination would start the job without an image.
+                    return false;
                 }
             }
         }
@@ -299,7 +379,7 @@ public static partial class WorkflowPins
                 }
 
                 document.RefuseMergeKey(mapping);
-                node = Field(mapping, name)?.Value;
+                node = document.Field(mapping, name)?.Value;
             }
 
             if (node is not YamlScalarNode scalar)
@@ -318,7 +398,7 @@ public static partial class WorkflowPins
 
     private static void VerifySteps(Document document, YamlMappingNode owner)
     {
-        if (Field(owner, "steps") is not { } steps)
+        if (document.Field(owner, "steps") is not { } steps)
         {
             return;
         }
@@ -332,7 +412,7 @@ public static partial class WorkflowPins
         foreach (var step in sequence.Children.Cast<YamlMappingNode>())
         {
             document.RefuseMergeKey(step);
-            if (Field(step, "uses") is { } action)
+            if (document.Field(step, "uses") is { } action)
             {
                 VerifyAction(document, action.Value);
             }
@@ -344,6 +424,13 @@ public static partial class WorkflowPins
         var value = (action as YamlScalarNode)?.Value ?? string.Empty;
         if (value.StartsWith("./", StringComparison.Ordinal))
         {
+            // WHY: Only the workflow and action directories are read, so a local action anywhere else would run unchecked.
+            if (!ForgeDirectories.Any(forge => value.StartsWith("./" + forge + "actions/", StringComparison.Ordinal) || value.StartsWith("./" + forge + "workflows/", StringComparison.Ordinal))
+                || value.Split('/').Contains("..", StringComparer.Ordinal))
+            {
+                document.Report(action, $"'{ControlCharacters.Escape(value)}' is a local reference outside the workflow and action directories of .forgejo and .gitea, which are the ones checked.");
+            }
+
             return;
         }
 
@@ -353,25 +440,12 @@ public static partial class WorkflowPins
             return;
         }
 
-        var line = document.Lines[(int)action.End.Line - 1];
+        var index = (int)action.End.Line - 1;
+        var line = index < document.Lines.Length ? document.Lines[index] : string.Empty;
         if (!ReleaseComment().IsMatch(line.AsSpan(Math.Min(line.Length, Math.Max(0, (int)action.End.Column - 1)))))
         {
             document.Report(action, $"'{value}' needs its release as a trailing comment, such as '# v4'.");
         }
-    }
-
-    /// <summary>Finds a key that is written out in <paramref name="mapping"/>; a merge key is refused where the mapping is first read.</summary>
-    private static (YamlNode Key, YamlNode Value)? Field(YamlMappingNode mapping, string name)
-    {
-        foreach (var (key, value) in mapping.Children)
-        {
-            if (key is YamlScalarNode scalar && string.Equals(scalar.Value, name, StringComparison.Ordinal))
-            {
-                return (key, value);
-            }
-        }
-
-        return null;
     }
 
     /// <summary>Checks whether <paramref name="value"/> is a job image with registry, name, tag and SHA-256 digest.</summary>
@@ -396,6 +470,10 @@ public static partial class WorkflowPins
     [GeneratedRegex(@"\Ahttps://[a-z0-9][a-z0-9.-]*(?::[0-9]{1,5})?(?:/[A-Za-z0-9_-][A-Za-z0-9_.-]*){2,}@[0-9a-f]{40}\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex PinnedAction();
 
+    // YAML also breaks lines at a lone CR, NEL, LS and PS; this check tells lines apart at LF only.
+    [GeneratedRegex(@"\r(?!\n)|[\u0085\u2028\u2029]", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex OtherLineBreak();
+
     [GeneratedRegex(@"\s#\s*\S", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex ReleaseComment();
 
@@ -406,7 +484,34 @@ public static partial class WorkflowPins
 
         public void Report(YamlNode node, string message) => Report((int)node.Start.Line, message);
 
-        public void Report(int line, string message) => problems.Add($"{path}:{line}: {message}");
+        public void Report(int line, string message) => problems.Add($"{ControlCharacters.Escape(path)}:{line}: {message}");
+
+        /// <summary>
+        /// Finds a key that is written out in <paramref name="mapping"/>. A key that differs from <paramref name="name"/>
+        /// only in case is reported, because a runner that ignores case would read a field this check does not.
+        /// </summary>
+        public (YamlNode Key, YamlNode Value)? Field(YamlMappingNode mapping, string name)
+        {
+            (YamlNode Key, YamlNode Value)? found = null;
+            foreach (var (key, value) in mapping.Children)
+            {
+                if (key is not YamlScalarNode { Value: { } text } || !text.Equals(name, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                if (text.Equals(name, StringComparison.Ordinal))
+                {
+                    found = (key, value);
+                }
+                else
+                {
+                    Report(key, $"The key '{ControlCharacters.Escape(text)}' differs from '{name}' only in case, so it cannot be checked.");
+                }
+            }
+
+            return found;
+        }
 
         public void ReportImage(YamlScalarNode image) =>
             Report(image, $"'{ControlCharacters.Escape(image.Value ?? string.Empty)}' is not the literal {ImageForm}.");

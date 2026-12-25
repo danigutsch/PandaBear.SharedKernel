@@ -105,10 +105,11 @@ When selection requests full validation, restore the full solution and the verif
 
 ### Verify job image and action pins
 
-`dotnet ci verify-workflows` first reads every `*.yml` and `*.yaml` file of `.github/workflows` and `.forgejo/workflows`,
-of the `--workflows` directory when it names another one, and every `action.yml` and `action.yaml` under
-`.forgejo/actions`. This check starts no process and sends no request, so the prebuilt `ci` runs it without an SDK.
-`--no-lint` ends the command after it, for a job image that carries no Actionlint:
+`dotnet ci verify-workflows` first reads every `*.yml` and `*.yaml` file of `.github/workflows`, of `.forgejo/workflows`
+and `.gitea/workflows` with their subdirectories, of the `--workflows` directory when it names another one, and every
+`action.yml` and `action.yaml` under `.forgejo/actions` and `.gitea/actions`. This check starts no process and sends no
+request, so the prebuilt `ci` runs it without an SDK. `--no-lint` ends the command after it, for a job image that
+carries no Actionlint:
 
 ```sh
 ci verify-workflows --no-lint
@@ -120,19 +121,30 @@ ci verify-workflows --no-lint
 - An image that an expression supplies is refused, whether it reads `vars`, `env` or anything else. The one exception is
   a plain `${{ matrix.<key> }}` or `${{ matrix.<key>.<field> }}`: every value that the job's `strategy.matrix` lists
   for the key, and every `include` entry that sets it, must itself be such a literal, and each is checked at its own
-  line.
-- In a file under `.forgejo`, every `uses:` of a step, of a job that calls a reusable workflow, and of a composite
-  action step is `https://<host>/<owner>/<repository>@<40-hex commit>` with the release as a comment on the same line,
-  such as `# v4`. A reference that starts with `./` is local and is not checked. Action references in GitHub workflows
-  are checked against the pin manifest by
+  line. When only `include` entries supply the key, every entry must set it.
+- In a file under `.forgejo` or `.gitea`, every `uses:` of a step, of a job that calls a reusable workflow, and of a
+  composite action step is `https://<host>/<owner>/<repository>@<40-hex commit>` with the release as a comment on the
+  same line, such as `# v4`. A local reference starts with `./.forgejo/actions/`, `./.forgejo/workflows/`,
+  `./.gitea/actions/` or `./.gitea/workflows/` and has no `..` segment, because those directories are the ones this
+  check reads; a local reference to any other place is refused. Action references in GitHub workflows, `docker://`
+  steps included, are checked against the pin manifest by
   [`repo verify-action-pins`](../SharedKernel.RepoConfig.Tool/README.md#usage).
+- An action with `runs.image` names it as `docker://` followed by the literal image. A Dockerfile is refused, because
+  its base image is not read. An action without a `runs` mapping is refused.
+- A key that differs from a checked key only in case, such as `Container` or a matrix key `Image` beside
+  `${{ matrix.image }}`, is refused, because a runner that ignores case would read a field this check does not.
 - A file is refused when the check cannot read it as written: invalid YAML, a symbolic link, more than 1 MiB, nesting
-  deeper than 64 levels, or a YAML merge key (`<<`) that supplies the fields of a job, container, service, matrix or
-  step. Aliases and flow style are read like block style.
+  deeper than 64 levels, a line break other than LF or CRLF, or a YAML merge key (`<<`) that supplies the fields of a
+  job, container, service, matrix or step. A linked directory under the Forgejo and Gitea directories is refused too.
+  Aliases and flow style are read like block style.
 
 The literal in the workflow file is the only record of an image pin; no manifest lists images. Each problem is one line
-`<path>:<line>: <message>` on standard error, the command exits 2, and Actionlint does not start. A root with neither
-workflow directory is an error, because nothing was checked.
+`<path>:<line>: <message>` on standard error, the command exits 2, and Actionlint does not start. Nothing checked is an
+error: a root with no workflow directory, workflow directories without a workflow file, and a `--workflows` directory
+that does not exist.
+
+A job without `container:` runs in the image that the runner label names. That image is pinned in the runner's
+registration, which this check does not read.
 
 ### Lint workflow changes
 

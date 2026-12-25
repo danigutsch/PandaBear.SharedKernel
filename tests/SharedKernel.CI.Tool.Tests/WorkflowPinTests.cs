@@ -541,7 +541,7 @@ public sealed class WorkflowPinTests
         var result = await scenario.Verify("--no-lint");
 
         // Assert
-        result.ShouldFail(2, ".forgejo/workflows/check.yml:4: ");
+        result.ShouldFail(2, ".forgejo/workflows/check.yml:1: The file has line breaks other than LF and CRLF, so its lines cannot be told apart.");
     }
 
     [Fact]
