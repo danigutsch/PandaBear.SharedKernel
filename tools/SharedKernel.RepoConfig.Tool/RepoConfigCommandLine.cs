@@ -115,10 +115,15 @@ internal static class RepoConfigCommandLine
             HelpName = "path",
             DefaultValueFactory = static _ => TrackedCheckRunner.ConfigurationPath,
         };
+        Option<string> baseCommit = new("--base")
+        {
+            Description = "Run only the lanes whose inputs changed between this commit and HEAD. An empty value runs every lane.",
+            HelpName = "commit",
+        };
         Option<bool> strict = new("--strict") { Description = "Fail when a lane's tooling is unavailable." };
-        Command command = new("check-tracked", "Run configured check lanes on nonempty tracked file selections.") { configuration, strict, root };
+        Command command = new("check-tracked", "Run configured check lanes on nonempty tracked file selections.") { configuration, baseCommit, strict, root };
         SetGuardedAction(command, async (parseResult, output, error, ct) => await TrackedCheckRunner.Run(root.GetExistingDirectory(parseResult),
-            parseResult.GetRequiredValue(configuration), parseResult.GetValue(strict), output, error, ct).ConfigureAwait(false));
+            parseResult.GetRequiredValue(configuration), parseResult.GetValue(baseCommit), parseResult.GetValue(strict), output, error, ct).ConfigureAwait(false));
         return command;
     }
 
