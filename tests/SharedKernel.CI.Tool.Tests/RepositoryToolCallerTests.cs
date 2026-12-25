@@ -98,6 +98,8 @@ public sealed class RepositoryToolCallerTests
                 "warning-summary --report restore-warnings.json --report lint-warnings.json --summary $GITHUB_STEP_SUMMARY",
                 "warning-report --tool Markdown lint --outcome $MARKDOWN_OUTCOME --report markdown-warnings.json",
                 "verify-commit-message --file $1",
+                "plan-mutation-tests",
+                "verify-mutation-score --reports TestResults/mutation-reports",
                 "run-mutation-tests",
             ],
             "Installation and the commit-msg hook run the installed ci tool, and this repository runs the project.");

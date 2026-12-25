@@ -51,6 +51,8 @@ internal static partial class RepositoryCommandLine
         root.Subcommands.Add(CreateWarningSummary(workingDirectory));
         root.Subcommands.Add(CreateWarningReport(workingDirectory));
         root.Subcommands.Add(CreateRunMutationTests(workingDirectory, machine));
+        root.Subcommands.Add(CreatePlanMutationTests(workingDirectory));
+        root.Subcommands.Add(CreateVerifyMutationScore(workingDirectory));
         root.Subcommands.Add(CreateResolveBase(workingDirectory, machine));
         root.Subcommands.Add(RunManifestCommandLine.Create(workingDirectory));
         return root;
@@ -97,6 +99,48 @@ internal static partial class RepositoryCommandLine
         return command;
     }
 
+    private static Command CreatePlanMutationTests(string workingDirectory)
+    {
+        var rootOption = CreateRootOption(workingDirectory);
+        var configOption = PathOption("--config", "Plan only this entry of mutation.configFiles, written as listed. Without it, every entry is planned.", "path");
+        var command = new Command(
+            "plan-mutation-tests",
+            "Print the jobs of a mutation run as a JSON array: one for each Stryker.NET config of .config/sharedkernel-ci.json, or one for each shard of a config whose project has more source lines than mutation.shardSourceLines.")
+        {
+            rootOption,
+            configOption,
+        };
+        command.SetAction(async (parseResult, ct) => await Execute(
+            parseResult,
+            async (output, _) => await MutationTestRunner.Plan(rootOption.GetExistingDirectory(parseResult), output, parseResult.GetValue(configOption), ct).ConfigureAwait(false),
+            ct).ConfigureAwait(false));
+        return command;
+    }
+
+    private static Command CreateVerifyMutationScore(string workingDirectory)
+    {
+        var rootOption = CreateRootOption(workingDirectory);
+        var configOption = PathOption("--config", "Check only this entry of mutation.configFiles, written as listed. Without it, every entry is checked.", "path");
+        var reportsOption = PathOption("--reports", "Directory that holds the Stryker mutation-report.json files, in any depth. Relative to the root. Defaults to the root.", "path");
+        var command = new Command(
+            "verify-mutation-score",
+            "Print the mutation score of each Stryker.NET config from its reports as a Markdown table, and fail when a config has no complete report, a score is below mutation.minimumScores, or an entry of the mutation.exemptions file matches no surviving mutant.")
+        {
+            rootOption,
+            configOption,
+            reportsOption,
+        };
+        command.SetAction(async (parseResult, ct) => await Execute(
+            parseResult,
+            async (output, _) =>
+            {
+                var root = rootOption.GetExistingDirectory(parseResult);
+                await MutationTestRunner.VerifyScore(root, Path.GetFullPath(Path.Combine(root, parseResult.GetValue(reportsOption) ?? ".")), output, parseResult.GetValue(configOption), ct).ConfigureAwait(false);
+            },
+            ct).ConfigureAwait(false));
+        return command;
+    }
+
     private static Command CreateRunMutationTests(string workingDirectory, CiMachine machine)
     {
         var rootOption = CreateRootOption(workingDirectory);
@@ -106,8 +150,8 @@ internal static partial class RepositoryCommandLine
             "path");
         var shardOption = new Option<string>("--shard")
         {
-            Description = "Run only this entry of mutation.shards, a named part of one config file that mutates only its globs. Not together with --config.",
-            HelpName = "name",
+            Description = "Run only this shard of the config that --config names, as <index>/<count> from plan-mutation-tests, such as 2/9.",
+            HelpName = "index/count",
         };
         var command = new Command(
             "run-mutation-tests",

@@ -11,7 +11,7 @@ domain socket for a sandbox that refuses them, generates OpenAPI documents, inst
 Playwright browsers, verifies the coverage of changed code, stages pinned package candidates in a local feed, moves a consuming repository to a published candidate, packs
 the packages of a candidate into the one archive that a release publishes beside them, packs the files of a built tool
 with their hashes and verifies a download of them, deletes
-GitHub or Forgejo prereleases older than the newest few while keeping protected versions and every tag, verifies Conventional Commit messages in pull request events and git commit message files, verifies the job image and action pins of workflow files, and runs Stryker.NET mutation tests.
+GitHub or Forgejo prereleases older than the newest few while keeping protected versions and every tag, verifies Conventional Commit messages in pull request events and git commit message files, verifies the job image and action pins of workflow files, runs Stryker.NET mutation tests in automatically sized shards, and checks their scores.
 
 The tool is a command-line wrapper over the
 [`PandaBear.SharedKernel.CI`](../../src/SharedKernel/SharedKernel.CI/README.md) engine and its
@@ -279,7 +279,7 @@ either forge. Use `selection.json` to drive the jobs and the optional lint repor
 
 ### Configuration
 
-`select`, `run`, `local-check`, `openapi`, `coverage`, and `run-mutation-tests` read `<root>/.config/sharedkernel-ci.json`: strict JSON of at most 1 MiB with camelCase property names that
+`select`, `run`, `local-check`, `openapi`, `coverage`, `run-mutation-tests`, `plan-mutation-tests`, and `verify-mutation-score` read `<root>/.config/sharedkernel-ci.json`: strict JSON of at most 1 MiB with camelCase property names that
 match exactly. Comments, trailing commas, and unknown, repeated, or missing properties are errors, and every error names
 the file and the JSON path of the problem.
 
@@ -340,7 +340,9 @@ the file and the JSON path of the problem.
   "mutation": {
     "strykerVersion": "4.15.0",
     "configFiles": ["tests/Domain.Tests/stryker-config.json", "tests/Application.Tests/stryker-config.json"],
-    "shards": [{ "name": "application-a", "configFile": "tests/Application.Tests/stryker-config.json", "mutate": ["**/[A-M]*.cs"] }]
+    "shardSourceLines": 4000,
+    "minimumScores": { "tests/Domain.Tests/stryker-config.json": 85 },
+    "exemptions": ".config/mutation-exemptions.json"
   }
 }
 ```
@@ -385,7 +387,9 @@ the file and the JSON path of the problem.
 | `coverage.ownership.nonOwners` | Optional patterns for the names of test projects that own nothing, even by name or by an `owners` entry. |
 | `mutation.strykerVersion` | Optional section, required by `run-mutation-tests`. The exact `dotnet-stryker` package version, such as `4.15.0`: three numbers and an optional prerelease label. |
 | `mutation.configFiles` | The Stryker config files that `run-mutation-tests` runs, in order. At least one, none repeated. |
-| `mutation.shards` | Optional named parts of a config file's run: `name` (lowercase words with hyphens, none repeated), `configFile` (one of `mutation.configFiles`), and `mutate`, at least one Stryker glob that does not start with `-`. `run-mutation-tests --shard <name>` runs one. |
+| `mutation.shardSourceLines` | Optional. The number of source lines that one job mutates, at least 1. A config whose project has more is split into shards of about that size; see `plan-mutation-tests`. |
+| `mutation.minimumScores` | Optional. The lowest score, from 0 to 100, that `verify-mutation-score` accepts for each named entry of `mutation.configFiles`. |
+| `mutation.exemptions` | Optional. The repository-relative JSON file that lists the mutants that need no killing; see `verify-mutation-score`. |
 
 Paths are relative to the root, use `/`, and have no empty, `.`, or `..` segment; they resolve under the root without
 following symbolic links. Patterns match the whole repository-relative path with
@@ -1118,6 +1122,60 @@ from the top of the working tree, where `dotnet tool run` finds the tool manifes
 exec dotnet tool run ci -- verify-commit-message --file "$1"
 ```
 
+### plan-mutation-tests
+
+```text
+dotnet tool run ci -- plan-mutation-tests
+```
+
+Prints the jobs of a mutation run as one line of JSON, for a workflow matrix: an array with an object for each entry of
+`mutation.configFiles`, or for each shard of a config that is split. An object holds `config`, `shard` (`<index>/<count>`, or
+empty for a whole config), `name`, and `directory`, the folder of the config file. `--config` plans one entry.
+
+A config is split when `mutation.shardSourceLines` is set and the project that it mutates has more source lines. The project is
+the one that the config's `project` names among the `ProjectReference` items of the test project beside the config file. Its
+`*.cs` files outside `bin` and `obj` count, without the file names that the config's `mutate` excludes, such as
+`!**/AssemblyInfo.cs`. The files are put into as many shards as their lines need at that size, the largest file first, each
+into the shard that is smallest so far, so the same files always give the same shards. A config whose `mutate` holds any
+pattern other than `**/*.cs` and such exclusions is one job.
+
+### verify-mutation-score
+
+```text
+dotnet tool run ci -- verify-mutation-score --reports TestResults/mutation-reports
+```
+
+Reads every `mutation-report.json` below `--reports` (the root by default) that sits in the `StrykerOutput` folder of a
+config's directory, and prints a Markdown table with the score of each config: killed and timed-out mutants as a share of those
+plus the survived and uncovered ones, cut to two decimals. The reports of the shards of one config are merged, and of several
+runs in one place only the newest counts. `--config` checks one entry.
+
+Three kinds of mutant stay out of the score. Ignored mutants and mutants that do not compile are not counted at all. Static
+mutants, which sit in a static initializer, are counted under `Static, not judged`: the Stryker runner keeps one test host
+across mutants, so their result says nothing about them. Exempt mutants are survived or uncovered mutants that the
+`mutation.exemptions` file names:
+
+```json
+{
+  "exemptions": [
+    {
+      "file": "src/Domain/Money.cs",
+      "mutator": "String mutation",
+      "original": "\"EUR\"",
+      "replacement": "\"\"",
+      "reason": "The text is a label in a debugger display."
+    }
+  ]
+}
+```
+
+`mutator`, `original` and `replacement` are the values that the Stryker report shows for the mutant; an exemption covers every
+mutant of the file that has all three.
+
+The command fails with exit code 2 when a config has no report, when the reports of a split config leave mutants untested
+because a shard did not finish, when a score is below its `mutation.minimumScores` entry, or when an exemption matches no
+surviving mutant of a file that the reports cover.
+
 ### run-mutation-tests
 
 ```text
@@ -1127,7 +1185,7 @@ dotnet tool run ci -- run-mutation-tests
 Runs Stryker.NET with each `mutation.configFiles` entry, in order, and stops at the first run that fails. `--config`
 runs only the entry written exactly as `mutation.configFiles` lists it, such as
 `tests/SharedKernel.Results.Tests.Unit/stryker-config.json`; a path that is not an entry fails before anything runs, so a typo
-cannot skip a run unnoticed. `--shard` runs the `mutation.shards` entry of that name: its config file with each of its `mutate` globs passed as `--mutate`, which replaces the config's own `mutate` list, so one large config can run as several jobs. `--config` and `--shard` cannot be combined, and a run with neither ignores `shards`. The selected config files must exist before anything runs. Unless `<root>/TestResults/tools/dotnet-stryker/<strykerVersion>` already holds
+cannot skip a run unnoticed. `--shard <index>/<count>` runs one shard of the config that `--config` names, as `plan-mutation-tests` lists them: each source file of the shard is passed as `--mutate`, which replaces the config's own `mutate` list, so one large config can run as several jobs. A shard that the config does not have fails before anything runs, and a run without `--shard` mutates the whole config. The selected config files must exist before anything runs. Unless `<root>/TestResults/tools/dotnet-stryker/<strykerVersion>` already holds
 `dotnet-stryker`, the command first runs `dotnet tool install dotnet-stryker --version <strykerVersion> --tool-path
 <that directory>` from the root. The tool stays out of the tool manifest, so other tool restores never download it, and
 later runs reuse the installed version. Each config then runs as `<tool path>/dotnet-stryker --config-file <file name>`

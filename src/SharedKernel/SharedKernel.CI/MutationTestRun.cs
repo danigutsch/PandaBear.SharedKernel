@@ -16,10 +16,10 @@ internal static class MutationTestRun
     /// <param name="mutation">The configured Stryker version and config files.</param>
     /// <param name="run">Runs a child process and returns its standard output.</param>
     /// <param name="only">The one configured config file to run, or <see langword="null"/> to run all of them.</param>
-    /// <param name="shard">The name of the one configured shard to run, or <see langword="null"/> for none. Not together with <paramref name="only"/>.</param>
+    /// <param name="shard">The shard of <paramref name="only"/> to run, as <c>index/count</c>, or <see langword="null"/> for the whole config.</param>
     /// <param name="output">Receives a line for each config and the output of each Stryker run.</param>
     /// <param name="ct">Cancels the running process.</param>
-    /// <exception cref="InvalidOperationException"><paramref name="only"/> or <paramref name="shard"/> is not configured, both are given, a config file is missing, or the installation or a Stryker run failed.</exception>
+    /// <exception cref="InvalidOperationException"><paramref name="only"/> is not configured, <paramref name="shard"/> is given without it or names no shard of it, a config file is missing, or the installation or a Stryker run failed.</exception>
     public static async Task Run(
         string root,
         MutationConfiguration mutation,
@@ -29,7 +29,7 @@ internal static class MutationTestRun
         TextWriter output,
         CancellationToken ct)
     {
-        var selected = Select(mutation, only, shard);
+        var selected = Select(root, mutation, only, shard);
         var configFiles = new string[selected.Count];
         for (var index = 0; index < configFiles.Length; index++)
         {
@@ -74,23 +74,11 @@ internal static class MutationTestRun
         return [.. arguments];
     }
 
-    private static List<(int Position, string Name, IReadOnlyList<string> Mutate, string Label)> SelectShard(MutationConfiguration mutation, string? only, string shard)
+    private static List<(int Position, string Name, IReadOnlyList<string> Mutate, string Label)> Select(string root, MutationConfiguration mutation, string? only, string? shard)
     {
-        if (only is not null)
+        if (shard is not null && only is null)
         {
-            throw CiConfigurationFile.Invalid("--config and --shard cannot be used together.");
-        }
-
-        var found = mutation.Shards?.FirstOrDefault(candidate => string.Equals(candidate.Name, shard, StringComparison.Ordinal))
-            ?? throw CiConfigurationFile.Invalid("--shard names " + shard + ", which is not in $.mutation.shards.");
-        return [(mutation.ConfigFiles.ToList().IndexOf(found.ConfigFile), found.ConfigFile, found.Mutate, found.ConfigFile + " (shard " + found.Name + ")")];
-    }
-
-    private static List<(int Position, string Name, IReadOnlyList<string> Mutate, string Label)> Select(MutationConfiguration mutation, string? only, string? shard)
-    {
-        if (shard is not null)
-        {
-            return SelectShard(mutation, only, shard);
+            throw CiConfigurationFile.Invalid("--shard requires --config.");
         }
 
         var selected = new List<(int Position, string Name, IReadOnlyList<string> Mutate, string Label)>();
@@ -98,7 +86,10 @@ internal static class MutationTestRun
         {
             if (only is null || string.Equals(only, mutation.ConfigFiles[position], StringComparison.Ordinal))
             {
-                selected.Add((position, mutation.ConfigFiles[position], [], mutation.ConfigFiles[position]));
+                var configFile = mutation.ConfigFiles[position];
+                selected.Add(shard is null
+                    ? (position, configFile, [], configFile)
+                    : (position, configFile, MutationShards.Select(MutationShards.Of(root, configFile, mutation.ShardSourceLines), shard, configFile), configFile + " (shard " + shard + ")"));
             }
         }
 
