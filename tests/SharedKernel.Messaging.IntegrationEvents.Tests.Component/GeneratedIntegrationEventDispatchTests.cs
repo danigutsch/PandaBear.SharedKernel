@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace SharedKernel.Messaging.IntegrationEvents.Tests.Component;
 
@@ -75,6 +76,31 @@ public sealed class GeneratedIntegrationEventDispatchTests
         // Assert
         var contractTypeName = typeof(TestIntegrationEvent).FullName.ShouldNotBeNull();
         exception.Message.ShouldContain(contractTypeName, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Contract_registration_rejects_a_missing_argument()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        var jsonTypeInfo = IntegrationEventContractRegistrationScenario.NewMetadata();
+        Func<object?> withoutServices = () =>
+            IntegrationEventConsumerServiceCollectionExtensions.AddIntegrationEventContract(null!, TestIntegrationEvent.EventType, jsonTypeInfo);
+        Func<object?> withoutEventType = () => services.AddIntegrationEventContract(" ", jsonTypeInfo);
+        Func<object?> withNullEventType = () => services.AddIntegrationEventContract(null!, jsonTypeInfo);
+        Func<object?> withoutMetadata = () => services.AddIntegrationEventContract<TestIntegrationEvent>(TestIntegrationEvent.EventType, null!);
+
+        // Act
+        var servicesParameter = withoutServices.ShouldThrow<ArgumentNullException>().ParamName;
+        var blankEventType = withoutEventType.ShouldThrow<ArgumentException>();
+        var nullEventTypeParameter = withNullEventType.ShouldThrow<ArgumentNullException>().ParamName;
+        var metadataParameter = withoutMetadata.ShouldThrow<ArgumentNullException>().ParamName;
+
+        // Assert
+        servicesParameter.ShouldBe("services");
+        blankEventType.ParamName.ShouldBe("eventType");
+        nullEventTypeParameter.ShouldBe("eventType");
+        metadataParameter.ShouldBe("jsonTypeInfo");
     }
 
     [Fact]
