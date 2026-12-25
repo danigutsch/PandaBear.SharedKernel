@@ -42,7 +42,7 @@ Each package has its own README with requirements and examples.
 | Model sellable programmes such as tours | [Offerings](src/SharedKernel/SharedKernel.Offerings/README.md) |
 | Model typed page sections and render them in Blazor | [Page sections](src/SharedKernel/SharedKernel.PageSections/README.md) · [Page sections for Blazor](src/SharedKernel/SharedKernel.PageSections.Blazor/README.md) |
 | Parse simple comma-delimited rows and detect duplicates | [Tabular](src/SharedKernel/SharedKernel.Tabular/README.md) |
-| Model installed packages and plan what is missing, read-only | [Packages](src/SharedKernel/SharedKernel.Packages/README.md) |
+| Model installed packages, plan what is missing, and install pinned release assets | [Packages](src/SharedKernel/SharedKernel.Packages/README.md) |
 | Preview and apply ordered changes with a privilege decision per change and a fresh check afterwards | [Convergence](src/SharedKernel/SharedKernel.Convergence/README.md) |
 | Wire Aspire hosts | [Service defaults](src/SharedKernel/SharedKernel.ServiceDefaults/README.md) · [Aspire hosting](src/SharedKernel/SharedKernel.Aspire.Hosting/README.md) · [Keycloak for Aspire](src/SharedKernel/SharedKernel.Aspire.Hosting.Keycloak/README.md) · [LiteLLM for Aspire](src/SharedKernel/SharedKernel.Aspire.Hosting.LiteLlm/README.md) |
 | Build focused tests and container-backed integration tests | [Testing](src/SharedKernel/SharedKernel.Testing/README.md) · [Integration testing](src/SharedKernel/SharedKernel.IntegrationTesting/README.md) · [SQLite testing](src/SharedKernel/SharedKernel.Testing.Sqlite/README.md) · [Event store double](src/SharedKernel/SharedKernel.Testing.EventSourcing/README.md) · [Idempotency store double](src/SharedKernel/SharedKernel.Testing.Idempotency/README.md) |
@@ -52,7 +52,7 @@ Each package has its own README with requirements and examples.
 | Run untrusted commands in disposable containers without network or privileges | [Sandbox containers](src/SharedKernel/SharedKernel.Sandbox.Containers/README.md) |
 | Probe what a sandboxed environment allows | [Sandbox tool](tools/SharedKernel.Sandbox.Tool/README.md) |
 | Give agents GitHub-signed commits and narrowed tokens through a GitHub App | [GitHub App](src/SharedKernel/SharedKernel.GitHubApp/README.md) · [GitHub App tool](tools/SharedKernel.GitHubApp.Tool/README.md) |
-| Compare declared packages with installed ones | [Packages tool](tools/SharedKernel.Packages.Tool/README.md) |
+| Compare declared packages and pinned release assets with installed ones, and install them on request | [Packages tool](tools/SharedKernel.Packages.Tool/README.md) |
 | Manage age keys and SOPS files, and verify recipients | [Secrets tool](tools/SharedKernel.Secrets.Tool/README.md) |
 | Merge and migrate password vault exports offline | [Vault manager tool](tools/SharedKernel.VaultManager.Tool/README.md) |
 | Keep a command-line tool a thin wrapper over libraries | [Command-line analyzers](src/SharedKernel/SharedKernel.CommandLine.Analyzers/README.md) |

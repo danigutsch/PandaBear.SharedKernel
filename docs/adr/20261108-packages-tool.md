@@ -8,6 +8,9 @@ from apt and from cargo). Two managers that both own a package leave the machine
 than one owner. The [packages tool README](../../tools/SharedKernel.Packages.Tool/README.md) and the
 [engine README](../../src/SharedKernel/SharedKernel.Packages/README.md) describe the format, the readers, and the exit codes.
 
+Some programs come from no package manager, only as a release archive or a single executable. `dotnet syspackages externals` installs
+those from a second declaration with the same preview and exit codes.
+
 ## Decision
 
 - **One owner per package is a property of the type.** `DeclaredPackages` cannot be built with a name under two managers or twice under
@@ -18,18 +21,28 @@ than one owner. The [packages tool README](../../tools/SharedKernel.Packages.Too
   need an exact version.
 - **Ambiguous installed state is an error, never a guess.** When Homebrew keeps several versions of a formula installed, the reader
   reports an error instead of picking the highest, as it does for a package listed twice.
+- **External assets are pinned twice.** An entry holds the SHA-256 of the download and the digest of what is installed. The first is
+  checked before anything reads the content, the second makes the plan possible without the network and detects drift. The
+  declaration is a separate file, because an asset has an address and pins instead of an owning package manager.
+- **External decoders run only on pinned content.** .NET has no xz or bzip2 decoder, so the programs `xz` and `bzip2` decode these
+  formats after the download passed its pin, each with a time and an output limit and without the forge tokens of the host.
+- **Replacing never deletes a tree.** A target can hold a directory that no earlier run installed. The preview marks an occupied
+  target as `replace`, and the previous tree is kept beside the new one for the user to delete.
 
 ## Rejected alternatives
 
 - A one-owner check in the tool only: a library caller could build a declaration that breaks the rule.
 - Picking the highest of several Homebrew versions. Homebrew orders versions by rules the library does not implement, the newest may not
   be the linked one, and a wrong pick would hide drift in a tool whose job is to report it.
+- A NuGet package that decodes xz and bzip2: a dependency that parses downloads in the process, for two formats that a program on the
+  machine already decodes.
 
 ## Cost
 
 - A user must run `brew cleanup` before `plan` can read a formula with old versions installed.
 - Differently named packages that provide the same program, such as the Ubuntu apt packages `firefox` and `thunderbird` that install the
   snap, are not seen as two owners. Declare such packages under one manager only.
+- Every repaired or updated archive leaves its previous tree on disk until the user deletes it.
 
 ## Deferred
 
