@@ -1,5 +1,4 @@
 using System.CommandLine;
-using SharedKernel.InputNormalization;
 
 namespace SharedKernel.CI.Tool;
 
@@ -40,19 +39,6 @@ internal static partial class RepositoryCommandLine
                     ct).ConfigureAwait(false),
                 ct).ConfigureAwait(false));
             return command;
-        }
-
-        private static Option<string> Checked(string name, string helpName, string description, string form, Func<string, bool> valid)
-        {
-            var option = new Option<string>(name) { Description = description, HelpName = helpName, Required = true };
-            option.Validators.Add(result =>
-            {
-                if (result.GetValueOrDefault<string>() is { } value && !valid(value))
-                {
-                    result.AddError($"{name} requires {form}: {ControlCharacters.Escape(value)}.");
-                }
-            });
-            return option;
         }
     }
 }

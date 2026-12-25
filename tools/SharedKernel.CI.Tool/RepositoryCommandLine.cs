@@ -22,6 +22,20 @@ internal static partial class RepositoryCommandLine
     /// <summary>The largest <c>--keep</c> of <c>prune-prereleases</c>.</summary>
     private const int MaxKeep = 10_000;
 
+    /// <summary>Creates a required option whose value <paramref name="valid"/> accepts; another value is a command-line error that names <paramref name="form"/>.</summary>
+    private static Option<string> Checked(string name, string helpName, string description, string form, Func<string, bool> valid)
+    {
+        var option = new Option<string>(name) { Description = description, HelpName = helpName, Required = true };
+        option.Validators.Add(result =>
+        {
+            if (result.GetValueOrDefault<string>() is { } value && !valid(value))
+            {
+                result.AddError($"{name} requires {form}: {ControlCharacters.Escape(value)}.");
+            }
+        });
+        return option;
+    }
+
     /// <summary>Creates the command tree.</summary>
     /// <param name="workingDirectory">Directory that relative <c>--root</c>, <c>--event</c>, and <c>--file</c> paths resolve from.</param>
     /// <param name="services">What the commands use to reach processes, the network, the environment, and the clock.</param>
@@ -29,7 +43,7 @@ internal static partial class RepositoryCommandLine
     {
         var machine = services.Machine;
         var root = new RootCommand(
-            "Selects and runs affected test projects, checks changed projects without sockets, generates OpenAPI documents, installs Playwright browsers, verifies changed-code coverage, stages package candidates, updates job image pins, packs candidate archives, prunes old prereleases, verifies commit messages, and runs mutation tests.");
+            "Selects and runs affected test projects, checks changed projects without sockets, generates OpenAPI documents, installs Playwright browsers, verifies changed-code coverage, stages package candidates, publishes job images, updates job image pins, packs candidate archives, prunes old prereleases, verifies commit messages, and runs mutation tests.");
 
         // WHY: Consumer caller tests parse command lines with [diagram] without running them.
         root.Directives.Add(new DiagramDirective());
@@ -37,6 +51,7 @@ internal static partial class RepositoryCommandLine
         root.Subcommands.Add(CreateVerifyFormat(workingDirectory, machine));
         root.Subcommands.Add(WorkflowLintCommand.Create(workingDirectory, machine));
         root.Subcommands.Add(ImagePinCommand.Create(workingDirectory, machine));
+        root.Subcommands.Add(ImagePublishCommand.Create(workingDirectory, machine));
         root.Subcommands.Add(CreateRun(workingDirectory, machine));
         root.Subcommands.Add(CreateLocalCheck(workingDirectory, machine));
         root.Subcommands.Add(CreateOpenApi(workingDirectory, machine));

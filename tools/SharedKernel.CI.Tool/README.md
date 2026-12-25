@@ -34,7 +34,8 @@ needs, such as a container runtime;
 checkout; with `--repository` it needs HTTPS access to `github.com` and
 `release-assets.githubusercontent.com`, or with `--forgejo`, to that Forgejo instance; `adopt-candidate` needs Git, the
 SDK, that access, HTTPS access to `raw.githubusercontent.com`, and the NuGet sources of the repository;
-`update-image-pin` needs Git and a work tree; `prune-prereleases` needs HTTPS
+`update-image-pin` needs Git and a work tree; `publish-image` needs Git, `podman` with a login to the registry, and
+whatever the rehearsal starts; `prune-prereleases` needs HTTPS
 access to `api.github.com` and, to delete, a token in `GH_TOKEN` or `GITHUB_TOKEN` that may write the repository's
 contents, or with `--forgejo`, access to that instance and, to delete, a token in `FORGEJO_TOKEN`; `verify-commit-message` reads only its event or message file;
 `run-mutation-tests` reads the configuration and, until the configured `dotnet-stryker` is installed, needs a NuGet
@@ -91,7 +92,7 @@ that directory. An empty value is a command-line error. A missing directory fail
 `--root is not an existing directory: <path>`.
 
 Relative paths in `select`, `verify-format`, `run`, `install-playwright`, `coverage`, `stage-candidate`,
-`adopt-candidate`, `update-image-pin`, and
+`adopt-candidate`, `update-image-pin`, `publish-image`, and
 `verify-workflows` resolve from the repository root. Relative `--event` and `--file` paths resolve from the current
 directory. A command line that starts with `[diagram]` prints how it parses. An invalid command line exits 1.
 
@@ -149,6 +150,40 @@ that does not exist or holds no workflow file.
 
 A job without `container:` runs in the image that the runner label names. That image is pinned in the runner's
 registration, which this check does not read.
+
+### Publish a job image
+
+`dotnet ci publish-image` takes the checked-out commit to a published job image with `podman` and ends at the push. It
+changes no workflow file and no variable; [`update-image-pin`](#update-a-job-image-pin) writes the reference it prints
+into the workflow files.
+
+```sh
+ci publish-image --commit "$(git rev-parse HEAD)" --recipe ci/image --inputs ~/image-inputs \
+  --image registry.example/team/ci:2.0.0 --source https://forge.example/team/repository \
+  -- dotnet run --file tests/Image.cs -- '{image}'
+```
+
+The steps run in this order, and a step that fails ends the command, so nothing after it starts:
+
+1. The command refuses a commit that is not the one checked out and a work tree with changes or untracked files.
+2. It takes the `--recipe` directory from the commit, not from the work tree, so a file that Git ignores is not built.
+   The directory holds `Containerfile` and `SHA256SUMS`, and only regular files.
+3. `SHA256SUMS` lists each further input as `<SHA-256>  <relative path>`. The command copies each from `--inputs` to
+   the same path of the build context and hashes the copy. A missing file, another hash, a path outside the context and
+   a path that the recipe already holds are refused.
+4. `podman build` runs with `--network=none --pull=never --layers=false --timestamp=0` and without a tag. The image
+   carries the commit as `org.opencontainers.image.revision` and `--source` as `org.opencontainers.image.source`.
+5. The rehearsal is the program and arguments after the first `--`, started in the root. The program is a name on
+   `PATH` or an absolute path. `{image}` in an argument stands for the ID of the image that was built; a rehearsal
+   that does not name it is a command-line error.
+6. `podman push` sends that image ID to `--image`, `podman pull` reads it back by the digest the push reported, and the
+   command compares the ID of the registry's copy with the one that was rehearsed.
+
+Standard output receives one line, `<registry>/<name>:<tag>@sha256:<digest>`, only after the last step. The output of
+`podman` and of the rehearsal goes to standard error. The command reads no credential: `podman` uses the login that the
+operator already has. The build context lives in a temporary directory of the current user and is removed afterwards.
+
+The options are arguments only, the rehearsal is one command, and `podman` is the only container engine.
 
 ### Update a job image pin
 
@@ -1090,7 +1125,8 @@ cannot drive the terminal.
 
 ## Security
 
-The tool starts only `git`, `dotnet`, and `pwsh`, found in the absolute directories of `PATH` and never in the working
+The tool starts only `git`, `dotnet`, `pwsh`, and for `publish-image` `podman` and the rehearsal program that the caller
+names, found in the absolute directories of `PATH` and never in the working
 directory, or, for OpenAPI generation, the dotnet host that runs the tool, or the `dotnet-stryker` that
 `run-mutation-tests` installs under `TestResults/tools`, and passes arguments as a list. A slice's service is a `dotnet run`
 of the solution project that the configuration names, started without a GitHub token in its environment. Slice,
