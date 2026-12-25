@@ -230,6 +230,22 @@ public sealed class ImagePublishTests
     }
 
     [Fact]
+    public async Task The_line_ending_conversion_of_the_machine_does_not_change_what_is_built()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var scenario = await ImagePublishScenario.Create(ct);
+        await RealProcess.Run("git", ["config", "core.autocrlf", "true"], scenario.Root, ct);
+
+        // Act
+        var result = await scenario.Publish();
+
+        // Assert
+        result.ShouldSucceed();
+        scenario.Context["Containerfile"].ShouldBe("FROM scratch\nCOPY tools/input.bin /input.bin\n");
+    }
+
+    [Fact]
     public async Task A_filter_that_rewrites_a_recipe_file_is_refused_before_the_build()
     {
         // Arrange
