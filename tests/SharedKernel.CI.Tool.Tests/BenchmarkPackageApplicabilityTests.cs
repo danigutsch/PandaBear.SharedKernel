@@ -192,7 +192,7 @@ public static class BenchmarkPackageApplicabilityTests
             StringComparison.Ordinal);
         aggregate.ShouldContain("expected_package_result=skipped", StringComparison.Ordinal);
         aggregate.ShouldContain(
-            "for result in \"$CANDIDATE_RESULT\" \"$LINUX_RESULT\" \"$WINDOWS_RESULT\" \"$WINDOWS_CONTRACT_RESULT\"; do\n"
+            "for result in \"$CANDIDATE_RESULT\" \"$TOOL_ASSETS_RESULT\" \"$LINUX_RESULT\" \"$WINDOWS_RESULT\" \"$WINDOWS_CONTRACT_RESULT\"; do\n"
                 + "              test \"$result\" = \"$expected_package_result\" || exit 1\n",
             StringComparison.Ordinal);
     }

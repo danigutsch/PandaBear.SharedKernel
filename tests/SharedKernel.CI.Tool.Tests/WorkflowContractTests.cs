@@ -555,6 +555,99 @@ public sealed class WorkflowContractTests
     }
 
     [Fact]
+    public void Candidate_tools_are_packed_beside_the_candidate_under_its_condition_and_version()
+    {
+        // Arrange
+        const string calculate = "-- calculate --version-kind prerelease --run-number \"$VERSION_RUN\" --github-output \"$GITHUB_OUTPUT\"";
+        const string versionRun = "          VERSION_RUN: ${{ github.run_number }}.${{ github.run_attempt }}\n";
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+
+        // Act
+        var candidate = WorkflowJobs.Read(workflow, "candidate");
+        var tools = WorkflowJobs.Read(workflow, "candidate-tools");
+        var condition = candidate[candidate.IndexOf("    if: >-\n", StringComparison.Ordinal)..candidate.IndexOf("    runs-on:", StringComparison.Ordinal)];
+
+        // Assert
+        tools.ShouldContain("    needs: selection\n", StringComparison.Ordinal);
+        tools.ShouldContain(condition, StringComparison.Ordinal, "The tool files are published beside the candidate, so both jobs run or neither does.");
+        tools.ShouldContain("fetch-depth: 0", StringComparison.Ordinal, "The version is calculated from the whole history.");
+        tools.ShouldNotContain("sparse-checkout:", StringComparison.Ordinal);
+        candidate.ShouldContain(versionRun, StringComparison.Ordinal);
+        candidate.ShouldContain(calculate, StringComparison.Ordinal);
+        tools.ShouldContain(versionRun, StringComparison.Ordinal);
+        tools.ShouldContain(calculate, StringComparison.Ordinal);
+        candidate.ShouldNotContain("PublishProfile=Native", StringComparison.Ordinal, "Package consumption waits for the candidate job, so it builds packages only.");
+        candidate.ShouldNotContain("candidate-tool-assets", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Candidate_tools_retain_the_natively_packed_assets_and_require_success()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+
+        // Act
+        var tools = WorkflowJobs.Read(workflow, "candidate-tools");
+        var steps = tools.Split("\n      - ", StringSplitOptions.None);
+        var pack = steps.ShouldHaveSingleItem(static step => step.Contains(" pack-tool-assets ", StringComparison.Ordinal));
+        var retention = steps.ShouldHaveSingleItem(static step => step.Contains("name: candidate-tool-assets\n", StringComparison.Ordinal));
+
+        // Assert
+        pack.ShouldContain("          set -euo pipefail\n", StringComparison.Ordinal);
+        pack.ShouldContain("dotnet publish tools/SharedKernel.Inventory.Tool -c Release -r linux-x64 -p:PublishProfile=Native ", StringComparison.Ordinal);
+        pack.ShouldContain("dotnet publish tools/SharedKernel.CI.Tool -c Release -r linux-x64 -p:PublishProfile=Native ", StringComparison.Ordinal);
+        pack.ShouldContain(
+            "          artifacts/tool-assets/input/ci pack-tool-assets --input artifacts/tool-assets/input --output artifacts/tool-assets/linux-x64"
+                + " --version \"$PACKAGE_VERSION\" --revision \"$(git rev-parse HEAD)\" --platform linux-x64\n",
+            StringComparison.Ordinal);
+        Array.IndexOf(steps, retention).ShouldBeGreaterThan(Array.IndexOf(steps, pack));
+        retention.ShouldContain(
+            "            artifacts/tool-assets/linux-x64/tool-assets-linux-x64.tar\n            artifacts/tool-assets/linux-x64/tool-assets.json\n",
+            StringComparison.Ordinal);
+        retention.ShouldContain("          if-no-files-found: error\n", StringComparison.Ordinal);
+        retention.ShouldNotContain("        if:", StringComparison.Ordinal);
+        tools.ShouldNotContain("continue-on-error:", StringComparison.Ordinal);
+        tools.ShouldNotContain("|| true", StringComparison.Ordinal);
+        tools.ShouldNotContain("set +e", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Validation_summary_requires_the_tool_assets_to_have_the_version_of_the_candidate()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+
+        // Act
+        var candidate = WorkflowJobs.Read(workflow, "candidate");
+        var tools = WorkflowJobs.Read(workflow, "candidate-tools");
+        var summary = WorkflowJobs.Read(workflow, "validation-summary");
+        var needs = summary.Split('\n')
+            .Select(static line => line.Trim())
+            .ShouldHaveSingleItem(static line => line.StartsWith("needs: [", StringComparison.Ordinal))["needs: [".Length..^1]
+            .Split(", ");
+
+        // Assert
+        candidate.ShouldContain("    outputs:\n      package_version: ${{ steps.version.outputs.package_version }}\n", StringComparison.Ordinal);
+        tools.ShouldContain("    outputs:\n      package_version: ${{ steps.pack.outputs.package_version }}\n", StringComparison.Ordinal);
+        tools.ShouldContain(
+            "          packed_version=\"$(jq -er '.packageVersion' artifacts/tool-assets/linux-x64/tool-assets.json)\"\n"
+                + "          echo \"package_version=$packed_version\" >> \"$GITHUB_OUTPUT\"\n",
+            StringComparison.Ordinal,
+            "The compared version is the one that the manifest records.");
+        needs.ShouldContain("candidate");
+        needs.ShouldContain("candidate-tools");
+        summary.ShouldContain("          CANDIDATE_VERSION: ${{ needs.candidate.outputs.package_version }}\n", StringComparison.Ordinal);
+        summary.ShouldContain("          TOOL_ASSETS_RESULT: ${{ needs.candidate-tools.result }}\n", StringComparison.Ordinal);
+        summary.ShouldContain("          TOOL_ASSETS_VERSION: ${{ needs.candidate-tools.outputs.package_version }}\n", StringComparison.Ordinal);
+        summary.ShouldContain(
+            "            if [[ \"$expected_package_result\" == success && ( -z \"$CANDIDATE_VERSION\" || \"$TOOL_ASSETS_VERSION\" != \"$CANDIDATE_VERSION\" ) ]]; then\n",
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Published_candidate_dispatch_consumes_exact_artifacts_on_both_platforms_without_repacking()
     {
         // Arrange

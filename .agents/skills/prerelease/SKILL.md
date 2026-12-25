@@ -24,6 +24,8 @@ owner's go-ahead for that step: approval of one prerelease does not cover the ne
 
 1. Wait for the `SharedKernel validation` run of the push to `main` to succeed. It builds the candidate
    `<target>-alpha.<run>.<attempt>`. A push that only changes documentation skips packing and has no candidate.
+   The `candidate` job packs the packages and the `candidate-tools` job the prebuilt tool files; the run fails when
+   their versions differ. The version holds the run attempt, so when either job needs a rerun, rerun all jobs.
 2. Download it: `gh run download <run> -n candidate-packages -D <dir>`. The files are in `<dir>/<version>/`.
    The artifact is kept for 14 days.
 3. Check `candidate.json` and `symbols.sha256`:

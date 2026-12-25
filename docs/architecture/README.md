@@ -329,6 +329,7 @@ flowchart TB
     validate[validate]
     source_build[source-build]
     candidate[candidate]
+    candidate_tools[candidate-tools]
     linux_package_consumption[linux-package-consumption]
     windows_package_consumption[windows-package-consumption]
     windows_contract_tests[windows-contract-tests]
@@ -341,6 +342,7 @@ flowchart TB
     selection --> validate
     selection --> source_build
     selection --> candidate
+    selection --> candidate_tools
     candidate --> linux_package_consumption
     candidate --> windows_package_consumption
     selection --> windows_contract_tests
