@@ -33,7 +33,8 @@ needs, such as a container runtime;
 `stage-candidate` needs no SDK or Git when the prebuilt tool runs it; with `--library-root` it reads a clean SharedKernel
 checkout; with `--repository` it needs HTTPS access to `github.com` and
 `release-assets.githubusercontent.com`, or with `--forgejo`, to that Forgejo instance; `adopt-candidate` needs Git, the
-SDK, that access, HTTPS access to `raw.githubusercontent.com`, and the NuGet sources of the repository; `prune-prereleases` needs HTTPS
+SDK, that access, HTTPS access to `raw.githubusercontent.com`, and the NuGet sources of the repository;
+`update-image-pin` needs Git and a work tree; `prune-prereleases` needs HTTPS
 access to `api.github.com` and, to delete, a token in `GH_TOKEN` or `GITHUB_TOKEN` that may write the repository's
 contents, or with `--forgejo`, access to that instance and, to delete, a token in `FORGEJO_TOKEN`; `verify-commit-message` reads only its event or message file;
 `run-mutation-tests` reads the configuration and, until the configured `dotnet-stryker` is installed, needs a NuGet
@@ -90,7 +91,7 @@ that directory. An empty value is a command-line error. A missing directory fail
 `--root is not an existing directory: <path>`.
 
 Relative paths in `select`, `verify-format`, `run`, `install-playwright`, `coverage`, `stage-candidate`,
-`adopt-candidate`, and
+`adopt-candidate`, `update-image-pin`, and
 `verify-workflows` resolve from the repository root. Relative `--event` and `--file` paths resolve from the current
 directory. A command line that starts with `[diagram]` prints how it parses. An invalid command line exits 1.
 
@@ -148,6 +149,39 @@ that does not exist or holds no workflow file.
 
 A job without `container:` runs in the image that the runner label names. That image is pinned in the runner's
 registration, which this check does not read.
+
+### Update a job image pin
+
+`dotnet ci update-image-pin` moves one image to another tag and digest in every file that the pin check reads. It
+replaces text, so comments, layout, line endings and a byte order mark stay, and the tag and the digest of a reference
+change together. It sends no request: the digest is the one the registry reported when the image was pushed.
+
+```sh
+ci update-image-pin --image registry.example/team/ci --tag 2.0.0 --digest sha256:<64 hex>
+ci update-image-pin --image registry.example/team/ci --tag 2.0.0 --digest sha256:<64 hex> --force
+```
+
+Without `--force` the command lists each reference that would change as `<path>:<line>: <reference>` and writes
+nothing. With `--force` it writes the files. A second run with the same arguments reports that nothing changes.
+
+- `--image` is `<registry>/<name>` without tag and digest. Only a reference that starts with this name changes: an
+  image whose name merely ends in it, such as the same path behind a mirror, is another image.
+- The command exits 2 when no file names the image with a tag and a SHA-256 digest, when a file that would change has
+  changes that are not committed, is untracked, ignored, a link, larger than 1 MiB or not UTF-8, or when the root is no
+  Git work tree. No file is written in any of these cases.
+- A reference that an expression or a variable composes is not a literal, so the command does not find it; the pin
+  check refuses it.
+
+One call updates one checkout. To move several repositories to a published image, run in each one:
+
+```sh
+git switch --create ci/image-2.0.0
+ci update-image-pin --image registry.example/team/ci --tag 2.0.0 --digest sha256:<64 hex> --force
+ci verify-workflows --no-lint
+git commit --all --message "ci: move the job image to 2.0.0"
+```
+
+Then open a pull request, so the repository's jobs run in the new image before the change merges.
 
 ### Lint workflow changes
 

@@ -15,10 +15,10 @@ public sealed class ImagePinUpdateTests
         // Assert
         result.ShouldSucceed();
         result.Output.ShouldBe(
-            $"{ImagePinScenario.Check}:6: {ImagePinScenario.OldReference}\n"
+            $"{ImagePinScenario.Ci}:6: {ImagePinScenario.OldReference}\n"
+            + $"{ImagePinScenario.Check}:6: {ImagePinScenario.OldReference}\n"
             + $"{ImagePinScenario.Check}:14: {ImagePinScenario.OldReference}\n"
             + $"{ImagePinScenario.Check}:20: {ImagePinScenario.OldReference}\n"
-            + $"{ImagePinScenario.Ci}:6: {ImagePinScenario.OldReference}\n"
             + $"Preview: 4 references in 2 files would name {ImagePinScenario.NewReference}. Pass --force to write them.\n");
         scenario.Read(ImagePinScenario.Check).ShouldBe(ImagePinScenario.CheckWorkflow(ImagePinScenario.OldReference));
         scenario.Read(ImagePinScenario.Ci).ShouldBe(ImagePinScenario.CiWorkflow(ImagePinScenario.OldReference));
@@ -113,7 +113,7 @@ public sealed class ImagePinUpdateTests
         var result = await scenario.Run(arguments);
 
         // Assert
-        result.ShouldFail(2, option + " requires ");
+        result.ShouldFail(1, option + " requires ");
         scenario.Read(ImagePinScenario.Check).ShouldBe(ImagePinScenario.CheckWorkflow(ImagePinScenario.OldReference));
     }
 
