@@ -38,6 +38,10 @@ internal sealed class DesktopScenario : IDisposable
     public static string WingetInstall(string id) =>
         $"/fake/winget install --id {id} --exact --source winget --no-upgrade --silent --disable-interactivity --accept-package-agreements --accept-source-agreements";
 
+    /// <summary>Returns the distinct paths from which a program with the file name <paramref name="name"/> ran.</summary>
+    public string[] ProgramsNamed(string name) =>
+        [.. Host.Runs.Select(static run => run.FileName).Where(program => Path.GetFileName(program) == name).Distinct()];
+
     /// <summary>Makes the current account own a Homebrew installation.</summary>
     public void InstallHomebrew(string prefix, string ownedPath)
     {

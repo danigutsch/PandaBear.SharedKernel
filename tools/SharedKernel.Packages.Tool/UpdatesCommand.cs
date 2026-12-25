@@ -2,7 +2,6 @@ using System.CommandLine;
 using System.Globalization;
 using SharedKernel.CommandLine;
 using SharedKernel.InputNormalization;
-using SharedKernel.Results;
 
 namespace SharedKernel.Packages.Tool;
 
@@ -17,27 +16,27 @@ internal static class UpdatesCommand
     public const string RefusalMessage =
         "updates asks osv.dev, crates.io and registry.npmjs.org about the declared packages. Pass --allow-network to allow it. Nothing was contacted.";
 
-    private const string AgeOptionName = "--minimum-release-age-days";
-
     /// <summary>Builds the <c>updates</c> command.</summary>
     public static Command Create(string workingDirectory, PackageHost host, Func<UpdateSources> createSources)
     {
         var rootOption = new RootOption(workingDirectory);
-        var ageOption = MinimumAgeOption();
-        var networkOption = new System.CommandLine.Option<bool>("--allow-network")
+        var ageOption = new MinimumAgeOption();
+        var networkOption = new Option<bool>("--allow-network")
         {
             Description = "Required. Allows requests to osv.dev, crates.io, and registry.npmjs.org. Without it nothing is contacted and the command refuses.",
         };
-        var pinnedOption = new System.CommandLine.Option<bool>("--include-pinned")
+        var pinnedOption = new Option<bool>("--include-pinned")
         {
             Description = "Also checks the packages that are pinned to an exact version, from their pin. The declaration is not edited.",
         };
+        var managerOption = new ManagerOption("Checks only the packages of this package manager. The default checks every declared manager.");
         var command = new Command("updates", "Judge the newest stable version of each declared cargo and npm package against advisories and the minimum release age. Changes nothing.")
         {
             rootOption,
             ageOption,
             networkOption,
             pinnedOption,
+            managerOption,
         };
         command.SetAction(async (parseResult, cancellationToken) => await PackagesCommandLine.Execute(
             parseResult,
@@ -46,7 +45,8 @@ internal static class UpdatesCommand
                 new UpdatesOptions(
                     parseResult.GetValue(networkOption) ? NetworkAccess.Allowed : NetworkAccess.Denied,
                     parseResult.GetValue(ageOption),
-                    parseResult.GetValue(pinnedOption)),
+                    parseResult.GetValue(pinnedOption),
+                    managerOption.GetManager(parseResult)),
                 host,
                 createSources,
                 output,
@@ -79,7 +79,7 @@ internal static class UpdatesCommand
         }
 
         var configuration = await PackagesConfiguration.Read(root, cancellationToken).ConfigureAwait(false);
-        var minimumAge = ResolveMinimumAge(configuration, options.MinimumAgeDays);
+        var minimumAge = MinimumAgeOption.Resolve(configuration, options.MinimumAgeDays);
         if (minimumAge.IsFailure)
         {
             await error.WriteLineAsync(ControlCharacters.Escape(minimumAge.ErrorDetails.Detail).AsMemory(), cancellationToken).ConfigureAwait(false);
@@ -124,26 +124,6 @@ internal static class UpdatesCommand
         }
 
         return 0;
-    }
-
-    /// <summary>Creates the optional release-age override for update review.</summary>
-    public static System.CommandLine.Option<int?> MinimumAgeOption() => new(AgeOptionName)
-    {
-        Description = "Days a release must have been public before it is allowed, 0 to 3650. Defaults to minimumReleaseAgeDays in the configuration; one of the two is required.",
-        HelpName = "days",
-    };
-
-    /// <summary>Resolves the release-age override or the repository setting required to review updates.</summary>
-    public static Result<MinimumReleaseAge> ResolveMinimumAge(PackagesConfiguration configuration, int? overrideDays)
-    {
-        if (overrideDays is { } days)
-        {
-            return MinimumReleaseAge.FromDays(days, AgeOptionName);
-        }
-
-        return configuration.MinimumReleaseAge is { } configured
-            ? Result.Ok(configured)
-            : Result.Error<MinimumReleaseAge>($"Give {AgeOptionName} or set minimumReleaseAgeDays in {PackagesConfiguration.RelativePath}.");
     }
 
     private static async Task Write(

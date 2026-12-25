@@ -7,6 +7,7 @@ namespace SharedKernel.Packages;
 internal static class ExternalEntryParser
 {
     private const int MaxStripComponents = 2;
+    private const int MaxAcceptedTrees = 8;
     private const string PathRule = "must be a relative path with '/' separators and without empty, '.', or '..' segments.";
     private const string ControlCharacterRule = "must not contain control characters.";
 
@@ -37,6 +38,7 @@ internal static class ExternalEntryParser
     {
         var (label, target, url) = Common(path, document);
         RequireDigest(label, "treeSha256", document!.TreeSha256);
+        RequireAcceptedTrees(label, document);
         if (document.StripComponents is < 0 or > MaxStripComponents)
         {
             throw Invalid(label, $"stripComponents must be from 0 to {MaxStripComponents}.");
@@ -57,6 +59,7 @@ internal static class ExternalEntryParser
             Platform = document.Platform,
             LocalSource = document.LocalSource is null ? null : RequirePath(label, "localSource", document.LocalSource),
             TreeSha256 = document.TreeSha256,
+            AcceptedTreeSha256 = [.. (document.AcceptedTreeSha256 ?? []).OfType<string>()],
             StripComponents = document.StripComponents,
             Format = document.Format,
             IgnoredFiles = [.. ignored.OfType<string>()],
@@ -150,6 +153,36 @@ internal static class ExternalEntryParser
 
     private static bool CanCoincide(ExternalEntry first, ExternalEntry second) =>
         first.Platform is null || second.Platform is null || string.Equals(first.Platform, second.Platform, StringComparison.Ordinal);
+
+    private static void RequireAcceptedTrees(string label, ExternalArchiveDocument document)
+    {
+        if (document.AcceptedTreeSha256 is not { } accepted)
+        {
+            return;
+        }
+
+        if (accepted.Length is < 1 or > MaxAcceptedTrees)
+        {
+            throw Invalid(label, $"acceptedTreeSha256 must hold 1 to {MaxAcceptedTrees} values.");
+        }
+
+        HashSet<string> known = new(StringComparer.OrdinalIgnoreCase);
+        for (var index = 0; index < accepted.Length; index++)
+        {
+            var property = string.Create(CultureInfo.InvariantCulture, $"acceptedTreeSha256[{index}]");
+            var digest = accepted[index] ?? string.Empty;
+            RequireDigest(label, property, digest);
+            if (string.Equals(digest, document.TreeSha256, StringComparison.OrdinalIgnoreCase))
+            {
+                throw Invalid(label, $"{property} must differ from treeSha256.");
+            }
+
+            if (!known.Add(digest))
+            {
+                throw Invalid(label, $"{property} is listed more than once.");
+            }
+        }
+    }
 
     private static void RequireDigest(string label, string property, string value)
     {

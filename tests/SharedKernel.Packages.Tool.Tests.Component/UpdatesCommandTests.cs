@@ -325,6 +325,43 @@ public sealed class UpdatesCommandTests
     }
 
     [Fact]
+    public async Task One_manager_is_checked_and_the_others_are_neither_read_nor_reported()
+    {
+        // Arrange
+        using var repository = CreateRepository("""{"version":1,"packages":{"apt":["git"],"cargo":["bat"],"npm":["corepack"]},"minimumReleaseAgeDays":7}""");
+        var runner = Runner();
+
+        // Act
+        var (exitCode, output, error) = await Run(repository.Path, runner, ResolveAll, Sources().ToSources, "--allow-network", "--manager", "npm");
+
+        // Assert
+        error.ShouldBe(string.Empty);
+        output.ShouldStartWith("npm: Allow corepack 0.35.0 -> 0.40.0: ", StringComparison.Ordinal);
+        output.ShouldEndWith("1 of 1 checked packages have a newer stable version.\n", StringComparison.Ordinal);
+        exitCode.ShouldBe(0);
+        runner.Runs.ShouldHaveSingleItem().FileName.ShouldBe("/fake/npm");
+    }
+
+    [Theory]
+    [InlineData("pip")]
+    [InlineData("Cargo")]
+    [InlineData("6")]
+    public async Task An_unknown_manager_is_refused_before_anything_is_read_or_contacted(string manager)
+    {
+        // Arrange
+        using var repository = CreateRepository(Config);
+        var runner = Runner();
+
+        // Act
+        var (exitCode, _, error) = await Run(repository.Path, runner, ResolveAll, ReviewToolHarness.RefuseNetwork, "--allow-network", "--manager", manager);
+
+        // Assert
+        exitCode.ShouldBe(1);
+        error.ShouldContain($"Argument '{manager}' not recognized.", StringComparison.Ordinal);
+        runner.Runs.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task When_only_unsupported_managers_are_declared_nothing_is_created_or_contacted()
     {
         // Arrange

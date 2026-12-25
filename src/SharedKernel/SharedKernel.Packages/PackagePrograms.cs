@@ -7,7 +7,8 @@ namespace SharedKernel.Packages;
 /// Selects the unprivileged programs that a declaration asks for: the directories of
 /// <see cref="PackageInstallationPolicy.SearchPaths"/> before <c>PATH</c>, and the npm of the active mise installation when
 /// the declaration installs npm packages through mise. Homebrew comes only from its declared prefix, never from a search path
-/// or <c>PATH</c>, and the programs of apt, Flatpak, and snap only from <c>/usr/bin</c>, where the elevated ones are. WinGet is used
+/// or <c>PATH</c>. With a <c>brew</c> section, PowerShell is also looked up beside that <c>brew</c>, after the search paths and before
+/// <c>PATH</c>. The programs of apt, Flatpak, and snap come only from <c>/usr/bin</c>, where the elevated ones are. WinGet is used
 /// only on Windows and never in an elevated process.
 /// </summary>
 internal sealed class PackagePrograms : IExecutableResolver
@@ -23,6 +24,7 @@ internal sealed class PackagePrograms : IExecutableResolver
     private readonly bool _allowSudo;
     private MisePackageTools? _mise;
     private HomebrewProgram? _homebrew;
+    private string? _powerShellDirectory;
     private string? _wingetProblem;
 
     private PackagePrograms(IExecutableResolver executables, string searchPath, string homeDirectory, bool allowSudo)
@@ -66,6 +68,7 @@ internal sealed class PackagePrograms : IExecutableResolver
         if (homebrew is not null || managers.Contains(PackageManagerKind.Brew))
         {
             programs._homebrew = await HomebrewProgram.Select(homebrew?.Prefix ?? HomebrewProgram.Native, host, cancellationToken).ConfigureAwait(false);
+            programs._powerShellDirectory = homebrew is null ? null : Path.GetDirectoryName(programs._homebrew.Path);
         }
 
         if (configuration.Installation.NpmThroughMise && managers.Contains(PackageManagerKind.Npm))
@@ -104,7 +107,7 @@ internal sealed class PackagePrograms : IExecutableResolver
 
         return _mise is not null && command == PackageReaders.Executable(PackageManagerKind.Npm)
             ? _mise.Find(command)
-            : (_searchPath.Length == 0 ? null : new PathExecutableResolver(_searchPath, OperatingSystem.IsWindows()).Find(command)) ?? _executables.Find(command);
+            : FindIn(_searchPath, command) ?? (command == PowerShellModuleSetup.Program ? FindIn(_powerShellDirectory, command) : null) ?? _executables.Find(command);
     }
 
     /// <summary>
@@ -120,6 +123,9 @@ internal sealed class PackagePrograms : IExecutableResolver
         var selected = _mise?.Wrap(searching) ?? searching;
         return _homebrew?.Path is { } brew ? new HomebrewRunner(brew, _allowSudo, _homeDirectory, runner, selected) : selected;
     }
+
+    private static string? FindIn(string? searchPath, string command) =>
+        string.IsNullOrEmpty(searchPath) ? null : new PathExecutableResolver(searchPath, OperatingSystem.IsWindows()).Find(command);
 
     private static string? WingetProblem(PackageSetupHost host)
     {

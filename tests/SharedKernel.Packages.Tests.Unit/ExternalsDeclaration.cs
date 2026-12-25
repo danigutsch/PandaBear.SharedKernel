@@ -23,6 +23,13 @@ internal static class ExternalsDeclaration
     public static ExternalsConfigurationDocument Document(string json) =>
         JsonSerializer.Deserialize(Expand(json), ExternalsConfigurationJsonContext.Default.ExternalsConfigurationDocument).ShouldNotBeNull();
 
+    /// <summary>Returns a declaration of one archive with <paramref name="count"/> different values in <c>acceptedTreeSha256</c>.</summary>
+    public static string WithAcceptedTrees(int count)
+    {
+        var digests = Enumerable.Range(1, count).Select(static digit => $"\"{new string((char)('0' + digit), 64)}\"");
+        return $$"""{"version":1,"archives":[{ARCHIVE,"acceptedTreeSha256":[{{string.Join(',', digests)}}]}]}""";
+    }
+
     private static string Expand(string json)
     {
         json = Entry(json, "ARCHIVE", ("target", "share/tool"), ("url", "https://assets.test/a"), ("sha256", Digest), ("treeSha256", Digest));

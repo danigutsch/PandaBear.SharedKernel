@@ -14,7 +14,8 @@ which one package has more than one owner, because two package managers would th
 
 The tools of the declared managers on `PATH`: `dpkg-query` for `apt`, `cargo`, `npm`, `flatpak`, `snap`, and `winget`. Executables resolve
 only from the absolute directories of `PATH` and from the declared `searchPaths` before them, with two exceptions: `dpkg-query`, `flatpak`,
-and `snap` always run from `/usr/bin`, and `brew` comes only from its declared prefix. PowerShell modules need `pwsh` 7.4 or later. A manager with no declared package needs no tool. A
+and `snap` always run from `/usr/bin`, and `brew` comes only from its declared prefix. PowerShell modules need `pwsh` 7.4 or later; with a `brew` section it is also
+looked up in `<prefix>/bin`. A manager with no declared package needs no tool. A
 missing tool is reported, and the other managers are still planned. The setup steps read the host with `/usr/bin/stat`, `sha256sum`, `cat`,
 `dpkg-query`, `flatpak` and `snap`, and need Linux; those of Homebrew and PowerShell modules also run on macOS, and WinGet needs Windows. `externals --execute` needs `xz`
 for a `tar.xz` archive and `bzip2` for a `tar.bz2` archive or a `bz2` executable, and no other program.
@@ -45,6 +46,7 @@ advisories from [osv.dev](https://osv.dev), and a minimum release age. Network l
 dotnet syspackages updates --allow-network
 dotnet syspackages updates --allow-network --minimum-release-age-days 14
 dotnet syspackages updates --allow-network --include-pinned
+dotnet syspackages updates --allow-network --manager cargo
 dotnet syspackages updates --allow-network --root ../machine-config
 ```
 
@@ -68,6 +70,8 @@ pinned version, whether it is installed or not, and the line shows the pin. The 
 ```text
 cargo: Allow bat 0.24.0 -> 0.26.1 (pinned to 0.24.0): The candidate has been public for 30 days; the minimum is 7 days.
 ```
+
+`--manager <manager>` limits the check to one package manager. The others are not read, listed, or part of the exit code.
 
 `review` opens a terminal view. Select a manager with the arrow keys, press Tab to focus and scroll its
 details, and press Esc to close. The view shows the declaration and installed differences. With `--allow-network` it also
@@ -171,6 +175,9 @@ first of them starts, and the tool starts nothing elevated after that:
   change the exit code.
 - A PowerShell module is installed with `Install-PSResource -Scope CurrentUser -TrustRepository`. The script is fixed text, and the name,
   the version range, and the repository are separate arguments.
+- With a `brew` section, `pwsh` is searched in `installation.searchPaths`, then in `<prefix>/bin`, then on `PATH`, so a `pwsh` that Homebrew
+  installs is found. A prefix that Homebrew is not used from, such as that of another account, is not searched. Besides `pwsh`,
+  only `brew` itself comes from there, and never a program that runs elevated.
 
 | Manager | Installed with | Supported declaration |
 | --- | --- | --- |
@@ -239,6 +246,8 @@ this platform is installed as pinned.
 - An archive is extracted beside its target into a directory whose name starts with `.`, and replaces the target only when
   the digest of the extracted tree equals `treeSha256`. A failure deletes that directory. An archive expands to at most 1 GiB and
   65536 entries; an entry that would leave the tree, a hard link, and a symbolic link that leaves the tree are refused.
+- An installed tree also counts as installed when its digest is listed in `acceptedTreeSha256`. These values never apply to an archive
+  that was just extracted, which must equal `treeSha256`.
 - Replacing an archive replaces the whole directory, including files that a tool wrote into it and those listed in
   `ignoredFiles`. The previous tree is never deleted: it is kept beside the target as `<target>.previous-<id>`, the outcome prints
   its path, and you delete it when you no longer need it. If the run ends between the two renames, the target is missing and the
@@ -408,6 +417,7 @@ holds at most 2048 printable ASCII characters, without spaces, backslashes, and 
 | `sha256` | Both | The SHA-256 of the downloaded file, 64 hexadecimal digits. |
 | `platform` | Both | Optional: `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64`, `win-x64`, or `win-arm64`. On another platform the entry is skipped and not reported. |
 | `treeSha256` | Archive | The [tree digest](../../src/SharedKernel/SharedKernel.IO/README.md#pinned-downloads-and-verified-installation) of the installed directory. When it differs, the error names the digest of the extracted tree. |
+| `acceptedTreeSha256` | Archive | Optional: 1 to 8 tree digests of layouts that the tool gives its own directory after the installation. They are 64 hexadecimal digits, compared without case, all different, and different from `treeSha256`. An installed tree with one of them is not pending. The digests leave out `ignoredFiles` too. |
 | `stripComponents` | Archive | Optional: how many leading path segments are removed from every entry, 0 (the default) to 2. |
 | `format` | Archive | Optional: `tar`, `tar.gz`, `tar.xz`, or `tar.bz2`. Without it the first bytes of the content decide. |
 | `localSource` | Archive | Optional: a file, relative to the repository root, that is used instead of a download and is checked against `sha256` too. |

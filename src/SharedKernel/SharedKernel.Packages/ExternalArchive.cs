@@ -18,8 +18,11 @@ internal sealed class ExternalArchive : ExternalEntry
     /// <summary>The bzip2-compressed format.</summary>
     public const string TarBzip2 = "tar.bz2";
 
-    /// <summary>The digest of the installed tree.</summary>
+    /// <summary>The digest of the extracted tree.</summary>
     public required string TreeSha256 { get; init; }
+
+    /// <summary>The digests of an installed tree that also count as installed. They never apply to a tree that was just extracted.</summary>
+    public IReadOnlyList<string> AcceptedTreeSha256 { get; init; } = [];
 
     /// <summary>How many leading path segments are removed from every entry.</summary>
     public int StripComponents { get; init; }
@@ -40,8 +43,17 @@ internal sealed class ExternalArchive : ExternalEntry
     public override string? Obstacle(string path) => File.Exists(path) ? "The target is a file; an archive needs a directory." : null;
 
     /// <inheritdoc />
-    public override async Task<bool> IsInstalled(string path, CancellationToken cancellationToken) =>
-        await FileTree.Matches(path, TreeSha256, IgnoredFiles, cancellationToken).ConfigureAwait(false);
+    public override async Task<bool> IsInstalled(string path, CancellationToken cancellationToken)
+    {
+        var directory = new DirectoryInfo(path);
+        if (!directory.Exists || directory.LinkTarget is not null)
+        {
+            return false;
+        }
+
+        var actual = await FileTree.Digest(path, IgnoredFiles, cancellationToken).ConfigureAwait(false);
+        return AcceptedTreeSha256.Prepend(TreeSha256).Contains(actual, StringComparer.OrdinalIgnoreCase);
+    }
 
     /// <inheritdoc />
     /// <remarks>
@@ -54,9 +66,9 @@ internal sealed class ExternalArchive : ExternalEntry
         try
         {
             await Unpack(content, staging, decoder, limits, cancellationToken).ConfigureAwait(false);
-            if (!await IsInstalled(staging, cancellationToken).ConfigureAwait(false))
+            var actual = await FileTree.Digest(staging, IgnoredFiles, cancellationToken).ConfigureAwait(false);
+            if (!string.Equals(actual, TreeSha256, StringComparison.OrdinalIgnoreCase))
             {
-                var actual = await FileTree.Digest(staging, IgnoredFiles, cancellationToken).ConfigureAwait(false);
                 throw new InvalidDataException($"The extracted tree does not match its pinned treeSha256; its digest is {actual}.");
             }
 
