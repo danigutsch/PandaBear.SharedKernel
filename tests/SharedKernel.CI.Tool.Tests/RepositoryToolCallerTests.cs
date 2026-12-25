@@ -69,6 +69,7 @@ public sealed class RepositoryToolCallerTests
                 "verify-commit-message --event <event.json>",
                 "run-mutation-tests",
                 "run --slice library --coverage --install-playwright --playwright-dependencies --github-summary $GITHUB_STEP_SUMMARY",
+                "run --slice library --shard <index>/<count>",
                 "local-check --base origin/main",
                 "local-check --base origin/main --strict -- --filter-not-trait Category=Slow",
                 "coverage measure-staged --report TestResults/selection",

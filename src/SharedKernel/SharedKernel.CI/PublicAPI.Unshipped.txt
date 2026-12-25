@@ -637,3 +637,7 @@ SharedKernel.CI.MutationConfiguration.ShardSourceLines.get -> int?
 SharedKernel.CI.MutationConfiguration.ShardSourceLines.init -> void
 static SharedKernel.CI.MutationTestRunner.Plan(string! root, System.IO.TextWriter! output, string? only, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 static SharedKernel.CI.MutationTestRunner.VerifyScore(string! root, string! reports, System.IO.TextWriter! output, string? only, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.CI.SliceConfiguration.ShardSourceLines.get -> int?
+SharedKernel.CI.SliceConfiguration.ShardSourceLines.init -> void
+SharedKernel.CI.SliceRunOptions.Shard.get -> string?
+SharedKernel.CI.SliceRunOptions.Shard.init -> void

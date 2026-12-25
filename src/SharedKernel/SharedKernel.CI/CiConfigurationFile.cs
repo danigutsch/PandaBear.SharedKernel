@@ -108,7 +108,7 @@ public static partial class CiConfigurationFile
                 throw Invalid(path + ".projects must name at least one test project unless the slice is the default slice.");
             }
 
-            ValidateProjects(slice.Projects, path + ".projects", owners, slice.Name);
+            ValidateSliceProjects(slice, path, owners);
             var sliceTargets = slice.OpenApi ?? [];
             for (var target = 0; target < sliceTargets.Count; target++)
             {
@@ -422,6 +422,15 @@ public static partial class CiConfigurationFile
             {
                 throw Invalid(path + "[" + index.ToString(CultureInfo.InvariantCulture) + "] must be a non-empty value with '/' separators.");
             }
+        }
+    }
+
+    private static void ValidateSliceProjects(SliceConfiguration slice, string path, Dictionary<string, string> owners)
+    {
+        ValidateProjects(slice.Projects, path + ".projects", owners, slice.Name);
+        if (slice.ShardSourceLines is < 1)
+        {
+            throw Invalid(path + ".shardSourceLines must be a positive number of source lines.");
         }
     }
 

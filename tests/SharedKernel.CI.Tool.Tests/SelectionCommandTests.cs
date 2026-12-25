@@ -99,7 +99,7 @@ public static class SelectionCommandTests
         changedPaths.ShouldBe("src/Core/Changed.cs\0");
         File.Exists(Path.Combine(selection, "hosted.slnf")).ShouldBeFalse();
         outputs.ShouldBe(
-            "build_required=true\ndocumentation_only=false\nfull_validation=false\nmatrix=[\"library\"]\nlibrary_required=true\nhosted_required=false\n");
+            "build_required=true\ndocumentation_only=false\nfull_validation=false\nmatrix=[{\"id\":\"library\",\"slice\":\"library\",\"shard\":\"\"}]\nlibrary_required=true\nhosted_required=false\n");
         var plan = await SelectionTestFiles.ReadPlan(selection, ct);
         plan.Slices[0].Tests.ShouldHaveSingleItem().SelectedBy.ShouldBe(["src/Core/Changed.cs"]);
         result.Output.ShouldContain("src/Core/Changed.cs: owned by src/Core/Core.csproj.", StringComparison.Ordinal);
@@ -270,6 +270,38 @@ public static class SelectionCommandTests
     }
 
     [Fact]
+    public static async Task A_slice_with_a_shard_size_becomes_one_matrix_entry_for_each_shard_of_its_selected_test_projects()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var repository = new RepositoryTestScope();
+        repository.AddTestProject("tests/Other.Tests/Other.Tests.csproj");
+        repository.AddTestProject("tests/Hosted.Tests/Hosted.Tests.csproj");
+        repository.WriteFile("tests/Core.Tests/CoreTests.cs", "one\ntwo\n");
+        repository.WriteFile("tests/Other.Tests/OtherTests.cs", "one\n");
+        repository.WriteFile("tests/Other.Tests/obj/Generated.cs", "one\ntwo\nthree\nfour\n");
+        repository.WriteFile("tests/Hosted.Tests/HostedTests.cs", "one\ntwo\nthree\n");
+        repository.Configure("""
+            [
+              { "name": "library", "projects": [], "shardSourceLines": 2 },
+              { "name": "hosted", "projects": ["tests/Hosted.Tests/Hosted.Tests.csproj"] }
+            ]
+            """);
+        var githubOutput = Path.Combine(repository.Root, "github-output.txt");
+
+        // Act
+        var result = await RepositoryToolInvocation.Run(repository.Root, ["select", "--github-output", githubOutput], new ProcessLog().Run, ct);
+
+        // Assert
+        result.ShouldSucceed();
+        var outputs = await File.ReadAllTextAsync(githubOutput, ct);
+        outputs.ShouldContain(
+            "matrix=[{\"id\":\"library-1\",\"slice\":\"library\",\"shard\":\"1/2\"},{\"id\":\"library-2\",\"slice\":\"library\",\"shard\":\"2/2\"},{\"id\":\"hosted\",\"slice\":\"hosted\",\"shard\":\"\"}]\n",
+            StringComparison.Ordinal,
+            "Three source lines at two a shard are two shards; a slice without a size is one job whatever its size.");
+    }
+
+    [Fact]
     public static async Task Full_validation_writes_complete_filters_for_every_slice()
     {
         // Arrange
@@ -299,7 +331,7 @@ public static class SelectionCommandTests
         library.ShouldBe(["tests/Core.Tests/Core.Tests.csproj"]);
         hosted.ShouldBe(["tests/Hosted.Tests/Hosted.Tests.csproj"]);
         build.ShouldBe(["src/Core/Core.csproj", "src/Dependent/Dependent.csproj", "tests/Core.Tests/Core.Tests.csproj", "tests/Hosted.Tests/Hosted.Tests.csproj"]);
-        outputs.ShouldBe("build_required=true\ndocumentation_only=false\nfull_validation=true\nmatrix=[\"library\",\"hosted\"]\nlibrary_required=true\nhosted_required=true\n");
+        outputs.ShouldBe("build_required=true\ndocumentation_only=false\nfull_validation=true\nmatrix=[{\"id\":\"library\",\"slice\":\"library\",\"shard\":\"\"},{\"id\":\"hosted\",\"slice\":\"hosted\",\"shard\":\"\"}]\nlibrary_required=true\nhosted_required=true\n");
         plan.FullValidation.ShouldBeTrue();
     }
 

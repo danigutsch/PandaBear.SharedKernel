@@ -148,7 +148,8 @@
   "slices": [
     {
       "name": "library",
-      "projects": []
+      "projects": [],
+      "shardSourceLines": 120000
     },
     {
       "name": "browser",

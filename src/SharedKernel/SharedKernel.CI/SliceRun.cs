@@ -38,7 +38,7 @@ internal static class SliceRun
     {
         var time = timeProvider ?? TimeProvider.System;
         var start = startService ?? ProcessTree.Start;
-        var execution = Path.Combine(selection, options.Slices.Count == 0 ? "execution" : "execution-" + string.Join('+', options.Slices));
+        var execution = Path.Combine(selection, options.ExecutionName);
         var results = Path.Combine(execution, "results");
         Directory.CreateDirectory(execution);
         var phases = new List<RunPhase>();
@@ -72,7 +72,7 @@ internal static class SliceRun
                 slices = [.. planned.Select(static slice => slice.Name)];
                 configured = [.. planned.Where(static slice => slice.Required).Select(slice =>
                     configuration.Slices.FirstOrDefault(candidate => candidate.Name == slice.Name) ?? throw new ArgumentException("Unknown slice: " + slice.Name + "."))];
-                projects = [.. planned.SelectMany(static slice => slice.Tests).Select(static test => test.Project).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+                projects = options.Projects(root, planned, configured);
 
                 // WHY: The plan can come from another job, so it may not point a build outside the checkout.
                 if (projects.FirstOrDefault(static project => !RepositoryPath.IsValid(project)) is { } outside)

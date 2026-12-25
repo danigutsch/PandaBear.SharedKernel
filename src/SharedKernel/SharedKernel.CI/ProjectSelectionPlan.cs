@@ -1,6 +1,4 @@
 using System.Globalization;
-using System.Text;
-using System.Text.Json;
 using SharedKernel.InputNormalization;
 
 namespace SharedKernel.CI;
@@ -172,7 +170,7 @@ internal static class ProjectSelectionPlan
                 new("build_required", Bool(selection.BuildRequired)),
                 new("documentation_only", Bool(selection.DocumentationOnly)),
                 new("full_validation", Bool(selection.FullValidation)),
-                new("matrix", Matrix(selection.Slices)),
+                new("matrix", SliceShards.Matrix(root, configuration, selection.Slices)),
             ];
             foreach (var slice in selection.Slices)
             {
@@ -217,23 +215,6 @@ internal static class ProjectSelectionPlan
     private static string Bool(bool value) => value ? "true" : "false";
 
     private static string Seconds(TimeSpan value) => value.TotalSeconds.ToString(CultureInfo.InvariantCulture);
-
-    private static string Matrix(IReadOnlyList<SliceSelection> slices)
-    {
-        using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer))
-        {
-            writer.WriteStartArray();
-            foreach (var slice in slices.Where(static slice => slice.Required))
-            {
-                writer.WriteStringValue(slice.Name);
-            }
-
-            writer.WriteEndArray();
-        }
-
-        return Encoding.UTF8.GetString(buffer.ToArray());
-    }
 
     private static async Task<string> Trimmed(Task<string> output)
     {

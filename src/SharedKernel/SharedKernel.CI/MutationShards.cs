@@ -74,21 +74,26 @@ internal static class MutationShards
     /// <exception cref="InvalidOperationException">The value is not <c>index/count</c>, or the config does not have that many shards.</exception>
     public static IReadOnlyList<string> Select(IReadOnlyList<IReadOnlyList<string>> shards, string shard, string configFile)
     {
-        var parts = shard.Split('/');
-        if (parts.Length != 2
-            || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var index)
-            || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var count)
-            || index < 1
-            || index > count)
-        {
-            throw CiConfigurationFile.Invalid("--shard must be <index>/<count>, such as 2/9, with the index from 1 to the count.");
-        }
-
+        var (index, count) = Parse(shard);
         return count == shards.Count && shards[0].Count > 0
             ? shards[index - 1]
             : throw CiConfigurationFile.Invalid(
                 "--shard names " + shard + ", but " + configFile + " has " + (shards[0].Count == 0 ? "no shards" : shards.Count.ToString(CultureInfo.InvariantCulture) + " shards")
                 + ". plan-mutation-tests lists them.");
+    }
+
+    /// <summary>Reads <paramref name="shard"/> as <c>index/count</c>, counted from one.</summary>
+    /// <exception cref="InvalidOperationException">The value is not <c>index/count</c> with the index from one to the count.</exception>
+    public static (int Index, int Count) Parse(string shard)
+    {
+        var parts = shard.Split('/');
+        return parts.Length == 2
+            && int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var index)
+            && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var count)
+            && index >= 1
+            && index <= count
+            ? (index, count)
+            : throw CiConfigurationFile.Invalid("--shard must be <index>/<count>, such as 2/9, with the index from 1 to the count.");
     }
 
     // WHY: A shard passes its files as --mutate, which replaces the patterns of the config, so the shards must leave out what
