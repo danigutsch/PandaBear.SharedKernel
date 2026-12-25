@@ -28,10 +28,21 @@ internal static class ProjectScan
                 throw new InvalidDataException($"Expected a repository-relative C# project path, found '{invalid}'.");
             }
 
-            // WHY: A project is measured by processes of its own and writes below its own directory, so projects do not wait for each other.
-            return projects.AsParallel().WithDegreeOfParallelism(Environment.ProcessorCount)
-                .Select(project => CheckProjectOrReport(Path.GetRelativePath(".", project), targets, baselines, output))
-                .Aggregate(0, Math.Max);
+            // WHY: Loading the compiler costs more than measuring a small project, so each process measures many projects in turn.
+            // The projects write below their own directories, so the processes do not wait for each other.
+            (string Project, string Framework)[] measured = [.. projects.Select(static project => Path.GetRelativePath(".", project))
+                .SelectMany(static project => Frameworks(project).Select(framework => (project, framework)))];
+            foreach (var (project, framework) in measured)
+            {
+                var directory = Directory.CreateDirectory(Path.Combine(output, project, framework)).FullName;
+                File.Delete(Path.Combine(directory, "violations.json"));
+                File.Delete(Path.Combine(directory, "report.json"));
+            }
+
+            var processes = Math.Min(Environment.ProcessorCount, measured.Length);
+            _ = measured.Select(static (item, index) => (item, index)).GroupBy(entry => entry.index % processes, static entry => entry.item)
+                .AsParallel().WithDegreeOfParallelism(processes).Select(group => Measure(group, output)).Max();
+            return measured.Select(item => Check(item.Project, item.Framework, targets, baselines, output)).Max();
         }
         catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException or InvalidOperationException
             or InvalidDataException or KeyNotFoundException)
@@ -41,67 +52,51 @@ internal static class ProjectScan
         }
     }
 
-    private static int CheckProjectOrReport(string project, string targets, string baselines, string output)
+    private static string[] Frameworks(string project)
     {
-        try
-        {
-            return CheckProject(project, targets, baselines, output);
-        }
-        catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException or InvalidOperationException
-            or InvalidDataException or KeyNotFoundException)
-        {
-            Console.Error.WriteLine(error.Message);
-            return 2;
-        }
-    }
-
-    private static int CheckProject(string project, string targets, string baselines, string output)
-    {
-        int status = 0;
         var assets = Path.Combine(Path.GetDirectoryName(project)!, "obj", "project.assets.json");
         using var restored = JsonDocument.Parse(File.ReadAllBytes(assets));
-        var frameworks = restored.RootElement.GetProperty("project").GetProperty("restore").GetProperty("originalTargetFrameworks");
-        if (frameworks.GetArrayLength() == 0)
+        string?[] frameworks = [.. restored.RootElement.GetProperty("project").GetProperty("restore").GetProperty("originalTargetFrameworks")
+            .EnumerateArray().Select(static item => item.GetString())];
+        if (frameworks.Length == 0)
         {
             throw new InvalidDataException($"No restored frameworks for '{project}'.");
         }
 
-        foreach (var item in frameworks.EnumerateArray())
+        if (Array.Exists(frameworks, static framework => string.IsNullOrWhiteSpace(framework) || framework is "." or ".." || framework != Path.GetFileName(framework)))
         {
-            var framework = item.GetString();
-            if (string.IsNullOrWhiteSpace(framework) || framework is "." or ".." || framework != Path.GetFileName(framework))
-            {
-                throw new InvalidDataException($"Invalid restored framework for '{project}'.");
-            }
-
-            status = Math.Max(status, CheckFramework(project, framework, targets, baselines, output));
+            throw new InvalidDataException($"Invalid restored framework for '{project}'.");
         }
 
-        return status;
+        return frameworks!;
     }
 
-    private static int CheckFramework(string project, string framework, string targets, string baselines, string output)
+    private static int Measure(IEnumerable<(string Project, string Framework)> measured, string output)
     {
-        var directory = Directory.CreateDirectory(Path.Combine(output, project, framework)).FullName;
-        var report = Path.Combine(directory, "report.json");
-        var violations = Path.Combine(directory, "violations.json");
-        File.Delete(violations);
-        File.Delete(report);
-        // WHY: Each project releases its Roslyn compilation and metadata when measurement exits.
-        var start = new ProcessStartInfo("dotnet")
+        var start = new ProcessStartInfo("dotnet") { ArgumentList = { typeof(ProjectScan).Assembly.Location } };
+        foreach (var (project, framework) in measured)
         {
-            ArgumentList = { typeof(ProjectScan).Assembly.Location, project, framework, report }
-        };
+            start.ArgumentList.Add(project);
+            start.ArgumentList.Add(framework);
+            start.ArgumentList.Add(Path.Combine(output, project, framework, "report.json"));
+        }
+
         using var child = Process.Start(start)!;
         child.WaitForExit();
-        if (child.ExitCode != 0)
+        return child.ExitCode;
+    }
+
+    private static int Check(string project, string framework, string targets, string baselines, string output)
+    {
+        var report = Path.Combine(output, project, framework, "report.json");
+        if (!File.Exists(report))
         {
             Console.Error.WriteLine($"Measurement failed for '{project}' ({framework}).");
             return 2;
         }
 
         var baseline = Path.Combine(baselines, project, framework + ".json");
-        return MetricTargets.Check(report, targets, violations, File.Exists(baseline) ? baseline : null);
+        return MetricTargets.Check(report, targets, Path.Combine(output, project, framework, "violations.json"), File.Exists(baseline) ? baseline : null);
     }
 
     private static bool Contains(string directory, string path)
