@@ -15,13 +15,21 @@ those from a second declaration with the same preview and exit codes.
 
 - **One owner per package is a property of the type.** `DeclaredPackages` cannot be built with a name under two managers or twice under
   one, so every caller of the library gets the rule, not only the tool. The owner is the name: a version pin does not make two
-  declarations different, and names are compared as written.
+  declarations different, and names are compared as written. WinGet identifiers are the exception, because WinGet ignores their case.
 - **Installing is explicit, per privilege.** `apply` previews by default, installs only with `--execute`, runs `sudo` changes only with
   `--allow-elevation`, and reads the installed state again. Elevated programs start from fixed system paths. cargo and npm packages
   need an exact version.
-- **One declaration prepares the host.** Package sources, prerequisite packages, Flatpak remotes, mise tools, and snap connections are
-  optional sections of the same file, and `apply` runs them as ordered phases around the packages. Remotes follow the prerequisites,
-  because a prerequisite can install Flatpak. A phase is read when it begins, so one run can start from a host without package managers.
+- **Homebrew comes from its prefix, never from `PATH`.** The prefix and `brew` must belong to the current account, which is not root, so
+  neither a planted program nor the installation of another account is started. A forbidden package or one of the wrong kind stops every
+  Homebrew change, and an undeclared one is only reported.
+- **WinGet never runs elevated.** An installer that a package brings asks for elevation itself when it needs it. Its declaration has
+  no versions: WinGet reports no installed version that an exact requirement can be checked against.
+- **PowerShell modules are a setup phase, not a package manager.** They need a minimum version, while a package entry requires an exact
+  one. Declared values reach PowerShell as arguments of a fixed script.
+- **One declaration prepares the host.** Package sources, prerequisite packages, Flatpak remotes, mise tools, the use of Homebrew,
+  PowerShell modules, and snap connections are optional sections of the same file, and `apply` runs them as ordered phases around the
+  packages. Remotes follow the prerequisites, because a prerequisite can install Flatpak. A phase is read when it begins, so one run can
+  start from a host without package managers.
 - **Root installs only what it verified in its own directory.** A signing key and a downloaded package file are pinned by SHA-256. Root
   copies them into a private directory and checks the copy, because the account that started the run could exchange its own file.
 - **Search paths apply without elevation only.** A directory below the home directory is writable by the user, so it never selects a
@@ -56,5 +64,4 @@ those from a second declaration with the same preview and exit codes.
 
 ## Deferred
 
-- Installing Homebrew packages from the tool.
 - Reporting a declared package that another manager also installs (an undeclared second owner).

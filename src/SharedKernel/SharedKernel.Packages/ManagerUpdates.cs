@@ -23,7 +23,7 @@ public sealed class ManagerUpdates
     /// <summary>Gets the package manager.</summary>
     public PackageManagerKind Manager { get; }
 
-    /// <summary>Gets the installed packages that are declared at an exact version, in the order the tool lists them. They are not checked.</summary>
+    /// <summary>Gets the installed packages that are declared at an exact version, in the order the tool lists them. They are not checked; empty when the pins were checked.</summary>
     public IReadOnlyList<PackageRequirement> Pinned { get; }
 
     /// <summary>Gets the packages that the registry does not know, ordered by name. They are not checked, so the result is incomplete.</summary>

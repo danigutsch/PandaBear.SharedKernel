@@ -7,7 +7,7 @@ internal sealed class SetupPhases(PackagesConfiguration configuration, PackageSe
 {
     private readonly SudoProcessRunner _privileged = new(host.Installer);
 
-    /// <summary>Creates the phases in the order in which they run. The connections, which need the packages, are the last.</summary>
+    /// <summary>Creates the phases in the order in which they run. Those after <see cref="PackageSetupPhase.Packages"/> need the packages.</summary>
     public SetupPhase[] Phases(PackagePrograms programs)
     {
         var setup = configuration.Setup;
@@ -19,16 +19,24 @@ internal sealed class SetupPhases(PackagesConfiguration configuration, PackageSe
             new(PackageSetupPhase.Remotes, new FlatpakRemoteSetup(setup.FlatpakRemotes, observer, _privileged).Observe, Prepares: PackageManagerKind.Flatpak),
             new(PackageSetupPhase.Tools, new MiseToolSetup(
                 setup.MiseTools, programs, programs.Wrap(observer), programs.Wrap(host.Installer), host.HomeDirectory).Observe),
-            new(PackageSetupPhase.Connections, new SnapConnectionSetup(setup.SnapConnections, observer, _privileged).Observe),
+            new(PackageSetupPhase.Homebrew, new HomebrewSetup(
+                setup.Homebrew, configuration.Packages.For(PackageManagerKind.Brew), programs, programs.Wrap(observer), programs.Wrap(host.Installer)).Observe,
+                Prepares: PackageManagerKind.Brew),
+            new(PackageSetupPhase.Connections, new SnapConnectionSetup(setup.SnapConnections, observer, _privileged).Observe, Uses: PackageManagerKind.Snap),
+            new(PackageSetupPhase.Modules, new PowerShellModuleSetup(
+                setup.PowerShellModules, programs, programs.Wrap(observer), programs.Wrap(host.Installer), host.HomeDirectory).Observe),
         ];
     }
 
     /// <summary>Selects the unprivileged programs.</summary>
-    public async Task<PackagePrograms> SelectPrograms(CancellationToken cancellationToken) => await PackagePrograms.Select(
-        configuration, host.Executables, host.Observer, host.HomeDirectory, cancellationToken).ConfigureAwait(false);
+    public async Task<PackagePrograms> SelectPrograms(CancellationToken cancellationToken) => await PackagePrograms.Select(configuration, host, cancellationToken).ConfigureAwait(false);
 
-    /// <summary>Creates the inventory of the declared packages.</summary>
-    public PackageInventory Inventory(PackagePrograms programs) => new(programs.Wrap(host.Observer), programs);
+    /// <summary>Creates the inventory of the declared packages. It accepts the agreement of a package source only for an apply run.</summary>
+    public PackageInventory Inventory(PackagePrograms programs, bool acceptAgreements = false) => new(programs.Wrap(host.Observer), programs)
+    {
+        Unusable = programs.Problem,
+        AcceptSourceAgreements = acceptAgreements,
+    };
 
     /// <summary>Creates the installer of single packages.</summary>
     public SystemPackageInstaller Installer(PackagePrograms programs) => new(
@@ -36,5 +44,8 @@ internal sealed class SetupPhases(PackagesConfiguration configuration, PackageSe
         programs.Wrap(host.Installer),
         configuration.Installation,
         host.HomeDirectory,
-        new AptDownloadInstall(configuration.Setup.AptDownloads, host.CreateClient));
+        new AptDownloadInstall(configuration.Setup.AptDownloads, host.CreateClient))
+    {
+        Casks = configuration.Setup.Homebrew?.Casks ?? [],
+    };
 }

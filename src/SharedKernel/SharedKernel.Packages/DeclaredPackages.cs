@@ -5,7 +5,7 @@ namespace SharedKernel.Packages;
 
 /// <summary>
 /// The packages that should be installed, grouped by package manager. No package name appears twice, neither within
-/// one manager nor under two managers, so one package has exactly one owner and managers cannot fight over it.
+/// one manager nor under two managers, and no WinGet identifier appears in two spellings, so one package has exactly one owner and managers cannot fight over it.
 /// </summary>
 public sealed class DeclaredPackages : ValueObject
 {
@@ -26,7 +26,12 @@ public sealed class DeclaredPackages : ValueObject
     public PackageSet SetFor(PackageManagerKind manager) =>
         _groups.FirstOrDefault(group => group.Manager == manager).Packages ?? PackageSet.Empty;
 
-    /// <summary>Creates the declaration, or fails with one error for every package that has more than one owner or a tap-qualified Homebrew name.</summary>
+    /// <summary>Returns the declaration of one manager, which is empty when it has no declared package.</summary>
+    /// <param name="manager">The package manager.</param>
+    /// <returns>The declaration without the packages of the other managers.</returns>
+    public DeclaredPackages Only(PackageManagerKind manager) => new([.. _groups.Where(group => group.Manager == manager)]);
+
+    /// <summary>Creates the declaration, or fails with one error for every package that has more than one owner, more than one spelling of a WinGet identifier, or a tap-qualified Homebrew name.</summary>
     /// <param name="declared">The requirements per manager. A manager with none is allowed and ignored.</param>
     /// <param name="field">The field name used in validation errors.</param>
     /// <returns>The declaration or a validation error that names each offending package and the managers involved.</returns>
@@ -71,11 +76,8 @@ public sealed class DeclaredPackages : ValueObject
             }
         }
 
-        foreach (var (name, managers) in owners.OrderBy(static pair => pair.Key.Value, StringComparer.Ordinal).Where(static pair => pair.Value.Count > 1))
+        foreach (var message in RepeatedOwners(owners).Concat(RepeatedIdentifiers(declared)))
         {
-            var message = managers.Distinct().Count() == 1
-                ? $"{name} is declared more than once for {PackageManagers.Id(managers[0])}."
-                : $"{name} is declared for more than one package manager: {string.Join(", ", managers.Distinct().Select(PackageManagers.Id))}.";
             errors.Add(Result.Invalid(detail: message, field: field, message: message));
         }
 
@@ -86,6 +88,23 @@ public sealed class DeclaredPackages : ValueObject
 
         return Result.Ok(new DeclaredPackages([.. groups.Select(group => (group.Manager, PackageSet.Create(group.Requirements, field).Value))]));
     }
+
+    /// <summary>Returns an error for each package that is declared more than once.</summary>
+    private static IEnumerable<string> RepeatedOwners(Dictionary<PackageName, List<PackageManagerKind>> owners) => owners
+        .Where(static pair => pair.Value.Count > 1)
+        .OrderBy(static pair => pair.Key.Value, StringComparer.Ordinal)
+        .Select(static pair => pair.Value.Distinct().Count() == 1
+            ? $"{pair.Key} is declared more than once for {PackageManagers.Id(pair.Value[0])}."
+            : $"{pair.Key} is declared for more than one package manager: {string.Join(", ", pair.Value.Distinct().Select(PackageManagers.Id))}.");
+
+    /// <summary>Returns an error for each WinGet identifier in more than one spelling, because it compares without case.</summary>
+    private static IEnumerable<string> RepeatedIdentifiers(IReadOnlyDictionary<PackageManagerKind, IReadOnlyList<PackageRequirement>> declared) =>
+        (declared.GetValueOrDefault(PackageManagerKind.Winget) ?? [])
+            .Select(static requirement => requirement.Name.Value)
+            .Distinct(StringComparer.Ordinal)
+            .GroupBy(static name => name, StringComparer.OrdinalIgnoreCase)
+            .Where(static spellings => spellings.Count() > 1)
+            .Select(static spellings => $"{string.Join(" and ", spellings)} are the same WinGet package.");
 
     /// <inheritdoc />
     protected override IEnumerable<object?> GetEqualityComponents()

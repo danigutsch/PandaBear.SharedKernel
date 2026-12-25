@@ -134,6 +134,41 @@ public sealed class PackageInventoryTests
     }
 
     [Fact]
+    public async Task Check_updates_can_include_pinned_packages_which_are_judged_from_their_pin()
+    {
+        // Arrange
+        using var sources = CountingSources.Default();
+        var inventory = new PackageInventory(ScriptedProcessRunner.ByFileName(new Dictionary<string, ProcessOutput> { ["/fake/cargo"] = new(0, CargoList) }), All);
+        var declared = Declared((PackageManagerKind.Cargo, ["bat=0.26.1", "fd-find=9.0.0", "corepack=0.30.0"]));
+
+        // Act
+        var report = await inventory.CheckUpdates(declared, Age(7), NetworkAccess.Allowed, sources.Create, includePinned: true, Cancel);
+
+        // Assert
+        var cargo = report.Managers.ShouldHaveSingleItem();
+        cargo.Pinned.ShouldBeEmpty();
+        cargo.Decisions.Select(static d => (d.Candidate.Package.Value, d.Candidate.InstalledVersion.Value, d.Kind)).ShouldBe(
+            [("corepack", "0.30.0", UpdateDecisionKind.Allow), ("fd-find", "9.0.0", UpdateDecisionKind.Hold)],
+            "bat is pinned to the newest version, and corepack is checked although it is not installed.");
+        report.CheckedCount.ShouldBe(3);
+    }
+
+    [Fact]
+    public async Task Pinned_packages_need_network_access_too()
+    {
+        // Arrange
+        using var sources = CountingSources.Default();
+        var inventory = new PackageInventory(ScriptedProcessRunner.ByFileName(new Dictionary<string, ProcessOutput> { ["/fake/cargo"] = new(0, CargoList) }), All);
+
+        // Act
+        var report = await inventory.CheckUpdates(
+            Declared((PackageManagerKind.Cargo, ["bat=0.24.0"])), Age(7), NetworkAccess.Denied, sources.Create, includePinned: true, Cancel);
+
+        // Assert
+        report.Managers.ShouldHaveSingleItem().Error.ShouldNotBeNull().ShouldContain("not allowed", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Check_updates_lists_unsupported_managers_and_creates_no_sources_when_nothing_is_left()
     {
         // Arrange

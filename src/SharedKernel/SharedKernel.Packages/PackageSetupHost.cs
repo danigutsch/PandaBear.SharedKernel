@@ -37,6 +37,18 @@ public sealed class PackageSetupHost
         RepositoryRoot = PackageReaderSupport.RequireAbsolute(repositoryRoot, nameof(repositoryRoot));
     }
 
+    /// <summary>
+    /// Gets the platform to act for, such as <c>osx-arm64</c>, <c>linux-x64</c>, or <c>win-x64</c>, or <see langword="null"/> for the
+    /// one this process runs on. It selects the native Homebrew prefix and whether WinGet can be used.
+    /// </summary>
+    public string? Platform { get; init; }
+
+    /// <summary>
+    /// Gets whether the programs would run elevated, or <see langword="null"/> to ask the current process. Homebrew and WinGet
+    /// packages are never installed elevated.
+    /// </summary>
+    public bool? IsElevated { get; init; }
+
     /// <summary>Gets the lookup of unprivileged programs.</summary>
     internal IExecutableResolver Executables { get; }
 
@@ -54,4 +66,10 @@ public sealed class PackageSetupHost
 
     /// <summary>Gets the repository root.</summary>
     internal string RepositoryRoot { get; }
+
+    /// <summary>Gets the platform after the default.</summary>
+    internal string EffectivePlatform => Platform ?? ExternalPlatform.Current;
+
+    /// <summary>Gets whether the programs would run elevated, after the default.</summary>
+    internal bool RunsElevated => IsElevated ?? Environment.IsPrivilegedProcess;
 }

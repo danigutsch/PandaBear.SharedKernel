@@ -50,6 +50,44 @@ public sealed class UpdatesCommandTests
     }
 
     [Fact]
+    public async Task Pinned_packages_are_checked_on_request_and_shown_with_their_pin()
+    {
+        // Arrange
+        using var repository = CreateRepository("""{"version":1,"packages":{"cargo":["bat=0.24.0","fd-find=9.0.0"],"npm":["corepack=0.40.0"]},"minimumReleaseAgeDays":7}""");
+        var path = Path.Combine(repository.Path, PackagesConfiguration.RelativePath);
+        var before = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
+
+        // Act
+        var (exitCode, output, error) = await Run(repository.Path, Runner(), ResolveAll, Sources().ToSources, "--allow-network", "--include-pinned");
+        var after = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
+
+        // Assert
+        error.ShouldBe(string.Empty);
+        exitCode.ShouldBe(0);
+        output.ShouldContain("cargo: Allow bat 0.24.0 -> 0.26.1 (pinned to 0.24.0): ", StringComparison.Ordinal);
+        output.ShouldContain("cargo: Hold fd-find 9.0.0 -> 10.0.0 (pinned to 9.0.0): ", StringComparison.Ordinal);
+        output.ShouldEndWith("2 of 3 checked packages have a newer stable version.\n", StringComparison.Ordinal);
+        output.ShouldNotContain("not checked", StringComparison.Ordinal);
+        after.ShouldBe(before);
+    }
+
+    [Fact]
+    public async Task Pinned_packages_need_network_consent_too()
+    {
+        // Arrange
+        using var repository = CreateRepository("""{"version":1,"packages":{"cargo":["bat=0.24.0"]},"minimumReleaseAgeDays":7}""");
+        var runner = Runner();
+
+        // Act
+        var (exitCode, _, error) = await Run(repository.Path, runner, ResolveAll, ReviewToolHarness.RefuseNetwork, "--include-pinned");
+
+        // Assert
+        exitCode.ShouldBe(2);
+        error.ShouldContain("Nothing was contacted", StringComparison.Ordinal);
+        runner.Runs.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task An_empty_root_is_a_parse_error_before_anything_is_read_or_contacted()
     {
         // Arrange

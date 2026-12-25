@@ -27,7 +27,7 @@ internal sealed class PackageReviewWindow : Window
     public PackageReviewWindow(PackageReviewSession session)
     {
         _session = session;
-        _managerKinds = session.Edit is null ? session.Declared.Managers : Enum.GetValues<PackageManagerKind>();
+        _managerKinds = session.Managers;
         Title = "Package review";
 
         var managerPane = new FrameView { Title = "Managers" };

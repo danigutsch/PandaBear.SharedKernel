@@ -6,7 +6,7 @@ namespace SharedKernel.Packages;
 public static class PackageManagers
 {
     /// <summary>Gets the IDs of all managers, in enum order.</summary>
-    public static IReadOnlyList<string> Ids { get; } = ["apt", "cargo", "npm", "flatpak", "snap", "brew"];
+    public static IReadOnlyList<string> Ids { get; } = ["apt", "cargo", "npm", "flatpak", "snap", "brew", "winget"];
 
     /// <summary>Returns the ID of <paramref name="manager"/>.</summary>
     /// <param name="manager">The package manager.</param>
@@ -19,6 +19,7 @@ public static class PackageManagers
         PackageManagerKind.Flatpak => "flatpak",
         PackageManagerKind.Snap => "snap",
         PackageManagerKind.Brew => "brew",
+        PackageManagerKind.Winget => "winget",
         _ => throw new ArgumentOutOfRangeException(nameof(manager)),
     };
 
@@ -36,6 +37,7 @@ public static class PackageManagers
             "flatpak" => PackageManagerKind.Flatpak,
             "snap" => PackageManagerKind.Snap,
             "brew" => PackageManagerKind.Brew,
+            "winget" => PackageManagerKind.Winget,
             _ => null,
         };
         return manager is not null;

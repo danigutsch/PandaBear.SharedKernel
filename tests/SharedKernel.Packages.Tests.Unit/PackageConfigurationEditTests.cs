@@ -57,6 +57,27 @@ public sealed class PackageConfigurationEditTests
     }
 
     [Fact]
+    public async Task An_edit_keeps_the_optional_sections()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var repository = ConfigurationRepository.Create(
+            """{"version":1,"packages":{"brew":["example-app"]},"brew":{"casks":["example-app"],"disableAnalytics":true},"powershellModules":[{"name":"Example","minimumVersion":"5.7.1","repository":"PSGallery"}]}""");
+        var edit = await PackageConfigurationEdit.Open(repository.Path, ct);
+
+        // Act
+        await edit.Save(edit.Prepare(PackageManagerKind.Winget, ["Example.App"]).ShouldNotBeNull(), ct);
+        var saved = await PackagesConfiguration.Read(repository.Path, ct);
+
+        // Assert
+        saved.Packages.Managers.ShouldBe([PackageManagerKind.Brew, PackageManagerKind.Winget]);
+        var homebrew = saved.Setup.Homebrew.ShouldNotBeNull();
+        homebrew.Casks.ShouldNotBeNull().ShouldBe(["example-app"]);
+        homebrew.DisableAnalytics.ShouldBeTrue();
+        saved.Setup.PowerShellModules.ShouldHaveSingleItem().ShouldBe(new PowerShellModule("Example", "5.7.1", "PSGallery"));
+    }
+
+    [Fact]
     public async Task Saving_one_empty_manager_preserves_the_other_empty_declarations()
     {
         // Arrange

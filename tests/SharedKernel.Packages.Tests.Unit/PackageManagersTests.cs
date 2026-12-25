@@ -11,6 +11,7 @@ public sealed class PackageManagersTests
     [InlineData(PackageManagerKind.Flatpak, "flatpak")]
     [InlineData(PackageManagerKind.Snap, "snap")]
     [InlineData(PackageManagerKind.Brew, "brew")]
+    [InlineData(PackageManagerKind.Winget, "winget")]
     public void Each_manager_has_its_ID_and_the_ID_parses_back_to_it(PackageManagerKind manager, string id)
     {
         // Act

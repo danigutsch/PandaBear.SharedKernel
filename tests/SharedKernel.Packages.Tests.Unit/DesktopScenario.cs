@@ -1,0 +1,79 @@
+namespace SharedKernel.Packages.Tests.Unit;
+
+/// <summary>A repository with a declaration, a home directory, and the fake desktop that the setup prepares.</summary>
+internal sealed class DesktopScenario : IDisposable
+{
+    /// <summary>The native prefix of Homebrew on the platform of a new scenario.</summary>
+    public const string Prefix = "/opt/homebrew";
+
+    private readonly TemporaryDirectory _repository;
+    private readonly TemporaryDirectory _home = new();
+
+    /// <summary>Writes a declaration of <paramref name="packages"/> and any further <paramref name="sections"/>, for macOS with Homebrew.</summary>
+    public DesktopScenario(string packages, string sections = "")
+    {
+        _repository = ConfigurationRepository.Create($$"""{"version":1,"packages":{{packages}}{{(sections.Length == 0 ? "" : "," + sections)}}}""");
+        InstallHomebrew(Prefix, Prefix);
+    }
+
+    /// <summary>Gets the fake host.</summary>
+    public FakeDesktop Host { get; } = new();
+
+    /// <summary>Gets the home directory.</summary>
+    public string Home => _home.Path;
+
+    /// <summary>Gets or sets the platform of the host.</summary>
+    public string Platform { get; set; } = "osx-arm64";
+
+    /// <summary>Gets or sets whether the run is elevated.</summary>
+    public bool IsElevated { get; set; }
+
+    /// <summary>Gets or sets the programs that are not on <c>PATH</c>, which holds every other program, also a planted <c>brew</c>.</summary>
+    public IReadOnlyList<string> NotOnPath { get; set; } = [];
+
+    /// <summary>Creates a scenario on a Windows desktop.</summary>
+    public static DesktopScenario Windows(string packages, string sections = "") => new(packages, sections) { Platform = "win-x64" };
+
+    /// <summary>Returns the command line that installs one WinGet package.</summary>
+    public static string WingetInstall(string id) =>
+        $"/fake/winget install --id {id} --exact --source winget --no-upgrade --silent --disable-interactivity --accept-package-agreements --accept-source-agreements";
+
+    /// <summary>Makes the current account own a Homebrew installation.</summary>
+    public void InstallHomebrew(string prefix, string ownedPath)
+    {
+        Host.Owners[ownedPath] = Host.Account;
+        Host.Owners[prefix + "/bin/brew"] = Host.Account;
+    }
+
+    /// <summary>Plans the setup without changing anything.</summary>
+    public async Task<PackageSetupPlan> Plan()
+    {
+        var setup = await Setup();
+        return await setup.Plan(TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Applies the setup.</summary>
+    public async Task<PackageSetupReport> Apply(bool allowElevation = false)
+    {
+        var setup = await Setup();
+        return await setup.Apply(allowElevation, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Creates the setup of the host.</summary>
+    public async Task<PackageSetup> Setup() => new(
+        await PackagesConfiguration.Read(_repository.Path, TestContext.Current.CancellationToken),
+        new PackageSetupHost(
+            new ExecutableMap(command => NotOnPath.Contains(command) ? null : "/fake/" + command),
+            Host, Host, static () => throw new InvalidOperationException("Nothing is downloaded."), Home, _repository.Path)
+        {
+            Platform = Platform,
+            IsElevated = IsElevated,
+        });
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _repository.Dispose();
+        _home.Dispose();
+    }
+}

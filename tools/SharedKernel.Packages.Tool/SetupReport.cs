@@ -6,7 +6,10 @@ namespace SharedKernel.Packages.Tool;
 /// <summary>Prints the pending steps, the package changes, and the problems that <c>plan</c> and <c>apply</c> report.</summary>
 internal static class SetupReport
 {
-    /// <summary>Prints every pending step and package change in the order in which <c>apply</c> runs them.</summary>
+    /// <summary>
+    /// Prints every pending step and package change in the order in which <c>apply</c> runs them, then the Homebrew packages that
+    /// are installed and not declared.
+    /// </summary>
     /// <param name="plan">The plan.</param>
     /// <param name="format">Builds a line from the ID of the phase or manager, the action, and the privilege.</param>
     /// <param name="output">The writer of the lines.</param>
@@ -14,10 +17,12 @@ internal static class SetupReport
     public static async Task WritePending(
         PackageSetupPlan plan, Func<string, string, PackageChangePrivilege, string> format, TextWriter output, CancellationToken cancellationToken)
     {
-        var steps = plan.Steps.ToLookup(static step => step.Phase == PackageSetupPhase.Connections, step => format(Id(step.Phase), step.Description, step.Privilege));
+        var steps = plan.Steps.ToLookup(static step => step.Phase > PackageSetupPhase.Packages, step => format(Id(step.Phase), step.Description, step.Privilege));
         var changes = plan.Packages.Managers.SelectMany(manager => manager.Changes.Select(change =>
             format(PackageManagers.Id(manager.Manager), PlanCommand.Action(change), SystemPackageInstaller.Classify(manager.Manager, change))));
-        foreach (var line in steps[false].Concat(changes).Concat(steps[true]))
+        var undeclared = plan.UndeclaredHomebrewPackages.Select(static name =>
+            $"{PackageManagers.Id(PackageManagerKind.Brew)}: {ControlCharacters.Escape(name)} is installed and not declared; it is not changed.");
+        foreach (var line in steps[false].Concat(changes).Concat(steps[true]).Concat(undeclared))
         {
             await output.WriteLineAsync(line.AsMemory(), cancellationToken).ConfigureAwait(false);
         }
@@ -27,7 +32,7 @@ internal static class SetupReport
     public static async Task WriteAttempts(PackageSetupReport report, TextWriter output, CancellationToken cancellationToken)
     {
         var steps = report.Steps.ToLookup(
-            static execution => execution.Step.Phase == PackageSetupPhase.Connections,
+            static execution => execution.Step.Phase > PackageSetupPhase.Packages,
             static execution => $"{Id(execution.Step.Phase)}: {execution.Step.Description}: {Outcome(execution.Outcome, execution.Detail)}");
         var changes = report.Packages.Select(static execution =>
             $"{PlanCommand.Describe(execution.Manager, execution.Change)}: {Outcome(execution.Outcome, execution.Detail)}");
@@ -64,7 +69,9 @@ internal static class SetupReport
         PackageSetupPhase.Prerequisites => "prerequisites",
         PackageSetupPhase.Remotes => "remotes",
         PackageSetupPhase.Tools => "tools",
+        PackageSetupPhase.Homebrew => "homebrew",
         PackageSetupPhase.Connections => "connections",
+        PackageSetupPhase.Modules => "modules",
         _ => throw new ArgumentOutOfRangeException(nameof(phase)),
     };
 

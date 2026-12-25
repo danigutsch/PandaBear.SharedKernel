@@ -28,18 +28,25 @@ internal static class UpdatesCommand
         {
             Description = "Required. Allows requests to osv.dev, crates.io, and registry.npmjs.org. Without it nothing is contacted and the command refuses.",
         };
+        var pinnedOption = new System.CommandLine.Option<bool>("--include-pinned")
+        {
+            Description = "Also checks the packages that are pinned to an exact version, from their pin. The declaration is not edited.",
+        };
         var command = new Command("updates", "Judge the newest stable version of each declared cargo and npm package against advisories and the minimum release age. Changes nothing.")
         {
             rootOption,
             ageOption,
             networkOption,
+            pinnedOption,
         };
         command.SetAction(async (parseResult, cancellationToken) => await PackagesCommandLine.Execute(
             parseResult,
             async (output, error) => await Run(
                 rootOption.GetExistingDirectory(parseResult),
-                parseResult.GetValue(ageOption),
-                parseResult.GetValue(networkOption) ? NetworkAccess.Allowed : NetworkAccess.Denied,
+                new UpdatesOptions(
+                    parseResult.GetValue(networkOption) ? NetworkAccess.Allowed : NetworkAccess.Denied,
+                    parseResult.GetValue(ageOption),
+                    parseResult.GetValue(pinnedOption)),
                 host,
                 createSources,
                 output,
@@ -58,30 +65,30 @@ internal static class UpdatesCommand
     /// </summary>
     public static async Task<int> Run(
         string root,
-        int? minimumAgeDays,
-        NetworkAccess access,
+        UpdatesOptions options,
         PackageHost host,
         Func<UpdateSources> createSources,
         TextWriter output,
         TextWriter error,
         CancellationToken cancellationToken)
     {
-        if (access != NetworkAccess.Allowed)
+        if (options.Access != NetworkAccess.Allowed)
         {
             await error.WriteLineAsync(RefusalMessage.AsMemory(), cancellationToken).ConfigureAwait(false);
             return PlanCommand.FailureExitCode;
         }
 
         var configuration = await PackagesConfiguration.Read(root, cancellationToken).ConfigureAwait(false);
-        var minimumAge = ResolveMinimumAge(configuration, minimumAgeDays);
+        var minimumAge = ResolveMinimumAge(configuration, options.MinimumAgeDays);
         if (minimumAge.IsFailure)
         {
             await error.WriteLineAsync(ControlCharacters.Escape(minimumAge.ErrorDetails.Detail).AsMemory(), cancellationToken).ConfigureAwait(false);
             return PlanCommand.FailureExitCode;
         }
 
-        var inventory = await host.Inventory(configuration, cancellationToken).ConfigureAwait(false);
-        var report = await inventory.CheckUpdates(configuration.Packages, minimumAge.Value, access, createSources, cancellationToken).ConfigureAwait(false);
+        var inventory = await host.Setup(configuration, root).Inventory(cancellationToken).ConfigureAwait(false);
+        var report = await inventory.CheckUpdates(
+            options.Select(configuration.Packages), minimumAge.Value, options.Access, createSources, options.IncludePinned, cancellationToken).ConfigureAwait(false);
         foreach (var manager in report.Unsupported)
         {
             await output.WriteLineAsync($"{PackageManagers.Id(manager)}: not supported by updates, which has release dates for cargo and npm only; skipped.".AsMemory(), cancellationToken).ConfigureAwait(false);
@@ -101,7 +108,7 @@ internal static class UpdatesCommand
 
         foreach (var manager in report.Managers)
         {
-            await Write(manager, output, error, cancellationToken).ConfigureAwait(false);
+            await Write(manager, configuration.Packages.For(manager.Manager), output, error, cancellationToken).ConfigureAwait(false);
         }
 
         if (report.HasFailure)
@@ -139,7 +146,8 @@ internal static class UpdatesCommand
             : Result.Error<MinimumReleaseAge>($"Give {AgeOptionName} or set minimumReleaseAgeDays in {PackagesConfiguration.RelativePath}.");
     }
 
-    private static async Task Write(ManagerUpdates manager, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    private static async Task Write(
+        ManagerUpdates manager, IReadOnlyList<PackageRequirement> declared, TextWriter output, TextWriter error, CancellationToken cancellationToken)
     {
         var id = PackageManagers.Id(manager.Manager);
         foreach (var pinned in manager.Pinned)
@@ -161,7 +169,8 @@ internal static class UpdatesCommand
         foreach (var decision in manager.Decisions)
         {
             var candidate = decision.Candidate;
-            await output.WriteLineAsync($"{id}: {decision.Kind} {candidate.Package} {candidate.InstalledVersion} -> {candidate.CandidateVersion}: {decision.Reason}".AsMemory(), cancellationToken).ConfigureAwait(false);
+            var pin = declared.FirstOrDefault(requirement => requirement.Name == candidate.Package)?.Version is { } version ? $" (pinned to {version})" : string.Empty;
+            await output.WriteLineAsync($"{id}: {decision.Kind} {candidate.Package} {candidate.InstalledVersion} -> {candidate.CandidateVersion}{pin}: {decision.Reason}".AsMemory(), cancellationToken).ConfigureAwait(false);
         }
     }
 }

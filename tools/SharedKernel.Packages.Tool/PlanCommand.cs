@@ -25,12 +25,16 @@ internal static class PlanCommand
     /// <summary>
     /// Returns 0 when nothing is pending, <see cref="DifferencesExitCode"/> when something is missing or differs, and
     /// <see cref="FailureExitCode"/> when a tool cannot be found or read or the configuration is invalid.
-    /// Nothing is run before the configuration is valid.
+    /// Nothing is run before the configuration is valid. With <paramref name="manager"/>, only that manager is looked at.
     /// </summary>
-    public static async Task<int> Run(string root, PackageHost host, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public static async Task<int> Run(
+        string root, PackageManagerKind? manager, PackageHost host, TextWriter output, TextWriter error, CancellationToken cancellationToken)
     {
         var configuration = await PackagesConfiguration.Read(root, cancellationToken).ConfigureAwait(false);
-        var plan = await host.Setup(configuration, root).Plan(cancellationToken).ConfigureAwait(false);
+        var setup = host.Setup(configuration, root);
+        var plan = manager is { } only
+            ? await setup.Plan(only, cancellationToken).ConfigureAwait(false)
+            : await setup.Plan(cancellationToken).ConfigureAwait(false);
         await SetupReport.WritePending(plan, static (id, action, _) => $"{id}: {action}", output, cancellationToken).ConfigureAwait(false);
         await SetupReport.WriteProblems(plan, error, cancellationToken).ConfigureAwait(false);
         if (!plan.IsComplete)

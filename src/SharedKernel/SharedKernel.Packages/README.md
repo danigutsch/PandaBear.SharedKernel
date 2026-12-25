@@ -64,7 +64,7 @@ var updates = await inventory.CheckUpdates(
   and which exit codes they map to. `Plan` lists each manager whose listing
   program is missing in `PackagePlanReport.MissingTools` and plans the others; each `ManagerPlan`
   carries its changes or the reason its installed list could not be read. `CheckUpdates` judges the declared, installed,
-  unpinned cargo and npm packages; other managers are `Unsupported`, pinned packages and packages the registry does not
+  unpinned cargo and npm packages, and with `includePinned` the pinned ones from their pin; other managers are `Unsupported`, pinned packages and packages the registry does not
   know are listed per `ManagerUpdates`, and a failed list or lookup gives that manager an `Error` and no decisions. It
   creates the `UpdateSources` only when there is a manager to check and disposes them before it returns.
   `PackageUpdatesReport.HasFailure` and `HasSkipped` tell a complete answer from a partial one. Error texts can carry
@@ -83,15 +83,16 @@ var updates = await inventory.CheckUpdates(
   `DeclaredPackages.SetFor` returns that immutable set for a manager. The declaration also checks ownership across
   managers.
 - `IPackageReader` is the read contract. `AptPackageReader` (`dpkg-query`), `CargoPackageReader` (`cargo install --list`),
-  `NpmPackageReader` (`npm ls --global --json`), `FlatpakPackageReader` (`flatpak list --system --app`), `SnapPackageReader` (`snap list`), and
-  `BrewPackageReader` (`brew list --versions`) run their tool through
+  `NpmPackageReader` (`npm ls --global --json`), `FlatpakPackageReader` (`flatpak list --system --app`), `SnapPackageReader` (`snap list`),
+  `BrewPackageReader` (`brew list --versions`), and the WinGet reader of `PackageInventory` (`winget export` to a private temporary file) run their tool through
   `IProcessRunner` from `PandaBear.SharedKernel.Processes`, from an absolute path, without a shell, and in the `C` locale. A tool that cannot run, runs too long, exits non-zero, or prints a line that cannot be read is an error result whose message
   carries the first line of the tool's error output, never an empty list. Cancellation still throws. A package listed twice is an
   error. apt reports held packages as installed and a partly installed package as an error to repair. A
   Flatpak application without a version text is identified by its branch. The Flatpak reader lists the system
   installation only, which is where `SystemPackageInstaller` installs; a user installation is not read. The snap reader checks and skips the table
   header and lists base snaps such as `core24`. The brew reader treats a formula with more than one installed version as an
-  error (run `brew cleanup`); empty brew output is an empty list.
+  error (run `brew cleanup`); empty brew output is an empty list. The WinGet reader
+  accepts only the community source, gives every package the version `unknown`, and `PackageInventory` compares its identifiers without case.
 - Hosts pass `BoundedProcessRunner` from the Processes package: a two-minute limit and a limit of 8 Mi characters on each
   of the standard output and the standard error it keeps. Output above the limit ends the process; a process that leaves its
   output open after it exits is an error, and cancellation kills it. Tests use a fake `IProcessRunner` and, where the tools
@@ -107,7 +108,7 @@ var updates = await inventory.CheckUpdates(
   ordered. Every result includes its reason and uses the caller's evaluation time.
 - `AdvisoryVersionRange` records a SemVer interval from its introduction, inclusive, to its explicit fix, exclusive.
   Either bound can be absent. An advisory can also list exact affected versions. Reviewing a pin uses its version as
-  a lower bound for the proposed change. Inventory continues to skip packages with exact declared pins.
+  a lower bound for the proposed change. `CheckUpdates` skips packages with exact declared pins unless `includePinned` is set.
 
 - `IAdvisorySource`, `IReleaseDateSource` and `ILatestVersionSource` supply the policy's inputs. A failed, refused,
   oversized, or partial lookup is a failed `Result`, never an empty list, and every call takes a `NetworkAccess` that is
@@ -139,7 +140,8 @@ could avoid.
 ## Setup
 
 `PackageSetup` brings a host to the whole declaration of `PackagesConfiguration`: vendor apt repositories and their index,
-prerequisite apt packages, system Flatpak remotes, mise tools, the packages, and snap connections, in this order.
+prerequisite apt packages, system Flatpak remotes, mise tools, the state of Homebrew, the packages, snap connections, and PowerShell
+modules, in this order.
 
 ```csharp
 var setup = new PackageSetup(configuration, new PackageSetupHost(
@@ -150,12 +152,18 @@ var report = await setup.Apply(allowElevation: approved, ct);
 
 - `Plan` reads only, never through `sudo`, and creates no HTTP client. `PackageSetupPlan.Steps` lists the pending steps with their
   privilege, `Problems` what a phase could not determine, and `Packages` the package plan.
+  `UndeclaredHomebrewPackages` is information and never counts as pending. `Plan` with a `PackageManagerKind` covers one manager and the
+  phases that prepare or use it.
+- `PackageSetupHost.Platform` and `IsElevated` default to the current process. They select the Homebrew prefix and refuse WinGet outside
+  Windows, and WinGet and Homebrew in an elevated process. A refused manager is in `MissingTools` with a `Detail`.
 - `Apply` attempts each phase and plans again. `PackageSetupReport.IsComplete` means that every attempt succeeded and the second plan is
-  complete and empty. A failed step does not stop later ones, but packages of apt and Flatpak are not attempted while the
-  declared sources of that manager are not in place.
+  complete and empty. A failed step does not stop later ones, but packages of apt, Flatpak, and Homebrew are not attempted while the
+  declared sources of that manager are not in place, or Homebrew is not as declared.
 - Elevated programs have fixed paths under `/usr/bin` and run through `/usr/bin/sudo`. Root installs files only from a directory that it
-  owns, after it verified their digest there. `PackagePrograms` applies `PackageInstallationPolicy.SearchPaths` to unprivileged
-  programs only.
+  owns, after it verified their digest there. `PackageInstallationPolicy.SearchPaths` applies to unprivileged
+  programs only, and never to `brew`, which comes from its declared prefix.
+- `Inventory` returns the inventory with the programs that the declaration selects. Use it instead of a `PackageInventory` over `PATH`
+  when Homebrew, WinGet, search paths, or npm through mise are declared.
 - The [tool README](../../../tools/SharedKernel.Packages.Tool/README.md#sources-prerequisites-and-tools) describes the format and every step.
 
 ## Convergence
@@ -181,7 +189,7 @@ succeeds and that plan is empty. Retrying replans against the state that actuall
 state at the execution boundary so a change already satisfied at that point is safe to repeat. For an installation with a
 checksum pin, the executor must verify the artifact before installing it. Installed-state readers verify version convergence.
 
-`SystemPackageInstaller` is the shipped executor for apt, snap, Flatpak, cargo-binstall and npm. Its static `Classify`
+`SystemPackageInstaller` is the shipped executor for apt, snap, Flatpak, cargo-binstall, npm, Homebrew and WinGet. Its static `Classify`
 says which changes need elevation and which it refuses, so a host passes it to `PackageApplyPorts` as both executors and
 keeps its own approval of elevation:
 
@@ -190,10 +198,12 @@ var installer = new SystemPackageInstaller(PathExecutableResolver.Default, new S
 var ports = new PackageApplyPorts(installer, SystemPackageInstaller.Classify, installer, (manager, change) => approved);
 ```
 
-apt, snap and Flatpak run through `/usr/bin/sudo` from fixed paths. cargo and npm require an exact version. A checksum pin
+apt, snap and Flatpak run through `/usr/bin/sudo` from fixed paths. The others run as the caller. cargo and npm require an exact version; Homebrew
+and WinGet accept none. Used alone, the installer starts the `brew` and `winget` that its resolver finds, installs every Homebrew
+package as a formula, and does not check elevation; `PackageSetup` adds the prefix, the environment, the casks, and the refusals. A checksum pin
 is honoured for apt only, through `AptBootstrap`. `MisePackageTools.Select` finds the npm of the active mise installation;
 use it as the resolver and `Wrap` the runners of both the inventory and the installer, so npm is read and installed through
-`mise exec`. `PackagePrograms.Select` does this for a declaration and adds its search paths. `PackagesConfiguration.Installation` carries the declaration's choices.
+`mise exec`. `PackageSetup` does this for a declaration and adds its search paths. `PackagesConfiguration.Installation` carries the declaration's choices.
 
 The CLI offers `plan`, `apply`, `updates`, and a terminal `review` view with confirmed changes to the package declaration.
 

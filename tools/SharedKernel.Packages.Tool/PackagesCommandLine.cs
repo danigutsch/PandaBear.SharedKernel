@@ -50,6 +50,7 @@ internal static class PackagesCommandLine
             parseResult,
             async (output, error) => await PlanCommand.Run(
                 rootOption.GetExistingDirectory(parseResult),
+                manager: null,
                 host,
                 output,
                 error,
@@ -90,12 +91,16 @@ internal static class PackagesCommandLine
         }
     }
 
-    /// <summary>Prints that each missing program was not found.</summary>
+    /// <summary>Prints why each program cannot be used.</summary>
     public static async Task WriteMissing(TextWriter error, IReadOnlyList<MissingTool> missing, CancellationToken cancellationToken)
     {
         foreach (var tool in missing)
         {
-            await error.WriteLineAsync($"{tool.Executable} was not found on PATH; the declared {PackageManagers.Id(tool.Manager)} packages await it.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            var id = PackageManagers.Id(tool.Manager);
+            var line = tool.Detail is { } detail
+                ? $"{id}: {ControlCharacters.Escape(detail)} The declared packages await it."
+                : $"{tool.Executable} was not found on PATH; the declared {id} packages await it.";
+            await error.WriteLineAsync(line.AsMemory(), cancellationToken).ConfigureAwait(false);
         }
     }
 

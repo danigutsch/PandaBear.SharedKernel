@@ -4,6 +4,28 @@ namespace SharedKernel.Packages.Tests.Unit;
 [Trait(TestTraitNames.CapabilityName, "Packages")]
 public sealed class PackageSetupTests
 {
+    [Fact]
+    public async Task A_plan_of_one_manager_holds_only_its_phases_and_packages()
+    {
+        // Arrange
+        using var scenario = new DesktopScenario(
+            """{"brew":["example-tool"],"cargo":["example=1.2.3"]}""",
+            """ "brew":{"disableAnalytics":true},"powershellModules":[{"name":"Example","minimumVersion":"1.0.0","repository":"PSGallery"}]""");
+        scenario.Host.Analytics = "InfluxDB analytics are enabled.\n";
+        var setup = await scenario.Setup();
+
+        // Act
+        var brew = await setup.Plan(PackageManagerKind.Brew, TestContext.Current.CancellationToken);
+        var cargo = await setup.Plan(PackageManagerKind.Cargo, TestContext.Current.CancellationToken);
+
+        // Assert
+        brew.Steps.ShouldHaveSingleItem().Phase.ShouldBe(PackageSetupPhase.Homebrew);
+        brew.Packages.Managers.ShouldHaveSingleItem().Manager.ShouldBe(PackageManagerKind.Brew);
+        cargo.Steps.ShouldBeEmpty();
+        cargo.Packages.Managers.ShouldHaveSingleItem().Manager.ShouldBe(PackageManagerKind.Cargo);
+        scenario.Host.Commands.ShouldNotContain(static command => command.Contains("pwsh", StringComparison.Ordinal));
+    }
+
     private const string Prerequisites = """ "prerequisites":{"apt":["flatpak","snapd"]}""";
 
     [LinuxFact]

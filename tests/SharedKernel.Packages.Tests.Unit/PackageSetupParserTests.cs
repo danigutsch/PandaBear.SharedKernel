@@ -142,6 +142,22 @@ public sealed class PackageSetupParserTests
     [InlineData("installation", """{"searchPaths":["../bin"]}""", "$.installation.searchPaths[0] ")]
     [InlineData("installation", """{"searchPaths":[".bin:/tmp"]}""", "$.installation.searchPaths[0] ")]
     [InlineData("installation", """{"searchPaths":[null]}""", "$.installation.searchPaths[0] ")]
+    [InlineData("powershellModules", """[{"name":"Example*","minimumVersion":"1.0.0","repository":"PSGallery"}]""", "$.powershellModules[0].name ")]
+    [InlineData("powershellModules", """[{"name":"Example","minimumVersion":"1","repository":"PSGallery"}]""", "$.powershellModules[0].minimumVersion ")]
+    [InlineData("powershellModules", """[{"name":"Example","minimumVersion":"1.0.0-preview","repository":"PSGallery"}]""", "$.powershellModules[0].minimumVersion ")]
+    [InlineData("powershellModules", """[{"name":"Example","minimumVersion":" 1.0.0","repository":"PSGallery"}]""", "$.powershellModules[0].minimumVersion ")]
+    [InlineData("powershellModules", """[{"name":"Example","minimumVersion":"1.0.0","repository":"PS Gallery"}]""", "$.powershellModules[0].repository ")]
+    [InlineData("powershellModules", """[{"name":"Example","minimumVersion":"1.0.0","repository":"PSGallery"},{"name":"EXAMPLE","minimumVersion":"1.0.0","repository":"PSGallery"}]""", "$.powershellModules[1] repeats EXAMPLE.")]
+    [InlineData("powershellModules", "[null]", "$.powershellModules[0] must not be null.")]
+    [InlineData("brew", """{"prefix":"homebrew"}""", "$.brew.prefix ")]
+    [InlineData("brew", """{"prefix":"/opt/../srv"}""", "$.brew.prefix ")]
+    [InlineData("brew", """{"prefix":"/opt/home brew"}""", "$.brew.prefix ")]
+    [InlineData("brew", """{"prefix":"/"}""", "$.brew.prefix ")]
+    [InlineData("brew", """{"casks":["example-app"]}""", "$.brew.casks[0] must be an entry of $.packages.brew.")]
+    [InlineData("brew", """{"casks":["--force"]}""", "$.brew.casks[0] must be a Homebrew name.")]
+    [InlineData("brew", """{"casks":[null]}""", "$.brew.casks[0] must not be null.")]
+    [InlineData("brew", """{"forbidden":["user/tap/tool"]}""", "$.brew.forbidden[0] must be a Homebrew name.")]
+    [InlineData("brew", """{"forbidden":["one","one"]}""", "$.brew.forbidden[1] repeats one.")]
     public async Task An_invalid_entry_is_refused_with_its_path(string section, string content, string expected)
     {
         // Act
@@ -169,6 +185,10 @@ public sealed class PackageSetupParserTests
     [InlineData("snapConnections", """[{"snap":"tool","plug":"network","force":true}]""")]
     [InlineData("mise", """{}""")]
     [InlineData("mise", """{"tools":null}""")]
+    [InlineData("brew", """{"account":"other"}""")]
+    [InlineData("powershellModules", """[{"name":"Example","minimumVersion":"1.0.0"}]""")]
+    [InlineData("powershellModules", """[{"name":"Example","minimumVersion":"1.0.0","repository":"PSGallery","scope":"AllUsers"}]""")]
+    [InlineData("brew", """{"allowSudo":"yes"}""")]
     public async Task An_unknown_repeated_or_missing_member_is_refused(string section, string content)
     {
         // Act

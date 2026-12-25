@@ -24,7 +24,9 @@ public sealed class SystemPackageInstallerTests
     [InlineData(PackageManagerKind.Npm, "@example/cli", "1.2.3-rc.1", PackageChangePrivilege.Unprivileged)]
     [InlineData(PackageManagerKind.Npm, "owner/repository", "1.0.0", PackageChangePrivilege.Unsupported)]
     [InlineData(PackageManagerKind.Npm, "example", "file:local.tgz", PackageChangePrivilege.Unsupported)]
-    [InlineData(PackageManagerKind.Brew, "example", null, PackageChangePrivilege.Unsupported)]
+    [InlineData(PackageManagerKind.Brew, "example@1.2", null, PackageChangePrivilege.Unprivileged)]
+    [InlineData(PackageManagerKind.Brew, "example", "1.2.3", PackageChangePrivilege.Unsupported)]
+    [InlineData(PackageManagerKind.Brew, "Example", null, PackageChangePrivilege.Unsupported)]
     public void Only_a_change_that_can_be_installed_safely_is_classified(PackageManagerKind manager, string name, string? version, PackageChangePrivilege expected)
     {
         // Act
@@ -54,6 +56,7 @@ public sealed class SystemPackageInstallerTests
     [InlineData(PackageManagerKind.Snap, "example", null, "/usr/bin/sudo", "-- /usr/bin/snap install example")]
     [InlineData(PackageManagerKind.Flatpak, "org.example.App", null, "/usr/bin/sudo", "-- /usr/bin/flatpak install --system --noninteractive flathub org.example.App")]
     [InlineData(PackageManagerKind.Npm, "@example/cli", "1.2.3", "/fake/npm", "install --global -- @example/cli@1.2.3")]
+    [InlineData(PackageManagerKind.Brew, "example", null, "/fake/brew", "install --formula example")]
     [InlineData(PackageManagerKind.Cargo, "example", "1.2.3", "/fake/cargo-binstall", "-y --disable-strategies compile --maximum-resolution-timeout 60 example@1.2.3")]
     public async Task A_change_runs_one_program_outside_the_callers_directory(
         PackageManagerKind manager, string name, string? version, string executable, string arguments)

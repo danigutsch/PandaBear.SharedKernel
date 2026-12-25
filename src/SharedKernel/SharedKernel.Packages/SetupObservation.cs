@@ -5,6 +5,9 @@ namespace SharedKernel.Packages;
 /// <param name="Problems">What could not be determined or must be resolved by the user.</param>
 internal sealed record SetupObservation(IReadOnlyList<SetupStep> Steps, IReadOnlyList<string> Problems)
 {
+    /// <summary>Gets the names of what is installed and not declared, which is information only.</summary>
+    public IReadOnlyList<string> Undeclared { get; init; } = [];
+
     /// <summary>Gets the observation of a phase that needs nothing.</summary>
     public static SetupObservation Nothing { get; } = new([], []);
 

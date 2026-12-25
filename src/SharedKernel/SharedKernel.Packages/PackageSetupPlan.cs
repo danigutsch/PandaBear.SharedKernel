@@ -20,6 +20,12 @@ public sealed class PackageSetupPlan
     /// <summary>Gets the plan of the declared packages.</summary>
     public PackagePlanReport Packages { get; }
 
+    /// <summary>
+    /// Gets the Homebrew formulae installed on request and the casks that the declaration does not name, ordered by name. They are
+    /// information: nothing removes them, and they do not count as pending.
+    /// </summary>
+    public IReadOnlyList<string> UndeclaredHomebrewPackages { get; internal init; } = [];
+
     /// <summary>Gets whether every phase and every installed list was read, so the pending changes are the whole answer.</summary>
     public bool IsComplete => Problems.Count == 0 && Packages.IsComplete;
 

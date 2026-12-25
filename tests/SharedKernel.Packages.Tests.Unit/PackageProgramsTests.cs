@@ -66,7 +66,10 @@ public sealed class PackageProgramsTests
 
         // Act
         var programs = await PackagePrograms.Select(
-            configuration, InstallerSamples.Executables(), runner, repository.Path, TestContext.Current.CancellationToken);
+            configuration,
+            new PackageSetupHost(
+                InstallerSamples.Executables(), runner, runner, static () => throw new InvalidOperationException("Nothing is downloaded."), repository.Path, repository.Path),
+            TestContext.Current.CancellationToken);
 
         // Assert
         programs.Wrap(runner).ShouldBeSameAs(runner);

@@ -8,6 +8,14 @@ namespace SharedKernel.Packages.Tool;
 internal sealed record PackageReviewSession(
     DeclaredPackages Declared, PackagePlanReport Plan, PackageUpdatesReport? Updates, PackageConfigurationEdit? Edit = null)
 {
+    /// <summary>Gets the only manager under review, or <see langword="null"/> for all of them.</summary>
+    public PackageManagerKind? Only { get; init; }
+
+    /// <summary>Gets the managers that the window lists: the one under review, every manager that can be edited, or the declared ones.</summary>
+    public IReadOnlyList<PackageManagerKind> Managers => Only is { } manager
+        ? [manager]
+        : Edit is null ? Declared.Managers : Enum.GetValues<PackageManagerKind>();
+
     /// <summary>Gets or sets the validated file contents selected by explicit confirmation.</summary>
     public byte[]? ConfirmedEdit { get; set; }
 
@@ -28,7 +36,7 @@ internal sealed record PackageReviewSession(
         }
         else if (Plan.MissingTools.FirstOrDefault(tool => tool.Manager == manager) is { } missing)
         {
-            lines.Add($"Installed state unavailable. Missing on PATH: {missing.Executable}.");
+            lines.Add($"Installed state unavailable. {missing.Detail ?? $"Missing on PATH: {missing.Executable}."}");
         }
 
         foreach (var requirement in Declared.For(manager))

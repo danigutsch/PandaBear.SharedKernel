@@ -17,18 +17,21 @@ internal sealed class PackageHost(
     /// <summary>Gets the user's home directory, or <see langword="null"/> when it is unknown.</summary>
     public string? HomeDirectory => homeDirectory;
 
+    /// <summary>Gets the platform to act for, or <see langword="null"/> for the one this process runs on.</summary>
+    public string? Platform { get; init; }
+
+    /// <summary>Gets whether the programs would run elevated, or <see langword="null"/> to ask the current process.</summary>
+    public bool? IsElevated { get; init; }
+
     /// <summary>Creates the installer of external assets below <paramref name="home"/> for the repository at <paramref name="root"/>.</summary>
     public ExternalAssetInstaller Externals(HttpClient client, string home, string root) => new(client, executables, home, root);
-
-    /// <summary>Creates the read-only inventory for <paramref name="configuration"/>.</summary>
-    public async Task<PackageInventory> Inventory(PackagesConfiguration configuration, CancellationToken cancellationToken)
-    {
-        var programs = await PackagePrograms.Select(configuration, executables, observer, _startDirectory, cancellationToken).ConfigureAwait(false);
-        return new PackageInventory(programs.Wrap(observer), programs);
-    }
 
     /// <summary>Creates the setup of this host for the declaration of the repository at <paramref name="root"/>.</summary>
     public PackageSetup Setup(PackagesConfiguration configuration, string root) => new(
         configuration,
-        new PackageSetupHost(executables, observer, installer, createClient ?? ExternalsCommand.CreateClient, _startDirectory, root));
+        new PackageSetupHost(executables, observer, installer, createClient ?? ExternalsCommand.CreateClient, _startDirectory, root)
+        {
+            Platform = Platform,
+            IsElevated = IsElevated,
+        });
 }

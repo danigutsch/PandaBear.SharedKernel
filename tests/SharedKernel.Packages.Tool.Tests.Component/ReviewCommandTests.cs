@@ -42,6 +42,85 @@ public sealed class ReviewCommandTests
     }
 
     [Fact]
+    public async Task A_review_of_one_manager_reads_and_reports_only_that_manager()
+    {
+        // Arrange
+        using var repository = PackagesToolHarness.CreateRepository(
+            """{"version":1,"packages":{"cargo":["bat","missing"],"npm":["absent=1.0.0"]},"minimumReleaseAgeDays":7,"mise":{"tools":[{"name":"node","version":"24"}]}}""");
+        var runner = UpdatesToolHarness.Runner();
+
+        // Act
+        var (exitCode, output, error) = await Run(repository.Path, runner, Redirected, RefuseNetwork, "review", "--manager", "cargo");
+
+        // Assert
+        error.ShouldBe(string.Empty);
+        output.ShouldBe("cargo: install missing\n1 of 2 declared packages need a change.\n");
+        exitCode.ShouldBe(1);
+        runner.Runs.ShouldHaveSingleItem().FileName.ShouldBe("/fake/cargo");
+    }
+
+    [Fact]
+    public async Task A_network_review_of_one_manager_checks_only_that_manager()
+    {
+        // Arrange
+        using var repository = PackagesToolHarness.CreateRepository(
+            """{"version":1,"packages":{"cargo":["bat"],"npm":["corepack"],"apt":["git"]},"minimumReleaseAgeDays":7}""");
+
+        // Act
+        var (exitCode, output, error) = await Run(
+            repository.Path, UpdatesToolHarness.Runner(), Redirected, UpdatesToolHarness.Sources().ToSources, "review", "--allow-network", "--manager", "npm");
+
+        // Assert
+        error.ShouldBe(string.Empty);
+        output.ShouldStartWith("npm: Allow corepack 0.35.0 -> 0.40.0: ", StringComparison.Ordinal);
+        output.ShouldNotContain("cargo", StringComparison.Ordinal);
+        output.ShouldNotContain("apt", StringComparison.Ordinal);
+        exitCode.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task An_interactive_review_of_one_manager_offers_only_that_manager()
+    {
+        // Arrange
+        using var repository = PackagesToolHarness.CreateRepository("""{"version":1,"packages":{"cargo":["bat"],"npm":["corepack"]}}""");
+        var runner = UpdatesToolHarness.Runner();
+        PackageReviewSession? session = null;
+        var terminal = new PackageReviewTerminal(static () => true, (report, _) =>
+        {
+            session = report;
+            return report.ExitCode;
+        });
+
+        // Act
+        var (exitCode, _, _) = await Run(repository.Path, runner, terminal, RefuseNetwork, "review", "--manager", "npm");
+
+        // Assert
+        exitCode.ShouldBe(0);
+        session.ShouldNotBeNull().Managers.ShouldBe([PackageManagerKind.Npm]);
+        session.Declared.Managers.ShouldBe([PackageManagerKind.Npm]);
+        runner.Runs.ShouldHaveSingleItem().FileName.ShouldBe("/fake/npm");
+    }
+
+    [Theory]
+    [InlineData("pip")]
+    [InlineData("Cargo")]
+    [InlineData("6")]
+    public async Task An_unknown_manager_is_refused_before_anything_is_read(string manager)
+    {
+        // Arrange
+        using var repository = PackagesToolHarness.CreateRepository(CargoConfiguration);
+        var runner = UpdatesToolHarness.Runner();
+
+        // Act
+        var (exitCode, _, error) = await Run(repository.Path, runner, Redirected, RefuseNetwork, "review", "--manager", manager);
+
+        // Assert
+        exitCode.ShouldBe(1);
+        error.ShouldContain("cargo", StringComparison.Ordinal);
+        runner.Runs.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task A_redirected_network_review_reuses_update_output_and_exit_codes()
     {
         // Arrange

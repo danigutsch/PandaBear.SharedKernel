@@ -8,7 +8,9 @@ namespace SharedKernel.Packages;
 internal sealed class ReadyPackageInstaller(IPackageChangeExecutor inner, IReadOnlySet<PackageManagerKind> unready) : IPackageChangeExecutor
 {
     /// <summary>Returns the reason to leave out a change of <paramref name="manager"/>.</summary>
-    public static string NotAttempted(PackageManagerKind manager) => $"not attempted, because the {PackageManagers.Id(manager)} sources are not as declared.";
+    public static string NotAttempted(PackageManagerKind manager) => manager == PackageManagerKind.Brew
+        ? "not attempted, because Homebrew is not as declared."
+        : $"not attempted, because the {PackageManagers.Id(manager)} sources are not as declared.";
 
     /// <inheritdoc />
     public async Task<Result> Apply(PackageManagerKind manager, PackageChange change, CancellationToken cancellationToken) => unready.Contains(manager)

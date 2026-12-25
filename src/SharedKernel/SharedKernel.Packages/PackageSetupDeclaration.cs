@@ -7,10 +7,14 @@ namespace SharedKernel.Packages;
 /// <param name="AptDownloads">The pinned files that satisfy declared apt packages.</param>
 /// <param name="SnapConnections">The snap connections.</param>
 /// <param name="MiseTools">The tools that mise selects for the account.</param>
+/// <param name="Homebrew">How Homebrew is used, or <see langword="null"/> when the declaration does not say it.</param>
+/// <param name="PowerShellModules">The PowerShell modules of the account.</param>
 internal sealed record PackageSetupDeclaration(
     IReadOnlyList<AptSource> AptSources,
     IReadOnlyList<FlatpakRemote> FlatpakRemotes,
     IReadOnlyList<PackageRequirement> AptPrerequisites,
     IReadOnlyList<AptDownload> AptDownloads,
     IReadOnlyList<SnapConnection> SnapConnections,
-    IReadOnlyList<MiseTool> MiseTools);
+    IReadOnlyList<MiseTool> MiseTools,
+    HomebrewDocument? Homebrew,
+    IReadOnlyList<PowerShellModule> PowerShellModules);

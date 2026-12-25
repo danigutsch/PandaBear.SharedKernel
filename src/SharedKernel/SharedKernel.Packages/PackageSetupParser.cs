@@ -4,7 +4,7 @@ using static SharedKernel.Packages.SetupRules;
 
 namespace SharedKernel.Packages;
 
-/// <summary>Validates the sources, prerequisites, downloads, connections, and mise tools. Each message starts with the JSON path of the problem.</summary>
+/// <summary>Validates the sources, prerequisites, downloads, connections, mise tools, PowerShell modules, and the use of Homebrew. Each message starts with the JSON path of the problem.</summary>
 internal static partial class PackageSetupParser
 {
     /// <summary>Returns the validated sections of <paramref name="document"/>.</summary>
@@ -18,7 +18,9 @@ internal static partial class PackageSetupParser
         Each("$.downloads.apt", document.Downloads?.Apt, (path, download) => CheckDownload(path, download, packages),
             static download => $"{download.Name}={download.Version} for {download.Architecture}"),
         Each("$.snapConnections", document.SnapConnections, CheckConnection, static connection => $"{connection.PlugReference} {connection.Slot}"),
-        Each("$.mise.tools", document.Mise?.Tools, CheckTool, static tool => tool.Name));
+        Each("$.mise.tools", document.Mise?.Tools, CheckTool, static tool => tool.Name),
+        CheckHomebrew(document.Brew, packages.For(PackageManagerKind.Brew)),
+        Each("$.powershellModules", document.PowershellModules, CheckModule, static module => module.Name.ToUpperInvariant()));
 
     /// <summary>Returns the directories of <c>installation.searchPaths</c> after checking them.</summary>
     /// <exception cref="InvalidOperationException">A directory is not a relative path below the home directory.</exception>
@@ -88,6 +90,42 @@ internal static partial class PackageSetupParser
         Require(MiseToolName().IsMatch(tool.Name), $"{path}.name", "must be a mise tool name without a backend, such as node.");
         Require(MiseToolVersion().IsMatch(tool.Version), $"{path}.version", "must be a version that starts with a digit, such as 24 or 24.1.0.");
     }
+
+    private static void CheckModule(string path, PowerShellModule module)
+    {
+        RequireIdentifier($"{path}.name", module.Name);
+        RequireIdentifier($"{path}.repository", module.Repository);
+        Require(
+            ModuleVersion().IsMatch(module.MinimumVersion) && PowerShellModuleSetup.ParseVersion(module.MinimumVersion) is not null,
+            $"{path}.minimumVersion", "must be a version of two to four numbers, such as 5.7.1.");
+    }
+
+    private static HomebrewDocument? CheckHomebrew(HomebrewDocument? homebrew, IReadOnlyList<PackageRequirement> declared)
+    {
+        if (homebrew is null)
+        {
+            return null;
+        }
+
+        Require(
+            homebrew.Prefix is null or HomebrewProgram.Native || HomebrewPrefix().IsMatch(homebrew.Prefix), "$.brew.prefix",
+            "must be \"native\" or an absolute path of letters, digits, '.', '_', and '-' without '.' or '..' segments.");
+        Each("$.brew.forbidden", homebrew.Forbidden, RequireHomebrewName, static name => name);
+        Each("$.brew.casks", homebrew.Casks, (path, name) =>
+        {
+            RequireHomebrewName(path, name);
+            Require(declared.Any(package => package.Name.Value == name), path, "must be an entry of $.packages.brew.");
+        }, static name => name);
+        return homebrew;
+    }
+
+    private static void RequireHomebrewName(string path, string name) => Require(SystemPackageInstaller.ValidHomebrewName(name), path, "must be a Homebrew name.");
+
+    [GeneratedRegex(@"\A[0-9]+(?:\.[0-9]+){1,3}\z")]
+    private static partial Regex ModuleVersion();
+
+    [GeneratedRegex(@"\A(?:/(?!\.\.?(?:/|\z))[A-Za-z0-9._-]+)+\z")]
+    private static partial Regex HomebrewPrefix();
 
     [GeneratedRegex(@"\A[a-z0-9](?:-?[a-z0-9])*\z")]
     private static partial Regex SnapName();

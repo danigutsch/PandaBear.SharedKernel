@@ -31,7 +31,7 @@ public sealed class PackagesConfiguration
     /// <summary>Gets the configured <c>installation</c> choices, or the defaults when the file sets none.</summary>
     public PackageInstallationPolicy Installation { get; }
 
-    /// <summary>Gets the sources, prerequisites, downloads, connections, and mise tools, which <see cref="PackageSetup"/> installs.</summary>
+    /// <summary>Gets the sources, prerequisites, downloads, connections, mise tools, PowerShell modules, and the use of Homebrew, which <see cref="PackageSetup"/> installs.</summary>
     internal PackageSetupDeclaration Setup { get; }
 
     /// <summary>Reads and validates the configuration under <paramref name="root"/> without following symbolic links.</summary>
@@ -147,6 +147,11 @@ public sealed class PackagesConfiguration
         if (separator < 0)
         {
             return new PackageRequirement(name.Value);
+        }
+
+        if (manager == PackageManagers.Id(PackageManagerKind.Winget))
+        {
+            throw Invalid($"{path} must be a package identifier without a version, because WinGet reports no installed version that an exact requirement can be checked against.");
         }
 
         var version = PackageVersion.Create(entry[(separator + 1)..]);

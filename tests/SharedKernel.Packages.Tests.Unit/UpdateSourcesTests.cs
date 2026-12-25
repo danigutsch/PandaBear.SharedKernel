@@ -2,7 +2,7 @@ using SharedKernel.Results;
 
 namespace SharedKernel.Packages.Tests.Unit;
 
-/// <summary>Tests the source bundle that <see cref="PackageInventory.CheckUpdates"/> uses.</summary>
+/// <summary>Tests the source bundle that <see cref="PackageInventory"/> uses.</summary>
 [Trait(TestTraitNames.CapabilityName, "Packages")]
 public sealed class UpdateSourcesTests
 {
