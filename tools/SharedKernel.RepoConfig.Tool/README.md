@@ -862,6 +862,56 @@ and prints the executed and skipped counts. No executed lane is a failure. Use `
 select another repository-relative configuration. Run these commands only with check files and
 executables you trust.
 
+With `--base <commit>`, a lane runs only when a file that differs between that commit and `HEAD` matches its `pathspec`
+or one of its `changes`. `changes` is an optional array of pathspecs that names what else the result of the lane depends
+on, such as the shared build files of a build. An exclusion in `changes` does not apply to `pathspec`:
+
+```json
+{
+  "lanes": [
+    { "pathspec": "docs/*.md", "command": ["./checks/verify-docs"] },
+    { "pathspec": "*.csproj", "changes": ["src/**", "tests/**", "*.props", "*.targets", "*packages.lock.json", "global.json"], "command": ["./checks/build"] }
+  ]
+}
+```
+
+- A selected lane reads all of its tracked files on standard input, not only the changed ones.
+- A removed file counts as a change, and a renamed file counts under its old and its new path. Changes that are not
+  committed do not count.
+- Any other lane is reported as `skip: <command> (no changed files)` and counts as skipped, also with `--strict`. A run in
+  which every lane is skipped for this reason succeeds.
+- A `pathspec` that matches no tracked file fails the lane, whether or not an input changed.
+- Every lane runs, and a `run every lane: <reason>` line says why, when the value is empty, the commit is not in the
+  checkout, Git cannot compare the commits, or the check configuration itself changed.
+
+The base must be a commit that already passed the checks, and the checkout must hold it. In a workflow the job always
+runs and reports its status, while a change to the documentation skips the build lanes. The base depends on what the
+forge checks out for a pull request:
+
+- GitHub checks out a merge commit. `dotnet ci resolve-base` finds its first parent, which needs a fetch depth of 2, and
+  writes `base_sha`, empty when the event has no base:
+
+  ```yaml
+  - id: base
+    env:
+      EVENT_NAME: ${{ github.event_name }}
+      PUSH_BEFORE: ${{ github.event.before }}
+    run: dotnet ci resolve-base --event "$EVENT_NAME" --push-before "$PUSH_BEFORE" --github-output "$GITHUB_OUTPUT"
+  - env:
+      BASE_SHA: ${{ steps.base.outputs.base_sha }}
+    run: dotnet repo check-tracked --strict --base "$BASE_SHA"
+  ```
+
+- Forgejo checks out the head of the pull request, whose first parent is only the previous commit of the branch. Do not
+  use `resolve-base` for its pull requests: earlier commits of the branch would not count. Fetch the whole history and
+  pass the base of the event, which is empty for any event but a pull request:
+
+  ```yaml
+  - env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+    run: dotnet repo check-tracked --strict --base "$BASE_SHA"
+  ```
+
 ### Verifying signed commits
 
 Select `--with signature-verifier` to create a write-once `.config/allowed_signers` template.
