@@ -40,7 +40,7 @@ public sealed class PlaywrightInstallationTests : IDisposable
     public async Task Banner_lines_before_the_evaluated_output_path_are_ignored()
     {
         // Arrange
-        // WHY: DOTNET_CLI_CONTEXT_VERBOSE, which the CI workflow sets, makes the dotnet CLI print a telemetry line before the property value.
+        // WHY: DOTNET_CLI_CONTEXT_VERBOSE, which a caller can set, makes the dotnet CLI print a telemetry line before the property value.
         scope.WriteFile("tests/Core.Tests/bin/Release/net10.0/playwright.ps1", "# installer");
         var processes = new ProcessLog((fileName, _, _) => Task.FromResult(fileName == "dotnet" ? "Telemetry is: Enabled\nbin\\Release/net10.0/\n" : string.Empty));
 
