@@ -425,6 +425,47 @@ public sealed class WorkflowContractTests
     }
 
     [Fact]
+    public void Cancelled_duplicates_are_rerun_from_the_default_branch_with_the_least_permissions()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflows = Path.Combine(root, ".github", "workflows");
+        var caller = File.ReadAllText(Path.Combine(workflows, "rerun-cancelled.yml")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        var reusable = File.ReadAllText(Path.Combine(workflows, "rerun-cancelled-reusable.yml")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        const string permissions = "\n    permissions:\n      actions: write\n      contents: read\n      pull-requests: read\n";
+
+        // Act
+        var callerJob = WorkflowJobs.Read(caller, "rerun");
+        var job = WorkflowJobs.Read(reusable, "rerun");
+        var checkouts = job.Split("uses: actions/checkout@").Length - 1;
+        var script = job[job.IndexOf("        run: dotnet run ", StringComparison.Ordinal)..].TrimEnd();
+
+        // Assert
+        caller.ShouldContain(
+            "\non:\n  workflow_run:\n    workflows: [PR Metadata, SharedKernel validation]\n    types: [completed]\npermissions: {}\njobs:\n", StringComparison.Ordinal);
+        File.ReadAllText(Path.Combine(workflows, "pr-metadata.yml")).ShouldStartWith("name: PR Metadata\n", StringComparison.Ordinal, "The trigger names the workflow.");
+        File.ReadAllText(Path.Combine(workflows, "ci.yml")).ShouldStartWith("name: SharedKernel validation\n", StringComparison.Ordinal, "The trigger names the workflow.");
+        callerJob.ShouldContain(permissions + "    uses: ./.github/workflows/rerun-cancelled-reusable.yml\n", StringComparison.Ordinal);
+        job.ShouldContain(permissions + "    steps:\n", StringComparison.Ordinal);
+        job.ShouldContain(
+            "    if: >-\n      github.event_name == 'workflow_run' &&\n      github.event.workflow_run.event == 'pull_request' &&\n"
+                + "      github.event.workflow_run.conclusion == 'cancelled' &&\n      github.event.workflow_run.head_repository.full_name == github.repository\n",
+            StringComparison.Ordinal);
+        checkouts.ShouldBe(1, "The job checks out the tool source and nothing else.");
+        job.ShouldContain(
+            "          repository: ${{ inputs.source-repository || github.repository }}\n          ref: ${{ inputs.source-ref || github.sha }}\n",
+            StringComparison.Ordinal,
+            "In a workflow_run event github.sha is the last commit of the default branch.");
+        reusable.ShouldNotContain("workflow_run.head_sha", StringComparison.Ordinal, "The code of a pull request never reaches a job that may write.");
+        reusable.ShouldNotContain("workflow_run.head_branch", StringComparison.Ordinal);
+        reusable.ShouldNotContain("download-artifact", StringComparison.Ordinal);
+        job.Split("GH_TOKEN").Length.ShouldBe(2, "Only the step that reruns receives a token.");
+        script.ShouldBe(
+            "        run: dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore"
+                + " -- rerun-cancelled-run --repository \"$GITHUB_REPOSITORY\" --run \"$RUN_ID\"");
+    }
+
+    [Fact]
     public void Candidate_source_verification_runs_only_for_the_canonical_main_push()
     {
         // Arrange

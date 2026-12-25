@@ -221,6 +221,11 @@ Ordinary PR title/body edits run only the independent metadata workflow. Add `ci
 restart source validation; remove and reapply for another attempt using a human or authorized app
 account. Unrelated labels use separate concurrency groups and cannot cancel validation.
 
+A push of stacked pull requests can start two runs of a workflow on one commit, and the concurrency group can cancel the one
+that the required check reads. The `Rerun cancelled duplicates` workflow reruns that run; see
+[Rerun cancelled duplicates](ci/reusable-workflows.md#rerun-cancelled-duplicates). A run that a newer commit superseded, or that a
+person cancelled alone, stays cancelled.
+
 The source workflow selects test projects once with `dotnet ci select`, as `.config/sharedkernel-ci.json`
 configures, then overlaps one `validate` job per test slice with selected test projects, which runs `dotnet ci run
 --slice <name>`, source builds of the CI and RepoConfig tools from a `src` and `tools` cone checkout on Linux and Windows, and candidate

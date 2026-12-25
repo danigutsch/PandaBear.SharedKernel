@@ -37,7 +37,9 @@ SDK, that access, HTTPS access to `raw.githubusercontent.com`, and the NuGet sou
 `update-image-pin` needs Git and a work tree; `publish-image` needs Git, `podman` with a login to the registry, and
 whatever the rehearsal starts; `prune-prereleases` needs HTTPS
 access to `api.github.com` and, to delete, a token in `GH_TOKEN` or `GITHUB_TOKEN` that may write the repository's
-contents, or with `--forgejo`, access to that instance and, to delete, a token in `FORGEJO_TOKEN`; `verify-commit-message` reads only its event or message file;
+contents, or with `--forgejo`, access to that instance and, to delete, a token in `FORGEJO_TOKEN`;
+`rerun-cancelled-run` needs HTTPS access to `api.github.com` and a token in `GH_TOKEN` or `GITHUB_TOKEN` that may write
+the repository's actions and read its pull requests; `verify-commit-message` reads only its event or message file;
 `run-mutation-tests` reads the configuration and, until the configured `dotnet-stryker` is installed, needs a NuGet
 source, as the root's `NuGet.Config` names it, that serves the `dotnet-stryker` package.
 
@@ -1000,6 +1002,36 @@ The `Prune prereleases` workflow (`.github/workflows/prune-prereleases.yml`) run
 with the inputs `keep` (default 3), `protect` (space-separated versions, default empty), and `apply` (default off, which
 previews); its job alone has `contents: write`.
 
+### rerun-cancelled-run
+
+```text
+dotnet tool run ci -- rerun-cancelled-run --repository danigutsch/PandaBear.SharedKernel --run 12345678901
+```
+
+Reruns a cancelled GitHub Actions run that would leave a required check of a pull request cancelled. One push can start two
+runs of a workflow on the same commit. When their concurrency group cancels runs in progress, one of them is cancelled, and
+GitHub does not guarantee which. A required check
+[reads only the newest run of a workflow](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks),
+so when the newest one is the cancelled one, the success of the other does not count.
+
+The command reads the run named by `--run` and reruns all of its jobs only when all of these hold:
+
+- It is a `pull_request` run that was cancelled, and its head branch is in the repository, not in a fork.
+- It is below its third attempt, so a run that keeps being cancelled does not loop.
+- It is the newest run of its workflow on its head commit. A newer run decides the check, whatever its result.
+- An older run of its workflow on that commit was still alive when it started. Without one, a person or a newer commit
+  cancelled it, and it stays cancelled.
+- Its head commit is still the head of an open pull request. This is read last, right before the rerun.
+
+A run whose jobs were all skipped, such as one for a label that the workflow ignores, counts neither as the newer nor as the
+older run. When both runs were cancelled, only the newest is rerun. A run that a person cancels while an older one is alive
+looks like a cancelled duplicate and is rerun; the rerun stays cancelled when it is cancelled after the older run ended. If the older run is still in progress, the
+rerun cancels it, as its result no longer counts.
+
+Standard output says whether the run was rerun and why. A run that is left alone exits 0; a request that GitHub refuses
+exits 2. The [reusable workflow](../../docs/ci/reusable-workflows.md#rerun-cancelled-duplicates) runs the command for every
+cancelled pull request run.
+
 ### verify-restore-warnings
 
 Classifies the NuGet warnings in the saved output of a `dotnet restore` run:
@@ -1237,7 +1269,7 @@ directory, or, for OpenAPI generation, the dotnet host that runs the tool, or th
 of the solution project that the configuration names, started without a GitHub token in its environment. Slice,
 target, browser, configuration, and MSBuild property values are restricted to names, so none can become an option or
 another property. The pin check of `verify-workflows` starts no process, and its messages escape the workflow text they repeat. `select` and `coverage verify` pass `--base` to Git only when it is a hexadecimal object ID, so Git
-cannot read it as an option, and escapes control characters in the changed paths that its reasons repeat. `verify-commit-message` starts no process. No command but `prune-prereleases` uses credentials. Every command
+cannot read it as an option, and escapes control characters in the changed paths that its reasons repeat. `verify-commit-message` starts no process. No command but `prune-prereleases` and `rerun-cancelled-run` uses credentials. Every command
 runs Git without a prompt, an askpass program, a forge token, or the inherited `GIT_*` variables, which could point it
 at another repository, with bounded output, and stops Git after 30 seconds.
 
@@ -1274,6 +1306,11 @@ argument; it sends the token as a `Bearer` `Authorization` header and never writ
 for a public repository; `--force` fails before any request without one. The token needs `contents: write` to delete
 releases. Redirects are refused rather than followed, so the token never reaches another address, and each request
 times out after a minute. A release list page is at most 16 MiB, and release tags are escaped before they are written.
+
+`rerun-cancelled-run` sends at most three `GET` requests and one `POST` to `https://api.github.com/repos/<owner>/<name>`, with a
+token found, sent, and protected as for `prune-prereleases`; it fails before any request without one. The token needs
+`actions: write` and `pull-requests: read`. `--run` is a positive whole number, the branch name is escaped in the request address,
+and the output holds run numbers but no text of the pull request.
 
 With `--forgejo <url>`, which must be an absolute HTTPS address without user information, a query, or a fragment,
 `prune-prereleases` sends requests only to `<url>/api/v1/repos/<owner>/<name>/releases`, 50 releases a page and following

@@ -513,7 +513,7 @@
       "path": "tests/SharedKernel.CI.GitHub.Tests.Unit/SharedKernel.CI.GitHub.Tests.Unit.csproj",
       "register": "tests/README.md",
       "seams": [
-        {"sut":"src/SharedKernel/SharedKernel.CI.GitHub/SharedKernel.CI.GitHub.csproj","type":"Unit","dependency":"in-process","capabilities":["GitHubActionsFiles","GitHubReleaseStore"],"lane":"library"}
+        {"sut":"src/SharedKernel/SharedKernel.CI.GitHub/SharedKernel.CI.GitHub.csproj","type":"Unit","dependency":"in-process","capabilities":["GitHubActionsFiles","GitHubReleaseStore","GitHubWorkflowRuns"],"lane":"library"}
       ]
     },
     {

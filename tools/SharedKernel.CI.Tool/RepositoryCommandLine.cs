@@ -29,7 +29,7 @@ internal static partial class RepositoryCommandLine
     {
         var machine = services.Machine;
         var root = new RootCommand(
-            "Selects and runs affected test projects, records their durations, checks changed projects without sockets, generates OpenAPI documents, installs Playwright browsers, verifies changed-code coverage, stages package candidates, publishes job images, updates job image pins, packs candidate archives, prunes old prereleases, verifies commit messages, and runs mutation tests.");
+            "Selects and runs affected test projects, records their durations, checks changed projects without sockets, generates OpenAPI documents, installs Playwright browsers, verifies changed-code coverage, stages package candidates, publishes job images, updates job image pins, packs candidate archives, prunes old prereleases, reruns cancelled duplicate workflow runs, verifies commit messages, and runs mutation tests.");
 
         // WHY: Consumer caller tests parse command lines with [diagram] without running them.
         root.Directives.Add(new DiagramDirective());
@@ -55,7 +55,7 @@ internal static partial class RepositoryCommandLine
         root.Subcommands.Add(CreateVerifyMutationScore(workingDirectory));
         root.Subcommands.Add(CreateRecordTestDurations(workingDirectory));
         root.Subcommands.Add(CreateResolveBase(workingDirectory, machine));
-        root.Subcommands.Add(RunManifestCommandLine.Create(workingDirectory));
+        WorkflowRunCommands.Add(root, workingDirectory, services);
         return root;
     }
 

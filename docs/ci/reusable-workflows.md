@@ -55,6 +55,50 @@ workflow.
 
 SharedKernel's own `.github/workflows/pr-metadata.yml` is this caller with a local `uses:` path.
 
+## Rerun cancelled duplicates
+
+One push can start two `pull_request` runs of a workflow on the same commit, for example the push of a stack of pull requests.
+Their concurrency group cancels one of them, and
+[GitHub does not guarantee the order](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency).
+When the newest run is the cancelled one, the required check stays cancelled although the other run succeeded.
+
+`.github/workflows/rerun-cancelled-reusable.yml` reruns such a run as a whole with the CI tool's `rerun-cancelled-run`, whose
+[README section](../../tools/SharedKernel.CI.Tool/README.md#rerun-cancelled-run) lists the conditions. It takes the inputs of the
+PR Metadata workflow: `runner`, `source-repository`, and `source-ref`. The caller names the workflows to watch, by their `name`:
+
+```yaml
+name: Rerun cancelled duplicates
+on:
+  workflow_run:
+    workflows: [PR Metadata, <validation workflow name>]
+    types: [completed]
+permissions: {}
+jobs:
+  rerun:
+    name: Rerun cancelled duplicate
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/rerun-cancelled-reusable.yml@<full-sha>
+    with:
+      runner: ${{ vars.CI_UBUNTU_RUNNER }}
+      source-repository: danigutsch/PandaBear.SharedKernel
+      source-ref: <full-sha>
+```
+
+The job is skipped, and takes no runner, unless the completed run is a cancelled `pull_request` run of a branch of the same
+repository. A run that a newer commit superseded starts the job, which then leaves that run cancelled.
+
+A [`workflow_run`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run) event can write
+even when a pull request caused it, so the job runs only trusted code. GitHub takes the workflow from the default branch, and
+starts it only once the file is there. The job checks out the tool from the default branch or from `source-ref`, never a pull
+request, downloads no artifact, and passes only the number of the run to the tool. Keep it that way: do not add a checkout of
+`github.event.workflow_run.head_sha`. A rerun
+[keeps the commit and the privileges of the original run](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs).
+
+SharedKernel's own `.github/workflows/rerun-cancelled.yml` is this caller with a local `uses:` path.
+
 ## .NET toolchain setup
 
 `.github/actions/setup-dotnet-tool` is the one composite action that sets up the SDK and builds a repository-owned

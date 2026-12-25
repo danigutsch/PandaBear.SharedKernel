@@ -95,6 +95,7 @@ public sealed class RepositoryToolCallerTests
                 "verify-tool-assets --manifest tool-assets.json --archive tool-assets-linux-x64.tar --sha256 <hash>",
                 "prune-prereleases --repository danigutsch/PandaBear.SharedKernel --keep 3 --protect 0.1.0-alpha.530.1",
                 "prune-prereleases --repository danigutsch/PandaBear.SharedKernel --keep 3 --protect 0.1.0-alpha.530.1 --force",
+                "rerun-cancelled-run --repository danigutsch/PandaBear.SharedKernel --run 12345678901",
                 "verify-restore-warnings --log restore.log --report restore-warnings.json",
                 "warning-summary --report restore-warnings.json --report lint-warnings.json --summary $GITHUB_STEP_SUMMARY",
                 "warning-report --tool Markdown lint --outcome $MARKDOWN_OUTCOME --report markdown-warnings.json",
@@ -115,6 +116,7 @@ public sealed class RepositoryToolCallerTests
     [InlineData(".github/workflows/ci.yml", "stage-candidate")]
     [InlineData(".github/workflows/pr-metadata-reusable.yml", "verify-commit-message")]
     [InlineData(".github/workflows/prune-prereleases.yml", "prune-prereleases")]
+    [InlineData(".github/workflows/rerun-cancelled-reusable.yml", "rerun-cancelled-run")]
     [InlineData("tools/SharedKernel.CI.Tool/README.md", "select")]
     [InlineData("tools/SharedKernel.CI.Tool/README.md", "run")]
     [InlineData("tools/SharedKernel.CI.Tool/README.md", "refresh")]
