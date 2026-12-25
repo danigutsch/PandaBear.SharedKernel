@@ -42,6 +42,7 @@ jobs:
       require-browser-tests: true
       prepare-script: .github/ci/prepare-slice.sh
       post-build-script: .github/ci/post-build.sh
+      metrics-script: .github/ci/code-metrics.sh
 
   source-build:
     needs: selection

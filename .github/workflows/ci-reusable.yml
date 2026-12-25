@@ -1,7 +1,7 @@
 name: CI (reusable)
 # Validates the selection of ci-selection-reusable.yml in parallel jobs: one test job per slice, a Release build with symbol
-# evidence, formatting, and changed-code coverage for a pull request or a merge group. The last job fails unless every job
-# that the selection requires succeeded, so the caller checks only the result of this workflow.
+# evidence, the metrics script of the caller, formatting, and changed-code coverage for a pull request or a merge group. The
+# last job fails unless every job that the selection requires succeeded, so the caller checks only the result of this workflow.
 on:
   workflow_call:
     inputs:
@@ -69,8 +69,14 @@ on:
       post-build-script:
         description: >-
           Bash script of the calling repository that the build job runs after the build, with full_validation in FULL_VALIDATION
-          and the selection in TestResults/selection, and the output of the restore in TestResults/restore.log. The job retains
-          TestResults/code-metrics. Empty runs none.
+          and the selection in TestResults/selection, and the output of the restore in TestResults/restore.log. Empty runs none.
+        type: string
+        default: ''
+      metrics-script:
+        description: >-
+          Bash script of the calling repository that a job of its own runs after a Release build without analyzers, with
+          full_validation in FULL_VALIDATION and the selection in TestResults/selection, for a check that needs compiled
+          projects and no diagnostics, such as a code-metrics scan. The job retains TestResults/code-metrics. Empty runs none.
         type: string
         default: ''
       test-timeout-minutes:
@@ -237,6 +243,65 @@ jobs:
           POST_BUILD_SCRIPT: ${{ inputs.post-build-script }}
         shell: bash
         run: bash "$POST_BUILD_SCRIPT"
+
+  metrics:
+    name: Metrics
+    if: inputs.build-required == 'true' && inputs.metrics-script != ''
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Checkout the setup actions
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: ${{ inputs.source-repository || github.repository }}
+          ref: ${{ inputs.source-ref }}
+          path: tool-source
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            scripts
+          sparse-checkout-cone-mode: true
+      - name: Set up the SDK
+        uses: ./tool-source/.github/actions/setup-dotnet-tool
+      - name: Stage the pinned candidate
+        if: inputs.stage-candidate
+        uses: ./tool-source/.github/actions/stage-candidate
+      - name: Download the selection CI tool
+        uses: ./tool-source/.github/actions/download-selection-tool
+        with:
+          artifact-id: ${{ inputs.tool-artifact-id }}
+      - name: Keep the setup actions out of the working tree status
+        shell: bash
+        run: echo /tool-source/ >> .git/info/exclude
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: selection-and-reasons
+          path: TestResults/selection
+      - name: Restore the solution and build the selected projects without analyzers
+        env:
+          FULL_VALIDATION: ${{ inputs.full-validation }}
+        shell: bash
+        run: |
+          # The build job reports the diagnostics; this build only compiles, which takes a third of the time.
+          solution="$(jq -er '.solution' .config/sharedkernel-ci.json)"
+          target="$solution"
+          if [[ "$FULL_VALIDATION" == false ]]; then
+            target=TestResults/selection/affected.build.slnf
+          fi
+          dotnet restore "$solution" --locked-mode
+          dotnet build "$target" -c Release --no-restore -p:RunAnalyzers=false
+      - name: Run the metrics script
+        env:
+          FULL_VALIDATION: ${{ inputs.full-validation }}
+          METRICS_SCRIPT: ${{ inputs.metrics-script }}
+        shell: bash
+        run: bash "$METRICS_SCRIPT"
       - name: Retain code metrics
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -357,7 +422,7 @@ jobs:
 
   result:
     name: Require every selected job
-    needs: [tests, build, format, coverage]
+    needs: [tests, build, metrics, format, coverage]
     if: always()
     runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
     timeout-minutes: 5
@@ -372,6 +437,8 @@ jobs:
           TESTS_RESULT: ${{ needs.tests.result }}
           BUILD_RESULT: ${{ needs.build.result }}
           FORMAT_RESULT: ${{ needs.format.result }}
+          METRICS_SCRIPT: ${{ inputs.metrics-script }}
+          METRICS_RESULT: ${{ needs.metrics.result }}
           COVERAGE_RESULT: ${{ needs.coverage.result }}
         shell: bash
         run: |
@@ -384,6 +451,9 @@ jobs:
           fi
           test "$BUILD_RESULT" = success
           test "$FORMAT_RESULT" = success
+          if [[ -n "$METRICS_SCRIPT" ]]; then
+            test "$METRICS_RESULT" = success
+          fi
           if [[ "$MATRIX" == '[]' ]]; then
             test "$TESTS_RESULT" = skipped
             exit 0
