@@ -74,10 +74,10 @@ public sealed class PackageInventoryTests
     }
 
     [Fact]
-    public async Task Plan_runs_nothing_when_a_program_is_missing_and_names_every_missing_one()
+    public async Task Plan_names_every_missing_program_and_still_plans_the_other_managers()
     {
         // Arrange
-        var runner = ScriptedProcessRunner.ByFileName([]);
+        var runner = ScriptedProcessRunner.ByFileName(new Dictionary<string, ProcessOutput> { ["/fake/flatpak"] = new(0, "") });
         var inventory = new PackageInventory(runner, new ExecutableMap(static command => command == "flatpak" ? "/fake/flatpak" : null));
 
         // Act
@@ -85,9 +85,8 @@ public sealed class PackageInventoryTests
 
         // Assert
         report.IsComplete.ShouldBeFalse();
-        report.Managers.ShouldBeEmpty();
+        report.Managers.ShouldHaveSingleItem().Changes.Select(static c => c.ToString()).ShouldBe(["Install org.x.App"]);
         report.MissingTools.Select(static t => (t.Manager, t.Executable)).ShouldBe([(PackageManagerKind.Apt, "dpkg-query"), (PackageManagerKind.Brew, "brew")]);
-        runner.Runs.ShouldBeEmpty();
     }
 
     [Fact]
@@ -132,6 +131,41 @@ public sealed class PackageInventoryTests
         report.CheckedCount.ShouldBe(2);
         report.UpdateCount.ShouldBe(2);
         sources.Disposed.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Check_updates_can_include_pinned_packages_which_are_judged_from_their_pin()
+    {
+        // Arrange
+        using var sources = CountingSources.Default();
+        var inventory = new PackageInventory(ScriptedProcessRunner.ByFileName(new Dictionary<string, ProcessOutput> { ["/fake/cargo"] = new(0, CargoList) }), All);
+        var declared = Declared((PackageManagerKind.Cargo, ["bat=0.26.1", "fd-find=9.0.0", "corepack=0.30.0"]));
+
+        // Act
+        var report = await inventory.CheckUpdates(declared, Age(7), NetworkAccess.Allowed, sources.Create, includePinned: true, Cancel);
+
+        // Assert
+        var cargo = report.Managers.ShouldHaveSingleItem();
+        cargo.Pinned.ShouldBeEmpty();
+        cargo.Decisions.Select(static d => (d.Candidate.Package.Value, d.Candidate.InstalledVersion.Value, d.Kind)).ShouldBe(
+            [("corepack", "0.30.0", UpdateDecisionKind.Allow), ("fd-find", "9.0.0", UpdateDecisionKind.Hold)],
+            "bat is pinned to the newest version, and corepack is checked although it is not installed.");
+        report.CheckedCount.ShouldBe(3);
+    }
+
+    [Fact]
+    public async Task Pinned_packages_need_network_access_too()
+    {
+        // Arrange
+        using var sources = CountingSources.Default();
+        var inventory = new PackageInventory(ScriptedProcessRunner.ByFileName(new Dictionary<string, ProcessOutput> { ["/fake/cargo"] = new(0, CargoList) }), All);
+
+        // Act
+        var report = await inventory.CheckUpdates(
+            Declared((PackageManagerKind.Cargo, ["bat=0.24.0"])), Age(7), NetworkAccess.Denied, sources.Create, includePinned: true, Cancel);
+
+        // Assert
+        report.Managers.ShouldHaveSingleItem().Error.ShouldNotBeNull().ShouldContain("not allowed", StringComparison.Ordinal);
     }
 
     [Fact]

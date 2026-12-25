@@ -7,8 +7,13 @@ namespace SharedKernel.Packages;
 /// <summary>Verifies a private archive snapshot before offering it to the native apt resolver.</summary>
 internal static class AptOfflineInstall
 {
-    /// <summary>Installs from the declared target directory without a network package source.</summary>
-    public static async Task<Result> Run(IProcessRunner runner, PackageRequirement[] changes, AptBundle bundle, CancellationToken token)
+    /// <summary>Installs from the declared target directory.</summary>
+    /// <param name="runner">Runs the privileged programs.</param>
+    /// <param name="changes">The packages to install.</param>
+    /// <param name="bundle">The staged archives.</param>
+    /// <param name="isolated">Whether apt sees only the archives; otherwise dependencies come from the configured apt sources.</param>
+    /// <param name="token">Cancels the installation.</param>
+    public static async Task<Result> Run(IProcessRunner runner, PackageRequirement[] changes, AptBundle bundle, bool isolated, CancellationToken token)
     {
         if (!ValidBundle(bundle))
         {
@@ -34,7 +39,7 @@ internal static class AptOfflineInstall
             return Result.Error("The offline package lock does not match the target architecture.");
         }
 
-        return await AptPrivateDirectory.Run(runner, async (directory, ct) => await VerifyAndInstall(runner, bundle, directory, selectors, ct).ConfigureAwait(false), token).ConfigureAwait(false);
+        return await AptPrivateDirectory.Run(runner, async (directory, ct) => await VerifyAndInstall(runner, bundle, directory, isolated ? selectors : null, ct).ConfigureAwait(false), token).ConfigureAwait(false);
     }
 
     private static bool ValidBundle(AptBundle bundle)
@@ -65,11 +70,10 @@ internal static class AptOfflineInstall
     public static bool ValidFileName(string name) => name is { Length: > 4 and <= 255 } && char.IsAsciiLetterOrDigit(name[0])
         && name.EndsWith(".deb", StringComparison.Ordinal) && name.All(static c => char.IsAsciiLetterOrDigit(c) || c is '.' or '+' or '-' or '_' or '%' or ':' or '~');
 
-    private static async Task<Result> VerifyAndInstall(IProcessRunner runner, AptBundle bundle, string directory, List<string> selectors, CancellationToken token)
+    private static async Task<Result> VerifyAndInstall(IProcessRunner runner, AptBundle bundle, string directory, List<string>? selectors, CancellationToken token)
     {
         var sources = bundle.Archives.Select(a => bundle.Directory + "/" + a.FileName).ToArray();
-        var mode = await AptBootstrap.Command(runner, "stat", ["--format=%f", "--", .. sources], token).ConfigureAwait(false);
-        if (!RegularFiles(mode, sources.Length))
+        if (!await AreRegularFiles(runner, sources, token).ConfigureAwait(false))
         {
             return Result.Error("Every staged apt archive must be a regular file.");
         }
@@ -82,8 +86,7 @@ internal static class AptOfflineInstall
         }
 
         var paths = bundle.Archives.Select(a => directory + "/" + a.FileName).ToArray();
-        var copied = await AptBootstrap.Command(runner, "stat", ["--format=%f", "--", .. paths], token).ConfigureAwait(false);
-        if (!RegularFiles(copied, paths.Length))
+        if (!await AreRegularFiles(runner, paths, token).ConfigureAwait(false))
         {
             return Result.Error("A staged archive changed type before verification.");
         }
@@ -94,17 +97,19 @@ internal static class AptOfflineInstall
             var digest = await AptBootstrap.Command(runner, archive.Pin.Checksum[..6] + "sum", ["--", path], token).ConfigureAwait(false);
             if (digest.IsFailure || digest.Value.TrimEnd('\n') != archive.Pin.Checksum[7..] + "  " + path)
             {
-                return Result.Error("An offline apt archive failed its locked checksum.");
+                return Result.Error("A staged apt archive failed its locked checksum.");
             }
 
             var metadata = await AptBootstrap.Command(runner, "dpkg-deb", ["--show", "--showformat=${Package}\\t${Version}\\t${Architecture}", path], token).ConfigureAwait(false);
             if (metadata.IsFailure || metadata.Value.TrimEnd('\n') != archive.Name.Value + "\t" + archive.Pin.Version.Value + "\t" + archive.Architecture)
             {
-                return Result.Error("An offline apt archive does not match its locked package name, version and architecture.");
+                return Result.Error("A staged apt archive does not match its locked package name, version and architecture.");
             }
         }
 
-        return await InstallSnapshot(runner, directory, paths, selectors, token).ConfigureAwait(false);
+        return selectors is null
+            ? await AptBootstrap.Install(runner, [], paths, token).ConfigureAwait(false)
+            : await InstallSnapshot(runner, directory, paths, selectors, token).ConfigureAwait(false);
     }
 
     /// <summary>Exposes only the verified local archives to apt in an otherwise empty cache and source set.</summary>
@@ -136,14 +141,16 @@ internal static class AptOfflineInstall
         return await AptBootstrap.Install(runner, options, selectors, token).ConfigureAwait(false);
     }
 
-    private static bool RegularFiles(Result<string> modes, int expected)
+    /// <summary>Reports whether every path is a regular file and not a link to one.</summary>
+    public static async Task<bool> AreRegularFiles(IProcessRunner runner, string[] paths, CancellationToken token)
     {
+        var modes = await AptBootstrap.Command(runner, "stat", ["--format=%f", "--", .. paths], token).ConfigureAwait(false);
         if (modes.IsFailure)
         {
             return false;
         }
 
         var values = modes.Value.Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        return values.Length == expected && values.All(static mode => uint.TryParse(mode, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var bits) && (bits & 0xF000) == 0x8000);
+        return values.Length == paths.Length && values.All(static mode => uint.TryParse(mode, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var bits) && (bits & 0xF000) == 0x8000);
     }
 }

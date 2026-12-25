@@ -46,7 +46,7 @@ public sealed class PackageReviewEditingTests
         age.Value.ShouldBe(TimeSpan.FromDays(7));
         var unchanged = string.Equals(contents, Configuration, StringComparison.Ordinal);
         unchanged.ShouldBe(!confirm);
-        runner.Runs.Select(static run => run.FileName).ShouldBe(["/fake/dpkg-query", "/fake/cargo"]);
+        runner.Runs.Select(static run => run.FileName).ShouldBe(["/usr/bin/dpkg-query", "/fake/cargo"]);
     }
 
     [Theory]
@@ -100,6 +100,6 @@ public sealed class PackageReviewEditingTests
         result.ExitCode.ShouldBe(0);
         var npm = config.Packages.For(PackageManagerKind.Npm).Select(static item => item.ToString());
         npm.ShouldBe(["typescript"]);
-        runner.Runs.Select(static run => run.FileName).ShouldBe(["/fake/dpkg-query", "/fake/cargo"]);
+        runner.Runs.Select(static run => run.FileName).ShouldBe(["/usr/bin/dpkg-query", "/fake/cargo"]);
     }
 }

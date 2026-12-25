@@ -24,7 +24,9 @@ public sealed class SystemPackageInstallerTests
     [InlineData(PackageManagerKind.Npm, "@example/cli", "1.2.3-rc.1", PackageChangePrivilege.Unprivileged)]
     [InlineData(PackageManagerKind.Npm, "owner/repository", "1.0.0", PackageChangePrivilege.Unsupported)]
     [InlineData(PackageManagerKind.Npm, "example", "file:local.tgz", PackageChangePrivilege.Unsupported)]
-    [InlineData(PackageManagerKind.Brew, "example", null, PackageChangePrivilege.Unsupported)]
+    [InlineData(PackageManagerKind.Brew, "example@1.2", null, PackageChangePrivilege.Unprivileged)]
+    [InlineData(PackageManagerKind.Brew, "example", "1.2.3", PackageChangePrivilege.Unsupported)]
+    [InlineData(PackageManagerKind.Brew, "Example", null, PackageChangePrivilege.Unsupported)]
     public void Only_a_change_that_can_be_installed_safely_is_classified(PackageManagerKind manager, string name, string? version, PackageChangePrivilege expected)
     {
         // Act
@@ -51,9 +53,10 @@ public sealed class SystemPackageInstallerTests
     }
 
     [Theory]
-    [InlineData(PackageManagerKind.Snap, "example", null, "/usr/bin/sudo", "-- /usr/bin/snap install example")]
-    [InlineData(PackageManagerKind.Flatpak, "org.example.App", null, "/usr/bin/sudo", "-- /usr/bin/flatpak install --system --noninteractive flathub org.example.App")]
+    [InlineData(PackageManagerKind.Snap, "example", null, "/usr/bin/sudo", "-- /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C DEBIAN_FRONTEND=noninteractive /usr/bin/snap install example")]
+    [InlineData(PackageManagerKind.Flatpak, "org.example.App", null, "/usr/bin/sudo", "-- /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C DEBIAN_FRONTEND=noninteractive /usr/bin/flatpak install --system --noninteractive flathub org.example.App")]
     [InlineData(PackageManagerKind.Npm, "@example/cli", "1.2.3", "/fake/npm", "install --global -- @example/cli@1.2.3")]
+    [InlineData(PackageManagerKind.Brew, "example", null, "/fake/brew", "install --formula example")]
     [InlineData(PackageManagerKind.Cargo, "example", "1.2.3", "/fake/cargo-binstall", "-y --disable-strategies compile --maximum-resolution-timeout 60 example@1.2.3")]
     public async Task A_change_runs_one_program_outside_the_callers_directory(
         PackageManagerKind manager, string name, string? version, string executable, string arguments)
@@ -75,8 +78,8 @@ public sealed class SystemPackageInstallerTests
     }
 
     [Theory]
-    [InlineData("example-tool", "-- /usr/bin/apt-get --no-remove -y install -- example-tool")]
-    [InlineData("example-lean", "-- /usr/bin/apt-get --no-remove --no-install-recommends -y install -- example-lean")]
+    [InlineData("example-tool", "-- /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get --no-remove -y install -- example-tool")]
+    [InlineData("example-lean", "-- /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get --no-remove --no-install-recommends -y install -- example-lean")]
     public async Task Apt_confirms_the_exact_package_name_before_it_elevates(string name, string arguments)
     {
         // Arrange
@@ -124,7 +127,7 @@ public sealed class SystemPackageInstallerTests
         // Assert
         result.IsSuccess.ShouldBeFalse();
         runner.Runs[^1].StartInfo.FileName.ShouldBe("/usr/bin/sudo");
-        string.Join(' ', runner.Runs[^1].StartInfo.ArgumentList).ShouldBe("-- /usr/bin/apt-get --error-on=any update");
+        string.Join(' ', runner.Runs[^1].StartInfo.ArgumentList).ShouldBe("-- /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get --error-on=any update");
     }
 
     [Fact]

@@ -4,7 +4,7 @@
         <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
         <PackageId>PandaBear.SharedKernel.Packages</PackageId>
         <Description>Package declarations and convergence, including verified Ubuntu apt bootstrap: validated package names and versions, the .config/sharedkernel-packages.json declaration, installed-state readers, a plan of missing or mismatched packages, update decisions against advisories and a minimum release age, and pinned release archives and executables from .config/sharedkernel-externals.json.</Description>
-        <PackageTags>packages;release-assets;apt;cargo;npm;flatpak;snap;homebrew;osv;shared-kernel;dotnet</PackageTags>
+        <PackageTags>packages;release-assets;apt;cargo;npm;flatpak;snap;homebrew;winget;powershell;osv;shared-kernel;dotnet</PackageTags>
         <PackageReadmeFile>README.md</PackageReadmeFile>
     </PropertyGroup>
 

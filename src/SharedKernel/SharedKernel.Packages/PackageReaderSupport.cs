@@ -39,12 +39,17 @@ internal static class PackageReaderSupport
         string executable,
         string tool,
         IReadOnlyList<string> arguments,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken) =>
+        await Run(runner, CreateStartInfo(executable, arguments), tool, cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Runs a tool as <paramref name="startInfo"/> describes it, with the same failures.</summary>
+    public static async Task<(ProcessOutput? Output, string? Failure)> Run(
+        IProcessRunner runner, ProcessStartInfo startInfo, string tool, CancellationToken cancellationToken)
     {
         ProcessOutput output;
         try
         {
-            output = await runner.Run(CreateStartInfo(executable, arguments), null, cancellationToken).ConfigureAwait(false);
+            output = await runner.Run(startInfo, null, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is InvalidOperationException or TimeoutException)
         {
@@ -60,7 +65,7 @@ internal static class PackageReaderSupport
 
     /// <summary>
     /// Describes a tool run from an absolute path without a shell, with redirected streams and an empty standard input, in
-    /// the invariant locale, so the tool prints its tables and messages in English.
+    /// the invariant locale, so the tool prints its tables and messages in English, and without the forge tokens of the caller.
     /// </summary>
     public static ProcessStartInfo CreateStartInfo(string executable, IReadOnlyList<string> arguments)
     {
@@ -77,6 +82,7 @@ internal static class PackageReaderSupport
         startInfo.Environment["LC_MESSAGES"] = "C";
         startInfo.Environment["LANG"] = "C";
         startInfo.Environment.Remove("LANGUAGE");
+        ProcessEnvironment.RemoveForgeTokens(startInfo);
         foreach (var argument in arguments)
         {
             startInfo.ArgumentList.Add(argument);

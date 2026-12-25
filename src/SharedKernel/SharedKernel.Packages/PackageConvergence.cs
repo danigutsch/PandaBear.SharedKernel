@@ -14,7 +14,10 @@ public sealed class PackageConvergence
         _inventory = inventory;
     }
 
-    /// <summary>Previews the current plan or explicitly applies it and checks the installed state again.</summary>
+    /// <summary>
+    /// Previews the current plan or explicitly applies it and checks the installed state again. Nothing is applied while an
+    /// installed list cannot be read. A manager whose program is missing is left out, and the run is then not complete.
+    /// </summary>
     /// <param name="desired">The desired packages grouped by owning manager.</param>
     /// <param name="apply">Enables application of the freshly observed plan.</param>
     /// <param name="ports">Execution and authorization ports required when applying.</param>
@@ -26,7 +29,7 @@ public sealed class PackageConvergence
     {
         var selected = apply ? ports ?? throw new ArgumentNullException(nameof(ports)) : null;
         var plan = await _inventory.Plan(desired, cancellationToken).ConfigureAwait(false);
-        if (selected is null || !plan.IsComplete)
+        if (selected is null || plan.Managers.Any(static manager => manager.Error is not null))
         {
             return new PackageConvergenceReport(plan, apply, [], null);
         }

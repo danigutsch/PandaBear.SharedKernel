@@ -20,4 +20,7 @@ public enum PackageManagerKind
 
     /// <summary>Homebrew formulae and casks, read with <c>brew list --versions</c>.</summary>
     Brew,
+
+    /// <summary>WinGet packages of the community source, read with <c>winget export</c>. Their identifiers compare without case.</summary>
+    Winget,
 }

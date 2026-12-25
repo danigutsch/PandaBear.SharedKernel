@@ -156,8 +156,13 @@ non-interactive commands and to how they start a UI.
   package manager. A package may have only one owner, so a name under two managers is an error. The
   [packages tool README](../tools/SharedKernel.Packages.Tool/README.md#configuration) describes the format. The optional
   `minimumReleaseAgeDays` (0 to 3650) is the default age for `dotnet syspackages updates`, which makes no network
-  request unless `--allow-network` is given. `dotnet syspackages apply` previews the installations and changes the machine
-  only with `--execute`, with `sudo` only when `--allow-elevation` is given too. `dotnet syspackages externals` reads
+  request unless `--allow-network` is given and skips pinned packages unless `--include-pinned` is given. `dotnet syspackages apply` previews the installations and changes the machine
+  only with `--execute`, with `sudo` only when `--allow-elevation` is given too. All elevated work comes first,
+  and `sudo` forgets its cached credentials before an installer of the account starts. Homebrew and WinGet packages
+  install without elevation, and WinGet is refused in an elevated process. The optional sections `sources`,
+  `prerequisites`, `downloads`, `snapConnections`, `mise`, `brew`, and `powershellModules` declare what `apply` prepares around the
+  packages: vendor apt repositories, Flatpak remotes, packages that provide package managers, pinned `.deb` files, snap connections,
+  mise tools, the use of Homebrew, and PowerShell modules. `dotnet syspackages externals` reads
   `.config/sharedkernel-externals.json`: release archives and executables, each with an HTTPS address, the SHA-256 of the
   download, and the digest of the installed content. It previews by default and downloads and installs only with `--execute`.
 - `dotnet secrets` reads `.config/sharedkernel-secrets.json`: the creation rules, each with a path expression, the exact

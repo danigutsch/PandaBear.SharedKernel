@@ -43,6 +43,19 @@ internal static class PackagesToolHarness
         return (exitCode, output.ToString(), error.ToString());
     }
 
+    /// <summary>Runs the command line with exactly <paramref name="arguments"/> on <paramref name="host"/>, without a terminal.</summary>
+    public static async Task<(int ExitCode, string Output, string Error)> RunOn(string root, PackageHost host, params string[] arguments)
+    {
+        using var output = new InvariantStringWriter();
+        using var error = new InvariantStringWriter();
+        var terminal = new PackageReviewTerminal(static () => false, static (_, _) => throw new InvalidOperationException("The output is redirected."));
+        var exitCode = await PackagesCommandLine
+            .Create(root, host, ReviewToolHarness.RefuseNetwork, terminal)
+            .Parse(arguments)
+            .InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
+        return (exitCode, output.ToString(), error.ToString());
+    }
+
     /// <summary>Runs the command line with exactly <paramref name="arguments"/>, resolving a relative <c>--root</c> and the default root from <paramref name="workingDirectory"/>.</summary>
     public static async Task<(int ExitCode, string Output, string Error)> RunWithArguments(
         string workingDirectory,

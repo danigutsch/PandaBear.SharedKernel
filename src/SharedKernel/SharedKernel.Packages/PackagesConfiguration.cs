@@ -4,8 +4,8 @@ using SharedKernel.ConfigurationFiles;
 namespace SharedKernel.Packages;
 
 /// <summary>
-/// The consumer policy in <c>.config/sharedkernel-packages.json</c>: the declared packages per package manager and the
-/// optional minimum release age. <see cref="Read"/> validates the whole file; errors name the file and the JSON path of
+/// The consumer policy in <c>.config/sharedkernel-packages.json</c>: the declared packages per package manager, the
+/// optional minimum release age, and what <see cref="PackageSetup"/> prepares for the package managers. <see cref="Read"/> validates the whole file; errors name the file and the JSON path of
 /// the problem.
 /// </summary>
 public sealed class PackagesConfiguration
@@ -13,8 +13,10 @@ public sealed class PackagesConfiguration
     /// <summary>The configuration path relative to the repository root.</summary>
     public const string RelativePath = ".config/sharedkernel-packages.json";
 
-    private PackagesConfiguration(DeclaredPackages packages, MinimumReleaseAge? minimumReleaseAge, PackageInstallationPolicy installation)
+    private PackagesConfiguration(
+        DeclaredPackages packages, MinimumReleaseAge? minimumReleaseAge, PackageInstallationPolicy installation, PackageSetupDeclaration setup)
     {
+        Setup = setup;
         Installation = installation;
         Packages = packages;
         MinimumReleaseAge = minimumReleaseAge;
@@ -29,6 +31,9 @@ public sealed class PackagesConfiguration
     /// <summary>Gets the configured <c>installation</c> choices, or the defaults when the file sets none.</summary>
     public PackageInstallationPolicy Installation { get; }
 
+    /// <summary>Gets the sources, prerequisites, downloads, connections, mise tools, PowerShell modules, and the use of Homebrew, which <see cref="PackageSetup"/> installs.</summary>
+    internal PackageSetupDeclaration Setup { get; }
+
     /// <summary>Reads and validates the configuration under <paramref name="root"/> without following symbolic links.</summary>
     /// <param name="root">The repository root directory.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
@@ -36,7 +41,7 @@ public sealed class PackagesConfiguration
     /// <exception cref="ArgumentNullException"><paramref name="root"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
     /// The file is missing, larger than 1 MiB, or not a valid configuration of version 1, a manager ID or an entry is
-    /// invalid, a package has more than one owner, or <c>minimumReleaseAgeDays</c> is outside 0 to 3650.
+    /// invalid, a package has more than one owner, <c>minimumReleaseAgeDays</c> is outside 0 to 3650, or an optional section is invalid.
     /// </exception>
     public static async Task<PackagesConfiguration> Read(string root, CancellationToken cancellationToken)
     {
@@ -92,7 +97,7 @@ public sealed class PackagesConfiguration
             throw Invalid("$.packages gives a package more than one owner:" + string.Concat(messages.Select(static m => "\n- " + m)));
         }
 
-        return new PackagesConfiguration(result.Value, minimumAge, ParseInstallation(document.Installation));
+        return new PackagesConfiguration(result.Value, minimumAge, ParseInstallation(document.Installation), PackageSetupParser.Parse(document, result.Value));
     }
 
     private static PackageInstallationPolicy ParseInstallation(PackageInstallationDocument? document)
@@ -121,7 +126,7 @@ public sealed class PackagesConfiguration
                 ? name.Value
                 : throw Invalid(string.Create(CultureInfo.InvariantCulture, $"$.installation.aptWithoutRecommends[{index}] must be a package name."));
         });
-        return new PackageInstallationPolicy(document.Npm == "mise", remote, lean);
+        return new PackageInstallationPolicy(document.Npm == "mise", remote, lean, PackageSetupParser.SearchPaths(document.SearchPaths));
     }
 
     private static PackageRequirement ParseEntry(string manager, int index, string? entry)
@@ -144,9 +149,15 @@ public sealed class PackagesConfiguration
             return new PackageRequirement(name.Value);
         }
 
+        if (manager == PackageManagers.Id(PackageManagerKind.Winget))
+        {
+            throw Invalid($"{path} must be a package identifier without a version, because WinGet reports no installed version that an exact requirement can be checked against.");
+        }
+
         var version = PackageVersion.Create(entry[(separator + 1)..]);
         return version.IsSuccess ? new PackageRequirement(name.Value, version.Value) : throw Invalid($"{path} must have a valid version after '='.");
     }
 
-    private static InvalidOperationException Invalid(string message) => new($"{RelativePath}: {message}");
+    /// <summary>Creates the error for a problem, which starts with its JSON path.</summary>
+    internal static InvalidOperationException Invalid(string message) => new($"{RelativePath}: {message}");
 }

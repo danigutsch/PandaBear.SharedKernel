@@ -44,7 +44,20 @@ public sealed class AptBootstrap
     /// <param name="desired">Required native packages.</param>
     /// <param name="bundle">An authenticated, caller-staged offline lock. Omitting it uses the host's configured apt repositories.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    public async Task<Result> Apply(PackageSet desired, AptBundle? bundle = null, CancellationToken cancellationToken = default)
+    public async Task<Result> Apply(PackageSet desired, AptBundle? bundle = null, CancellationToken cancellationToken = default) => await Converge(
+        desired,
+        async (changes, token) => bundle is null
+            ? await InstallOnline(changes, token).ConfigureAwait(false)
+            : await AptOfflineInstall.Run(_privileged, changes, bundle, isolated: true, token).ConfigureAwait(false),
+        cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Installs the missing requirements from verified files, as <see cref="Apply"/> does, with their dependencies from the configured apt sources.</summary>
+    internal async Task<Result> ApplyFile(PackageSet desired, AptBundle bundle, CancellationToken cancellationToken) => await Converge(
+        desired,
+        async (changes, token) => await AptOfflineInstall.Run(_privileged, changes, bundle, isolated: false, token).ConfigureAwait(false),
+        cancellationToken).ConfigureAwait(false);
+
+    private async Task<Result> Converge(PackageSet desired, Func<PackageRequirement[], CancellationToken, Task<Result>> install, CancellationToken cancellationToken)
     {
         var before = await Plan(desired, cancellationToken).ConfigureAwait(false);
         if (before.IsFailure || before.Value.Count == 0)
@@ -53,9 +66,7 @@ public sealed class AptBootstrap
         }
 
         var changes = before.Value.Select(static c => AptNativeNames.Unqualified(c.Requirement)).ToArray();
-        var result = bundle is null
-            ? await InstallOnline(changes, cancellationToken).ConfigureAwait(false)
-            : await AptOfflineInstall.Run(_privileged, changes, bundle, cancellationToken).ConfigureAwait(false);
+        var result = await install(changes, cancellationToken).ConfigureAwait(false);
         if (result.IsFailure)
         {
             return result;

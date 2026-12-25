@@ -31,7 +31,7 @@ internal static class ReviewToolHarness
     /// <summary>Scripts observations of the Apt and Cargo packages used by the editor fixtures.</summary>
     public static ScriptedProcessRunner AptAndCargo() => ScriptedProcessRunner.ByFileName(new Dictionary<string, ProcessOutput>
     {
-        ["/fake/dpkg-query"] = new(0, "git\t2.43.0\tii \n"),
+        ["/usr/bin/dpkg-query"] = new(0, "git\t2.43.0\tii \n"),
         ["/fake/cargo"] = new(0, UpdatesToolHarness.CargoList),
     });
 

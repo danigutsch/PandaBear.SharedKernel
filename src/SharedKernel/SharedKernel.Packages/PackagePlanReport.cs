@@ -10,10 +10,10 @@ public sealed class PackagePlanReport
         Managers = Array.AsReadOnly(managers.ToArray());
     }
 
-    /// <summary>Gets the programs that were not found. When any is missing, nothing was run and <see cref="Managers"/> is empty.</summary>
+    /// <summary>Gets the managers whose program was not found; their packages are not planned.</summary>
     public IReadOnlyList<MissingTool> MissingTools { get; }
 
-    /// <summary>Gets one plan per declared package manager, in the order of <see cref="DeclaredPackages.Managers"/>.</summary>
+    /// <summary>Gets one plan per declared package manager whose program was found, in the order of <see cref="DeclaredPackages.Managers"/>.</summary>
     public IReadOnlyList<ManagerPlan> Managers { get; }
 
     /// <summary>Gets whether every program was found and every installed list was read, so the changes are the whole answer.</summary>

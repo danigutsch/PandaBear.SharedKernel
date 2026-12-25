@@ -15,12 +15,13 @@ internal static class PackageReaders
         PackageManagerKind.Flatpak => "flatpak",
         PackageManagerKind.Snap => "snap",
         PackageManagerKind.Brew => "brew",
+        PackageManagerKind.Winget => "winget",
         _ => throw new ArgumentOutOfRangeException(nameof(manager)),
     };
 
-    /// <summary>Creates the reader that runs the program at <paramref name="path"/>.</summary>
+    /// <summary>Creates the reader that runs the program at <paramref name="path"/>, which may accept the agreement of its source.</summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="manager"/> is not a known manager.</exception>
-    public static IPackageReader Create(PackageManagerKind manager, IProcessRunner runner, string path) => manager switch
+    public static IPackageReader Create(PackageManagerKind manager, IProcessRunner runner, string path, bool acceptAgreements) => manager switch
     {
         PackageManagerKind.Apt => new AptPackageReader(runner, path),
         PackageManagerKind.Cargo => new CargoPackageReader(runner, path),
@@ -28,6 +29,7 @@ internal static class PackageReaders
         PackageManagerKind.Flatpak => new FlatpakPackageReader(runner, path),
         PackageManagerKind.Snap => new SnapPackageReader(runner, path),
         PackageManagerKind.Brew => new BrewPackageReader(runner, path),
+        PackageManagerKind.Winget => new WingetPackageReader(runner, path, acceptAgreements),
         _ => throw new ArgumentOutOfRangeException(nameof(manager)),
     };
 }

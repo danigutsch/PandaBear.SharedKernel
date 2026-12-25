@@ -8,5 +8,5 @@ namespace SharedKernel.Packages;
 internal sealed record ExternalLimits(int DownloadBytes, long ExpandedBytes, int Entries, int ExecutableBytes)
 {
     /// <summary>Gets the limits that every installation uses.</summary>
-    public static ExternalLimits Default { get; } = new(256 * 1024 * 1024, 1024L * 1024 * 1024, 65_536, 256 * 1024 * 1024);
+    public static ExternalLimits Default { get; } = new(PinnedAsset.MaxBytes, 1024L * 1024 * 1024, 65_536, 256 * 1024 * 1024);
 }

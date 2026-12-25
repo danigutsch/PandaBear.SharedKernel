@@ -1,7 +1,7 @@
 namespace SharedKernel.Packages;
 
 /// <summary>
-/// The sources that <see cref="PackageInventory.CheckUpdates"/> asks, and the clock it decides at. Disposing it releases
+/// The sources that <see cref="PackageInventory.CheckUpdates(DeclaredPackages, MinimumReleaseAge, NetworkAccess, Func{UpdateSources}, bool, CancellationToken)"/> asks, and the clock it decides at. Disposing it releases
 /// the object it owns, such as the HTTP client of <see cref="CreateDefault"/>.
 /// </summary>
 public sealed class UpdateSources : IDisposable

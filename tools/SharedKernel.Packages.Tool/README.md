@@ -5,15 +5,18 @@
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
 Compares the packages that a repository declares in `.config/sharedkernel-packages.json`, per package manager, with the
-packages that are installed, and installs the pinned release assets that `.config/sharedkernel-externals.json` declares. Only
+packages that are installed, prepares the package sources and managers that they need, and installs the pinned release assets that `.config/sharedkernel-externals.json` declares. Only
 `apply --execute` and `externals --execute` install; every other command reads and reports, and nothing removes
 packages. It refuses a declaration in
 which one package has more than one owner, because two package managers would then fight over it.
 
 ## Prerequisites
 
-The tools of the declared managers on `PATH`: `dpkg-query` for `apt`, `cargo`, `npm`, `flatpak`, `snap`, and `brew`. Executables resolve
-only from the absolute directories of `PATH`. A manager with no declared package needs no tool. `externals --execute` needs `xz`
+The tools of the declared managers on `PATH`: `dpkg-query` for `apt`, `cargo`, `npm`, `flatpak`, `snap`, and `winget`. Executables resolve
+only from the absolute directories of `PATH` and from the declared `searchPaths` before them, with two exceptions: `dpkg-query`, `flatpak`,
+and `snap` always run from `/usr/bin`, and `brew` comes only from its declared prefix. PowerShell modules need `pwsh` 7.4 or later. A manager with no declared package needs no tool. A
+missing tool is reported, and the other managers are still planned. The setup steps read the host with `/usr/bin/stat`, `sha256sum`, `cat`,
+`dpkg-query`, `flatpak` and `snap`, and need Linux; those of Homebrew and PowerShell modules also run on macOS, and WinGet needs Windows. `externals --execute` needs `xz`
 for a `tar.xz` archive and `bzip2` for a `tar.bz2` archive or a `bz2` executable, and no other program.
 
 ## Installation
@@ -41,6 +44,7 @@ advisories from [osv.dev](https://osv.dev), and a minimum release age. Network l
 ```text
 dotnet syspackages updates --allow-network
 dotnet syspackages updates --allow-network --minimum-release-age-days 14
+dotnet syspackages updates --allow-network --include-pinned
 dotnet syspackages updates --allow-network --root ../machine-config
 ```
 
@@ -58,6 +62,13 @@ cargo: Allow bat 0.24.0 -> 0.26.1: The candidate has been public for 30 days; th
 cargo: Hold fd-find 9.0.0 -> 10.0.0: The candidate is too new; it can be installed in 5 days.
 ```
 
+A package that is pinned with `name=version` is listed as not checked. With `--include-pinned` it is judged by the same rules from its
+pinned version, whether it is installed or not, and the line shows the pin. The declaration is not edited:
+
+```text
+cargo: Allow bat 0.24.0 -> 0.26.1 (pinned to 0.24.0): The candidate has been public for 30 days; the minimum is 7 days.
+```
+
 `review` opens a terminal view. Select a manager with the arrow keys, press Tab to focus and scroll its
 details, and press Esc to close. The view shows the declaration and installed differences. With `--allow-network` it also
 shows update decisions, release-age reasons, and packages the policy could not check. The same setting or
@@ -66,7 +77,11 @@ shows update decisions, release-age reasons, and packages the policy could not c
 ```text
 dotnet syspackages review
 dotnet syspackages review --allow-network --minimum-release-age-days 14
+dotnet syspackages review --manager cargo
 ```
+
+`--manager <manager>` limits the review to one package manager. Only that manager, and the setup phases that prepare or use it, are read,
+listed, and part of the exit code.
 
 If input or output is redirected, `review` uses the existing `plan` output and exit code. With `--allow-network`
 it uses the `updates` output and exit code. On a terminal, exit code 1 means the installed state differs from the
@@ -80,8 +95,8 @@ the original declaration. Saving installs nothing; run `apply` for that.
 
 `plan` takes `--root <path>`, the repository root, which defaults to the current directory. A relative root resolves from
 the current directory, an empty value is a command-line error, and a root that is not an existing directory fails with `--root is not an existing directory: <path>`. It prints one line for each
-declared package that is not met, then a summary. When a manager cannot be read, the other managers are still reported, the
-error is printed, and there is no summary:
+pending setup step and each declared package that is not met, then a summary. When a phase or a manager cannot be read, or the
+tool of a manager is missing, the others are still reported, the error is printed, and there is no summary:
 
 ```text
 apt: install libreoffice
@@ -91,7 +106,7 @@ cargo: change ripgrep from 13.0.0 to 14.1.0
 
 ## Applying
 
-`apply` lists each missing or differing package with the privilege its installation needs, and installs nothing:
+`apply` lists each pending setup step and each missing or differing package with the privilege it needs, and changes nothing:
 
 ```text
 dotnet syspackages apply
@@ -100,28 +115,96 @@ dotnet syspackages apply --execute --allow-elevation
 ```
 
 ```text
+sources: configure the apt repository vendor (elevated)
+sources: refresh the apt package index (elevated)
+prerequisites: install the apt package snapd (elevated)
+remotes: add the Flatpak remote flathub from https://dl.flathub.org/repo/flathub.flatpakrepo (elevated)
 apt: install git (elevated)
+connections: connect tool:hardware-observe (elevated)
+tools: select node@24 with mise (unprivileged)
+homebrew: turn off the Homebrew analytics (unprivileged)
 cargo: install ripgrep=14.1.0 (unprivileged)
+brew: install wget (unprivileged)
+modules: install the PowerShell module Pester 5.7.1 or later from PSGallery (unprivileged)
+brew: jq is installed and not declared; it is not changed.
 Preview only. Pass --execute to install.
 ```
 
-`--execute` installs the unprivileged changes. apt, snap and Flatpak changes also need `--allow-elevation`; they run
+`--execute` applies the unprivileged steps and changes. Elevated ones also need `--allow-elevation`; they run
 through `/usr/bin/sudo` with fixed program paths, and `sudo` asks for a password on the terminal when it needs one. A failed
-or refused change does not stop the later ones. The installed packages are then read again, so exit code 0 means the
-declaration is met.
+or refused step or change does not stop the later ones, with two exceptions: apt, Flatpak, and Homebrew packages are not attempted while the
+declared sources of that manager are not in place, or Homebrew is not as declared, and nothing of the account is started when `sudo` keeps its
+cached credentials. An installed list that cannot be read stops the package changes on its side of the `elevation` phase. Everything is then read again, so exit code 0 means the declaration is met.
+
+The phases run in this order. Each one is read when it begins, so a manager that an earlier phase installed is used by a later one.
+Everything elevated runs first. The later installers run downloaded code as the account, so `sudo` forgets its cached credentials before the
+first of them starts, and the tool starts nothing elevated after that:
+
+| Phase | Declared in | What a step does | Privilege |
+| --- | --- | --- | --- |
+| `sources` | `sources.apt` | Installs the signing key as `/etc/apt/keyrings/<name>.asc` or `.gpg` and the repository as `/etc/apt/sources.list.d/<name>.list`, both `root:root` with mode `0644`, when content, owner, or mode differ. Then refreshes the package index, also when apt has no index of a declared repository. | Elevated |
+| `prerequisites` | `prerequisites.apt` | Installs a missing apt package with `apt-get --no-remove`. | Elevated |
+| `remotes` | `sources.flatpak` | Adds a system remote that does not exist, and reads it back. An address other than the declared one, or no signature verification, fails the step. | Elevated |
+| Packages of root | `packages` | Installs the `apt`, `flatpak`, and `snap` packages. | Elevated |
+| `connections` | `snapConnections` | Connects a snap plug that is not connected. | Elevated |
+| `elevation` | Always | Runs `sudo -k` once when an elevated program ran. It is listed only when it fails, and then no later phase is started or read. | Unprivileged |
+| `tools` | `mise.tools` | Runs `mise use --global <name>@<version>` when no installed, active version matches. Node downloads are verified. | Unprivileged |
+| `homebrew` | `brew` | Runs `brew analytics off` when `disableAnalytics` is set and the analytics are on, and reads the state again. A forbidden or contradicting package is an error instead, and then nothing of Homebrew is changed. | Unprivileged |
+| Packages of the account | `packages` | Installs the `cargo`, `npm`, `brew`, and `winget` packages. | Unprivileged |
+| `modules` | `powershellModules` | Installs a module for the account when no installed version is at least the minimum. | Unprivileged |
+
+- A signing key is a file of the repository. It is refused when it is larger than 64 KiB, is behind a symbolic link, or differs from
+  `keySha256`, and then nothing of its repository is written.
+- A line `configure the apt repository <name> and replace <path>` means that a file with other content, perhaps of another owner, exists at
+  that path and is overwritten.
+- Root copies every file that it installs into a private directory of its own, and checks there that the copy is a regular file with the
+  verified content, so another program of the same account cannot exchange the file after the check.
+- Every elevated program gets a fixed environment and nothing from the caller:
+  `/usr/bin/sudo -- /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C DEBIAN_FRONTEND=noninteractive <program> <arguments>`. A
+  proxy that apt needs belongs in the apt configuration.
+- The forge tokens of the caller, such as `GITHUB_TOKEN`, reach no program that the setup starts.
+- A Flatpak remote that exists with another address, without signature verification, or disabled, is an error. It is never changed.
+- Without `sha256`, only HTTPS protects the `.flatpakrepo` file, which holds the signing key of the remote. With it, the file is downloaded,
+  refused above 1 MiB or when its SHA-256 differs, and `flatpak` reads a copy that root verified.
+- Sources, prerequisites, remotes, and connections that are no longer declared stay on the host.
+- Homebrew formulae installed on request and casks that are not declared are listed as information. They are never removed and do not
+  change the exit code.
+- A PowerShell module is installed with `Install-PSResource -Scope CurrentUser -TrustRepository`. The script is fixed text, and the name,
+  the version range, and the repository are separate arguments.
 
 | Manager | Installed with | Supported declaration |
 | --- | --- | --- |
-| `apt` | `apt-get --no-remove` | A name, after `apt-cache` shows a package with exactly that name. `name=version` refreshes the apt sources and installs without recommended packages. |
+| `apt` | `apt-get --no-remove` | A name, after `apt-cache` shows a package with exactly that name. `name=version` refreshes the apt sources and installs without recommended packages, or installs the file that `downloads.apt` declares for it. |
 | `snap` | `snap install` | A name. |
 | `flatpak` | `flatpak install --system` from the configured remote | An application ID. |
 | `cargo` | `cargo-binstall`, never compiling | `name=version` with a full `major.minor.patch` version. |
 | `npm` | `npm install --global` | `name=version` with a full `major.minor.patch` version. |
-| `brew` | Not supported | |
+| `brew` | `brew install --formula`, or `--cask` for a name in `brew.casks` | A name without a tap. |
+| `winget` | `winget install --exact` from the community source, silent, accepting the source and package agreements | A package identifier. |
+
+apt, snap, and Flatpak changes are elevated; the others are unprivileged and never run through `sudo`. Two managers refuse elevation:
+
+- **Homebrew** never runs as root. `brew`, its prefix, and the home directory must belong to the current account; otherwise it is an error, and
+  `brew` is not started. `brew` reads settings from the home directory. No `HOMEBREW_*` variable of the caller reaches `brew`, so a mirror
+  or another `git` or `curl` set there has no effect. The tool sets only those that turn off the update of Homebrew and of other packages,
+  the cleanup, and, unless `allowSudo` is set, `sudo`. The `brew.env` files that `brew` reads itself still apply. With `allowSudo`, `brew`
+  can ask for the password again and leave new cached credentials to the installers after it.
+- **WinGet** is refused when the tool itself runs elevated, the opposite of apt: run `apply` for WinGet packages without elevation.
+  On a system other than Windows, declared WinGet packages are an error. In both cases the other managers are still planned and applied.
+
+`apply --execute` accepts the agreement of the WinGet source when it lists the installed packages; `plan` does not, so it can fail on an
+account that never accepted it.
 
 Everything else is listed as `unsupported`. The programs start in the home directory, so configuration files in the
-repository do not change what is installed. The tool adds no package sources or Flatpak remotes and installs no package
-manager.
+repository do not change what is installed.
+
+A file from `downloads.apt` is downloaded with `--execute` over HTTPS, up to 256 MiB, and refused when its SHA-256 differs. Root copies it into
+a private directory, verifies that copy, compares the package name, version, and architecture that `dpkg-deb` reads from it with
+the declaration, and installs that copy. Its dependencies come from the apt sources of the host, without recommended packages and
+without removals.
+
+A run that is killed can leave the directory `/var/tmp/apt-bootstrap.<id>`, which belongs to root, and a directory
+`sharedkernel-packages-<id>` under the system temporary directory. Both are safe to delete when no run is active.
 
 ## External assets
 
@@ -180,35 +263,112 @@ this platform is installed as pinned.
 {
   "version": 1,
   "packages": {
-    "apt": ["git", "libreoffice"],
+    "apt": ["git", "libreoffice", "tool=1.2.3-1"],
     "cargo": ["ripgrep=14.1.0", "bat"],
     "npm": ["corepack"],
     "flatpak": ["org.telegram.desktop"],
     "snap": ["firefox"],
-    "brew": ["ripgrep"]
+    "brew": ["wget", "firefox-esr"],
+    "winget": ["Git.Git"]
   },
   "minimumReleaseAgeDays": 7,
   "installation": {
     "npm": "mise",
     "flatpakRemote": "flathub",
-    "aptWithoutRecommends": ["podman-docker"]
-  }
+    "aptWithoutRecommends": ["podman-docker"],
+    "searchPaths": [".cargo/bin", ".local/share/mise/shims"]
+  },
+  "sources": {
+    "apt": [
+      {
+        "name": "vendor",
+        "keyFile": "files/apt/vendor.asc",
+        "keySha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "uri": "https://packages.example.com/apt",
+        "suite": "{codename}",
+        "components": ["main"],
+        "architectures": ["amd64"]
+      }
+    ],
+    "flatpak": [{ "name": "flathub", "url": "https://dl.flathub.org/repo/flathub.flatpakrepo" }]
+  },
+  "prerequisites": { "apt": ["cargo", "flatpak", "snapd"] },
+  "downloads": {
+    "apt": [
+      {
+        "name": "tool",
+        "version": "1.2.3-1",
+        "architecture": "amd64",
+        "url": "https://example.com/tool_1.2.3-1_amd64.deb",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    ]
+  },
+  "snapConnections": [{ "snap": "tool", "plug": "hardware-observe" }],
+  "mise": { "tools": [{ "name": "node", "version": "24" }] },
+  "brew": {
+    "prefix": "native",
+    "casks": ["firefox-esr"],
+    "forbidden": ["telnet"],
+    "disableAnalytics": true,
+    "allowSudo": false
+  },
+  "powershellModules": [{ "name": "Pester", "minimumVersion": "5.7.1", "repository": "PSGallery" }]
 }
 ```
 
-- The managers are `apt`, `cargo`, `npm`, `flatpak`, `snap`, and `brew`. Each entry is a package name, or `name=version` to require
-  exactly that version.
+- The managers are `apt`, `cargo`, `npm`, `flatpak`, `snap`, `brew`, and `winget`. Each entry is a package name, or `name=version` to require
+  exactly that version. A `winget` entry has no version, because WinGet reports no installed version that an exact requirement can be
+  checked against. A `brew` version is compared with the installed one, and a difference is listed as `unsupported`, because Homebrew
+  installs only its current version.
 - `installation` and each of its settings are optional. `npm` is `npm` (the default, found on `PATH`) or `mise`, which
   makes every command read and install global packages with the npm that mise selects in the home directory, through
-  `mise exec`, without installing tools. `flatpakRemote` names a system remote that is already configured; the default is
-  `flathub`. `aptWithoutRecommends` lists apt packages installed without their recommended packages.
+  `mise exec`, without installing tools. `flatpakRemote` names the system remote that applications come from; the default is
+  `flathub`. `aptWithoutRecommends` lists apt packages installed without their recommended packages. `searchPaths` lists directories
+  below the home directory that are searched before `PATH` for programs that run without elevation, and by those programs. They never
+  affect a program that runs through `sudo`, nor `dpkg-query`, `flatpak`, `snap`, and `brew`. When the home directory is unknown, they are an error and are not used.
 - `minimumReleaseAgeDays` is optional, a whole number from 0 to 3650, and read by `updates` only.
 - **One owner per package.** A name that appears under two managers, or twice under one, is an error that names the
   package and the managers, and nothing is run. The owner is the name: a pin does not make two declarations different.
 - `flatpak` covers the system installation only: an application installed for a user is reported as missing.
+- Names are compared exactly, except WinGet identifiers, which are compared without case. Two spellings of one identifier are an error.
+- `winget` covers the packages that `winget export` lists from the community source `https://cdn.winget.microsoft.com/cache`. A list from
+  another source under that name is an error.
 - Versions are compared as text, exactly. apt names include an architecture, such as `libc6:amd64`, when a bare name is
   ambiguous. A Homebrew formula with more than one installed version is an error until `brew cleanup` removes the old
   ones; brew prints nothing when it has nothing installed, which reads as an empty list.
+
+### Sources, prerequisites, and tools
+
+Every section below is optional. An unknown, repeated, or invalid property fails the command before anything runs, with its JSON path.
+A plain identifier starts with a letter or digit and holds at most 100 letters, digits, `.`, `_`, and `-`. Remote, snap, plug, slot, and mise
+names have the same length limit, versions have 128 characters, and Homebrew names 214. An address starts with `https://` in lower case and
+holds at most 2048 printable ASCII characters, without spaces, backslashes, and user information.
+
+| Property | Meaning |
+| --- | --- |
+| `sources.apt[].name` | A plain identifier that names the two installed files. |
+| `sources.apt[].keyFile` | The signing key, relative to the repository root with `/` separators. It ends in `.asc` (armored) or `.gpg` (binary). |
+| `sources.apt[].keySha256` | The SHA-256 of the key file, 64 hexadecimal digits. |
+| `sources.apt[].uri` | An `https` address with the default port and without user information, query, or fragment. |
+| `sources.apt[].suite` | A plain identifier, or `{codename}` for the `VERSION_CODENAME` of `/etc/os-release`. |
+| `sources.apt[].components` | One or more plain identifiers. |
+| `sources.apt[].architectures` | Optional: `amd64`, `arm64`, `armhf`, `i386`, `ppc64el`, `riscv64`, or `s390x`. Without it apt uses the architectures of the host. |
+| `sources.flatpak[].name`, `url` | The remote and its `https` address, which ends in `.flatpakrepo`. |
+| `sources.flatpak[].repositoryUrl` | Optional: the address that `flatpak remotes` shows for the remote. Without it, that is the directory of `url`. |
+| `sources.flatpak[].sha256` | Optional: the SHA-256 of the file at `url`, 64 hexadecimal digits. |
+| `prerequisites.apt` | Package names without a version. |
+| `downloads.apt[]` | `name`, `version`, `architecture` (an architecture from above, or `all`), `url` (`https`), and `sha256`. `packages.apt` must hold the same `name=version`. Two architectures of one package are two entries. |
+| `snapConnections[].snap`, `plug`, `slot` | The plug to connect. `slot` is optional, `<snap>:<slot>`, or `:<slot>` for a slot of the system; without it snapd chooses, and any connection of the plug counts. |
+| `mise.tools[].name`, `version` | A plain tool name and a version that starts with a digit. `24` matches every `24.x`. |
+| `brew.prefix` | `native` (the default): `/opt/homebrew` on arm64 macOS, `/usr/local` on x64 macOS, `/home/linuxbrew/.linuxbrew` on Linux. Or an absolute path. `brew` is `<prefix>/bin/brew`. |
+| `brew.casks` | The entries of `packages.brew` that are casks. The others are formulae. A package that is installed as the other kind is an error. |
+| `brew.forbidden` | Names that must be neither declared nor installed, also as a dependency. One that is stops every change of Homebrew. |
+| `brew.disableAnalytics` | Whether `apply` turns the Homebrew analytics off; `false` by default. Without it they are not read. |
+| `brew.allowSudo` | Whether Homebrew itself may start `sudo`, which the installer of some casks needs; `false` by default. |
+| `powershellModules[].name` | A module name without wildcards. Names are compared without case. |
+| `powershellModules[].minimumVersion` | Two to four numbers. Any installed version from this one satisfies the entry. |
+| `powershellModules[].repository` | The registered PowerShell repository to install from, such as `PSGallery`. |
 
 ### External asset configuration
 
@@ -262,12 +422,13 @@ Control characters are not allowed in `target`, `url`, `localSource`, `ignoredFi
 
 | Code | Meaning |
 | --- | --- |
-| 0 | Every declared package is installed. |
-| 1 | A declared package is missing or at another version. Nothing else is wrong. |
-| 2 | The result cannot be known: a package has more than one owner, the configuration is invalid or missing, a tool is not on `PATH`, `--root` is not an existing directory, or a tool failed, ran too long, wrote too much, or printed something unreadable. |
+| 0 | Every declared package is installed, and no setup step is pending. |
+| 1 | A setup step is pending, or a declared package is missing or at another version. Nothing else is wrong. |
+| 2 | The result cannot be known: a package has more than one owner, the configuration is invalid or missing, a tool is not on `PATH` or cannot be used on this host, WinGet or Homebrew would run elevated, Homebrew is not as declared, a signing key does not match its pin, a Flatpak remote has another address or no signature verification, search paths are declared and the home directory is unknown, `--root` is not an existing directory, or a tool failed, ran too long, wrote too much, or printed something unreadable. |
 
 For `apply` without `--execute` the codes are those of `plan`. With `--execute`, 0 means the second read found every
-declared package, and 2 means a change failed, was refused or is unsupported, or a package is still missing.
+declared package and no pending step, and 2 means a step or change failed, was refused or is unsupported, or something is still
+pending.
 
 For `externals` without `--execute`, 0 means every external asset for this platform is installed as pinned, 1 means one would be
 installed, and 2 means the configuration is invalid or missing, `--root` or `--home` is not an existing directory, the user
@@ -275,7 +436,7 @@ profile directory is unknown and `--home` is absent, or a target
 cannot be read or cannot take its entry. With `--execute`, 0 means the second read found every asset installed, and 2 means
 anything else.
 
-For `updates`, 0 means every declared, installed, unpinned package was checked and the decisions were printed, and 2 means the result
+For `updates`, 0 means every declared, installed, unpinned package, and with `--include-pinned` every pinned one, was checked and the decisions were printed, and 2 means the result
 is unknown or incomplete: the network was not allowed, the age is missing or invalid, a tool is missing or unreadable, any
 lookup failed, or a package or manager could not be checked. A `Block`
 or `Hold` decision is information, not a failure.

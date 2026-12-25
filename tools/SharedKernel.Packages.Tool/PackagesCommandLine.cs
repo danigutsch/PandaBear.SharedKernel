@@ -31,8 +31,18 @@ internal static class PackagesCommandLine
         ArgumentNullException.ThrowIfNull(runner);
 
         var host = new PackageHost(executables, runner, installer ?? new SystemProcessRunner(), homeDirectory ?? UserProfile());
+        return Create(workingDirectory, host, createUpdateSources ?? UpdateSources.CreateDefault, reviewTerminal ?? PackageReviewTerminal.Console);
+    }
+
+    /// <summary>Creates the root command for <paramref name="host"/>.</summary>
+    /// <param name="workingDirectory">The directory that a relative <c>--root</c> and the default root are resolved from.</param>
+    /// <param name="host">The programs, the home directory, and the downloads of the host.</param>
+    /// <param name="updateSources">Creates the network sources for <c>updates</c>. Called only after <c>--allow-network</c>.</param>
+    /// <param name="reviewTerminal">The terminal for <c>review</c>.</param>
+    public static RootCommand Create(string workingDirectory, PackageHost host, Func<UpdateSources> updateSources, PackageReviewTerminal reviewTerminal)
+    {
         var rootOption = new RootOption(workingDirectory);
-        var plan = new Command("plan", "Report the declared packages that are not installed or are installed at another version. Changes nothing.")
+        var plan = new Command("plan", "Report the pending setup steps and the declared packages that are not installed or are at another version. Changes nothing.")
         {
             rootOption,
         };
@@ -40,22 +50,22 @@ internal static class PackagesCommandLine
             parseResult,
             async (output, error) => await PlanCommand.Run(
                 rootOption.GetExistingDirectory(parseResult),
+                manager: null,
                 host,
                 output,
                 error,
                 cancellationToken).ConfigureAwait(false),
             cancellationToken).ConfigureAwait(false));
 
-        var root = new RootCommand("Compares the packages that .config/sharedkernel-packages.json declares per package manager with the installed packages, and refuses a package with more than one owner. Installs the pinned release assets that .config/sharedkernel-externals.json declares.");
+        var root = new RootCommand("Compares the packages that .config/sharedkernel-packages.json declares per package manager with the installed packages, prepares their sources and package managers, and refuses a package with more than one owner. Installs the pinned release assets that .config/sharedkernel-externals.json declares.");
 
         // WHY: Consumer caller tests parse command lines with [diagram] without running them.
         root.Directives.Add(new DiagramDirective());
         root.Subcommands.Add(plan);
         root.Subcommands.Add(ApplyCommand.Create(workingDirectory, host));
         root.Subcommands.Add(ExternalsCommand.Create(workingDirectory, host, ExternalsCommand.CreateClient));
-        var updateSources = createUpdateSources ?? UpdateSources.CreateDefault;
         root.Subcommands.Add(UpdatesCommand.Create(workingDirectory, host, updateSources));
-        root.Subcommands.Add(PackageReviewCommand.Create(workingDirectory, host, updateSources, reviewTerminal ?? PackageReviewTerminal.Console));
+        root.Subcommands.Add(PackageReviewCommand.Create(workingDirectory, host, updateSources, reviewTerminal));
         return root;
     }
 
@@ -81,12 +91,16 @@ internal static class PackagesCommandLine
         }
     }
 
-    /// <summary>Prints that each missing program was not found.</summary>
+    /// <summary>Prints why each program cannot be used.</summary>
     public static async Task WriteMissing(TextWriter error, IReadOnlyList<MissingTool> missing, CancellationToken cancellationToken)
     {
         foreach (var tool in missing)
         {
-            await error.WriteLineAsync($"{tool.Executable} was not found on PATH; {PackageManagers.Id(tool.Manager)} packages are declared.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            var id = PackageManagers.Id(tool.Manager);
+            var line = tool.Detail is { } detail
+                ? $"{id}: {ControlCharacters.Escape(detail)} The declared packages await it."
+                : $"{tool.Executable} was not found on PATH; the declared {id} packages await it.";
+            await error.WriteLineAsync(line.AsMemory(), cancellationToken).ConfigureAwait(false);
         }
     }
 

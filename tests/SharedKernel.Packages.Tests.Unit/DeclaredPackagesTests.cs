@@ -7,6 +7,21 @@ namespace SharedKernel.Packages.Tests.Unit;
 public sealed class DeclaredPackagesTests
 {
     [Fact]
+    public void One_manager_can_be_selected()
+    {
+        // Arrange
+        var declared = Declared((PackageManagerKind.Cargo, ["bat"]), (PackageManagerKind.Npm, ["corepack=1.0.0"]));
+
+        // Act
+        var npm = declared.Only(PackageManagerKind.Npm);
+        var snap = declared.Only(PackageManagerKind.Snap);
+
+        // Assert
+        npm.ShouldBe(Declared((PackageManagerKind.Npm, ["corepack=1.0.0"])));
+        snap.Managers.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void Packages_under_different_managers_with_different_names_are_accepted_and_ordered()
     {
         // Act

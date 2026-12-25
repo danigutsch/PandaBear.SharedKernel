@@ -1,6 +1,6 @@
 namespace SharedKernel.Packages;
 
-/// <summary>The result of <see cref="PackageInventory.CheckUpdates"/>: update decisions per package manager.</summary>
+/// <summary>The result of <see cref="PackageInventory.CheckUpdates(DeclaredPackages, MinimumReleaseAge, NetworkAccess, Func{UpdateSources}, bool, CancellationToken)"/>: update decisions per package manager.</summary>
 public sealed class PackageUpdatesReport
 {
     /// <summary>Creates the report.</summary>
