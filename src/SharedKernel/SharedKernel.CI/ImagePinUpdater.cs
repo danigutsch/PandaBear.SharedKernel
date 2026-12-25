@@ -1,7 +1,8 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using SharedKernel.InputNormalization;
-using YamlDotNet.RepresentationModel;
+using YamlDotNet.Core;
+using YamlDotNet.Core.Events;
 
 namespace SharedKernel.CI;
 
@@ -102,12 +103,10 @@ public sealed class ImagePinUpdater(CiMachine machine)
             });
             // WHY: YAML can write a reference with an escape or over several lines. The text search misses that form, and
             // the pin check would still accept the old reference, so the update would end half done without a sign.
-            if (WorkflowPins.TryLoad(updated, out var yaml, out _, out _)
-                && yaml.Documents.SelectMany(static document => document.AllNodes).OfType<YamlScalarNode>()
-                    .FirstOrDefault(scalar => pattern.Matches(scalar.Value ?? string.Empty).Any(match => !string.Equals(match.Value, reference, StringComparison.Ordinal))) is { } unreached)
+            if (Unreached(updated, pattern, reference) is { } line)
             {
                 throw new InvalidOperationException(
-                    $"{relative}:{unreached.Start.Line}: A reference of {request.Image} is written with an escape or over several lines, so it cannot be replaced. Write it on one line without escapes.");
+                    $"{relative}:{line}: A reference of {request.Image} is written with an escape or over several lines, so it cannot be replaced. Write it on one line without escapes.");
             }
 
             if (lines.Count == before)
@@ -174,6 +173,31 @@ public sealed class ImagePinUpdater(CiMachine machine)
         {
             return false;
         }
+    }
+
+    // Returns the line of the first scalar whose value holds a reference of the image other than the new one. It reads
+    // the scalar events of the text, where an alias is one event, so anchors and aliases cannot multiply the work.
+    private static long? Unreached(string text, Regex pattern, string reference)
+    {
+        using var reader = new StringReader(text);
+        var parser = new Parser(reader);
+        try
+        {
+            while (parser.MoveNext())
+            {
+                if (parser.Current is Scalar scalar && pattern.Matches(scalar.Value).Any(match => !string.Equals(match.Value, reference, StringComparison.Ordinal)))
+                {
+                    return scalar.Start.Line;
+                }
+            }
+        }
+        catch (YamlException)
+        {
+            // WHY: No runner starts a file that is not YAML, and the pin check refuses it, so it holds no reference to reach.
+            return null;
+        }
+
+        return null;
     }
 
     private static string Count(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";

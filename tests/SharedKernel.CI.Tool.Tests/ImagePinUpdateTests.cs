@@ -267,4 +267,21 @@ public sealed class ImagePinUpdateTests
         result.ShouldFail(2, $"{ImagePinScenario.Ci} has changes that are not committed. Commit or discard them first.");
         scenario.Read(ImagePinScenario.Ci).ShouldBe(edited);
     }
+
+    [Fact]
+    public async Task Nested_aliases_do_not_multiply_the_work()
+    {
+        // Arrange
+        using var scenario = await ImagePinScenario.Create(TestContext.Current.CancellationToken);
+        var levels = string.Concat(Enumerable.Range(1, 30).Select(static level => $"  l{level}: &l{level} [*l{level - 1}, *l{level - 1}, *l{level - 1}, *l{level - 1}]\n"));
+        scenario.Write(".forgejo/workflows/aliases.yml", $"x:\n  l0: &l0 {ImagePinScenario.OldReference}\n{levels}jobs: {{}}\n");
+        await GitCheckout.CommitAll(scenario.Root, TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await scenario.Update("--force");
+
+        // Assert
+        result.ShouldSucceed();
+        scenario.Read(".forgejo/workflows/aliases.yml").ShouldContain(ImagePinScenario.NewReference, StringComparison.Ordinal);
+    }
 }

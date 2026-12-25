@@ -221,7 +221,7 @@ public static partial class WorkflowPins
     /// Reads <paramref name="text"/> as YAML when it nests no deeper and holds no more events than the check allows.
     /// Otherwise <paramref name="line"/> and <paramref name="problem"/> say why it was not read.
     /// </summary>
-    internal static bool TryLoad(string text, out YamlStream yaml, out int line, out string problem)
+    private static bool TryLoad(string text, out YamlStream yaml, out int line, out string problem)
     {
         yaml = [];
         line = 1;
