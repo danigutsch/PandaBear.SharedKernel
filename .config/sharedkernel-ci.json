@@ -582,7 +582,7 @@
     "shardSourceLines": 2000,
     "minimumScores": {
       "tests/SharedKernel.AI.Agents.Tests.Unit/stryker-config.json": 89,
-      "tests/SharedKernel.AI.Models.Tests.Unit/stryker-config.json": 95,
+      "tests/SharedKernel.AI.Models.Tests.Unit/stryker-config.json": 100,
       "tests/SharedKernel.BuildingBlocks.Tests.Unit/stryker-config.json": 89,
       "tests/SharedKernel.Domain.Tests.Unit/stryker-config.json": 100,
       "tests/SharedKernel.EventSourcing.Tests.Unit/stryker-config.json": 73,
@@ -595,7 +595,7 @@
       "tests/SharedKernel.Results.AspNet.Tests.Component/stryker-config.json": 100,
       "tests/SharedKernel.Results.SourceGenerator.Tests.Unit/stryker-config.json": 67,
       "tests/SharedKernel.Results.Tests.Unit/stryker-config.json": 63,
-      "tests/SharedKernel.Sandbox.Containers.Tests.Unit/stryker-config.json": 89,
+      "tests/SharedKernel.Sandbox.Containers.Tests.Unit/stryker-config.json": 100,
       "tests/SharedKernel.Secrets.Sops.Tests.Unit/stryker-config.json": 70,
       "tests/SharedKernel.Style.Analyzers.Tests.Unit/stryker-config.json": 84,
       "tests/SharedKernel.Testing.Analyzers.Tests.Unit/stryker-config.json": 81

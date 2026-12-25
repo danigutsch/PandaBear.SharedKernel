@@ -73,6 +73,7 @@ public sealed class ChatCompletionsTests
         answer.Text.ShouldBe("Hello");
         answer.ResponseId.ShouldBe("chat_1");
         answer.ModelId.ShouldBe("small-model-2026");
+        answer.CreatedAt.ShouldBe(DateTimeOffset.FromUnixTimeSeconds(1797674400));
         answer.FinishReason.ShouldBe(ChatFinishReason.Stop);
         var usage = answer.Usage.ShouldNotBeNull();
         usage.InputTokenCount.ShouldBe(60);
@@ -94,6 +95,7 @@ public sealed class ChatCompletionsTests
 
         // Assert
         answer.FinishReason.ShouldBe(ChatFinishReason.ToolCalls);
+        answer.Usage.ShouldBeNull("An answer without token counts must not look like one that used none.");
         var contents = answer.Messages.ShouldHaveSingleItem().Contents;
         contents.ShouldHaveCount(2);
         contents[0].ShouldBeOfType<TextReasoningContent>().Text.ShouldBe("Look at the file.");
@@ -279,6 +281,38 @@ public sealed class ChatCompletionsTests
         // Assert
         answer.Messages.ShouldHaveSingleItem().Contents[0].ShouldBeOfType<TextReasoningContent>().Text.ShouldBe("Think.");
         answer.Text.ShouldBe("Hello");
+    }
+
+    /// <summary>Some servers send an empty refusal with every answer.</summary>
+    [Fact]
+    public async Task An_empty_refusal_is_no_refusal()
+    {
+        // Arrange
+        using var handler = TestProviders.Answer("""{"choices":[{"finish_reason":"stop","message":{"content":"Hello","refusal":""}}]}""");
+
+        // Act
+        var answer = await TestProviders.Custom(handler, ModelFormat.ChatCompletions).Ask(
+            TestProviders.Model, TestProviders.Anything, [new(ChatRole.User, "Hi")], null, TestContext.Current.CancellationToken);
+
+        // Assert
+        answer.FinishReason.ShouldBe(ChatFinishReason.Stop);
+        answer.Text.ShouldBe("Hello");
+    }
+
+    /// <summary>A tool that returns nothing still answers its call.</summary>
+    [Fact]
+    public async Task A_tool_result_without_a_value_is_sent_as_empty_text()
+    {
+        // Arrange
+        using var handler = TestProviders.Answer(RecordedAnswers.ChatText);
+        ChatMessage[] messages = [new(ChatRole.Tool, [new FunctionResultContent("call_1", null)])];
+
+        // Act
+        await TestProviders.Custom(handler, ModelFormat.ChatCompletions).Ask(
+            TestProviders.Model, TestProviders.Anything, messages, null, TestContext.Current.CancellationToken);
+
+        // Assert
+        handler.LastRequest.Property("messages").ShouldBeJson("""[{"role":"tool","tool_call_id":"call_1","content":""}]""");
     }
 
     /// <summary>A refusal is not mistaken for an answer, and the model sees it in the next request.</summary>

@@ -119,7 +119,7 @@ internal static class ChatParts
 
     private static string ArgumentText(JsonElement arguments) => arguments.ValueKind switch
     {
-        JsonValueKind.Undefined or JsonValueKind.Null => "{}",
+        JsonValueKind.Undefined or JsonValueKind.Null => string.Empty,
         JsonValueKind.String => arguments.GetString()!,
 
         // WHY: Some servers forget to write the arguments as text.

@@ -61,6 +61,19 @@ public sealed class KeptOutputTests
     }
 
     [Fact]
+    public void A_kept_end_that_is_only_the_rest_of_a_cut_character_is_empty()
+    {
+        // Arrange
+        using var output = new KeptOutput(2);
+
+        // Act
+        output.Write(Encoding.UTF8.GetBytes("€"));
+
+        // Assert
+        output.ToText().ShouldBe(new SandboxText(string.Empty, true));
+    }
+
+    [Fact]
     public void Output_stays_marked_as_shortened()
     {
         // Arrange

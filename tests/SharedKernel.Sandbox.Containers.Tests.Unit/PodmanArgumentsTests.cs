@@ -88,7 +88,7 @@ public sealed class PodmanArgumentsTests
         var run = () => PodmanArguments.Run(command, "box", "/tmp/hosts");
 
         // Assert
-        run.ShouldThrow<ArgumentException>();
+        run.ShouldThrow<ArgumentException>().Message.ShouldStartWith("A variable needs a plain name, and HOME cannot be set.", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -101,7 +101,7 @@ public sealed class PodmanArgumentsTests
         var run = () => PodmanArguments.Run(TestCommands.Valid with { Image = image }, "box", "/tmp/hosts");
 
         // Assert
-        run.ShouldThrow<ArgumentException>();
+        run.ShouldThrow<ArgumentException>().Message.ShouldStartWith("The image must be pinned by a SHA-256 digest.", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -118,8 +118,8 @@ public sealed class PodmanArgumentsTests
         var home = () => PodmanArguments.Run(TestCommands.Valid with { Home = path }, "box", "/tmp/hosts");
 
         // Assert
-        workspace.ShouldThrow<ArgumentException>();
-        home.ShouldThrow<ArgumentException>();
+        workspace.ShouldThrow<ArgumentException>().Message.ShouldStartWith("The workspace, home and assets directories must be absolute paths below the root, without '..', ':', '\\' or control characters.", StringComparison.Ordinal);
+        home.ShouldThrow<ArgumentException>().Message.ShouldStartWith("The workspace, home and assets directories must be absolute paths below the root, without '..', ':', '\\' or control characters.", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -132,10 +132,10 @@ public sealed class PodmanArgumentsTests
         var variable = () => PodmanArguments.Run(TestCommands.Valid with { Variables = new Dictionary<string, string> { ["MODE"] = "a\0b" } }, "box", "/tmp/hosts");
 
         // Assert
-        none.ShouldThrow<ArgumentException>();
-        blank.ShouldThrow<ArgumentException>();
-        withNull.ShouldThrow<ArgumentException>();
-        variable.ShouldThrow<ArgumentException>();
+        none.ShouldThrow<ArgumentException>().Message.ShouldStartWith("The command needs a program.", StringComparison.Ordinal);
+        blank.ShouldThrow<ArgumentException>().Message.ShouldStartWith("The command needs a program.", StringComparison.Ordinal);
+        withNull.ShouldThrow<ArgumentException>().Message.ShouldStartWith("Arguments and variables must not have null characters.", StringComparison.Ordinal);
+        variable.ShouldThrow<ArgumentException>().Message.ShouldStartWith("Arguments and variables must not have null characters.", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -148,7 +148,8 @@ public sealed class PodmanArgumentsTests
         var runs = unlimited.Select(static limits => (Action)(() => PodmanArguments.Run(TestCommands.Valid with { Limits = limits }, "box", "/tmp/hosts")));
 
         // Assert
-        runs.ShouldAllSatisfy(static run => run.ShouldThrow<ArgumentException>());
+        runs.ShouldAllSatisfy(static run => run.ShouldThrow<ArgumentException>().Message.ShouldStartWith(
+            "Every limit must be positive, the free disk space at least zero, the time at most a day, and the output at most 16 MiB.", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -162,6 +163,37 @@ public sealed class PodmanArgumentsTests
 
         // Assert
         arguments.ShouldContain("--timeout=86430");
+    }
+
+    [Fact]
+    public void A_command_may_require_no_free_disk_space()
+    {
+        // Arrange
+        var command = TestCommands.Valid with { Limits = new SandboxLimits { FreeDisk = 0 } };
+
+        // Act
+        var arguments = PodmanArguments.Run(command, "box", "/tmp/hosts");
+
+        // Assert
+        arguments.ShouldContain(TestCommands.Image);
+    }
+
+    [Fact]
+    public void The_default_limits_are_the_documented_ones()
+    {
+        // Act
+        var limits = new SandboxLimits();
+
+        // Assert
+        limits.ShouldBe(new SandboxLimits
+        {
+            Time = TimeSpan.FromMinutes(10),
+            Memory = 4_294_967_296,
+            Processes = 1024,
+            Output = 65_536,
+            Disk = 17_179_869_184,
+            FreeDisk = 4_294_967_296,
+        });
     }
 
     [Fact]

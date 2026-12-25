@@ -1,6 +1,97 @@
 {
   "exemptions": [
     {
+      "file": "src/SharedKernel/SharedKernel.AI.Models/ChatCompletionsProtocol.cs",
+      "mutator": "Linq method mutation (FirstOrDefault() to First())",
+      "original": "body.RequiredItems(\"choices\").FirstOrDefault",
+      "replacement": "body.RequiredItems(\"choices\").First",
+      "reason": "Equivalent: `JsonReading.Guard` turns the `InvalidOperationException` of `First` on an empty list into the same invalid-answer failure that the missing message gives."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.AI.Models/ModelCatalog.cs",
+      "mutator": "Equality mutation",
+      "original": "data > DataProtection.NoTraining",
+      "replacement": "data >= DataProtection.NoTraining",
+      "reason": "Equivalent: for `NoTraining` both branches return `NoTraining`."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.AI.Models/ModelCatalog.cs",
+      "mutator": "Boolean mutation",
+      "original": "true",
+      "replacement": "false",
+      "reason": "The offers are built once in a static initializer, and the mutation run reuses its test host, so the values of an earlier mutant stay. `ModelListTests` checks both values."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.AI.Models/ModelFailure.cs",
+      "mutator": "Equality mutation",
+      "original": "retryAt > latest",
+      "replacement": "retryAt >= latest",
+      "reason": "Equivalent: when both are equal, either is the same time."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.AI.Models/ModelFailure.cs",
+      "mutator": "Linq method mutation (First() to FirstOrDefault())",
+      "original": "values.First",
+      "replacement": "values.FirstOrDefault",
+      "reason": "Equivalent: a header that `TryGetValues` finds has a value, and a missing value would not parse either."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.AI.Models/ModelHttp.cs",
+      "mutator": "Block removal mutation",
+      "original": "{\n            return null;\n        }",
+      "replacement": "{}",
+      "reason": "Equivalent: Stryker.NET fills the emptied block of a method that returns a value with `return default`, which is `null` here."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.AI.Models/ModelRequests.cs",
+      "mutator": "String mutation",
+      "original": "string.Empty",
+      "replacement": "\"Stryker was here!\"",
+      "reason": "Equivalent: the origin of a call only decides whether sealed reasoning goes back to a model, and the connection check sends none."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.AI.Models/ModelRequests.cs",
+      "mutator": "CoalesceAssignmentExpression to SimpleAssignmentExpression mutation",
+      "original": "response.AdditionalProperties ??= []",
+      "replacement": "response.AdditionalProperties = []",
+      "reason": "Equivalent: neither format sets additional properties on the answer that it reads, so there is nothing to keep."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.AI.Models/ModelRequests.cs",
+      "mutator": "Linq method mutation (First() to FirstOrDefault())",
+      "original": "costs.First",
+      "replacement": "costs.FirstOrDefault",
+      "reason": "Equivalent: a header that `TryGetValues` finds has a value, and a missing value would not parse either."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.AI.Models/ModelRequests.cs",
+      "mutator": "Equality mutation",
+      "original": "inHeader > inBody",
+      "replacement": "inHeader >= inBody",
+      "reason": "Equivalent: when both costs are equal, either is the same amount."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.AI.Models/ModelRouter.cs",
+      "mutator": "Equality mutation",
+      "original": "known.Until > rest.Until",
+      "replacement": "known.Until >= rest.Until",
+      "reason": "Two rests that end at the same time differ only in the problem they name, and both problems are true. They arise only from requests that fail at the same moment."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.AI.Models/ModelRouter.cs",
+      "mutator": "Boolean mutation",
+      "original": "true",
+      "replacement": "false",
+      "reason": "Equivalent: the dictionary is used as a set, and only its keys are read."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.Sandbox.Containers/KeptOutput.cs",
+      "mutator": "Equality mutation",
+      "original": "buffer.Length > _kept.Length",
+      "replacement": "buffer.Length >= _kept.Length",
+      "reason": "Equivalent: when the write is exactly as long as the kept end, the last `_kept.Length` bytes of it are all of it."
+    },
+    {
       "file": "src/SharedKernel/SharedKernel.Domain/DomainEvents/CompositeDomainEventDispatcher.cs",
       "mutator": "Statement mutation",
       "original": "ArgumentNullException.ThrowIfNull(domainEvent);",
