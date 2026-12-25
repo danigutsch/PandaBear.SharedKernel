@@ -11,6 +11,7 @@
       "Json"
     ],
     "concurrency": 2,
+    "test-case-filter": "FullyQualifiedName!~GovernedLiteralRepositoryTests",
     "thresholds": {
       "high": 80,
       "low": 60,

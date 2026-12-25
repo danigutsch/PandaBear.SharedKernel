@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Reflection;
 using Microsoft.CodeAnalysis;
@@ -16,6 +17,9 @@ internal static class DelayScenario
         [.. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES").ShouldNotBeNull()).Split(Path.PathSeparator)
             .Where(static path => !Path.GetFileName(path).StartsWith("xunit", StringComparison.OrdinalIgnoreCase))
             .Select(static path => MetadataReference.CreateFromFile(path))]);
+
+    // A reference keeps the metadata of its file in native memory, so each file gets one for the life of the test host.
+    private static readonly ConcurrentDictionary<string, MetadataReference> FileReferences = new(StringComparer.Ordinal);
 
     private const string Usings = """
         using System;
@@ -40,7 +44,7 @@ internal static class DelayScenario
         var compilation = CSharpCompilation.Create(
             "SharedKernel.Style.Analyzers.Tests.Unit.Delay",
             [tree],
-            [.. PlatformReferences.Value, .. references.Select(static assembly => MetadataReference.CreateFromFile(assembly.Location))],
+            [.. PlatformReferences.Value, .. references.Select(static assembly => FileReferences.GetOrAdd(assembly.Location, static path => MetadataReference.CreateFromFile(path)))],
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         ScenarioCompilation.ThrowIfBroken(compilation, TestContext.Current.CancellationToken);
         var diagnostics = await AnalyzerRun.GetDiagnostics(compilation, new StyleAnalyzer(), cancellationToken: TestContext.Current.CancellationToken);
