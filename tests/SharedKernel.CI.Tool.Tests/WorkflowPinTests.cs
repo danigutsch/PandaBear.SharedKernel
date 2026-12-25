@@ -398,16 +398,25 @@ public sealed class WorkflowPinTests
     [InlineData("./.forgejo/actions/../../tools/action")]
     [InlineData("./.forgejo/actionsX/setup")]
     [InlineData("./")]
-    public async Task A_local_action_outside_the_checked_directories_is_refused(string action)
+    [InlineData("./.forgejo/actions/missing")]
+    [InlineData("./.forgejo/actions//setup")]
+    [InlineData("./.forgejo/actions/setup\\..\\other")]
+    [InlineData("./.forgejo/actions/%73etup")]
+    [InlineData("./.forgejo/workflows/nested")]
+    [InlineData("./.forgejo/workflows/check.yml")]
+    public async Task A_local_action_that_the_check_did_not_read_is_refused(string action)
     {
         // Arrange
-        using var scenario = new WorkflowPinScenario().WithForgejoJob(action: action);
+        using var scenario = new WorkflowPinScenario()
+            .WithForgejoJob(action: action)
+            .WithFile(".forgejo/actions/missing/Dockerfile", "FROM other\n")
+            .WithFile(".forgejo/workflows/nested/action.yml", "jobs: {}\nruns:\n  using: docker\n  image: docker://other\n");
 
         // Act
         var result = await scenario.Verify("--no-lint");
 
         // Assert
-        result.ShouldFail(2, $".forgejo/workflows/check.yml:7: '{action}' is a local reference outside the workflow and action directories of .forgejo and .gitea, which are the ones checked.");
+        result.ShouldFail(2, $".forgejo/workflows/check.yml:7: '{action}' is a local reference to no action or workflow file that this check read.");
     }
 
     [Theory]
@@ -601,5 +610,107 @@ public sealed class WorkflowPinTests
         // Assert
         result.ShouldFail(2, "1 workflow pin problem.");
         result.Error.ShouldNotContain("\nfake.yml", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_local_action_and_a_local_workflow_that_the_check_read_pass()
+    {
+        // Arrange
+        using var scenario = new WorkflowPinScenario()
+            .WithForgejoJob(action: "./.forgejo/actions/setup")
+            .WithFile(".forgejo/actions/setup/action.yml", "runs:\n  using: composite\n  steps: []\n")
+            .WithFile(".forgejo/workflows/caller.yml", "jobs:\n  call:\n    uses: ./.forgejo/workflows/check.yml\n");
+
+        // Act
+        var result = await scenario.Verify("--no-lint");
+
+        // Assert
+        result.ShouldSucceed();
+    }
+
+    [Theory]
+    [InlineData("./.forgejo/workflows/other.txt")]
+    [InlineData("./.forgejo/workflows/missing.yml")]
+    [InlineData("./.forgejo/workflows/check.yml@main")]
+    [InlineData("./.forgejo/actions/setup")]
+    public async Task A_local_workflow_that_the_check_did_not_read_is_refused(string workflow)
+    {
+        // Arrange
+        using var scenario = new WorkflowPinScenario()
+            .WithForgejoJob()
+            .WithFile(".forgejo/actions/setup/action.yml", "runs:\n  using: composite\n  steps: []\n")
+            .WithFile(".forgejo/workflows/other.txt", "jobs:\n  a:\n    container: other:tag\n")
+            .WithFile(".forgejo/workflows/caller.yml", $"jobs:\n  call:\n    uses: {workflow}\n");
+
+        // Act
+        var result = await scenario.Verify("--no-lint");
+
+        // Assert
+        result.ShouldFail(2, $".forgejo/workflows/caller.yml:3: '{workflow}' is a local reference to no action or workflow file that this check read.");
+    }
+
+    [Fact]
+    public async Task A_docker_action_without_an_image_is_refused()
+    {
+        // Arrange
+        using var scenario = new WorkflowPinScenario().WithForgejoJob().WithFile(".forgejo/actions/tool/action.yml", "runs:\n  using: Docker\n");
+
+        // Act
+        var result = await scenario.Verify("--no-lint");
+
+        // Assert
+        result.ShouldFail(2, ".forgejo/actions/tool/action.yml:2: The action names no image.");
+    }
+
+    [Fact]
+    public async Task A_number_sign_in_another_value_of_the_line_is_no_release_comment()
+    {
+        // Arrange
+        using var scenario = new WorkflowPinScenario().WithFile(
+            ".forgejo/workflows/check.yml",
+            $"jobs:\n  a:\n    steps:\n      - {{uses: '{WorkflowPinScenario.Action}', name: ' # v4'}}\n");
+
+        // Act
+        var result = await scenario.Verify("--no-lint");
+
+        // Assert
+        result.ShouldFail(2, "needs its release as a trailing comment, such as '# v4'.");
+    }
+
+    [Fact]
+    public async Task A_workflows_directory_without_a_workflow_file_is_refused_beside_one_that_has_some()
+    {
+        // Arrange
+        using var scenario = new WorkflowPinScenario().WithForgejoJob().WithFile("ci/workflows/README.md", "text\n");
+
+        // Act
+        var result = await scenario.Verify("--no-lint", "--workflows", "ci/workflows");
+
+        // Assert
+        result.ShouldFail(2, "--workflows holds no workflow file: ci/workflows");
+    }
+
+    [Fact]
+    public async Task An_include_entry_without_the_image_is_refused_beside_listed_values()
+    {
+        // Arrange
+        using var scenario = new WorkflowPinScenario().WithFile(".forgejo/workflows/check.yml", $$$"""
+            jobs:
+              a:
+                strategy:
+                  matrix:
+                    image: [{{{WorkflowPinScenario.Image}}}]
+                    os: [a]
+                    include:
+                      - os: b
+                container: ${{ matrix.image }}
+
+            """);
+
+        // Act
+        var result = await scenario.Verify("--no-lint");
+
+        // Assert
+        result.ShouldFail(2, ".forgejo/workflows/check.yml:9: '${{ matrix.image }}' names a matrix value");
     }
 }
