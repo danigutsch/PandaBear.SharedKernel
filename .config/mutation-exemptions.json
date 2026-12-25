@@ -1,6 +1,13 @@
 {
   "exemptions": [
     {
+      "file": "src/SharedKernel/SharedKernel.Sandbox.Containers/KeptOutput.cs",
+      "mutator": "Equality mutation",
+      "original": "buffer.Length > _kept.Length",
+      "replacement": "buffer.Length >= _kept.Length",
+      "reason": "Equivalent: when the write is exactly as long as the kept end, the last `_kept.Length` bytes of it are all of it."
+    },
+    {
       "file": "src/SharedKernel/SharedKernel.Domain/DomainEvents/CompositeDomainEventDispatcher.cs",
       "mutator": "Statement mutation",
       "original": "ArgumentNullException.ThrowIfNull(domainEvent);",
