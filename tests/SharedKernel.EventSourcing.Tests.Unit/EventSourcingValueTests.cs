@@ -33,9 +33,13 @@ public sealed class EventSourcingValueTests
         // Arrange
         var streamId = default(StreamId);
 
-        // Act, Assert
-        ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<object?>)(() => streamId.Value));
-        ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<object?>)(() => streamId.ToString()));
+        // Act
+        var value = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<object?>)(() => streamId.Value));
+        var text = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<object?>)(() => streamId.ToString()));
+
+        // Assert
+        value.Message.ShouldBe("StreamId must be created through StreamId.From before it can be used.");
+        text.Message.ShouldBe(value.Message);
     }
 
     [Theory]
@@ -43,8 +47,12 @@ public sealed class EventSourcingValueTests
     [InlineData("   ")]
     public void StreamId_from_rejects_blank_values(string value)
     {
-        // Act, Assert
-        ShouldAssertionExtensions.ShouldThrow<ArgumentException>((Func<object?>)(() => StreamId.From(value)));
+        // Act
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>((Func<object?>)(() => StreamId.From(value)));
+
+        // Assert
+        exception.ParamName.ShouldBe("value");
+        exception.Message.ShouldStartWith("Stream identifiers cannot be empty or whitespace.", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -62,8 +70,47 @@ public sealed class EventSourcingValueTests
         // Arrange
         var revision = default(StreamRevision);
 
-        // Act, Assert
-        ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<object?>)(() => revision.Value));
+        // Act
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<object?>)(() => revision.Value));
+
+        // Assert
+        exception.Message.ShouldBe("StreamRevision must be created through StreamRevision.From before it can be used.");
+    }
+
+    [Fact]
+    public void A_revision_conflict_without_details_has_the_general_message()
+    {
+        // Act
+        var exception = new ExpectedStreamRevisionConflictException();
+
+        // Assert
+        exception.Message.ShouldBe("Expected stream revision did not match the actual stream revision.");
+        exception.ExpectedRevision.ShouldBe(ExpectedStreamRevision.Any);
+        exception.ActualRevision.ShouldBeNull();
+    }
+
+    [Fact]
+    public void A_revision_conflict_names_the_stream_and_both_revisions()
+    {
+        // Arrange
+        var stream = StreamId.From("tour-1");
+        var third = StreamRevision.From(3);
+        var fifth = StreamRevision.From(5);
+
+        // Act
+        var specific = new ExpectedStreamRevisionConflictException(stream, ExpectedStreamRevision.From(third), fifth);
+        var missing = new ExpectedStreamRevisionConflictException(stream, ExpectedStreamRevision.From(third), null);
+        var existing = new ExpectedStreamRevisionConflictException(stream, ExpectedStreamRevision.NoStream, fifth);
+        var any = new ExpectedStreamRevisionConflictException(stream, ExpectedStreamRevision.Any, fifth);
+
+        // Assert
+        specific.Message.ShouldBe("Stream 'tour-1' expected 3, but actual revision was 5.");
+        missing.Message.ShouldBe("Stream 'tour-1' expected 3, but actual revision was no stream.");
+        existing.Message.ShouldBe("Stream 'tour-1' expected no stream, but actual revision was 5.");
+        any.Message.ShouldBe("Stream 'tour-1' expected any revision, but actual revision was 5.");
+        specific.StreamId.ShouldBe(stream);
+        specific.ExpectedRevision.ShouldBe(ExpectedStreamRevision.From(third));
+        specific.ActualRevision.ShouldBe(fifth);
     }
 
     [Fact]

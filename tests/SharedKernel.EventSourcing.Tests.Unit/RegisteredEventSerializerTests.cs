@@ -54,6 +54,23 @@ public sealed class RegisteredEventSerializerTests
     }
 
     [Fact]
+    public void A_missing_event_is_rejected_before_it_is_looked_up()
+    {
+        // Arrange
+        var serializer = RegisteredEventSerializer.CreateBuilder().Build();
+        Func<object?> serialize = () => serializer.Serialize(null!);
+        Func<object?> getType = () => serializer.GetEventType(null!);
+
+        // Act
+        var serialized = serialize.ShouldThrow<ArgumentNullException>();
+        var named = getType.ShouldThrow<ArgumentNullException>();
+
+        // Assert
+        serialized.ParamName.ShouldBe("eventData");
+        named.ParamName.ShouldBe("eventData");
+    }
+
+    [Fact]
     public void GetEventType_rejects_an_unregistered_type()
     {
         // Arrange
@@ -155,6 +172,7 @@ public sealed class RegisteredEventSerializerTests
 
         // Assert
         exception.ParamName.ShouldBe("eventType");
+        exception.Message.ShouldStartWith($"Event payload '{typeof(NameChanged).FullName}' is already registered.", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -169,6 +187,7 @@ public sealed class RegisteredEventSerializerTests
 
         // Assert
         exception.ParamName.ShouldBe("eventType");
+        exception.Message.ShouldStartWith($"Event type '{NameChangedType}' is already registered.", StringComparison.Ordinal);
     }
 
     [Fact]

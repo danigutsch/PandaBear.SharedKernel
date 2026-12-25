@@ -585,7 +585,7 @@
       "tests/SharedKernel.AI.Models.Tests.Unit/stryker-config.json": 100,
       "tests/SharedKernel.BuildingBlocks.Tests.Unit/stryker-config.json": 89,
       "tests/SharedKernel.Domain.Tests.Unit/stryker-config.json": 100,
-      "tests/SharedKernel.EventSourcing.Tests.Unit/stryker-config.json": 73,
+      "tests/SharedKernel.EventSourcing.Tests.Unit/stryker-config.json": 100,
       "tests/SharedKernel.Idempotency.Abstractions.Tests.Unit/stryker-config.json": 100,
       "tests/SharedKernel.Inventory.Tool.Tests.Component/stryker-config.json": 79,
       "tests/SharedKernel.Mediator.Analyzers.Tests.Unit/stryker-config.json": 62,
