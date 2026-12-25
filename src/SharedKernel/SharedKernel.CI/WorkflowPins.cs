@@ -46,6 +46,32 @@ public static partial class WorkflowPins
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(root);
         root = Path.GetFullPath(root);
+        List<string> problems = [];
+        var (found, actions) = Files(root, workflows, problems);
+        var read = found.Concat(actions).Select(file => Relative(root, file)).ToHashSet(StringComparer.Ordinal);
+        foreach (var file in found)
+        {
+            await VerifyFile(root, file, action: false, read, problems, ct).ConfigureAwait(false);
+        }
+
+        foreach (var file in actions)
+        {
+            await VerifyFile(root, file, action: true, read, problems, ct).ConfigureAwait(false);
+        }
+
+        return new WorkflowPinResult(found.Count + actions.Count, [.. problems.Distinct(StringComparer.Ordinal)]);
+    }
+
+    /// <summary>
+    /// Lists the workflow files and the action files that <see cref="Verify"/> reads under the absolute
+    /// <paramref name="root"/>, each as an absolute path, and adds one line to <paramref name="problems"/> for each linked directory.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// The root has no workflow directory or no workflow file, or <paramref name="workflows"/> is not an existing
+    /// repository-relative directory.
+    /// </exception>
+    internal static (List<string> Workflows, List<string> Actions) Files(string root, string? workflows, List<string> problems)
+    {
         workflows = workflows?.Replace('\\', '/').TrimEnd('/');
         if (workflows is not null && !Directory.Exists(RepositoryPath.Parse(workflows).ResolveUnder(root)))
         {
@@ -62,11 +88,15 @@ public static partial class WorkflowPins
             throw new InvalidOperationException($"The root has no {GitHubWorkflows} or {ForgejoWorkflows} directory, so no pin was checked.");
         }
 
-        List<string> problems = [];
         List<string> found = [];
         foreach (var directory in directories)
         {
+            var before = found.Count;
             Collect(root, RepositoryPath.Parse(directory).ResolveUnder(root), IsForge(directory + "/"), static name => IsYaml(name), found, problems);
+            if (found.Count == before && string.Equals(directory, workflows, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("--workflows holds no workflow file: " + ControlCharacters.Escape(directory));
+            }
         }
 
         if (found.Count == 0)
@@ -74,24 +104,13 @@ public static partial class WorkflowPins
             throw new InvalidOperationException("The workflow directories hold no workflow file, so no pin was checked.");
         }
 
-        foreach (var file in found)
+        List<string> actions = [];
+        foreach (var directory in ForgeDirectories.Select(forge => RepositoryPath.Parse(forge + "actions").ResolveUnder(root)).Where(Directory.Exists))
         {
-            await VerifyFile(root, file, action: false, problems, ct).ConfigureAwait(false);
+            Collect(root, directory, recurse: true, static name => name.Equals("action.yml", StringComparison.OrdinalIgnoreCase) || name.Equals("action.yaml", StringComparison.OrdinalIgnoreCase), actions, problems);
         }
 
-        var files = found.Count;
-        found.Clear();
-        foreach (var actions in ForgeDirectories.Select(forge => RepositoryPath.Parse(forge + "actions").ResolveUnder(root)).Where(Directory.Exists))
-        {
-            Collect(root, actions, recurse: true, static name => name.Equals("action.yml", StringComparison.OrdinalIgnoreCase) || name.Equals("action.yaml", StringComparison.OrdinalIgnoreCase), found, problems);
-        }
-
-        foreach (var file in found)
-        {
-            await VerifyFile(root, file, action: true, problems, ct).ConfigureAwait(false);
-        }
-
-        return new WorkflowPinResult(files + found.Count, [.. problems.Distinct(StringComparer.Ordinal)]);
+        return (found, actions);
     }
 
     private static bool IsYaml(string path) =>
@@ -99,7 +118,8 @@ public static partial class WorkflowPins
 
     private static bool IsForge(string relative) => ForgeDirectories.Any(forge => relative.StartsWith(forge, StringComparison.Ordinal));
 
-    private static string Relative(string root, string path) => Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/');
+    /// <summary>Returns <paramref name="path"/> relative to <paramref name="root"/> with <c>/</c> between its segments.</summary>
+    internal static string Relative(string root, string path) => Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/');
 
     // Lists the wanted files in name order. A linked directory is reported and not entered; a linked file is listed and refused when it is read.
     private static void Collect(string root, string directory, bool recurse, Func<string, bool> wanted, List<string> files, List<string> problems)
@@ -124,10 +144,10 @@ public static partial class WorkflowPins
         }
     }
 
-    private static async Task VerifyFile(string root, string file, bool action, List<string> problems, CancellationToken ct)
+    private static async Task VerifyFile(string root, string file, bool action, HashSet<string> read, List<string> problems, CancellationToken ct)
     {
         var relative = Relative(root, file);
-        var document = new Document(relative, problems);
+        var document = new Document(relative, read, problems);
         if (new FileInfo(file).LinkTarget is not null)
         {
             document.Report(1, "The file is a link, so it cannot be checked.");
@@ -212,7 +232,7 @@ public static partial class WorkflowPins
             {
                 if (document.Field(job, "uses") is { } reusable)
                 {
-                    VerifyAction(document, reusable.Value);
+                    VerifyAction(document, reusable.Value, step: false);
                 }
 
                 VerifySteps(document, job);
@@ -229,7 +249,14 @@ public static partial class WorkflowPins
         }
 
         document.RefuseMergeKey(runs);
-        if (document.Field(runs, "image") is { } image)
+        if (document.Field(runs, "image") is not { } image)
+        {
+            if (document.Field(runs, "using") is { Value: YamlScalarNode { Value: { } kind } } declared && kind.Equals("docker", StringComparison.OrdinalIgnoreCase))
+            {
+                document.Report(declared.Key, "The action names no image.");
+            }
+        }
+        else
         {
             // WHY: A Docker action runs in this image. A Dockerfile is refused, because its base image is not read here.
             if (image.Value is not YamlScalarNode { Value: { } value })
@@ -355,9 +382,9 @@ public static partial class WorkflowPins
                 {
                     entries.Add(added.Value);
                 }
-                else if (listed is null)
+                else
                 {
-                    // WHY: With no listed values, this combination would start the job without an image.
+                    // WHY: An entry that matches no listed combination adds one, and that job would start without an image.
                     return false;
                 }
             }
@@ -414,21 +441,26 @@ public static partial class WorkflowPins
             document.RefuseMergeKey(step);
             if (document.Field(step, "uses") is { } action)
             {
-                VerifyAction(document, action.Value);
+                VerifyAction(document, action.Value, step: true);
             }
         }
     }
 
-    private static void VerifyAction(Document document, YamlNode action)
+    private static void VerifyAction(Document document, YamlNode action, bool step)
     {
         var value = (action as YamlScalarNode)?.Value ?? string.Empty;
         if (value.StartsWith("./", StringComparison.Ordinal))
         {
-            // WHY: Only the workflow and action directories are read, so a local action anywhere else would run unchecked.
-            if (!ForgeDirectories.Any(forge => value.StartsWith("./" + forge + "actions/", StringComparison.Ordinal) || value.StartsWith("./" + forge + "workflows/", StringComparison.Ordinal))
-                || value.Split('/').Contains("..", StringComparer.Ordinal))
+            // WHY: A local reference runs a file of the checkout, so it must be a file whose pins this check verified:
+            // for a step the action file of the named directory, for a job the named workflow file.
+            var target = value[2..];
+            var known = step
+                ? ForgeDirectories.Any(forge => target.StartsWith(forge + "actions/", StringComparison.Ordinal))
+                    && (document.Read.Contains(target + "/action.yml") || document.Read.Contains(target + "/action.yaml"))
+                : ForgeDirectories.Any(forge => target.StartsWith(forge + "workflows/", StringComparison.Ordinal)) && document.Read.Contains(target);
+            if (!known)
             {
-                document.Report(action, $"'{ControlCharacters.Escape(value)}' is a local reference outside the workflow and action directories of .forgejo and .gitea, which are the ones checked.");
+                document.Report(action, $"'{ControlCharacters.Escape(value)}' is a local reference to no action or workflow file that this check read.");
             }
 
             return;
@@ -474,12 +506,15 @@ public static partial class WorkflowPins
     [GeneratedRegex(@"\r(?!\n)|[\u0085\u2028\u2029]", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex OtherLineBreak();
 
-    [GeneratedRegex(@"\s#\s*\S", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(@"\A['""]?\s+#\s*\S", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex ReleaseComment();
 
     /// <summary>One file under check: its path for the problem lines, its text lines for trailing comments, and the shared problem list.</summary>
-    private sealed class Document(string path, List<string> problems)
+    private sealed class Document(string path, HashSet<string> read, List<string> problems)
     {
+        /// <summary>Gets the root-relative paths of every file that the check reads.</summary>
+        public HashSet<string> Read => read;
+
         public string[] Lines { get; set; } = [];
 
         public void Report(YamlNode node, string message) => Report((int)node.Start.Line, message);

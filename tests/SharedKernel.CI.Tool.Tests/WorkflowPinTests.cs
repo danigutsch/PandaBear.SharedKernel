@@ -254,7 +254,9 @@ public sealed class WorkflowPinTests
                     - uses: ./.forgejo/actions/other
                     - uses: actions/cache@v4
 
-                """);
+                """)
+            .WithFile(".forgejo/workflows/reusable.yml", "on: workflow_call\njobs: {}\n")
+            .WithFile(".forgejo/actions/other/action.yml", "runs:\n  using: composite\n  steps: []\n");
 
         // Act
         var result = await scenario.Verify("--no-lint");

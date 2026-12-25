@@ -121,27 +121,30 @@ ci verify-workflows --no-lint
 - An image that an expression supplies is refused, whether it reads `vars`, `env` or anything else. The one exception is
   a plain `${{ matrix.<key> }}` or `${{ matrix.<key>.<field> }}`: every value that the job's `strategy.matrix` lists
   for the key, and every `include` entry that sets it, must itself be such a literal, and each is checked at its own
-  line. When only `include` entries supply the key, every entry must set it.
+  line. Every `include` entry must set the key, because an entry that matches no listed combination adds a job, and
+  that job would start without an image.
 - In a file under `.forgejo` or `.gitea`, every `uses:` of a step, of a job that calls a reusable workflow, and of a
   composite action step is `https://<host>/<owner>/<repository>@<40-hex commit>` with the release as a comment on the
-  same line, such as `# v4`. A local reference starts with `./.forgejo/actions/`, `./.forgejo/workflows/`,
-  `./.gitea/actions/` or `./.gitea/workflows/` and has no `..` segment, because those directories are the ones this
-  check reads; a local reference to any other place is refused. Action references in GitHub workflows, `docker://`
+  same line, such as `# v4`. A local reference must name a file that this check read: for a step, a directory under
+  `./.forgejo/actions/` or `./.gitea/actions/` that holds `action.yml` or `action.yaml`; for a job that calls a
+  reusable workflow, a workflow file under `./.forgejo/workflows/` or `./.gitea/workflows/`, written without a
+  revision. Any other local reference is refused. Action references in GitHub workflows, `docker://`
   steps included, are checked against the pin manifest by
   [`repo verify-action-pins`](../SharedKernel.RepoConfig.Tool/README.md#usage).
 - An action with `runs.image` names it as `docker://` followed by the literal image. A Dockerfile is refused, because
-  its base image is not read. An action without a `runs` mapping is refused.
+  its base image is not read. An action without a `runs` mapping, and a Docker action without an image, are refused.
 - A key that differs from a checked key only in case, such as `Container` or a matrix key `Image` beside
   `${{ matrix.image }}`, is refused, because a runner that ignores case would read a field this check does not.
 - A file is refused when the check cannot read it as written: invalid YAML, a symbolic link, more than 1 MiB, nesting
-  deeper than 64 levels, a line break other than LF or CRLF, or a YAML merge key (`<<`) that supplies the fields of a
+  deeper than 64 levels, a line break other than LF or CRLF anywhere in the file, a comment or a quoted value
+  included, or a YAML merge key (`<<`) that supplies the fields of a
   job, container, service, matrix or step. A linked directory under the Forgejo and Gitea directories is refused too.
   Aliases and flow style are read like block style.
 
 The literal in the workflow file is the only record of an image pin; no manifest lists images. Each problem is one line
 `<path>:<line>: <message>` on standard error, the command exits 2, and Actionlint does not start. Nothing checked is an
 error: a root with no workflow directory, workflow directories without a workflow file, and a `--workflows` directory
-that does not exist.
+that does not exist or holds no workflow file.
 
 A job without `container:` runs in the image that the runner label names. That image is pinned in the runner's
 registration, which this check does not read.
