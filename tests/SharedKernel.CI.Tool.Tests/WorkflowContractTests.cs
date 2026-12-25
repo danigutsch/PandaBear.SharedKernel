@@ -171,7 +171,7 @@ public sealed class WorkflowContractTests
             "pull_request.base.sha",
             StringComparison.Ordinal,
             "The base commit of the event can be older than the merge, so the comparison would include changes that are already on main.");
-        result.ShouldContain("    needs: [tests, build, format, coverage]\n    if: always()\n", StringComparison.Ordinal);
+        result.ShouldContain("    needs: [tests, build, metrics, format, coverage]\n    if: always()\n", StringComparison.Ordinal);
         result.ShouldContain(
             "          if [[ \"$EVENT_NAME\" == pull_request || \"$EVENT_NAME\" == merge_group ]]; then\n"
                 + "            test \"$COVERAGE_RESULT\" = success\n",
@@ -202,20 +202,32 @@ public sealed class WorkflowContractTests
     }
 
     [Fact]
-    public void The_build_enforces_the_production_metrics_policy()
+    public void A_job_of_its_own_enforces_the_production_metrics_policy_on_a_build_without_analyzers()
     {
         // Arrange
         var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var caller = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
         var reusable = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci-reusable.yml"));
+        var script = File.ReadAllText(Path.Combine(root, ".github", "ci", "code-metrics.sh"));
 
         // Act
-        var script = File.ReadAllText(Path.Combine(root, ".github", "ci", "post-build.sh"));
+        var metrics = WorkflowJobs.Read(reusable, "metrics");
 
         // Assert
+        WorkflowJobs.Read(caller, "validate").ShouldContain("      metrics-script: .github/ci/code-metrics.sh\n", StringComparison.Ordinal);
+        metrics.ShouldContain(
+            "          dotnet build \"$target\" -c Release --no-restore -p:RunAnalyzers=false\n",
+            StringComparison.Ordinal,
+            "The scan needs compiled projects only; the build job reports the diagnostics.");
+        metrics.ShouldNotContain("needs:", StringComparison.Ordinal, "The scan runs beside the build, not after it.");
+        WorkflowJobs.Read(reusable, "result").ShouldContain(
+            "          if [[ -n \"$METRICS_SCRIPT\" ]]; then\n            test \"$METRICS_RESULT\" = success\n          fi\n",
+            StringComparison.Ordinal,
+            "A failed scan fails the workflow.");
         script.ShouldContain("git ls-files 'src/**/*.csproj' 'tools/**/*.csproj'", StringComparison.Ordinal);
         script.ShouldContain(".buildProjects[] | select(startswith(\"src/\") or startswith(\"tools/\"))", StringComparison.Ordinal);
         script.ShouldContain("-- scan \"$inventory\" .config/code-metrics/targets.json .config/code-metrics/allowances TestResults/code-metrics", StringComparison.Ordinal);
-        WorkflowJobs.Read(reusable, "build").ShouldContain("          name: production-code-metrics\n          path: TestResults/code-metrics/\n", StringComparison.Ordinal);
+        metrics.ShouldContain("          name: production-code-metrics\n          path: TestResults/code-metrics/\n", StringComparison.Ordinal);
     }
 
     [Fact]

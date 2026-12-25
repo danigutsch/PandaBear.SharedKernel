@@ -210,7 +210,8 @@ and the compiled CI tool as a second artifact, so the tool is built once for a r
 | Job | Runs | Does |
 | --- | --- | --- |
 | `tests` | Once for each entry of `matrix`, when a build is required: a slice, or one shard of a slice that `slices[].shardSeconds` splits. | Runs `prepare-script`, then `dotnet ci run --slice` with the shard and coverage, and retains the evidence as `validation-<id>-evidence`. |
-| `build` | When a build is required. | Restores the solution in locked mode and builds it in Release, or the quality or affected build filter of a selective run. Records symbol evidence for a pull request or a merge group, then runs `post-build-script` and retains `TestResults/code-metrics`. |
+| `build` | When a build is required. | Restores the solution in locked mode and builds it in Release, or the quality or affected build filter of a selective run. Records symbol evidence for a pull request or a merge group, then runs `post-build-script`. |
+| `metrics` | When a build is required and `metrics-script` is set. | Restores the solution in locked mode, builds it or the affected build filter in Release without analyzers, runs `metrics-script` and retains `TestResults/code-metrics`. It runs beside `build`, which reports the diagnostics. |
 | `format` | When a build is required. | Runs `dotnet ci verify-format` on a selective run and `dotnet format --verify-no-changes` on the solution otherwise, without a build: an analyzer that is a project reference does not run here, and the `build` job reports its diagnostics as errors. |
 | `coverage` | For a pull request or a merge group, after `tests` and `build` succeed. | Runs `dotnet ci coverage verify` on the evidence of the test jobs and the symbols of the build job. It builds nothing. |
 | `result` | Always. | Fails unless every job above has the result that the selection calls for. |
@@ -237,6 +238,7 @@ jobs, such as a package candidate, depend on the selection and start with the te
 | `playwright-dependencies` | `true` | Install the operating system dependencies of the Playwright browsers; `false` for a runner image that holds them. |
 | `prepare-script` | empty | Bash script of the calling repository that a test job runs before its slice, with the slice name in `SLICE`. |
 | `post-build-script` | empty | Bash script of the calling repository that the build job runs after the build, with `FULL_VALIDATION` set and the output of the restore in `TestResults/restore.log`. |
+| `metrics-script` | empty | Bash script of the calling repository that the metrics job runs after a build without analyzers, with `FULL_VALIDATION` set, for a check that needs compiled projects and no diagnostics. |
 | `test-timeout-minutes` | `40` | Time limit of one test job. |
 
 The two scripts hold the steps that only one repository needs and that must run inside a job: a tool a slice needs on the runner,
