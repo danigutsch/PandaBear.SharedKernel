@@ -38,7 +38,7 @@ internal sealed class FakeDesktopTools : IProcessRunner
             case ("id", _):
                 return "501\n";
             case ("stat", _):
-                return "501\n501\n";
+                return string.Concat(arguments.SkipWhile(static argument => argument != "--").Skip(1).Select(static _ => "501\n"));
             case ("brew", ["analytics", "off"]):
                 Analytics = false;
                 return string.Empty;

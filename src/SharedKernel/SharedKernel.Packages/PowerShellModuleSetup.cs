@@ -88,7 +88,6 @@ internal sealed class PowerShellModuleSetup(
             var start = PackageReaderSupport.CreateStartInfo(pwsh, ["-NoLogo", "-NoProfile", "-NonInteractive", "-CommandWithArgs", script, .. values]);
             start.WorkingDirectory = homeDirectory;
             start.Environment["XDG_CACHE_HOME"] = cache.FullName;
-            ProcessEnvironment.RemoveForgeTokens(start);
             return await PackageReaderSupport.Run(runner, start, Program, cancellationToken).ConfigureAwait(false);
         }
         finally

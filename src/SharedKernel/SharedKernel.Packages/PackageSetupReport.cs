@@ -14,7 +14,7 @@ public sealed class PackageSetupReport
     /// <summary>Gets one record for each step that was pending when its phase began, in order.</summary>
     public IReadOnlyList<PackageSetupStepExecution> Steps { get; }
 
-    /// <summary>Gets one record for each package change that was pending after the phases before the packages.</summary>
+    /// <summary>Gets one record for each package change that was pending when its phase began, in order.</summary>
     public IReadOnlyList<PackageChangeExecution> Packages { get; }
 
     /// <summary>Gets the plan made from a new observation after the last attempt.</summary>

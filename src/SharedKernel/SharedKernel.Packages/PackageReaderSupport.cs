@@ -65,7 +65,7 @@ internal static class PackageReaderSupport
 
     /// <summary>
     /// Describes a tool run from an absolute path without a shell, with redirected streams and an empty standard input, in
-    /// the invariant locale, so the tool prints its tables and messages in English.
+    /// the invariant locale, so the tool prints its tables and messages in English, and without the forge tokens of the caller.
     /// </summary>
     public static ProcessStartInfo CreateStartInfo(string executable, IReadOnlyList<string> arguments)
     {
@@ -82,6 +82,7 @@ internal static class PackageReaderSupport
         startInfo.Environment["LC_MESSAGES"] = "C";
         startInfo.Environment["LANG"] = "C";
         startInfo.Environment.Remove("LANGUAGE");
+        ProcessEnvironment.RemoveForgeTokens(startInfo);
         foreach (var argument in arguments)
         {
             startInfo.ArgumentList.Add(argument);

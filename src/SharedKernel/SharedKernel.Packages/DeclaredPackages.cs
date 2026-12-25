@@ -31,6 +31,9 @@ public sealed class DeclaredPackages : ValueObject
     /// <returns>The declaration without the packages of the other managers.</returns>
     public DeclaredPackages Only(PackageManagerKind manager) => new([.. _groups.Where(group => group.Manager == manager)]);
 
+    /// <summary>Returns the declaration of the managers that <paramref name="phase"/> installs.</summary>
+    internal DeclaredPackages In(PackageSetupPhase phase) => new([.. _groups.Where(group => PackageSetup.PhaseOf(group.Manager) == phase)]);
+
     /// <summary>Creates the declaration, or fails with one error for every package that has more than one owner, more than one spelling of a WinGet identifier, or a tap-qualified Homebrew name.</summary>
     /// <param name="declared">The requirements per manager. A manager with none is allowed and ignored.</param>
     /// <param name="field">The field name used in validation errors.</param>

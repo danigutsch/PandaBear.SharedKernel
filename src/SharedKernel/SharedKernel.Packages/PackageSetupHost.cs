@@ -13,7 +13,7 @@ public sealed class PackageSetupHost
     /// Creates the client of one download, which is disposed after it. It is called only when a download is about to be installed.
     /// Give the client a timeout above ten minutes, which is the limit of one download, and let it follow HTTPS redirects.
     /// </param>
-    /// <param name="homeDirectory">The absolute home directory, in which the unprivileged programs start and that search paths are relative to.</param>
+    /// <param name="homeDirectory">The absolute home directory, in which the unprivileged programs start and that search paths are relative to. The root of a file system means that it is unknown; search paths are then a problem of the plan and are not used.</param>
     /// <param name="repositoryRoot">The absolute directory that key files are relative to.</param>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">A directory is not an absolute path.</exception>

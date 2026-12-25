@@ -18,7 +18,11 @@ internal sealed class AptDownloadInstall(IReadOnlyList<AptDownload> downloads, F
     /// before it is written, and again, with the package fields, on the copy in a directory that only root can change; apt
     /// installs that copy.
     /// </summary>
-    public async Task<Result> Install(PackageRequirement requirement, IProcessRunner runner, CancellationToken cancellationToken)
+    /// <param name="requirement">The declared package.</param>
+    /// <param name="runner">Runs the read-only programs.</param>
+    /// <param name="privileged">Runs programs through <c>sudo</c>.</param>
+    /// <param name="cancellationToken">Cancels the installation.</param>
+    public async Task<Result> Install(PackageRequirement requirement, IProcessRunner runner, IProcessRunner privileged, CancellationToken cancellationToken)
     {
         var native = await AptBootstrap.Command(runner, "dpkg", ["--print-architecture"], cancellationToken).ConfigureAwait(false);
         if (native.IsFailure)
@@ -32,21 +36,22 @@ internal sealed class AptDownloadInstall(IReadOnlyList<AptDownload> downloads, F
             return Result.Error($"No download of {requirement} is declared for the architecture {architecture}.");
         }
 
+        var content = await PinnedAsset.Fetch(createClient, selected.Url, selected.Sha256, PinnedAsset.MaxBytes, cancellationToken).ConfigureAwait(false);
+        if (content.IsFailure)
+        {
+            return content.ToResult();
+        }
+
         var staging = Directory.CreateTempSubdirectory("sharedkernel-packages-");
         try
         {
-            using (var client = createClient())
-            {
-                var content = await PinnedAsset.Download(client, new Uri(selected.Url), selected.Sha256, PinnedAsset.MaxBytes, cancellationToken).ConfigureAwait(false);
-                await File.WriteAllBytesAsync(Path.Combine(staging.FullName, FileName), content, cancellationToken).ConfigureAwait(false);
-            }
-
+            await File.WriteAllBytesAsync(Path.Combine(staging.FullName, FileName), content.Value, cancellationToken).ConfigureAwait(false);
             var pin = PackagePin.Create(requirement.Version, "sha256:" + selected.Sha256).Value;
             var bundle = new AptBundle(staging.FullName, [new AptArchive(FileName, requirement.Name, selected.Architecture, pin)]);
-            return await new AptBootstrap(runner, new SudoProcessRunner(runner))
+            return await new AptBootstrap(runner, privileged)
                 .ApplyFile(PackageSet.Create([requirement]).Value, bundle, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is HttpRequestException or InvalidDataException or TimeoutException or IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             return Result.Error($"The file of {requirement} was not installed: {exception.Message}");
         }

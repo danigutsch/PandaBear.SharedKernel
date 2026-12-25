@@ -53,8 +53,8 @@ public sealed class SystemPackageInstallerTests
     }
 
     [Theory]
-    [InlineData(PackageManagerKind.Snap, "example", null, "/usr/bin/sudo", "-- /usr/bin/snap install example")]
-    [InlineData(PackageManagerKind.Flatpak, "org.example.App", null, "/usr/bin/sudo", "-- /usr/bin/flatpak install --system --noninteractive flathub org.example.App")]
+    [InlineData(PackageManagerKind.Snap, "example", null, "/usr/bin/sudo", "-- /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C DEBIAN_FRONTEND=noninteractive /usr/bin/snap install example")]
+    [InlineData(PackageManagerKind.Flatpak, "org.example.App", null, "/usr/bin/sudo", "-- /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C DEBIAN_FRONTEND=noninteractive /usr/bin/flatpak install --system --noninteractive flathub org.example.App")]
     [InlineData(PackageManagerKind.Npm, "@example/cli", "1.2.3", "/fake/npm", "install --global -- @example/cli@1.2.3")]
     [InlineData(PackageManagerKind.Brew, "example", null, "/fake/brew", "install --formula example")]
     [InlineData(PackageManagerKind.Cargo, "example", "1.2.3", "/fake/cargo-binstall", "-y --disable-strategies compile --maximum-resolution-timeout 60 example@1.2.3")]
@@ -78,8 +78,8 @@ public sealed class SystemPackageInstallerTests
     }
 
     [Theory]
-    [InlineData("example-tool", "-- /usr/bin/apt-get --no-remove -y install -- example-tool")]
-    [InlineData("example-lean", "-- /usr/bin/apt-get --no-remove --no-install-recommends -y install -- example-lean")]
+    [InlineData("example-tool", "-- /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get --no-remove -y install -- example-tool")]
+    [InlineData("example-lean", "-- /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get --no-remove --no-install-recommends -y install -- example-lean")]
     public async Task Apt_confirms_the_exact_package_name_before_it_elevates(string name, string arguments)
     {
         // Arrange
@@ -127,7 +127,7 @@ public sealed class SystemPackageInstallerTests
         // Assert
         result.IsSuccess.ShouldBeFalse();
         runner.Runs[^1].StartInfo.FileName.ShouldBe("/usr/bin/sudo");
-        string.Join(' ', runner.Runs[^1].StartInfo.ArgumentList).ShouldBe("-- /usr/bin/apt-get --error-on=any update");
+        string.Join(' ', runner.Runs[^1].StartInfo.ArgumentList).ShouldBe("-- /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get --error-on=any update");
     }
 
     [Fact]

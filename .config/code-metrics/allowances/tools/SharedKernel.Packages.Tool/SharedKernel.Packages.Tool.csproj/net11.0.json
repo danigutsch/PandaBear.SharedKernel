@@ -1,4 +1,2 @@
 [
-  {"symbol": "SharedKernel.Packages.Tool.PackageReviewCommand.Run(string, bool, int?, SharedKernel.Packages.Tool.PackageHost, System.Func<SharedKernel.Packages.UpdateSources>, SharedKernel.Packages.Tool.PackageReviewTerminal, System.IO.TextWriter, System.IO.TextWriter, System.Threading.CancellationToken)", "metric": "parameters", "actual": 9},
-  {"symbol": "SharedKernel.Packages.Tool.UpdatesCommand.Run(string, int?, SharedKernel.Packages.NetworkAccess, SharedKernel.Packages.Tool.PackageHost, System.Func<SharedKernel.Packages.UpdateSources>, System.IO.TextWriter, System.IO.TextWriter, System.Threading.CancellationToken)", "metric": "parameters", "actual": 8}
 ]

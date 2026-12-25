@@ -104,6 +104,28 @@ public sealed class HomebrewSetupTests
         report.Packages.ShouldHaveSingleItem().Manager.ShouldBe(PackageManagerKind.Cargo, "The other manager still runs.");
     }
 
+    [Theory]
+    [InlineData("502")]
+    [InlineData(null)]
+    public async Task Homebrew_never_runs_with_the_home_directory_of_another_account(string? owner)
+    {
+        // Arrange
+        using var scenario = new DesktopScenario("""{"brew":["example-tool"]}""");
+        scenario.Host.Owners.Remove(scenario.Home);
+        if (owner is not null)
+        {
+            scenario.Host.Owners[scenario.Home] = owner;
+        }
+
+        // Act
+        var report = await scenario.Apply();
+
+        // Assert
+        report.Remaining.Packages.MissingTools.ShouldHaveSingleItem().Detail
+            .ShouldBe($"The home directory {scenario.Home} does not belong to the current account, so Homebrew is not used.");
+        scenario.Host.Commands.ShouldNotContain(static command => command.StartsWith(Brew, StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task An_elevated_run_never_starts_homebrew()
     {

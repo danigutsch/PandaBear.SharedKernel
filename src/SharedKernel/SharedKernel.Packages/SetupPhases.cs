@@ -1,3 +1,5 @@
+using SharedKernel.Results;
+
 namespace SharedKernel.Packages;
 
 /// <summary>Builds the phases of a declaration and the package tools that they share, for one host.</summary>
@@ -7,7 +9,7 @@ internal sealed class SetupPhases(PackagesConfiguration configuration, PackageSe
 {
     private readonly SudoProcessRunner _privileged = new(host.Installer);
 
-    /// <summary>Creates the phases in the order in which they run. Those after <see cref="PackageSetupPhase.Packages"/> need the packages.</summary>
+    /// <summary>Creates the phases in the order in which they run.</summary>
     public SetupPhase[] Phases(PackagePrograms programs)
     {
         var setup = configuration.Setup;
@@ -16,17 +18,23 @@ internal sealed class SetupPhases(PackagesConfiguration configuration, PackageSe
         [
             new(PackageSetupPhase.Sources, new AptSourceSetup(setup.AptSources, observer, _privileged, host.RepositoryRoot).Observe, Prepares: PackageManagerKind.Apt),
             new(PackageSetupPhase.Prerequisites, new AptPrerequisiteSetup(setup.AptPrerequisites, observer, Installer(programs)).Observe, Uses: PackageManagerKind.Apt),
-            new(PackageSetupPhase.Remotes, new FlatpakRemoteSetup(setup.FlatpakRemotes, observer, _privileged).Observe, Prepares: PackageManagerKind.Flatpak),
+            new(PackageSetupPhase.Remotes, new FlatpakRemoteSetup(setup.FlatpakRemotes, observer, _privileged, host.CreateClient).Observe, Prepares: PackageManagerKind.Flatpak),
+            new(PackageSetupPhase.Connections, new SnapConnectionSetup(setup.SnapConnections, observer, _privileged).Observe, Uses: PackageManagerKind.Snap),
             new(PackageSetupPhase.Tools, new MiseToolSetup(
                 setup.MiseTools, programs, programs.Wrap(observer), programs.Wrap(host.Installer), host.HomeDirectory).Observe),
             new(PackageSetupPhase.Homebrew, new HomebrewSetup(
                 setup.Homebrew, configuration.Packages.For(PackageManagerKind.Brew), programs, programs.Wrap(observer), programs.Wrap(host.Installer)).Observe,
                 Prepares: PackageManagerKind.Brew),
-            new(PackageSetupPhase.Connections, new SnapConnectionSetup(setup.SnapConnections, observer, _privileged).Observe, Uses: PackageManagerKind.Snap),
             new(PackageSetupPhase.Modules, new PowerShellModuleSetup(
                 setup.PowerShellModules, programs, programs.Wrap(observer), programs.Wrap(host.Installer), host.HomeDirectory).Observe),
         ];
     }
+
+    /// <summary>Makes <c>sudo</c> forget its cached credentials when a step or a package used them.</summary>
+    public async Task<Result> EndElevation(CancellationToken cancellationToken) => await _privileged.Forget(host.Observer, cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Gets the programs of the phases up to <see cref="PackageSetupPhase.Elevation"/>.</summary>
+    public PackagePrograms SystemPrograms { get; } = PackagePrograms.System(host);
 
     /// <summary>Selects the unprivileged programs.</summary>
     public async Task<PackagePrograms> SelectPrograms(CancellationToken cancellationToken) => await PackagePrograms.Select(configuration, host, cancellationToken).ConfigureAwait(false);
@@ -44,7 +52,8 @@ internal sealed class SetupPhases(PackagesConfiguration configuration, PackageSe
         programs.Wrap(host.Installer),
         configuration.Installation,
         host.HomeDirectory,
-        new AptDownloadInstall(configuration.Setup.AptDownloads, host.CreateClient))
+        new AptDownloadInstall(configuration.Setup.AptDownloads, host.CreateClient),
+        _privileged)
     {
         Casks = configuration.Setup.Homebrew?.Casks ?? [],
     };

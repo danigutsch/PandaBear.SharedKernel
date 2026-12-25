@@ -50,13 +50,15 @@ public sealed class PackageSetupTests
             "install the apt package flatpak",
             "install the apt package snapd",
             "add the Flatpak remote apps from https://apps.example.com/repo/apps.flatpakrepo",
-            "select node@24 with mise",
             "connect tool:network",
+            "select node@24 with mise",
         ]);
         var commands = scenario.Host.Commands.ToList();
         var package = commands.FindIndex(static command => command.EndsWith("install -- example-tool", StringComparison.Ordinal));
-        package.ShouldBeGreaterThan(commands.FindIndex(static command => command.Contains("mise use", StringComparison.Ordinal)));
-        package.ShouldBeLessThan(commands.FindIndex(static command => command.Contains("snap connect ", StringComparison.Ordinal)));
+        var connection = commands.FindIndex(static command => command.Contains("snap connect ", StringComparison.Ordinal));
+        package.ShouldBeGreaterThan(commands.FindIndex(static command => command.Contains("remote-add", StringComparison.Ordinal)));
+        package.ShouldBeLessThan(connection);
+        connection.ShouldBeLessThan(commands.FindIndex(static command => command.Contains("mise use", StringComparison.Ordinal)));
     }
 
     [Fact]

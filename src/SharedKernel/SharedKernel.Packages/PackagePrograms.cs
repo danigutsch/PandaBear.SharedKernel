@@ -7,10 +7,16 @@ namespace SharedKernel.Packages;
 /// Selects the unprivileged programs that a declaration asks for: the directories of
 /// <see cref="PackageInstallationPolicy.SearchPaths"/> before <c>PATH</c>, and the npm of the active mise installation when
 /// the declaration installs npm packages through mise. Homebrew comes only from its declared prefix, never from a search path
-/// or <c>PATH</c>. WinGet is used only on Windows and never in an elevated process. A program that runs through <c>sudo</c> is never affected.
+/// or <c>PATH</c>, and the programs of apt, Flatpak, and snap only from <c>/usr/bin</c>, where the elevated ones are. WinGet is used
+/// only on Windows and never in an elevated process.
 /// </summary>
 internal sealed class PackagePrograms : IExecutableResolver
 {
+    private static readonly string[] SystemPrograms =
+    [
+        PackageReaders.Executable(PackageManagerKind.Apt), PackageReaders.Executable(PackageManagerKind.Flatpak), PackageReaders.Executable(PackageManagerKind.Snap),
+    ];
+
     private readonly IExecutableResolver _executables;
     private readonly string _searchPath;
     private readonly string _homeDirectory;
@@ -27,9 +33,19 @@ internal sealed class PackagePrograms : IExecutableResolver
         _allowSudo = allowSudo;
     }
 
+    /// <summary>Gets why the search paths are not used, or <see langword="null"/>.</summary>
+    public string? SearchPathProblem { get; private init; }
+
+    /// <summary>
+    /// Creates the resolver of the programs that apt, Flatpak, and snap packages need. It runs no lookup and uses no search path, so
+    /// no program that the account can change starts between elevated ones.
+    /// </summary>
+    /// <param name="host">The programs and the home directory of the host.</param>
+    public static PackagePrograms System(PackageSetupHost host) => new(host.Executables, string.Empty, host.HomeDirectory, allowSudo: false);
+
     /// <summary>
     /// Selects the programs. It runs two read-only mise lookups when npm packages are declared through mise, two read-only
-    /// ownership lookups when Homebrew is declared, and nothing otherwise.
+    /// ownership lookups and one of the account when Homebrew is declared, and nothing otherwise.
     /// </summary>
     /// <param name="configuration">The declaration.</param>
     /// <param name="host">The programs and the home directory of the host.</param>
@@ -37,10 +53,16 @@ internal sealed class PackagePrograms : IExecutableResolver
     /// <returns>The resolver.</returns>
     public static async Task<PackagePrograms> Select(PackagesConfiguration configuration, PackageSetupHost host, CancellationToken cancellationToken)
     {
-        var searchPath = string.Join(Path.PathSeparator, configuration.Installation.SearchPaths.Select(directory => Path.Combine(host.HomeDirectory, directory)));
+        var directories = configuration.Installation.SearchPaths;
+        var knowsHome = host.HomeDirectory != Path.GetPathRoot(host.HomeDirectory);
+        var searchPath = !knowsHome ? string.Empty : string.Join(Path.PathSeparator, directories.Select(directory => Path.Combine(host.HomeDirectory, directory)));
         var homebrew = configuration.Setup.Homebrew;
         var managers = configuration.Packages.Managers;
-        var programs = new PackagePrograms(host.Executables, searchPath, host.HomeDirectory, homebrew?.AllowSudo == true) { _wingetProblem = WingetProblem(host) };
+        var programs = new PackagePrograms(host.Executables, searchPath, host.HomeDirectory, homebrew?.AllowSudo == true)
+        {
+            _wingetProblem = WingetProblem(host),
+            SearchPathProblem = knowsHome || directories.Count == 0 ? null : "the home directory is unknown, so installation.searchPaths is not used.",
+        };
         if (homebrew is not null || managers.Contains(PackageManagerKind.Brew))
         {
             programs._homebrew = await HomebrewProgram.Select(homebrew?.Prefix ?? HomebrewProgram.Native, host, cancellationToken).ConfigureAwait(false);
@@ -70,19 +92,24 @@ internal sealed class PackagePrograms : IExecutableResolver
             return _homebrew?.Path;
         }
 
+        if (SystemPrograms.Contains(command, StringComparer.Ordinal))
+        {
+            return _executables.Find(command) is null ? null : "/usr/bin/" + command;
+        }
+
         if (_wingetProblem is not null && command == PackageReaders.Executable(PackageManagerKind.Winget))
         {
             return null;
         }
 
-        return _mise is not null
+        return _mise is not null && command == PackageReaders.Executable(PackageManagerKind.Npm)
             ? _mise.Find(command)
             : (_searchPath.Length == 0 ? null : new PathExecutableResolver(_searchPath, OperatingSystem.IsWindows()).Find(command)) ?? _executables.Find(command);
     }
 
     /// <summary>
     /// Returns a runner that starts the selected npm through mise and puts the search paths before the <c>PATH</c> of every
-    /// program except <c>sudo</c> and Homebrew, which gets its fixed environment.
+    /// program except Homebrew, which gets its fixed environment. Elevated programs never run through it.
     /// </summary>
     /// <param name="runner">Runs the processes.</param>
     /// <exception cref="ArgumentNullException"><paramref name="runner"/> is <see langword="null"/>.</exception>
@@ -109,12 +136,8 @@ internal sealed class PackagePrograms : IExecutableResolver
         public async Task<ProcessOutput> Run(ProcessStartInfo startInfo, TextWriter? forward, CancellationToken cancellationToken)
         {
             ArgumentNullException.ThrowIfNull(startInfo);
-            if (startInfo.FileName != SudoProcessRunner.Sudo)
-            {
-                startInfo.Environment.TryGetValue("PATH", out var inherited);
-                startInfo.Environment["PATH"] = string.IsNullOrEmpty(inherited) ? searchPath : searchPath + Path.PathSeparator + inherited;
-            }
-
+            startInfo.Environment.TryGetValue("PATH", out var inherited);
+            startInfo.Environment["PATH"] = string.IsNullOrEmpty(inherited) ? searchPath : searchPath + Path.PathSeparator + inherited;
             return await inner.Run(startInfo, forward, cancellationToken).ConfigureAwait(false);
         }
     }

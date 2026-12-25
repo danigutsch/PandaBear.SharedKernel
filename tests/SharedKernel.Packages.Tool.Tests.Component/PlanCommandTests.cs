@@ -15,7 +15,7 @@ public sealed class PlanCommandTests
         using var repository = CreateRepository("""{"version":1,"packages":{"apt":["git","libreoffice"],"cargo":["ripgrep=14.1.0","bat"]}}""");
         var runner = ScriptedProcessRunner.ByFileName(new Dictionary<string, ProcessOutput>
         {
-            ["/fake/dpkg-query"] = new(0, "git\t1:2.43\t" + Dpkg),
+            ["/usr/bin/dpkg-query"] = new(0, "git\t1:2.43\t" + Dpkg),
             ["/fake/cargo"] = new(0, "bat v0.26.1:\n    bat\nripgrep v13.0.0:\n    rg\n"),
         });
 
@@ -35,8 +35,8 @@ public sealed class PlanCommandTests
         using var repository = CreateRepository("""{"version":1,"packages":{"apt":["git"],"flatpak":["org.telegram.desktop"]}}""");
         var runner = ScriptedProcessRunner.ByFileName(new Dictionary<string, ProcessOutput>
         {
-            ["/fake/dpkg-query"] = new(0, "git\t1:2.43\t" + Dpkg),
-            ["/fake/flatpak"] = new(0, "org.telegram.desktop\t7.0.9\tstable\n"),
+            ["/usr/bin/dpkg-query"] = new(0, "git\t1:2.43\t" + Dpkg),
+            ["/usr/bin/flatpak"] = new(0, "org.telegram.desktop\t7.0.9\tstable\n"),
         });
 
         // Act
@@ -55,7 +55,7 @@ public sealed class PlanCommandTests
         using var repository = CreateRepository("""{"version":1,"packages":{"snap":["firefox=158.0-2","core24"]}}""");
         var runner = ScriptedProcessRunner.ByFileName(new Dictionary<string, ProcessOutput>
         {
-            ["/fake/snap"] = new(0, "Name Version Rev Tracking Publisher Notes\nfirefox 157.0 9057 latest/stable mozilla** -\ncore24 1 2 latest/stable canonical** base\n"),
+            ["/usr/bin/snap"] = new(0, "Name Version Rev Tracking Publisher Notes\nfirefox 157.0 9057 latest/stable mozilla** -\ncore24 1 2 latest/stable canonical** base\n"),
         });
 
         // Act
@@ -89,7 +89,7 @@ public sealed class PlanCommandTests
     {
         // Arrange
         using var repository = CreateRepository("""{"version":1,"packages":{"apt":["git"],"cargo":["bat"]}}""");
-        var runner = ScriptedProcessRunner.ByFileName(new Dictionary<string, ProcessOutput> { ["/fake/dpkg-query"] = new(0, "") });
+        var runner = ScriptedProcessRunner.ByFileName(new Dictionary<string, ProcessOutput> { ["/usr/bin/dpkg-query"] = new(0, "") });
 
         // Act
         var (exitCode, output, error) = await Run(repository.Path, runner, ResolveWithoutCargo);
@@ -105,7 +105,7 @@ public sealed class PlanCommandTests
     {
         // Arrange
         using var repository = CreateRepository("""{"version":1,"packages":{"apt":["git"],"cargo":[]}}""");
-        var runner = ScriptedProcessRunner.ByFileName(new Dictionary<string, ProcessOutput> { ["/fake/dpkg-query"] = new(0, "git\t1\t" + Dpkg) });
+        var runner = ScriptedProcessRunner.ByFileName(new Dictionary<string, ProcessOutput> { ["/usr/bin/dpkg-query"] = new(0, "git\t1\t" + Dpkg) });
 
         // Act
         var (exitCode, _, error) = await Run(repository.Path, runner, ResolveWithoutCargo);
@@ -122,7 +122,7 @@ public sealed class PlanCommandTests
         using var repository = CreateRepository("""{"version":1,"packages":{"apt":["libreoffice"],"npm":["corepack"]}}""");
         var runner = ScriptedProcessRunner.ByFileName(new Dictionary<string, ProcessOutput>
         {
-            ["/fake/dpkg-query"] = new(0, string.Empty),
+            ["/usr/bin/dpkg-query"] = new(0, string.Empty),
             ["/fake/npm"] = new(1, string.Empty, "npm ERR! something broke\x1b[0m\nsecond line"),
         });
 
@@ -174,7 +174,7 @@ public sealed class PlanCommandTests
     {
         // Arrange
         using var repository = CreateRepository("""{"version":1,"packages":{"apt":["git"]}}""");
-        var runner = ScriptedProcessRunner.ByFileName(new Dictionary<string, ProcessOutput> { ["/fake/dpkg-query"] = new(0, "git\t1\t" + Dpkg) });
+        var runner = ScriptedProcessRunner.ByFileName(new Dictionary<string, ProcessOutput> { ["/usr/bin/dpkg-query"] = new(0, "git\t1\t" + Dpkg) });
 
         // Act
         var (exitCode, output, _) = await RunWithArguments(repository.Path, runner, ResolveAll, "plan");
@@ -192,7 +192,7 @@ public sealed class PlanCommandTests
         var nested = Path.Combine(repository.Path, "nested", ".config");
         Directory.CreateDirectory(nested);
         await File.WriteAllTextAsync(Path.Combine(nested, "sharedkernel-packages.json"), """{"version":1,"packages":{"apt":["git"]}}""", TestContext.Current.CancellationToken);
-        var runner = ScriptedProcessRunner.ByFileName(new Dictionary<string, ProcessOutput> { ["/fake/dpkg-query"] = new(0, "git\t1\t" + Dpkg) });
+        var runner = ScriptedProcessRunner.ByFileName(new Dictionary<string, ProcessOutput> { ["/usr/bin/dpkg-query"] = new(0, "git\t1\t" + Dpkg) });
 
         // Act
         var (exitCode, _, error) = await RunWithArguments(repository.Path, runner, ResolveAll, "plan", "--root", "nested");

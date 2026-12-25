@@ -1,3 +1,5 @@
+using SharedKernel.Results;
+
 namespace SharedKernel.Packages;
 
 /// <summary>Applies phases one after another and records every attempt.</summary>
@@ -30,6 +32,22 @@ internal sealed class SetupPhaseRun(bool allowElevation)
         {
             _unready.Add(manager);
         }
+    }
+
+    /// <summary>Ends the elevated part of the run. A failure is recorded, and the rest of the run must then not start.</summary>
+    /// <param name="end">Removes the cached credentials.</param>
+    /// <param name="cancellationToken">Cancels the work.</param>
+    /// <returns>Whether the rest of the run can start.</returns>
+    public async Task<bool> EndElevation(Func<CancellationToken, Task<Result>> end, CancellationToken cancellationToken)
+    {
+        var ended = await end(cancellationToken).ConfigureAwait(false);
+        if (ended.IsFailure)
+        {
+            var step = new PackageSetupStep(PackageSetupPhase.Elevation, "make sudo forget its cached credentials", PackageChangePrivilege.Unprivileged);
+            _executions.Add(new PackageSetupStepExecution(step, PackageChangeOutcome.Failed, ended.ErrorDetails.Detail));
+        }
+
+        return ended.IsSuccess;
     }
 
     private async Task<PackageSetupStepExecution> ApplyStep(SetupPhase phase, SetupStep step, CancellationToken cancellationToken)

@@ -1,9 +1,9 @@
 namespace SharedKernel.Packages;
 
 /// <summary>
-/// Brings a host to its whole declaration: apt repositories and their index, prerequisite packages, Flatpak remotes, mise
-/// tools, the state of Homebrew, the declared packages, snap connections, and PowerShell modules, in this order. A plan reads
-/// only. An apply run observes each phase when it begins, so a manager that an earlier phase installed is used by a later one.
+/// Brings a host to its whole declaration in the order of <see cref="PackageSetupPhase"/>: first everything that runs elevated,
+/// then, after <c>sudo</c> forgot its cached credentials, everything that the account installs for itself. A plan reads only. An
+/// apply run observes each phase when it begins, so a manager that an earlier phase installed is used by a later one.
 /// </summary>
 public sealed class PackageSetup
 {
@@ -21,6 +21,12 @@ public sealed class PackageSetup
         _configuration = configuration;
         _phases = new SetupPhases(configuration, host);
     }
+
+    /// <summary>Returns the phase that installs the packages of <paramref name="manager"/>.</summary>
+    /// <param name="manager">The package manager.</param>
+    /// <returns><see cref="PackageSetupPhase.SystemPackages"/> or <see cref="PackageSetupPhase.AccountPackages"/>.</returns>
+    public static PackageSetupPhase PhaseOf(PackageManagerKind manager) =>
+        manager is PackageManagerKind.Apt or PackageManagerKind.Flatpak or PackageManagerKind.Snap ? PackageSetupPhase.SystemPackages : PackageSetupPhase.AccountPackages;
 
     /// <summary>
     /// Creates the read-only inventory of the declared packages with the programs that the declaration selects. It runs only
@@ -52,7 +58,8 @@ public sealed class PackageSetup
 
     /// <summary>
     /// Applies the pending steps and package changes of each phase, then plans again. A failed or refused one does not stop
-    /// later ones, except that packages wait for the sources of their own manager.
+    /// later ones, except that packages wait for the sources of their own manager, and that nothing of the account is started
+    /// when <c>sudo</c> does not forget the credentials that the elevated steps used; the remaining plan then covers only the elevated phases.
     /// </summary>
     /// <param name="allowElevation">Whether steps and changes may run through <c>sudo</c>; without it they are refused.</param>
     /// <param name="cancellationToken">Cancels the run before the next change.</param>
@@ -61,35 +68,78 @@ public sealed class PackageSetup
     public async Task<PackageSetupReport> Apply(bool allowElevation, CancellationToken cancellationToken)
     {
         var run = new SetupPhaseRun(allowElevation);
-        var programs = await _phases.SelectPrograms(cancellationToken).ConfigureAwait(false);
-        var phases = _phases.Phases(programs);
-        foreach (var phase in phases.Where(static phase => phase.Kind < PackageSetupPhase.Packages))
+        var system = _phases.SystemPrograms;
+        await ApplyPhases(run, system, PackageSetupPhase.Sources, PackageSetupPhase.Remotes, cancellationToken).ConfigureAwait(false);
+        List<PackageChangeExecution> packages = [];
+        packages.AddRange(await Install(run, system, PackageSetupPhase.SystemPackages, allowElevation, cancellationToken).ConfigureAwait(false));
+        await ApplyPhases(run, system, PackageSetupPhase.Connections, PackageSetupPhase.Connections, cancellationToken).ConfigureAwait(false);
+        if (!await run.EndElevation(_phases.EndElevation, cancellationToken).ConfigureAwait(false))
         {
-            await run.Apply(phase, cancellationToken).ConfigureAwait(false);
+            return new PackageSetupReport(run.Executions, packages.AsReadOnly(), await PlanElevated(cancellationToken).ConfigureAwait(false));
         }
 
-        // WHY: The npm that mise selects can exist only after the tools phase.
+        packages.AddRange(await ApplyForAccount(run, cancellationToken).ConfigureAwait(false));
+        return new PackageSetupReport(run.Executions, packages.AsReadOnly(), await Plan(cancellationToken).ConfigureAwait(false));
+    }
+
+    /// <summary>
+    /// Runs the phases after <see cref="PackageSetupPhase.Elevation"/>. The programs are selected again before the packages, because
+    /// the npm that mise selects can exist only after the tools phase.
+    /// </summary>
+    private async Task<IReadOnlyList<PackageChangeExecution>> ApplyForAccount(SetupPhaseRun run, CancellationToken cancellationToken)
+    {
+        var programs = await _phases.SelectPrograms(cancellationToken).ConfigureAwait(false);
+        await ApplyPhases(run, programs, PackageSetupPhase.Tools, PackageSetupPhase.Homebrew, cancellationToken).ConfigureAwait(false);
         programs = await _phases.SelectPrograms(cancellationToken).ConfigureAwait(false);
+        var packages = await Install(run, programs, PackageSetupPhase.AccountPackages, allowElevation: false, cancellationToken).ConfigureAwait(false);
+        await ApplyPhases(run, programs, PackageSetupPhase.Modules, PackageSetupPhase.Modules, cancellationToken).ConfigureAwait(false);
+        return packages;
+    }
+
+    /// <summary>Plans only what root installs, because a program of the account must not start while <c>sudo</c> still has its credentials.</summary>
+    private async Task<PackageSetupPlan> PlanElevated(CancellationToken cancellationToken)
+    {
+        var plan = await Plan(
+            _phases.SystemPrograms, _configuration.Packages.In(PackageSetupPhase.SystemPackages), static phase => phase.Kind < PackageSetupPhase.Elevation, cancellationToken).ConfigureAwait(false);
+        var unread = new PackageSetupProblem(PackageSetupPhase.Elevation, "the tools and packages of the account were not read, because sudo still has its cached credentials.");
+        return new PackageSetupPlan([.. plan.Steps], [.. plan.Problems, unread], plan.Packages);
+    }
+
+    private async Task ApplyPhases(SetupPhaseRun run, PackagePrograms programs, PackageSetupPhase first, PackageSetupPhase last, CancellationToken cancellationToken)
+    {
+        foreach (var phase in _phases.Phases(programs).Where(phase => phase.Kind >= first && phase.Kind <= last))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await run.Apply(phase, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private async Task<IReadOnlyList<PackageChangeExecution>> Install(
+        SetupPhaseRun run, PackagePrograms programs, PackageSetupPhase phase, bool allowElevation, CancellationToken cancellationToken)
+    {
         var installer = new ReadyPackageInstaller(_phases.Installer(programs), run.Unready);
-        var packages = await new PackageConvergence(_phases.Inventory(programs, acceptAgreements: true)).Run(
-            _configuration.Packages,
+        var report = await new PackageConvergence(_phases.Inventory(programs, acceptAgreements: true)).Run(
+            _configuration.Packages.In(phase),
             apply: true,
             new PackageApplyPorts(installer, SystemPackageInstaller.Classify, installer, (_, _) => allowElevation),
             cancellationToken).ConfigureAwait(false);
-        foreach (var phase in phases.Where(static phase => phase.Kind > PackageSetupPhase.Packages))
-        {
-            await run.Apply(phase, cancellationToken).ConfigureAwait(false);
-        }
-
-        return new PackageSetupReport(run.Executions, packages.Changes, await Plan(cancellationToken).ConfigureAwait(false));
+        return report.Changes;
     }
 
-    private async Task<PackageSetupPlan> Plan(DeclaredPackages declared, Func<SetupPhase, bool> selected, CancellationToken cancellationToken)
+    private async Task<PackageSetupPlan> Plan(DeclaredPackages declared, Func<SetupPhase, bool> selected, CancellationToken cancellationToken) =>
+        await Plan(await _phases.SelectPrograms(cancellationToken).ConfigureAwait(false), declared, selected, cancellationToken).ConfigureAwait(false);
+
+    private async Task<PackageSetupPlan> Plan(
+        PackagePrograms programs, DeclaredPackages declared, Func<SetupPhase, bool> selected, CancellationToken cancellationToken)
     {
-        var programs = await _phases.SelectPrograms(cancellationToken).ConfigureAwait(false);
         List<PackageSetupStep> steps = [];
         List<PackageSetupProblem> problems = [];
         List<string> undeclared = [];
+        if (programs.SearchPathProblem is { } searchPaths)
+        {
+            problems.Add(new PackageSetupProblem(PackageSetupPhase.Tools, searchPaths));
+        }
+
         foreach (var phase in _phases.Phases(programs).Where(selected))
         {
             cancellationToken.ThrowIfCancellationRequested();

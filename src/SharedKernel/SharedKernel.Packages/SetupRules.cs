@@ -5,9 +5,14 @@ namespace SharedKernel.Packages;
 /// <summary>The rules that several sections of the declaration share. A broken rule names the JSON path of the entry.</summary>
 internal static class SetupRules
 {
-    /// <summary>The rule of a plain identifier, without a final period.</summary>
-    public const string IdentifierRule = "must start with a letter or digit and hold only letters, digits, '.', '_', and '-'";
-    private const int MaxIdentifierLength = 100;
+    /// <summary>The longest name in the sections that prepare a host.</summary>
+    public const int MaxIdentifierLength = 100;
+
+    /// <summary>The text that states the rule of a plain identifier. The caller ends the sentence.</summary>
+    public const string IdentifierRule = "must start with a letter or digit and hold at most 100 letters, digits, '.', '_', and '-'";
+
+    private const int MaxAddressLength = 2048;
+    private const string HttpsPrefix = "https://";
     private static readonly string[] Architectures = ["amd64", "arm64", "armhf", "i386", "ppc64el", "riscv64", "s390x"];
 
     /// <summary>Checks every entry and that none repeats the identity of an earlier one.</summary>
@@ -46,14 +51,24 @@ internal static class SetupRules
         Require(known.Contains(value, StringComparer.Ordinal), path, $"must be one of {string.Join(", ", known)}.");
     }
 
-    /// <summary>Requires an absolute HTTPS address without user information.</summary>
+    /// <summary>
+    /// Requires an absolute HTTPS address without user information, in a form that every program reads as that address: another
+    /// spelling of the scheme, for example, is a local file for flatpak.
+    /// </summary>
     public static Uri RequireAddress(string path, string value)
     {
-        var valid = Uri.TryCreate(value, UriKind.Absolute, out var address) && address.Scheme == Uri.UriSchemeHttps
-            && address.UserInfo.Length == 0 && !value.Any(char.IsControl);
-        Require(valid, path, "must be an absolute https address without user information.");
+        Uri? address = null;
+        var valid = value.Length <= MaxAddressLength && value.StartsWith(HttpsPrefix, StringComparison.Ordinal)
+            && value.All(static c => c is > ' ' and < '\u007f' and not '\\')
+            && Uri.TryCreate(value, UriKind.Absolute, out address) && address.UserInfo.Length == 0;
+        Require(
+            valid, path,
+            "must be an absolute https address without user information that starts with https:// and holds at most 2048 printable ASCII characters without spaces and backslashes.");
         return address!;
     }
+
+    /// <summary>Returns a checked address in its normal form, which is the only one that programs get.</summary>
+    public static string Normalize(string address) => new Uri(address).AbsoluteUri;
 
     /// <summary>Requires an address that is safe in a file that root reads and on an elevated command line.</summary>
     public static void RequirePlainAddress(string path, string value)

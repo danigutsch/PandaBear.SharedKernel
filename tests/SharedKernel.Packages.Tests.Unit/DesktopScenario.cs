@@ -41,6 +41,7 @@ internal sealed class DesktopScenario : IDisposable
     /// <summary>Makes the current account own a Homebrew installation.</summary>
     public void InstallHomebrew(string prefix, string ownedPath)
     {
+        Host.Owners[Home] = Host.Account;
         Host.Owners[ownedPath] = Host.Account;
         Host.Owners[prefix + "/bin/brew"] = Host.Account;
     }

@@ -73,8 +73,7 @@ internal static class AptOfflineInstall
     private static async Task<Result> VerifyAndInstall(IProcessRunner runner, AptBundle bundle, string directory, List<string>? selectors, CancellationToken token)
     {
         var sources = bundle.Archives.Select(a => bundle.Directory + "/" + a.FileName).ToArray();
-        var mode = await AptBootstrap.Command(runner, "stat", ["--format=%f", "--", .. sources], token).ConfigureAwait(false);
-        if (!RegularFiles(mode, sources.Length))
+        if (!await AreRegularFiles(runner, sources, token).ConfigureAwait(false))
         {
             return Result.Error("Every staged apt archive must be a regular file.");
         }
@@ -87,8 +86,7 @@ internal static class AptOfflineInstall
         }
 
         var paths = bundle.Archives.Select(a => directory + "/" + a.FileName).ToArray();
-        var copied = await AptBootstrap.Command(runner, "stat", ["--format=%f", "--", .. paths], token).ConfigureAwait(false);
-        if (!RegularFiles(copied, paths.Length))
+        if (!await AreRegularFiles(runner, paths, token).ConfigureAwait(false))
         {
             return Result.Error("A staged archive changed type before verification.");
         }
@@ -143,14 +141,16 @@ internal static class AptOfflineInstall
         return await AptBootstrap.Install(runner, options, selectors, token).ConfigureAwait(false);
     }
 
-    private static bool RegularFiles(Result<string> modes, int expected)
+    /// <summary>Reports whether every path is a regular file and not a link to one.</summary>
+    public static async Task<bool> AreRegularFiles(IProcessRunner runner, string[] paths, CancellationToken token)
     {
+        var modes = await AptBootstrap.Command(runner, "stat", ["--format=%f", "--", .. paths], token).ConfigureAwait(false);
         if (modes.IsFailure)
         {
             return false;
         }
 
         var values = modes.Value.Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        return values.Length == expected && values.All(static mode => uint.TryParse(mode, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var bits) && (bits & 0xF000) == 0x8000);
+        return values.Length == paths.Length && values.All(static mode => uint.TryParse(mode, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var bits) && (bits & 0xF000) == 0x8000);
     }
 }

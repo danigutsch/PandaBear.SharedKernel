@@ -47,7 +47,7 @@ internal sealed class AptSourceSetup(IReadOnlyList<AptSource> sources, IProcessR
             if (!installed)
             {
                 steps.Add(new SetupStep(
-                    $"configure the apt repository {source.Name}",
+                    $"configure the apt repository {source.Name}{await Replacements(files.Value, cancellationToken).ConfigureAwait(false)}",
                     PackageChangePrivilege.Elevated,
                     async token => await Configure(files.Value, source.IndexPaths(release), token).ConfigureAwait(false)));
             }
@@ -104,6 +104,20 @@ internal sealed class AptSourceSetup(IReadOnlyList<AptSource> sources, IProcessR
         }
 
         return true;
+    }
+
+    private async Task<string> Replacements(SystemFile[] files, CancellationToken cancellationToken)
+    {
+        List<string> replaced = [];
+        foreach (var file in files)
+        {
+            if (await file.ReplacesOther(observer, cancellationToken).ConfigureAwait(false))
+            {
+                replaced.Add(file.Path);
+            }
+        }
+
+        return replaced.Count == 0 ? string.Empty : $" and replace {string.Join(" and ", replaced)}";
     }
 
     private async Task<bool> HasIndex(string[] paths, CancellationToken cancellationToken)

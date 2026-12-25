@@ -51,9 +51,9 @@ internal sealed class PackageSetupScenario : IDisposable
     /// <summary>Creates a scenario that declares only the vendor apt repository.</summary>
     public static PackageSetupScenario WithVendorSource(string packages = "{}") => new(packages, $"\"sources\":{VendorSource}");
 
-    /// <summary>Creates a scenario that declares the Flatpak remote <c>apps</c>.</summary>
-    public static PackageSetupScenario WithRemote(string packages = "{}", string repositoryUrl = "") => new(
-        packages, $$""" "sources":{"flatpak":[{"name":"apps","url":"https://apps.example.com/repo/apps.flatpakrepo"{{repositoryUrl}}}]}""");
+    /// <summary>Creates a scenario that declares the Flatpak remote <c>apps</c>, with any further <paramref name="members"/>.</summary>
+    public static PackageSetupScenario WithRemote(string packages = "{}", string members = "") => new(
+        packages, $$""" "sources":{"flatpak":[{"name":"apps","url":"https://apps.example.com/repo/apps.flatpakrepo"{{members}}}]}""");
 
     /// <summary>Creates a scenario that declares a connection of <c>tool:hardware-observe</c>, with an optional slot member.</summary>
     public static PackageSetupScenario WithConnection(string slot) =>

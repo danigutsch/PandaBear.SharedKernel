@@ -91,6 +91,7 @@ public sealed class PackageSetupParserTests
     [InlineData("https:", "http:", "url")]
     [InlineData("apps.flatpakrepo", "apps", "url")]
     [InlineData("apps.flatpakrepo", "apps.flatpakrepo?x", "url")]
+    [InlineData("apps.flatpakrepo\"", "apps.flatpakrepo\",\"sha256\":\"0123\"", "sha256")]
     [InlineData("apps.flatpakrepo\"", "apps.flatpakrepo\",\"repositoryUrl\":\"http://apps.example.com/repo\"", "repositoryUrl")]
     public async Task An_invalid_flatpak_remote_is_refused_with_its_path(string valid, string invalid, string property)
     {
@@ -102,6 +103,80 @@ public sealed class PackageSetupParserTests
 
         // Assert
         message.ShouldContain($"$.sources.flatpak[0].{property} ", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("HTTPS://apps.example.com/a.flatpakrepo")]
+    [InlineData("Https://apps.example.com/a.flatpakrepo")]
+    [InlineData(" https://apps.example.com/a.flatpakrepo")]
+    [InlineData("https://apps.example.com/a.flatpakrepo ")]
+    [InlineData("https://apps.example.com/\u00e4.flatpakrepo")]
+    [InlineData("https://\u00e4pps.example.com/a.flatpakrepo")]
+    [InlineData("https:\\\\\\\\apps.example.com/a.flatpakrepo")]
+    [InlineData("https://apps.example.com\\\\repo/a.flatpakrepo")]
+    [InlineData("https:/apps.example.com/a.flatpakrepo")]
+    public async Task An_address_that_a_program_can_read_differently_is_refused_everywhere(string address)
+    {
+        // Arrange
+        string[] sections =
+        [
+            $$""" "sources":{"apt":[{{Source.Replace("https://packages.example.com/apt", address, StringComparison.Ordinal)}}]}""",
+            $$""" "sources":{"flatpak":[{{Remote.Replace("https://apps.example.com/repo/apps.flatpakrepo", address, StringComparison.Ordinal)}}]}""",
+            $$""" "sources":{"flatpak":[{"name":"apps","url":"https://apps.example.com/a.flatpakrepo","repositoryUrl":"{{address}}"}]}""",
+            $$""" "downloads":{"apt":[{{Download.Replace("https://example.com/tool%2B1.deb?raw=1", address, StringComparison.Ordinal)}}]}""",
+        ];
+
+        // Act
+        var messages = await Task.WhenAll(sections.Select(SetupSections.ReadRefusal));
+
+        // Assert
+        messages.ShouldAllSatisfy(static message => message.ShouldNotBeNull().ShouldContain("must be an absolute https address", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task An_address_is_kept_in_its_normal_form()
+    {
+        // Arrange
+        const string Sections = $$"""
+            "sources":{"flatpak":[{"name":"apps","url":"https://Apps.Example.com/x/../repo/apps.flatpakrepo","repositoryUrl":"https://CDN.example.com/apps"}]},
+            "downloads":{"apt":[{"name":"tool","version":"1.2.3-1","architecture":"amd64","url":"https://EXAMPLE.com/a/./tool.deb","sha256":"{{Digest}}"}]}
+            """;
+
+        // Act
+        var configuration = await SetupSections.Read(Sections);
+
+        // Assert
+        var remote = configuration.Setup.FlatpakRemotes.ShouldHaveSingleItem();
+        remote.Url.ShouldBe("https://apps.example.com/repo/apps.flatpakrepo");
+        remote.RepositoryUrl.ShouldBe("https://cdn.example.com/apps");
+        configuration.Setup.AptDownloads.ShouldHaveSingleItem().Url.ShouldBe("https://example.com/a/tool.deb");
+    }
+
+    [Theory]
+    [InlineData("sources", """{"flatpak":[{"name":"NAME","url":"https://example.com/a.flatpakrepo"}]}""", 100, "$.sources.flatpak[0].name ")]
+    [InlineData("snapConnections", """[{"snap":"NAME","plug":"network"}]""", 100, "$.snapConnections[0].snap ")]
+    [InlineData("snapConnections", """[{"snap":"tool","plug":"NAME"}]""", 100, "$.snapConnections[0].plug ")]
+    [InlineData("snapConnections", """[{"snap":"tool","plug":"network","slot":"other:NAME"}]""", 100, "$.snapConnections[0].slot ")]
+    [InlineData("mise", """{"tools":[{"name":"NAME","version":"1"}]}""", 100, "$.mise.tools[0].name ")]
+    [InlineData("mise", """{"tools":[{"name":"node","version":"1NAME"}]}""", 127, "$.mise.tools[0].version ")]
+    [InlineData("powershellModules", """[{"name":"Example","minimumVersion":"1.0NAME","repository":"PSGallery"}]""", 125, "$.powershellModules[0].minimumVersion ")]
+    [InlineData("brew", """{"forbidden":["NAME"]}""", 214, "$.brew.forbidden[0] ")]
+    [InlineData("installation", """{"flatpakRemote":"NAME"}""", 100, "$.installation.flatpakRemote ")]
+    [InlineData("sources", """{"flatpak":[{"name":"apps","url":"https://example.com/NAME.flatpakrepo"}]}""", 2016, "$.sources.flatpak[0].url ")]
+    public async Task A_name_version_or_address_has_a_length_limit(string section, string content, int longest, string expected)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(content);
+        var valid = $"\"{section}\":{content.Replace("NAME", new string('0', longest), StringComparison.Ordinal)}";
+        var tooLong = $"\"{section}\":{content.Replace("NAME", new string('0', longest + 1), StringComparison.Ordinal)}";
+
+        // Act
+        var accepted = await SetupSections.ReadRefusal(valid);
+        var refused = await SetupSections.ReadRefusal(tooLong);
+
+        // Assert
+        accepted.ShouldBeNull();
+        refused.ShouldNotBeNull().ShouldContain(expected, StringComparison.Ordinal);
     }
 
     [Theory]

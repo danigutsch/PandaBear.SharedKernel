@@ -23,7 +23,11 @@ internal sealed class FakeUbuntu : IProcessRunner
     private readonly List<ProcessStartInfo> _runs = [];
 
     /// <summary>Creates a host with a release codename and without any package manager besides apt.</summary>
-    public FakeUbuntu() => SetFile("/etc/os-release", "ID=ubuntu\nVERSION_CODENAME=\"example\"\n");
+    public FakeUbuntu()
+    {
+        SetFile("/etc/os-release", "ID=ubuntu\nVERSION_CODENAME=\"example\"\n");
+        SetProgram("sudo");
+    }
 
     /// <summary>Gets every command line in order, with <c>sudo</c> written first for an elevated one.</summary>
     public IReadOnlyList<string> Commands => _commands;
@@ -31,8 +35,8 @@ internal sealed class FakeUbuntu : IProcessRunner
     /// <summary>Gets the start information of every run.</summary>
     public IReadOnlyList<ProcessStartInfo> Runs => _runs;
 
-    /// <summary>Gets the elevated command lines.</summary>
-    public IReadOnlyList<string> Elevated => [.. _commands.Where(static command => command.StartsWith("sudo ", StringComparison.Ordinal))];
+    /// <summary>Gets the command lines of the programs that ran elevated.</summary>
+    public IReadOnlyList<string> Elevated => [.. _commands.Where(static command => command.StartsWith("sudo /", StringComparison.Ordinal))];
 
     /// <summary>Gets or sets the text that a failing command line contains.</summary>
     public string? Failing { get; set; }
@@ -45,6 +49,18 @@ internal sealed class FakeUbuntu : IProcessRunner
 
     /// <summary>Gets the table that <c>flatpak remotes</c> prints.</summary>
     public List<string> Remotes { get; } = [];
+
+    /// <summary>Gets or sets the row of a remote that <c>flatpak remote-add</c> adds; the declared address by default.</summary>
+    public string? AddedRemote { get; set; }
+
+    /// <summary>Gets or sets what another program of the account does with the staged files just before root copies them.</summary>
+    public Action<IReadOnlyList<string>>? BeforeCopy { get; set; }
+
+    /// <summary>Gets the content of each file that <c>flatpak remote-add</c> read.</summary>
+    public List<string> AddedFiles { get; } = [];
+
+    /// <summary>Gets the path that <c>mise which</c> prints for a program; a selected one by default.</summary>
+    public Dictionary<string, string> Which { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets the rows that <c>snap connections</c> prints after its header.</summary>
     public List<string> Connections { get; } = [];
@@ -79,13 +95,25 @@ internal sealed class FakeUbuntu : IProcessRunner
         cancellationToken.ThrowIfCancellationRequested();
         _runs.Add(startInfo);
         var elevated = startInfo.FileName == "/usr/bin/sudo";
-        string[] arguments = elevated ? [.. startInfo.ArgumentList.Skip(2)] : [.. startInfo.ArgumentList];
-        var program = elevated ? startInfo.ArgumentList[1] : startInfo.FileName;
-        var command = string.Join(' ', [.. elevated ? ["sudo"] : Array.Empty<string>(), program, .. arguments]);
+        string[] line = elevated ? ["sudo", .. Unwrapped(startInfo.ArgumentList)] : [startInfo.FileName, .. startInfo.ArgumentList];
+        var command = string.Join(' ', line);
         _commands.Add(command);
+        if (line is ["sudo", "-k"])
+        {
+            return Task.FromResult(Failing == command ? new ProcessOutput(1, string.Empty, "synthetic failure") : Ok());
+        }
+
+        var program = line[elevated ? 1 : 0];
+        var arguments = line[(elevated ? 2 : 1)..];
         return Task.FromResult(Failing is not null && command.Contains(Failing, StringComparison.Ordinal)
             ? new ProcessOutput(1, string.Empty, "synthetic failure")
             : Answer(Path.GetFileName(program), arguments));
+    }
+
+    private static IEnumerable<string> Unwrapped(IEnumerable<string> arguments)
+    {
+        string[] line = [.. arguments.SkipWhile(static argument => argument == "--")];
+        return line is ["/usr/bin/env", "-i", ..] ? line.Skip(2).SkipWhile(static argument => argument.Contains('=', StringComparison.Ordinal)) : line;
     }
 
     private static ProcessOutput Ok(string output = "") => new(0, output);
@@ -114,6 +142,7 @@ internal sealed class FakeUbuntu : IProcessRunner
         "mise" => Mise(arguments),
         "cargo" => Ok(),
         "cargo-binstall" => Ok(),
+        "pwsh" => Ok(),
         _ => throw new InvalidOperationException($"The host has no program {program}."),
     };
 
@@ -139,9 +168,11 @@ internal sealed class FakeUbuntu : IProcessRunner
 
     private ProcessOutput Copy(string directory, string[] sources)
     {
+        BeforeCopy?.Invoke(sources);
         foreach (var source in sources)
         {
-            _files[$"{directory}/{Path.GetFileName(source)}"] = (Declared, File.ReadAllBytes(source));
+            var status = new FileInfo(source).LinkTarget is null ? Declared : "0:0:a1ff";
+            _files[$"{directory}/{Path.GetFileName(source)}"] = (status, File.ReadAllBytes(source));
         }
 
         return Ok();
@@ -196,7 +227,14 @@ internal sealed class FakeUbuntu : IProcessRunner
     {
         if (arguments[0] == "remote-add")
         {
-            Remotes.Add($"{arguments[^2]}\t{arguments[^1][..arguments[^1].LastIndexOf('/', StringComparison.Ordinal)]}/\t");
+            var location = arguments[^1];
+            if (_files.TryGetValue(location, out var file))
+            {
+                AddedFiles.Add(Encoding.UTF8.GetString(file.Content));
+                location = "https://apps.example.com/repo/file";
+            }
+
+            Remotes.Add(AddedRemote ?? $"{arguments[^2]}\t{location[..location.LastIndexOf('/', StringComparison.Ordinal)]}/\t");
         }
 
         return Ok(arguments[0] == "remotes" ? string.Concat(Remotes.Select(static remote => remote + "\n")) : string.Empty);
@@ -216,6 +254,16 @@ internal sealed class FakeUbuntu : IProcessRunner
 
     private ProcessOutput Mise(string[] arguments)
     {
+        if (arguments[0] == "which")
+        {
+            return Ok(Which.GetValueOrDefault(arguments[1], "/selected/bin/" + arguments[1]) + "\n");
+        }
+
+        if (arguments[0] == "exec")
+        {
+            return Ok("{}");
+        }
+
         if (arguments[0] == "use")
         {
             var tool = arguments[^1].Split('@');

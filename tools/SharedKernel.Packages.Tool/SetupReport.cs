@@ -17,29 +17,23 @@ internal static class SetupReport
     public static async Task WritePending(
         PackageSetupPlan plan, Func<string, string, PackageChangePrivilege, string> format, TextWriter output, CancellationToken cancellationToken)
     {
-        var steps = plan.Steps.ToLookup(static step => step.Phase > PackageSetupPhase.Packages, step => format(Id(step.Phase), step.Description, step.Privilege));
-        var changes = plan.Packages.Managers.SelectMany(manager => manager.Changes.Select(change =>
-            format(PackageManagers.Id(manager.Manager), PlanCommand.Action(change), SystemPackageInstaller.Classify(manager.Manager, change))));
+        var steps = plan.Steps.Select(step => (step.Phase, Line: format(Id(step.Phase), step.Description, step.Privilege)));
+        var changes = plan.Packages.Managers.SelectMany(manager => manager.Changes.Select(change => (
+            PackageSetup.PhaseOf(manager.Manager),
+            format(PackageManagers.Id(manager.Manager), PlanCommand.Action(change), SystemPackageInstaller.Classify(manager.Manager, change)))));
         var undeclared = plan.UndeclaredHomebrewPackages.Select(static name =>
-            $"{PackageManagers.Id(PackageManagerKind.Brew)}: {ControlCharacters.Escape(name)} is installed and not declared; it is not changed.");
-        foreach (var line in steps[false].Concat(changes).Concat(steps[true]).Concat(undeclared))
-        {
-            await output.WriteLineAsync(line.AsMemory(), cancellationToken).ConfigureAwait(false);
-        }
+            $"{PackageManagers.Id(PackageManagerKind.Brew)}: {name} is installed and not declared; it is not changed.");
+        await Write(InOrder(steps.Concat(changes)).Concat(undeclared), output, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Prints the outcome of every attempt in the order in which it ran.</summary>
     public static async Task WriteAttempts(PackageSetupReport report, TextWriter output, CancellationToken cancellationToken)
     {
-        var steps = report.Steps.ToLookup(
-            static execution => execution.Step.Phase > PackageSetupPhase.Packages,
-            static execution => $"{Id(execution.Step.Phase)}: {execution.Step.Description}: {Outcome(execution.Outcome, execution.Detail)}");
-        var changes = report.Packages.Select(static execution =>
-            $"{PlanCommand.Describe(execution.Manager, execution.Change)}: {Outcome(execution.Outcome, execution.Detail)}");
-        foreach (var line in steps[false].Concat(changes).Concat(steps[true]))
-        {
-            await output.WriteLineAsync(line.AsMemory(), cancellationToken).ConfigureAwait(false);
-        }
+        var steps = report.Steps.Select(static execution => (
+            execution.Step.Phase, Line: $"{Id(execution.Step.Phase)}: {execution.Step.Description}: {Outcome(execution.Outcome, execution.Detail)}"));
+        var changes = report.Packages.Select(static execution => (
+            PackageSetup.PhaseOf(execution.Manager), $"{PlanCommand.Describe(execution.Manager, execution.Change)}: {Outcome(execution.Outcome, execution.Detail)}"));
+        await Write(InOrder(steps.Concat(changes)), output, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Prints what could not be determined: each problem of a phase, each missing program, and each unreadable manager.</summary>
@@ -63,14 +57,27 @@ internal static class SetupReport
             string.Create(CultureInfo.InvariantCulture, $"All {plan.Packages.DeclaredCount} declared packages are installed.").AsMemory(),
             cancellationToken).ConfigureAwait(false);
 
+    /// <summary>Orders the lines by phase. The sort is stable, so the lines of one phase keep their order.</summary>
+    private static IEnumerable<string> InOrder(IEnumerable<(PackageSetupPhase Phase, string Line)> lines) =>
+        lines.OrderBy(static line => line.Phase).Select(static line => line.Line);
+
+    private static async Task Write(IEnumerable<string> lines, TextWriter output, CancellationToken cancellationToken)
+    {
+        foreach (var line in lines)
+        {
+            await output.WriteLineAsync(ControlCharacters.Escape(line).AsMemory(), cancellationToken).ConfigureAwait(false);
+        }
+    }
+
     private static string Id(PackageSetupPhase phase) => phase switch
     {
         PackageSetupPhase.Sources => "sources",
         PackageSetupPhase.Prerequisites => "prerequisites",
         PackageSetupPhase.Remotes => "remotes",
+        PackageSetupPhase.Connections => "connections",
+        PackageSetupPhase.Elevation => "elevation",
         PackageSetupPhase.Tools => "tools",
         PackageSetupPhase.Homebrew => "homebrew",
-        PackageSetupPhase.Connections => "connections",
         PackageSetupPhase.Modules => "modules",
         _ => throw new ArgumentOutOfRangeException(nameof(phase)),
     };
@@ -81,6 +88,6 @@ internal static class SetupReport
         PackageChangeOutcome.Unsupported => "unsupported",
         PackageChangeOutcome.ElevationDenied => "elevation denied; pass --allow-elevation",
         PackageChangeOutcome.ElevationUnavailable => "elevation unavailable",
-        _ => "failed: " + ControlCharacters.Escape(detail ?? "no detail"),
+        _ => "failed: " + (detail ?? "no detail"),
     };
 }

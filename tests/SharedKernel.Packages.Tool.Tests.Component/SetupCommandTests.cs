@@ -23,9 +23,9 @@ public sealed class SetupCommandTests
         error.ShouldBe(string.Empty);
         output.ShouldBe("""
             prerequisites: install the apt package snapd (elevated)
+            connections: connect tool:network (elevated)
             tools: select node@24 with mise (unprivileged)
             npm: install example=1.2.3 (unprivileged)
-            connections: connect tool:network (elevated)
             Preview only. Pass --execute to install.
 
             """);
@@ -46,9 +46,9 @@ public sealed class SetupCommandTests
         error.ShouldBe(string.Empty);
         output.ShouldBe("""
             prerequisites: install the apt package snapd
+            connections: connect tool:network
             tools: select node@24 with mise
             npm: install example=1.2.3
-            connections: connect tool:network
             Setup steps pending: 3.
             1 of 1 declared packages need a change.
 
@@ -70,9 +70,9 @@ public sealed class SetupCommandTests
         exitCode.ShouldBe(2);
         output.ShouldStartWith("""
             prerequisites: install the apt package snapd: elevation denied; pass --allow-elevation
+            connections: connect tool:network: elevation denied; pass --allow-elevation
             tools: select node@24 with mise: applied
             npm: install example=1.2.3: applied
-            connections: connect tool:network: elevation denied; pass --allow-elevation
             prerequisites: still needed: install the apt package snapd
 
             """, StringComparison.Ordinal);
@@ -136,6 +136,44 @@ public sealed class SetupCommandTests
         exitCode.ShouldBe(2);
         output.ShouldContain("tools: select node@24 with mise: failed: ", StringComparison.Ordinal);
         output.ShouldNotContain("\u001b", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Search_paths_without_a_home_directory_are_an_error_and_never_point_below_the_root()
+    {
+        // Arrange
+        using var repository = PackagesToolHarness.CreateRepository(
+            """{"version":1,"packages":{"cargo":["example=1.2.3"]},"installation":{"searchPaths":[".cargo/bin"]}}""");
+        var observer = NothingInstalled();
+        var host = new PackageHost(new ExecutableMap(PackagesToolHarness.ResolveAll), observer, ScriptedProcessRunner.InOrder(), homeDirectory: null);
+
+        // Act
+        var (exitCode, output, error) = await Run(repository.Path, host);
+
+        // Assert
+        exitCode.ShouldBe(2);
+        output.ShouldStartWith("cargo: install example=1.2.3", StringComparison.Ordinal);
+        error.ShouldBe("tools: the home directory is unknown, so installation.searchPaths is not used.\n");
+        observer.Runs.ShouldAllSatisfy(static run => run.StartInfo.Environment["PATH"].ShouldBe(Environment.GetEnvironmentVariable("PATH")));
+    }
+
+    [Fact]
+    public async Task Pending_lines_print_no_control_characters()
+    {
+        // Arrange
+        using var repository = PackagesToolHarness.CreateRepository(Configuration);
+        var plan = await new PackageHost(new ExecutableMap(PackagesToolHarness.ResolveAll), FreshHost(), ScriptedProcessRunner.InOrder(), repository.Path)
+            .Setup(await PackagesConfiguration.Read(repository.Path, TestContext.Current.CancellationToken), repository.Path)
+            .Plan(TestContext.Current.CancellationToken);
+        using var output = new InvariantStringWriter();
+
+        // Act
+        await SetupReport.WritePending(plan, static (id, action, _) => $"{id}\u001b[2J{action}", output, TestContext.Current.CancellationToken);
+
+        // Assert
+        var written = output.ToString();
+        written.ShouldNotContain("\u001b", StringComparison.Ordinal);
+        written.ShouldContain("tools\\u001B[2Jselect node@24 with mise\n", StringComparison.Ordinal);
     }
 
     [Fact]

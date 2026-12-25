@@ -139,9 +139,10 @@ could avoid.
 
 ## Setup
 
-`PackageSetup` brings a host to the whole declaration of `PackagesConfiguration`: vendor apt repositories and their index,
-prerequisite apt packages, system Flatpak remotes, mise tools, the state of Homebrew, the packages, snap connections, and PowerShell
-modules, in this order.
+`PackageSetup` brings a host to the whole declaration of `PackagesConfiguration`, in the order of `PackageSetupPhase`: vendor apt
+repositories and their index, prerequisite apt packages, system Flatpak remotes, the apt, Flatpak, and snap packages, and snap connections;
+then, after `sudo -k`, mise tools, the state of Homebrew, the other packages, and PowerShell modules. `PackageSetup.PhaseOf` names the phase of
+a manager's packages.
 
 ```csharp
 var setup = new PackageSetup(configuration, new PackageSetupHost(
@@ -158,10 +159,13 @@ var report = await setup.Apply(allowElevation: approved, ct);
   Windows, and WinGet and Homebrew in an elevated process. A refused manager is in `MissingTools` with a `Detail`.
 - `Apply` attempts each phase and plans again. `PackageSetupReport.IsComplete` means that every attempt succeeded and the second plan is
   complete and empty. A failed step does not stop later ones, but packages of apt, Flatpak, and Homebrew are not attempted while the
-  declared sources of that manager are not in place, or Homebrew is not as declared.
-- Elevated programs have fixed paths under `/usr/bin` and run through `/usr/bin/sudo`. Root installs files only from a directory that it
-  owns, after it verified their digest there. `PackageInstallationPolicy.SearchPaths` applies to unprivileged
-  programs only, and never to `brew`, which comes from its declared prefix.
+  declared sources of that manager are not in place, or Homebrew is not as declared. When `sudo -k` fails, the report has a failed step of the
+  `Elevation` phase, no program of the account is started, and `Remaining` covers only the elevated phases.
+- Elevated programs have fixed paths under `/usr/bin` and run through `/usr/bin/sudo` with a fixed environment. Root installs files only from a
+  directory that it owns, after it verified there that they are regular files with the expected digest.
+  `PackageInstallationPolicy.SearchPaths` applies to unprivileged programs only, never to `dpkg-query`, `flatpak`, and `snap`, which come
+  from `/usr/bin`, and never to `brew`, which comes from its declared prefix. A home directory that is the root of a file system means that it
+  is unknown; declared search paths are then a problem of the plan.
 - `Inventory` returns the inventory with the programs that the declaration selects. Use it instead of a `PackageInventory` over `PATH`
   when Homebrew, WinGet, search paths, or npm through mise are declared.
 - The [tool README](../../../tools/SharedKernel.Packages.Tool/README.md#sources-prerequisites-and-tools) describes the format and every step.
@@ -198,9 +202,9 @@ var installer = new SystemPackageInstaller(PathExecutableResolver.Default, new S
 var ports = new PackageApplyPorts(installer, SystemPackageInstaller.Classify, installer, (manager, change) => approved);
 ```
 
-apt, snap and Flatpak run through `/usr/bin/sudo` from fixed paths. The others run as the caller. cargo and npm require an exact version; Homebrew
+apt, snap and Flatpak run through `/usr/bin/sudo` from fixed paths with a fixed environment. The others run as the caller, without its forge tokens. cargo and npm require an exact version; Homebrew
 and WinGet accept none. Used alone, the installer starts the `brew` and `winget` that its resolver finds, installs every Homebrew
-package as a formula, and does not check elevation; `PackageSetup` adds the prefix, the environment, the casks, and the refusals. A checksum pin
+package as a formula, does not check elevation, and leaves the cached credentials of `sudo` in place; `PackageSetup` adds the prefix, the environment, the casks, the refusals, and `sudo -k`. A checksum pin
 is honoured for apt only, through `AptBootstrap`. `MisePackageTools.Select` finds the npm of the active mise installation;
 use it as the resolver and `Wrap` the runners of both the inventory and the installer, so npm is read and installed through
 `mise exec`. `PackageSetup` does this for a declaration and adds its search paths. `PackagesConfiguration.Installation` carries the declaration's choices.

@@ -1,21 +1,53 @@
 using System.Diagnostics;
 using SharedKernel.Processes;
+using SharedKernel.Results;
 
 namespace SharedKernel.Packages;
 
-/// <summary>Runs each program through <c>sudo</c> from its fixed system path, so <c>PATH</c> never selects what runs elevated.</summary>
+/// <summary>
+/// Runs each program through <c>sudo</c> from its fixed system path with a fixed environment, so neither <c>PATH</c> nor another
+/// variable of the caller selects or changes what runs elevated.
+/// </summary>
+/// <param name="inner">Runs <c>sudo</c>. It must be the runner of the host itself, never one that replaces programs.</param>
 internal sealed class SudoProcessRunner(IProcessRunner inner) : IProcessRunner
 {
-    /// <summary>The only program that elevates.</summary>
-    public const string Sudo = "/usr/bin/sudo";
+    private const string Sudo = "/usr/bin/sudo";
+    private static readonly string[] Prefix =
+        ["--", "/usr/bin/env", "-i", "PATH=/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL=C", "DEBIAN_FRONTEND=noninteractive"];
+
+    private bool _hasRun;
 
     /// <inheritdoc />
     public async Task<ProcessOutput> Run(ProcessStartInfo startInfo, TextWriter? forward, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(startInfo);
-        startInfo.ArgumentList.Insert(0, "--");
-        startInfo.ArgumentList.Insert(1, startInfo.FileName);
+        string[] arguments = [.. Prefix, startInfo.FileName, .. startInfo.ArgumentList];
         startInfo.FileName = Sudo;
+        startInfo.ArgumentList.Clear();
+        foreach (var argument in arguments)
+        {
+            startInfo.ArgumentList.Add(argument);
+        }
+
+        _hasRun = true;
         return await inner.Run(startInfo, forward, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Makes <c>sudo</c> forget the credentials that it cached for this session, so no later program can elevate with them. It runs
+    /// nothing when no program ran through this runner or <c>sudo</c> does not exist.
+    /// </summary>
+    /// <param name="observer">Runs the read-only programs.</param>
+    /// <param name="cancellationToken">Cancels the work.</param>
+    public async Task<Result> Forget(IProcessRunner observer, CancellationToken cancellationToken)
+    {
+        if (!_hasRun || !await SystemProgram.Exists(observer, "sudo", cancellationToken).ConfigureAwait(false))
+        {
+            return Result.Ok();
+        }
+
+        var (_, failure) = await PackageReaderSupport.Run(inner, Sudo, "sudo", ["-k"], cancellationToken).ConfigureAwait(false);
+        _hasRun = failure is not null;
+        return failure is null ? Result.Ok() : Result.Error($"{failure} No program of the account was started, because it could elevate with them.");
     }
 }

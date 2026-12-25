@@ -42,6 +42,7 @@ public sealed class AptSourceSetupTests
         scenario.Host.Elevated.Where(static command => !command.Contains("sha256sum", StringComparison.Ordinal) && !command.Contains("/usr/bin/cp ", StringComparison.Ordinal)).ShouldBe([
             "sudo /usr/bin/rm --force -- /var/lib/apt/lists/packages.example.com_apt_dists_example_InRelease /var/lib/apt/lists/packages.example.com_apt_dists_example_Release",
             "sudo /usr/bin/mktemp --directory -- /var/tmp/apt-bootstrap.XXXXXXXXXX",
+            $"sudo /usr/bin/stat --format=%f -- {FakeUbuntu.PrivateDirectory}/vendor.asc {FakeUbuntu.PrivateDirectory}/vendor.list",
             $"sudo /usr/bin/install -D --no-target-directory --owner=root --group=root --mode=0644 -- {FakeUbuntu.PrivateDirectory}/vendor.asc {KeyPath}",
             $"sudo /usr/bin/install -D --no-target-directory --owner=root --group=root --mode=0644 -- {FakeUbuntu.PrivateDirectory}/vendor.list {ListPath}",
             $"sudo /usr/bin/rm --recursive --force -- {FakeUbuntu.PrivateDirectory}",
@@ -86,7 +87,7 @@ public sealed class AptSourceSetupTests
         var report = await scenario.Apply();
 
         // Assert
-        report.Steps.Select(static step => step.Step.Description).ShouldBe([Configure, Refresh]);
+        report.Steps.Select(static step => step.Step.Description).ShouldBe([$"{Configure} and replace {path}", Refresh]);
         report.ShouldBeComplete();
     }
 
@@ -220,6 +221,45 @@ public sealed class AptSourceSetupTests
         report.Steps[0].Detail.ShouldNotBeNull();
         scenario.Host.ReadFile(ListPath).ShouldBeNull();
         report.Remaining.Steps[0].Description.ShouldBe(Configure);
+    }
+
+    [LinuxFact]
+    public async Task A_staged_file_that_becomes_a_link_is_never_installed()
+    {
+        // Arrange
+        using var scenario = WithVendorSource();
+        var changing = Path.Combine(scenario.Home, "changing");
+        scenario.Host.BeforeCopy = staged =>
+        {
+            File.Move(staged[0], changing);
+            File.CreateSymbolicLink(staged[0], changing);
+        };
+
+        // Act
+        var report = await scenario.Apply();
+
+        // Assert
+        report.Steps[0].Outcome.ShouldBe(PackageChangeOutcome.Failed);
+        report.Steps[0].Detail.ShouldNotBeNull().ShouldContain("regular file", StringComparison.Ordinal);
+        scenario.Host.Elevated.ShouldNotContain(static command => command.Contains("/usr/bin/install ", StringComparison.Ordinal));
+        scenario.Host.ReadFile(KeyPath).ShouldBeNull();
+        scenario.Host.ReadFile(ListPath).ShouldBeNull();
+    }
+
+    [LinuxTheory]
+    [InlineData(KeyPath)]
+    [InlineData(ListPath)]
+    public async Task A_file_with_other_content_at_the_target_is_announced_as_replaced(string path)
+    {
+        // Arrange
+        using var scenario = WithVendorSource();
+        scenario.Host.SetFile(path, "another owner's file");
+
+        // Act
+        var plan = await scenario.Plan();
+
+        // Assert
+        plan.ShouldHavePending($"{Configure} and replace {path}", Refresh);
     }
 
     [LinuxFact]

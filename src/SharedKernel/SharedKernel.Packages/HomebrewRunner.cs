@@ -5,7 +5,7 @@ namespace SharedKernel.Packages;
 
 /// <summary>
 /// Gives <c>brew</c> a fixed environment: no update of Homebrew or of other packages, no cleanup, no <c>sudo</c> unless it is
-/// allowed, and no forge token. Every other program goes to <paramref name="others"/> unchanged.
+/// allowed, no other <c>HOMEBREW_*</c> variable of the caller, and no forge token. Every other program goes to <paramref name="others"/> unchanged.
 /// </summary>
 /// <param name="brew">The absolute path of <c>brew</c>.</param>
 /// <param name="allowSudo">Whether <c>brew</c> may start <c>sudo</c>.</param>
@@ -29,6 +29,8 @@ internal sealed class HomebrewRunner(string brew, bool allowSudo, string homeDir
         }
 
         startInfo.WorkingDirectory = homeDirectory;
+        ProcessEnvironment.RemoveForgeTokens(startInfo);
+        ProcessEnvironment.Remove(startInfo, startInfo.Environment.Keys.Where(static name => name.StartsWith("HOMEBREW_", StringComparison.OrdinalIgnoreCase)));
         startInfo.Environment["LC_ALL"] = "C";
         foreach (var setting in Settings)
         {
@@ -40,8 +42,6 @@ internal sealed class HomebrewRunner(string brew, bool allowSudo, string homeDir
             startInfo.Environment["HOMEBREW_NO_SUDO"] = "1";
         }
 
-        ProcessEnvironment.RemoveForgeTokens(startInfo);
-        ProcessEnvironment.Remove(startInfo, ["HOMEBREW_GITHUB_API_TOKEN"]);
         return await inner.Run(startInfo, forward, cancellationToken).ConfigureAwait(false);
     }
 }

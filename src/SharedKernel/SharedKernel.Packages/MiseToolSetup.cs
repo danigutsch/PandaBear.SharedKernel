@@ -31,7 +31,6 @@ internal sealed class MiseToolSetup(
 
         var start = PackageReaderSupport.CreateStartInfo(mise, ["ls", "--global", "--json"]);
         MisePackageTools.Isolate(start, homeDirectory);
-        ProcessEnvironment.RemoveForgeTokens(start);
         var (output, failure) = await PackageReaderSupport.Run(observer, start, Mise, cancellationToken).ConfigureAwait(false);
         if (failure is not null)
         {
@@ -73,7 +72,6 @@ internal sealed class MiseToolSetup(
 
         // WHY: An inherited setting must not turn off the signature and checksum check of a Node release. Other tools ignore it.
         start.Environment["MISE_NODE_VERIFY"] = "true";
-        ProcessEnvironment.RemoveForgeTokens(start);
         return start;
     }
 }

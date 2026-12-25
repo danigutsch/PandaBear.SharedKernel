@@ -20,7 +20,8 @@ those from a second declaration with the same preview and exit codes.
   `--allow-elevation`, and reads the installed state again. Elevated programs start from fixed system paths. cargo and npm packages
   need an exact version.
 - **Homebrew comes from its prefix, never from `PATH`.** The prefix and `brew` must belong to the current account, which is not root, so
-  neither a planted program nor the installation of another account is started. A forbidden package or one of the wrong kind stops every
+  neither a planted program nor the installation of another account is started. The home directory must belong to it too, because `brew`
+  reads settings there, and no `HOMEBREW_*` variable of the caller is passed on. A forbidden package or one of the wrong kind stops every
   Homebrew change, and an undeclared one is only reported.
 - **WinGet never runs elevated.** An installer that a package brings asks for elevation itself when it needs it. Its declaration has
   no versions: WinGet reports no installed version that an exact requirement can be checked against.
@@ -30,11 +31,19 @@ those from a second declaration with the same preview and exit codes.
   PowerShell modules, and snap connections are optional sections of the same file, and `apply` runs them as ordered phases around the
   packages. Remotes follow the prerequisites, because a prerequisite can install Flatpak. A phase is read when it begins, so one run can
   start from a host without package managers.
+- **All elevated work comes first, and then `sudo` forgets its credentials.** mise, npm, cargo-binstall, Homebrew, and PowerShell run downloaded
+  code in the same terminal session, where `sudo` would accept the cached credentials without a password. When `sudo -k` fails, none of
+  them is started. Homebrew with `allowSudo` is the exception that the user asks for.
+- **An elevated program inherits no environment.** `sudo` starts it through `env -i` with a fixed `PATH` and locale, because not every `sudo`
+  policy resets the variables of the caller.
 - **Root installs only what it verified in its own directory.** A signing key and a downloaded package file are pinned by SHA-256. Root
-  copies them into a private directory and checks the copy, because the account that started the run could exchange its own file.
+  copies them into a private directory and checks there that each copy is a regular file with the pinned content, because the account that
+  started the run could exchange its own file or put a link in its place.
 - **Search paths apply without elevation only.** A directory below the home directory is writable by the user, so it never selects a
   program that runs through `sudo`.
-- **An existing Flatpak remote is never changed.** Another address under the declared name is an error for the user to resolve.
+- **An existing Flatpak remote is never changed.** Another address under the declared name, or a remote without signature verification, is an
+  error for the user to resolve. An added remote is read back by the same rule. The pin of its description is optional, because vendors
+  change these files; without a pin the trust is HTTPS only.
 - **A downloaded package takes its dependencies from the apt sources of the host.** Only the declared file is pinned; apt authenticates the rest.
 - **Ambiguous installed state is an error, never a guess.** When Homebrew keeps several versions of a formula installed, the reader
   reports an error instead of picking the highest, as it does for a package listed twice.

@@ -45,15 +45,36 @@ public sealed class PackageProgramsTests
         await scenario.Apply();
 
         // Assert
+        scenario.Host.Runs.ShouldNotContain(run => run.FileName.StartsWith(scenario.Home, StringComparison.Ordinal), "The lists of apt and snap packages come from system programs too.");
         var elevated = scenario.Host.Runs.Where(static run => run.FileName.EndsWith("sudo", StringComparison.Ordinal)).ToArray();
-        elevated.Length.ShouldBe(4, string.Join('\n', scenario.Host.Commands));
-        elevated.ShouldAllSatisfy(run =>
+        elevated.Length.ShouldBe(5, string.Join('\n', scenario.Host.Commands));
+        elevated[^1].ArgumentList.ShouldBe(["-k"]);
+        elevated[..^1].ShouldAllSatisfy(run =>
         {
             run.FileName.ShouldBe("/usr/bin/sudo");
-            run.ArgumentList[1].ShouldStartWith("/usr/bin/", StringComparison.Ordinal);
             run.ArgumentList.ShouldNotContain(argument => argument.Contains(scenario.Home, StringComparison.Ordinal));
-            run.Environment["PATH"].ShouldBe(Environment.GetEnvironmentVariable("PATH"));
+            run.ArgumentList.ShouldContain("PATH=/usr/sbin:/usr/bin:/sbin:/bin");
         });
+    }
+
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task Without_a_home_directory_the_search_paths_are_a_problem_and_select_nothing()
+    {
+        // Arrange
+        using var repository = ConfigurationRepository.Create($$"""{"version":1,"packages":{"cargo":["example=1.2.3"]},{{SearchPaths}}}""");
+        var host = new FakeUbuntu();
+        var setup = new PackageSetup(
+            await PackagesConfiguration.Read(repository.Path, TestContext.Current.CancellationToken),
+            new PackageSetupHost(InstallerSamples.Executables(), host, host, static () => throw new InvalidOperationException("Nothing is downloaded."), "/", repository.Path));
+
+        // Act
+        var plan = await setup.Plan(PackageManagerKind.Cargo, TestContext.Current.CancellationToken);
+
+        // Assert
+        plan.IsComplete.ShouldBeFalse();
+        plan.Problems.ShouldHaveSingleItem().Message.ShouldBe("the home directory is unknown, so installation.searchPaths is not used.");
+        host.Runs.ShouldHaveSingleItem().Environment["PATH"].ShouldBe(Environment.GetEnvironmentVariable("PATH"));
     }
 
     [Fact]

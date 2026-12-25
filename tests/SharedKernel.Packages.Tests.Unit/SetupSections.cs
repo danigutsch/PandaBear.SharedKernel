@@ -14,6 +14,20 @@ internal static class SetupSections
         return await PackagesConfiguration.Read(repository.Path, TestContext.Current.CancellationToken);
     }
 
+    /// <summary>Returns why a configuration with <paramref name="sections"/> is refused, or <see langword="null"/> when it is valid.</summary>
+    public static async Task<string?> ReadRefusal(string sections)
+    {
+        try
+        {
+            await Read(sections);
+            return null;
+        }
+        catch (InvalidOperationException exception)
+        {
+            return exception.Message;
+        }
+    }
+
     /// <summary>Returns why a configuration with <paramref name="content"/> as its <paramref name="section"/> is refused.</summary>
     public static async Task<string> ReadInvalid(string content, string section)
     {

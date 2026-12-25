@@ -15,6 +15,7 @@ public sealed partial class SystemPackageInstaller : IPackageChangeExecutor
 {
     private readonly IExecutableResolver _executables;
     private readonly IProcessRunner _runner;
+    private readonly SudoProcessRunner _privileged;
     private readonly PackageInstallationPolicy _policy;
     private readonly string _workingDirectory;
     private readonly AptDownloadInstall? _downloads;
@@ -37,15 +38,23 @@ public sealed partial class SystemPackageInstaller : IPackageChangeExecutor
         _workingDirectory = PackageReaderSupport.RequireAbsolute(workingDirectory, nameof(workingDirectory));
         _executables = executables;
         _runner = runner;
+        _privileged = new SudoProcessRunner(runner);
         _policy = policy;
     }
 
-    /// <summary>Creates an installer that satisfies apt packages from pinned files where one is declared.</summary>
+    /// <summary>
+    /// Creates an installer that satisfies apt packages from pinned files where one is declared, and that elevates through
+    /// <paramref name="privileged"/>, so <paramref name="runner"/> can replace programs without reaching an elevated one.
+    /// </summary>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="workingDirectory"/> is not an absolute path.</exception>
     internal SystemPackageInstaller(
-        IExecutableResolver executables, IProcessRunner runner, PackageInstallationPolicy policy, string workingDirectory, AptDownloadInstall downloads)
-        : this(executables, runner, policy, workingDirectory) => _downloads = downloads;
+        IExecutableResolver executables, IProcessRunner runner, PackageInstallationPolicy policy, string workingDirectory, AptDownloadInstall downloads, SudoProcessRunner privileged)
+        : this(executables, runner, policy, workingDirectory)
+    {
+        _downloads = downloads;
+        _privileged = privileged;
+    }
 
     /// <summary>Gets the Homebrew packages that are casks.</summary>
     internal IReadOnlyList<string> Casks { get; init; } = [];
@@ -134,12 +143,12 @@ public sealed partial class SystemPackageInstaller : IPackageChangeExecutor
     {
         if (_downloads?.Provides(requirement) == true)
         {
-            return await _downloads.Install(requirement, _runner, cancellationToken).ConfigureAwait(false);
+            return await _downloads.Install(requirement, _runner, _privileged, cancellationToken).ConfigureAwait(false);
         }
 
         if (requirement.Version is not null)
         {
-            var bootstrap = new AptBootstrap(_runner, new SudoProcessRunner(_runner));
+            var bootstrap = new AptBootstrap(_runner, _privileged);
             return await bootstrap.Apply(PackageSet.Create([requirement]).Value, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
@@ -163,7 +172,7 @@ public sealed partial class SystemPackageInstaller : IPackageChangeExecutor
     }
 
     private async Task<Result> Elevated(string executable, string[] arguments, CancellationToken cancellationToken) =>
-        await Start(new SudoProcessRunner(_runner), executable, arguments, cancellationToken).ConfigureAwait(false);
+        await Start(_privileged, executable, arguments, cancellationToken).ConfigureAwait(false);
 
     private async Task<Result> Unprivileged(string command, string[] arguments, CancellationToken cancellationToken) =>
         _executables.Find(command) is { } executable
@@ -178,6 +187,8 @@ public sealed partial class SystemPackageInstaller : IPackageChangeExecutor
         {
             start.ArgumentList.Add(argument);
         }
+
+        ProcessEnvironment.RemoveForgeTokens(start);
 
         var output = await runner.Run(start, null, cancellationToken).ConfigureAwait(false);
         return output.ExitCode == 0 ? Result.Ok() : Result.Error($"{executable} exited with {output.ExitCode}.");

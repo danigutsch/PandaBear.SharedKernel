@@ -21,7 +21,7 @@ public sealed class PackageInstallationPolicy
         ArgumentNullException.ThrowIfNull(flatpakRemote);
         if (!ValidRemote(flatpakRemote))
         {
-            throw new ArgumentException("A Flatpak remote name starts with a letter or digit and holds letters, digits, '.', '_' and '-'.", nameof(flatpakRemote));
+            throw new ArgumentException("A Flatpak remote name starts with a letter or digit and holds at most 100 letters, digits, '.', '_' and '-'.", nameof(flatpakRemote));
         }
 
         SearchPaths = Array.AsReadOnly(searchPaths?.ToArray() ?? []);
@@ -60,6 +60,5 @@ public sealed class PackageInstallationPolicy
     internal static bool ValidSearchPath(string? value) => RepositoryPath.IsValid(value) && !value.Any(char.IsControl);
 
     /// <summary>Whether <paramref name="value"/> can be passed to flatpak as a remote name and never as an option.</summary>
-    internal static bool ValidRemote(string value) => value.Length > 0 && char.IsAsciiLetterOrDigit(value[0])
-        && value.All(static c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-');
+    internal static bool ValidRemote(string value) => SetupRules.ValidIdentifier(value);
 }

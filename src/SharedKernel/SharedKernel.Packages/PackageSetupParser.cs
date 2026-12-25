@@ -12,11 +12,15 @@ internal static partial class PackageSetupParser
     /// <param name="packages">The declared packages, which every download must satisfy one of.</param>
     /// <exception cref="InvalidOperationException">An entry is invalid or repeated.</exception>
     public static PackageSetupDeclaration Parse(PackagesConfigurationDocument document, DeclaredPackages packages) => new(
-        Each("$.sources.apt", document.Sources?.Apt, CheckAptSource, static source => source.Name),
-        Each("$.sources.flatpak", document.Sources?.Flatpak, CheckRemote, static remote => remote.Name),
+        [.. Each("$.sources.apt", document.Sources?.Apt, CheckAptSource, static source => source.Name).Select(static source => source with { Uri = Normalize(source.Uri) })],
+        [.. Each("$.sources.flatpak", document.Sources?.Flatpak, CheckRemote, static remote => remote.Name).Select(static remote => remote with
+        {
+            Url = Normalize(remote.Url),
+            RepositoryUrl = remote.RepositoryUrl is { } repository ? Normalize(repository) : null,
+        })],
         [.. Each("$.prerequisites.apt", document.Prerequisites?.Apt, CheckPrerequisite, static name => name).Select(Prerequisite)],
-        Each("$.downloads.apt", document.Downloads?.Apt, (path, download) => CheckDownload(path, download, packages),
-            static download => $"{download.Name}={download.Version} for {download.Architecture}"),
+        [.. Each("$.downloads.apt", document.Downloads?.Apt, (path, download) => CheckDownload(path, download, packages),
+            static download => $"{download.Name}={download.Version} for {download.Architecture}").Select(static download => download with { Url = Normalize(download.Url) })],
         Each("$.snapConnections", document.SnapConnections, CheckConnection, static connection => $"{connection.PlugReference} {connection.Slot}"),
         Each("$.mise.tools", document.Mise?.Tools, CheckTool, static tool => tool.Name),
         CheckHomebrew(document.Brew, packages.For(PackageManagerKind.Brew)),
@@ -57,6 +61,11 @@ internal static partial class PackageSetupParser
         {
             RequirePlainAddress($"{path}.repositoryUrl", repository);
         }
+
+        if (remote.Sha256 is { } sha256)
+        {
+            RequireDigest($"{path}.sha256", sha256);
+        }
     }
 
     private static void CheckPrerequisite(string path, string name) => Require(
@@ -80,15 +89,23 @@ internal static partial class PackageSetupParser
 
     private static void CheckConnection(string path, SnapConnection connection)
     {
-        Require(SnapName().IsMatch(connection.Snap), $"{path}.snap", "must be a snap name.");
-        Require(SnapName().IsMatch(connection.Plug), $"{path}.plug", "must be a plug name without its snap.");
-        Require(connection.Slot is null || SlotReference().IsMatch(connection.Slot), $"{path}.slot", "must be snap:slot, or :slot for a slot of the system.");
+        Require(ValidSnapName(connection.Snap), $"{path}.snap", "must be a snap name of at most 100 characters.");
+        Require(ValidSnapName(connection.Plug), $"{path}.plug", "must be a plug name of at most 100 characters without its snap.");
+        Require(
+            connection.Slot is null || connection.Slot.Split(':') is [var snap, var slot] && (snap.Length == 0 || ValidSnapName(snap)) && ValidSnapName(slot),
+            $"{path}.slot", "must be snap:slot, or :slot for a slot of the system, with names of at most 100 characters.");
     }
+
+    private static bool ValidSnapName(string name) => name.Length <= MaxIdentifierLength && SnapName().IsMatch(name);
 
     private static void CheckTool(string path, MiseTool tool)
     {
-        Require(MiseToolName().IsMatch(tool.Name), $"{path}.name", "must be a mise tool name without a backend, such as node.");
-        Require(MiseToolVersion().IsMatch(tool.Version), $"{path}.version", "must be a version that starts with a digit, such as 24 or 24.1.0.");
+        Require(
+            tool.Name.Length <= MaxIdentifierLength && MiseToolName().IsMatch(tool.Name), $"{path}.name",
+            "must be a mise tool name of at most 100 characters without a backend, such as node.");
+        Require(
+            tool.Version.Length <= PackageVersion.MaxLength && MiseToolVersion().IsMatch(tool.Version), $"{path}.version",
+            "must be a version of at most 128 characters that starts with a digit, such as 24 or 24.1.0.");
     }
 
     private static void CheckModule(string path, PowerShellModule module)
@@ -96,8 +113,8 @@ internal static partial class PackageSetupParser
         RequireIdentifier($"{path}.name", module.Name);
         RequireIdentifier($"{path}.repository", module.Repository);
         Require(
-            ModuleVersion().IsMatch(module.MinimumVersion) && PowerShellModuleSetup.ParseVersion(module.MinimumVersion) is not null,
-            $"{path}.minimumVersion", "must be a version of two to four numbers, such as 5.7.1.");
+            module.MinimumVersion.Length <= PackageVersion.MaxLength && ModuleVersion().IsMatch(module.MinimumVersion) && PowerShellModuleSetup.ParseVersion(module.MinimumVersion) is not null,
+            $"{path}.minimumVersion", "must be a version of two to four numbers and at most 128 characters, such as 5.7.1.");
     }
 
     private static HomebrewDocument? CheckHomebrew(HomebrewDocument? homebrew, IReadOnlyList<PackageRequirement> declared)
@@ -119,7 +136,7 @@ internal static partial class PackageSetupParser
         return homebrew;
     }
 
-    private static void RequireHomebrewName(string path, string name) => Require(SystemPackageInstaller.ValidHomebrewName(name), path, "must be a Homebrew name.");
+    private static void RequireHomebrewName(string path, string name) => Require(name.Length <= PackageName.MaxLength && SystemPackageInstaller.ValidHomebrewName(name), path, "must be a Homebrew name.");
 
     [GeneratedRegex(@"\A[0-9]+(?:\.[0-9]+){1,3}\z")]
     private static partial Regex ModuleVersion();
@@ -129,9 +146,6 @@ internal static partial class PackageSetupParser
 
     [GeneratedRegex(@"\A[a-z0-9](?:-?[a-z0-9])*\z")]
     private static partial Regex SnapName();
-
-    [GeneratedRegex(@"\A(?:[a-z0-9](?:-?[a-z0-9])*)?:[a-z0-9](?:-?[a-z0-9])*\z")]
-    private static partial Regex SlotReference();
 
     [GeneratedRegex(@"\A[a-z0-9][a-z0-9_-]*\z")]
     private static partial Regex MiseToolName();

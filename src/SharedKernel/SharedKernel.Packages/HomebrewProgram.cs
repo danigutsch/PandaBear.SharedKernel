@@ -12,7 +12,7 @@ internal sealed record HomebrewProgram(string? Path, string? Problem)
     private const string IntelPrefix = "/usr/local";
 
     /// <summary>
-    /// Checks that the current account owns the prefix and <c>brew</c>, and that it is not root. It runs only <c>id</c> and
+    /// Checks that the current account owns the prefix, <c>brew</c>, and the home directory, whose configuration <c>brew</c> reads, and that it is not root. It runs only <c>id</c> and
     /// <c>stat</c> from fixed system paths.
     /// </summary>
     public static async Task<HomebrewProgram> Select(string prefix, PackageSetupHost host, CancellationToken cancellationToken)
@@ -49,9 +49,15 @@ internal sealed record HomebrewProgram(string? Path, string? Problem)
             return Unusable($"{brew} was not found.");
         }
 
-        return owners!.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries) is [var first, var second] && first == account && second == account
+        if (owners!.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries) is not [var first, var second] || first != account || second != account)
+        {
+            return Unusable($"{owned} or {brew} does not belong to the current account, so Homebrew is not used.");
+        }
+
+        var (home, _) = await PackageReaderSupport.Run(host.Observer, "/usr/bin/stat", "stat", ["-L", .. format, "--", host.HomeDirectory], cancellationToken).ConfigureAwait(false);
+        return home?.StandardOutput.Trim() == account
             ? new HomebrewProgram(brew, null)
-            : Unusable($"{owned} or {brew} does not belong to the current account, so Homebrew is not used.");
+            : Unusable($"The home directory {host.HomeDirectory} does not belong to the current account, so Homebrew is not used.");
     }
 
     private static HomebrewProgram Unusable(string problem) => new(null, problem);
