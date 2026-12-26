@@ -108,7 +108,7 @@ public static partial class CiConfigurationFile
                 throw Invalid(path + ".projects must name at least one test project unless the slice is the default slice.");
             }
 
-            ValidateSliceProjects(slice, path, owners);
+            ValidateSliceProjects(slice, path, owners, configuration.DefaultSlice);
             var sliceTargets = slice.OpenApi ?? [];
             for (var target = 0; target < sliceTargets.Count; target++)
             {
@@ -425,9 +425,20 @@ public static partial class CiConfigurationFile
         }
     }
 
-    private static void ValidateSliceProjects(SliceConfiguration slice, string path, Dictionary<string, string> owners)
+    private static void ValidateSliceProjects(SliceConfiguration slice, string path, Dictionary<string, string> owners, string? defaultSlice)
     {
-        ValidateProjects(slice.Projects, path + ".projects", owners, slice.Name);
+        if (slice.Runner is { } runner && !RunnerLabel().IsMatch(runner))
+        {
+            throw Invalid(path + ".runner must be a runner label of letters, digits, '.', '_', and '-'.");
+        }
+
+        if (slice.Runner is not null && slice.Name == defaultSlice)
+        {
+            throw Invalid(path + ".runner must not be set on the default slice.");
+        }
+
+        // WHY: A slice with a runner repeats test projects, so it takes none of them away from the slice that owns it.
+        ValidateProjects(slice.Projects, path + ".projects", slice.Runner is null ? owners : [], slice.Name);
         if (slice.ShardSeconds is < 1)
         {
             throw Invalid(path + ".shardSeconds must be a positive number of seconds.");
@@ -512,6 +523,9 @@ public static partial class CiConfigurationFile
 
     [GeneratedRegex(@"\A[a-z0-9]+(?:-[a-z0-9]+)*\z", RegexOptions.CultureInvariant)]
     private static partial Regex SliceName();
+
+    [GeneratedRegex(@"\A[A-Za-z0-9._-]+\z", RegexOptions.CultureInvariant)]
+    private static partial Regex RunnerLabel();
 
     [GeneratedRegex(@"\A[a-z][a-z0-9-]*\z", RegexOptions.CultureInvariant)]
     private static partial Regex Browser();

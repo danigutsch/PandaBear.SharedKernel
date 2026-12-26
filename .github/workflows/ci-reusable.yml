@@ -6,7 +6,7 @@ on:
   workflow_call:
     inputs:
       runner:
-        description: Runner label for every job.
+        description: Runner label for every job. A test job of a slice that names a runner in the configuration runs there instead.
         type: string
         default: ubuntu-latest
       source-repository:
@@ -47,7 +47,9 @@ on:
         type: string
         required: true
       host-capabilities:
-        description: Comma-separated host capabilities that the tests must find, as REQUIRE_HOST_CAPABILITIES. Empty requires none.
+        description: >-
+          Comma-separated host capabilities that the tests must find, as REQUIRE_HOST_CAPABILITIES. Empty requires none. A slice
+          that names a runner of its own requires none.
         type: string
         default: ''
       require-browser-tests:
@@ -89,7 +91,7 @@ jobs:
   tests:
     name: Test (${{ matrix.id }})
     if: inputs.build-required == 'true' && inputs.matrix != '[]'
-    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    runs-on: ${{ matrix.runner || inputs.runner || 'ubuntu-latest' }}
     timeout-minutes: ${{ inputs.test-timeout-minutes }}
     permissions:
       contents: read
@@ -142,7 +144,8 @@ jobs:
           SLICE: ${{ matrix.slice }}
           SHARD: ${{ matrix.shard }}
           REQUIRE_BROWSER_TESTS: ${{ inputs.require-browser-tests }}
-          REQUIRE_HOST_CAPABILITIES: ${{ inputs.host-capabilities }}
+          # A slice on a runner of its own is another kind of host, so the capabilities of the input say nothing about it.
+          REQUIRE_HOST_CAPABILITIES: ${{ !matrix.runner && inputs.host-capabilities || '' }}
           PLAYWRIGHT_DEPENDENCIES: ${{ inputs.playwright-dependencies }}
         shell: bash
         run: |

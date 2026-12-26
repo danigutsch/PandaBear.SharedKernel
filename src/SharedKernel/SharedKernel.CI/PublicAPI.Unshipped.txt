@@ -641,6 +641,8 @@ static SharedKernel.CI.TestDurations.Record(string! root, string! evidence, Syst
 static SharedKernel.CI.MutationTestRunner.VerifyScore(string! root, string! reports, System.IO.TextWriter! output, string? only, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.CI.SliceConfiguration.ShardSeconds.get -> int?
 SharedKernel.CI.SliceConfiguration.ShardSeconds.init -> void
+SharedKernel.CI.SliceConfiguration.Runner.get -> string?
+SharedKernel.CI.SliceConfiguration.Runner.init -> void
 SharedKernel.CI.SliceRunOptions.Shard.get -> string?
 SharedKernel.CI.SliceRunOptions.Shard.init -> void
 SharedKernel.CI.CommitStatus

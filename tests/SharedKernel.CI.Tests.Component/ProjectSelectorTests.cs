@@ -421,6 +421,28 @@ public sealed class ProjectSelectorTests : IDisposable
         SliceTests.Of(selection, "hosted").ShouldBe(["tests/Hosted.Tests/Hosted.Tests.csproj"]);
     }
 
+    [Fact]
+    public async Task A_slice_with_a_runner_repeats_test_projects_that_stay_in_their_own_slice()
+    {
+        // Arrange
+        scope.AddTestProject("tests/Hosted.Tests/Hosted.Tests.csproj", "src/Core/Core.csproj");
+        scope.Configure("""
+            [
+              { "name": "library", "projects": [] },
+              { "name": "hosted", "projects": ["tests/Hosted.Tests/Hosted.Tests.csproj"] },
+              { "name": "windows", "runner": "windows-latest", "projects": ["tests/Core.Tests/Core.Tests.csproj", "tests/Hosted.Tests/Hosted.Tests.csproj"] }
+            ]
+            """);
+
+        // Act
+        var selection = await scope.Select(["src/Core/Changed.cs"]);
+
+        // Assert
+        SliceTests.Of(selection, "library").ShouldBe([CoreTests]);
+        SliceTests.Of(selection, "hosted").ShouldBe(["tests/Hosted.Tests/Hosted.Tests.csproj"]);
+        SliceTests.Of(selection, "windows").ShouldBe([CoreTests, "tests/Hosted.Tests/Hosted.Tests.csproj"]);
+    }
+
     private const string ConfigTests = RepositoryTestScope.ConfigTests;
 
     [Theory]
@@ -605,6 +627,11 @@ public sealed class ProjectSelectorTests : IDisposable
     [InlineData("""[{ "name": "library", "projects": ["tests/Core.Tests/Core.Tests.csproj"] }, { "name": "other", "projects": ["tests/Core.Tests/Core.Tests.csproj"] }]""",
         "$.slices[1].projects[0] names tests/Core.Tests/Core.Tests.csproj, which slice library already lists; a test project belongs to one slice.")]
     [InlineData("""[{ "name": "other", "projects": ["tests/Core.Tests/Core.Tests.csproj"] }, { "name": "library", "projects": [] }]""", null)]
+    [InlineData("""[{ "name": "library", "projects": [] }, { "name": "other", "runner": "windows latest", "projects": ["tests/Core.Tests/Core.Tests.csproj"] }]""",
+        "$.slices[1].runner must be a runner label of letters, digits, '.', '_', and '-'.")]
+    [InlineData("""[{ "name": "library", "runner": "windows-latest", "projects": [] }]""", "$.slices[0].runner must not be set on the default slice.")]
+    [InlineData("""[{ "name": "library", "projects": [] }, { "name": "other", "runner": "windows-latest", "projects": ["tests/Missing/Missing.csproj"] }]""",
+        "$.slices[1].projects[0] names tests/Missing/Missing.csproj, which is not a project of SharedKernel.slnx.")]
     public async Task Slice_entries_must_be_solution_test_projects_in_exactly_one_slice(string slices, string? error)
     {
         // Arrange
