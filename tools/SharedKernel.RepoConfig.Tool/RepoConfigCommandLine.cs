@@ -604,7 +604,7 @@ internal static class RepoConfigCommandLine
     {
         Option<string> manifest = new("--manifest")
         {
-            Description = $"Action pin manifest. Relative to the root; defaults to {ActionPinVerifier.DefaultManifestPath}.",
+            Description = $"Action pin manifest. Relative to the root; defaults to {ActionPinCheck.DefaultManifestPath}.",
             HelpName = "path",
         };
         Command command = new("verify-action-pins", "Verify that every external uses: reference pins the full commit SHA and version comment that the action pin manifest approves.") { manifest, root };

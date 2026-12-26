@@ -1,6 +1,7 @@
 {
   "version": 1,
   "firstParty": ["danigutsch/PandaBear.SharedKernel"],
+  "checkoutPaths": ["tool-source"],
   "actions": [
     { "repository": "actions/checkout", "sha": "de0fac2e4500dabe0009e67214ff5f5447ce83dd", "version": "v6.0.2" },
     { "repository": "actions/setup-dotnet", "sha": "c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7", "version": "v5.2.0" },

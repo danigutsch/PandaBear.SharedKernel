@@ -138,13 +138,15 @@ ci verify-workflows --no-lint
   same line, such as `# v4`. A local reference must name a file that this check read: for a step, a directory under
   `./.forgejo/actions/` or `./.gitea/actions/` that holds `action.yml` or `action.yaml`; for a job that calls a
   reusable workflow, a workflow file under `./.forgejo/workflows/` or `./.gitea/workflows/`, written without a
-  revision. Any other local reference is refused. Action references in GitHub workflows, `docker://`
-  steps included, are checked against the pin manifest by
-  [`repo verify-action-pins`](../SharedKernel.RepoConfig.Tool/README.md#usage).
-- An action with `runs.image` names it as `docker://` followed by the literal image. A Dockerfile is refused, because
+  revision. Any other local reference is refused.
+- The actions of the files under `.github`, with their local references and Docker action images, are checked by
+  [`repo verify-action-pins`](../SharedKernel.RepoConfig.Tool/README.md#usage), which reads them with the same YAML
+  reader and adds the pin manifest. This command checks only the job images of those files.
+- An action under `.forgejo` or `.gitea` with `runs.image` names it as `docker://` followed by the literal image. A Dockerfile is refused, because
   its base image is not read. An action without a `runs` mapping, and a Docker action without an image, are refused.
 - A key that differs from a checked key only in case, such as `Container` or a matrix key `Image` beside
-  `${{ matrix.image }}`, is refused, because a runner that ignores case would read a field this check does not.
+  `${{ matrix.image }}`, is refused, because a runner that ignores case would read a field this check does not. A
+  checked key that carries a tag, such as `!!str uses`, is refused, because it can stand beside the plain key.
 - A file is refused when the check cannot read it as written: invalid YAML, a symbolic link, more than 1 MiB, nesting
   deeper than 64 levels, a line break other than LF or CRLF anywhere in the file, a comment or a quoted value
   included, or a YAML merge key (`<<`) that supplies the fields of a

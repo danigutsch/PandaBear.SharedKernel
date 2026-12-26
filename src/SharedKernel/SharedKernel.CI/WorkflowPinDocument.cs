@@ -8,7 +8,7 @@ using YamlDotNet.RepresentationModel;
 namespace SharedKernel.CI;
 
 /// <summary>One file under check: its path for the problem lines, its text lines for trailing comments, and the shared problem list.</summary>
-internal sealed partial class WorkflowPinDocument(string path, HashSet<string> read, List<string> problems)
+internal sealed partial class WorkflowPinDocument(string path, HashSet<string> read, List<WorkflowPinProblem> problems)
 {
     private const string MergeKey = "<<";
     private const int MaxBytes = 1024 * 1024;
@@ -21,6 +21,9 @@ internal sealed partial class WorkflowPinDocument(string path, HashSet<string> r
     /// <summary>Gets the root-relative paths of every file that the check reads.</summary>
     public HashSet<string> Read => read;
 
+    /// <summary>Gets the rule for the actions of a file under <c>.github</c>, or <see langword="null"/> when the job images and Forgejo actions are checked.</summary>
+    public GitHubActionRule? GitHub { get; init; }
+
     /// <summary>Gets the text lines of the file, for the comment that trails a reference.</summary>
     public string[] Lines { get; private set; } = [];
 
@@ -28,11 +31,12 @@ internal sealed partial class WorkflowPinDocument(string path, HashSet<string> r
     public void Report(YamlNode node, string message) => Report((int)node.Start.Line, message);
 
     /// <summary>Adds a problem at <paramref name="line"/>.</summary>
-    public void Report(int line, string message) => problems.Add($"{ControlCharacters.Escape(path)}:{line}: {message}");
+    public void Report(int line, string message) => problems.Add(new WorkflowPinProblem(ControlCharacters.Escape(path), line, message));
 
     /// <summary>
     /// Finds a key that is written out in <paramref name="mapping"/>. A key that differs from <paramref name="name"/>
-    /// only in case is reported, because a runner that ignores case would read a field this check does not.
+    /// only in case is reported, because a runner that ignores case would read a field this check does not. A key
+    /// with a tag is reported, because it stands beside an untagged key of the same name without being a duplicate.
     /// </summary>
     public (YamlNode Key, YamlNode Value)? Field(YamlMappingNode mapping, string name)
     {
@@ -44,7 +48,11 @@ internal sealed partial class WorkflowPinDocument(string path, HashSet<string> r
                 continue;
             }
 
-            if (text.Equals(name, StringComparison.Ordinal))
+            if (!key.Tag.IsEmpty)
+            {
+                Report(key, $"The key '{ControlCharacters.Escape(text)}' carries a tag, so it cannot be checked.");
+            }
+            else if (text.Equals(name, StringComparison.Ordinal))
             {
                 found = (key, value);
             }

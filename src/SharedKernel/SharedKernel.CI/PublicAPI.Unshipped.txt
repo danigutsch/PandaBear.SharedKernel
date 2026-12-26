@@ -728,3 +728,12 @@ static SharedKernel.CI.GreenTreeDecision.operator ==(SharedKernel.CI.GreenTreeDe
 static SharedKernel.CI.GreenTreeFinder.Find(SharedKernel.CI.GreenTreeRequest! request, SharedKernel.CI.CiMachine! machine, System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.CI.CommitStatus!>!>!>! readStatuses, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.CI.GreenTreeDecision!>!
 static SharedKernel.CI.GreenTreeRequest.operator !=(SharedKernel.CI.GreenTreeRequest? left, SharedKernel.CI.GreenTreeRequest? right) -> bool
 static SharedKernel.CI.GreenTreeRequest.operator ==(SharedKernel.CI.GreenTreeRequest? left, SharedKernel.CI.GreenTreeRequest? right) -> bool
+SharedKernel.CI.GitHubActionPins
+const SharedKernel.CI.GitHubActionPins.DefaultManifestPath = ".github/action-pins.json" -> string!
+static SharedKernel.CI.GitHubActionPins.Verify(string! root, string? manifestPath, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.CI.WorkflowPinProblem!>!>!
+SharedKernel.CI.WorkflowPinProblem
+SharedKernel.CI.WorkflowPinProblem.Line.get -> int
+SharedKernel.CI.WorkflowPinProblem.Message.get -> string!
+SharedKernel.CI.WorkflowPinProblem.Path.get -> string!
+SharedKernel.CI.WorkflowPinProblem.WorkflowPinProblem(string! path, int line, string! message) -> void
+override SharedKernel.CI.WorkflowPinProblem.ToString() -> string!
