@@ -6,7 +6,7 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 
 GitHub provider for `PandaBear.SharedKernel.Repositories`. It synchronizes repository labels, reads and labels issues, opens draft pull requests, projects roadmap items
 to GitHub issues and Projects, reconciles and imports issues, runs the integrity-bound roadmap automation steps, links
-sub-issues, and writes and submits dependency snapshots. Authenticated operations use a `GitHubConnection`, which
+sub-issues, writes and submits dependency snapshots, and checks commit signing keys. Authenticated operations use a `GitHubConnection`, which
 uses the GitHub REST headers of `PandaBear.SharedKernel.GitHub`.
 
 ## Usage
@@ -47,6 +47,13 @@ await RepositoryLabelSync.Run(rootPath, store, force: false, Console.Out, cancel
   client that refuses redirects. It requires an explicit disabled administrator-bypass setting and a configured user
   or team reviewer. Public metadata can be read anonymously. See the
   [environment API](https://docs.github.com/en/rest/deployments/environments#get-an-environment).
+- `GitHubSigningKeyVerifier.Run` checks that an account lists an SSH key as a signing key. The list is public, so give it
+  a client without a token. GitHub shows a commit as verified only when its committer address is also a verified address of
+  the account, which the check does not see.
+- `GitHubWebFlowKey.Import` checks the full fingerprints of the keys that GitHub signs website commits with, imports them
+  into the GPG keyring of the user when `apply` is set, and only names the command that certifies the current key
+  (`GitHubWebFlowKey.Fingerprint`). A file with a key that is not pinned, or without the current one, is refused. A run without
+  `apply` still starts `gpg` to read the file and the keyring. No `gpg` of a checkout around the current directory or the file starts.
 - `GitHubDependencySnapshot.TryWrite` writes a
   [dependency submission](https://docs.github.com/rest/dependency-graph/dependency-submission) snapshot from the
   committed NuGet lock files of a reviewed commit, and `GitHubDependencySubmission.Run` submits it.

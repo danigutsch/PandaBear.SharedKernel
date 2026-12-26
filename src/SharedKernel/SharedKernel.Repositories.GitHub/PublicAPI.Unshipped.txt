@@ -237,3 +237,8 @@ SharedKernel.Repositories.GitHub.GitHubPullRequestStore.CreateDraft(SharedKernel
 SharedKernel.Repositories.GitHub.GitHubPullRequestStore.FindOpen(string! head, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryPullRequest?>!
 SharedKernel.Repositories.GitHub.GitHubPullRequestStore.GitHubPullRequestStore(string! repository, SharedKernel.Repositories.GitHub.GitHubConnection! connection) -> void
 SharedKernel.Repositories.GitHub.GitHubPullRequestStore.Repository.get -> string!
+SharedKernel.Repositories.GitHub.GitHubSigningKeyVerifier
+static SharedKernel.Repositories.GitHub.GitHubSigningKeyVerifier.Run(System.Net.Http.HttpClient! client, string! account, string! publicKeyPath, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+SharedKernel.Repositories.GitHub.GitHubWebFlowKey
+const SharedKernel.Repositories.GitHub.GitHubWebFlowKey.Fingerprint = "968479A1AFF927E37D1A566BB5690EEEBB952194" -> string!
+static SharedKernel.Repositories.GitHub.GitHubWebFlowKey.Import(string! path, bool apply, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!

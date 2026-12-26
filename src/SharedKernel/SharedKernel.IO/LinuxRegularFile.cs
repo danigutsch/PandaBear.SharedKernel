@@ -27,6 +27,6 @@ public static class LinuxRegularFile
             throw new ArgumentException("A path cannot contain a null character.", nameof(path));
         }
 
-        return LinuxFileEntry.OpenAt(-100, path, directory: false, requireOwnerOnly);
+        return LinuxFileEntry.OpenAt(LinuxFileEntry.WorkingDirectory, path, directory: false, requireOwnerOnly);
     }
 }

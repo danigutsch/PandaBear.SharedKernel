@@ -31,6 +31,8 @@ replaced this package's type of the same name in .NET 11.
 
 `LinuxRegularFile.OpenRead(path)` returns a caller-owned read-only handle for a regular file. It refuses final symbolic links, directories and special files. Reading through the handle continues to use the verified file if its name changes. Set `requireOwnerOnly: true` for one hard link, ownership by the process's effective user and no group or other permissions. Callers that restrict ancestor directories or the contents of a file enforce those policies separately.
 
+`LinuxDirectory.IsOwnedByCurrentUser(path)` tells whether the process's effective user owns a directory. It changes nothing and refuses a final symbolic link; pass the path through `FilePaths.ResolveLinks` first when a link is acceptable.
+
 ## Atomic streaming writes
 
 `AtomicFile.CreateIfAbsent` publishes a new file and returns whether this call won publication.
