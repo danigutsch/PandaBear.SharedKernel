@@ -13,12 +13,14 @@ internal static class SudoStepCommand
     /// <param name="host">The host.</param>
     /// <param name="accountCanRead">Whether the account can read the state itself; otherwise a <c>plan</c> without <c>sudo</c> stops at the first read.</param>
     /// <param name="createStep">Creates the step from the request and the runner of its programs.</param>
+    /// <param name="environment">Further variables of the elevated programs, never a secret.</param>
     public static Command Create(
         Command command,
         string workingDirectory,
         WorkstationHost host,
         bool accountCanRead,
-        Func<StepRequest, IProcessRunner, IConvergenceStep> createStep)
+        Func<StepRequest, IProcessRunner, IConvergenceStep> createStep,
+        IReadOnlyDictionary<string, string>? environment = null)
     {
         var name = command.Name;
         Option<bool> allowElevation = new("--allow-elevation") { Description = "Allow sudo. plan then runs sudo -n, which never asks for a password." };
@@ -28,7 +30,10 @@ internal static class SudoStepCommand
             var mayElevate = request.ParseResult.GetValue(allowElevation);
             if (mayElevate)
             {
-                SudoProcessRunner privileged = request.Apply ? new(host.Changer) : new(host.Observer) { NonInteractive = true };
+                SudoProcessRunner privileged = new(request.Apply ? host.Changer : host.Observer, environment ?? new Dictionary<string, string>())
+                {
+                    NonInteractive = !request.Apply,
+                };
                 var step = createStep(request, privileged);
                 return await RunElevated(step, request, privileged, host, cancellationToken).ConfigureAwait(false);
             }
@@ -40,7 +45,7 @@ internal static class SudoStepCommand
 
             var reader = accountCanRead ? host.Observer : new ElevationRequiredRunner(name);
             return await StepCommand.Run(createStep(request, reader), request, mayElevate: false, cancellationToken).ConfigureAwait(false);
-        }, TrustedConfiguration.Read);
+        });
     }
 
     /// <summary>Runs the step and then makes <c>sudo</c> forget its credentials, because even <c>sudo -n</c> extends those that it still has.</summary>

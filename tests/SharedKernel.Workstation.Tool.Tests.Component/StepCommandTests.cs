@@ -167,22 +167,55 @@ public sealed class StepCommandTests
     }
 
     [LinuxTheory]
-    [InlineData("power", "apply")]
-    [InlineData("hyperv-firewall", "apply", "--distribution", "Example")]
+    [InlineData("units plan")]
+    [InlineData("units apply")]
+    [InlineData("power plan", true)]
+    [InlineData("power apply", true)]
+    [InlineData("hyperv-firewall plan --distribution Example", true)]
+    [InlineData("hyperv-firewall apply --distribution Example", true)]
+    [InlineData("ufw plan")]
+    [InlineData("libvirt-network plan")]
+    [InlineData("home-files plan")]
+    [InlineData("home-files apply")]
+    [InlineData("private-files plan")]
+    [InlineData("private-files status --revision one")]
+    [InlineData("ssh-client plan")]
+    [InlineData("authorized-keys plan --device desk")]
+    [InlineData("ssh-listener plan")]
+    [InlineData("engine plan")]
+    [InlineData("engine identity plan")]
+    [InlineData("wsl conf plan")]
+    [InlineData("wsl journal plan")]
+    [InlineData("wsl health")]
+    [InlineData("wsl health --notify")]
+    [InlineData("system-files plan")]
+    [InlineData("dconf plan")]
+    [InlineData("dconf apply")]
+    [InlineData("account plan")]
+    [InlineData("systemd-dropins plan")]
+    [InlineData("marker-files plan")]
+    [InlineData("cpu-packages plan")]
+    [InlineData("podman prune")]
+    [InlineData("podman prune --force")]
+    [InlineData("gh-bridge -- pr list")]
     [SupportedOSPlatform("linux")]
-    public async Task An_elevated_process_refuses_a_configuration_that_another_account_can_change(params string[] arguments)
+    public async Task Every_command_refuses_a_configuration_that_another_account_can_change(string commandLine, bool isWindows = false)
     {
         // Arrange
         FakePowerStore store = new();
-        using WorkstationHarness harness = new(Power) { IsWindows = true, IsElevated = true, PowerStore = store };
+        using WorkstationHarness harness = new(string.Join(',', Units, Power, Firewall, WorkstationHarness.GitHubSection)) { IsWindows = isWindows, PowerStore = store };
         File.SetUnixFileMode(Path.Join(harness.Root, ".config"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupWrite);
 
         // Act
-        var run = await harness.Run(arguments);
+        var run = await harness.Run(ToolReadme.Arguments(commandLine));
 
         // Assert
         run.ExitCode.ShouldBe(ToolExitCodes.NoResult);
-        run.Error.ShouldContain("decides what an elevated command does or where a secret goes, so .config must belong", StringComparison.Ordinal);
+        run.Error.ShouldStartWith(
+            ".config/sharedkernel-workstation.json decides which programs run, what an elevated command does, or where a secret goes, so .config must belong",
+            StringComparison.Ordinal);
+        harness.Commands.ShouldBeEmpty();
+        harness.Replacements.ShouldBeEmpty();
         store.IsActivated.ShouldBeFalse();
     }
 

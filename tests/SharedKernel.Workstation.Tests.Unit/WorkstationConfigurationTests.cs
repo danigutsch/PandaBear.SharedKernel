@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using SharedKernel.IO;
 
 namespace SharedKernel.Workstation.Tests.Unit;
 
@@ -47,7 +48,12 @@ public sealed class WorkstationConfigurationTests
                 "journal": { "SystemMaxUse": "1G" },
                 "health": { "processors": 8, "minMemoryKiB": 1, "maxMemoryKiB": 2, "notifyAddress": "https://notify.example.invalid/topic", "notifyUser": "example" }
               },
-              "systemFiles": { "files": [{ "source": "policy.json", "target": "/etc/example/policy.json" }], "updateDconf": true, "allowOtherTargets": true },
+              "systemFiles": { "files": [{ "source": "policy.json", "target": "/etc/example/policy.json" }], "updateDconf": true, "otherTargets": ["/etc/example/policy.json"] },
+              "dconf": { "settings": { "/org/example/theme": "'dark'" } },
+              "account": { "loginShell": "/usr/bin/example-shell", "groups": ["docker"], "acknowledgedGroups": ["docker"] },
+              "systemdDropIns": { "files": [{ "unit": "a.slice", "name": "a.conf", "settings": { "Slice": { "MemoryMax": "1G" } } }], "acknowledgedUnits": ["a.slice"] },
+              "markerFiles": { "paths": ["/etc/containers/nodocker"] },
+              "cpuPackages": { "vendors": { "GenuineIntel": "intel-microcode" } },
               "privateFiles": {
                 "receipt": "receipt",
                 "files": [
@@ -83,6 +89,12 @@ public sealed class WorkstationConfigurationTests
         configuration.HomeFiles.Git!.Credential!.Reset.ShouldBe("reset");
         configuration.HomeFiles.Git.SigningKeys.ShouldBe(["~/.ssh/id_example.pub"]);
         configuration.PrivateFiles!.Files[1].Name.ShouldBe("token");
+        configuration.Dconf!.Settings["/org/example/theme"].ShouldBe("'dark'");
+        configuration.Account!.AcknowledgedGroups.ShouldBe(["docker"]);
+        configuration.SystemdDropIns!.Files.ShouldHaveSingleItem().Settings["Slice"]["MemoryMax"].ShouldBe("1G");
+        configuration.SystemdDropIns.AcknowledgedUnits.ShouldBe(["a.slice"]);
+        configuration.MarkerFiles!.Paths.ShouldBe(["/etc/containers/nodocker"]);
+        configuration.CpuPackages!.Vendors["GenuineIntel"].ShouldBe("intel-microcode");
     }
 
     [LinuxTheory]
@@ -104,7 +116,20 @@ public sealed class WorkstationConfigurationTests
         // Assert
         before.Ufw.ShouldBeNull();
         exception.Message.ShouldBe(
-            $".config/sharedkernel-workstation.json decides what an elevated command does or where a secret goes, so {reason} to the running account or root, and neither its group nor others may write to it.");
+            $".config/sharedkernel-workstation.json decides which programs run, what an elevated command does, or where a secret goes, so {reason} to the running account or root, and neither its group nor others may write to it.");
+    }
+
+    [UnixFact]
+    public async Task A_trusted_configuration_is_read_on_every_unix()
+    {
+        // Arrange
+        using var root = ConfiguredRoot.Create("""{ "version": 1, "podmanPrune": { "olderThanHours": 1, "resources": ["image"] } }""");
+
+        // Act
+        var configuration = await WorkstationConfiguration.ReadTrusted(FilePaths.ResolveLinks(root.Path), TestContext.Current.CancellationToken);
+
+        // Assert
+        configuration.PodmanPrune!.OlderThanHours.ShouldBe(1);
     }
 
     [LinuxFact]
@@ -202,6 +227,14 @@ public sealed class WorkstationConfigurationTests
     [InlineData("""{ "version": 1, "wsl": { "journal": { "Storage": "none" } } }""", "$.wsl.journal.Storage must be")]
     [InlineData("""{ "version": 1, "wsl": { "health": { "processors": 0 } } }""", "$.wsl.health.processors must be")]
     [InlineData("""{ "version": 1, "systemFiles": { "files": [null] } }""", "$.systemFiles.files[0].source is missing.")]
+    [InlineData("""{ "version": 1, "systemFiles": { "files": [{ "source": "a", "target": "/etc/a" }], "allowOtherTargets": true } }""", "allowOtherTargets")]
+    [InlineData("""{ "version": 1, "dconf": { "settings": { "/org/example/key": "dark" } } }""", "$.dconf.settings./org/example/key must be")]
+    [InlineData("""{ "version": 1, "account": { "groups": ["docker"] } }""", "$.account.groups names docker, which")]
+    [InlineData("""{ "version": 1, "systemdDropIns": { "files": [null] } }""", "$.systemdDropIns.files[0].unit is missing.")]
+    [InlineData("""{ "version": 1, "systemdDropIns": { "files": [{ "unit": "a.service", "name": "a.conf", "settings": { "Service": null } }] } }""", "$.systemdDropIns.files[0].settings must have")]
+    [InlineData("""{ "version": 1, "markerFiles": { "paths": ["/etc/a"] } }""", "$.markerFiles.paths[0] must be")]
+    [InlineData("""{ "version": 1, "cpuPackages": { "vendors": { "A": null } } }""", "$.cpuPackages.vendors.A must be")]
+    [InlineData("""{ "version": 1, "podmanMachine": { "program": "/opt/example/bin/podman" } }""", "podmanMachine")]
     [InlineData("""{ "version": 1, "unknown": {} }""", "unknown")]
     [InlineData("""{ "version": 1, "podmanPrune": { "olderThanHours": 1, "resources": [], "all": true } }""", "all")]
     public async Task A_file_that_is_not_valid_names_the_file_and_the_problem(string content, string problem)

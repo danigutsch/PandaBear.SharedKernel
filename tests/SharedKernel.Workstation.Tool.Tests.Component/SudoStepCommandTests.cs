@@ -21,6 +21,10 @@ public sealed class SudoStepCommandTests
     [InlineData("wsl conf", ".config")]
     [InlineData("wsl journal", ".config")]
     [InlineData("system-files", ".config")]
+    [InlineData("account", ".config")]
+    [InlineData("systemd-dropins", ".config")]
+    [InlineData("marker-files", ".config")]
+    [InlineData("cpu-packages", ".config")]
     [SupportedOSPlatform("linux")]
     public async Task A_configuration_that_another_account_can_change_never_reaches_sudo(string command, string path)
     {
@@ -36,7 +40,8 @@ public sealed class SudoStepCommandTests
         // Assert
         plan.ExitCode.ShouldBe(ToolExitCodes.NoResult);
         apply.ExitCode.ShouldBe(ToolExitCodes.NoResult);
-        plan.Error.ShouldStartWith(".config/sharedkernel-workstation.json decides what an elevated command does or where a secret goes, so ", StringComparison.Ordinal);
+        plan.Error.ShouldStartWith(
+            ".config/sharedkernel-workstation.json decides which programs run, what an elevated command does, or where a secret goes, so ", StringComparison.Ordinal);
         apply.Error.ShouldBe(plan.Error);
         harness.Commands.ShouldBeEmpty();
     }

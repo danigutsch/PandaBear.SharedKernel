@@ -13,7 +13,7 @@ public sealed class WslCommandTests
           "journal": { "SystemMaxUse": "1G" },
           "health": { "processors": 8, "notifyAddress": "https://notify.example.invalid/topic" }
         },
-        "systemFiles": { "files": [{ "source": "policy.json", "target": "/etc/example/policy.json" }], "allowOtherTargets": true }
+        "systemFiles": { "files": [{ "source": "policy.json", "target": "/etc/example/policy.json" }], "otherTargets": ["/etc/example/policy.json"] }
         """;
 
     private const string Kernel = "proc/sys/kernel/osrelease";
@@ -124,9 +124,10 @@ public sealed class WslCommandTests
 
         // Assert
         notify.ExitCode.ShouldBe(ToolExitCodes.NoResult);
-        notify.Error.ShouldContain("decides what an elevated command does or where a secret goes", StringComparison.Ordinal);
+        notify.Error.ShouldContain("decides which programs run, what an elevated command does, or where a secret goes", StringComparison.Ordinal);
         server.Requests.ShouldBeEmpty();
-        local.ExitCode.ShouldBe(ToolExitCodes.Failed);
+        local.ExitCode.ShouldBe(ToolExitCodes.NoResult);
+        local.Error.ShouldBe(notify.Error);
     }
 
     [LinuxFact]

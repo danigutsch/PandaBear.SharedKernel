@@ -100,7 +100,7 @@ public sealed class SystemFilesStepTests
 
             return new ProcessOutput(0, string.Empty);
         });
-        SystemFilesDeclaration declaration = new([new SystemFileEntry(Policy.Source, Policy.Target)], allowOtherTargets: true);
+        SystemFilesDeclaration declaration = new([new SystemFileEntry(Policy.Source, Policy.Target)], otherTargets: [Policy.Target]);
         SystemFilesStep step = new(declaration, system.Home.Assets, system.RuntimeDirectory, system.Observer, slow)
         {
             SystemRoot = system.Root,
@@ -328,7 +328,7 @@ public sealed class SystemFilesStepTests
     public void A_target_that_gives_root_or_that_another_step_guards_is_refused(string target)
     {
         // Arrange
-        SystemFilesDeclaration declaration = new([new SystemFileEntry("a", target)], allowOtherTargets: true);
+        SystemFilesDeclaration declaration = new([new SystemFileEntry("a", target)], otherTargets: [target]);
         Action create = () => _ = new SystemFilesStep(declaration, "/repository", null, ScriptedProcessRunner.InOrder(), ScriptedProcessRunner.InOrder());
 
         // Act
@@ -346,7 +346,7 @@ public sealed class SystemFilesStepTests
     public void A_target_that_only_resembles_a_guarded_place_is_accepted(string target)
     {
         // Arrange
-        SystemFilesDeclaration declaration = new([new SystemFileEntry("a", target)], allowOtherTargets: true);
+        SystemFilesDeclaration declaration = new([new SystemFileEntry("a", target)], otherTargets: [target]);
 
         // Act
         SystemFilesStep step = new(declaration, "/repository", null, ScriptedProcessRunner.InOrder(), ScriptedProcessRunner.InOrder());
@@ -382,7 +382,7 @@ public sealed class SystemFilesStepTests
     [InlineData("/etc/dconf/other/example")]
     [InlineData("/etc/Dconf/profile/example")]
     [InlineData("/etc/example/policy.json")]
-    public void Another_target_needs_its_own_permission(string target)
+    public void Another_target_must_be_named_exactly(string target)
     {
         // Arrange
         SystemFileEntry[] files = [new("a", target)];
@@ -391,10 +391,10 @@ public sealed class SystemFilesStepTests
         // Act
         var exception = create.ShouldThrow<ArgumentException>();
         SystemFilesStep permitted = new(
-            new SystemFilesDeclaration(files, allowOtherTargets: true), "/repository", null, ScriptedProcessRunner.InOrder(), ScriptedProcessRunner.InOrder());
+            new SystemFilesDeclaration(files, otherTargets: [target]), "/repository", null, ScriptedProcessRunner.InOrder(), ScriptedProcessRunner.InOrder());
 
         // Assert
-        exception.Message.ShouldStartWith($"files[0].target {target} is not a keyfile, a lock, or a profile of dconf, which needs allowOtherTargets.", StringComparison.Ordinal);
+        exception.Message.ShouldStartWith($"files[0].target {target} is not a keyfile, a lock, or a profile of dconf, so otherTargets must name it exactly.", StringComparison.Ordinal);
         permitted.Name.ShouldBe("system-files");
     }
 
@@ -423,7 +423,7 @@ public sealed class SystemFilesStepTests
     public void No_file_and_a_repeated_target_are_refused(int count, string message)
     {
         // Arrange
-        SystemFilesDeclaration declaration = new([.. Enumerable.Repeat(new SystemFileEntry("a", "/etc/example"), count)], allowOtherTargets: true);
+        SystemFilesDeclaration declaration = new([.. Enumerable.Repeat(new SystemFileEntry("a", "/etc/example"), count)], otherTargets: ["/etc/example"]);
         Action create = () => _ = new SystemFilesStep(declaration, "/repository", null, ScriptedProcessRunner.InOrder(), ScriptedProcessRunner.InOrder());
 
         // Act

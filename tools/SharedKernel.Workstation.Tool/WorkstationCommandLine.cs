@@ -1,7 +1,7 @@
 using System.CommandLine;
 using System.ComponentModel;
-using SharedKernel.CommandLine;
 using SharedKernel.InputNormalization;
+using SharedKernel.IO;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Workstation.Tool;
@@ -37,7 +37,11 @@ internal static class WorkstationCommandLine
         root.Subcommands.Add(SshListenerCommand.Create(workingDirectory, host));
         root.Subcommands.Add(EngineCommand.Create(workingDirectory, host));
         root.Subcommands.Add(WslCommand.Create(workingDirectory, host));
-        root.Subcommands.Add(SystemFilesCommand.Create(workingDirectory, host));
+        foreach (var command in HostCommands.Create(workingDirectory, host))
+        {
+            root.Subcommands.Add(command);
+        }
+
         return root;
     }
 
@@ -64,11 +68,20 @@ internal static class WorkstationCommandLine
         }
     }
 
-    /// <summary>Reads the configuration under the root of a command line.</summary>
-    /// <exception cref="InvalidOperationException">The configuration is missing or invalid.</exception>
-    /// <exception cref="DirectoryNotFoundException">The root is not an existing directory.</exception>
-    public static async Task<WorkstationConfiguration> Configuration(RootOption root, ParseResult parseResult, CancellationToken cancellationToken) =>
-        await WorkstationConfiguration.Read(root.GetExistingDirectory(parseResult), cancellationToken).ConfigureAwait(false);
+    /// <summary>
+    /// Reads the configuration for every command. On Linux and macOS no other account may be able to change it. Windows checks that only for the
+    /// commands that ask for it.
+    /// </summary>
+    /// <param name="directory">The root.</param>
+    /// <param name="checksAccessOnWindows">Whether the command also needs the check on Windows.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <exception cref="InvalidOperationException">Another account can change the configuration, or it is missing or invalid.</exception>
+    /// <exception cref="IOException">The configuration is a link or cannot be read.</exception>
+    /// <exception cref="PlatformNotSupportedException">The operating system cannot check who can change the configuration.</exception>
+    public static async Task<WorkstationConfiguration> Configuration(string directory, bool checksAccessOnWindows, CancellationToken cancellationToken) =>
+        OperatingSystem.IsWindows() && !checksAccessOnWindows
+            ? await WorkstationConfiguration.Read(directory, cancellationToken).ConfigureAwait(false)
+            : await WorkstationConfiguration.ReadTrusted(FilePaths.ResolveLinks(directory), cancellationToken).ConfigureAwait(false);
 
     /// <summary>Returns a section of the configuration.</summary>
     /// <exception cref="InvalidOperationException">The configuration has no such section.</exception>
@@ -83,6 +96,16 @@ internal static class WorkstationCommandLine
         if (!isSupported)
         {
             throw new InvalidOperationException($"This command needs {name}.");
+        }
+    }
+
+    /// <summary>Checks that root does not run a command that changes what belongs to the account, which would then belong to root.</summary>
+    /// <exception cref="InvalidOperationException">The process runs as root.</exception>
+    public static void RequireAccount(WorkstationHost host)
+    {
+        if (host.IsElevated)
+        {
+            throw new InvalidOperationException("This command changes what belongs to your account. Run it without administrator rights.");
         }
     }
 

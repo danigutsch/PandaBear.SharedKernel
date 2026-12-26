@@ -7,13 +7,15 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 Converges the parts of a workstation that a repository declares in `.config/sharedkernel-workstation.json`: systemd user
 units, the timeouts of Windows on mains power, Hyper-V firewall rules of a WSL distribution, ufw rules, libvirt networks,
 files and links of the home directory, private files with values of a decrypted document, the hosts of the SSH client, the keys and the listener of the SSH server, a container
-engine that Windows reaches through TLS, the settings of a WSL distribution, and files below `/etc`. It also reports the health of a WSL distribution,
+engine that Windows reaches through TLS, the settings of a WSL distribution, files below `/etc`, dconf keys, the login shell and the
+groups of your account, systemd drop-in files, and the package for the processor. It also reports the health of a WSL distribution,
 prunes the local rootless Podman, and runs the GitHub CLI with the login that another installation keeps in its keyring. `plan`
 reports what differs and changes nothing; `apply` changes the host and reads the result back.
 
 ## Prerequisites
 
-The programs come from fixed paths, and only `podman.exe`, `pwsh`, and on Windows `git` from `PATH`. Each command needs only its own:
+The programs come from fixed paths, and only `podman.exe`, `pwsh`, and on Windows `git` from `PATH`. The settings name the paths of three others: the program of
+`hyperVFirewall.localAddressCommand`, and `credentialCli` and `cli` of `gitHubCliBridge`. Each command needs only its own:
 
 | Command | Needs |
 | --- | --- |
@@ -34,6 +36,11 @@ The programs come from fixed paths, and only `podman.exe`, `pwsh`, and on Window
 | `wsl journal` | The same, with systemd |
 | `wsl health` | A WSL distribution; `/usr/bin/systemd-analyze` only for limits of the journal |
 | `system-files` | Linux with `/usr/bin/sudo` and a private `XDG_RUNTIME_DIR`; `/usr/bin/dconf` only for `updateDconf` |
+| `dconf` | Linux with `/usr/bin/dconf` and the session of the account |
+| `account` | Linux with `/usr/bin/sudo`, `/usr/bin/getent`, `/usr/bin/id`, and `/usr/sbin/usermod` |
+| `systemd-dropins` | Linux with systemd, `/usr/bin/sudo`, and a private `XDG_RUNTIME_DIR` |
+| `marker-files` | Linux with `/usr/bin/sudo` and a private `XDG_RUNTIME_DIR` |
+| `cpu-packages` | Debian or Ubuntu with systemd and `/usr/bin/sudo` |
 | `podman prune` | Linux with a rootless `/usr/bin/podman` |
 | `gh-bridge` | Linux with two installations of the GitHub CLI and a private `XDG_RUNTIME_DIR` |
 
@@ -84,20 +91,30 @@ dotnet workstation wsl health
 dotnet workstation wsl health --notify
 dotnet workstation system-files plan
 dotnet workstation system-files apply --allow-elevation
+dotnet workstation dconf plan
+dotnet workstation dconf apply
+dotnet workstation account plan
+dotnet workstation account apply --allow-elevation
+dotnet workstation systemd-dropins plan
+dotnet workstation systemd-dropins apply --allow-elevation
+dotnet workstation marker-files plan
+dotnet workstation marker-files apply --allow-elevation
+dotnet workstation cpu-packages plan
+dotnet workstation cpu-packages apply --allow-elevation
 dotnet workstation podman prune
 dotnet workstation podman prune --force
 dotnet workstation gh-bridge -- pr list
 dotnet workstation --help
 ```
 
-`apply` of `ufw`, `libvirt-network`, `ssh-listener`, `wsl conf`, `wsl journal`, and `system-files` needs `--allow-elevation`. `ufw plan` needs it too, because ufw prints its rules only to
+`apply` of `ufw`, `libvirt-network`, `ssh-listener`, `wsl conf`, `wsl journal`, `system-files`, `account`, `systemd-dropins`, `marker-files`, and `cpu-packages` needs `--allow-elevation`. `ufw plan` needs it too, because ufw prints its rules only to
 root. `libvirt-network plan` reads libvirt as the account; add `--allow-elevation` when the access rules of the host hide
 networks or guests from the account. A plan runs `sudo -n`, which fails instead of asking for a password, and an apply can ask
 for one. Each run that starts `sudo` ends with `sudo -k`, also after a failure or a cancellation, so no later program can elevate
 with the cached credentials. This also drops credentials that `sudo` already had in the session.
 
-The configuration decides what root does. These commands, for a plan and an apply, `wsl health --notify`, whose secret goes to an
-address of the configuration, and `private-files`, whose secrets go to its targets, therefore refuse it unless all of this is true:
+The configuration decides which programs run, what root does, and where a secret goes. On Linux and macOS every command, also a plan, therefore
+refuses it unless all of this is true:
 
 - `.config/sharedkernel-workstation.json`, `.config`, and the root belong to your account or root, are not writable by the group or
   others, and are not links. Only the path that `--root` names may lead through links.
@@ -107,10 +124,17 @@ address of the configuration, and `private-files`, whose secrets go to its targe
 A checkout made with a umask of 002 is refused: run `chmod g-w` on the file and the directories, and use a umask of 022 when you update
 that checkout. In a user namespace where `/` belongs to `nobody`, the configuration is refused too.
 
-On Windows, `private-files` always has this rule, and `power` and `hyperv-firewall` have it in an elevated terminal: only your account, the administrators, and the system
-may be able to change the file, `.config`, and the root, and none of them may be a link. The directories above the root are not checked
-there, because Windows lets every account create directories on a drive. Keep the checkout below your user profile. Without an elevated
-terminal `power` and `hyperv-firewall` change nothing and check nothing of this. The tests of this rule run only on Windows.
+On Linux the directories stay open while the file is read. On macOS they are checked by path, so an exchange of a directory between the check
+and the opening of the file is not excluded. No test runs the check of macOS on macOS. Its code by path runs in the tests of
+`SharedKernel.Packages` on Linux.
+
+On Windows, `private-files` and `hyperv-firewall`, whose plan starts the program of `localAddressCommand`, always have a similar rule, and `power` has it in an
+elevated terminal: only your account, the administrators, and the system may be able to change the file, `.config`, and the root, and none of
+them may be a link. The directories above the root are not checked there, because Windows lets every account create directories on a drive.
+The other commands check nothing of this on Windows. Keep the checkout below your user profile. The tests of this rule run only on Windows.
+
+The rule covers only the configuration. The files below `--assets` are your own files, and `home-files` does not check who can change them. The
+configuration decides which of them goes where.
 
 ## GitHub CLI bridge
 
@@ -278,6 +302,35 @@ error. Every section is optional, and a command fails when its section is missin
   "systemFiles": {
     "files": [{ "source": "etc/example-greeter", "target": "/etc/dconf/db/example.d/50-greeter" }],
     "updateDconf": true
+  },
+  "dconf": {
+    "settings": { "/org/example/theme": "'dark'", "/org/example/size": "5" }
+  },
+  "account": {
+    "loginShell": "/usr/bin/zsh",
+    "groups": ["render", "docker"],
+    "acknowledgedGroups": ["docker"]
+  },
+  "systemdDropIns": {
+    "files": [
+      {
+        "unit": "tmp.mount",
+        "name": "50-example.conf",
+        "settings": { "Mount": { "Options": "mode=1777,strictatime,nosuid,nodev,size=25%" } }
+      },
+      {
+        "unit": "user.slice",
+        "name": "50-example.conf",
+        "settings": { "Slice": { "MemoryHigh": "80%" } }
+      }
+    ],
+    "acknowledgedUnits": ["user.slice"]
+  },
+  "markerFiles": {
+    "paths": ["/etc/containers/nodocker"]
+  },
+  "cpuPackages": {
+    "vendors": { "GenuineIntel": "intel-microcode", "AuthenticAMD": "amd64-microcode" }
   }
 }
 ```
@@ -311,7 +364,13 @@ error. Every section is optional, and a command fails when its section is missin
 | `wsl.allowRootUser` | `true` permits root as `user.default`. Without it that is refused. |
 | `wsl.journal` | `SystemMaxUse`, `SystemKeepFree`, `SystemMaxFileSize`, `SystemMaxFiles`, the same four with `Runtime`, `MaxRetentionSec`, and `MaxFileSec`. A size ends in `K`, `M`, `G`, or `T`, and a time in `s`, `min`, `h`, `d`, or `w`. |
 | `wsl.health` | `processors` is the exact number, and the memory is compared with `MemTotal` of `/proc/meminfo`. `notifyAddress` is an `https` address without user information, query, and fragment. It must not name an address of a loopback, private, shared, or link-local range, or one that NAT64 or 6to4 translates. A name must have a dot and must not end in `.localhost`, `.local`, `.internal`, or `.home.arpa`. With `notifyUser` the secret is the password of that user, and otherwise a bearer token. |
-| `systemFiles` | `source` is a path below the root, and `target` a path below `/etc`. `updateDconf` runs `dconf update` after a change, which keyfiles below `/etc/dconf/db` need. `allowOtherTargets` permits targets that do not belong to dconf. |
+| `systemFiles` | `source` is a path below the root, and `target` a path below `/etc`. `updateDconf` runs `dconf update` after a change, which keyfiles below `/etc/dconf/db` need. `otherTargets` names the exact targets that do not belong to dconf. |
+| `dconf.settings` | The value of each key in the text form that `dconf read` prints. A text keeps its quotes, as in `"'dark'"`. |
+| `account` | `loginShell` is an absolute path that `/etc/shells` lists, and `groups` are groups that your account becomes a member of. `acknowledgedGroups` repeats each of them except for two that are harmless. |
+| `systemdDropIns.files` | `unit` is the exact name of a unit, `name` a file name that ends with `.conf`, and `settings` the values by section and key. |
+| `systemdDropIns.acknowledgedUnits` | Repeats each unit of `files` that can lock you out or switch a protection off. |
+| `markerFiles.paths` | `/etc/containers/nodocker`, `/etc/cloud/cloud-init.disabled`, or both. |
+| `cpuPackages.vendors` | `intel-microcode` or `amd64-microcode` by the `vendor_id` of `/proc/cpuinfo`. |
 
 ## Home files
 
@@ -449,8 +508,8 @@ decrypt-values | dotnet workstation private-files apply --revision "$(sha256sum 
 - `plan` and `apply` need the document. `status` does not: it exits with 0 when the last delivery had the same `--revision` and declaration
   and no file changed since. Use it to skip a decryption. On Windows it does not check the access control lists and says so on the
   error output; `plan` checks them.
-- The configuration names the files that get the secrets, so all three commands apply [the rule for a trusted configuration](#usage).
-  They need Linux or Windows, where that rule can be checked.
+- The configuration names the files that get the secrets, so all three commands apply [the rule for a trusted configuration](#usage), also
+  on Windows.
 - The receipt holds the revision, the SHA-256 of the declaration, the path of each signing key that the host chose and the document does not have, and for each target its
   inode, the time of its last write, and the time of its last change, which no program can set. It has no value, no digest of a value, and
   no length, so nobody can test a guess of a short secret with it.
@@ -655,10 +714,11 @@ still lead to a private address. No test sends to a real server, and no test run
 `system-files` copies files of the repository below `/etc`, owned by root with the permissions `0644`. Do not put a secret there. For a source
 the rules of the `hardening` file of `ssh-listener` apply: only your account or root may be able to change it.
 
-- A target is `/etc/dconf/db/<name>.d/<file>`, `/etc/dconf/db/<name>.d/locks/<file>`, or `/etc/dconf/profile/<name>`. Any other one needs
-  `"allowOtherTargets": true` in the section. Other programs also read files below `/etc` that make them run something as root, so review
-  each such target before you permit it.
-- These targets are refused also with that permission, because they can give root access or belong to another command: names directly below `/etc` that start with
+- A target is `/etc/dconf/db/<name>.d/<file>`, `/etc/dconf/db/<name>.d/locks/<file>`, or `/etc/dconf/profile/<name>`. Any other one must
+  also stand in `otherTargets`, as in `"otherTargets": ["/etc/example/policy.json"]`. Each name there is the exact path of one declared
+  file, never a directory or a pattern. Other programs also read files below `/etc` that make them run something as root, so review
+  each such target before you name it.
+- These targets are refused also when `otherTargets` names them, because they can give root access or belong to another command: names directly below `/etc` that start with
   `sudo`, `passwd`, `shadow`, `group`, `gshadow`, `pam.`, `cron`, `ld.so.`, `profile`, or `environment`, everything below them, and
   `anacrontab`, `init.d`, `modprobe.d`, `polkit-1`, `rc.local`, `ssh`, `systemd`, `udev`, `ufw`, `default/ufw`, and `wsl.conf`. A path with `..`, `.`, or `//` is refused too.
 - The present directories from `/etc` down to a target must belong to root, must not be links, and must not be writable by the group or others.
@@ -670,6 +730,109 @@ the rules of the `hardening` file of `ssh-listener` apply: only your account or 
 - `/var/lib/sharedkernel-workstation/system-files.accepted` belongs to root and records the digests of what was installed.
 - A file that is no longer declared stays. Files with another owner or other permissions are not supported.
 - Your account must be able to read the targets. No test installs a file as root.
+
+## Desktop and account
+
+`dconf` writes only the declared keys that differ, and leaves every other key. It refuses to run as root.
+
+- A value is checked as GVariant text before anything runs, and is one argument of `dconf`, so no shell reads it. `dconf` checks its type.
+- The value is compared as text with what `dconf read` prints. When dconf prints it in another form after a write, `apply` fails and shows that form. Declare that one.
+- Plans show the present and the declared value. Do not put a secret there.
+- Some keys start programs in your session, such as custom keyboard shortcuts. Review them like a script.
+- A key that is no longer declared stays, and a key that no program reads is not noticed.
+
+`account` changes the account that runs the command, as the databases of the host name it. It never removes a group.
+
+- The shell must be in `/etc/shells`, and every account must be able to run it. `nologin` and `false` are refused.
+- A group must exist. A name that is only digits is refused, and so is another name for the group with the number 0.
+- A shell, a group, and an account name that start with `-` are refused, so `usermod` never reads one as an option.
+- A change takes effect at the next login. When a later change fails, an earlier one stays.
+
+Every declared group must also stand in `acknowledgedGroups`, except for these two. The comparison is exact, so `Render` is not `render`.
+
+| Group | Why it is harmless |
+| --- | --- |
+| `render` | It opens the render nodes of the graphics processor, which compute but do not show or read a screen. |
+| `kvm` | It opens `/dev/kvm`, which runs a guest with the rights of the account. |
+
+They are harmless only as distributions set them up. A plan warns about each other group before it adds the account. It knows what a member of these can do:
+
+| Group | What a member can do |
+| --- | --- |
+| `root` | Use what the group of root may read or write, which includes many files of the system. |
+| `sudo`, `wheel`, `admin` | Run every program as root. |
+| `docker`, `lxd`, `incus`, `incus-admin`, `microk8s` | Start containers through a service of root, and in most setups mount the whole file system as root. |
+| `libvirt` | Give a guest every disk and file of the host. |
+| `disk` | Read and write the raw disks below every file permission. |
+| `kmem` | Read the memory of the kernel. |
+| `shadow` | Read the password hashes. |
+| `adm`, `systemd-journal` | Read the logs of the system, which can hold secrets. |
+| `staff` | Replace programs below `/usr/local`, which root also runs. |
+| `input` | Read every key that is pressed, also a password. |
+
+For every other group the plan says that its rights are not known. The rules of sudo and polkit can give each group more rights, also a harmless one, so
+review them.
+
+## Systemd drop-in files
+
+`systemd-dropins` installs `/etc/systemd/system/<unit>.d/<name>` and runs `systemctl daemon-reload`. It never starts, stops, or restarts a
+unit. The resource limits of a slice or a service, such as `MemoryMax`, `TasksMax`, and `CPUQuota`, may still act on a running unit as soon as
+systemd reloads, so be ready for that. Other values usually take effect at its next start.
+
+- A unit that can lock you out or switch a protection off must also stand in `acknowledgedUnits`: every slice, every unit whose name starts with `systemd-`,
+  `ssh`, `sshd`, `user@`, `user-runtime-dir@`, `getty@`, `serial-getty@`, `console-getty`, `container-getty@`, `sssd`, `dbus`, `dbus-broker`, `polkit`,
+  `NetworkManager`, `gdm`, `gdm3`, `sddm`, `lightdm`, `ufw`, `firewalld`, `nftables`, `iptables`, `ip6tables`, `netfilter-persistent`, `auditd`, `apparmor`, and `fail2ban`. The list cannot be complete, so review the limits of each unit that your access needs.
+- Another name of a unit is refused with the name that systemd uses. Declare that one.
+- The unit must be loaded. Its name is one mount, service, slice, or timer. A name that ends with `-` or `@` before the kind is refused,
+  because its directory applies to more than one unit, and so is a name with a backslash.
+- Only the keys of the next table are accepted. None of them names a program, an account, a path, an environment, or another unit.
+- A present file that this command did not write stops it. One that it wrote is replaced.
+- When a part fails or systemd can no longer load a unit, the previous files come back. systemd only logs a value that it does not
+  understand, so read its log after the first `apply`.
+- The least values below only refuse obvious mistakes. A larger limit can still keep a unit from working. A file that is no longer declared stays.
+
+| Section | Keys |
+| --- | --- |
+| `Unit` | `StartLimitBurst`, `StartLimitIntervalSec` |
+| `Mount` | `Options`, `TimeoutSec` |
+| `Service` | `LimitNOFILE`, `RestartSec`, `TimeoutStartSec`, `TimeoutStopSec`, and the keys of `Slice` |
+| `Slice` | `CPUQuota`, `CPUWeight`, `IOWeight`, `MemoryHigh`, `MemoryMax`, `MemorySwapMax`, `TasksMax` |
+| `Timer` | `AccuracySec`, `Persistent`, `RandomizedDelaySec` |
+
+| Key | Accepted values |
+| --- | --- |
+| `CPUWeight`, `IOWeight` | 1 to 10000 |
+| `CPUQuota` | At least `5%`; more than `100%` is more than one processor |
+| `MemoryHigh`, `MemoryMax` | At least `16M` in bytes or with `K`, `M`, `G`, or `T`, or `5%` to `100%`, or `infinity` |
+| `MemorySwapMax` | The same forms without a least value, so also `0` |
+| `TasksMax` | At least 16 without a suffix, or `5%` to `100%`, or `infinity` |
+| `LimitNOFILE` | At least 256, or `infinity`. With `soft:hard`, the hard limit is not less than the soft one |
+| `StartLimitBurst` | At least 1 |
+| `TimeoutSec`, `TimeoutStartSec`, `TimeoutStopSec` | `1s` to `365d`, or `infinity` |
+| `AccuracySec`, `RandomizedDelaySec`, `RestartSec`, `StartLimitIntervalSec` | `0s` to `1d` |
+| `Persistent` | `true` or `false` |
+
+A time is one number with `ms`, `s`, `min`, `h`, or `d`, and a number without a unit is refused.
+
+`Options` is only for a tmpfs and replaces all options of the unit. It must have `nosuid` and `nodev`. `noexec` is your choice, because
+installers and builds often run programs in `/tmp`. The other options are `noatime`, `nodiratime`, `relatime`, `strictatime`, `lazytime`, `noswap`, `usrquota`,
+`x-systemd.graceful-option=usrquota`, `size` with at least `16M` or `5%`, `nr_blocks` with at least 4096, `nr_inodes` with at least 1024, and `mode`.
+Each can stand there once. A mode that lets the group or others write must be sticky, such as `1777`. Write a percentage with one `%`; the command doubles it for `Options`.
+
+## Marker files
+
+`marker-files` creates an empty file of root with the permissions `0644` at one of two built-in paths, and no setting adds another path.
+`/etc/containers/nodocker` turns the notice of the `docker` command of Podman off, and `/etc/cloud/cloud-init.disabled` keeps cloud-init from
+running at the next start. A present file of root counts whatever it holds, and stays. A link, a file of another owner, and a file that others can
+write to stop the command. A path that is no longer declared stays.
+
+## Packages for the processor
+
+`cpu-packages` installs the microcode package of the processor's vendor on a physical host. No setting can name another package. In a virtual machine, in a container, in WSL, and with a vendor that is not
+declared, there is nothing to do. It installs without recommended packages, never removes one, and does not refresh the package lists, so run
+`apt-get update` before it on a new host. The installation may take 15 minutes. Microcode takes effect at the next start of the host.
+
+No test runs a real `dconf`, `usermod`, `systemctl`, or `apt-get`, or creates a file as root.
 
 ## Behavior
 

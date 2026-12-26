@@ -17,6 +17,11 @@ namespace SharedKernel.Workstation;
 /// <param name="Wsl">The settings of the WSL distribution.</param>
 /// <param name="SystemFiles">The files below <c>/etc</c>.</param>
 /// <param name="PrivateFiles">Which values of a decrypted document go into which files.</param>
+/// <param name="Dconf">The dconf keys of the account.</param>
+/// <param name="Account">The login shell and the groups of the account.</param>
+/// <param name="SystemdDropIns">The drop-in files of units of the system manager.</param>
+/// <param name="MarkerFiles">The empty files whose presence is a setting.</param>
+/// <param name="CpuPackages">The microcode package for the processor.</param>
 internal sealed record WorkstationDocument(
     int Version,
     UserUnitsDeclaration? UserUnits = null,
@@ -33,4 +38,9 @@ internal sealed record WorkstationDocument(
     EngineDeclaration? Engine = null,
     WslDeclaration? Wsl = null,
     SystemFilesDeclaration? SystemFiles = null,
-    PrivateFilesDeclaration? PrivateFiles = null);
+    PrivateFilesDeclaration? PrivateFiles = null,
+    DconfDeclaration? Dconf = null,
+    AccountDeclaration? Account = null,
+    SystemdDropInsDeclaration? SystemdDropIns = null,
+    MarkerFilesDeclaration? MarkerFiles = null,
+    CpuPackagesDeclaration? CpuPackages = null);

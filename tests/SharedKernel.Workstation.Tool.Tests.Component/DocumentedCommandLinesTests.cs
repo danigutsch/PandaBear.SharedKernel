@@ -51,5 +51,10 @@ public sealed class DocumentedCommandLinesTests
         configuration.SshClient.ShouldNotBeNull();
         configuration.AuthorizedKeys.ShouldNotBeNull();
         configuration.SshListener.ShouldNotBeNull();
+        configuration.Dconf.ShouldNotBeNull();
+        configuration.Account.ShouldNotBeNull();
+        configuration.SystemdDropIns.ShouldNotBeNull();
+        configuration.MarkerFiles.ShouldNotBeNull();
+        configuration.CpuPackages.ShouldNotBeNull();
     }
 }
