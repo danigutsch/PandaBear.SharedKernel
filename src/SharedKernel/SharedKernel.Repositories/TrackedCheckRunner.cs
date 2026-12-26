@@ -34,21 +34,68 @@ public static class TrackedCheckRunner
     {
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
-        var git = GitProcess.Default;
         var report = new TrackedCheckReport(output);
-        var root = await FindRoot(git, directory, ct).ConfigureAwait(false);
+        var root = await FindRoot(GitProcess.Default, directory, ct).ConfigureAwait(false);
         if (root is null)
         {
             await report.Fail("checks require a Git work tree", ct).ConfigureAwait(false);
             return await report.Complete(ct).ConfigureAwait(false);
         }
 
-        var path = RepositoryPath.Parse(configuration).ResolveUnder(root);
+        return await RunLanes(new Selection(root, configuration, baseCommit, strict, Isolated: false), report, output, error, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Checks the commit that is checked out, not the work tree: fetches <c>HEAD</c> into a scratch repository, applies the
+    /// repository baseline there when the commit holds <see cref="ConsumerConfigurationFile.RelativePath"/>, fails when that
+    /// changes a tracked file or creates a file, and then runs the lanes as <see cref="Run"/> does. A lane starts with the environment variables of <see cref="IsolatedEnvironment"/> only.
+    /// </summary>
+    /// <param name="directory">A directory in the Git work tree.</param>
+    /// <param name="configuration">The path of the configuration relative to the top level of the work tree.</param>
+    /// <param name="baseCommit">The commit to compare <c>HEAD</c> with, as for <see cref="Run"/>. It is fetched when the work tree holds it.</param>
+    /// <param name="strict">Whether an unavailable tool is a failure.</param>
+    /// <param name="output">Receives the report.</param>
+    /// <param name="error">Receives the error output of the baseline and the lanes.</param>
+    /// <param name="ct">Cancels the run.</param>
+    /// <returns>0 when the commit matches its baseline, no lane failed and a lane ran or was skipped as unchanged, otherwise 1.</returns>
+    /// <exception cref="ArgumentNullException">An output writer is null.</exception>
+    /// <exception cref="InvalidOperationException">The configuration is too large or invalid, or Git cannot fetch the commit.</exception>
+    public static async Task<int> RunIsolated(string directory, string configuration, string? baseCommit, bool strict, TextWriter output, TextWriter error, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(error);
+        var report = new TrackedCheckReport(output);
+        var source = await FindRoot(GitProcess.Default, directory, ct).ConfigureAwait(false);
+        if (source is null)
+        {
+            await report.Fail("checks require a Git work tree", ct).ConfigureAwait(false);
+            return await report.Complete(ct).ConfigureAwait(false);
+        }
+
+        using var checkout = await TrackedCheckCheckout.Create(source, baseCommit, ct).ConfigureAwait(false);
+        var problem = await checkout.FindBaselineDifference(output, error, ct).ConfigureAwait(false);
+        if (problem is not null)
+        {
+            await report.Fail(problem, ct).ConfigureAwait(false);
+            return await report.Complete(ct).ConfigureAwait(false);
+        }
+
+        return await RunLanes(new Selection(checkout.Root, configuration, baseCommit, strict, Isolated: true), report, output, error, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Gets the names of the environment variables that a lane of <see cref="RunIsolated"/> inherits.</summary>
+    public static IReadOnlyList<string> IsolatedEnvironment => TrackedCheckCheckout.InheritedEnvironment;
+
+    private static async Task<int> RunLanes(Selection selection, TrackedCheckReport report, TextWriter output, TextWriter error, CancellationToken ct)
+    {
+        var git = GitProcess.Default;
+        var root = selection.Root;
+        var path = RepositoryPath.Parse(selection.Configuration).ResolveUnder(root);
         var content = await BoundedReader.ReadFile(path, JsonConfigurationFile.MaxBytes, ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException("The tracked-check configuration exceeds 1 MiB.");
         using var document = JsonDocument.Parse(content);
         var lanes = TrackedCheckLane.ReadAll(document.RootElement);
-        var changes = await TrackedCheckChanges.Read(root, baseCommit, configuration, ct).ConfigureAwait(false);
+        var changes = await TrackedCheckChanges.Read(root, selection.BaseCommit, selection.Configuration, ct).ConfigureAwait(false);
         await changes.Report(output, ct).ConfigureAwait(false);
         var process = new BoundedProcessRunner(TimeSpan.FromMinutes(30));
 
@@ -71,11 +118,27 @@ public static class TrackedCheckRunner
             report.StartLane();
             var exitCode = executable is null
                 ? TrackedCheckReport.ToolUnavailable
-                : await RunLane(process, executable, root, lane.Command, files, output, error, ct).ConfigureAwait(false);
-            await report.Finish(name, exitCode, strict, ct).ConfigureAwait(false);
+                : await RunLane(process, CreateStart(executable, lane.Command, selection), files, output, error, ct).ConfigureAwait(false);
+            await report.Finish(name, exitCode, selection.Strict, ct).ConfigureAwait(false);
         }
 
         return await report.Complete(ct).ConfigureAwait(false);
+    }
+
+    private static ProcessStartInfo CreateStart(string executable, IReadOnlyList<string> command, Selection selection)
+    {
+        var start = new ProcessStartInfo(executable) { WorkingDirectory = selection.Root };
+        foreach (var argument in command.Skip(1))
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        if (selection.Isolated)
+        {
+            TrackedCheckCheckout.ReduceEnvironment(start);
+        }
+
+        return start;
     }
 
     private static async Task<string?> FindRoot(GitProcess git, string directory, CancellationToken ct)
@@ -128,15 +191,9 @@ public static class TrackedCheckRunner
         return path.Exists && path.LinkTarget is null;
     }
 
-    private static async Task<int> RunLane(BoundedProcessRunner process, string executable, string root, IReadOnlyList<string> command,
+    private static async Task<int> RunLane(BoundedProcessRunner process, ProcessStartInfo start,
         IReadOnlyList<string> files, TextWriter output, TextWriter error, CancellationToken ct)
     {
-        var start = new ProcessStartInfo(executable) { WorkingDirectory = root };
-        foreach (var argument in command.Skip(1))
-        {
-            start.ArgumentList.Add(argument);
-        }
-
         var paths = Encoding.UTF8.GetBytes(string.Join('\0', files) + '\0');
         try
         {
@@ -155,4 +212,6 @@ public static class TrackedCheckRunner
             return 1;
         }
     }
+
+    private sealed record Selection(string Root, string Configuration, string? BaseCommit, bool Strict, bool Isolated);
 }

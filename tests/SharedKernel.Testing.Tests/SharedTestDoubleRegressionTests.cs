@@ -102,6 +102,25 @@ public sealed class SharedTestDoubleRegressionTests
         exception.Message.ShouldContain(script, StringComparison.Ordinal);
     }
 
+    [UnsupportedOSPlatform("windows")]
+    [UnixFact]
+    public static void Fake_executable_reports_the_script_when_the_shell_stops_reading_before_the_body_ends()
+    {
+        // Arrange
+        using var directory = new TemporaryDirectory();
+        var script = Path.Join(directory.Path, "occupied");
+        Directory.CreateDirectory(script);
+        var bodyLargerThanAPipe = new string('#', 1024 * 1024) + "\n";
+
+        Action write = () => FakeExecutable.WriteScript(script, bodyLargerThanAPipe);
+
+        // Act
+        var exception = write.ShouldThrow<IOException>();
+
+        // Assert
+        exception.Message.ShouldContain(script, StringComparison.Ordinal);
+    }
+
     [Fact]
     public static void Recording_logger_keeps_scopes_enumerable_state_and_honors_the_minimum_level()
     {
