@@ -42,6 +42,18 @@ internal sealed class WorkstationHost
     /// <summary>Gets the addresses of the active network interfaces, or <see langword="null"/> to read them.</summary>
     public Func<IReadOnlyCollection<IPAddress>>? AssignedAddresses { get; init; }
 
+    /// <summary>Gets the local application data directory of the account, or an empty string.</summary>
+    public required string LocalData { get; init; }
+
+    /// <summary>Gets what returns the absolute path of <c>podman.exe</c>, or <see langword="null"/>.</summary>
+    public required Func<string?> FindPodman { get; init; }
+
+    /// <summary>Gets the variables that select a container engine for the account.</summary>
+    public required IEngineClientEnvironment EngineEnvironment { get; init; }
+
+    /// <summary>Gets what sends a notification, or <see langword="null"/> for the default.</summary>
+    public HttpMessageHandler? NotificationHandler { get; init; }
+
     /// <summary>Gets the directory that holds the files of the system.</summary>
     public string SystemRoot { get; init; } = "/";
 
@@ -57,6 +69,9 @@ internal sealed class WorkstationHost
         Account = Environment.UserName,
         OpenInput = static () => Console.IsInputRedirected ? Console.OpenStandardInput() : null,
         RuntimeDirectory = Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR"),
+        LocalData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        FindPodman = static () => PathExecutableResolver.Default.Find("podman.exe"),
+        EngineEnvironment = new WindowsEngineClientEnvironment(),
         OpenPowerStore = static markerKey => OperatingSystem.IsWindows()
             ? new WindowsAcPowerStore(markerKey)
             : throw new InvalidOperationException("The power schemes need Windows."),

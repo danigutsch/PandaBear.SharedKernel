@@ -33,6 +33,9 @@ internal static class WorkstationCommandLine
         root.Subcommands.Add(SshClientCommand.Create(workingDirectory, host));
         root.Subcommands.Add(AuthorizedKeysCommand.Create(workingDirectory, host));
         root.Subcommands.Add(SshListenerCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(EngineCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(WslCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(SystemFilesCommand.Create(workingDirectory, host));
         return root;
     }
 
@@ -52,7 +55,7 @@ internal static class WorkstationCommandLine
         {
             return await action(parseResult.InvocationConfiguration.Output, error).ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException or Win32Exception)
+        catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException or Win32Exception or PlatformNotSupportedException)
         {
             await WriteLines(error, exception.Message).ConfigureAwait(false);
             return ToolExitCodes.NoResult;

@@ -18,11 +18,12 @@ internal sealed class HomebrewSetup(
 
     /// <summary>
     /// Lists the contradictions, or the pending analytics change when there is none. A contradiction leaves no step, so nothing
-    /// is written while one exists. With declared packages, the package plan reports a Homebrew that cannot be used.
+    /// is written while one exists. With declared packages, the package plan reports a Homebrew that cannot be used. The Homebrew of
+    /// an excluded account needs nothing.
     /// </summary>
     public async Task<SetupObservation> Observe(CancellationToken cancellationToken)
     {
-        if (section is null && declared.Count == 0)
+        if ((section is null && declared.Count == 0) || programs.ExcludedHomebrewOwner is not null)
         {
             return SetupObservation.Nothing;
         }

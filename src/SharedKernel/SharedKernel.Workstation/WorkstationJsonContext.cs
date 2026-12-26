@@ -16,4 +16,5 @@ namespace SharedKernel.Workstation;
 [JsonSerializable(typeof(WorkstationDocument))]
 [JsonSerializable(typeof(SshHostsDocument))]
 [JsonSerializable(typeof(InboundKeysDocument))]
+[JsonSerializable(typeof(EngineIdentityDocument))]
 internal sealed partial class WorkstationJsonContext : JsonSerializerContext;

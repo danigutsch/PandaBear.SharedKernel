@@ -15,7 +15,7 @@ public sealed class UfwStep : IConvergenceStep
     private readonly IProcessRunner _privileged;
 
     /// <summary>Creates the step.</summary>
-    /// <param name="declaration">The rules.</param>
+    /// <param name="declaration">The rules. From a file they must come from <see cref="WorkstationConfiguration.ReadTrusted"/>, because root acts on them.</param>
     /// <param name="privileged">
     /// Runs <c>ufw</c> with administrator rights, also to read its state: a <see cref="SudoProcessRunner"/>, for a preview a
     /// <see cref="SudoProcessRunner.NonInteractive"/> one. The caller ends its elevation.
@@ -60,8 +60,8 @@ public sealed class UfwStep : IConvergenceStep
         }
 
         var changes = _declaration.Rules
-            .Where(rule => !rows.IsActive(rule, ipv6: false) || (ipv6 && !rows.IsActive(rule, ipv6: true)))
-            .Select(rule => Change($"add the ufw rule {rule.Action} {rule.Port}", rule.Action, rule.Port))
+            .Where(rule => !rows.IsActive(rule, ipv6: false) || (ipv6 && rule.From is null && !rows.IsActive(rule, ipv6: true)))
+            .Select(rule => Change($"add the ufw rule {rule.Description}", rule.Command))
             .ToList();
         if (!active || !startup)
         {

@@ -13,6 +13,9 @@ namespace SharedKernel.Workstation;
 /// <param name="SshClient">The files of the SSH client.</param>
 /// <param name="AuthorizedKeys">How the managed entries of <c>authorized_keys</c> are marked.</param>
 /// <param name="SshListener">The SSH server of the host.</param>
+/// <param name="Engine">The container engine that Windows reaches through TLS.</param>
+/// <param name="Wsl">The settings of the WSL distribution.</param>
+/// <param name="SystemFiles">The files below <c>/etc</c>.</param>
 internal sealed record WorkstationDocument(
     int Version,
     UserUnitsDeclaration? UserUnits = null,
@@ -25,4 +28,7 @@ internal sealed record WorkstationDocument(
     HomeFilesDeclaration? HomeFiles = null,
     SshClientDeclaration? SshClient = null,
     AuthorizedKeysDeclaration? AuthorizedKeys = null,
-    SshListenerDeclaration? SshListener = null);
+    SshListenerDeclaration? SshListener = null,
+    EngineDeclaration? Engine = null,
+    WslDeclaration? Wsl = null,
+    SystemFilesDeclaration? SystemFiles = null);

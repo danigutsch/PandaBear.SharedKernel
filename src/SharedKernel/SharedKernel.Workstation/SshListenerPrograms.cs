@@ -65,7 +65,12 @@ internal sealed class SshListenerPrograms(IProcessRunner observer, IProcessRunne
     public async Task Units(string[] arguments, CancellationToken cancellationToken) =>
         await Run([Systemctl, .. arguments], cancellationToken).ConfigureAwait(false);
 
-    private async Task Run(string[] command, CancellationToken cancellationToken)
+    /// <summary>Runs one program as root.</summary>
+    /// <param name="command">The absolute path of the program and its arguments.</param>
+    /// <param name="cancellationToken">Cancels the run before it starts.</param>
+    /// <exception cref="InvalidOperationException">The program failed.</exception>
+    /// <exception cref="TimeoutException">The program exceeded the limit.</exception>
+    public async Task Run(string[] command, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var action = $"{Path.GetFileName(command[0])} {string.Join(' ', command[1..])}";

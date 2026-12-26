@@ -1,4 +1,6 @@
+using System.Runtime.Versioning;
 using SharedKernel.ConfigurationFiles;
+using SharedKernel.IO;
 
 namespace SharedKernel.Workstation;
 
@@ -54,7 +56,19 @@ public sealed class WorkstationConfiguration
     /// <summary>Gets the <c>sshListener</c> section, or <see langword="null"/> when the file has none.</summary>
     public SshListenerDeclaration? SshListener => _document.SshListener;
 
-    /// <summary>Reads and validates the configuration under <paramref name="root"/> without following symbolic links.</summary>
+    /// <summary>Gets the <c>engine</c> section, or <see langword="null"/> when the file has none.</summary>
+    public EngineDeclaration? Engine => _document.Engine;
+
+    /// <summary>Gets the <c>wsl</c> section, or <see langword="null"/> when the file has none.</summary>
+    public WslDeclaration? Wsl => _document.Wsl;
+
+    /// <summary>Gets the <c>systemFiles</c> section, or <see langword="null"/> when the file has none.</summary>
+    public SystemFilesDeclaration? SystemFiles => _document.SystemFiles;
+
+    /// <summary>
+    /// Reads and validates the configuration under <paramref name="root"/> without following symbolic links. It does not check who can change the
+    /// file: a declaration for a step that can run through <c>sudo</c> or in an elevated process must come from <see cref="ReadTrusted"/>.
+    /// </summary>
     /// <param name="root">The repository root directory.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The validated configuration.</returns>
@@ -63,8 +77,56 @@ public sealed class WorkstationConfiguration
     public static async Task<WorkstationConfiguration> Read(string root, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(root);
-        var document = await JsonConfigurationFile.Read(
-            root, RelativePath, WorkstationJsonContext.Default.WorkstationDocument, cancellationToken).ConfigureAwait(false);
+        return Validated(await JsonConfigurationFile.Read(
+            root, RelativePath, WorkstationJsonContext.Default.WorkstationDocument, cancellationToken).ConfigureAwait(false));
+    }
+
+    /// <summary>
+    /// Reads and validates the configuration like <see cref="Read"/> for a step that can run with administrator rights, or for a health check that
+    /// sends a secret. Only the running account or root may be able to change the file, its directory, and <paramref name="root"/>, and no other
+    /// account may be able to exchange a directory above it. On Windows the administrators and the system count as root, and the directories above
+    /// the root are not checked. The content comes from the same open file that was checked.
+    /// </summary>
+    /// <param name="root">The absolute repository root directory, with its symbolic links resolved by the caller.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The validated configuration.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="root"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// Another account can change the configuration, or the file is missing, larger than 1 MiB, or not a valid configuration of version 1.
+    /// </exception>
+    /// <exception cref="IOException">The file or a directory is a link or cannot be read.</exception>
+    /// <exception cref="PlatformNotSupportedException">The operating system is neither Linux nor Windows.</exception>
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("windows")]
+    public static async Task<WorkstationConfiguration> ReadTrusted(string root, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        byte[]? content;
+        try
+        {
+            content = OperatingSystem.IsLinux()
+                ? await TrustedSource.Read(
+                    root,
+                    RepositoryPath.Parse(RelativePath),
+                    $"{RelativePath} decides what an elevated command does or where a secret goes",
+                    JsonConfigurationFile.MaxBytes,
+                    cancellationToken).ConfigureAwait(false)
+                : OperatingSystem.IsWindows()
+                    ? await WindowsTrustedSource.Read(root, RelativePath, JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false)
+                    : throw new PlatformNotSupportedException("A trusted configuration needs Linux or Windows.");
+        }
+        catch (IOException exception) when (!File.Exists(Path.Join(root, RelativePath)))
+        {
+            throw new InvalidOperationException($"{RelativePath} does not exist.", exception);
+        }
+
+        return content is null
+            ? throw new InvalidOperationException($"{RelativePath} is larger than 1 MiB.")
+            : Validated(JsonConfigurationFile.Parse(content, RelativePath, WorkstationJsonContext.Default.WorkstationDocument));
+    }
+
+    private static WorkstationConfiguration Validated(WorkstationDocument document)
+    {
         if (document.Version != 1)
         {
             throw new InvalidOperationException($"{RelativePath}: $.version must be 1.");
@@ -94,5 +156,8 @@ public sealed class WorkstationConfiguration
         ("sshClient", document.SshClient?.Problem),
         ("authorizedKeys", document.AuthorizedKeys?.Problem),
         ("sshListener", document.SshListener?.Problem),
+        ("engine", document.Engine?.Problem),
+        ("wsl", document.Wsl?.Problem),
+        ("systemFiles", document.SystemFiles?.Problem),
     ];
 }

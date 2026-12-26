@@ -6,7 +6,7 @@ internal sealed class DesktopScenario : IDisposable
     /// <summary>The native prefix of Homebrew on the platform of a new scenario.</summary>
     public const string Prefix = "/opt/homebrew";
 
-    private readonly TemporaryDirectory _repository;
+    private readonly ConfigurationRepository _repository;
     private readonly TemporaryDirectory _home = new();
 
     /// <summary>Writes a declaration of <paramref name="packages"/> and any further <paramref name="sections"/>, for macOS with Homebrew.</summary>
@@ -33,6 +33,16 @@ internal sealed class DesktopScenario : IDisposable
 
     /// <summary>Creates a scenario on a Windows desktop.</summary>
     public static DesktopScenario Windows(string packages, string sections = "") => new(packages, sections) { Platform = "win-x64" };
+
+    /// <summary>Creates a desktop on which the account 501 runs the setup and <c>example-service</c>, 502, owns the Homebrew.</summary>
+    public static DesktopScenario ServiceOwned(string section, string packages)
+    {
+        DesktopScenario scenario = new(packages, section);
+        scenario.Host.AccountIds["example-service"] = "502";
+        scenario.Host.Owners[Prefix] = "502";
+        scenario.Host.Owners[Prefix + "/bin/brew"] = "502";
+        return scenario;
+    }
 
     /// <summary>Returns the command line that installs one WinGet package.</summary>
     public static string WingetInstall(string id) =>
@@ -65,15 +75,20 @@ internal sealed class DesktopScenario : IDisposable
     }
 
     /// <summary>Creates the setup of the host.</summary>
-    public async Task<PackageSetup> Setup() => new(
-        await PackagesConfiguration.Read(_repository.Path, TestContext.Current.CancellationToken),
-        new PackageSetupHost(
-            new ExecutableMap(command => NotOnPath.Contains(command) ? null : "/fake/" + command),
-            Host, Host, static () => throw new InvalidOperationException("Nothing is downloaded."), Home, _repository.Path)
-        {
-            Platform = Platform,
-            IsElevated = IsElevated,
-        });
+    public async Task<PackageSetup> Setup() => new(await Configuration(), CreateHost());
+
+    /// <summary>Reads the declaration.</summary>
+    public async Task<PackagesConfiguration> Configuration() => await PackagesConfiguration.Read(_repository.Path, TestContext.Current.CancellationToken);
+
+    /// <summary>Describes the fake host to the setup.</summary>
+    public PackageSetupHost CreateHost() => new(
+        new ExecutableMap(command => NotOnPath.Contains(command) ? null : "/fake/" + command),
+        Host, Host, static () => throw new InvalidOperationException("Nothing is downloaded."), Home, _repository.Path)
+    {
+        Platform = Platform,
+        IsElevated = IsElevated,
+        RunWithInput = Host.RunWithInput,
+    };
 
     /// <inheritdoc />
     public void Dispose()

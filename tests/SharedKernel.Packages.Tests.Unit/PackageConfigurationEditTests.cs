@@ -1,3 +1,5 @@
+using System.Runtime.Versioning;
+
 namespace SharedKernel.Packages.Tests.Unit;
 
 /// <summary>Exercises package declaration ownership and the file save boundary.</summary>
@@ -54,6 +56,30 @@ public sealed class PackageConfigurationEditTests
         // Assert
         error.Message.ShouldContain("changed during review", StringComparison.Ordinal);
         contents.ShouldBe(removeFile ? null : changed);
+    }
+
+    [LinuxTheory]
+    [InlineData(PackagesConfiguration.RelativePath)]
+    [InlineData(".config")]
+    [SupportedOSPlatform("linux")]
+    public async Task A_confirmed_edit_refuses_a_file_that_another_account_can_change_meanwhile(string place)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var repository = ConfigurationRepository.Create(Original);
+        var edit = await PackageConfigurationEdit.Open(repository.Path, ct);
+        var proposed = edit.Prepare(PackageManagerKind.Cargo, ["ripgrep"]).ShouldNotBeNull();
+        var path = Path.Combine(repository.Path, place);
+        File.SetUnixFileMode(path, File.GetUnixFileMode(path) | UnixFileMode.GroupWrite);
+        Func<Task> save = async () => await edit.Save(proposed, ct);
+
+        // Act
+        var error = await save.ShouldThrow<InvalidOperationException>();
+        var contents = await File.ReadAllTextAsync(Path.Combine(repository.Path, PackagesConfiguration.RelativePath), ct);
+
+        // Assert
+        error.Message.ShouldContain($"{place} must belong to the running account or root", StringComparison.Ordinal);
+        contents.ShouldBe(Original);
     }
 
     [Fact]

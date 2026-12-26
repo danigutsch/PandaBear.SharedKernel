@@ -19,14 +19,13 @@ internal sealed class PackageSetupScenario : IDisposable
     public static readonly string VendorSource =
         $$"""{"apt":[{"name":"vendor","keyFile":"files/vendor.asc","keySha256":"{{ExternalSamples.Sha256("synthetic key"u8.ToArray())}}","uri":"https://packages.example.com/apt","suite":"{codename}","components":["main"],"architectures":["amd64"]}]}""";
 
-    private readonly TemporaryDirectory _repository;
+    private readonly ConfigurationRepository _repository;
     private readonly TemporaryDirectory _home = new();
 
     /// <summary>Writes a declaration of <paramref name="packages"/> and any further <paramref name="sections"/>.</summary>
     public PackageSetupScenario(string packages, string sections = "")
     {
         _repository = ConfigurationRepository.Create($$"""{"version":1,"packages":{{packages}}{{(sections.Length == 0 ? "" : "," + sections)}}}""");
-        Directory.CreateDirectory(Path.Combine(_repository.Path, "files"));
         WriteKey(Key);
     }
 
@@ -74,7 +73,7 @@ internal sealed class PackageSetupScenario : IDisposable
     }
 
     /// <summary>Replaces the tracked signing key.</summary>
-    public void WriteKey(string content) => File.WriteAllText(KeyFile, content);
+    public void WriteKey(string content) => ConfigurationRepository.Write(_repository.Path, "files/vendor.asc", System.Text.Encoding.UTF8.GetBytes(content));
 
     /// <summary>Makes the host match the declared vendor repository, with its index.</summary>
     public void InstallVendorSource()

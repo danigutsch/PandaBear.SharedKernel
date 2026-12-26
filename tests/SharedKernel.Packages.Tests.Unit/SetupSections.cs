@@ -4,7 +4,7 @@ namespace SharedKernel.Packages.Tests.Unit;
 internal static class SetupSections
 {
     /// <summary>Creates a repository whose configuration has <paramref name="sections"/>.</summary>
-    public static TemporaryDirectory Repository(string sections) =>
+    public static ConfigurationRepository Repository(string sections) =>
         ConfigurationRepository.Create($$"""{"version":1,"packages":{"apt":["tool=1.2.3-1"]},{{sections}}}""");
 
     /// <summary>Reads a valid configuration with <paramref name="sections"/>.</summary>
