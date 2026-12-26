@@ -50,8 +50,17 @@ public static class FakeExecutable
         start.ArgumentList.Add("sh");
         start.ArgumentList.Add(path);
         using var writer = Process.Start(start) ?? throw new IOException($"The script {path} cannot be written: /bin/sh did not start.");
-        writer.StandardInput.Write("#!/bin/sh\n" + body);
-        writer.StandardInput.Close();
+        try
+        {
+            writer.StandardInput.Write("#!/bin/sh\n" + body);
+            writer.StandardInput.Close();
+        }
+        catch (IOException)
+        {
+            // WHY: A shell that cannot open the script exits before it reads the body, and the pipe then breaks. Its exit
+            // code below says why, with the path, where the broken pipe names neither.
+        }
+
         writer.WaitForExit();
         if (writer.ExitCode != 0)
         {
