@@ -6,13 +6,13 @@ namespace SharedKernel.Backups.Restic;
 /// <summary>The <c>windowsTask</c> section: a daily elevated backup of a directory with a snapshot of the volume.</summary>
 /// <param name="Name">The name of the task in the root folder of Task Scheduler.</param>
 /// <param name="Source">The text in the source field of the task, which marks a task that this declaration may change.</param>
-/// <param name="Directory">The directory for the worker, restic, and the settings of the job, to which only administrators can write.</param>
+/// <param name="Directory">The directory for the worker, restic, and the settings of the job, on a fixed local drive, to which only administrators can write.</param>
 /// <param name="WorkerSha256">The SHA-256 of the approved worker.</param>
 /// <param name="ResticSha256">The SHA-256 of the approved restic.</param>
 /// <param name="Repository">The HTTPS address of the repository.</param>
 /// <param name="Account">The account on the REST server.</param>
 /// <param name="CredentialFile">The file with the restic variables, which only the account of the task may read.</param>
-/// <param name="Root">The directory to back up, on a local drive.</param>
+/// <param name="Root">The directory to back up, on a fixed local drive.</param>
 /// <param name="Excludes">The patterns of what restic leaves out, without regard to case. The credential file is always left out.</param>
 /// <param name="StartTime">The local time of the backup, as <c>HH:mm</c>.</param>
 /// <param name="RandomDelayMinutes">The largest random delay in minutes.</param>

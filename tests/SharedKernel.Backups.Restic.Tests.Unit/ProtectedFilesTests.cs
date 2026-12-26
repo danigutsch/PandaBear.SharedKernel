@@ -37,7 +37,7 @@ public sealed class ProtectedFilesTests
     public async Task A_file_that_is_missing_in_an_existing_directory_is_not_installed()
     {
         // Arrange
-        _system.CreateDirectory(FakeWindowsFileSystem.Directory);
+        _system.CreateDirectory(FakeWindowsFileSystem.Directory, isPrivate: false);
         Func<Task> hold = async () => await _files.Hold(File, TestContext.Current.CancellationToken);
 
         // Act
@@ -229,15 +229,68 @@ public sealed class ProtectedFilesTests
         // Arrange
         const string path = FakeWindowsFileSystem.Directory + @"\temp";
         _files.Publish(File, Content);
-        _files.PrepareDirectory(path);
+        _files.PreparePrivateDirectory(path);
         _system.Directories[path] = Open;
-        Action prepare = () => _files.PrepareDirectory(path);
+        Action prepare = () => _files.PreparePrivateDirectory(path);
 
         // Act
         prepare.ShouldThrow<InvalidOperationException>();
 
         // Assert
         _system.Directories[path].ShouldBe(Open);
+    }
+
+    [Fact]
+    public void A_private_directory_is_created_without_access_for_other_accounts()
+    {
+        // Arrange
+        const string path = FakeWindowsFileSystem.Directory + @"\temp";
+        _files.Publish(File, Content);
+
+        // Act
+        _files.PreparePrivateDirectory(path);
+
+        // Assert
+        _system.Directories[path].ShouldBe(FakeWindowsFileSystem.Protected);
+        _system.Directories[FakeWindowsFileSystem.Directory].ShouldBe(FakeWindowsFileSystem.Readable);
+    }
+
+    [Fact]
+    public void A_private_directory_that_other_accounts_can_read_is_refused()
+    {
+        // Arrange
+        const string path = FakeWindowsFileSystem.Directory + @"\temp";
+        _files.Publish(File, Content);
+        _system.Directories[path] = FakeWindowsFileSystem.Readable;
+        Action prepare = () => _files.PreparePrivateDirectory(path);
+
+        // Act
+        var exception = prepare.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("no other account may have access", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_protected_directory_on_a_removable_or_network_drive_is_refused()
+    {
+        // Arrange
+        const string directory = @"Z:\Backup";
+        var file = ApprovedFile.In(directory, "restic", File.Sha256, ".exe");
+        _system.Directories[@"Z:\"] = FakeWindowsFileSystem.Protected;
+        _system.Directories[directory] = FakeWindowsFileSystem.Protected;
+        _system.Files[file.Path] = (Content, FakeWindowsFileSystem.Protected);
+        Func<Task> hold = async () => await _files.Hold(file, TestContext.Current.CancellationToken);
+        Func<Task> check = async () => await _files.IsInstalled(file, TestContext.Current.CancellationToken);
+        Action[] others = [() => _files.Publish(file, Content), () => _files.RequireProtected(file.Path), () => _files.PreparePrivateDirectory(directory + @"\temp")];
+
+        // Act
+        var exception = await hold.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("fixed local drive", StringComparison.Ordinal);
+        await check.ShouldThrow<InvalidOperationException>();
+        others.ShouldAllSatisfy(static action => action.ShouldThrow<InvalidOperationException>());
     }
 
     [Fact]
@@ -265,12 +318,12 @@ public sealed class ProtectedFilesTests
     [Theory]
     [InlineData(@"C:\Users", true)]
     [InlineData(@"Z:\Users", false)]
-    public void The_file_system_decides_what_is_local(string path, bool expected)
+    public void The_file_system_decides_which_drive_is_fixed(string path, bool expected)
     {
         // Act
-        var isLocal = _files.IsOnLocalDrive(path);
+        var isFixed = _files.IsOnFixedDrive(path);
 
         // Assert
-        isLocal.ShouldBe(expected);
+        isFixed.ShouldBe(expected);
     }
 }

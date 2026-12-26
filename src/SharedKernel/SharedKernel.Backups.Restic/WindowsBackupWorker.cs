@@ -16,7 +16,7 @@ public static class WindowsBackupWorker
     /// <param name="output">Receives the result.</param>
     /// <param name="error">Receives the reason of a refusal.</param>
     /// <param name="cancellationToken">Cancels the backup.</param>
-    /// <returns>0 for a complete backup, 3 for an incomplete one, and 2 for a refusal or an error.</returns>
+    /// <returns>0 for a complete backup, 1 for a failed one, 2 for a refusal before restic starts, and 3 for an incomplete backup.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     public static async Task<int> Run(IReadOnlyList<string> arguments, TextWriter output, TextWriter error, CancellationToken cancellationToken)
     {
@@ -52,9 +52,9 @@ public static class WindowsBackupWorker
         {
             await error.WriteLineAsync(exception.Message.AsMemory(), CancellationToken.None).ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is Win32Exception or TimeoutException)
+        catch (Exception exception) when (exception is NotSupportedException or ArgumentException or Win32Exception)
         {
-            await error.WriteLineAsync("restic did not start or did not end in time.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
+            await error.WriteLineAsync("The owner or the access rules of a file cannot be read.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
         }
 
         return ToolExitCodes.NoResult;

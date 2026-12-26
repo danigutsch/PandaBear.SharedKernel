@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Security.Cryptography;
@@ -35,18 +36,26 @@ internal sealed class WindowsJob(IWindowsFiles files, IProcessRunner runner, Wor
 
         files.RequireProtected(host.Program);
         var job = await ReadSettings(settings, cancellationToken).ConfigureAwait(false);
-        if (!files.IsOnLocalDrive(job.Root))
+        if (!files.IsOnFixedDrive(job.Root))
         {
             // WHY: restic reads a network path without a snapshot and does not say so.
-            throw new InvalidOperationException("The directory to back up must be on a local drive.");
+            throw new InvalidOperationException("The directory to back up must be on a fixed local drive.");
         }
 
         using var program = await files.Hold(new ApprovedFile(job.Restic, job.ResticSha256), cancellationToken).ConfigureAwait(false);
-        files.PrepareDirectory(TemporaryDirectory(job));
+        files.PreparePrivateDirectory(TemporaryDirectory(job));
         var credentials = await ReadCredentials(job, cancellationToken).ConfigureAwait(false);
-        return await PrepareRepository(job, credentials, cancellationToken).ConfigureAwait(false) is { } problem
-            ? (ToolExitCodes.NoResult, problem)
-            : await BackUp(job, credentials, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await PrepareRepository(job, credentials, cancellationToken).ConfigureAwait(false) is { } problem
+                ? (ToolExitCodes.Failed, problem)
+                : await BackUp(job, credentials, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is Win32Exception or TimeoutException or IOException or InvalidOperationException)
+        {
+            // WHY: Everything was approved before this point, so this is a failed backup and not a refusal.
+            return (ToolExitCodes.Failed, "restic did not start or did not end as expected.");
+        }
     }
 
     /// <summary>Returns the job of a declaration.</summary>
@@ -133,7 +142,7 @@ internal sealed class WindowsJob(IWindowsFiles files, IProcessRunner runner, Wor
             0 when !string.IsNullOrWhiteSpace(output.StandardError) => (Incomplete, "The backup ended with diagnostics. Check the snapshot of the volume before you rely on it."),
             0 => (ToolExitCodes.Success, "The backup is complete."),
             IncompleteSnapshot => (Incomplete, "The backup is incomplete, because restic could not read some files."),
-            _ => (ToolExitCodes.NoResult, string.Create(CultureInfo.InvariantCulture, $"The backup failed with exit code {output.ExitCode}.")),
+            _ => (ToolExitCodes.Failed, string.Create(CultureInfo.InvariantCulture, $"The backup failed with exit code {output.ExitCode}.")),
         };
     }
 

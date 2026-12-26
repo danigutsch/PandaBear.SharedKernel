@@ -5,6 +5,7 @@ internal static class WindowsPath
 {
     private const int RootLength = 3;
     private const string Reserved = "<>:\"/|?*";
+    private const string PortNumbers = "123456789\u00b9\u00b2\u00b3";
 
     /// <summary>Reports whether a value is an absolute path on a drive letter with plain segments, which needs no escape between quotes.</summary>
     public static bool IsAbsolute(string? value) => value is { Length: > 3 and <= 240 }
@@ -17,7 +18,8 @@ internal static class WindowsPath
     public static bool IsName(string value) => value.Length > 0
         && value[^1] is not (' ' or '.')
         && value[0] != ' '
-        && !value.Any(static character => char.IsControl(character) || Reserved.Contains(character, StringComparison.Ordinal));
+        && !value.Any(static character => char.IsControl(character) || Reserved.Contains(character, StringComparison.Ordinal))
+        && !IsDevice(value.Split('.')[0].TrimEnd(' '));
 
     /// <summary>Joins a directory and a name.</summary>
     public static string Join(string directory, string name) => directory + '\\' + name;
@@ -37,4 +39,10 @@ internal static class WindowsPath
 
     /// <summary>Returns the directory of a path of <see cref="IsAbsolute"/>.</summary>
     public static string Directory(string path) => path[..Math.Max(path.LastIndexOf('\\', StringComparison.Ordinal), RootLength)];
+
+    /// <summary>Reports whether Windows opens a device for a name without its extension, whatever the directory.</summary>
+    private static bool IsDevice(string stem) => stem.ToUpperInvariant() is "CON" or "PRN" or "AUX" or "NUL" or "CONIN$" or "CONOUT$"
+        || (stem.Length == 4
+            && (stem.StartsWith("COM", StringComparison.OrdinalIgnoreCase) || stem.StartsWith("LPT", StringComparison.OrdinalIgnoreCase))
+            && PortNumbers.Contains(stem[3], StringComparison.Ordinal));
 }

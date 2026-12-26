@@ -47,6 +47,9 @@ internal sealed class BackupsHarness : IDisposable
     /// <summary>Gets or sets what the task commands find.</summary>
     public BackupVerdict TaskVerdict { get; set; }
 
+    /// <summary>Gets or sets what the task commands fail with.</summary>
+    public Exception? TaskFailure { get; set; }
+
     /// <summary>Gets the repository root and home directory.</summary>
     public string Root => IO.FilePaths.ResolveLinks(_root.Path);
 
@@ -74,7 +77,9 @@ internal sealed class BackupsHarness : IDisposable
             RunTask = (request, _) =>
             {
                 TaskRequests.Add(request);
-                return Task.FromResult<IReadOnlyList<BackupFinding>>([new BackupFinding(request.Declaration.Name, TaskVerdict, "The result.")]);
+                return TaskFailure is null
+                    ? Task.FromResult<IReadOnlyList<BackupFinding>>([new BackupFinding(request.Declaration.Name, TaskVerdict, "The result.")])
+                    : throw TaskFailure;
             },
         };
         var exitCode = await BackupsCommandLine.Create(Root, host).Parse(arguments).InvokeAsync(configuration, cancellationToken);

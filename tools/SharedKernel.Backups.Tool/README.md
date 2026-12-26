@@ -109,7 +109,7 @@ the section that it needs is missing.
 | `proofs[].syncthingDevice` | Instead of a digest: the Syncthing device ID that the restored certificate must have. |
 | `fleet.inventory` | The encrypted inventory, see below. |
 | `fleet.ageIdentityFile` | The file with the age identity that decrypts the inventory. |
-| `fleet.vault.program` | The vault program. It is called with `unlocked`, and with `get --field FIELD -- ITEM`. |
+| `fleet.vault.program` | The absolute path of the vault program. A bare name is an error, because the `PATH` of the caller would choose the program. It is called with `unlocked`, and with `get --field FIELD -- ITEM`. |
 | `fleet.vault.*Field` | The fields with the password of the account and of the repository, `password` without a value. |
 | `fleet.proofs[]` | The files that `restore-proof --fleet` compares for a machine, and the root of its backup. |
 
@@ -140,6 +140,9 @@ not checked; the reason is never printed.
 
 ### Scheduled task
 
+The calls that open Windows files and read their access rules have tests that run only on Windows, and those tests are not part of the
+continuous integration of this repository. The calls that create protected files and that use Task Scheduler have no automated test.
+
 The task runs every day at `startTime` local time, plus a random delay of at most `randomDelayMinutes`. It runs as the current account with its
 highest rights and without a stored password, because restic needs administrator rights for a snapshot of the volume.
 
@@ -149,6 +152,7 @@ never changed. `directory` holds the worker, restic, and the settings of the job
 `task apply` does this:
 
 - It installs only files that have the declared digests, and a worker only when it is the published native program.
+- It accepts only a `directory` on a fixed local drive, not on a removable or network one.
 - It creates `directory` so that only administrators can change it, and refuses one that another account can change, move, or
   replace. `C:\Program Files` fits; a new directory directly below `C:\` usually does not. The directory above it must exist.
 - It refuses a link, such as a junction, at every level of the path and in place of an installed file, because its owner decides where
@@ -160,7 +164,9 @@ The arguments of the task name the settings file and its digest, so a change to 
 and `--restic` are needed only while the declared version is not installed.
 
 At each run the worker checks its own path, the settings, and restic in the same way before it starts anything, and keeps restic open while it runs.
-restic gets the directories of Windows from Windows and not from variables of the account, a `temp` directory in `directory` for its temporary files,
+`root` must be on a fixed local drive too. The [exit code of the worker](../SharedKernel.Backups.Worker/README.md) is the last run result of the task.
+restic gets the directories of Windows from Windows and not from variables of the account, a `temp` directory in `directory` for its temporary files, which
+only administrators and the system can read,
 and `--no-cache`, because a cache in the profile could be changed without administrator rights. It therefore reads more from the server at each run. It creates the repository only when the server says
 that there is none. The credential file is always left out of the backup. A backup that restic ends with diagnostics counts as incomplete, because
 restic reports a failed snapshot of the volume only that way.
@@ -168,7 +174,8 @@ restic reports a failed snapshot of the volume only that way.
 ## Safety
 
 - restic and the vault get a cleared environment. The vault gets only `HOME`, a fixed `PATH`, and `XDG_RUNTIME_DIR`; other variables that would
-  move its configuration have no effect. Passwords reach restic only through it, never through an argument or a message.
+  move its configuration have no effect. `XDG_RUNTIME_DIR` is left out unless it is the absolute path of a directory, not a link, that belongs
+  to the account and has mode 0700. Passwords reach restic only through it, never through an argument or a message.
 - `status` and `restore-proof` pass `--no-lock` and `--no-cache` and write nothing to a repository.
 - On Linux the private copy of restic is written only below a `TMPDIR` in which no other account can replace files.
 - `restore-proof` restores into a new directory that only the account can read, below `TMPDIR`, and removes it also after a failure or a

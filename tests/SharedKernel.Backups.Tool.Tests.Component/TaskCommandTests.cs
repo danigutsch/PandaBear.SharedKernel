@@ -48,6 +48,23 @@ public sealed class TaskCommandTests
         harness.TaskRequests.ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData(typeof(NotSupportedException))]
+    [InlineData(typeof(ArgumentException))]
+    public async Task Access_rules_that_cannot_be_read_are_a_refusal(Type type)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(type);
+        using BackupsHarness harness = new() { TaskFailure = (Exception)Activator.CreateInstance(type, "unreadable access rules")! };
+        harness.WriteConfiguration(Configuration);
+
+        // Act
+        var run = await harness.Run("task", "plan");
+
+        // Assert
+        run.ShouldFail(2, "unreadable access rules");
+    }
+
     [LinuxFact]
     public async Task The_task_commands_are_refused_on_another_platform()
     {

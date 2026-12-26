@@ -10,7 +10,9 @@ internal interface IWindowsFileSystem
     AccessList DirectoryAccess(string path);
 
     /// <summary>Creates a directory that only administrators and the system can change.</summary>
-    void CreateDirectory(string path);
+    /// <param name="path">The directory.</param>
+    /// <param name="isPrivate">Whether the other accounts cannot read it either.</param>
+    void CreateDirectory(string path, bool isPrivate);
 
     /// <summary>Opens a file that nobody can replace until the stream is disposed, or returns <see langword="null"/> when there is none. A link is not followed.</summary>
     /// <param name="path">The file.</param>
@@ -20,6 +22,6 @@ internal interface IWindowsFileSystem
     /// <summary>Writes a file that only administrators and the system can change, and puts it in place at once.</summary>
     void Write(string path, ReadOnlySpan<byte> content);
 
-    /// <summary>Reports whether a path is on a local drive.</summary>
-    bool IsOnLocalDrive(string path);
+    /// <summary>Reports whether a path is on a fixed local drive, and not on a removable or network one.</summary>
+    bool IsOnFixedDrive(string path);
 }

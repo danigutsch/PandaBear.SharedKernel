@@ -41,7 +41,7 @@ internal static class BackupsCommandLine
         {
             await WriteLines(parseResult.InvocationConfiguration.Error, "The command was canceled.").ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
         {
             await WriteLines(parseResult.InvocationConfiguration.Error, exception.Message).ConfigureAwait(false);
         }

@@ -70,7 +70,7 @@ internal sealed class FakeWindowsFiles : IWindowsFiles
     }
 
     /// <inheritdoc />
-    public void PrepareDirectory(string path)
+    public void PreparePrivateDirectory(string path)
     {
         RequireProtected(path);
         Prepared.Add(path);
@@ -80,5 +80,5 @@ internal sealed class FakeWindowsFiles : IWindowsFiles
     public Stream OpenPrivate(string path) => new MemoryStream(System.Text.Encoding.UTF8.GetBytes(Private[path]), writable: false);
 
     /// <inheritdoc />
-    public bool IsOnLocalDrive(string path) => !IsNetworkDrive;
+    public bool IsOnFixedDrive(string path) => !IsNetworkDrive;
 }

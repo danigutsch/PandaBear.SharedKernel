@@ -19,14 +19,14 @@ internal interface IWindowsFiles
     /// <exception cref="InvalidOperationException">The file is missing, a part of its path is a link, or another account can change it.</exception>
     void RequireProtected(string path);
 
-    /// <summary>Creates a directory in the protected directory when it is missing, and checks it like that one.</summary>
-    /// <exception cref="InvalidOperationException">A part of the path is a link, or another account can change it.</exception>
-    void PrepareDirectory(string path);
+    /// <summary>Creates a directory in the protected directory when it is missing, and checks that only administrators and the system have access to it.</summary>
+    /// <exception cref="InvalidOperationException">A part of the path is a link, or another account has access to the directory.</exception>
+    void PreparePrivateDirectory(string path);
 
     /// <summary>Opens a file that belongs to the current account and that no other account may read.</summary>
     /// <exception cref="InvalidOperationException">Another account has access to the file.</exception>
     Stream OpenPrivate(string path);
 
-    /// <summary>Reports whether a path is on a local drive, of which Windows can make a snapshot.</summary>
-    bool IsOnLocalDrive(string path);
+    /// <summary>Reports whether a path is on a fixed local drive, of which Windows can make a snapshot.</summary>
+    bool IsOnFixedDrive(string path);
 }

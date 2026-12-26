@@ -75,6 +75,23 @@ public sealed class AccessListTests
     }
 
     [Theory]
+    [InlineData(AccessList.LocalSystem, 0x001f01ff, true)]
+    [InlineData("S-1-5-32-545", 0x001200a9, false)]
+    [InlineData("S-1-5-32-545", 0x00000001, false)]
+    [InlineData(AccessList.LocalSystem, 0x001f01ff, false, AccessList.TrustedInstaller)]
+    public void Only_administrators_may_read_the_temporary_files(string sid, int mask, bool expected, string owner = AccessList.Administrators)
+    {
+        // Arrange
+        AccessList access = new(owner, true, [Administrators, new AccessRule(sid, mask, true)]);
+
+        // Act
+        var isPrivate = access.IsPrivateToAdministrators;
+
+        // Assert
+        isPrivate.ShouldBe(expected);
+    }
+
+    [Theory]
     [InlineData(AccessList.TrustedInstaller, 0x00000004, false, true)]
     [InlineData(AccessList.Administrators, 0x001200a9, false, true)]
     [InlineData(AccessList.LocalSystem, 0x001301bf, true, true)]

@@ -18,8 +18,8 @@ internal sealed class WindowsFileSystem : IWindowsFileSystem
     }
 
     /// <inheritdoc />
-    public void CreateDirectory(string path) => new DirectoryInfo(path).Create(
-        WindowsAccess.Protect(new DirectorySecurity(), InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit));
+    public void CreateDirectory(string path, bool isPrivate) => new DirectoryInfo(path).Create(
+        WindowsAccess.Protect(new DirectorySecurity(), InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, isPrivate));
 
     /// <inheritdoc />
     public Stream? Open(string path, out AccessList? access)
@@ -49,7 +49,7 @@ internal sealed class WindowsFileSystem : IWindowsFileSystem
         FileInfo stage = new(WindowsPath.Join(WindowsPath.Directory(path), $".stage-{Guid.NewGuid():N}"));
         try
         {
-            var security = WindowsAccess.Protect(new FileSecurity(), InheritanceFlags.None);
+            var security = WindowsAccess.Protect(new FileSecurity(), InheritanceFlags.None, isPrivate: false);
             using (var stream = stage.Create(FileMode.CreateNew, FileSystemRights.FullControl, FileShare.None, 4096, FileOptions.None, security))
             {
                 stream.Write(content);
@@ -65,5 +65,5 @@ internal sealed class WindowsFileSystem : IWindowsFileSystem
     }
 
     /// <inheritdoc />
-    public bool IsOnLocalDrive(string path) => new DriveInfo(path[..1]).DriveType is DriveType.Fixed or DriveType.Removable;
+    public bool IsOnFixedDrive(string path) => new DriveInfo(path[..1]).DriveType == DriveType.Fixed;
 }

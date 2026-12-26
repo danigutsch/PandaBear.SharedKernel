@@ -15,8 +15,8 @@ public sealed class BackupHost
     /// <summary>Gets what opens the tool that decrypts the inventory.</summary>
     public required Func<ISopsTool> Sops { get; init; }
 
-    /// <summary>Gets what finds the vault program.</summary>
-    public IExecutableResolver Executables { get; init; } = PathExecutableResolver.Default;
+    /// <summary>Gets the runtime directory of the account, which holds the socket of the agent of the vault. <see cref="Restic.RuntimeDirectory"/> checks it.</summary>
+    internal string? RuntimeDirectory { get; init; } = Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR");
 
     /// <summary>Gets the clock that the age of a snapshot is measured with.</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;

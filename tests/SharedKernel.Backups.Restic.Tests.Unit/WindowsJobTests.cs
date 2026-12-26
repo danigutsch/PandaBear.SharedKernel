@@ -121,14 +121,14 @@ public sealed class WindowsJobTests
         var run = await job.Run();
 
         // Assert
-        run.ExitCode.ShouldBe(2);
+        run.ExitCode.ShouldBe(1);
         job.Runner.Runs.Count.ShouldBe(runs);
         job.Runner.Runs.ShouldNotContain(static call => call.Arguments.Contains("backup"));
     }
 
     [Theory]
     [InlineData(3, 3)]
-    [InlineData(1, 2)]
+    [InlineData(1, 1)]
     public async Task A_backup_that_restic_does_not_complete_is_not_a_success(int restic, int expected)
     {
         // Arrange
@@ -187,7 +187,7 @@ public sealed class WindowsJobTests
         var run = await job.Run();
 
         // Assert
-        run.ShouldFail(2, "local drive");
+        run.ShouldFail(2, "fixed local drive");
         job.Runner.Runs.ShouldBeEmpty();
     }
 
@@ -255,7 +255,9 @@ public sealed class WindowsJobTests
     [Theory]
     [InlineData(typeof(TimeoutException))]
     [InlineData(typeof(Win32Exception))]
-    public async Task A_restic_that_does_not_run_is_an_error_without_details(Type type)
+    [InlineData(typeof(InvalidOperationException))]
+    [InlineData(typeof(IOException))]
+    public async Task A_restic_that_does_not_run_is_a_failed_backup_without_details(Type type)
     {
         // Arrange
         ArgumentNullException.ThrowIfNull(type);
@@ -265,7 +267,28 @@ public sealed class WindowsJobTests
         var run = await job.Run();
 
         // Assert
-        run.ShouldFail(2, "restic did not start");
+        run.ExitCode.ShouldBe(1);
+        run.Output.ShouldBe("restic did not start or did not end as expected." + Environment.NewLine);
+        run.Error.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(typeof(NotSupportedException))]
+    [InlineData(typeof(ArgumentException))]
+    [InlineData(typeof(Win32Exception))]
+    public async Task Access_rules_that_cannot_be_read_are_a_refusal(Type type)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(type);
+        WindowsJobScenario job = new();
+        job.Files.OnCheck = () => throw (Exception)Activator.CreateInstance(type)!;
+
+        // Act
+        var run = await job.Run();
+
+        // Assert
+        run.ShouldFail(2, "The owner or the access rules of a file cannot be read.");
+        job.Runner.Runs.ShouldBeEmpty();
     }
 
     [Theory]

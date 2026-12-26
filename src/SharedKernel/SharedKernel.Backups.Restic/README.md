@@ -15,6 +15,13 @@ declared files, and the scheduled backup task of Windows. `dotnet backups` runs 
 | `WindowsBackupTask` | compares or registers the scheduled task and its installed files; Windows only |
 | `WindowsBackupWorker` | is the program that the task runs |
 
+## Windows
+
+The calls that open Windows files and read their access rules have tests that run only on Windows, and those tests are not part of the
+continuous integration of this repository. The calls that create protected files and that use Task Scheduler have no automated test.
+
+## Example
+
 ```csharp
 var configuration = await BackupsConfiguration.Read(root, cancellationToken);
 var verifier = new BackupVerifier(root, configuration, new BackupHost
