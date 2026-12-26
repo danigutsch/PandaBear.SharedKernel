@@ -15,8 +15,6 @@ internal static class UnitsCommand
         async (request, cancellationToken) =>
         {
             WorkstationCommandLine.RequirePlatform(host.IsLinux, "Linux");
-            var declaration = WorkstationCommandLine.Required(request.Configuration.UserUnits, "userUnits");
-            UserUnitsStep step = new(declaration, request.Apply ? host.Changer : host.Observer);
-            return await StepCommand.Run(step, request, mayElevate: false, cancellationToken).ConfigureAwait(false);
+            return await StepCommand.Run(request.Steps(host).UserUnits(), request, mayElevate: false, cancellationToken).ConfigureAwait(false);
         });
 }

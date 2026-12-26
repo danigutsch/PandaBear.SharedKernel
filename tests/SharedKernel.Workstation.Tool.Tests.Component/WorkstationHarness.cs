@@ -139,23 +139,26 @@ internal sealed class WorkstationHarness : IDisposable
     /// <inheritdoc />
     public void Dispose() => _root.Dispose();
 
-    private WorkstationHost Host() => new()
+    private ToolHost Host() => new()
     {
-        Observer = Runner,
-        Changer = Runner,
-        IsLinux = !IsWindows,
-        IsWindows = IsWindows,
-        IsElevated = IsElevated,
-        Home = Home ?? _root.Path,
-        Account = "example",
+        Workstation = new WorkstationHost
+        {
+            Observer = Runner,
+            Changer = Runner,
+            IsLinux = !IsWindows,
+            IsWindows = IsWindows,
+            IsElevated = IsElevated,
+            Home = Home ?? _root.Path,
+            Account = "example",
+            RuntimeDirectory = _root.Path,
+            OpenPowerStore = _ => PowerStore ?? throw new InvalidOperationException("The host has no power schemes."),
+            FindPodman = static () => "/example/podman",
+            AssignedAddresses = static () => [IPAddress.Parse("198.51.100.7")],
+            SystemRoot = _root.Path,
+        },
         OpenInput = () => InputStream ?? (Input is null ? null : new MemoryStream(System.Text.Encoding.UTF8.GetBytes(Input))),
         InputLimit = InputLimit,
-        RuntimeDirectory = _root.Path,
-        OpenPowerStore = _ => PowerStore ?? throw new InvalidOperationException("The host has no power schemes."),
         Replace = (launch, argumentCount) => Replacements.Add((launch, argumentCount)),
-        FindPodman = static () => "/example/podman",
         NotificationHandler = NotificationHandler,
-        AssignedAddresses = static () => [IPAddress.Parse("198.51.100.7")],
-        SystemRoot = _root.Path,
     };
 }

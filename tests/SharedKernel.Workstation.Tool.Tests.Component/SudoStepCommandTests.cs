@@ -62,6 +62,25 @@ public sealed class SudoStepCommandTests
         harness.Commands.ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData("wsl conf", "conf")]
+    [InlineData("wsl journal", "journal")]
+    [InlineData("account", "account")]
+    [InlineData("ssh-listener", "ssh-listener")]
+    public async Task An_apply_without_allow_elevation_names_the_command_before_a_missing_section(string command, string name)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(command);
+        using WorkstationHarness harness = new(string.Empty);
+
+        // Act
+        var run = await harness.Run([.. command.Split(' '), "apply"]);
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.NoResult);
+        run.Error.ShouldBe($"{name} changes the host as root. Add --allow-elevation to allow sudo.\n");
+    }
+
     [Fact]
     public async Task A_ufw_plan_without_allow_elevation_stops_at_the_read_that_needs_root()
     {

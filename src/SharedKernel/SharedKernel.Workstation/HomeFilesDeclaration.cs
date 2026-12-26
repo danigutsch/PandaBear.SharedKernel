@@ -39,7 +39,7 @@ public sealed class HomeFilesDeclaration(
         ?? Variables.Select(static variable => VariableProblem(variable.Key, variable.Value)).FirstOrDefault(static problem => problem is not null)
         ?? LinkDirectoryProblem
         ?? Entries(Links, "links", static link => link is null ? "name is missing." : link.Problem)
-        ?? TargetProblem()
+        ?? PlaceProblem(Targets)
         ?? (Git?.Problem is { } problem ? $"git.{problem}" : GitDeclaration.ProblemOf(Git, Files))
         ?? PowerShellProblem;
 
@@ -65,12 +65,13 @@ public sealed class HomeFilesDeclaration(
         .Select((entry, index) => problem(entry) is { } text ? string.Create(CultureInfo.InvariantCulture, $"{property}[{index}].{text}") : null)
         .FirstOrDefault(static text => text is not null);
 
-    private string? TargetProblem() => PlaceProblem(
+    /// <summary>Gets every entry below the home directory that the declaration writes.</summary>
+    internal string[] Targets =>
     [
         .. Files.Select(static file => file.Target),
         .. Files.Select(static file => file.AliasTarget).OfType<string>(),
         .. Links.Select(link => $"{LinkDirectory}/{link.Name}"),
-    ]);
+    ];
 
     /// <summary>Returns why the entries cannot all exist together, or belong to another step, or <see langword="null"/>.</summary>
     /// <param name="all">Every entry below the home directory that a step writes.</param>

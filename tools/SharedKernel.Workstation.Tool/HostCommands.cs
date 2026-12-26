@@ -15,43 +15,23 @@ internal static class HostCommands
             new Command("account", "Set the login shell of your account and add it to groups as root."),
             workingDirectory,
             host,
-            accountCanRead: true,
-            (request, privileged) => new AccountStep(
-                WorkstationCommandLine.Required(request.Configuration.Account, "account"), host.Observer, privileged)
-            {
-                SystemRoot = host.SystemRoot,
-            }),
+            static steps => steps.Account()),
         SystemFilesCommand.Create(workingDirectory, host),
         SudoStepCommand.Create(
             new Command("systemd-dropins", "Install drop-in files with limits for units of the system manager as root."),
             workingDirectory,
             host,
-            accountCanRead: true,
-            (request, privileged) => new SystemdDropInsStep(
-                WorkstationCommandLine.Required(request.Configuration.SystemdDropIns, "systemdDropIns"), host.RuntimeDirectory, host.Observer, privileged)
-            {
-                SystemRoot = host.SystemRoot,
-            }),
+            static steps => steps.SystemdDropIns()),
         SudoStepCommand.Create(
             new Command("marker-files", "Create empty files whose presence is a setting as root."),
             workingDirectory,
             host,
-            accountCanRead: true,
-            (request, privileged) => new MarkerFilesStep(
-                WorkstationCommandLine.Required(request.Configuration.MarkerFiles, "markerFiles"), host.RuntimeDirectory, host.Observer, privileged)
-            {
-                SystemRoot = host.SystemRoot,
-            }),
+            static steps => steps.MarkerFiles()),
         SudoStepCommand.Create(
             new Command("cpu-packages", "Install the microcode package for the processor of a physical host as root."),
             workingDirectory,
             host,
-            accountCanRead: true,
-            (request, privileged) => new CpuPackagesStep(
-                WorkstationCommandLine.Required(request.Configuration.CpuPackages, "cpuPackages"), host.Observer, privileged)
-            {
-                SystemRoot = host.SystemRoot,
-            },
+            static steps => steps.CpuPackages(),
             new Dictionary<string, string> { ["DEBIAN_FRONTEND"] = "noninteractive" }),
     ];
 
@@ -62,9 +42,6 @@ internal static class HostCommands
         async (request, cancellationToken) =>
         {
             WorkstationCommandLine.RequirePlatform(host.IsLinux, "Linux");
-            var declaration = WorkstationCommandLine.Required(request.Configuration.Dconf, "dconf");
-            WorkstationCommandLine.RequireAccount(host);
-            DconfStep step = new(declaration, request.Apply ? host.Changer : host.Observer) { SystemRoot = host.SystemRoot };
-            return await StepCommand.Run(step, request, mayElevate: false, cancellationToken).ConfigureAwait(false);
+            return await StepCommand.Run(request.Steps(host).Dconf(), request, mayElevate: false, cancellationToken).ConfigureAwait(false);
         });
 }

@@ -14,8 +14,7 @@ internal static class HomeFilesCommand
         Command command = new("home-files", "Make the declared files and links of the home directory match the repository. Removes nothing.");
         return StepCommand.Create(command, workingDirectory, [assets], async (request, cancellationToken) =>
         {
-            var declaration = WorkstationCommandLine.Required(request.Configuration.HomeFiles, "homeFiles");
-            HomeFilesStep step = new(declaration, assets.GetDirectory(request), WorkstationCommandLine.Home(host));
+            var step = request.Steps(host).HomeFiles(request.ParseResult.GetValue(assets));
             var exitCode = await StepCommand.Run(step, request, mayElevate: false, cancellationToken).ConfigureAwait(false);
             foreach (var note in step.Notes)
             {
