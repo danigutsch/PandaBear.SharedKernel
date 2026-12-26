@@ -1,0 +1,173 @@
+using System.Runtime.Versioning;
+using SharedKernel.Secrets.Tests.Unit;
+
+namespace SharedKernel.Backups.Restic.Tests.Unit;
+
+/// <summary>Tests the age check of the machines of an encrypted inventory.</summary>
+[Trait(TestTraitNames.CapabilityName, "FleetStatus")]
+[SupportedOSPlatform("linux")]
+public sealed class FleetStatusTests : IDisposable
+{
+    private readonly BackupScenario _scenario = new();
+
+    [LinuxFact]
+    public async Task Every_machine_of_the_inventory_is_reported()
+    {
+        // Act
+        var findings = await _scenario.CheckFleet();
+
+        // Assert
+        findings.Select(static finding => (finding.Name, finding.Verdict)).ShouldBe(
+            [("desktop", BackupVerdict.Passed), ("laptop", BackupVerdict.Passed), ("spare", BackupVerdict.Dormant)]);
+        findings[2].Message.ShouldContain("stored in a cupboard", StringComparison.Ordinal);
+    }
+
+    [LinuxFact]
+    public async Task A_machine_of_another_account_gets_its_passwords_from_the_vault()
+    {
+        // Act
+        await _scenario.CheckFleet();
+
+        // Assert
+        _scenario.VaultRuns.Select(static run => string.Join('|', run.Arguments)).ShouldBe(
+            ["unlocked", "get|--field|login|--|desktop account", "get|--field|key|--|desktop repository"]);
+        var environment = _scenario.ResticRuns[0].StartInfo.Environment;
+        environment["RESTIC_REPOSITORY"].ShouldBe("rest:https://backup.example.invalid/desktop/files");
+        environment["RESTIC_REST_USERNAME"].ShouldBe("desktop");
+        environment["RESTIC_REST_PASSWORD"].ShouldBe("login of desktop account");
+        environment["RESTIC_PASSWORD"].ShouldBe("key of desktop repository");
+        _scenario.ResticRuns.SelectMany(static run => run.Arguments).Any(static argument => argument.Contains("desktop", StringComparison.Ordinal)).ShouldBeFalse();
+    }
+
+    [LinuxFact]
+    public async Task The_own_machine_uses_the_local_credentials()
+    {
+        // Act
+        await _scenario.CheckFleet();
+
+        // Assert
+        var environment = _scenario.ResticRuns[1].StartInfo.Environment;
+        environment["RESTIC_REPOSITORY"].ShouldBe("rest:https://backup.example.invalid/laptop/other");
+        environment["RESTIC_REST_PASSWORD"].ShouldBe(BackupScenario.AccountPassword);
+    }
+
+    [LinuxTheory]
+    [InlineData("https://other.example.invalid/laptop/files", "laptop")]
+    [InlineData("https://backup.example.invalid/elsewhere/files", "laptop")]
+    [InlineData("https://backup.example.invalid/laptop/files", "elsewhere")]
+    public async Task Local_credentials_of_another_server_or_account_are_not_sent(string repository, string account)
+    {
+        // Arrange
+        _scenario.WriteEnvironment($"RESTIC_REPOSITORY=rest:{repository}\nRESTIC_PASSWORD=local-value\nRESTIC_REST_USERNAME={account}\nRESTIC_REST_PASSWORD=local-value\n");
+
+        // Act
+        await _scenario.CheckFleet();
+
+        // Assert
+        _scenario.ResticRuns.SelectMany(static run => run.StartInfo.Environment.Values).Contains("local-value").ShouldBeFalse();
+    }
+
+    [LinuxFact]
+    public async Task A_locked_vault_refuses_only_the_machines_that_need_it()
+    {
+        // Arrange
+        _scenario.VaultIsUnlocked = false;
+
+        // Act
+        var findings = await _scenario.CheckFleet();
+
+        // Assert
+        findings.Select(static finding => finding.Verdict).ShouldBe([BackupVerdict.Refused, BackupVerdict.Passed, BackupVerdict.Dormant]);
+        findings[0].Message.ShouldContain("locked", StringComparison.Ordinal);
+    }
+
+    [LinuxFact]
+    public async Task Unusable_local_credentials_leave_the_machine_to_the_vault()
+    {
+        // Arrange
+        _scenario.WriteEnvironment("not valid");
+
+        // Act
+        var findings = await _scenario.CheckFleet();
+
+        // Assert
+        findings.Count.ShouldBe(3);
+        _scenario.VaultRuns.ShouldContain(static run => run.Arguments[^1] == "laptop repository");
+    }
+
+    [LinuxFact]
+    public async Task An_inventory_that_cannot_be_decrypted_refuses_the_check()
+    {
+        // Arrange
+        _scenario.DecryptionFails = true;
+
+        // Act
+        var findings = await _scenario.CheckFleet();
+
+        // Assert
+        findings.ShouldHaveSingleItem().Verdict.ShouldBe(BackupVerdict.Refused);
+        _scenario.ResticRuns.ShouldBeEmpty();
+    }
+
+    [LinuxFact]
+    public async Task A_machine_without_a_snapshot_fails()
+    {
+        // Arrange
+        _scenario.MachineSnapshots = "[]";
+
+        // Act
+        var findings = await _scenario.CheckFleet();
+
+        // Assert
+        findings[0].Verdict.ShouldBe(BackupVerdict.Failed);
+    }
+
+    [LinuxFact]
+    public async Task An_inventory_for_other_recipients_is_refused_without_decrypting_it()
+    {
+        // Arrange
+        _scenario.WriteRepository(BackupScenario.Inventory, SopsSamples.Json(["age1pz4srxz4yn6h4puyx9mgzk63pn4tuhyla67rrglluyqjnlhyz5sqx2vc4h"]));
+
+        // Act
+        var findings = await _scenario.CheckFleet();
+
+        // Assert
+        var finding = findings.ShouldHaveSingleItem();
+        finding.Verdict.ShouldBe(BackupVerdict.Refused);
+        _scenario.Sops.Files.ShouldBeEmpty();
+        _scenario.Runner.Runs.ShouldBeEmpty();
+    }
+
+    [LinuxTheory]
+    [InlineData("""{ "version": 2, "server": "https://backup.example.invalid/", "machines": { "a": { "dormantReason": "x" } } }""")]
+    [InlineData("""{ "version": 1, "server": "http://backup.example.invalid/", "machines": { "a": { "dormantReason": "x" } } }""")]
+    [InlineData("""{ "version": 1, "server": "https://backup.example.invalid/", "machines": {} }""")]
+    [InlineData("""{ "version": 1, "server": "https://backup.example.invalid/", "machines": { "a b": { "dormantReason": "x" } } }""")]
+    [InlineData("""{ "version": 1, "server": "https://backup.example.invalid/", "machines": { "a": {} } }""")]
+    [InlineData("""{ "version": 1, "server": "https://backup.example.invalid/", "machines": { "a": null } }""")]
+    [InlineData("""{ "version": 1, "server": "https://backup.example.invalid/", "machines": { "a": { "dormantReason": "x", "repository": "a/b" } } }""")]
+    [InlineData("""{ "version": 1, "server": "https://backup.example.invalid/", "machines": { "a": { "repository": "a", "accountPasswordItem": "x", "repositoryPasswordItem": "x" } } }""")]
+    [InlineData("""{ "version": 1, "server": "https://backup.example.invalid/", "machines": { "a": { "repository": "a/../b", "accountPasswordItem": "x", "repositoryPasswordItem": "x" } } }""")]
+    [InlineData("""{ "version": 1, "server": "https://backup.example.invalid/", "machines": { "a": { "repository": "a/b", "accountPasswordItem": "x" } } }""")]
+    [InlineData("""{ "version": 1, "server": "https://backup.example.invalid/", "machines": { "a": { "repository": "a/b", "accountPasswordItem": "x\n", "repositoryPasswordItem": "x" } } }""")]
+    [InlineData("""{ "version": 1, "server": "https://backup.example.invalid/", "machines": { "a": { "repository": "a/b", "accountPasswordItem": "x", "repositoryPasswordItem": "x" }, "b": { "repository": "a/b", "accountPasswordItem": "x", "repositoryPasswordItem": "x" } } }""")]
+    [InlineData("""{ "version": 1, "server": "https://backup.example.invalid/", "machines": { "a": { "secret-word": "x" } } }""")]
+    public async Task An_invalid_inventory_is_refused_without_repeating_its_content(string inventory)
+    {
+        // Arrange
+        _scenario.InventoryJson = inventory;
+
+        // Act
+        var findings = await _scenario.CheckFleet();
+
+        // Assert
+        var finding = findings.ShouldHaveSingleItem();
+        finding.Verdict.ShouldBe(BackupVerdict.Refused);
+        finding.Message.ShouldContain(BackupScenario.Inventory, StringComparison.Ordinal);
+        finding.Message.Contains("secret-word", StringComparison.Ordinal).ShouldBeFalse();
+        _scenario.Runner.Runs.ShouldBeEmpty();
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => _scenario.Dispose();
+}

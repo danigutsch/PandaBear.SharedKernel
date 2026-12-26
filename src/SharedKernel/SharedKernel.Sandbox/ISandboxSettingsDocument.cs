@@ -41,6 +41,11 @@ public interface ISandboxSettingsDocument
     /// <param name="setting">A flag setting.</param>
     void SetFlag(SandboxSetting setting);
 
+    /// <summary>Sets a flag setting to <see langword="false"/>. A format without this operation keeps the default, which refuses.</summary>
+    /// <param name="setting">A flag setting.</param>
+    /// <exception cref="NotSupportedException">The format cannot clear a flag.</exception>
+    void ClearFlag(SandboxSetting setting) => throw new NotSupportedException($"{Name} has no way to clear a flag.");
+
     /// <summary>Looks up an environment variable that the file sets.</summary>
     /// <param name="name">The variable name.</param>
     /// <param name="value">The value, or <see langword="null"/> when the file gives a value that is not text.</param>

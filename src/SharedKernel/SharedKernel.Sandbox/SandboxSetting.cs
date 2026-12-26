@@ -23,4 +23,13 @@ public enum SandboxSetting
 
     /// <summary>The environment variables that the agent sets for its commands.</summary>
     Environment,
+
+    /// <summary>The flag that turns the sandbox on.</summary>
+    Enabled,
+
+    /// <summary>The flag that lets sandboxed commands run without an approval.</summary>
+    AutoAllowSandboxedCommands,
+
+    /// <summary>The list of tool uses that the agent refuses.</summary>
+    DeniedTools,
 }

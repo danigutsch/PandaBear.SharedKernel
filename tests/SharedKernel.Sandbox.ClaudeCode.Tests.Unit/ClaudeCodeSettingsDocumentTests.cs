@@ -13,6 +13,9 @@ public sealed class ClaudeCodeSettingsDocumentTests
     [InlineData(SandboxSetting.ExcludedCommands, "$.sandbox.excludedCommands")]
     [InlineData(SandboxSetting.AllowAllUnixSockets, "$.sandbox.network.allowAllUnixSockets")]
     [InlineData(SandboxSetting.Environment, "$.env")]
+    [InlineData(SandboxSetting.Enabled, "$.sandbox.enabled")]
+    [InlineData(SandboxSetting.AutoAllowSandboxedCommands, "$.sandbox.autoAllowBashIfSandboxed")]
+    [InlineData(SandboxSetting.DeniedTools, "$.permissions.deny")]
     public void Each_setting_maps_to_its_documented_key(SandboxSetting setting, string location)
     {
         // Act, Assert
@@ -64,6 +67,20 @@ public sealed class ClaudeCodeSettingsDocumentTests
 
         // Assert
         document.Serialize().ShouldBe("{\r\n\t\"model\": \"x\",\r\n\t\"sandbox\": {\r\n\t\t\"excludedCommands\": [\r\n\t\t\t\"docker *\"\r\n\t\t]\r\n\t}\r\n}");
+    }
+
+    [Fact]
+    public void A_flag_is_cleared_and_the_rest_of_the_file_is_kept()
+    {
+        // Arrange
+        ISandboxSettingsDocument document = ClaudeCodeSettingsDocument.Parse("""{ "sandbox": { "network": { "allowAllUnixSockets": true, "other": 1 } } }""", "settings.json");
+
+        // Act
+        document.ClearFlag(SandboxSetting.AllowAllUnixSockets);
+
+        // Assert
+        document.GetFlag(SandboxSetting.AllowAllUnixSockets).ShouldBe(false);
+        document.Serialize().ShouldContain("\"other\": 1", StringComparison.Ordinal);
     }
 
     [Fact]

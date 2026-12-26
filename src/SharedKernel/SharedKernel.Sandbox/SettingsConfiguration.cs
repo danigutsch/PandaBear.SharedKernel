@@ -27,4 +27,26 @@ public sealed record SettingsConfiguration(
     bool WriteNuGetFolders = false,
     bool WriteDotnetHome = false,
     bool AllowSdkDownload = false,
-    bool Environment = true);
+    bool Environment = true)
+{
+    /// <summary>Gets whether <c>sandbox.enabled</c> is set to true, so that commands run in the sandbox.</summary>
+    public bool EnableSandbox { get; init; }
+
+    /// <summary>Gets whether <c>sandbox.autoAllowBashIfSandboxed</c> is set to true, so that a sandboxed command needs no approval.</summary>
+    public bool AutoAllowSandboxedCommands { get; init; }
+
+    /// <summary>
+    /// Gets whether entries of <c>allowedDomains</c> and <c>excludedCommands</c> that the configuration lacks are removed, and
+    /// <c>allowAllUnixSockets</c> is set back to false unless the configuration asks for it.
+    /// </summary>
+    public bool RemoveUndeclaredAccess { get; init; }
+
+    /// <summary>Gets whether every <c>denyRead</c> path is also denied to the file tool of the agent, with entries in <c>permissions.deny</c>.</summary>
+    public bool DenyReadTool { get; init; }
+
+    /// <summary>Gets the folder whose repositories, up to two levels below it, get their <c>.git/hooks</c> and <c>.git/config</c> added to <c>denyWrite</c>.</summary>
+    public string? ProtectRepositoriesBelow { get; init; }
+
+    /// <summary>Gets the Git settings that the commands of the agent see, such as <c>gpg.format</c>, through <c>GIT_CONFIG_COUNT</c> and its variables.</summary>
+    public IReadOnlyDictionary<string, string>? GitConfiguration { get; init; }
+}
