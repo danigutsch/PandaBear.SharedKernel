@@ -35,7 +35,7 @@ checkout; with `--repository` it needs HTTPS access to `github.com` and
 `release-assets.githubusercontent.com`, or with `--forgejo`, to that Forgejo instance; `adopt-candidate` needs Git, the
 SDK, that access, HTTPS access to `raw.githubusercontent.com`, and the NuGet sources of the repository;
 `update-image-pin` needs Git and a work tree; `publish-image` needs Git, `podman` with a login to the registry, and
-whatever the rehearsal starts; `prune-prereleases` needs HTTPS
+whatever the rehearsal starts; `fetch-image-inputs` needs HTTPS access to the address it is given; `prune-prereleases` needs HTTPS
 access to `api.github.com` and, to delete, a token in `GH_TOKEN` or `GITHUB_TOKEN` that may write the repository's
 contents, or with `--forgejo`, access to that instance and, to delete, a token in `FORGEJO_TOKEN`;
 `rerun-cancelled-run` needs HTTPS access to `api.github.com` and a token in `GH_TOKEN` or `GITHUB_TOKEN` that may write
@@ -207,6 +207,35 @@ What the command does not prove, so the review of the recipe has to:
 - A step that fails after the push leaves the tag in the registry, and no reference is printed. Push the next attempt
   under a new tag.
 - A file under `--inputs` must be a regular file; the command does not guard against a pipe or a device there.
+
+### Keep the inputs of a job image in one archive
+
+`publish-image` reads its inputs from a directory, and `SHA256SUMS` names their hashes, not where they come from. Some
+inputs, such as distribution packages at exact versions, leave their upstream archive once a newer version replaces
+them, so a directory on one machine can be the only source for building the same image again. Two commands move the
+inputs to an address that the repository pins.
+
+```sh
+ci pack-image-inputs --checksums ci/image/SHA256SUMS --inputs ~/image-inputs --output image-inputs.tar
+ci fetch-image-inputs --url https://packages.example/team/image-inputs/1/image-inputs.tar --sha256 <64 hex> \
+  --checksums ci/image/SHA256SUMS --output ~/image-inputs
+```
+
+- `pack-image-inputs` hashes each file that `SHA256SUMS` lists in `--inputs`, refuses a missing file and another hash,
+  and writes exactly the listed files as one uncompressed tar archive. The entries are in ordinal path order with a
+  fixed mode, owner and time, so the same inputs give the same bytes. A file that the list does not name is left out.
+  The one line on standard output ends with the SHA-256 of the archive. Upload the archive where the repository can
+  pin it, such as a generic package of a registry or a release, and record the address and that hash beside the recipe.
+- `fetch-image-inputs` downloads `--url` over HTTPS, without credentials and with redirects only to HTTPS, and
+  requires the archive to have `--sha256`. Every entry must be a regular file that `SHA256SUMS` lists once and must
+  match its hash there, and every listed file must be in the archive: a changed, missing or extra file fails the
+  command. The files appear in `--output` only after all of them are verified; the directory must not exist yet, and
+  the command creates it beside a scratch directory in the same parent, which it removes.
+- `--url` is an absolute HTTPS address without user information or a fragment. `--max-mib` bounds the download and
+  defaults to 1024.
+- Relative paths of both commands resolve from the current directory.
+
+The commands keep no state and name no host: the consuming repository chooses where the archive lives.
 
 ### Update a job image pin
 
@@ -1354,7 +1383,7 @@ on standard error.
 | --- | --- |
 | 0 | Success. |
 | 1 | Invalid command line, cancellation, or an unexpected error. |
-| 2 | The configuration is invalid, a workflow pin is refused, or a run, local check (a failed lane, a lane that could not run with `--strict`, or nothing selected), generation, installation, coverage check, staging, candidate adoption, prerelease pruning (a missing token for `--force`, or a failed GitHub API request), the commit message check, or a mutation run failed, or `--root` is not an existing directory; the reason is on standard error. |
+| 2 | The configuration is invalid, a workflow pin is refused, or a run, local check (a failed lane, a lane that could not run with `--strict`, or nothing selected), generation, installation, coverage check, staging, candidate adoption, packing or fetching of image inputs, prerelease pruning (a missing token for `--force`, or a failed GitHub API request), the commit message check, or a mutation run failed, or `--root` is not an existing directory; the reason is on standard error. |
 | 130, 143 | Ctrl+C or SIGTERM during start-up, or cleanup did not finish within 90 seconds. |
 
 Ctrl+C or SIGTERM stops the running `git`, `dotnet`, `pwsh`, or `dotnet-stryker` process tree, then stops the services of
