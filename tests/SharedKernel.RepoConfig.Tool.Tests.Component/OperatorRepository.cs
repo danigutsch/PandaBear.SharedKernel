@@ -1,0 +1,73 @@
+using System.Runtime.Versioning;
+using SharedKernel.Processes;
+
+namespace SharedKernel.RepoConfig.Tool.Tests.Component;
+
+/// <summary>
+/// A repository of an operator with a throwaway SSH signing key. The tool runs as a process of its own, because it uses the
+/// Git configuration of its environment, and that must never be the one of this machine.
+/// </summary>
+internal sealed class OperatorRepository : IDisposable
+{
+    private readonly Testing.TemporaryGitRepository _repository = new();
+    private readonly TemporaryDirectory _files = new();
+    private readonly Dictionary<string, string?> _environment;
+
+    private OperatorRepository() => _environment = new Dictionary<string, string?>(_repository.GitEnvironment, StringComparer.Ordinal)
+    {
+        ["GH_TOKEN"] = "credential-marker",
+        ["GNUPGHOME"] = At("gnupg"),
+        ["SSH_AUTH_SOCK"] = null,
+        ["GIT_CONFIG_PARAMETERS"] = null,
+    };
+
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    /// <summary>Creates a repository with one unsigned commit and a trusted key.</summary>
+    public static async Task<OperatorRepository> WithUnsignedHead()
+    {
+        var repository = new OperatorRepository();
+        await repository._repository.Initialize(Cancellation);
+        var key = repository.At("operator");
+        var keygen = PathExecutableResolver.Default.Resolve("ssh-keygen");
+        var created = await TestProcess.Run(keygen, repository._files.Path, ["-q", "-t", "ed25519", "-N", "", "-f", key], Cancellation);
+        created.ExitCode.ShouldBe(0, created.StandardError);
+        await File.WriteAllTextAsync(repository.At("allowed"), await SignatureProfileTestRepository.SignerEntry(key), Cancellation);
+        await repository.Git("config", "gpg.format", "ssh");
+        await repository.Git("config", "user.signingkey", key);
+        await repository.Git("config", "gpg.ssh.allowedSignersFile", repository.At("allowed"));
+        await repository._repository.Commit("tracked", "text\n", "feat: unsigned change", Cancellation);
+        return repository;
+    }
+
+    /// <summary>Returns a path outside the checkout.</summary>
+    public string At(string name) => Path.Join(_files.Path, name);
+
+    /// <summary>Runs Git in the checkout.</summary>
+    public async Task<string> Git(params string[] arguments) => await _repository.RunGit(arguments, Cancellation);
+
+    /// <summary>Puts a recording program before the programs of this machine.</summary>
+    [UnsupportedOSPlatform("windows")]
+    public RecordingFakeExecutable AddProgram(string name, string body)
+    {
+        var program = new RecordingFakeExecutable(At("programs"), name, exitCode: 0, body);
+        _environment["PATH"] = At("programs") + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH");
+        return program;
+    }
+
+    /// <summary>Runs the tool in the checkout.</summary>
+    public async Task<CommandRun> Run(params string[] arguments)
+    {
+        var dotnet = PathExecutableResolver.Default.Resolve("dotnet");
+        var result = await TestProcess.Run(
+            dotnet, _repository.RootPath, [typeof(RepoConfigCommandLine).Assembly.Location, .. arguments], Cancellation, _environment);
+        return new CommandRun(result.ExitCode, result.StandardOutput, result.StandardError);
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _files.Dispose();
+        _repository.Dispose();
+    }
+}

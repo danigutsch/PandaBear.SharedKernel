@@ -6,7 +6,7 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 
 GitHub provider for `PandaBear.SharedKernel.Repositories`. It synchronizes repository labels, reads and labels issues, opens draft pull requests, projects roadmap items
 to GitHub issues and Projects, reconciles and imports issues, runs the integrity-bound roadmap automation steps, links
-sub-issues, and writes and submits dependency snapshots. Authenticated operations use a `GitHubConnection`, which
+sub-issues, writes and submits dependency snapshots, and checks commit signing keys. Authenticated operations use a `GitHubConnection`, which
 uses the GitHub REST headers of `PandaBear.SharedKernel.GitHub`.
 
 ## Usage
@@ -47,6 +47,10 @@ await RepositoryLabelSync.Run(rootPath, store, force: false, Console.Out, cancel
   client that refuses redirects. It requires an explicit disabled administrator-bypass setting and a configured user
   or team reviewer. Public metadata can be read anonymously. See the
   [environment API](https://docs.github.com/en/rest/deployments/environments#get-an-environment).
+- `GitHubSigningKeyVerifier.Run` checks that an account lists an SSH key as a signing key. The list is public, so give it
+  a client without a token.
+- `GitHubWebFlowKey.Import` checks the full fingerprint of the key that GitHub signs website commits with, imports it into
+  the GPG keyring of the user when `apply` is set, and only names the command that certifies it.
 - `GitHubDependencySnapshot.TryWrite` writes a
   [dependency submission](https://docs.github.com/rest/dependency-graph/dependency-submission) snapshot from the
   committed NuGet lock files of a reviewed commit, and `GitHubDependencySubmission.Run` submits it.

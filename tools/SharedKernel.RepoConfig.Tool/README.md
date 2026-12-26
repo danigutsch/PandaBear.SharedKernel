@@ -101,6 +101,8 @@ dotnet repo verify-devcontainer --exec "dotnet --version" --exec "git --version"
 | `seed-drift` | Compares selected write-once files with the current catalog. See [Comparing write-once files](#comparing-write-once-files). |
 | `check-tracked` | Runs configured check lanes against nonempty Git-index selections. See [Repository checks](#repository-checks). |
 | `verify-commit-signatures --base <ref> --head <ref>` | Verifies the submitted commits with the protected base's SSH signers. See [Verifying signed commits](#verifying-signed-commits). |
+| `signing sign-head`, `signing sign-branch` | Sign the commits of an agent with your own key; preview unless `--force` is given. See [Signing the commits of an agent](#signing-the-commits-of-an-agent). |
+| `signing create-key`, `signing verify-key`, `signing import-web-flow-key` | Create an SSH signing key for an agent, check that a GitHub account lists it, and import the key that GitHub signs website commits with. See [Managing signing keys](#managing-signing-keys). |
 | `verify-retired-signer --allowed-signers <path> --public-key <path>` | With `--lost-before <yyyyMMdd>` or `--compromised`, verifies that a retired SSH signing key is no longer trusted. See [Verifying a retired signing key](#verifying-a-retired-signing-key). |
 | `verify-signer-labels --file <path> --pattern <pattern>` | Verifies that the key comments of an allowed signers file follow a naming pattern. See [Verifying signer labels](#verifying-signer-labels). |
 | `verify-publication` | Checks a staged policy, Git paths, and index blobs before publication. See [Publication guard](#publication-guard). |
@@ -128,11 +130,12 @@ dotnet repo verify-devcontainer --exec "dotnet --version" --exec "git --version"
 | `verify-devcontainer` | Starts the dev container of the root, runs each `--exec` command in it, and removes it; see [Dev container validation](#dev-container-validation). |
 
 `github` commands other than the read-only `verify-environment-protection`, `baseline apply`,
-`automation publish-result`, and `dependency submit` preview their changes unless
-`--force` is given. Lines that describe previewed changes start with `preview:`. The `publish-result`
+`automation publish-result`, `dependency submit`, `signing sign-head`, `signing sign-branch`, and
+`signing import-web-flow-key` preview their changes unless `--force` is given. Lines that describe previewed changes start with `preview:`. The `publish-result`
 preview names the repository, base SHA, branch, and changed paths; the `dependency submit` preview names
 the snapshot, its size, and the endpoint. Every command except `verify-podman-dns`, `run-isolated-podman`,
-`run-with-budget`, `github link-subissue`, and `github verify-environment-protection` takes `--root <path>`,
+`run-with-budget`, `github link-subissue`, `github verify-environment-protection`, `signing create-key`,
+`signing verify-key`, and `signing import-web-flow-key` takes `--root <path>`,
 which defaults to the current directory. A relative root resolves from the current directory, an empty value is a command-line error, and a root that is not an existing directory fails with `--root is not an existing directory: <path>`;
 only `init` and `new` accept a root that does not exist yet, which they create. Relative `--snapshot`, `--github-output`, `--log-directory`,
 `--devcontainer-cli`, and `verify-links` paths resolve against it. Run `dotnet repo <command> --help` for the
@@ -932,6 +935,64 @@ The tool reads the protected base's signer file directly from Git and verifies e
 Key lifetime options such as `valid-before` apply at the recorded commit time. The check requires
 Git with SSH signature support and OpenSSH 8.8 or newer for key lifetime options.
 
+### Signing the commits of an agent
+
+An agent that commits without a key leaves the signature to a person. Both commands run in the checkout of that person
+with their own Git configuration, `user.signingkey`, SSH or GPG agent, and credential helper, so set up signing and its
+trust (`gpg.ssh.allowedSignersFile` for SSH keys) first.
+
+```sh
+dotnet repo signing sign-head
+dotnet repo signing sign-head --force
+dotnet repo signing sign-branch --base origin/main
+dotnet repo signing sign-branch --base origin/main --force
+```
+
+`sign-head` adds an empty commit `chore: attest <id>` with your signature on top of `HEAD` when `HEAD` has no signature
+that your configuration trusts. It keeps the unsigned commit, and staged and unstaged changes.
+
+`sign-branch` replaces the commits since the merge base with `--base` by one signed commit and pushes it to the upstream
+of the branch. The commit has the tree of the branch, the author of its first commit, and every subject and body.
+
+- The preview shows the author, the whole message, the destination and the remote commit that the push may replace.
+- It refuses a branch or upstream named `main` or `master`, the base branch, the default branch of the remote, a branch
+  without a remote-tracking upstream, and uncommitted changes to tracked files.
+- The remote branch must be at the commit that you fetched, and your branch must contain it. The push has a lease on that
+  commit, so a commit that someone else pushes is never replaced: fetch and review it, then run the command again.
+- The signed commit is kept under `refs/signing/` until the push is confirmed. After a refused push, or an answer that was
+  lost, run the command again: it continues with the same commit. After a change of the SSH signing key it signs again.
+  When the branch gets new commits first, the reference of the earlier attempt stays; list such references with
+  `git for-each-ref refs/signing`.
+- The upstream needs exactly one push address: a path, `host:path`, or an `ssh`, `https`, `http`, `git` or `file` URL. An
+  address with a password, a query, or a user name for HTTP is refused, because it could hold a credential. Set
+  `remote.<name>.pushurl` to the final address when several `insteadOf` rules apply to it.
+- With a GPG key, set `user.signingkey` to the full fingerprint. A shorter key ID or an email address cannot be compared
+  with the signature, so an already signed branch is signed again.
+
+Exit code 0 means nothing is left to sign, 1 that a preview found a commit to sign, and 2 that the run was refused.
+A local Git call has 30 seconds; signing and each call to the remote have five minutes, so that you can confirm a key.
+
+### Managing signing keys
+
+```sh
+dotnet repo signing create-key --path ~/.config/agent/signing --comment agent@example.com
+dotnet repo signing verify-key --account example-agent --public-key ~/.config/agent/signing.pub
+dotnet repo signing import-web-flow-key --file web-flow.gpg
+dotnet repo signing import-web-flow-key --file web-flow.gpg --force
+```
+
+- `create-key` writes an Ed25519 key without a passphrase, readable and writable by only its owner, and its `.pub` file,
+  and prints the public key. It never replaces a private key: a run with an existing key checks its mode and its `.pub`
+  file, which it derives when it is missing. A `.pub` file whose private key is gone is kept under another name. The
+  command needs Unix file permissions. Exit code 0 means the pair is ready, and 2 that it was refused.
+- `verify-key` compares the public key with the
+  [public signing keys](https://docs.github.com/en/rest/users/ssh-signing-keys) of a GitHub account and sends no token.
+  Exit code 0 means that the account lists the key, 1 that it does not, and 2 that there is no complete answer.
+- `import-web-flow-key` lets Git trust the commits that GitHub signs on its website. The file must hold only the public key
+  with the fingerprint `968479A1AFF927E37D1A566BB5690EEEBB952194`, which the tool contains. It prints the `gpg` command that
+  certifies the key and never runs it, because that is your decision. Exit code 0 means that the key is imported and
+  certified, 1 that a step is left, and 2 that the file or the key in the keyring was refused.
+
 ### Verifying a retired signing key
 
 `verify-retired-signer` checks an [allowed signers file](https://man.openbsd.org/ssh-keygen#ALLOWED_SIGNERS) after a
@@ -1361,8 +1422,8 @@ unverified engine teardown retains the rendezvous for diagnosis.
 | Code | Meaning |
 | --- | --- |
 | 0 | Success, including previews and a healthy or inapplicable Podman state. |
-| 1 | Verification failure or drift, a remaining grant for `verify-retired-signer`, invalid text encoding or JSON, a line-ending, link, Gherkin, or target framework finding, a license exception finding, baseline drift or a baseline conflict (also in a preview), stale or unverifiable Podman DNS state, invalid configuration, a file, Git, or GitHub error, a rejected dependency submission, a failed dev container start, command, or CLI bootstrap, a command-line error, or cancellation. |
-| 2 | `verify-retired-signer` cannot verify an input, or `verify-signer-labels` cannot read its file. |
+| 1 | Verification failure or drift, a remaining grant for `verify-retired-signer`, a step that `signing` has left, invalid text encoding or JSON, a line-ending, link, Gherkin, or target framework finding, a license exception finding, baseline drift or a baseline conflict (also in a preview), stale or unverifiable Podman DNS state, invalid configuration, a file, Git, or GitHub error, a rejected dependency submission, a failed dev container start, command, or CLI bootstrap, a command-line error, or cancellation. |
+| 2 | `verify-retired-signer` cannot verify an input, `verify-signer-labels` cannot read its file, or a `signing` command refused to run. |
 | 130, 143 | Ctrl+C or SIGTERM during start-up, or the command did not stop within its shutdown window. |
 
 `run-isolated-podman` also returns any nonzero child exit code.
@@ -1374,8 +1435,13 @@ unverified engine teardown retains the rendezvous for diagnosis.
   `FORGEJO_TOKEN`, `GH_ENTERPRISE_TOKEN`, and `GITHUB_ENTERPRISE_TOKEN`.
 - Git and Docker start from the first absolute `PATH` entry that holds them, never from the current directory
   or a relative or empty `PATH` entry.
-- Git starts with `GIT_TERMINAL_PROMPT=0`, without `SSH_ASKPASS` or any inherited `GIT_*` variable, with bounded
+- Except for `signing`, Git starts with `GIT_TERMINAL_PROMPT=0`, without `SSH_ASKPASS` or any inherited `GIT_*` variable, with bounded
   output, and with 30 seconds for each call.
+- `signing sign-head` and `signing sign-branch` deliberately use your Git configuration, signing key, agent and credential
+  helper, including settings in `GIT_CONFIG_*` variables, so run them only in a checkout whose configuration and hooks you
+  trust. They remove the token variables above also for the push: a credential helper needs a stored login. Other
+  inherited `GIT_*` variables, such as `GIT_DIR` of a hook, are removed. The push address reaches Git in its environment
+  and is never an argument.
 - `verify-devcontainer` checks each downloaded archive against the hash pinned in the tool before reading it,
   and extracts only regular files to fixed paths: `bin/node` and the entries under `package/`. Links and
   entries with empty, `.`, or `..` segments fail the bootstrap.

@@ -38,12 +38,17 @@ foreach (var issue in links.Issues)
   `RoadmapInitializer` creates the missing files from `RoadmapTemplates`, and `RoadmapConfigSetter` sets a value.
   `RollbackFileWriteBatch` and `AtomicFileWrite` write several files atomically under a lock, and
   `RoadmapGitRepository` reads Git state through bounded, time-limited processes that never receive a forge token.
-- **Git:** every Git call of the package (the baseline's `git config`, the tracked-file listings of the verifiers,
+- **Git:** every other Git call of the package (the baseline's `git config`, the tracked-file listings of the verifiers,
   `RoadmapGitRepository`, and `TextEncodingVerifier`) starts Git from `GitStartInfo` of
   `PandaBear.SharedKernel.Processes` and runs it through `BoundedProcessRunner.Capture`: no prompt, no askpass program,
   forge token, or inherited `GIT_*` variable, at most 64 KiB of standard error and a per-command standard output limit,
   and 30 seconds per call. `TextEncodingVerifier` reads blobs through one `git cat-file --batch` session, which gets 30
   seconds for each blob.
+- **Signing for an agent:** `CommitSigner.SignHead` and `SignBranch` sign with the key of the person who runs them, and
+  `SigningKeyProvisioner.Create` creates a signing key for an agent. They deliberately start Git with the configuration,
+  signing agent and credential helper of the user instead of the isolated start above, but without forge tokens and
+  without `GIT_*` variables that select another repository. Output is limited to 1 MiB for each stream, a local call to
+  30 seconds, and signing or a call to the remote to five minutes.
 - `GitIndexFile.List` snapshots the regular staged files matching a set of Git pathspecs. It rejects a selected symbolic link, submodule or unresolved merge. A pre-commit hook can pass its active `GIT_INDEX_FILE` explicitly, including the temporary index of a partial commit. Call `Read` with a byte limit to obtain the captured blob after concurrent changes to the index or working tree. Git reads the object locally with replacement objects disabled.
 - `GitHistorySnapshot` prepares a disposable working directory for a local history scanner. Supply a trusted absolute Git executable and a complete local SHA-1 checkout. Select all fetched branches and tags, an event's commit range, or a push with a previous tip that may be missing. The snapshot verifies object connectivity and reports the revision and commit count. Keep the checkout's objects available while using the snapshot and dispose it after the scan.
 - **Forge seams:** `IRepositoryLabelStore` is a repository's labels on a forge, and `RepositoryLabelSync` creates and

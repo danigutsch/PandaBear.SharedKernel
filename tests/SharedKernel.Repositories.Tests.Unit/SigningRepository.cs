@@ -1,0 +1,278 @@
+using SharedKernel.Processes;
+
+namespace SharedKernel.Repositories.Tests.Unit;
+
+/// <summary>
+/// A checkout, a bare remote and throwaway SSH keys of an operator whose identity and signing key are only in a private
+/// global Git configuration. The signer starts with the variables of a Git hook and with forge tokens, and never sees the
+/// configuration, keys or agents of this machine.
+/// </summary>
+internal sealed class SigningRepository : IDisposable
+{
+    /// <summary>The references of signed commits that wait for their publication.</summary>
+    public const string CandidateRefs = "refs/signing/branch/";
+
+    /// <summary>Every reference that the signer keeps.</summary>
+    public const string SigningRefs = "refs/signing/";
+
+    /// <summary>The value of every forge token variable that the signer inherits.</summary>
+    public const string TokenMarker = "credential-marker";
+    private const string DenyNonFastForwards = "receive.denyNonFastForwards";
+
+    private readonly TemporaryDirectory _root = new();
+    private readonly Dictionary<string, string?> _environment;
+
+    private SigningRepository()
+    {
+        var home = Directory.CreateDirectory(At("home")).FullName;
+        _environment = new Dictionary<string, string?>(TestGit.Environment, StringComparer.Ordinal)
+        {
+            ["HOME"] = home,
+            ["XDG_CONFIG_HOME"] = Path.Join(home, ".config"),
+            ["GNUPGHOME"] = Path.Join(home, ".gnupg"),
+            ["SSH_AUTH_SOCK"] = null,
+            ["SSH_ASKPASS"] = null,
+            ["GIT_ASKPASS"] = null,
+            ["GIT_CONFIG_PARAMETERS"] = null,
+            ["GIT_CONFIG_GLOBAL"] = At("operator-configuration"),
+        };
+        Directory.CreateDirectory(Checkout);
+    }
+
+    /// <summary>Gets the programs that the signer finds: those of this machine, unless a test sets another one.</summary>
+    public ExecutableMap Executables { get; } = new(PathExecutableResolver.Default.Find);
+
+    /// <summary>Gets the checkout, whose path has a space.</summary>
+    public string Checkout => At("topic checkout");
+
+    /// <summary>Gets the bare remote.</summary>
+    public string Origin => At("synthetic.git");
+
+    /// <summary>Gets the private key of the operator.</summary>
+    public string Key => At("synthetic-key");
+
+    /// <summary>Gets the tracked file.</summary>
+    public string TrackedFile => Path.Join(Checkout, "tracked");
+
+    /// <summary>Gets or sets the time limit of each program.</summary>
+    public TimeSpan Timeout { get; set; } = GitStartInfo.Timeout;
+
+    private string AllowedSigners => At("allowed");
+
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    /// <summary>Creates a checkout on <c>main</c> with one unsigned commit and a trusted operator key.</summary>
+    public static async Task<SigningRepository> WithUnsignedHead()
+    {
+        var repository = new SigningRepository();
+        await repository.CreateKey(repository.Key);
+        await repository.Trust(repository.Key);
+        foreach (var (name, value) in ((string, string)[])[
+            ("user.name", "Operator"), ("user.email", "operator@example.invalid"), ("gpg.format", "ssh"),
+            ("user.signingkey", repository.Key), ("gpg.ssh.allowedSignersFile", repository.AllowedSigners)])
+        {
+            await repository.Git("config", "--global", name, value);
+        }
+
+        await repository.Git("init", "--quiet", "-b", "main");
+        await repository.WriteTracked("committed");
+        await repository.Git("add", "tracked");
+        await repository.AddCommit("base");
+        return repository;
+    }
+
+    /// <summary>Creates a published <c>main</c> and a published branch <c>topic</c> of two unsigned commits.</summary>
+    public static async Task<SigningRepository> WithPublishedTopic()
+    {
+        var repository = await WithUnsignedHead();
+        await TestGit.Run(repository._root.Path, ["init", "--quiet", "--bare", "-b", "main", repository.Origin], Cancellation);
+        await repository.Git("remote", "add", "origin", repository.Origin);
+        await repository.Git("push", "--quiet", "-u", "origin", "main");
+        await repository.Git("switch", "--quiet", "-c", "topic");
+        await repository.WriteTracked("topic");
+        await repository.Git("add", "tracked");
+        await repository.AddCommit("feat: first topic change", "--author", "Original Author <original@example.invalid>");
+        await repository.AddCommit("fix: second topic change", "-m", "preserve this body");
+        await repository.Git("push", "--quiet", "-u", "origin", "topic");
+        return repository;
+    }
+
+    /// <summary>Creates a published topic whose signed candidate exists, although the remote refused to take it.</summary>
+    public static async Task<(SigningRepository Repository, string Candidate)> WithRefusedPublication()
+    {
+        var repository = await WithPublishedTopic();
+        await repository.RefuseRewrites();
+        var refused = await repository.SignBranch(apply: true);
+        refused.ShouldFail(ToolExitCodes.NoResult, "Git push failed");
+        return (repository, await repository.Candidate());
+    }
+
+    /// <summary>Returns a path beside the checkout.</summary>
+    public string At(string name) => Path.Join(_root.Path, name);
+
+    /// <summary>Runs Git in the checkout and returns its output.</summary>
+    public async Task<string> Git(params string[] arguments) => await Git(Checkout, arguments);
+
+    /// <summary>Runs Git in the remote and returns its output.</summary>
+    public async Task<string> OriginGit(params string[] arguments) => await Git(Origin, arguments);
+
+    /// <summary>Returns the commit of a revision in the checkout.</summary>
+    public async Task<string> Id(string revision) => await Git("rev-parse", revision);
+
+    /// <summary>Returns the tip of a branch of the remote.</summary>
+    public async Task<string> OriginTip(string branch = "topic") => await OriginGit("rev-parse", "refs/heads/" + branch);
+
+    /// <summary>Returns the signed candidate that waits for its publication.</summary>
+    public async Task<string> Candidate() => await Git("for-each-ref", "--format=%(objectname)", CandidateRefs);
+
+    /// <summary>Adds an empty unsigned commit or, after <c>git add</c>, one with the staged changes.</summary>
+    public async Task AddCommit(string message, params string[] options) =>
+        await Git(["commit", "--quiet", "--allow-empty", "--no-gpg-sign", "-m", message, .. options]);
+
+    /// <summary>Writes the tracked file.</summary>
+    public async Task WriteTracked(string text) => await File.WriteAllTextAsync(TrackedFile, text, Cancellation);
+
+    /// <summary>Creates a key without a passphrase.</summary>
+    public async Task CreateKey(string path)
+    {
+        var keygen = PathExecutableResolver.Default.Resolve("ssh-keygen");
+        var result = await TestProcess.Run(keygen, _root.Path, ["-q", "-t", "ed25519", "-N", "", "-C", "synthetic", "-f", path], Cancellation);
+        result.ExitCode.ShouldBe(0, result.StandardError);
+    }
+
+    /// <summary>Returns the public half of a key.</summary>
+    public static async Task<string> PublicKey(string path)
+    {
+        var text = await File.ReadAllTextAsync(path + ".pub", Cancellation);
+        return text.Trim();
+    }
+
+    /// <summary>Adds a key to those that the repository trusts.</summary>
+    public async Task Trust(string path) =>
+        await File.AppendAllTextAsync(AllowedSigners, "operator@example.invalid " + await PublicKey(path) + "\n", Cancellation);
+
+    /// <summary>Puts another trusted key into the files of the operator's key.</summary>
+    public async Task ReplaceKey()
+    {
+        var replacement = At("replacement");
+        await CreateKey(replacement);
+        await Trust(replacement);
+        File.Copy(replacement, Key, overwrite: true);
+        File.Copy(replacement + ".pub", Key + ".pub", overwrite: true);
+    }
+
+    /// <summary>Returns the line with the fingerprint of the operator's key.</summary>
+    public async Task<string> Fingerprint()
+    {
+        var keygen = PathExecutableResolver.Default.Resolve("ssh-keygen");
+        var result = await TestProcess.Run(keygen, _root.Path, ["-E", "sha256", "-lf", Key + ".pub"], Cancellation);
+        return result.StandardOutput;
+    }
+
+    /// <summary>Makes the repository trust no key.</summary>
+    public async Task TrustNobody() => await File.WriteAllTextAsync(AllowedSigners, string.Empty, Cancellation);
+
+    /// <summary>Makes the remote refuse to replace commits.</summary>
+    public async Task RefuseRewrites() => await OriginGit("config", DenyNonFastForwards, "true");
+
+    /// <summary>Makes the remote accept replaced commits again.</summary>
+    public async Task AcceptRewrites() => await OriginGit("config", DenyNonFastForwards, "false");
+
+    /// <summary>Moves the remote branch without the knowledge of the checkout.</summary>
+    public async Task MoveOrigin(string commit, string branch = "topic")
+    {
+        await OriginGit("fetch", "--quiet", Checkout, commit);
+        await OriginGit("update-ref", "refs/heads/" + branch, commit);
+    }
+
+    /// <summary>Creates a commit that another writer could publish on top of the topic.</summary>
+    public async Task<string> ConcurrentCommit() => await Git("commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "concurrent publication");
+
+    /// <summary>Makes the signing program switch the checkout to the branch <c>other</c> before it signs.</summary>
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    public async Task SwitchDuringSignature()
+    {
+        await Git("branch", "other");
+        var signer = At("switching-signer");
+        FakeExecutable.WriteScript(signer,
+            $"""
+            if [ "$2" = sign ]; then git -C {FakeExecutable.Quote(Checkout)} switch --quiet other || exit 2; fi
+            exec ssh-keygen "$@"
+
+            """);
+        await Git("config", "--global", "gpg.ssh.program", signer);
+    }
+
+    /// <summary>Records the arguments and environment of every Git that the signer starts.</summary>
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    public GitRecording RecordGit()
+    {
+        var recording = new GitRecording(At("recorded-git"));
+        Executables.Set("git", recording.Program);
+        return recording;
+    }
+
+    /// <summary>Lets someone else publish a commit after the signer checked the remote and before it pushes.</summary>
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    public async Task<string> PublishBeforePush()
+    {
+        var original = await Id("HEAD");
+        var concurrent = await ConcurrentCommit();
+        await MoveOrigin(concurrent);
+        await MoveOrigin(original);
+        var program = At("overtaken-git");
+        var git = FakeExecutable.Quote(PathExecutableResolver.Default.Resolve("git"));
+        FakeExecutable.WriteScript(program,
+            $"""
+            case "$*" in *" push "*) {git} --git-dir {FakeExecutable.Quote(Origin)} update-ref refs/heads/topic {concurrent} ;; esac
+            exec {git} "$@"
+
+            """);
+        Executables.Set("git", program);
+        return concurrent;
+    }
+
+    /// <summary>Signs the head.</summary>
+    public async Task<CommandRun> SignHead(bool apply = false, string? directory = null)
+    {
+        using var output = new InvariantStringWriter();
+        using var error = new InvariantStringWriter();
+        var exitCode = await CommitSigner.SignHead(directory ?? Checkout, Host(), apply, output, error, Cancellation);
+        return new CommandRun(exitCode, output.ToString(), error.ToString());
+    }
+
+    /// <summary>Signs the branch.</summary>
+    public async Task<CommandRun> SignBranch(bool apply = false, string baseRevision = "origin/main")
+    {
+        using var output = new InvariantStringWriter();
+        using var error = new InvariantStringWriter();
+        var exitCode = await CommitSigner.SignBranch(Checkout, baseRevision, Host(), apply, output, error, Cancellation);
+        return new CommandRun(exitCode, output.ToString(), error.ToString());
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => _root.Dispose();
+
+    private SigningHost Host()
+    {
+        var inherited = new Dictionary<string, string?>(_environment, StringComparer.Ordinal)
+        {
+            ["GIT_DIR"] = At("missing-hook-repository"),
+            ["GIT_WORK_TREE"] = At("missing-hook-files"),
+            ["GIT_INDEX_FILE"] = At("missing-hook-index"),
+        };
+        foreach (var name in ProcessEnvironment.ForgeTokenVariableNames)
+        {
+            inherited[name] = TokenMarker;
+        }
+
+        return new SigningHost(Executables, inherited, Timeout, Timeout);
+    }
+
+    private async Task<string> Git(string directory, string[] arguments)
+    {
+        var result = await TestGit.TryRun(directory, arguments, Cancellation, _environment);
+        result.ExitCode.ShouldBe(0, "git " + string.Join(' ', arguments) + ": " + result.StandardError);
+        return result.StandardOutput.TrimEnd();
+    }
+}
