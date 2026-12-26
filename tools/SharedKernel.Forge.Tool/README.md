@@ -47,8 +47,11 @@ an answer of the forge: a refused request is reported by its method, its path an
 ## Which pull requests are handled
 
 Green checks say that a change works, not that it is ready or that its author may land it. The tool therefore leaves
-three kinds of pull request alone, and names them in its output:
+five kinds of pull request alone, and names them in its output:
 
+- A pull request whose base is neither the trunk of the configuration nor the branch of another open pull request.
+  The train moves one branch; land a pull request onto another branch on the forge.
+- A pull request whose head or base name starts with a dash, because the name becomes an argument of `git`.
 - A draft. To hold a pull request back, mark it as a draft: on Forgejo, start its title with `WIP:`. A draft is never
   merged, re-synced or put into a candidate, however green it is. It is not parked, so it does not fail a run, and a
   pull request stacked on it waits with it. A stack with a draft layer does not land.
