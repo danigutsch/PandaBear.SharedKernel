@@ -392,6 +392,8 @@
           "src/SharedKernel/SharedKernel.Repositories/TestTaxonomyVerifier.cs",
           "src/SharedKernel/SharedKernel.Repositories/TextEncodingVerifier.cs",
           "src/SharedKernel/SharedKernel.Repositories/TrackedCheckChanges.cs",
+          "src/SharedKernel/SharedKernel.Repositories/TrackedCheckLane.cs",
+          "src/SharedKernel/SharedKernel.Repositories/TrackedCheckReport.cs",
           "src/SharedKernel/SharedKernel.Repositories/TrackedCheckRunner.cs"
         ] },
         { "tests": "SharedKernel.CI.Tool.Tests", "covers": ["src/SharedKernel/SharedKernel.CI/*", "tools/SharedKernel.CodeMetrics.Tool/*"] },
