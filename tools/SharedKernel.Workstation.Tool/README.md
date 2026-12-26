@@ -687,8 +687,12 @@ Podman starts, when one of these files could do that:
 
 - A `HostName` other than `host` counts when it stands before the first `Host`, in a `Host` block with a pattern that can match `host`, such
   as `*`, or in any `Match` block. Declare the real name as `host`, or exclude it from the block with `!` and the exact name.
-- `Include` is followed, also with `*` and `?` in the name of the file. One with quotes, `%`, `$`, `[`, or a pattern in a directory stops the
-  command when it counts for `host`.
+- `Include` is followed, also with `*` and `?` in the name of the file. One that counts for `host` stops the command when it starts with `~`,
+  which Podman does not expand, or has quotes, `%`, `$`, `[`, `..`, or a pattern in a directory. Write the absolute path instead.
+- A line that Podman could read in another way stops the command too: a key outside ASCII, a tab or another special character between the
+  words of `Host` and `Include`, and a carriage return that does not end a line.
+- The files are read only when `plan` or `apply` runs, and nothing checks them when Podman connects later. The command does not check their
+  owner or permissions.
 - `User`, `Port`, and `IdentityFile` do not matter, because the connection has all three.
 - Podman takes the home directory from the account, and the command from `HOME`. Do not run it with another `HOME`.
 
