@@ -15,7 +15,7 @@ internal static class HomeFileKinds
     /// <summary>The kind that installs the file with the managed credential helper of Git.</summary>
     public const string GitCredential = "git-credential";
 
-    /// <summary>The kind that puts the source into a managed block of a PowerShell profile.</summary>
+    /// <summary>The kind whose target is a script that the profile of PowerShell runs.</summary>
     public const string PowerShell = "powershell-profile";
 
     private const string GitTemplate = "git-template";
@@ -43,16 +43,15 @@ internal static class HomeFileKinds
             ["merge-json"] = new(new ComputedFileKind(static context => JsonMembers.Merge(context.Installed, context.Source)), HomeFileAccess.OwnerOnly),
             ["terminal-settings"] = new(new ComputedFileKind(static context => TerminalSettings.Merge(context.Installed, context.Source)), HomeFileAccess.OwnerOnly),
             ["line"] = new(new ComputedFileKind(static context => LineText.Ensure(context.Installed, context.Source)), HomeFileAccess.Kept),
+            [PowerShell] = new(copy, HomeFileAccess.Readable)
+            {
+                Planner = async (script, source, cancellationToken) =>
+                    await new PowerShellProfile(new PowerShellProgram(script.Home), note).Plan(script, source, cancellationToken).ConfigureAwait(false),
+            },
         };
         if (declaration.Git is { } git)
         {
             AddGit(rules, git, declaration.Files, variables, note);
-        }
-
-        if (declaration.PowerShell is { } markers)
-        {
-            PowerShellProfile profile = new(new PowerShellProgram(variables[TemplateText.Home]), markers, note);
-            rules[PowerShell] = new(copy, HomeFileAccess.Kept) { Planner = profile.Plan };
         }
 
         foreach (var (name, kind) in added)

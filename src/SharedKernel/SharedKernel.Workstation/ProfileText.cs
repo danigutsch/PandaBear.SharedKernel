@@ -21,13 +21,13 @@ internal sealed class ProfileText
     {
         _encoding = encoding;
         Text = text;
-        NewLine = text.Length == 0 || text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+        NewLine = text.Length == 0 ? Environment.NewLine : text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
     }
 
     /// <summary>Gets the text without a byte order mark.</summary>
     public string Text { get; }
 
-    /// <summary>Gets the line end of new lines.</summary>
+    /// <summary>Gets the line end of a new line, which is the one of the system for an empty profile.</summary>
     public string NewLine { get; }
 
     /// <summary>Reads a profile.</summary>
@@ -45,19 +45,20 @@ internal sealed class ProfileText
         return new ProfileText(TemplateText.Utf8, Decode(TemplateText.Utf8, content));
     }
 
-    /// <summary>Returns the profile with another text.</summary>
-    public ProfileText With(string text) => new(_encoding, text);
-
     /// <summary>Returns another text in the encoding of this one.</summary>
     public byte[] Encode(string text) => [.. _encoding.Preamble, .. _encoding.GetBytes(text)];
 
-    /// <summary>Returns the text with a line added before the statement that ends the script, or at the end.</summary>
-    /// <param name="line">The line, or several ones, without the last line end.</param>
+    /// <summary>
+    /// Returns the text with a line added before the statement that ends the script, or at the end. A text whose last line has no line end
+    /// still has none afterwards.
+    /// </summary>
+    /// <param name="line">The line without a line end.</param>
     /// <param name="stop">The start of the statement, or <see langword="null"/>.</param>
     public string Insert(string line, int? stop)
     {
         var before = Text[..(stop ?? Text.Length)];
-        return $"{before}{(before.Length == 0 || before[^1] == '\n' ? string.Empty : NewLine)}{line}{NewLine}{Text[before.Length..]}";
+        var startsLine = before.Length == 0 || before[^1] == '\n';
+        return $"{before}{(startsLine ? string.Empty : NewLine)}{line}{(startsLine || stop is not null ? NewLine : string.Empty)}{Text[before.Length..]}";
     }
 
     private static string Decode(Encoding encoding, ReadOnlySpan<byte> content)

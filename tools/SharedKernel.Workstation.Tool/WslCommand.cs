@@ -1,5 +1,4 @@
 using System.CommandLine;
-using System.Text;
 using SharedKernel.CommandLine;
 using SharedKernel.Processes;
 
@@ -35,13 +34,15 @@ internal static class WslCommand
         RootOption root = new(workingDirectory);
         Option<bool> notify = new("--notify")
         {
-            Description = "Send the problems to the declared address. The secret for it comes from standard input, also when there is no problem.",
+            Description = "Send the problems to the address and with the secret of the JSON document on standard input, which is read also when there is no problem.",
         };
         Command command = new("health", "Report the declared conditions that the distribution does not meet. Changes nothing.") { root, notify };
         command.SetAction(async (parseResult, cancellationToken) => await WorkstationCommandLine.Execute(parseResult, async (output, error) =>
         {
             WorkstationCommandLine.RequirePlatform(host.IsLinux, "Linux");
             var sendsSecret = parseResult.GetValue(notify);
+
+            // WHY: The configuration can name the address that gets the secret, so its check comes before the secret is read.
             var declaration = Declaration(await WorkstationCommandLine.Configuration(
                 root.GetExistingDirectory(parseResult), checksAccessOnWindows: false, cancellationToken).ConfigureAwait(false));
             WslHealthCheck check = new(declaration, host.Observer) { SystemRoot = host.SystemRoot };
@@ -66,13 +67,9 @@ internal static class WslCommand
 
     private static async Task<WslHealthNotifier> Notifier(WslDeclaration declaration, WorkstationHost host, CancellationToken cancellationToken)
     {
-        if (declaration.Health is not { NotifyAddress: not null } health)
-        {
-            throw new InvalidOperationException($"{WorkstationConfiguration.RelativePath} has no wsl.health.notifyAddress, which --notify needs.");
-        }
-
-        var secret = await ProtectedInput.Read(host, "the secret", static bytes => Encoding.UTF8.GetString(bytes), cancellationToken).ConfigureAwait(false);
-        return new WslHealthNotifier(health, secret, host.NotificationHandler);
+        var health = declaration.Health ?? new WslHealthDeclaration();
+        var recipient = await ProtectedInput.Read(host, json => WslHealthRecipient.ParseDocument(json, health), cancellationToken).ConfigureAwait(false);
+        return new WslHealthNotifier(recipient, host.NotificationHandler);
     }
 
     private static async Task Send(WslHealthNotifier? notifier, IReadOnlyList<string> problems, TextWriter error, CancellationToken cancellationToken)

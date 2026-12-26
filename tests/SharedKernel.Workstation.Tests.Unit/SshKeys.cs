@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Text;
 
 namespace SharedKernel.Workstation.Tests.Unit;
 
@@ -14,5 +15,20 @@ internal static class SshKeys
         BinaryPrimitives.WriteInt32BigEndian(wire.AsSpan(15), 32);
         wire[^1] = last;
         return Convert.ToBase64String(wire);
+    }
+
+    /// <summary>Returns the Base64 text of a type and of fields of zeros with the given lengths, each after its length.</summary>
+    public static string OfFields(string type, IEnumerable<int> lengths)
+    {
+        using MemoryStream wire = new();
+        var length = new byte[sizeof(int)];
+        foreach (var field in lengths.Select(static count => new byte[count]).Prepend(Encoding.ASCII.GetBytes(type)))
+        {
+            BinaryPrimitives.WriteInt32BigEndian(length, field.Length);
+            wire.Write(length);
+            wire.Write(field);
+        }
+
+        return Convert.ToBase64String(wire.ToArray());
     }
 }

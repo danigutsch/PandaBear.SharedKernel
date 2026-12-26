@@ -7,7 +7,7 @@ namespace SharedKernel.Workstation.Tests.Unit;
 [UnsupportedOSPlatform("windows")]
 public sealed class PowerShellProgramTests
 {
-    private const string Answer = """{"comments":[1],"sources":[],"stop":2}""";
+    private const string Answer = """{"sources":["/example/a.ps1"],"stop":2}""";
 
     [UnixFact]
     public async Task The_script_of_the_user_is_only_on_standard_input()
@@ -21,15 +21,15 @@ public sealed class PowerShellProgramTests
         };
 
         // Act
-        var syntax = await program.Read(new PowerShellQuery("$mine = 'example-value'", [1], []), TestContext.Current.CancellationToken);
+        var syntax = await program.Read("$mine = 'example-value'\r\n", TestContext.Current.CancellationToken);
 
         // Assert
-        syntax.Comments.ShouldBe([1]);
+        syntax.Sources.ShouldBe(["/example/a.ps1"]);
         syntax.Stop.ShouldBe(2);
         home.Installed("seen").ShouldStartWith("-NoLogo\n-NoProfile\n-NonInteractive\n-Command\n", StringComparison.Ordinal);
         home.Installed("seen").Contains("example-value", StringComparison.Ordinal).ShouldBeFalse();
         home.Installed("seen").ShouldContain($"\nHOME={home.Home}\n", StringComparison.Ordinal);
-        home.Installed("seen.input").ShouldContain("example-value", StringComparison.Ordinal);
+        home.Installed("seen.input").ShouldBe("$mine = 'example-value'\r\n");
     }
 
     [Fact(SkipType = typeof(ReportedProfileScenario), SkipUnless = nameof(ReportedProfileScenario.IsAvailable), Skip = ReportedProfileScenario.UnavailableReason)]
@@ -39,36 +39,18 @@ public sealed class PowerShellProgramTests
         using HomeScenario home = new();
         const string name = "Microsoft.PowerShell.Utility";
         var seen = home.PathOf("seen");
-        home.WithInstalled($"data/powershell/Modules/{name}/{name}.psm1", $"Set-Content -Path '{seen}' -Value loaded\nfunction ConvertFrom-Json {{ exit 1 }}\n");
+        home.WithInstalled($"data/powershell/Modules/{name}/{name}.psm1", $"Set-Content -Path '{seen}' -Value loaded\nfunction ConvertTo-Json {{ exit 1 }}\n");
         PowerShellProgram program = new(home.Home)
         {
             Executable = home.Program("pwsh", $"export XDG_DATA_HOME='{home.PathOf("data")}'\nexec '{PathExecutableResolver.Default.Find("pwsh")}' \"$@\"\n"),
         };
 
         // Act
-        var syntax = await program.Read(new PowerShellQuery("return", [], []), TestContext.Current.CancellationToken);
+        var syntax = await program.Read("return", TestContext.Current.CancellationToken);
 
         // Assert
         syntax.Stop.ShouldBe(0);
         File.Exists(seen).ShouldBeFalse();
-    }
-
-    [Fact(SkipType = typeof(ReportedProfileScenario), SkipUnless = nameof(ReportedProfileScenario.IsAvailable), Skip = ReportedProfileScenario.UnavailableReason)]
-    public async Task A_shell_outside_linux_ignores_the_case_of_a_path()
-    {
-        // Arrange
-        using HomeScenario home = new();
-        const string other = "Set-Variable -Name IsLinux -Value $false -Force -Scope Global";
-        PowerShellProgram program = new(home.Home)
-        {
-            Executable = home.Program("pwsh", $"exec '{PathExecutableResolver.Default.Find("pwsh")}' \"$1\" \"$2\" \"$3\" \"$4\" '{other}; '\"$5\"\n"),
-        };
-
-        // Act
-        var syntax = await program.Read(new PowerShellQuery(". '/example/NAME.ps1'", [], ["/example/other.ps1", "/example/name.ps1"]), TestContext.Current.CancellationToken);
-
-        // Assert
-        syntax.Sources.ShouldBe([1]);
     }
 
     [UnixFact]
@@ -98,7 +80,7 @@ public sealed class PowerShellProgramTests
         // Arrange
         using HomeScenario home = new();
         PowerShellProgram program = new(home.Home) { Executable = home.Program("pwsh", script) };
-        Func<Task> read = async () => await program.Read(new PowerShellQuery("$x", [], []), TestContext.Current.CancellationToken);
+        Func<Task> read = async () => await program.Read("$x", TestContext.Current.CancellationToken);
 
         // Act, Assert
         var exception = await read.ShouldThrow<InvalidOperationException>();

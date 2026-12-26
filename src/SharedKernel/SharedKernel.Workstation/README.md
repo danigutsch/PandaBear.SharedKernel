@@ -11,14 +11,13 @@ with its own steps in a `ConvergenceRun`. Targets .NET 11.
 | `HyperVFirewallStep` | Hyper-V firewall rules of a WSL distribution, limited to declared peers and confirmed addresses of the host |
 | `UfwStep` | ufw rules, and that ufw is enabled |
 | `LibvirtNetworksStep` | libvirt networks that are defined but do not run |
-| `HomeFilesStep` | files and symbolic links of the home directory: copies, templates, merged JSON objects, single lines, Git configurations, a PowerShell profile, and the settings of Windows Terminal |
+| `HomeFilesStep` | files and symbolic links of the home directory: copies, templates, merged JSON objects, single lines, Git configurations, a script that the PowerShell profile runs, and the settings of Windows Terminal |
 | `PrivateFilesStep` | files that only their owner can read, with values of a decrypted document |
 | `SshClientStep` | hosts with pinned keys that the SSH client of the account knows |
 | `AuthorizedKeysStep` | public keys that may log in to the account, beside the entries that it does not manage |
 | `SshListenerStep` | the OpenSSH server of Debian or Ubuntu, which listens only while the account has an authorized key |
-| `EngineIdentityStep` | the certificate and the private key of one end of a TLS connection to a container engine |
-| `EngineServerStep` | a systemd user unit that offers rootless Podman at the loopback address, only with TLS and a client certificate |
-| `EngineClientStep` | the Podman connection and the Docker variables of a Windows account for that engine |
+| `EngineServerStep` | the private API socket of a rootless Podman, and units that must be off, such as one that offers it on the network |
+| `EngineClientStep` | one named Podman connection that reaches such an engine through SSH |
 | `WslConfStep` | keys of `/etc/wsl.conf` |
 | `WslJournalStep` | limits of systemd-journald in a WSL distribution |
 | `SystemFilesStep` | files below `/etc` that root installs from the repository |
@@ -90,14 +89,15 @@ not prevent.
 
 ## Container engine
 
-`EngineIdentity.ParseDocument` accepts one certificate that a private authority issued directly for exactly one end of the
-connection, and its messages quote nothing of it. `EngineIdentityStep` publishes the files together under a lock that
-`EngineServerStep` and `EngineClientStep` also take. On Linux the directory has the permissions `0700` and each new file `0600`. On
-Windows only the account is in the access control lists. `EngineClientStep` reads and sets variables through
-`IEngineClientEnvironment`. The [tool README](../../../tools/SharedKernel.Workstation.Tool/README.md#container-engine) has the
-document, the checks of the certificates, and the limits.
+`EngineServerStep` enables `podman.socket`, which Podman ships, and turns off the units that the declaration forbids. `EngineClientStep` runs
+`podman system connection` with the absolute path that it gets, and refuses to run elevated or without a pinned key of the SSH server in `.ssh/known_hosts`. Neither opens a connection, reads a private key, or
+pins the key of the server itself. The [tool README](../../../tools/SharedKernel.Workstation.Tool/README.md#container-engine) has the
+prerequisites, how to pin that key for Podman, and the limits.
 
-`WslHealthNotifier` takes the secret as a string, which cannot be cleared from memory. A handler that you pass decides about
+## Notifications
+
+`WslHealthRecipient.ParseDocument` reads the address and the secret for a `WslHealthNotifier` from a protected document, and its messages
+quote nothing of it. Both stay in managed memory, which cannot be cleared. A handler that you pass decides about
 redirects, cookies, and revocation itself; the default one follows no redirect.
 
 ## Elevation
@@ -142,7 +142,7 @@ path instead.
 
 ## Platforms
 
-Every type loads on every platform. `WindowsAcPowerStore`, `HyperVFirewallStep`, and `EngineClientStep` work on Windows, `EngineIdentityStep` on Linux and Windows, `HomeFilesStep` everywhere except for its kind `git-home`, `PrivateFilesStep` everywhere, `SshClientStep` on Linux and macOS, and the others on Linux.
+Every type loads on every platform. `WindowsAcPowerStore` and `HyperVFirewallStep` work on Windows, `HomeFilesStep` everywhere except for its kind `git-home`, `EngineClientStep` and `PrivateFilesStep` everywhere, `SshClientStep` on Linux and macOS, and the others on Linux.
 `WindowsAcPowerStore` writes its marker below the registry key that the declaration names, and nothing else there.
 
 The library uses source-generated JSON and platform calls, so it supports trimming and NativeAOT.

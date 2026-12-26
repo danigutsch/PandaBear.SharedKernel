@@ -1,27 +1,33 @@
-using System.Runtime.Versioning;
 using System.Text.Json.Nodes;
 
 namespace SharedKernel.Workstation.Tests.Unit;
 
-/// <summary>A Windows account with WSL, Podman, and environment variables. The files have Unix permissions, so the tests run on Linux.</summary>
-[SupportedOSPlatform("linux")]
-internal sealed class EngineClientScenario : IEngineClientEnvironment, IDisposable
+/// <summary>An account whose Podman keeps connections as the commands tell it, and which knows the key of the declared server.</summary>
+internal sealed class EngineClientScenario : IDisposable
 {
-    private const string Podman = "/example/podman.exe";
+    /// <summary>The path of the file with the known servers in the home directory.</summary>
+    public const string KnownHosts = ".ssh/known_hosts";
+
+    /// <summary>The address of the declared connection.</summary>
+    public const string Address = "ssh://example@server.example.invalid:2222/run/user/1234/podman/podman.sock";
+
+    private static readonly string Podman = Path.GetFullPath("/example/podman");
 
     /// <summary>Creates an account without a connection.</summary>
-    /// <param name="hasIdentity">Whether a client identity is installed.</param>
-    public EngineClientScenario(bool hasIdentity = true)
+    public EngineClientScenario()
     {
         Runner = ScriptedProcessRunner.Answering(Answer);
-        if (hasIdentity)
-        {
-            Home.Install(EngineCertificates.Identity(EngineRole.Client));
-        }
+        Knows($"{Pin()}\n");
     }
 
-    /// <summary>Gets the directory of the local application data.</summary>
+    /// <summary>Gets the home directory, which is temporary.</summary>
     public HomeScenario Home { get; } = new();
+
+    /// <summary>Gets the path of the declared identity file, which does not exist.</summary>
+    public string Identity => Home.PathOf(".ssh/id_example");
+
+    /// <summary>Gets the command that adds the declared connection.</summary>
+    public string Add => $"add --identity {Identity} example {Address}";
 
     /// <summary>Gets the runner of the account.</summary>
     public ScriptedProcessRunner Runner { get; }
@@ -29,99 +35,95 @@ internal sealed class EngineClientScenario : IEngineClientEnvironment, IDisposab
     /// <summary>Gets the connections of Podman.</summary>
     public JsonArray Connections { get; } = [];
 
-    /// <summary>Gets the variables of the account.</summary>
-    public Dictionary<string, string> Values { get; } = [];
-
-    /// <summary>Gets the variables that only the terminal has.</summary>
-    public Dictionary<string, string> Terminal { get; } = [];
-
-    /// <summary>Gets the variables in the order in which they were set.</summary>
-    public List<string> Writes { get; } = [];
-
-    /// <summary>Gets or sets a variable that Windows refuses.</summary>
-    public string? Refused { get; set; }
-
-    /// <summary>Gets or sets a variable that Windows does not keep.</summary>
-    public string? Dropped { get; set; }
-
     /// <summary>Gets or sets whether the process has administrator rights.</summary>
     public bool IsElevated { get; set; }
-
-    /// <summary>Gets or sets whether Podman loses the private key of a new connection.</summary>
-    public bool LosesKey { get; set; }
-
-    /// <summary>Gets or sets the registered distributions.</summary>
-    public string Distributions { get; set; } = "Other\r\nExample\r\n";
 
     /// <summary>Gets or sets what Podman prints instead of its connections.</summary>
     public string? Printed { get; set; }
 
-    /// <summary>Gets the directory of the installed identity.</summary>
-    public string Identity => Home.PathOf("SharedKernel.Workstation/engine");
+    /// <summary>Gets or sets what happens after the first list of connections.</summary>
+    public Action? AfterFirstList { get; set; }
 
-    /// <summary>Gets the arguments of every new connection.</summary>
-    public string[] Added => [.. Runner.Runs.Where(static run => run.Arguments.Contains("add")).Select(static run => string.Join(' ', run.Arguments))];
+    /// <summary>Gets the changing commands so far, without <c>system connection</c>.</summary>
+    public string[] Changes => [.. Runner.Runs.Where(static run => run.Arguments[2] != "list").Select(static run => string.Join(' ', run.Arguments.Skip(2)))];
 
-    /// <summary>Returns a connection as Podman prints it.</summary>
-    public static JsonObject Connection(string name, string uri, bool isDefault) => new()
+    /// <summary>Returns a declaration of the connection.</summary>
+    public static EngineClientDeclaration Declaration(string host = "server.example.invalid", bool makeDefault = false) =>
+        new("example", "example", host, "/run/user/1234/podman/podman.sock", "~/.ssh/id_example", 2222, makeDefault);
+
+    /// <summary>Returns a line with a synthetic key of a server, by default the declared one.</summary>
+    public static string Pin(string host = "[server.example.invalid]:2222") => $"{host} ssh-ed25519 {SshKeys.Ed25519(1)}";
+
+    /// <summary>Replaces the known servers of the account.</summary>
+    public EngineClientScenario Knows(string text)
     {
-        ["Name"] = name,
-        ["URI"] = uri,
-        ["ReadWrite"] = true,
-        ["Default"] = isDefault,
-        ["Other"] = 1,
-    };
+        _ = Home.WithInstalled(KnownHosts, text);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(Home.PathOf(".ssh"), HomeFileModes.OwnerOnlyDirectory);
+            File.SetUnixFileMode(Home.PathOf(KnownHosts), HomeFileModes.OwnerOnly);
+        }
+
+        return this;
+    }
+
+    /// <summary>Adds a connection, by default the declared one.</summary>
+    public EngineClientScenario With(string name = "example", string? uri = Address, string? identity = null, bool isDefault = false, string? changed = null)
+    {
+        Connections.Add(new JsonObject
+        {
+            ["Name"] = name,
+            ["URI"] = uri,
+            [nameof(Identity)] = identity ?? Identity,
+            ["IsMachine"] = changed == "machine",
+            ["ReadWrite"] = changed != "read-only",
+            ["Default"] = isDefault,
+            ["Other"] = 1,
+        });
+        return this;
+    }
 
     /// <summary>Creates the step.</summary>
-    public EngineClientStep Step(EngineDeclaration? declaration = null) => new(declaration ?? EngineCertificates.Declaration, Home.Home, Podman, this, Runner)
-    {
-        IsElevated = IsElevated,
-    };
-
-    /// <inheritdoc />
-    public string? Persistent(string name) => Values.GetValueOrDefault(name);
-
-    /// <inheritdoc />
-    public string? Session(string name) => Terminal.GetValueOrDefault(name) ?? Values.GetValueOrDefault(name);
-
-    /// <inheritdoc />
-    public void SetPersistent(string name, string value)
-    {
-        if (name == Refused)
-        {
-            throw new IOException("The registry refused the value.");
-        }
-
-        Writes.Add(name);
-        if (name != Dropped)
-        {
-            Values[name] = value;
-        }
-    }
+    public EngineClientStep Step(EngineClientDeclaration? declaration = null) =>
+        new(declaration ?? Declaration(), Home.Home, Podman, Runner) { IsElevated = IsElevated };
 
     /// <inheritdoc />
     public void Dispose() => Home.Dispose();
 
     private ProcessOutput Answer(RecordedProcessRun run)
     {
-        if (run.FileName.EndsWith("wsl.exe", StringComparison.Ordinal))
-        {
-            return new ProcessOutput(0, Distributions);
-        }
-
         run.FileName.ShouldBe(Podman);
-        if (run.Arguments is ["system", "connection", "add", "--default", var name, "--tls-ca", var ca, "--tls-cert", var certificate, "--tls-key", var key, var uri])
+        run.Arguments.Take(2).ShouldBe(["system", "connection"]);
+        switch (run.Arguments.Skip(2).ToArray())
         {
-            var added = Connection(name, uri, isDefault: true);
-            added["TLSCA"] = ca;
-            added["TLSCert"] = certificate;
-            added["TLSKey"] = LosesKey ? null : key;
-            Connections.Clear();
-            Connections.Add(added);
-            return new ProcessOutput(0, string.Empty);
+            case ["list", "--format", "json"]:
+                var printed = Printed ?? Connections.ToJsonString();
+                AfterFirstList?.Invoke();
+                AfterFirstList = null;
+                return new ProcessOutput(0, printed);
+            case ["remove", var name]:
+                Connections.Remove(Named(name));
+                break;
+            case ["default", var name]:
+                Select(name);
+                break;
+            case ["add", "--identity", var identity, var name, var uri]:
+                _ = With(name, uri, identity, isDefault: Connections.Count == 0);
+                break;
+            default:
+                return new ProcessOutput(125, string.Empty, "unknown command");
         }
 
-        string.Join(' ', run.Arguments).ShouldBe("system connection list --format json");
-        return new ProcessOutput(0, Printed ?? Connections.ToJsonString());
+        return new ProcessOutput(0, string.Empty);
     }
+
+    private void Select(string name)
+    {
+        foreach (var connection in Connections)
+        {
+            connection!["Default"] = (string?)connection["Name"] == name;
+        }
+    }
+
+    private JsonNode? Named(string name) => Connections.Single(connection => (string?)connection!["Name"] == name);
 }

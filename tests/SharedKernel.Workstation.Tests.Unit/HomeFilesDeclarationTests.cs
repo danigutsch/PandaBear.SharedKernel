@@ -4,6 +4,9 @@ namespace SharedKernel.Workstation.Tests.Unit;
 [Trait(TestTraitNames.CapabilityName, "HomeFiles")]
 public sealed class HomeFilesDeclarationTests
 {
+    private const string ScriptRule =
+        "files of the kind powershell-profile must have a target that ends with .ps1 and is not below a directory named Documents, which Windows can redirect.";
+
     [Theory]
     [InlineData("../outside", "target", "managed", false, null, "files[0].source must be a path")]
     [InlineData("source", "../outside", "managed", false, null, "files[0].target must be a path")]
@@ -116,36 +119,15 @@ public sealed class HomeFilesDeclarationTests
     }
 
     [Theory]
-    [InlineData("BEGIN", "# END", "powerShell.begin must be a comment")]
-    [InlineData("# ", "# END", "powerShell.begin must be a comment")]
-    [InlineData("# BEGIN\n", "# END", "powerShell.begin must be a comment")]
-    [InlineData("# BEGIN", "# END ", "powerShell.end must be a comment")]
-    [InlineData("# BEGIN", "# BEGIN 2", "powerShell.end must not start like begin.")]
-    [InlineData("# BEGIN 1", "# BEGIN", "powerShell.end must not start like begin.")]
-    public void A_marker_that_is_no_comment_line_is_refused(string begin, string end, string expected)
+    [InlineData(ScriptRule, ".config/example/profile")]
+    [InlineData(ScriptRule, "Documents/example/profile.ps1")]
+    [InlineData(ScriptRule, "example/documents/profile.ps1")]
+    [InlineData("files must have at most one file of the kind powershell-profile.", "a/profile.ps1", "b/profile.ps1")]
+    [InlineData(null, ".config/example/profile.ps1")]
+    public void A_script_of_the_profile_is_one_file_outside_the_documents(string? expected, params string[] targets)
     {
         // Arrange
-        HomeFilesDeclaration declaration = new([], powerShell: new PowerShellDeclaration(begin, end));
-
-        // Act
-        var problem = declaration.Problem;
-
-        // Assert
-        problem.ShouldNotBeNull().ShouldStartWith(expected, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData(false, "files of the kind powershell-profile need the property powerShell.", "PowerShell/Microsoft.PowerShell_profile.ps1")]
-    [InlineData(true, "files of the kind powershell-profile must have a target that ends with PowerShell/Microsoft.PowerShell_profile.ps1.", "PowerShell/other.ps1")]
-    [InlineData(true, "files of the kind powershell-profile must have a target that ends with PowerShell/Microsoft.PowerShell_profile.ps1.", "Microsoft.PowerShell_profile.ps1")]
-    [InlineData(true, "files must have at most one file of the kind powershell-profile.", "a/PowerShell/Microsoft.PowerShell_profile.ps1", "b/PowerShell/Microsoft.PowerShell_profile.ps1")]
-    [InlineData(true, null, "Documents/PowerShell/Microsoft.PowerShell_profile.ps1")]
-    public void A_profile_needs_markers_and_the_name_of_a_profile(bool hasMarkers, string? expected, params string[] targets)
-    {
-        // Arrange
-        HomeFilesDeclaration declaration = new(
-            [.. targets.Select(static target => new HomeFile("source", target, "powershell-profile"))],
-            powerShell: hasMarkers ? new PowerShellDeclaration("# BEGIN", "# END") : null);
+        HomeFilesDeclaration declaration = new([.. targets.Select(static target => new HomeFile("source", target, "powershell-profile"))]);
 
         // Act
         var problem = declaration.Problem;

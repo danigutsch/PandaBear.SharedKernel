@@ -42,7 +42,18 @@ public sealed class WorkstationConfigurationTests
               "sshClient": { "fragment": "example.conf", "knownHosts": "example_hosts" },
               "authorizedKeys": { "marker": "# Example authorized_keys v1", "recovery": ".example-recovery" },
               "sshListener": { "port": 2222, "account": "example", "hardening": "ssh/hardening.conf" },
-              "engine": { "connection": "example", "port": 24443, "clientName": "example-client", "distribution": "Example", "testcontainersUserId": 1234 },
+              "engine": {
+                "server": { "forbiddenUnits": ["example-relay.service"] },
+                "client": {
+                  "connection": "example",
+                  "user": "example",
+                  "host": "server.example.invalid",
+                  "port": 2222,
+                  "socketPath": "/run/user/1234/podman/podman.sock",
+                  "identityFile": "~/.ssh/id_example",
+                  "makeDefault": true
+                }
+              },
               "wsl": {
                 "conf": { "boot": { "systemd": "true" } },
                 "journal": { "SystemMaxUse": "1G" },
@@ -81,7 +92,9 @@ public sealed class WorkstationConfigurationTests
         configuration.SshClient!.KnownHosts.ShouldBe("example_hosts");
         configuration.AuthorizedKeys!.Recovery.ShouldBe(".example-recovery");
         configuration.SshListener!.Port.ShouldBe(2222);
-        configuration.Engine!.TestcontainersUserId.ShouldBe(1234u);
+        configuration.Engine!.Server!.ForbiddenUnits.ShouldBe(["example-relay.service"]);
+        configuration.Engine.Client!.Port.ShouldBe(2222);
+        configuration.Engine.Client.MakeDefault.ShouldBeTrue();
         configuration.Wsl!.Conf["boot"]["systemd"].ShouldBe("true");
         configuration.Wsl.Journal["SystemMaxUse"].ShouldBe("1G");
         configuration.Wsl.Health!.NotifyUser.ShouldBe("example");
@@ -223,7 +236,9 @@ public sealed class WorkstationConfigurationTests
     [InlineData("""{ "version": 1, "sshClient": { "fragment": "config", "knownHosts": "a" } }""", "$.sshClient.fragment must be")]
     [InlineData("""{ "version": 1, "authorizedKeys": { "marker": "# a" } }""", "is not valid at $.authorizedKeys")]
     [InlineData("""{ "version": 1, "sshListener": { "port": 0, "account": "a", "hardening": "a" } }""", "$.sshListener.port must be")]
-    [InlineData("""{ "version": 1, "engine": { "connection": "a", "port": 1, "clientName": "a", "distribution": "a" } }""", "$.engine.port must be")]
+    [InlineData("""{ "version": 1, "engine": { "server": { "forbiddenUnits": ["-a"] } } }""", "$.engine.server.forbiddenUnits[0] must be")]
+    [InlineData("""{ "version": 1, "engine": { "client": { "connection": "a", "user": "a", "host": "a", "socketPath": "a", "identityFile": "/a" } } }""", "$.engine.client.socketPath must be")]
+    [InlineData("""{ "version": 1, "engine": { "client": { "connection": "a" } } }""", "is not valid at $.engine.client")]
     [InlineData("""{ "version": 1, "wsl": { "journal": { "Storage": "none" } } }""", "$.wsl.journal.Storage must be")]
     [InlineData("""{ "version": 1, "wsl": { "health": { "processors": 0 } } }""", "$.wsl.health.processors must be")]
     [InlineData("""{ "version": 1, "systemFiles": { "files": [null] } }""", "$.systemFiles.files[0].source is missing.")]

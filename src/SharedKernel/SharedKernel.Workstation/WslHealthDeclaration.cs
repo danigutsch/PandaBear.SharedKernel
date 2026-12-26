@@ -6,11 +6,17 @@ namespace SharedKernel.Workstation;
 /// <param name="processors">Optional. The exact number of processors.</param>
 /// <param name="minMemoryKiB">Optional. The least memory, as <c>MemTotal</c> of <c>/proc/meminfo</c>.</param>
 /// <param name="maxMemoryKiB">Optional. The most memory.</param>
-/// <param name="notifyAddress">Optional. The HTTPS address that gets the problems as text, without user information, query, or fragment.</param>
-/// <param name="notifyUser">Optional. The user name for the address. The secret is then its password, and otherwise a bearer token.</param>
+/// <param name="notifyAddress">
+/// Optional. The HTTPS address that gets the problems as text, without user information, query, or fragment. A <see cref="WslHealthRecipient"/>
+/// can have a confidential address instead.
+/// </param>
+/// <param name="notifyUser">Optional. The user name that a password is for.</param>
 public sealed class WslHealthDeclaration(
     int? processors = null, long? minMemoryKiB = null, long? maxMemoryKiB = null, string? notifyAddress = null, string? notifyUser = null)
 {
+    /// <summary>What a user name must be.</summary>
+    internal const string UserRule = "must have only ASCII letters, digits, ., _, -, and @, and not start with -.";
+
     private const int MaxUrlLength = 2048;
 
     /// <summary>The unspecified, loopback, private, shared, and link-local ranges.</summary>
@@ -48,16 +54,19 @@ public sealed class WslHealthDeclaration(
         _ when Processors is <= 0 => "processors must be positive.",
         _ when MinMemoryKiB is <= 0 => "minMemoryKiB must be positive.",
         _ when MaxMemoryKiB is <= 0 || MaxMemoryKiB < MinMemoryKiB => "maxMemoryKiB must be positive and at least minMemoryKiB.",
-        _ when NotifyAddress is not null && !IsPlainAddress(NotifyAddress) =>
-            "notifyAddress must be an https address of at most 2048 characters without user information, query, fragment, and spaces.",
-        _ when NotifyAddress is not null && IsLocal(new Uri(NotifyAddress)) =>
-            "notifyAddress must not name this host, a local name, or an address of a private, link-local, loopback, or translated range.",
-        _ when NotifyUser is not null && NotifyAddress is null => "notifyUser needs notifyAddress.",
-
-        // WHY: Basic authentication ends the name at the first colon, so another part would become the password.
-        _ when NotifyUser is not null && !DeclarationRules.IsName(NotifyUser, "._-@") => "notifyUser must have only ASCII letters, digits, ., _, -, and @, and not start with -.",
+        _ when NotifyAddress is not null && AddressProblem(NotifyAddress) is { } problem => $"notifyAddress {problem}",
+        _ when NotifyUser is not null && !IsUser(NotifyUser) => $"notifyUser {UserRule}",
         _ => null,
     };
+
+    /// <summary>Returns why a value is no address for a notification, without quoting it, or <see langword="null"/>.</summary>
+    internal static string? AddressProblem(string value) =>
+        !IsPlainAddress(value) ? "must be an https address of at most 2048 characters without user information, query, fragment, and spaces."
+        : IsLocal(new Uri(value)) ? "must not name this host, a local name, or an address of a private, link-local, loopback, or translated range."
+        : null;
+
+    /// <summary>Reports whether a value is a user name. Basic authentication ends the name at the first colon, so another part would become the password.</summary>
+    internal static bool IsUser(string value) => DeclarationRules.IsName(value, "._-@");
 
     /// <summary>Reports whether the host is this one, a local name, or a literal address of a range that is not public. A name is not resolved.</summary>
     private static bool IsLocal(Uri address)

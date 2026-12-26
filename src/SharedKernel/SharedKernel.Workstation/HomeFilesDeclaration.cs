@@ -10,15 +10,13 @@ namespace SharedKernel.Workstation;
 /// <param name="linkDirectory">The directory of <paramref name="links"/> below the home directory. It is required with links.</param>
 /// <param name="links">The symbolic links in <paramref name="linkDirectory"/>.</param>
 /// <param name="git">What the files of the Git kinds share. It is required with such a file.</param>
-/// <param name="powerShell">The markers of a file of the kind <c>powershell-profile</c>. They are required with such a file.</param>
 /// <exception cref="ArgumentNullException"><paramref name="files"/> is <see langword="null"/>.</exception>
 public sealed class HomeFilesDeclaration(
     IReadOnlyList<HomeFile> files,
     IReadOnlyDictionary<string, string>? variables = null,
     string? linkDirectory = null,
     IReadOnlyList<HomeLink>? links = null,
-    GitDeclaration? git = null,
-    PowerShellDeclaration? powerShell = null)
+    GitDeclaration? git = null)
 {
     /// <summary>Gets the files.</summary>
     public IReadOnlyList<HomeFile> Files { get; } = files ?? throw new ArgumentNullException(nameof(files));
@@ -35,9 +33,6 @@ public sealed class HomeFilesDeclaration(
     /// <summary>Gets what the files of the Git kinds share, or <see langword="null"/>.</summary>
     public GitDeclaration? Git { get; } = git;
 
-    /// <summary>Gets the markers of the managed block of a PowerShell profile, or <see langword="null"/>.</summary>
-    public PowerShellDeclaration? PowerShell { get; } = powerShell;
-
     /// <summary>Gets why the declaration is invalid, or <see langword="null"/>.</summary>
     internal string? Problem =>
         Entries(Files, "files", static file => file is null ? "target is missing." : file.Problem)
@@ -48,15 +43,12 @@ public sealed class HomeFilesDeclaration(
         ?? (Git?.Problem is { } problem ? $"git.{problem}" : GitDeclaration.ProblemOf(Git, Files))
         ?? PowerShellProblem;
 
-    private string? PowerShellProblem => PowerShell?.Problem is { } problem
-        ? $"powerShell.{problem}"
-        : Files.Where(static file => file.Kind == HomeFileKinds.PowerShell).ToArray() switch
-        {
-            [] => null,
-            _ when PowerShell is null => $"files of the kind {HomeFileKinds.PowerShell} need the property powerShell.",
-            [var file] => PowerShellProfile.TargetProblem(file.Target) is { } target ? $"files of the kind {HomeFileKinds.PowerShell} {target}" : null,
-            _ => $"files must have at most one file of the kind {HomeFileKinds.PowerShell}.",
-        };
+    private string? PowerShellProblem => Files.Where(static file => file.Kind == HomeFileKinds.PowerShell).ToArray() switch
+    {
+        [] => null,
+        [var file] => PowerShellProfile.TargetProblem(file.Target) is { } target ? $"files of the kind {HomeFileKinds.PowerShell} {target}" : null,
+        _ => $"files must have at most one file of the kind {HomeFileKinds.PowerShell}.",
+    };
 
     private string? LinkDirectoryProblem => LinkDirectory is null
         ? Links.Count == 0 ? null : "linkDirectory is missing."

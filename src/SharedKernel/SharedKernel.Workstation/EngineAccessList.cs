@@ -1,6 +1,6 @@
 namespace SharedKernel.Workstation;
 
-/// <summary>The owner and the access control list of a Windows object, and what an engine identity requires of them. Every check fails closed.</summary>
+/// <summary>The owner and the access control list of a Windows object, and what a private or trusted file requires of them. Every check fails closed.</summary>
 /// <param name="Owner">The security identifier of the owner, or <see langword="null"/>.</param>
 /// <param name="IsProtected">Whether the list takes no entries from its parent.</param>
 /// <param name="IsLink">Whether the object is a reparse point, such as a junction.</param>
@@ -24,7 +24,7 @@ internal sealed record EngineAccessList(string? Owner, bool IsProtected, bool Is
         && Rules.All(rule => rule.IsAllowed && rule.Account == account)
         && Rules.Any(static rule => !rule.IsForContentOnly && (rule.Rights & (ReadData | 0x10000000 | 0x80000000)) != 0);
 
-    /// <summary>Reports whether only the account, the administrators, and the system can change a directory on the way to the identity.</summary>
+    /// <summary>Reports whether only the account, the administrators, and the system can change a directory on the way to a file, or a trusted file.</summary>
     /// <param name="account">The security identifier of the account.</param>
     public bool IsTrustedAncestor(string account) =>
         !IsLink

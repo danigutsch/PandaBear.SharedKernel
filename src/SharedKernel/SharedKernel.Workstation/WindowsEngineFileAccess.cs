@@ -4,7 +4,7 @@ using System.Security.Principal;
 
 namespace SharedKernel.Workstation;
 
-/// <summary>Keeps an engine identity private with Windows access control lists. <see cref="EngineAccessList"/> decides which lists are private.</summary>
+/// <summary>Keeps files private with Windows access control lists. <see cref="EngineAccessList"/> decides which lists are private.</summary>
 [SupportedOSPlatform("windows")]
 internal sealed class WindowsEngineFileAccess : EngineFileAccess
 {
@@ -23,12 +23,6 @@ internal sealed class WindowsEngineFileAccess : EngineFileAccess
     public override void CreateDirectory(string path)
     {
         new DirectoryInfo(path).Create(Private(new DirectorySecurity(), InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit));
-        RequireDirectory(path);
-    }
-
-    /// <inheritdoc />
-    public override void RequireDirectory(string path)
-    {
         DirectoryInfo directory = new(path);
         if (!directory.Exists || !Describe(directory.GetAccessControl(), directory.Attributes).IsPrivateTo(_account.Value, isDirectory: true))
         {
@@ -60,10 +54,6 @@ internal sealed class WindowsEngineFileAccess : EngineFileAccess
             throw;
         }
     }
-
-    /// <inheritdoc />
-    protected override FileStream OpenForReading(string path, bool isPublic) =>
-        Checked(new FileInfo(path), new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, bufferSize: 0));
 
     private static SecurityIdentifier CurrentAccount()
     {

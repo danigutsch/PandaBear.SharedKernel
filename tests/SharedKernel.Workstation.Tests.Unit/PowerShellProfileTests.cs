@@ -1,183 +1,181 @@
+using System.Runtime.Versioning;
 using System.Text;
-using static SharedKernel.Workstation.Tests.Unit.ProfileScenario;
+using SharedKernel.IO;
+using static SharedKernel.Workstation.Tests.Unit.ReportedProfileScenario;
 
 namespace SharedKernel.Workstation.Tests.Unit;
 
-/// <summary>Tests the managed block of a PowerShell profile with a real parser. No profile runs.</summary>
+/// <summary>Tests the line that a PowerShell profile gets, with a real parser. No profile runs.</summary>
 [Trait(TestTraitNames.CapabilityName, "PowerShellProfile")]
+[UnsupportedOSPlatform("windows")]
 public sealed class PowerShellProfileTests
 {
-    [PowerShellFact]
-    public async Task A_new_profile_has_only_the_block()
+    [Fact(SkipType = typeof(ReportedProfileScenario), SkipUnless = nameof(IsAvailable), Skip = UnavailableReason)]
+    public async Task A_new_profile_has_only_the_line_that_runs_the_managed_script()
     {
         // Arrange
-        using HomeScenario home = new();
-        var step = Step(home);
+        using ReportedProfileScenario profiles = new();
 
         // Act
-        var report = await StepRun.Apply(step);
+        var report = await StepRun.Apply(profiles.Step());
 
         // Assert
         report.IsComplete.ShouldBeTrue(report.Failure() ?? report.Steps[0].Observed.Reason);
-        home.Installed(Target).ShouldBe(Block("\r\n") + "\r\n");
-        await StepRun.ShouldBeSatisfied(step);
-        step.Notes.ShouldBeEmpty();
+        profiles.Home.Installed(Script).ShouldBe(Content);
+        profiles.Home.Installed(Profile).ShouldBe(profiles.Line + Environment.NewLine);
+        await StepRun.ShouldBeSatisfied(profiles.Step());
     }
 
-    [PowerShellTheory]
-    [InlineData("$mine = 1\n", "utf-8", false, "\n", "")]
-    [InlineData("$mine = 'caf\u00e9'\r\n$other = 1", "utf-8", true, "\r\n", "\r\n")]
-    [InlineData("$mine = 1", "utf-16", true, "\n", "\n")]
-    [InlineData("$mine = 1\n", "utf-16BE", true, "\n", "")]
-    [InlineData("$mine = 1\n", "utf-32", true, "\n", "")]
-    public async Task Text_of_the_user_keeps_its_encoding_and_its_line_ends(string text, string encoding, bool hasMark, string newLine, string added)
+    [Theory(SkipType = typeof(ReportedProfileScenario), SkipUnless = nameof(IsAvailable), Skip = UnavailableReason)]
+    [InlineData("$mine = 1\n", "utf-8", false, "", "\n")]
+    [InlineData("$mine = 'caf\u00e9'\r\n$other = 1", "utf-8", true, "\r\n", "")]
+    [InlineData("$mine = 1", "utf-16", true, "\n", "")]
+    [InlineData("$mine = 1\r\n", "utf-16BE", true, "", "\r\n")]
+    [InlineData("$mine = 1\n", "utf-32", true, "", "\n")]
+    public async Task Text_of_the_user_keeps_its_encoding_its_line_ends_and_its_last_line_end(string text, string encoding, bool hasMark, string before, string after)
     {
         // Arrange
-        using HomeScenario home = new();
+        using ReportedProfileScenario profiles = new();
         var written = Encoding.GetEncoding(encoding);
         byte[] original = [.. hasMark ? written.GetPreamble() : [], .. written.GetBytes(text)];
-        home.WithInstalled(Target, string.Empty);
-        await File.WriteAllBytesAsync(home.PathOf(Target), original, TestContext.Current.CancellationToken);
 
         // Act
-        var report = await StepRun.Apply(Step(home));
+        var report = await StepRun.Apply(profiles.WithProfile(original).Step());
 
         // Assert
         report.IsComplete.ShouldBeTrue(report.Failure() ?? report.Steps[0].Observed.Reason);
-        var content = await File.ReadAllBytesAsync(home.PathOf(Target), TestContext.Current.CancellationToken);
-        content.ShouldBe([.. original, .. written.GetBytes(added + Block(newLine) + newLine)]);
+        var content = await File.ReadAllBytesAsync(profiles.Home.PathOf(Profile), TestContext.Current.CancellationToken);
+        content.ShouldBe([.. original, .. written.GetBytes(before + profiles.Line + after)]);
+        await StepRun.ShouldBeSatisfied(profiles.Step());
     }
 
-    [PowerShellFact]
-    public async Task Another_source_replaces_the_block_in_its_place()
+    [Theory(SkipType = typeof(ReportedProfileScenario), SkipUnless = nameof(IsAvailable), Skip = UnavailableReason)]
+    [InlineData("if ($x) { return }\nreturn\n$never = 1\n", "if ($x) { return }\n", "return\n$never = 1\n")]
+    [InlineData("$mine = 1; exit", "$mine = 1; \n", "exit")]
+    [InlineData("throw 'example'\n", "", "throw 'example'\n")]
+    public async Task The_line_comes_before_the_statement_that_ends_the_script(string installed, string before, string after)
     {
         // Arrange
-        using HomeScenario home = new();
-        home.WithInstalled(Target, $"$before = 1\n{Block("\n", "$old = 1")}\n\n$after = 1");
+        ArgumentNullException.ThrowIfNull(installed);
+        using ReportedProfileScenario profiles = new();
 
         // Act
-        var report = await StepRun.Apply(Step(home));
+        var report = await StepRun.Apply(profiles.WithProfile(Encoding.UTF8.GetBytes(installed)).Step());
 
         // Assert
         report.IsComplete.ShouldBeTrue(report.Failure() ?? report.Steps[0].Observed.Reason);
-        home.Installed(Target).ShouldBe($"$before = 1\n{Block("\n")}\n\n$after = 1");
+        profiles.Home.Installed(Profile).ShouldBe($"{before}{profiles.Line}\n{after}");
+        await StepRun.ShouldBeSatisfied(profiles.Step());
     }
 
-    [PowerShellFact]
-    public async Task The_block_comes_before_the_statement_that_ends_the_script()
+    [Theory(SkipType = typeof(ReportedProfileScenario), SkipUnless = nameof(IsAvailable), Skip = UnavailableReason)]
+    [InlineData(". '{0}'")]
+    [InlineData(".   \"{0}\" # mine")]
+    [InlineData(". {0}")]
+    [InlineData(". '{0}'; return")]
+    public async Task A_line_of_the_user_that_names_the_script_counts(string line)
     {
         // Arrange
-        using HomeScenario home = new();
-        home.WithInstalled(Target, "if ($x) { return }\nreturn\n$never = 1\n");
-        var step = Step(home);
+        ArgumentNullException.ThrowIfNull(line);
+        using ReportedProfileScenario profiles = new();
+        var installed = $"$mine = 1\n{line.Replace("{0}", profiles.Home.PathOf(Script), StringComparison.Ordinal)}\n";
 
         // Act
-        var report = await StepRun.Apply(step);
+        _ = await StepRun.Apply(profiles.WithProfile(Encoding.UTF8.GetBytes(installed)).Step());
+
+        // Assert
+        profiles.Home.Installed(Profile).ShouldBe(installed);
+        await StepRun.ShouldBeSatisfied(profiles.Step());
+    }
+
+    [Theory(SkipType = typeof(ReportedProfileScenario), SkipUnless = nameof(IsAvailable), Skip = UnavailableReason)]
+    [InlineData(". \"$HOME/.config/example/profile.ps1\"")]
+    [InlineData("# . '{0}'")]
+    [InlineData("if ($mine) { . '{0}' }")]
+    [InlineData("& '{0}'")]
+    [InlineData(". '{0}' example")]
+    [InlineData(". '{0}' &")]
+    [InlineData(". 'profile.ps1'")]
+    [InlineData(". '{0}.other'")]
+    [InlineData("$text = @'\n. '{0}'\n'@")]
+    public async Task A_line_that_does_not_surely_run_the_script_does_not_count(string line)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(line);
+        using ReportedProfileScenario profiles = new();
+        var installed = line.Replace("{0}", profiles.Home.PathOf(Script), StringComparison.Ordinal) + "\n";
+
+        // Act
+        var report = await StepRun.Apply(profiles.WithProfile(Encoding.UTF8.GetBytes(installed)).Step());
 
         // Assert
         report.IsComplete.ShouldBeTrue(report.Failure() ?? report.Steps[0].Observed.Reason);
-        home.Installed(Target).ShouldBe($"if ($x) {{ return }}\n{Block("\n")}\nreturn\n$never = 1\n");
-        await StepRun.ShouldBeSatisfied(step);
+        profiles.Home.Installed(Profile).ShouldBe($"{installed}{profiles.Line}\n");
     }
 
-    [PowerShellFact]
-    public async Task A_block_that_was_changed_by_hand_is_kept()
-    {
-        // Arrange
-        using HomeScenario home = new();
-        var edited = Block("\n").Replace(Body, Body + "\n$mine = 1", StringComparison.Ordinal);
-        home.WithInstalled(Target, edited);
-
-        // Act
-        var observation = await StepRun.Plan(Step(home));
-
-        // Assert
-        observation.Reason.ShouldBe($"{Target}: The managed block was changed by hand. Move your changes out of it, and remove the block with its markers.");
-        home.Installed(Target).ShouldBe(edited);
-    }
-
-    [PowerShellTheory]
-    [InlineData("# BEGIN example\n")]
-    [InlineData("# END example\n")]
-    [InlineData("# END example\n# BEGIN example\n")]
-    [InlineData("# BEGIN example\n# END example\n# BEGIN example\n# END example\n")]
-    [InlineData("$x = @'\n# BEGIN example\n# END example\n'@\n")]
-    [InlineData("if ($x) {\n# BEGIN example\n# END example\n}\n")]
-    [InlineData("return\n# BEGIN example\n# END example\n")]
-    public async Task Markers_that_are_not_clear_stop_the_step(string installed)
-    {
-        // Arrange
-        using HomeScenario home = new();
-        home.WithInstalled(Target, installed);
-
-        // Act
-        var observation = await StepRun.Plan(Step(home));
-
-        // Assert
-        observation.Reason.ShouldBe($"{Target}: The markers of the managed block are repeated, incomplete, or inside other code. Review the profile first.");
-    }
-
-    [PowerShellTheory]
+    [Theory(SkipType = typeof(ReportedProfileScenario), SkipUnless = nameof(IsAvailable), Skip = UnavailableReason)]
     [InlineData("if (")]
     [InlineData("begin { }\n")]
-    public async Task A_profile_that_cannot_take_a_block_stops_the_step(string installed)
+    public async Task A_profile_that_cannot_take_a_line_stops_the_step(string installed)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(installed);
+        using ReportedProfileScenario profiles = new();
+
+        // Act
+        var report = await StepRun.Apply(profiles.WithProfile(Encoding.UTF8.GetBytes(installed)).Step());
+
+        // Assert
+        report.Steps[0].Observed.Reason.ShouldBe("PowerShell could not parse the installed profile, or it has named blocks such as begin. Correct it first.");
+        profiles.Home.Installed(Profile).ShouldBe(installed);
+        File.Exists(profiles.Home.PathOf(Script)).ShouldBeFalse();
+    }
+
+    [UnixFact]
+    public async Task A_line_that_the_parser_does_not_find_again_is_not_added()
     {
         // Arrange
         using HomeScenario home = new();
-        home.WithInstalled(Target, installed);
+        var program = home.Program("pwsh", $"case \"$5\" in *CurrentUserCurrentHost*) printf '%s' '{home.PathOf(Profile)}' ;; *) printf '%s' '{{\"sources\":[],\"stop\":null}}' ;; esac");
+        PowerShellProfile profile = new(new PowerShellProgram(home.Home) { Executable = program }, static _ => { });
+        HomeDescent script = new(home.Home, RepositoryPath.Parse(Script), AllowsGroupWrite: true);
+        Func<Task> plan = async () => await profile.Plan(script, default, TestContext.Current.CancellationToken);
 
         // Act
-        var observation = await StepRun.Plan(Step(home));
+        var exception = await plan.ShouldThrow<InvalidOperationException>();
 
         // Assert
-        observation.Reason.ShouldBe($"{Target}: PowerShell could not parse the installed profile, or it has named blocks such as begin. Correct it first.");
+        exception.Message.ShouldBe($"The line does not fit into the profile. Add it yourself: . '{home.PathOf(Script)}'");
     }
 
-    [PowerShellFact]
-    public async Task A_profile_that_runs_itself_stops_the_step()
-    {
-        // Arrange
-        using HomeScenario home = new();
-        home.WithInstalled(Target, PowerShellProfile.Source(home.PathOf(Target)));
-
-        // Act
-        var observation = await StepRun.Plan(Step(home));
-
-        // Assert
-        observation.Reason!.ShouldEndWith("runs itself. Remove that line first.", StringComparison.Ordinal);
-    }
-
-    [PowerShellTheory]
-    [InlineData("return")]
-    [InlineData("if (")]
-    [InlineData("using namespace System")]
-    [InlineData("# END example")]
-    public async Task A_source_that_would_break_the_profile_is_refused(string source)
-    {
-        // Arrange
-        using HomeScenario home = new();
-        home.WithInstalled(Target, "$mine = 1\n");
-
-        // Act
-        var observation = await StepRun.Plan(Step(home, source));
-
-        // Assert
-        observation.Reason!.ShouldStartWith($"{Target}: The source does not fit into the profile.", StringComparison.Ordinal);
-    }
-
-    [PowerShellFact]
+    [UnixFact]
     public async Task A_profile_in_an_unknown_encoding_stops_the_step()
     {
         // Arrange
-        using HomeScenario home = new();
-        home.WithInstalled(Target, string.Empty);
-        await File.WriteAllBytesAsync(home.PathOf(Target), [0x23, 0xe9], TestContext.Current.CancellationToken);
+        using ReportedProfileScenario profiles = new();
 
         // Act
-        var observation = await StepRun.Plan(Step(home));
+        var observation = await StepRun.Plan(profiles.WithProfile([0x23, 0xe9]).Step());
 
         // Assert
-        observation.Reason.ShouldBe($"{Target}: The profile must be UTF-8, or another Unicode text with a byte order mark.");
+        observation.Reason.ShouldBe("The profile must be UTF-8, or another Unicode text with a byte order mark.");
+    }
+
+    [Theory(SkipType = typeof(ReportedProfileScenario), SkipUnless = nameof(IsAvailable), Skip = UnavailableReason)]
+    [InlineData("it's")]
+    [InlineData("\u2018a\u2019 \u201ab\u201b")]
+    [InlineData("$(exit)`n")]
+    public async Task The_parser_reads_a_quoted_path_as_it_is(string name)
+    {
+        // Arrange
+        using HomeScenario home = new();
+        PowerShellProgram program = new(home.Home);
+
+        // Act
+        var syntax = await program.Read(PowerShellProfile.Source($"/example/{name}.ps1"), TestContext.Current.CancellationToken);
+
+        // Assert
+        syntax.Sources.ShouldBe([$"/example/{name}.ps1"]);
     }
 
     [Theory]

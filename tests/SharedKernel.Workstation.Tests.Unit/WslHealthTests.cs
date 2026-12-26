@@ -9,7 +9,8 @@ namespace SharedKernel.Workstation.Tests.Unit;
 [SupportedOSPlatform("linux")]
 public sealed class WslHealthTests
 {
-    private const string Address = "https://notify.example.invalid/topic";
+    private const string Address = TrialRecipient.Address;
+    private const string Token = """{ "token": "example-secret" }""";
 
     [LinuxFact]
     public async Task A_distribution_that_meets_every_condition_has_no_problem()
@@ -76,13 +77,16 @@ public sealed class WslHealthTests
     }
 
     [Theory]
-    [InlineData(null, "Bearer example-secret")]
-    [InlineData("example", "Basic ZXhhbXBsZTpleGFtcGxlLXNlY3JldA==")]
-    public async Task The_problems_are_sent_as_text_with_the_secret_in_the_header(string? user, string authorization)
+    [InlineData(Address, null, Token, "Bearer example-secret")]
+    [InlineData(Address, "example", """{ "password": "example-secret" }""", "Basic ZXhhbXBsZTpleGFtcGxlLXNlY3JldA==")]
+    [InlineData(null, null, $$"""{ "address": "{{Address}}", "user": "example", "password": "example-secret" }""", "Basic ZXhhbXBsZTpleGFtcGxlLXNlY3JldA==")]
+    [InlineData("https://other.example.invalid", "other", $$"""{ "address": "{{Address}}", "user": "example", "password": "example-secret" }""", "Basic ZXhhbXBsZTpleGFtcGxlLXNlY3JldA==")]
+    [InlineData(null, null, $$"""{ "address": "{{Address}}", "token": "example-secret" }""", "Bearer example-secret")]
+    public async Task The_problems_are_sent_as_text_with_the_secret_in_the_header(string? address, string? user, string document, string authorization)
     {
         // Arrange
         using FakeNotifyServer server = new(static _ => new HttpResponseMessage(HttpStatusCode.OK));
-        WslHealthNotifier notifier = new(new WslHealthDeclaration(4, notifyAddress: Address, notifyUser: user), "example-secret\r\n", server);
+        WslHealthNotifier notifier = new(TrialRecipient.Parse(document, address, user), server);
 
         // Act
         await notifier.Send(["First.", "Second."], TestContext.Current.CancellationToken);
@@ -104,7 +108,7 @@ public sealed class WslHealthTests
             "slow" => throw new TaskCanceledException(),
             _ => throw new HttpRequestException(HttpRequestError.NameResolutionError, Address),
         });
-        WslHealthNotifier notifier = new(new WslHealthDeclaration(4, notifyAddress: Address), "example-secret", server);
+        WslHealthNotifier notifier = new(TrialRecipient.Parse(Token), server);
         Func<Task> send = async () => await notifier.Send(["First."], TestContext.Current.CancellationToken);
 
         // Act
@@ -116,28 +120,62 @@ public sealed class WslHealthTests
     }
 
     [Theory]
-    [InlineData("")]
-    [InlineData("\n")]
-    [InlineData("two words")]
-    [InlineData("secr\u00e9t")]
-    [InlineData("secret\nX-Other: 1")]
-    public void A_secret_that_is_not_one_visible_word_is_refused_without_quoting_it(string secret)
+    [InlineData("""{ "token": "" }""", "must have a secret of 1 to 1024 visible ASCII characters without spaces.")]
+    [InlineData("""{ "token": "two words" }""", "must have a secret of 1 to 1024 visible ASCII characters without spaces.")]
+    [InlineData("""{ "token": "secr\u00e9t" }""", "must have a secret of 1 to 1024 visible ASCII characters without spaces.")]
+    [InlineData("""{ "user": "example", "password": "secret\nX-Other: 1" }""", "must have a secret of 1 to 1024 visible ASCII characters without spaces.")]
+    [InlineData("{ }", "must have either a password or a token.")]
+    [InlineData("""{ "user": "example", "password": "a", "token": "b" }""", "must have either a password or a token.")]
+    [InlineData("""{ "password": "hidden" }""", "has a password and needs a user.")]
+    [InlineData("""{ "user": "example", "token": "hidden" }""", "has a token, so neither it nor the settings may name a user.")]
+    [InlineData("""{ "user": "a:b", "password": "hidden" }""", "has a user that must have only ASCII letters, digits, ., _, -, and @, and not start with -.")]
+    [InlineData("null", "must be an object.")]
+    [InlineData("hidden", "is not valid JSON of its format. See line 1.")]
+    [InlineData("""{ "hidden": "hidden" }""", "is not valid JSON of its format. See line 1.")]
+    [InlineData("""{ "token": "a", "token": "b" }""", "is not valid JSON of its format. See line 1.")]
+    public void A_document_without_one_usable_secret_is_refused_without_quoting_it(string document, string problem)
     {
         // Arrange
-        Action create = () => _ = new WslHealthNotifier(new WslHealthDeclaration(4, notifyAddress: Address), secret);
+        Action create = () => _ = TrialRecipient.Parse(document);
 
         // Act
         var exception = create.ShouldThrow<InvalidOperationException>();
 
         // Assert
-        exception.Message.ShouldBe("The secret of the notification must have 1 to 1024 visible ASCII characters without spaces.");
+        exception.Message.ShouldBe($"The document of the notification {problem}");
+    }
+
+    [Fact]
+    public void A_secret_that_is_too_long_is_refused()
+    {
+        // Arrange
+        Action create = static () => _ = TrialRecipient.Parse($$"""{ "token": "{{new string('a', 1025)}}" }""");
+
+        // Act
+        var exception = create.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("1 to 1024", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Without_any_address_the_document_is_refused()
+    {
+        // Arrange
+        Action create = static () => _ = TrialRecipient.Parse(Token, address: null);
+
+        // Act
+        var exception = create.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe("The document of the notification needs an address, because the settings have no wsl.health.notifyAddress.");
     }
 
     [Fact]
     public async Task Nothing_is_sent_without_a_problem()
     {
         // Arrange
-        WslHealthNotifier notifier = new(new WslHealthDeclaration(4, notifyAddress: Address), "example-secret");
+        WslHealthNotifier notifier = new(TrialRecipient.Parse(Token));
         Func<Task> send = async () => await notifier.Send([], TestContext.Current.CancellationToken);
 
         // Act
@@ -170,13 +208,17 @@ public sealed class WslHealthTests
     public void An_address_that_is_not_plain_https_is_refused(string address)
     {
         // Arrange
-        Action create = () => _ = new WslHealthNotifier(new WslHealthDeclaration(4, notifyAddress: address), "example-secret");
+        Action declared = () => _ = TrialRecipient.Parse(Token, address);
+        Action piped = () => _ = TrialRecipient.Parse(TrialRecipient.WithAddress(address), address: null);
 
         // Act
-        var exception = create.ShouldThrow<ArgumentException>();
+        var settings = declared.ShouldThrow<ArgumentException>();
+        var document = piped.ShouldThrow<InvalidOperationException>();
 
         // Assert
-        exception.Message.ShouldStartWith("notifyAddress must be an https address", StringComparison.Ordinal);
+        settings.Message.ShouldStartWith("notifyAddress must be an https address", StringComparison.Ordinal);
+        document.Message.ShouldBe(
+            "The document of the notification has an address that must be an https address of at most 2048 characters without user information, query, fragment, and spaces.");
     }
 
     [Theory]
@@ -212,13 +254,17 @@ public sealed class WslHealthTests
     public void An_address_of_this_host_or_a_private_network_is_refused(string host)
     {
         // Arrange
-        Action create = () => _ = new WslHealthNotifier(new WslHealthDeclaration(4, notifyAddress: $"https://{host}/topic"), "example-secret");
+        const string rule = "must not name this host, a local name, or an address of a private, link-local, loopback, or translated range.";
+        Action declared = () => _ = TrialRecipient.Parse(Token, $"https://{host}/topic");
+        Action piped = () => _ = TrialRecipient.Parse(TrialRecipient.WithAddress($"https://{host}/topic"), address: null);
 
         // Act
-        var exception = create.ShouldThrow<ArgumentException>();
+        var settings = declared.ShouldThrow<ArgumentException>();
+        var document = piped.ShouldThrow<InvalidOperationException>();
 
         // Assert
-        exception.Message.ShouldStartWith("notifyAddress must not name this host, a local name, or an address of a private, link-local, loopback, or translated range.", StringComparison.Ordinal);
+        settings.Message.ShouldStartWith($"notifyAddress {rule}", StringComparison.Ordinal);
+        document.Message.ShouldBe($"The document of the notification has an address that {rule}");
     }
 
     [Theory]
@@ -231,21 +277,18 @@ public sealed class WslHealthTests
     [InlineData("[2001:db8:64:ff9b::1]")]
     public void A_public_address_is_accepted(string host)
     {
-        // Arrange
-        WslHealthDeclaration declaration = new(4, notifyAddress: $"https://{host}/topic");
-
         // Act
-        WslHealthNotifier notifier = new(declaration, "example-secret");
+        var recipient = TrialRecipient.Parse(TrialRecipient.WithAddress($"https://{host}/topic"), address: null);
 
         // Assert
-        notifier.ShouldNotBeNull();
+        recipient.ShouldNotBeNull();
     }
 
     [Theory]
     [InlineData(0, null, null, null, "health.processors must be positive.")]
     [InlineData(null, 0L, null, null, "health.minMemoryKiB must be positive.")]
     [InlineData(null, 2L, 1L, null, "health.maxMemoryKiB must be positive and at least minMemoryKiB.")]
-    [InlineData(1, null, null, "example", "health.notifyUser needs notifyAddress.")]
+    [InlineData(1, null, null, "a:b", "health.notifyUser must have only")]
     [InlineData(null, null, null, null, "health must have a condition, or journal a limit.")]
     public void An_invalid_condition_is_refused(int? processors, long? minimum, long? maximum, string? user, string message)
     {
@@ -258,32 +301,5 @@ public sealed class WslHealthTests
 
         // Assert
         exception.Message.ShouldStartWith(message, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData("a:b", "notifyUser must have only")]
-    public void A_user_whose_name_would_end_early_is_refused(string user, string message)
-    {
-        // Arrange
-        Action create = () => _ = new WslHealthNotifier(new WslHealthDeclaration(4, notifyAddress: Address, notifyUser: user), "example-secret");
-
-        // Act
-        var exception = create.ShouldThrow<ArgumentException>();
-
-        // Assert
-        exception.Message.ShouldStartWith(message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_notifier_without_an_address_is_refused()
-    {
-        // Arrange
-        Action create = static () => _ = new WslHealthNotifier(new WslHealthDeclaration(4), "example-secret");
-
-        // Act
-        var exception = create.ShouldThrow<ArgumentException>();
-
-        // Assert
-        exception.Message.ShouldStartWith("notifyAddress is missing.", StringComparison.Ordinal);
     }
 }
