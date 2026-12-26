@@ -271,4 +271,24 @@ public sealed class MergeTrainTests
         scenario.Forge.Calls.ShouldBeEmpty();
         scenario.Lines.ShouldContain("#1 is left alone: " + QueueSurvey.RefusedName);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_green_child_of_a_pull_request_onto_another_branch_is_never_merged_into_that_branch(bool draft)
+    {
+        // Arrange
+        var scenario = new TrainScenario();
+        scenario.Forge.Branches["release"] = new ForgeBranch("released", []);
+        scenario.Forge.Add(1, @base: "release", draft: draft);
+        scenario.Forge.Add(2, @base: "feat/1");
+
+        // Act
+        await scenario.RunTrain(TestContext.Current.CancellationToken);
+        var landed = await scenario.Train().LandOne(2, ignoreChecks: true, force: true, scenario.Lines.Add, TestContext.Current.CancellationToken);
+
+        // Assert
+        scenario.Forge.Calls.ShouldBeEmpty("the parent is left alone, so its branch is still the base of the child and no way to the trunk");
+        landed.ShouldBeFalse();
+    }
 }

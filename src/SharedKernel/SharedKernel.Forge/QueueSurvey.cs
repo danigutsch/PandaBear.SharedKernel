@@ -40,8 +40,9 @@ internal sealed class QueueSurvey(IPullRequestForge forge, TrainPolicy policy)
             var row = new QueuedPullRequest(pull.Number, pull.Head, pull.HeadSha, pull.Base, pull.Title, pull.Body, CheckState.None, 0, Mergeable: false) { Topic = pull.Topic };
             if (Refusal(pull, heads) is { } refused)
             {
-                // WHY: a draft of this repository is listed as parked, so a pull request stacked on its branch is still held.
-                rows.Add(row with { Refused = refused, Parked = refused == RefusedDraft });
+                // WHY: a refused pull request of this repository is listed as parked, so a pull request stacked on its branch
+                // is still held. One from another repository is not listed: its head name is no branch of this repository.
+                rows.Add(row with { Refused = refused, Parked = !pull.FromFork });
                 continue;
             }
 
