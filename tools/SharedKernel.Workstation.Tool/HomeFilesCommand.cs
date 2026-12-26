@@ -16,7 +16,13 @@ internal static class HomeFilesCommand
         {
             var declaration = WorkstationCommandLine.Required(request.Configuration.HomeFiles, "homeFiles");
             HomeFilesStep step = new(declaration, assets.GetDirectory(request), WorkstationCommandLine.Home(host));
-            return await StepCommand.Run(step, request, mayElevate: false, cancellationToken).ConfigureAwait(false);
+            var exitCode = await StepCommand.Run(step, request, mayElevate: false, cancellationToken).ConfigureAwait(false);
+            foreach (var note in step.Notes)
+            {
+                await WorkstationCommandLine.WriteLines(request.Error, $"{step.Name}: note: {note}").ConfigureAwait(false);
+            }
+
+            return exitCode;
         });
     }
 }

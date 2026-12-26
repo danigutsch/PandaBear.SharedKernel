@@ -1,0 +1,70 @@
+using System.Buffers;
+using SharedKernel.IO;
+
+namespace SharedKernel.Workstation;
+
+/// <summary>
+/// The file with the managed credential helper. It is refused when Git could not start the helper, because Git would then ask for a password
+/// instead of saying why.
+/// </summary>
+/// <param name="git">Reads the source.</param>
+/// <param name="credential">The address that the file may name a helper for.</param>
+/// <param name="targets">The files below the home directory that the step installs, which can be missing yet.</param>
+internal sealed class GitCredentialKind(GitProgram git, GitCredentialDeclaration credential, IReadOnlySet<string> targets) : IHomeFileKind
+{
+    private const UnixFileMode Execute = UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
+
+    /// <summary>What a shell or Git would not take as a part of a plain path.</summary>
+    private static readonly SearchValues<char> Syntax = SearchValues.Create("\t\\\"'`$*?[;&|<>(){}");
+
+    /// <inheritdoc />
+    public async Task<ReadOnlyMemory<byte>> Render(HomeFileContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var entries = await git.List(context.Source, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException($"Git cannot read the source {context.File.Source}.");
+        var helpers = entries.Select(static entry => entry.Split('\n', 2)).ToArray();
+        if (helpers.Length == 0 || helpers.Any(helper => helper[0] != credential.Key || helper.Length != 2))
+        {
+            throw new InvalidOperationException($"The source {context.File.Source} must set only {credential.Key}, with a value.");
+        }
+
+        foreach (var value in helpers.Select(static helper => helper[1]).Where(static value => value.Length != 0))
+        {
+            if (Problem(value, context.Home) is { } problem)
+            {
+                // WHY: A helper can be a command with a secret, so the message only names the file.
+                throw new InvalidOperationException($"The source {context.File.Source} names a helper {problem}");
+            }
+        }
+
+        return context.Source;
+    }
+
+    /// <summary>Returns why Git could not start a helper, without any part of it, or <see langword="null"/>.</summary>
+    private string? Problem(string helper, string home)
+    {
+        var isShell = helper[0] == '!';
+        var program = (isShell ? helper[1..] : helper).Split(' ', 2)[0];
+        var relative = isShell && program.StartsWith("~/", StringComparison.Ordinal) ? program[2..] : null;
+        if ((relative is null && !Path.IsPathFullyQualified(program)) || program.AsSpan().ContainsAny(Syntax) || (relative is not null && !RepositoryPath.IsValid(relative)))
+        {
+            return "that must start with the plain absolute path of its program, or with !~/ and a path below the home directory.";
+        }
+
+        if (relative is not null && targets.Contains(relative))
+        {
+            return null;
+        }
+
+        var file = relative is null ? program : Path.Join(home, relative);
+        if (!File.Exists(file))
+        {
+            return "whose program is a file that is missing.";
+        }
+
+        return !OperatingSystem.IsWindows() && (File.GetUnixFileMode(File.ResolveLinkTarget(file, returnFinalTarget: true)?.FullName ?? file) & Execute) == 0
+            ? "whose program is a file that is not executable."
+            : null;
+    }
+}

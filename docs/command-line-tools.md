@@ -174,9 +174,9 @@ non-interactive commands and to how they start a UI.
   `dotnet secrets identity restore` exits 3 when the identity file already exists.
   The [secrets tool README](../tools/SharedKernel.Secrets.Tool/README.md#configuration) describes the format.
 - `workstation` reads `.config/sharedkernel-workstation.json`: one optional section per command group, for systemd user units,
-  the AC power timeouts and the Hyper-V firewall of Windows, ufw, libvirt networks, `podman prune`, the GitHub CLI bridge, files of the home directory, SSH client hosts, authorized
+  the AC power timeouts and the Hyper-V firewall of Windows, ufw, libvirt networks, `podman prune`, the GitHub CLI bridge, files of the home directory, private files with decrypted values, SSH client hosts, authorized
   keys, the SSH listener, a container engine behind mutual TLS, the settings and the health of a WSL distribution, and files below `/etc`.
-  `ssh-client`, `authorized-keys`, and `engine identity` take their protected document, and `wsl health --notify` its secret, only on standard input.
+  `private-files`, `ssh-client`, `authorized-keys`, and `engine identity` take their protected document, and `wsl health --notify` its secret, only on standard input.
   `plan` changes nothing and `apply` changes the machine; nothing runs through `sudo` without
   `--allow-elevation`, and `podman prune` previews without `--force`. The
   [workstation tool README](../tools/SharedKernel.Workstation.Tool/README.md#configuration) describes the format.
@@ -187,7 +187,7 @@ non-interactive commands and to how they start a UI.
   segments, and resolve under the root without following symbolic links.
   Three groups of settings name places outside the repository, so each entry is absolute or starts with `~/`: `deniedReadPaths` of
   `dotnet sandbox`, which the tool only probes, the programs that `workstation` starts, and the programs, credential files, and roots of `backups`.
-  The targets of the `homeFiles` section of `workstation` are relative to the home directory instead.
+  The targets of the sections `homeFiles` and `privateFiles` of `workstation` are relative to the home directory instead.
 - Path patterns match with `FileSystemName.MatchesSimpleExpression(pattern, path, ignoreCase: false)`. Regular
   expressions from configuration compile with `RegexOptions.NonBacktracking` and a match timeout.
 

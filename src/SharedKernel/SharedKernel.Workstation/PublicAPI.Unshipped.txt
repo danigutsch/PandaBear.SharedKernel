@@ -128,10 +128,50 @@ SharedKernel.Workstation.HomeFileContext.Installed.get -> System.ReadOnlyMemory<
 SharedKernel.Workstation.HomeFileContext.Source.get -> System.ReadOnlyMemory<byte>
 SharedKernel.Workstation.HomeFilesDeclaration
 SharedKernel.Workstation.HomeFilesDeclaration.Files.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.HomeFile!>!
-SharedKernel.Workstation.HomeFilesDeclaration.HomeFilesDeclaration(System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.HomeFile!>! files, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? variables = null, string? linkDirectory = null, System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.HomeLink!>? links = null) -> void
+SharedKernel.Workstation.HomeFilesDeclaration.HomeFilesDeclaration(System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.HomeFile!>! files, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? variables = null, string? linkDirectory = null, System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.HomeLink!>? links = null, SharedKernel.Workstation.GitDeclaration? git = null, SharedKernel.Workstation.PowerShellDeclaration? powerShell = null) -> void
 SharedKernel.Workstation.HomeFilesDeclaration.LinkDirectory.get -> string?
 SharedKernel.Workstation.HomeFilesDeclaration.Links.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.HomeLink!>!
 SharedKernel.Workstation.HomeFilesDeclaration.Variables.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+SharedKernel.Workstation.GitCredentialDeclaration
+SharedKernel.Workstation.GitCredentialDeclaration.Address.get -> string!
+SharedKernel.Workstation.GitCredentialDeclaration.GitCredentialDeclaration(string! address, string! helper, string! reset) -> void
+SharedKernel.Workstation.GitCredentialDeclaration.Helper.get -> string!
+SharedKernel.Workstation.GitCredentialDeclaration.Reset.get -> string!
+SharedKernel.Workstation.GitDeclaration
+SharedKernel.Workstation.GitDeclaration.Credential.get -> SharedKernel.Workstation.GitCredentialDeclaration?
+SharedKernel.Workstation.GitDeclaration.Defaults.get -> string?
+SharedKernel.Workstation.GitDeclaration.GitDeclaration(string! recovery, string? defaults = null, string? identity = null, SharedKernel.Workstation.GitCredentialDeclaration? credential = null, System.Collections.Generic.IReadOnlyList<string!>? signingKeys = null, int keptVersions = 10) -> void
+SharedKernel.Workstation.GitDeclaration.KeptVersions.get -> int
+SharedKernel.Workstation.GitDeclaration.Identity.get -> string?
+SharedKernel.Workstation.GitDeclaration.Recovery.get -> string!
+SharedKernel.Workstation.GitDeclaration.SigningKeys.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Workstation.HomeFilesDeclaration.Git.get -> SharedKernel.Workstation.GitDeclaration?
+SharedKernel.Workstation.HomeFilesDeclaration.PowerShell.get -> SharedKernel.Workstation.PowerShellDeclaration?
+SharedKernel.Workstation.HomeFilesStep.Notes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Workstation.PowerShellDeclaration
+SharedKernel.Workstation.PowerShellDeclaration.Begin.get -> string!
+SharedKernel.Workstation.PowerShellDeclaration.End.get -> string!
+SharedKernel.Workstation.PowerShellDeclaration.PowerShellDeclaration(string! begin, string! end) -> void
+SharedKernel.Workstation.PrivateDocument
+SharedKernel.Workstation.PrivateDocument.Dispose() -> void
+static SharedKernel.Workstation.PrivateDocument.Parse(System.ReadOnlySpan<byte> json) -> SharedKernel.Workstation.PrivateDocument!
+SharedKernel.Workstation.PrivateFile
+SharedKernel.Workstation.PrivateFile.Format.get -> string!
+SharedKernel.Workstation.PrivateFile.Member.get -> string!
+SharedKernel.Workstation.PrivateFile.Name.get -> string?
+SharedKernel.Workstation.PrivateFile.PrivateFile(string! target, string! format, string! member, string? name = null, System.Collections.Generic.IReadOnlyList<string!>? signingKeys = null) -> void
+SharedKernel.Workstation.PrivateFile.SigningKeys.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Workstation.PrivateFile.Target.get -> string!
+SharedKernel.Workstation.PrivateFilesDeclaration
+SharedKernel.Workstation.PrivateFilesDeclaration.Files.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.PrivateFile!>!
+SharedKernel.Workstation.PrivateFilesDeclaration.PrivateFilesDeclaration(string! receipt, System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.PrivateFile!>! files) -> void
+SharedKernel.Workstation.PrivateFilesDeclaration.Receipt.get -> string!
+SharedKernel.Workstation.PrivateFilesStep
+SharedKernel.Workstation.PrivateFilesStep.Name.get -> string!
+SharedKernel.Workstation.PrivateFilesStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.PrivateFilesStep.PrivateFilesStep(SharedKernel.Workstation.PrivateFilesDeclaration! declaration, SharedKernel.Workstation.PrivateDocument! document, string! home, string? revision = null) -> void
+static SharedKernel.Workstation.PrivateFilesStep.IsDelivered(SharedKernel.Workstation.PrivateFilesDeclaration! declaration, string! home, string! revision, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+SharedKernel.Workstation.WorkstationConfiguration.PrivateFiles.get -> SharedKernel.Workstation.PrivateFilesDeclaration?
 SharedKernel.Workstation.HomeFilesStep
 SharedKernel.Workstation.HomeFilesStep.HomeFilesStep(SharedKernel.Workstation.HomeFilesDeclaration! declaration, string! assets, string! home, System.Collections.Generic.IReadOnlyDictionary<string!, SharedKernel.Workstation.IHomeFileKind!>? kinds = null) -> void
 SharedKernel.Workstation.HomeFilesStep.Name.get -> string!

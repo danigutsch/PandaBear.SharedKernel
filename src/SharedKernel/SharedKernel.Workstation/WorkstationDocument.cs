@@ -16,6 +16,7 @@ namespace SharedKernel.Workstation;
 /// <param name="Engine">The container engine that Windows reaches through TLS.</param>
 /// <param name="Wsl">The settings of the WSL distribution.</param>
 /// <param name="SystemFiles">The files below <c>/etc</c>.</param>
+/// <param name="PrivateFiles">Which values of a decrypted document go into which files.</param>
 internal sealed record WorkstationDocument(
     int Version,
     UserUnitsDeclaration? UserUnits = null,
@@ -31,4 +32,5 @@ internal sealed record WorkstationDocument(
     SshListenerDeclaration? SshListener = null,
     EngineDeclaration? Engine = null,
     WslDeclaration? Wsl = null,
-    SystemFilesDeclaration? SystemFiles = null);
+    SystemFilesDeclaration? SystemFiles = null,
+    PrivateFilesDeclaration? PrivateFiles = null);

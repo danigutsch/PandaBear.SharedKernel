@@ -29,9 +29,11 @@ internal static class WorkstationCommandLine
         root.Subcommands.Add(LibvirtNetworkCommand.Create(workingDirectory, host));
         root.Subcommands.Add(PodmanCommand.Create(workingDirectory, host));
         root.Subcommands.Add(GitHubCliBridgeCommand.Create(workingDirectory, host));
-        root.Subcommands.Add(HomeFilesCommand.Create(workingDirectory, host));
-        root.Subcommands.Add(SshClientCommand.Create(workingDirectory, host));
-        root.Subcommands.Add(AuthorizedKeysCommand.Create(workingDirectory, host));
+        foreach (var command in HomeCommands.Create(workingDirectory, host))
+        {
+            root.Subcommands.Add(command);
+        }
+
         root.Subcommands.Add(SshListenerCommand.Create(workingDirectory, host));
         root.Subcommands.Add(EngineCommand.Create(workingDirectory, host));
         root.Subcommands.Add(WslCommand.Create(workingDirectory, host));
