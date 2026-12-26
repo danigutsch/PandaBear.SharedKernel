@@ -1010,6 +1010,9 @@ The first two lines are closing references, and the last two are links, which co
   that is closed or has that label, for work that finishes nothing by itself: a later change for a closed issue, or one step of a larger
   issue. Links are read only when no closing reference is usable, and a link to an open issue without the label does
   not count. Without the option a link is a mention.
+- `--allow-no-reference` passes a pull request that names no issue, for a repository where most changes have none.
+  A reference that the pull request does write must still be usable: one to a closed issue or to a pull request fails
+  as without the option.
 - `--forgejo` names the instance. `FORGEJO_TOKEN` is sent only with requests for `--repository`, compared exactly;
   issues of other repositories are read anonymously, because the text of the pull request chooses them. The token is
   optional for a public repository.
@@ -1019,7 +1022,8 @@ The first two lines are closing references, and the last two are links, which co
 - Standard output gets a line for each reference that was read, the reference and `open issue`, `closed issue`,
   `pull request` or `not readable`, and the result of a passed check. Standard error says why a check did not
   pass and names each reference with its reason.
-- Exit code 0 means that a reference satisfies the check, and 1 that there are references and none does. 2 means that
+- Exit code 0 means that a reference satisfies the check, or with `--allow-no-reference` that there is none, and 1
+  that there are references and none does. 2 means that
   there is no reference, that `--pull-request` or `--head` is invalid, that the pull request is closed or has another
   head commit, or that an answer of the forge cannot be verified: a redirect, a timeout, content that is not the
   requested item, or a status other than 200. For an issue, 401, 403, 404 and 410 only mean that it is not readable.

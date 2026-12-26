@@ -829,6 +829,8 @@ SharedKernel.Repositories.SignerLabelVerifier
 static SharedKernel.Repositories.SignerLabelVerifier.Run(string! path, string! pattern, string? principalGlob, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
 SharedKernel.Repositories.ClosingIssueRequest
 SharedKernel.Repositories.ClosingIssueRequest.<Clone>$() -> SharedKernel.Repositories.ClosingIssueRequest!
+SharedKernel.Repositories.ClosingIssueRequest.AllowNoReference.get -> bool
+SharedKernel.Repositories.ClosingIssueRequest.AllowNoReference.init -> void
 SharedKernel.Repositories.ClosingIssueRequest.ClosingIssueRequest(string! PullRequest, string! Head, string? LinkedLabel) -> void
 SharedKernel.Repositories.ClosingIssueRequest.Deconstruct(out string! PullRequest, out string! Head, out string? LinkedLabel) -> void
 SharedKernel.Repositories.ClosingIssueRequest.Equals(SharedKernel.Repositories.ClosingIssueRequest? other) -> bool
