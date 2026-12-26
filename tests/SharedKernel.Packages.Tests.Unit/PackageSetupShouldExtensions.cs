@@ -24,4 +24,20 @@ internal static class PackageSetupShouldExtensions
         report.Remaining.ShouldBeSettled();
         report.IsComplete.ShouldBeTrue();
     }
+
+    /// <summary>Asserts that one step failed for a reason that contains <paramref name="reason"/>.</summary>
+    public static void ShouldHaveFailedStep(this PackageSetupReport report, string reason)
+    {
+        report.IsComplete.ShouldBeFalse();
+        var failed = report.Steps.ShouldHaveSingleItem(static step => step.Outcome == PackageChangeOutcome.Failed);
+        failed.Detail.ShouldNotBeNull().ShouldContain(reason, StringComparison.Ordinal);
+    }
+
+    /// <summary>Asserts that nothing is pending because of one problem that contains <paramref name="reason"/>.</summary>
+    public static void ShouldBeBlocked(this PackageSetupPlan plan, string reason)
+    {
+        plan.Steps.Select(static step => step.Description).ShouldBeEmpty();
+        plan.Problems.ShouldHaveSingleItem().Message.ShouldContain(reason, StringComparison.Ordinal);
+        plan.IsComplete.ShouldBeFalse();
+    }
 }

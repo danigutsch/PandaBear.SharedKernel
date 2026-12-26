@@ -1,6 +1,3 @@
-using System.Security.Cryptography;
-using SharedKernel.IO;
-
 namespace SharedKernel.Packages;
 
 /// <summary>Reads the content of a release asset from its address or its repository file, and checks it against its SHA-256.</summary>
@@ -17,15 +14,6 @@ internal sealed class ExternalContentSource(HttpClient client, string repository
     /// <exception cref="TimeoutException">The download does not finish in time.</exception>
     public async Task<byte[]> Read(ExternalEntry entry, CancellationToken cancellationToken) =>
         entry.LocalSource is { } source
-            ? await ReadLocal(source, entry.Sha256, cancellationToken).ConfigureAwait(false)
+            ? await PinnedAsset.ReadFile(repositoryRoot, source, entry.Sha256, maxBytes, cancellationToken).ConfigureAwait(false)
             : await PinnedAsset.Download(client, entry.Url, entry.Sha256, maxBytes, cancellationToken).ConfigureAwait(false);
-
-    private async Task<byte[]> ReadLocal(RepositoryPath source, string sha256, CancellationToken cancellationToken)
-    {
-        var content = await BoundedReader.ReadFile(source.ResolveUnder(repositoryRoot), maxBytes, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidDataException($"The bundled file is larger than {maxBytes} bytes.");
-        return SHA256.HashData(content).AsSpan().SequenceEqual(Convert.FromHexString(sha256))
-            ? content
-            : throw new InvalidDataException("The bundled file does not match its pinned digest.");
-    }
 }

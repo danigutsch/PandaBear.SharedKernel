@@ -141,9 +141,8 @@ could avoid.
 ## Setup
 
 `PackageSetup` brings a host to the whole declaration of `PackagesConfiguration`, in the order of `PackageSetupPhase`: vendor apt
-repositories and their index, prerequisite apt packages, system Flatpak remotes, the apt, Flatpak, and snap packages, and snap connections;
-then, after `sudo -k`, mise tools, the state of Homebrew, the other packages, and PowerShell modules. `PackageSetup.PhaseOf` names the phase of
-a manager's packages.
+repositories and their index, prerequisite apt packages, system Flatpak remotes, the apt, Flatpak, and snap packages, snap connections, and Nix;
+then, after `sudo -k`, mise tools, the state of Homebrew, the other packages, and PowerShell modules. `PackageSetup.PhaseOf` names the phase of a manager's packages.
 
 ```csharp
 var setup = new PackageSetup(configuration, new PackageSetupHost(
@@ -161,7 +160,14 @@ var report = await setup.Apply(allowElevation: approved, ct);
 - `Apply` attempts each phase and plans again. `PackageSetupReport.IsComplete` means that every attempt succeeded and the second plan is
   complete and empty. A failed step does not stop later ones, but packages of apt, Flatpak, and Homebrew are not attempted while the
   declared sources of that manager are not in place, or Homebrew is not as declared. When `sudo -k` fails, the report has a failed step of the
-  `Elevation` phase, no program of the account is started, and `Remaining` covers only the elevated phases.
+  `Elevation` phase, no later program of the account is started, and `Remaining` covers only the phases before `Elevation`.
+  A canceled run also runs `sudo -k` before it throws `OperationCanceledException`; when that fails, it throws `InvalidOperationException` instead.
+  Give the process enough time to end after a signal, because the cleanup starts only when the running program stopped.
+- `PackagesConfiguration.Nix` is the declared `NixDaemonDeclaration`, or `null`. The `Nix` phase installs the pinned upstream release in
+  multi-user daemon mode when the host has no Nix, keeps an existing `/etc/nix/nix.conf` across the installer, finishes an interrupted
+  installation, and enables the daemon socket and the declared experimental features. It supports only Linux x64 with systemd; elsewhere a
+  declared release is a problem of the plan. The installer inherits the standard streams of the host process and starts `sudo` itself. The
+  [tool README](../../../tools/SharedKernel.Packages.Tool/README.md#nix) describes its files and limits.
 - Elevated programs have fixed paths under `/usr/bin` and run through `/usr/bin/sudo` with a fixed environment. Root installs files only from a
   directory that it owns, after it verified there that they are regular files with the expected digest.
   `PackageInstallationPolicy.SearchPaths` applies to unprivileged programs only, never to `dpkg-query`, `flatpak`, and `snap`, which come

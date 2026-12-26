@@ -121,7 +121,7 @@ internal sealed class FakeUbuntu : IProcessRunner
 
     private static ProcessOutput Ok(string output = "") => new(0, output);
 
-    private static ProcessOutput Missing(string path) => new(1, string.Empty, $"{path}: No such file");
+    private static ProcessOutput Missing(string path) => new(1, string.Empty, $"{path}: No such file or directory");
 
     private static bool IsDownload(string path) => path.StartsWith(Path.GetTempPath(), StringComparison.Ordinal) && File.Exists(path);
 

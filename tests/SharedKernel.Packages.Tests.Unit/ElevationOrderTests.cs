@@ -48,6 +48,74 @@ public sealed class ElevationOrderTests
     }
 
     [Fact]
+    public async Task A_run_canceled_during_an_elevated_phase_still_makes_sudo_forget_its_credentials()
+    {
+        // Arrange
+        using var scenario = PackageSetupScenario.WithVendorSource();
+        using var cancellation = new CancellationTokenSource();
+        scenario.Host.BeforeCopy = _ => cancellation.Cancel();
+        Func<Task> apply = async () => await scenario.ApplyUntil(cancellation.Token);
+
+        // Act
+        var exception = await apply.ShouldThrow<OperationCanceledException>();
+
+        // Assert
+        exception.CancellationToken.ShouldBe(cancellation.Token);
+        scenario.Host.Commands[^1].ShouldBe(Forget);
+    }
+
+    [Fact]
+    public async Task Credentials_that_stay_after_a_failure_are_reported_with_that_failure()
+    {
+        // Arrange
+        using var scenario = PackageSetupScenario.WithVendorSource();
+        scenario.Host.BeforeCopy = static _ => throw new InvalidDataException("synthetic damage");
+        scenario.Host.Failing = Forget;
+        Func<Task> apply = async () => await scenario.Apply();
+
+        // Act
+        var exception = await apply.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("Run sudo -k", StringComparison.Ordinal);
+        exception.Message.ShouldContain("synthetic damage", StringComparison.Ordinal);
+        exception.InnerException.ShouldBeOfType<InvalidDataException>();
+    }
+
+    [Fact]
+    public async Task Credentials_are_forgotten_when_the_status_of_sudo_cannot_be_read()
+    {
+        // Arrange
+        using var scenario = PackageSetupScenario.WithVendorSource();
+        scenario.Host.Failing = "-- /usr/bin/sudo";
+
+        // Act
+        await scenario.Apply();
+
+        // Assert
+        scenario.Host.Commands.ShouldContain(Forget);
+    }
+
+    [Fact]
+    public async Task A_canceled_run_reports_credentials_that_sudo_does_not_forget()
+    {
+        // Arrange
+        using var scenario = PackageSetupScenario.WithVendorSource();
+        using var cancellation = new CancellationTokenSource();
+        scenario.Host.BeforeCopy = _ => cancellation.Cancel();
+        scenario.Host.Failing = Forget;
+        Func<Task> apply = async () => await scenario.ApplyUntil(cancellation.Token);
+
+        // Act
+        var exception = await apply.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("sudo failed with exit code 1", StringComparison.Ordinal);
+        exception.Message.ShouldContain("Run sudo -k", StringComparison.Ordinal);
+        exception.InnerException.ShouldBeOfType<OperationCanceledException>();
+    }
+
+    [Fact]
     public async Task Without_an_elevated_step_sudo_is_not_started()
     {
         // Arrange

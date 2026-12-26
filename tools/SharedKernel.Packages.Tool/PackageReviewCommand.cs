@@ -36,8 +36,7 @@ internal static class PackageReviewCommand
                 return terminal.IsInteractive()
                     ? await RunInteractive(root, options, host, createSources, terminal, error, cancellationToken).ConfigureAwait(false)
                     : await RunRedirected(root, options, host, createSources, output, error, cancellationToken).ConfigureAwait(false);
-            },
-            cancellationToken).ConfigureAwait(false));
+            }).ConfigureAwait(false));
         return command;
     }
 

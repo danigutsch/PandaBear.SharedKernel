@@ -19,7 +19,7 @@ internal static class ApplyCommand
         };
         var elevationOption = new Option<bool>("--allow-elevation")
         {
-            Description = "Allows the changes that run through sudo (apt, snap, Flatpak, and their sources). Without it they are refused.",
+            Description = "Allows the changes that run through sudo (apt, snap, Flatpak, their sources, and Nix). Without it they are refused.",
         };
         var command = new Command("apply", "List what bringing this host to the declaration would change, and change it only with --execute.")
         {
@@ -36,8 +36,7 @@ internal static class ApplyCommand
                 host,
                 output,
                 error,
-                cancellationToken).ConfigureAwait(false),
-            cancellationToken).ConfigureAwait(false));
+                cancellationToken).ConfigureAwait(false)).ConfigureAwait(false));
         return command;
     }
 

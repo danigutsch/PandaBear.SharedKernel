@@ -9,6 +9,7 @@ namespace SharedKernel.Packages;
 /// <param name="MiseTools">The tools that mise selects for the account.</param>
 /// <param name="Homebrew">How Homebrew is used, or <see langword="null"/> when the declaration does not say it.</param>
 /// <param name="PowerShellModules">The PowerShell modules of the account.</param>
+/// <param name="Nix">The Nix release, or <see langword="null"/> when it is not declared.</param>
 internal sealed record PackageSetupDeclaration(
     IReadOnlyList<AptSource> AptSources,
     IReadOnlyList<FlatpakRemote> FlatpakRemotes,
@@ -17,4 +18,5 @@ internal sealed record PackageSetupDeclaration(
     IReadOnlyList<SnapConnection> SnapConnections,
     IReadOnlyList<MiseTool> MiseTools,
     HomebrewDocument? Homebrew,
-    IReadOnlyList<PowerShellModule> PowerShellModules);
+    IReadOnlyList<PowerShellModule> PowerShellModules,
+    NixDaemonDeclaration? Nix);
