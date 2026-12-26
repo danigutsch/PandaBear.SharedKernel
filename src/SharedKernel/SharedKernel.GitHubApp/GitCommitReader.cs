@@ -1,4 +1,5 @@
 using System.Text;
+using SharedKernel.Processes;
 
 namespace SharedKernel.GitHubApp;
 
@@ -58,6 +59,50 @@ public sealed class GitCommitReader(string directory)
     {
         ArgumentNullException.ThrowIfNull(blobId);
         return await GitProcess.Run(directory, ["cat-file", "blob", blobId], cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Returns whether <paramref name="ancestorId"/> is <paramref name="descendantId"/> or one of its ancestors.</summary>
+    /// <param name="ancestorId">The commit that may be reachable.</param>
+    /// <param name="descendantId">The commit to reach it from.</param>
+    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    /// <exception cref="GitHubAppException">A commit does not exist.</exception>
+    public async Task<bool> IsAncestor(string ancestorId, string descendantId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(ancestorId);
+        ArgumentNullException.ThrowIfNull(descendantId);
+        string[] arguments = ["merge-base", "--is-ancestor", "--end-of-options", ancestorId, descendantId];
+        var output = await GitProcess.Capture(directory, arguments, ReadOnlyMemory<byte>.Empty, [], GitStartInfo.Timeout, cancellationToken).ConfigureAwait(false);
+        return output.ExitCode switch
+        {
+            0 => true,
+            1 => false,
+            _ => throw GitProcess.Failure(arguments, output),
+        };
+    }
+
+    /// <summary>
+    /// Merges two commits without touching the working tree or a branch and returns the tree of the result. <c>git</c>
+    /// exits with 1 for a conflict and for a commit that it cannot merge; only a conflict writes a tree.
+    /// </summary>
+    /// <param name="oursId">The commit that receives the merge.</param>
+    /// <param name="theirsId">The commit to merge.</param>
+    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <returns>The id of the merged tree, or <see langword="null"/> when the merge has a conflict.</returns>
+    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    /// <exception cref="GitHubAppException">A commit does not exist, or <c>git</c> has no <c>merge-tree --write-tree</c>.</exception>
+    public async Task<string?> MergeTree(string oursId, string theirsId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(oursId);
+        ArgumentNullException.ThrowIfNull(theirsId);
+        string[] arguments = ["merge-tree", "--write-tree", "--no-messages", "--end-of-options", oursId, theirsId];
+        var output = await GitProcess.Capture(directory, arguments, ReadOnlyMemory<byte>.Empty, [], GitStartInfo.Timeout, cancellationToken).ConfigureAwait(false);
+        return output.ExitCode switch
+        {
+            0 => Encoding.UTF8.GetString(output.StandardOutput.Span).Trim(),
+            1 when !output.StandardOutput.IsEmpty => null,
+            _ => throw GitProcess.Failure(arguments, output),
+        };
     }
 
     private static string? Problem(string oldMode, string newMode, char status) =>

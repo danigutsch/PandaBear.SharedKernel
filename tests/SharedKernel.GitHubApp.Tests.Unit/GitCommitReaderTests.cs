@@ -277,4 +277,62 @@ public sealed class GitCommitReaderTests
         // Assert
         exception.Message.ShouldStartWith("git rev-parse could not run: ", StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData("side.txt", true)]
+    [InlineData("keep.txt", false)]
+    public async Task A_merge_of_two_commits_returns_its_tree_or_nothing_for_a_conflict(string sideFile, bool clean)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (repository, baseId) = await GitHistory.WithBase(ct);
+        using var disposable = repository;
+        repository.WriteText("keep.txt", "ours\n");
+        await GitHistory.CommitAll(repository, "feat: ours", ct);
+        var ours = await GitHistory.Head(repository, ct);
+        await repository.RunGit(["checkout", "--quiet", "-b", "side", baseId], ct);
+        repository.WriteText(sideFile, "theirs\n");
+        await GitHistory.CommitAll(repository, "feat: theirs", ct);
+        var theirs = await GitHistory.Head(repository, ct);
+        var reader = new GitCommitReader(repository.RootPath);
+
+        // Act
+        var tree = await reader.MergeTree(ours, theirs, ct);
+        var holdsBase = await reader.IsAncestor(baseId, ours, ct);
+        var holdsTheirs = await reader.IsAncestor(theirs, ours, ct);
+
+        // Assert
+        holdsBase.ShouldBeTrue();
+        holdsTheirs.ShouldBeFalse();
+        if (clean)
+        {
+            var files = await repository.RunGit(["ls-tree", "--name-only", tree!], ct);
+            files.Split('\n', StringSplitOptions.RemoveEmptyEntries).ShouldBe(["keep.txt", "side.txt"]);
+        }
+        else
+        {
+            tree.ShouldBeNull();
+        }
+    }
+
+    [Fact]
+    public async Task A_merge_or_an_ancestor_check_of_a_commit_that_does_not_exist_fails()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var (repository, baseId) = await GitHistory.WithBase(ct);
+        using var disposable = repository;
+        var reader = new GitCommitReader(repository.RootPath);
+        var missing = new string('1', 40);
+
+        // Act
+        Func<Task> merge = async () => await reader.MergeTree(baseId, missing, ct);
+        Func<Task> ancestor = async () => await reader.IsAncestor(missing, baseId, ct);
+        var mergeFailure = await merge.ShouldThrow<GitHubAppException>();
+        var ancestorFailure = await ancestor.ShouldThrow<GitHubAppException>();
+
+        // Assert
+        mergeFailure.Message.ShouldStartWith("git merge-tree failed", StringComparison.Ordinal);
+        ancestorFailure.Message.ShouldStartWith("git merge-base failed", StringComparison.Ordinal);
+    }
 }
