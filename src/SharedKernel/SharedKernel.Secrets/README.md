@@ -66,7 +66,7 @@ whose tests check it against the BIP-173 vectors and reject the Bech32m vectors.
 
 `SecretsRepository` takes the root and the programs, and each operation takes a settings record, writes what it reports with
 control characters escaped, writes a refusal or failure to the error writer, and returns a `ToolExitCodes`
-value of SharedKernel.Processes: `Success` (0), `Failed` (1) when a check found a difference, or `NoResult` (2). Plaintext travels only through the streams the settings open.
+value of SharedKernel.Processes: `Success` (0), `Failed` (1) when a check found a difference, or `NoResult` (2); `AgeIdentityFiles.Restore` adds one code. Plaintext travels only through the streams the settings open.
 
 - `CreateIdentity`, `Encrypt`, and `Decrypt` with `OutputPath` preview without `Force`, and never overwrite a file.
 - `ListRecipients` and `CheckRecipients` read metadata; `CheckRecipients` proves identities by a trial decryption.
@@ -76,6 +76,10 @@ value of SharedKernel.Processes: `Success` (0), `Failed` (1) when a check found 
   file, check that the new version carries exactly the rule's recipients with nothing weakened, and replace the file only when
   it still holds the bytes it was read with: on Linux by swapping names with a flushed temporary file in one step and undoing
   the swap if another writer got there first, elsewhere by a comparison just before a rename. The directory is flushed to disk.
+- `AgeIdentityFiles` is separate, because an identity lies outside every repository: `Check` reports whether an age identity file is a private regular file in a private directory, with no symbolic link in its path,
+  and which of the given recipients' identities it holds. `Restore` writes one native identity from a stream to a new private file,
+  previews without `Force`, and returns `AgeIdentityFiles.AlreadyExists` (3) when the path is taken. The directories above
+  the file are checked by path, at one moment: each must not be a symbolic link, and the last one must also be private and yours. Both need Linux or macOS; no test runs on macOS.
 - `Verify` judges every file named `*.sops.*` against its rule, rejects every other file in a rule's scope, and with a base
   revision reports each label whose `enc` changed.
 
@@ -85,7 +89,7 @@ format and each command's exact behavior.
 
 ## Seams and the runner
 
-`IAgeTool` (`GenerateIdentity`, `Encrypt`, `Decrypt`) and `ISopsTool` (`Encrypt`, `Decrypt`, `DecryptValue`, `UpdateKeys`,
+`IAgeTool` (`GenerateIdentity`, `ReadRecipient`, `Encrypt`, `Decrypt`) and `ISopsTool` (`Encrypt`, `Decrypt`, `DecryptValue`, `UpdateKeys`,
 `Rotate`, `SetValue`, `Edit`, `TrialDecrypt`, `ListRecipients`, `VerifyRecipients`) are what the providers implement over `IToolRunner`.
 `UpdateKeys`, `Rotate`, `SetValue`, and `Edit` take the encrypted document the caller read, work on a private copy, and return the new
 encrypted document; they never read or write the file. `EncryptedFileReplacement.Replace` is the matching write: it puts a new document in place of the
@@ -131,6 +135,37 @@ library. A line scan finds the one `sops:` block and keeps the data lines as tex
   scalar, a value on the line after its key, and nesting deeper than 16 levels are errors too.
 - Only YAML and JSON files are readable. dotenv, ini, and binary SOPS files are an error.
 
+## Reading a document only when its recipients are right
+
+`VerifiedSopsDocument.Read` takes one snapshot of an encrypted YAML or JSON file and checks on those bytes that the recipients are exactly
+the ones the first matching creation rule requires. Pass the rules from a source that whoever changes the file cannot change, such as a reviewed checkout. `Decrypt` then decrypts the same bytes, so a file that is changed between the check
+and the decryption has no effect.
+
+```csharp
+var file = EncryptedFilePath.Create("secrets/app.sops.json").Value;
+var rules = await SecretsConfigurationFile.Read("/reviewed", ct);
+var document = (await VerifiedSopsDocument.Read("/repo", file, rules, VerifiedSopsDocument.MaxBytes, ct)).Value;
+using var plaintext = (await document.Decrypt(sops, identity, ct)).Value;
+```
+
+- With `rules`, a pass proves that the file's recipient labels are the ones your trusted rules require; the configuration under the root is not read.
+- Without `rules`, the rule comes from `.config/sharedkernel-secrets.json` under the same root, and a pass proves only that this file and
+  that rule agree. Someone who can change both can add a recipient to both, and the check passes.
+- Neither overload proves who wrote the content: recipients are public, so anyone can encrypt a document to them.
+- A file without a matching rule is refused.
+- The document is opened through directories that are held open, without following a symbolic link at the root or below it. A link, a FIFO,
+  a device, an empty file, a file over the limit, and text that is not UTF-8 are refused. Pass the root through `FilePaths.ResolveLinks`
+  when a link to it is acceptable.
+- The recipients are read with `SopsMetadataReader.ReadDirectAge` and compared with `RecipientVerification.Compare`; an error names the public
+  recipients that differ. As with every check of labels, this does not prove who can decrypt.
+- `Decrypt` gives the provider a copy of the ciphertext in a new owner-only temporary directory and removes it afterwards. The plaintext is
+  never written to a file.
+- A decrypted JSON document must be one object in which no object repeats a member name, also not in another case (`Token` and `token`);
+  otherwise the plaintext is overwritten and the error says so without quoting it.
+- Decrypted YAML is not checked for repeated names, so `Decrypt` refuses a YAML document unless you pass
+  `allowYamlWithUncheckedDuplicateNames: true`. Then read it with a parser that refuses repeated names.
+- An error can hold the first line of the program's standard error, as with every provider call, and never its standard output.
+
 ## What .NET cannot guarantee
 
 `SecretBytes` does not print itself (`ToString` is fixed text), lives in a pinned array that the garbage collector does not
@@ -147,7 +182,7 @@ Keep decrypted values short-lived, dispose them, and write them only where you m
 - The sops provider is for Unix-like systems (`sops encrypt` reads `/dev/stdin`), and `Edit` needs a tmpfs or ramfs.
 - Plugin recipients validate here, but the program you run must support them; `sops` support for plugin recipients is its own.
 - Reading the key groups of a file with Shamir thresholds lists every holder; it does not judge the threshold.
-- The atomic replacement calls `renameat2` (with `RENAME_EXCHANGE`), `open`, `fsync`, and `close` from `libc.so.6` through
+- The atomic replacement uses `AtomicExchange` of SharedKernel.IO. This library calls `renameat2` (to move without replacing), `open`, `fsync`, and `close` from `libc.so.6` through
   source-generated `LibraryImport` declarations, loaded only from the system loader's directories (`DllImportSearchPath.System32`), so a
   planted copy next to the application is never loaded. Where the exchange is missing (glibc before 2.28, musl, macOS, Windows, or a file
   system that answers `EINVAL`), the file is compared just before a rename instead, and a directory that cannot be flushed is skipped.

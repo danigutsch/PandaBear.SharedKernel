@@ -4,7 +4,7 @@
 
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
-Generates [age](https://age-encryption.org) identities; encrypts, decrypts, and edits [SOPS](https://getsops.io) files; updates
+Generates, checks, and restores [age](https://age-encryption.org) identities; encrypts, decrypts, and edits [SOPS](https://getsops.io) files; updates
 their recipients and rotates their data keys; and checks that every encrypted file in a repository is encrypted to exactly the
 recipients of its creation rule. It is a thin command line over `PandaBear.SharedKernel.Secrets` and its age and sops providers. **Secrets are never arguments**: plaintext travels on standard input and output only, and the
 programs it runs get no environment except `LC_ALL=C` and, for `sops`, the path in `SOPS_AGE_KEY_FILE` (and for `edit`, the
@@ -37,6 +37,10 @@ dotnet secrets browse --root .
 dotnet secrets browse --root . --identity ~/.config/age/work.txt
 dotnet secrets keygen --output ~/.config/age/work.txt
 dotnet secrets keygen --output ~/.config/age/work.txt --force
+dotnet secrets identity check --identity ~/.config/age/work.txt
+dotnet secrets identity check --identity ~/.config/age/work.txt --recipient <age-public-key>
+dotnet secrets identity restore --identity ~/.config/age/work.txt --recipient <age-public-key>
+dotnet secrets identity restore --identity ~/.config/age/work.txt --recipient <age-public-key> --force
 dotnet secrets encrypt secrets/app.sops.yaml
 dotnet secrets encrypt secrets/app.sops.yaml --force
 dotnet secrets decrypt secrets/app.sops.yaml --identity ~/.config/age/work.txt
@@ -65,6 +69,17 @@ dotnet secrets --help
     - If a standalone age or policy save is interrupted, the original may be under `<name>.moving` beside a staging file. Preserve these files and any newer destination. Inspect them and recover the original under a free name before retrying.
 - `keygen` runs `age-keygen`, which writes the identity file with mode 0600, and prints only the public recipient. It never
   overwrites a file. Back the file up; the tool cannot recover a lost key.
+- `identity check` checks the identity file of `--identity` or `SOPS_AGE_KEY_FILE`: a regular file with one name (no second hard link) that
+  belongs to you and gives nobody else a permission, in a directory that is private in the same way, with no symbolic link anywhere in
+  the path. Without `--recipient` it does not read the content and starts no program. Each `--recipient` (repeatable) asks whether
+  the file holds the identity of that public key; the tool derives the public keys with `age-keygen -y`. The content of a file that is
+  not private is not read. A file with a plugin or SSH identity cannot be judged against a recipient (exit 2).
+- `identity restore` reads one age identity (up to 16 KiB of UTF-8 text, comments allowed) from standard input, never from an argument or a
+  variable, and writes it unchanged to a new file with mode 0600, in one step. Pipe it from the program that keeps your backup, for example
+  `<command that prints the identity> | dotnet secrets identity restore --identity ~/.config/age/work.txt --recipient <age-public-key> --force`.
+  With `--recipient` an identity of another public key is not written (exit 1). Text that is not exactly one native identity is
+  refused. An existing entry at the path, also a dangling link, is never overwritten (exit 3). A missing directory is created with mode
+  0700; an existing directory that others can enter is refused and not changed. Without `--force` it reads nothing and writes nothing.
 - `encrypt` finds the first creation rule that matches the new file, reads the plaintext from standard input (up to 16 MiB),
   encrypts it with `sops` to exactly that rule's recipients, creates the file, and reads it back to check the recipients. It never
   overwrites a file; without `--force` it reads nothing and writes nothing. For example
@@ -178,8 +193,9 @@ The codes mean the same in every tool (`ToolExitCodes` in SharedKernel.Processes
 | Code | Meaning |
 | --- | --- |
 | 0 | Success (for a check: labels consistent, and any requested proof or base comparison passed), or a preview that changed nothing. |
-| 1 | A check ran and found a file whose recipients are not exactly its rule's recipients, a weakened file, a failed proof, or (for `verify`) a file that no rule covers or a label that changed since `--base`; or a command-line parse error. |
-| 2 | The result cannot be known or the request was refused: invalid or missing configuration, a `--root` that is not an existing directory, no matching rule, a missing program, a failed program, `--output` without `--force` or outside the root, an existing output file, `verify` with nothing to verify, a file, link, or directory that cannot be read, understood, or judged, an unusable `--base`, `--prove-absent-identity` without `--prove-with-identity`, a weakened file or a new version that is not exactly the rule's, a file that changed while it was rewritten, or `edit` without a terminal, an editor, a memory-backed temporary root, or a file that matches its rule. |
+| 1 | A check ran and found a file whose recipients are not exactly its rule's recipients, a weakened file, a failed proof, an identity file that is missing, not private, or without the identity of a `--recipient`, an identity to restore that belongs to another recipient, or (for `verify`) a file that no rule covers or a label that changed since `--base`; or a command-line parse error. |
+| 2 | The result cannot be known or the request was refused: invalid or missing configuration, a `--root` that is not an existing directory, no matching rule, a missing program, a failed program, `--output` without `--force` or outside the root, an existing output file, `verify` with nothing to verify, a file, link, or directory that cannot be read, understood, or judged, an unusable `--base`, `--prove-absent-identity` without `--prove-with-identity`, a weakened file or a new version that is not exactly the rule's, a file that changed while it was rewritten, an identity file whose content cannot be judged, input of `identity restore` that is not one native identity, a directory that is not private for `identity restore`, or `edit` without a terminal, an editor, a memory-backed temporary root, or a file that matches its rule. |
+| 3 | `identity restore` only: something already exists at the path. It was not changed. |
 
 ## Limits
 
@@ -196,6 +212,10 @@ The codes mean the same in every tool (`ToolExitCodes` in SharedKernel.Processes
   [library README](../../src/SharedKernel/SharedKernel.Secrets/README.md#what-net-cannot-guarantee) says what is and is not cleared.
 - The commands that run `sops` are for Unix-like systems: `sops` reads plaintext from `/dev/stdin`, and `edit` needs a tmpfs or ramfs,
   which Windows and macOS do not offer. `verify`, `recipients list`, and `recipients check` without a proof run anywhere.
+- `identity check` and `identity restore` need Linux or macOS, because they judge Unix owners and modes. `restore` needs a file system with
+  hard links. Neither reads access control lists. No test runs them on macOS.
+- Both check the directories above the identity file by path, at one moment. Each must not be a symbolic link; only the last one is also
+  checked for its owner and mode. Whoever can rename one of the directories above it can swap it after the check.
 - A tmpfs can be written to swap; `edit` cannot prevent that.
 
 ## Threat model and limits

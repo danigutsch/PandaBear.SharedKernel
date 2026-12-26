@@ -10,3 +10,4 @@ SharedKernel.Secrets.Age.ProcessAgeTool.EncryptFile(SharedKernel.Secrets.AgeReci
 SharedKernel.Secrets.Age.NativeIdentityReader
 SharedKernel.Secrets.Age.NativeIdentityReader.NativeIdentityReader(SharedKernel.Secrets.IToolRunner! runner, string! ageKeygenPath) -> void
 SharedKernel.Secrets.Age.NativeIdentityReader.Read(System.ReadOnlyMemory<byte> identity, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Secrets.AgeRecipient!>>!
+SharedKernel.Secrets.Age.ProcessAgeTool.ReadRecipient(System.ReadOnlyMemory<byte> identity, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Secrets.AgeRecipient!>>!

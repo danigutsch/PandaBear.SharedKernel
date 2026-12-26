@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using Microsoft.Win32.SafeHandles;
 using SharedKernel.IO;
 
@@ -9,6 +10,7 @@ internal static unsafe partial class MoveNative
 {
     /// <summary>Opens a nonlinked Unix directory or regular file relative to an open parent.</summary>
     /// <exception cref="IOException">The entry cannot be opened with the required type.</exception>
+    [UnsupportedOSPlatform("windows")]
     public static SafeFileHandle OpenUnix(int parent, string name, bool directory)
     {
         if (OperatingSystem.IsLinux())
@@ -37,35 +39,15 @@ internal static unsafe partial class MoveNative
         }
     }
 
-    private static bool IsRegular(SafeFileHandle file)
-    {
-        var status = Status(file);
-        const uint fileTypeMask = 0xF000;
-        const uint regularFile = 0x8000;
-        return (status.Mode & fileTypeMask) == regularFile;
-    }
+    [UnsupportedOSPlatform("windows")]
+    private static bool IsRegular(SafeFileHandle file) => UnixFileStatus.Read(file).Type == UnixFileType.RegularFile;
 
     /// <summary>Identifies the actual held directory without reopening its pathname.</summary>
+    [UnsupportedOSPlatform("windows")]
     public static (ulong Device, ulong Inode) Identity(SafeFileHandle file)
     {
-        var status = Status(file);
+        var status = UnixFileStatus.Read(file);
         return (status.Device, status.Inode);
-    }
-
-    private static (ushort Mode, ulong Device, ulong Inode) Status(SafeFileHandle file)
-    {
-        if (OperatingSystem.IsLinux())
-        {
-            var status = LinuxFileEntry.ReadStatus(file, LinuxFileEntry.Type | LinuxFileEntry.Inode);
-            return (status.Mode, status.Device, status.Inode);
-        }
-
-        // WHY: Darwin arm64 uses the 64-bit inode layout; x64 exports that ABI with a suffix.
-        byte* info = stackalloc byte[256];
-        int result = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? MacStat(file, info) : MacStat64(file, info);
-        return result == 0
-            ? (*(ushort*)(info + 4), *(uint*)info, *(ulong*)(info + 8))
-            : throw new IOException("The identity of a held repository entry could not be read.");
     }
 
     /// <summary>Holds the named Windows directory or file and rejects reparse points.</summary>
@@ -114,12 +96,4 @@ internal static unsafe partial class MoveNative
     [LibraryImport("kernel32.dll", EntryPoint = "GetFileInformationByHandleEx")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool GetFileAttributes(SafeFileHandle file, int informationClass, uint* attributes, uint size);
-
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [LibraryImport("libSystem.B.dylib", EntryPoint = "fstat")]
-    private static partial int MacStat(SafeFileHandle fd, byte* status);
-
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    [LibraryImport("libSystem.B.dylib", EntryPoint = "fstat$INODE64")]
-    private static partial int MacStat64(SafeFileHandle fd, byte* status);
 }

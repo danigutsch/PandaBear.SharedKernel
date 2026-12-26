@@ -228,12 +228,13 @@ internal static class SecretsCommandLine
                 cancellationToken).ConfigureAwait(false);
         });
 
-        var root = new RootCommand("Generates age identities; encrypts, decrypts, and edits SOPS files; updates their recipients and rotates their data keys; and checks every encrypted file against the creation rules in .config/sharedkernel-secrets.json. Secrets travel on standard input and output only.");
+        var root = new RootCommand("Generates, checks, and restores age identities; encrypts, decrypts, and edits SOPS files; updates their recipients and rotates their data keys; and checks every encrypted file against the creation rules in .config/sharedkernel-secrets.json. Secrets travel on standard input and output only.");
 
         // WHY: Consumer caller tests parse command lines with [diagram] without running them.
         root.Directives.Add(new DiagramDirective());
         root.Subcommands.Add(RepositoryInspectionCommands.Browse(rootOption, identityOption, environment));
         root.Subcommands.Add(keygen);
+        root.Subcommands.Add(IdentityCommands.Create(identityOption, forceOption, environment));
         root.Subcommands.Add(encrypt);
         root.Subcommands.Add(decrypt);
         root.Subcommands.Add(edit);
@@ -294,7 +295,7 @@ internal static class SecretsCommandLine
     }
 
     /// <summary>Returns the absolute identity path from <c>--identity</c> or <c>SOPS_AGE_KEY_FILE</c>, or writes why there is none and returns <see langword="null"/>.</summary>
-    private static async Task<string?> Identity(ParseResult parseResult, Option<string> identityOption, SecretsEnvironment environment, CancellationToken cancellationToken)
+    public static async Task<string?> Identity(ParseResult parseResult, Option<string> identityOption, SecretsEnvironment environment, CancellationToken cancellationToken)
     {
         var identity = parseResult.GetValue(identityOption) ?? environment.GetEnvironmentVariable(IdentityVariable);
         if (!string.IsNullOrEmpty(identity))

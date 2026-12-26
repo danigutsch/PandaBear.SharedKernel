@@ -104,3 +104,26 @@ SharedKernel.IO.TarMemberVerdict.Missing = 1 -> SharedKernel.IO.TarMemberVerdict
 SharedKernel.IO.TarMemberVerdict.Changed = 2 -> SharedKernel.IO.TarMemberVerdict
 SharedKernel.IO.TarMemberVerdict.Unexpected = 3 -> SharedKernel.IO.TarMemberVerdict
 static SharedKernel.IO.TarBundle.Compare(System.IO.Stream! archive, System.Collections.Generic.IReadOnlyDictionary<string!, string?>! files, long maxBytes, int maxEntries, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string!, SharedKernel.IO.TarMemberVerdict>?>!
+SharedKernel.IO.AtomicExchange
+static SharedKernel.IO.AtomicExchange.TryExchange(string! first, string! second) -> bool
+SharedKernel.IO.UnixFileStatus
+SharedKernel.IO.UnixFileStatus.Device.get -> ulong
+SharedKernel.IO.UnixFileStatus.Inode.get -> ulong
+SharedKernel.IO.UnixFileStatus.IsOwnedByCurrentUser.get -> bool
+SharedKernel.IO.UnixFileStatus.IsOwnerOnly.get -> bool
+SharedKernel.IO.UnixFileStatus.LinkCount.get -> ulong
+SharedKernel.IO.UnixFileStatus.Mode.get -> System.IO.UnixFileMode
+SharedKernel.IO.UnixFileStatus.Owner.get -> uint
+SharedKernel.IO.UnixFileStatus.Type.get -> SharedKernel.IO.UnixFileType
+static SharedKernel.IO.UnixFileStatus.Read(Microsoft.Win32.SafeHandles.SafeFileHandle! handle) -> SharedKernel.IO.UnixFileStatus!
+static SharedKernel.IO.UnixFileStatus.ReadPath(string! path) -> SharedKernel.IO.UnixFileStatus!
+SharedKernel.IO.UnixFileType
+SharedKernel.IO.UnixFileType.BlockDevice = 7 -> SharedKernel.IO.UnixFileType
+SharedKernel.IO.UnixFileType.CharacterDevice = 6 -> SharedKernel.IO.UnixFileType
+SharedKernel.IO.UnixFileType.Directory = 2 -> SharedKernel.IO.UnixFileType
+SharedKernel.IO.UnixFileType.NamedPipe = 4 -> SharedKernel.IO.UnixFileType
+SharedKernel.IO.UnixFileType.RegularFile = 1 -> SharedKernel.IO.UnixFileType
+SharedKernel.IO.UnixFileType.Socket = 5 -> SharedKernel.IO.UnixFileType
+SharedKernel.IO.UnixFileType.SymbolicLink = 3 -> SharedKernel.IO.UnixFileType
+SharedKernel.IO.UnixFileType.Unknown = 0 -> SharedKernel.IO.UnixFileType
+static SharedKernel.IO.SecureFile.TryCreate(string! path, System.ReadOnlySpan<byte> contents, System.Threading.CancellationToken ct) -> bool
