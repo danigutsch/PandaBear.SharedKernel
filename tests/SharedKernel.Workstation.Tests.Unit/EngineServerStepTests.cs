@@ -83,6 +83,48 @@ public sealed class EngineServerStepTests
         report.Failure().ShouldBe($"error: {EngineServerScenario.Forbidden} is still active or enabled. Check which unit starts it.");
     }
 
+    [LinuxTheory]
+    [InlineData("example-relay.socket", "enabled", false)]
+    [InlineData("example-off.timer example-relay.socket", "disabled", true)]
+    public async Task A_forbidden_service_that_another_unit_can_start_blocks_the_step(string triggers, string state, bool isActive)
+    {
+        // Arrange
+        var host = EngineServerScenario.Serving()
+            .WithUnit("example-relay.socket", state, isActive)
+            .WithUnit("example-off.timer", "disabled", isActive: false);
+        host.Triggers = triggers;
+
+        // Act
+        var report = await StepRun.Apply(host.Step());
+
+        // Assert
+        report.Steps[0].Observed.Reason.ShouldBe(
+            $"example-relay.socket can start {EngineServerScenario.Forbidden}. Add example-relay.socket to forbiddenUnits, or change it by hand.");
+        host.Changes.ShouldBeEmpty();
+    }
+
+    [LinuxFact]
+    public async Task A_forbidden_socket_is_turned_off_before_the_service_that_it_starts()
+    {
+        // Arrange
+        var host = new EngineServerScenario
+        {
+            SocketEntry = true,
+            ForbiddenUnits = [EngineServerScenario.Forbidden, "example-relay.socket"],
+            Triggers = "example-relay.socket",
+        }.WithUnit("podman.socket", "enabled", isActive: true)
+            .WithUnit("example-relay.socket", "enabled", isActive: true)
+            .WithUnit(EngineServerScenario.Forbidden, "static", isActive: true);
+
+        // Act
+        var report = await StepRun.Apply(host.Step());
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Failure());
+        host.Changes.ShouldBe(["disable --now example-relay.socket", Disable]);
+        await StepRun.ShouldBeSatisfied(host.Step());
+    }
+
     [LinuxFact]
     public async Task A_command_that_fails_is_reported()
     {
@@ -223,7 +265,12 @@ public sealed class EngineServerStepTests
     [InlineData("../example.service")]
     [InlineData("podman.socket")]
     [InlineData("podman.service")]
-    public void A_forbidden_unit_with_an_unsafe_name_or_of_podman_is_refused(string unit)
+    [InlineData("podman")]
+    [InlineData("example-relay")]
+    [InlineData("example-relay.conf")]
+    [InlineData("example-relay.Service")]
+    [InlineData(".service")]
+    public void A_forbidden_unit_with_an_unsafe_name_without_a_suffix_or_of_podman_is_refused(string unit)
     {
         // Arrange
         EngineServerDeclaration declaration = new([unit]);

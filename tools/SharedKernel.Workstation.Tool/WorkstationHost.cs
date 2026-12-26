@@ -30,6 +30,9 @@ internal sealed class WorkstationHost
     /// <summary>Gets what opens standard input, or returns <see langword="null"/> when it is a terminal.</summary>
     public required Func<Stream?> OpenInput { get; init; }
 
+    /// <summary>Gets how long standard input may take until it ends, which only a test changes.</summary>
+    public TimeSpan InputLimit { get; init; } = TimeSpan.FromMinutes(2);
+
     /// <summary>Gets the private runtime directory of the account, or <see langword="null"/>.</summary>
     public required string? RuntimeDirectory { get; init; }
 

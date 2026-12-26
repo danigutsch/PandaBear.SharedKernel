@@ -8,8 +8,9 @@ namespace SharedKernel.Workstation;
 /// <summary>
 /// Keeps one named Podman connection of an account that reaches an engine through SSH. A connection of the same name with another address or
 /// another identity file is replaced, and every other connection stays. The step is blocked until <c>.ssh/known_hosts</c> of the account pins
-/// a key of the SSH server, because Podman records the key of an unknown server without a question. It only reads that file. It neither
-/// connects to the engine nor reads the identity file, and it needs no elevation.
+/// a key of the SSH server, because Podman records the key of an unknown server without a question, and while the SSH configuration of the
+/// account or of the system can give that server another name. It only reads these files. It neither connects to the engine nor reads the
+/// identity file, and it needs no elevation.
 /// </summary>
 public sealed class EngineClientStep : IConvergenceStep
 {
@@ -46,6 +47,12 @@ public sealed class EngineClientStep : IConvergenceStep
 
     /// <summary>Gets whether the process has administrator rights, which only a test changes.</summary>
     internal bool IsElevated { get; init; } = Environment.IsPrivilegedProcess;
+
+    /// <summary>
+    /// Gets the directory with <c>etc/ssh/ssh_config</c>. Podman reads that path on Windows too, on the present drive. Only a test has a
+    /// reason to change it.
+    /// </summary>
+    public string SystemRoot { get; init; } = "/";
 
     /// <inheritdoc />
     public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
@@ -109,8 +116,11 @@ public sealed class EngineClientStep : IConvergenceStep
         }
     }
 
-    private async Task RequirePin(CancellationToken cancellationToken) =>
+    private async Task RequirePin(CancellationToken cancellationToken)
+    {
+        await PodmanSshConfiguration.RequireSameHost(_home, Path.Join(SystemRoot, "etc/ssh/ssh_config"), _declaration.Host, cancellationToken).ConfigureAwait(false);
         await KnownHosts.RequirePin(_home, _declaration.KnownHostsName, cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>Selects the connection. Podman ignores <c>--default</c> of a new SSH connection, so this is a command of its own.</summary>
     private async Task MakeDefault(CancellationToken cancellationToken) =>

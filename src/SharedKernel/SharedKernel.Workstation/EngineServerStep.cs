@@ -52,9 +52,12 @@ public sealed class EngineServerStep : IConvergenceStep
         }
 
         List<PlannedChange> changes = [];
-        foreach (var unit in _declaration.ForbiddenUnits)
+
+        // WHY: A socket that is still active would start its service again.
+        foreach (var unit in _declaration.ForbiddenUnits.OrderBy(static unit => unit.EndsWith(".service", StringComparison.Ordinal)))
         {
             var status = await Status(unit, cancellationToken).ConfigureAwait(false);
+            await RequireNoOtherTrigger(unit, status, cancellationToken).ConfigureAwait(false);
             if (!status.IsOff)
             {
                 changes.Add(StepGuard.Change($"stop and disable {unit}", ChangePrivilege.Unprivileged, async stop => await TurnOff(unit, stop).ConfigureAwait(false)));
@@ -68,6 +71,19 @@ public sealed class EngineServerStep : IConvergenceStep
 
         return StepGuard.Planned(changes);
     }).ConfigureAwait(false);
+
+    /// <summary>Checks that no unit outside the declaration can start a forbidden one. It is not turned off, because the declaration does not name it.</summary>
+    private async Task RequireNoOtherTrigger(string unit, EngineUnitStatus status, CancellationToken cancellationToken)
+    {
+        foreach (var trigger in status.Triggers.Except(_declaration.ForbiddenUnits, StringComparer.Ordinal))
+        {
+            var other = await Status(trigger, cancellationToken).ConfigureAwait(false);
+            if (!other.IsOff)
+            {
+                throw new InvalidOperationException($"{trigger} can start {unit}. Add {trigger} to forbiddenUnits, or change it by hand.");
+            }
+        }
+    }
 
     private async Task TurnOff(string unit, CancellationToken cancellationToken)
     {

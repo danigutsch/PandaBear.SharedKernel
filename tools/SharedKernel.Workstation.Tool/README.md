@@ -14,7 +14,7 @@ reports what differs and changes nothing; `apply` changes the host and reads the
 
 ## Prerequisites
 
-The programs come from fixed paths, and only `podman` of `engine client`, `pwsh`, and on Windows `git` from `PATH`. The settings name the paths of three others: the program of
+The programs come from fixed paths, and only `podman` of `engine client`, `pwsh`, and on Windows `git` from `PATH`, where on every platform only absolute directories count. The settings name the paths of three others: the program of
 `hyperVFirewall.localAddressCommand`, and `credentialCli` and `cli` of `gitHubCliBridge`. Each command needs only its own:
 
 | Command | Needs |
@@ -360,7 +360,7 @@ error. Every section is optional, and a command fails when its section is missin
 | `sshClient` | File names in `.ssh` that only this command writes: `fragment` gets the host blocks, and `knownHosts` the pinned host keys. |
 | `authorizedKeys` | `marker` starts the comment line before the managed entries, and `recovery` names the directory in `.ssh` that keeps the journal and every replaced file. Keep both values: with another marker the earlier managed entries count as your own and stay. |
 | `sshListener` | `port` is the TCP port, and `account` the account that runs the command and may log in. `hardening` is a file of server settings below the root, in which `{account}` and `{port}` get the declared values. |
-| `engine.server` | `forbiddenUnits` names the units of the user manager that must neither run nor start by themselves, such as one that offers the engine on the network. Optional. |
+| `engine.server` | `forbiddenUnits` names the units of the user manager, with their suffix, that must neither run nor start by themselves, such as one that offers the engine on the network. Optional. |
 | `engine.client` | `connection` is the name of the Podman connection. `user`, `host`, and `port` (default: 22) reach the SSH server; `host` is a name or an address without brackets. `socketPath` is the absolute path of the API socket there, and `identityFile` the private key, as an absolute path or one that starts with `~/`. With `makeDefault` Podman uses the connection without a selection. |
 | `wsl.conf` | Keys of `/etc/wsl.conf` by section. Every value is text. |
 | `wsl.allowBootCommand` | `true` permits `boot.command`, which WSL runs as root at every start, and keys of `boot` that this command does not know. Without it they are refused. |
@@ -489,7 +489,8 @@ No test runs Git for Windows, Windows Terminal, or a profile with redirected doc
 ## Private files
 
 `private-files` reads a decrypted JSON document from standard input and puts the declared values into files that only your account can
-read. It does not decrypt anything, and it does not know where the document comes from:
+read. It does not decrypt anything, and it does not know where the document comes from. This command, and the others that read standard
+input, exit with 2 when it does not end within two minutes:
 
 ```sh
 decrypt-values | dotnet workstation private-files apply --revision "$(sha256sum values.enc.json | cut -d ' ' -f 1)"
@@ -633,6 +634,8 @@ engine and `engine client` at each client.
 `forbiddenUnits`:
 
 - It installs no unit, opens no TCP port, and handles no key. It does not remove the file of a forbidden unit.
+- When a socket, a timer, or a path that `forbiddenUnits` does not name can start a forbidden unit, the command stops before a change and
+  names it. Add that unit too.
 - A `podman.socket` that listens anywhere else than at `podman/podman.sock` in `XDG_RUNTIME_DIR`, and a run as root stop the command before a change.
 - The user manager runs only while your account has a session, unless you enable lingering with `loginctl enable-linger`. The command does
   not do that.
@@ -649,13 +652,14 @@ engine and `engine client` at each client.
 - Without `makeDefault` the present default stays. Podman itself makes the first connection of an account the default.
 - The identity file is only named. The command does not check that it exists, and never reads, creates, or prints it. `~/` is your
   home directory. Podman asks for the passphrase of an encrypted key, and also offers the keys of a running SSH agent.
-- `podman` comes from `PATH`, so the command refuses to run with administrator rights: use an ordinary terminal. `CONTAINER_HOST` and
+- `podman` comes from the absolute directories of `PATH`, on Linux too, so the command refuses to run with administrator rights: use an ordinary terminal. `CONTAINER_HOST` and
   `CONTAINER_CONNECTION` are ignored for the command, but they still win over the default connection when you run Podman yourself.
 - The connection is for Podman. Programs that need `DOCKER_HOST`, such as Testcontainers, get no setting.
 - The command does not connect to the engine. Test the result with `podman --connection example info`.
 
-Pin the key of the SSH server before the first connection. Podman has its own SSH client: it reads only `~/.ssh/known_hosts`, and not
-`~/.ssh/config`, so the pins and the hosts of `ssh-client` do not apply to it. It
+Pin the key of the SSH server before the first connection. Podman reaches a connection with its own SSH client, which
+reads the keys only from `~/.ssh/known_hosts`, so the pins of `ssh-client` do not apply to it. The `ssh_config` of `containers.conf` and
+`podman --ssh native` do not change that client. It
 [accepts and records the key of an unknown server](https://github.com/podman-container-tools/container-libs/blob/main/common/pkg/ssh/connection_golang.go)
 without a question, and refuses a server whose key changed. Let `home-files` add the key with a file of the kind `line` and the target
 `.ssh/known_hosts`, whose source is this line:
@@ -674,7 +678,19 @@ host and port. They never add one:
 - An IPv6 address with the port 22 counts only as plain text without brackets, because versions of Podman differ in how they hash it, and
   none reads a line that has it in brackets without a port.
 - A `@revoked` line that names the host, with or without brackets, or that has a pinned key of it, stops the command.
-- The file must be a regular file of your account, and only its owner may write to it and to `.ssh`.
+- The file must be a regular file of your account, and only its owner may write to it and to `.ssh`. On Windows the command checks neither
+  the owner nor the access list of the file.
+
+Podman [also reads](https://github.com/containers/podman/blob/v5.7.0/pkg/bindings/connection.go) `~/.ssh/config` and
+`/etc/ssh/ssh_config`, and a `HostName` there replaces `host` before Podman looks the key up. So both commands also exit with 2, before
+Podman starts, when one of these files could do that:
+
+- A `HostName` other than `host` counts when it stands before the first `Host`, in a `Host` block with a pattern that can match `host`, such
+  as `*`, or in any `Match` block. Declare the real name as `host`, or exclude it from the block with `!` and the exact name.
+- `Include` is followed, also with `*` and `?` in the name of the file. One with quotes, `%`, `$`, `[`, or a pattern in a directory stops the
+  command when it counts for `host`.
+- `User`, `Port`, and `IdentityFile` do not matter, because the connection has all three.
+- Podman takes the home directory from the account, and the command from `HOME`. Do not run it with another `HOME`.
 
 The tests use fake versions of `systemctl` and `podman`. No test runs a real Podman or an SSH connection between the two ends.
 

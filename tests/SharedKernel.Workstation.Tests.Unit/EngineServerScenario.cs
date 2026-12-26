@@ -32,6 +32,12 @@ internal sealed class EngineServerScenario
     /// <summary>Gets or sets whether systemd knows the socket unit.</summary>
     public bool HasPodman { get; set; } = true;
 
+    /// <summary>Gets the units that the declaration forbids.</summary>
+    public IReadOnlyList<string> ForbiddenUnits { get; init; } = [Forbidden];
+
+    /// <summary>Gets or sets the units that start the forbidden unit, as <c>systemctl</c> prints them.</summary>
+    public string Triggers { get; set; } = string.Empty;
+
     /// <summary>Gets or sets a unit that stays as it is, whatever command is run.</summary>
     public string? Stuck { get; set; }
 
@@ -60,7 +66,7 @@ internal sealed class EngineServerScenario
     }
 
     /// <summary>Creates the step.</summary>
-    public EngineServerStep Step() => new(new EngineServerDeclaration([Forbidden]), Runtime, Runner)
+    public EngineServerStep Step() => new(new EngineServerDeclaration(ForbiddenUnits), Runtime, Runner)
     {
         IsRoot = IsRoot,
         IsSocket = path => path == Socket ? SocketEntry : null,
@@ -111,6 +117,7 @@ internal sealed class EngineServerScenario
             LoadState={(isKnown ? "loaded" : "not-found")}
             UnitFileState={_states[name]}
             ActiveState={(_active.Contains(name) ? "active" : "inactive")}
+            TriggeredBy={(name == Forbidden ? Triggers : string.Empty)}
             {(name == Unit ? Listen : string.Empty)}
             """);
     }

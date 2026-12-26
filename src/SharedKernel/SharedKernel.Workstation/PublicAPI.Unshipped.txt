@@ -250,6 +250,8 @@ SharedKernel.Workstation.EngineClientStep
 SharedKernel.Workstation.EngineClientStep.EngineClientStep(SharedKernel.Workstation.EngineClientDeclaration! declaration, string! home, string? podman, SharedKernel.Processes.IProcessRunner! runner) -> void
 SharedKernel.Workstation.EngineClientStep.Name.get -> string!
 SharedKernel.Workstation.EngineClientStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.EngineClientStep.SystemRoot.get -> string!
+SharedKernel.Workstation.EngineClientStep.SystemRoot.init -> void
 SharedKernel.Workstation.EngineDeclaration
 SharedKernel.Workstation.EngineDeclaration.Client.get -> SharedKernel.Workstation.EngineClientDeclaration?
 SharedKernel.Workstation.EngineDeclaration.EngineDeclaration(SharedKernel.Workstation.EngineServerDeclaration? server = null, SharedKernel.Workstation.EngineClientDeclaration? client = null) -> void

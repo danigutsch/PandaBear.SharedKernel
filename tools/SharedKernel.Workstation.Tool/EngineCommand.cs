@@ -29,5 +29,8 @@ internal static class EngineCommand
     }
 
     private static EngineClientStep Client(StepRequest request, WorkstationHost host) => new(
-        WorkstationCommandLine.Required(request.Configuration.Engine?.Client, "engine.client"), WorkstationCommandLine.Home(host), host.FindPodman(), host.Observer);
+        WorkstationCommandLine.Required(request.Configuration.Engine?.Client, "engine.client"), WorkstationCommandLine.Home(host), host.FindPodman(), host.Observer)
+    {
+        SystemRoot = host.SystemRoot,
+    };
 }

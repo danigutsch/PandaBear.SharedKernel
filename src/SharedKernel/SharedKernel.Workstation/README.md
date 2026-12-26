@@ -89,8 +89,9 @@ not prevent.
 
 ## Container engine
 
-`EngineServerStep` enables `podman.socket`, which Podman ships, and turns off the units that the declaration forbids. `EngineClientStep` runs
-`podman system connection` with the absolute path that it gets, and refuses to run elevated or without a pinned key of the SSH server in `.ssh/known_hosts`. Neither opens a connection, reads a private key, or
+`EngineServerStep` enables `podman.socket`, which Podman ships, and stops and disables the units that the declaration forbids. `EngineClientStep` runs
+`podman system connection` with the absolute path that it gets. It refuses to run elevated, without a pinned key of the SSH server in
+`.ssh/known_hosts`, or when the SSH configuration can give that server another name. Neither opens a connection, reads a private key, or
 pins the key of the server itself. The [tool README](../../../tools/SharedKernel.Workstation.Tool/README.md#container-engine) has the
 prerequisites, how to pin that key for Podman, and the limits.
 

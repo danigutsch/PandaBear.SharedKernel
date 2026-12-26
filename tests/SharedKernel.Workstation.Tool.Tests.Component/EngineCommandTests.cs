@@ -61,6 +61,23 @@ public sealed class EngineCommandTests
         run.Error.ShouldContain("podman system connection add failed with exit code 125. Error: refused", StringComparison.Ordinal);
     }
 
+    [UnixFact]
+    public async Task A_client_whose_host_the_ssh_configuration_of_the_system_renames_exits_2_and_starts_nothing()
+    {
+        // Arrange
+        using WorkstationHarness harness = new(Section, static _ => new ProcessOutput(0, "[]"));
+        harness.Write(".ssh/known_hosts", KnownHosts);
+        harness.Write("etc/ssh/ssh_config", "Host *\n  HostName other.example.invalid\n");
+
+        // Act
+        var run = await harness.Run("engine", "client", "apply");
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.NoResult);
+        run.Error.ShouldContain("etc/ssh/ssh_config sets a HostName that can count for server.example.invalid", StringComparison.Ordinal);
+        harness.Commands.ShouldBeEmpty();
+    }
+
     [UnixTheory]
     [InlineData("plan")]
     [InlineData("apply")]

@@ -8,6 +8,9 @@ internal sealed class EngineClientScenario : IDisposable
     /// <summary>The path of the file with the known servers in the home directory.</summary>
     public const string KnownHosts = ".ssh/known_hosts";
 
+    /// <summary>The path of the SSH configuration in the home directory.</summary>
+    public const string Configuration = ".ssh/config";
+
     /// <summary>The address of the declared connection.</summary>
     public const string Address = "ssh://example@server.example.invalid:2222/run/user/1234/podman/podman.sock";
 
@@ -67,6 +70,13 @@ internal sealed class EngineClientScenario : IDisposable
         return this;
     }
 
+    /// <summary>Replaces the SSH configuration of the account.</summary>
+    public EngineClientScenario Configures(string text)
+    {
+        _ = Home.WithInstalled(Configuration, text);
+        return this;
+    }
+
     /// <summary>Adds a connection, by default the declared one.</summary>
     public EngineClientScenario With(string name = "example", string? uri = Address, string? identity = null, bool isDefault = false, string? changed = null)
     {
@@ -85,7 +95,11 @@ internal sealed class EngineClientScenario : IDisposable
 
     /// <summary>Creates the step.</summary>
     public EngineClientStep Step(EngineClientDeclaration? declaration = null) =>
-        new(declaration ?? Declaration(), Home.Home, Podman, Runner) { IsElevated = IsElevated };
+        new(declaration ?? Declaration(), Home.Home, Podman, Runner)
+        {
+            IsElevated = IsElevated,
+            SystemRoot = Home.PathOf("system"),
+        };
 
     /// <inheritdoc />
     public void Dispose() => Home.Dispose();

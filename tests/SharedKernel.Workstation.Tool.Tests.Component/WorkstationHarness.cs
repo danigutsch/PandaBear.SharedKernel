@@ -36,6 +36,12 @@ internal sealed class WorkstationHarness : IDisposable
     /// <summary>Gets or sets the document on standard input, which is a terminal without one.</summary>
     public string? Input { get; set; }
 
+    /// <summary>Gets or sets a standard input that takes the place of <see cref="Input"/>.</summary>
+    public Stream? InputStream { get; set; }
+
+    /// <summary>Gets or sets how long standard input may take. The default does not end a test early.</summary>
+    public TimeSpan InputLimit { get; set; } = TimeSpan.FromMinutes(10);
+
     /// <summary>Gets or sets the power schemes.</summary>
     public IAcPowerStore? PowerStore { get; set; }
 
@@ -142,7 +148,8 @@ internal sealed class WorkstationHarness : IDisposable
         IsElevated = IsElevated,
         Home = Home ?? _root.Path,
         Account = "example",
-        OpenInput = () => Input is null ? null : new MemoryStream(System.Text.Encoding.UTF8.GetBytes(Input)),
+        OpenInput = () => InputStream ?? (Input is null ? null : new MemoryStream(System.Text.Encoding.UTF8.GetBytes(Input))),
+        InputLimit = InputLimit,
         RuntimeDirectory = _root.Path,
         OpenPowerStore = _ => PowerStore ?? throw new InvalidOperationException("The host has no power schemes."),
         Replace = (launch, argumentCount) => Replacements.Add((launch, argumentCount)),

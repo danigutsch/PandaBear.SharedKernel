@@ -13,6 +13,11 @@ public sealed class EngineServerDeclaration(IReadOnlyList<string>? forbiddenUnit
     internal string? Problem => DeclarationRules.Entries(
         ForbiddenUnits,
         "forbiddenUnits",
-        "the name of a unit, made of letters, digits, and the characters . - _ : @, and not a unit of Podman",
-        static unit => DeclarationRules.IsName(unit, ".-_:@") && unit is not ("podman.socket" or "podman.service"));
+        "the full name of a unit with its suffix, such as .service, made of letters, digits, and the characters . - _ : @, and not a unit of Podman",
+        static unit => DeclarationRules.IsName(unit, ".-_:@") && HasSuffix(unit) && unit is not ("podman.socket" or "podman.service"));
+
+    // WHY: systemctl reads a name without a known suffix as that of a service, so podman would mean podman.service.
+    private static bool HasSuffix(string unit) =>
+        Path.GetFileNameWithoutExtension(unit).Length > 0
+        && Path.GetExtension(unit) is ".service" or ".socket" or ".timer" or ".path" or ".target" or ".mount" or ".automount" or ".swap" or ".slice" or ".scope" or ".device";
 }
