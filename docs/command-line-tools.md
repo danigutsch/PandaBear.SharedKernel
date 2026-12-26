@@ -225,18 +225,20 @@ rules and their limits.
 ## Running before a candidate is staged
 
 A consumer job that runs before its pinned candidate is staged, such as the job that stages it, has no installed
-`dotnet ci`. On Linux x64 it stages with the prebuilt `ci` of a release. On every other platform, and for `dotnet repo`,
-it builds the tool from SharedKernel source.
+`dotnet ci`. On Linux x64 it stages with the prebuilt `ci` of a release, which also holds prebuilt `repo` and `secrets`
+executables. On every other platform it builds the tool from SharedKernel source.
 
 ### Staging with the prebuilt tool
 
-A candidate's release holds `tool-assets-linux-x64.tar` and `tool-assets.json`. The archive contains the native `ci`
-and `inventory` executables and the SQLite library that `inventory` loads; the manifest records the hash of the archive
-and of each file. Linux x64 is the only platform with prebuilt tool files. The `ci` executable is self-contained: it
-needs no .NET SDK or runtime, only the
+A candidate's release holds `tool-assets-linux-x64.tar` and `tool-assets.json`. The archive contains the native `ci`,
+`inventory`, `repo`, and `secrets` executables and the SQLite library `libe_sqlite3.so`, which `inventory` loads from
+its own directory; the manifest records the hash of the archive and of each file. Linux x64 is the only platform with
+prebuilt tool files. Each executable is self-contained: it needs no .NET SDK or runtime, only the
 [system libraries that .NET needs on Linux](https://learn.microsoft.com/dotnet/core/install/linux), which are glibc,
 ICU, and, for HTTPS, OpenSSL. Nothing of SharedKernel is built with the consumer's SDK, so the consumer's `global.json`
-is independent of SharedKernel's and no SharedKernel checkout is needed.
+is independent of SharedKernel's and no SharedKernel checkout is needed. The executables take the commands of
+`dotnet ci`, `dotnet inventory`, `dotnet repo`, and `dotnet secrets`, such as `.local/sharedkernel-tools/repo check-tracked`;
+`secrets` still runs `age`, `age-keygen`, and `sops` from `PATH`.
 
 1. Pin the archive. Keep its SHA-256 hash in a reviewed file of the consumer repository, such as
    `.config/sharedkernel-tool-assets.sha256`, as one `sha256sum` line: `<hash>  tool-assets-linux-x64.tar`. The hash
@@ -279,7 +281,7 @@ of its steps.
 
 ### Building the tool from source
 
-A consumer on a platform without prebuilt tool files, or a job that needs `dotnet repo` before staging, builds the tool
+A consumer on a platform without prebuilt tool files builds the tool
 from SharedKernel source at the pin's `libraryRevision`:
 
 1. Check out that revision of `danigutsch/PandaBear.SharedKernel` at depth 1 into a directory of its own, with a cone

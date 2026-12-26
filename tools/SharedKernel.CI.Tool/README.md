@@ -829,7 +829,8 @@ the command. Standard output reports how many packages were added and how many w
 #### Stage with the prebuilt tool
 
 A release holds `tool-assets-linux-x64.tar`, which [`pack-tool-assets`](#pack-tool-assets) writes and which contains
-the native `ci` executable. Linux x64 is the only platform with prebuilt tool files; a consumer on another platform
+the native `ci`, `inventory`, `repo`, and `secrets` executables and the SQLite library that `inventory` loads. Linux
+x64 is the only platform with prebuilt tool files; a consumer on another platform
 builds the tool from a checkout and passes `--library-root`, with the SDK rule above. The executable needs no .NET SDK
 or runtime, so the consumer's `global.json` is independent of SharedKernel's. The consumer pins the SHA-256 hash of
 the archive in a reviewed file, such as `.config/sharedkernel-tool-assets.sha256` with the one line
