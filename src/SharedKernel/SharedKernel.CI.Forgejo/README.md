@@ -5,7 +5,8 @@
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
 The Forgejo provider of `PandaBear.SharedKernel.CI`: Forgejo Actions step outputs and step summaries, the Forgejo
-releases that prerelease pruning and candidate staging use, and the commit statuses that prove a tree green.
+releases that prerelease pruning and candidate staging use, the commit statuses that prove a tree green, and the
+upload of a file as a generic package.
 It builds on `PandaBear.SharedKernel.Forgejo` for the token, the API base address, and the headers.
 
 ```csharp
@@ -43,6 +44,13 @@ Checked on 2026-11-15 against the Forgejo documentation and the API description 
   without statuses with `"statuses": null`.
   `GreenTreeFinder` of the engine reads them to decide whether the job of a push can be skipped. It compares trees with Git,
   because `GET /api/v1/repos/{owner}/{repo}/git/commits/{sha}` returns the ID of the commit as `commit.tree.sha`.
+- `ForgejoGenericPackages.Upload` requires the SHA-256 of a file, sends the file with
+  `PUT /api/packages/{owner}/generic/{package}/{version}/{file}`, which the
+  [generic package registry](https://forgejo.org/docs/latest/user/packages/generic/) answers with 201 Created and, for
+  a file that the version already holds, with 409 Conflict, and then reads the same address through
+  `AnonymousDownload` of the engine and requires the same SHA-256. Only the upload carries the token. The read fails
+  for a package that is not public, which follows the visibility of its owner. `ForgejoPackageFile.IsName` accepts the
+  characters that the registry documents for a package and a file name; the owner and the version must pass it too.
 
 Forgejo Actions documents no workflow-command annotations (`::error::` and similar), so this package offers none; the
 engine emits none either.
