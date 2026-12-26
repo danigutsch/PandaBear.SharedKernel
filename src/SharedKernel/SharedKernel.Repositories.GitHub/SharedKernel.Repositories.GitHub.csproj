@@ -3,7 +3,7 @@
     <PropertyGroup>
         <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
         <PackageId>PandaBear.SharedKernel.Repositories.GitHub</PackageId>
-        <Description>GitHub provider for PandaBear.SharedKernel.Repositories: label sync, issues and draft pull requests, roadmap projection to issues and Projects, reconciliation and import, integrity-bound roadmap automation, sub-issue links, and dependency snapshot submission.</Description>
+        <Description>GitHub provider for PandaBear.SharedKernel.Repositories: label sync, issues and draft pull requests, roadmap projection to issues and Projects, reconciliation and import, integrity-bound roadmap automation, sub-issue links, dependency snapshot submission, and checks of commit signing keys.</Description>
         <PackageTags>repository;github;roadmap;labels;dependency-graph;shared-kernel;dotnet</PackageTags>
         <PackageReadmeFile>README.md</PackageReadmeFile>
     </PropertyGroup>
@@ -18,6 +18,8 @@
         <Compile Include="..\SharedKernel.Repositories\ForgeApi\ForgeHttp.cs" Link="ForgeApi\ForgeHttp.cs" />
         <Compile Include="..\SharedKernel.Repositories\ForgeApi\ForgeItems.cs" Link="ForgeApi\ForgeItems.cs" />
         <Compile Include="..\SharedKernel.Repositories\ForgeApi\ForgeRequest.cs" Link="ForgeApi\ForgeRequest.cs" />
+        <Compile Include="..\SharedKernel.Repositories\SigningHost.cs" Link="Signing\SigningHost.cs" />
+        <Compile Include="..\SharedKernel.Repositories\SigningRefusal.cs" Link="Signing\SigningRefusal.cs" />
     </ItemGroup>
 
     <ItemGroup>
