@@ -64,20 +64,37 @@ internal static class WorkstationCommandLine
         }
     }
 
+    /// <summary>The option that skips on Windows the check of who can change the configuration.</summary>
+    public const string SkipAccessCheckName = "--skip-access-check";
+
+    /// <summary>The description of <see cref="SkipAccessCheckName"/>.</summary>
+    public const string SkipAccessCheckDescription =
+        "Windows only: read the configuration without checking who can change it. For a checkout whose access control list you cannot narrow.";
+
     /// <summary>
-    /// Reads the configuration for every command. On Linux and macOS no other account may be able to change it. Windows checks that only for the
-    /// commands that ask for it.
+    /// Reads the configuration for every command. No other account may be able to change it. Only on Windows, and only for a command that takes
+    /// <see cref="SkipAccessCheckName"/>, the caller can skip that check.
     /// </summary>
     /// <param name="directory">The root.</param>
-    /// <param name="checksAccessOnWindows">Whether the command also needs the check on Windows.</param>
+    /// <param name="skipsAccessCheck">Whether the command line asks to skip the check.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
-    /// <exception cref="InvalidOperationException">Another account can change the configuration, or it is missing or invalid.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// Another account can change the configuration, it is missing or invalid, or <paramref name="skipsAccessCheck"/> is set outside Windows.
+    /// </exception>
     /// <exception cref="IOException">The configuration is a link or cannot be read.</exception>
     /// <exception cref="PlatformNotSupportedException">The operating system cannot check who can change the configuration.</exception>
-    public static async Task<WorkstationConfiguration> Configuration(string directory, bool checksAccessOnWindows, CancellationToken cancellationToken) =>
-        OperatingSystem.IsWindows() && !checksAccessOnWindows
+    public static async Task<WorkstationConfiguration> Configuration(string directory, bool skipsAccessCheck, CancellationToken cancellationToken)
+    {
+        if (!skipsAccessCheck)
+        {
+            return await WorkstationConfiguration.ReadTrusted(FilePaths.ResolveLinks(directory), cancellationToken).ConfigureAwait(false);
+        }
+
+        // WHY: An option that is silently ignored lets a caller believe that the check was skipped, or that skipping is harmless everywhere.
+        return OperatingSystem.IsWindows()
             ? await WorkstationConfiguration.Read(directory, cancellationToken).ConfigureAwait(false)
-            : await WorkstationConfiguration.ReadTrusted(FilePaths.ResolveLinks(directory), cancellationToken).ConfigureAwait(false);
+            : throw new InvalidOperationException($"{SkipAccessCheckName} applies only on Windows. On this system the check always runs.");
+    }
 
     /// <summary>Returns a section of the configuration.</summary>
     /// <exception cref="InvalidOperationException">The configuration has no such section.</exception>

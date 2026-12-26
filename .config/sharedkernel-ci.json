@@ -152,6 +152,14 @@
       "shardSeconds": 750
     },
     {
+      "name": "windows",
+      "runner": "windows-latest",
+      "projects": [
+        "tests/SharedKernel.Workstation.Tests.Unit/SharedKernel.Workstation.Tests.Unit.csproj",
+        "tests/SharedKernel.Workstation.Tool.Tests.Component/SharedKernel.Workstation.Tool.Tests.Component.csproj"
+      ]
+    },
+    {
       "name": "browser",
       "projects": [
         "tests/SharedKernel.Blazor.Consent.Tests.System/SharedKernel.Blazor.Consent.Tests.System.csproj",

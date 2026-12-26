@@ -41,7 +41,7 @@ internal static class WslCommand
 
             // WHY: The configuration can name the address that gets the secret, so its check comes before the secret is read.
             var configuration = await WorkstationCommandLine.Configuration(
-                root.GetExistingDirectory(parseResult), checksAccessOnWindows: false, cancellationToken).ConfigureAwait(false);
+                root.GetExistingDirectory(parseResult), skipsAccessCheck: false, cancellationToken).ConfigureAwait(false);
             var declaration = WorkstationCommandLine.Required(configuration.Wsl, "wsl");
             WslHealthCheck check = new(declaration, workstation.Observer) { SystemRoot = workstation.SystemRoot };
             var notifier = sendsSecret ? await Notifier(declaration, host, cancellationToken).ConfigureAwait(false) : null;

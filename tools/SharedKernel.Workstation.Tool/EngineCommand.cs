@@ -24,6 +24,7 @@ internal static class EngineCommand
             workingDirectory,
             [],
             async (request, cancellationToken) =>
-                await StepCommand.Run(request.Steps(host).EngineClient(), request, mayElevate: false, cancellationToken).ConfigureAwait(false)),
+                await StepCommand.Run(request.Steps(host).EngineClient(), request, mayElevate: false, cancellationToken).ConfigureAwait(false),
+            maySkipAccessCheck: !host.IsElevated),
     };
 }

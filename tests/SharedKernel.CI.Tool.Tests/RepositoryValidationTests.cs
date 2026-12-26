@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Xml.Linq;
 
 namespace SharedKernel.CI.Tool.Tests;
 
@@ -331,6 +332,45 @@ public sealed class RepositoryValidationTests
         result.Error.ShouldNotContain("Core.Tests.csproj", StringComparison.Ordinal);
         var timings = await File.ReadAllTextAsync(Path.Combine(selection, "execution-library", "phase-timings.tsv"), ct);
         timings.ShouldContain("coverage\t", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Coverage_reports_name_the_files_of_the_repository_by_their_path_in_it_so_that_another_host_can_read_them()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var scope = new RepositoryTestScope();
+        scope.WriteFile("src/Core/Code.cs", "one\n");
+        scope.WriteFile("src/Core/Other.cs", "one\n");
+        var selection = scope.WriteSelection("fixture", ("library", [CoreTests]));
+        var report = Path.Combine(selection, "execution-library", "results", "Core.Tests", "net10.0_x64", "coverage.cobertura.1.xml");
+        var outside = Path.Combine(Path.GetDirectoryName(scope.Root)!, "outside", "Code.cs");
+        var processes = new ProcessLog(async (fileName, arguments, token) =>
+        {
+            if (arguments is ["test", ..])
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(report)!);
+                await File.WriteAllTextAsync(
+                    report,
+                    new XElement("coverage",
+                        new XElement("sources", new XElement("source", Path.Combine(scope.Root, "src") + Path.DirectorySeparatorChar)),
+                        new XElement("packages", new XElement("package", new XElement("classes",
+                            new XElement("class", new XAttribute("filename", Path.Combine(scope.Root, "src", "Core", "Code.cs")), new XElement("lines")),
+                            new XElement("class", new XAttribute("filename", Path.Combine("Core", "Other.cs")), new XElement("lines")),
+                            new XElement("class", new XAttribute("filename", outside), new XElement("lines")))))).ToString(),
+                    token);
+            }
+
+            return fileName == "git" ? "fixture" : string.Empty;
+        });
+
+        // Act
+        var result = await RepositoryToolInvocation.Run(scope.Root, ["run", "--slice", "library", "--coverage"], processes.Run, ct);
+
+        // Assert
+        result.ShouldSucceed();
+        var names = XDocument.Load(report).Descendants("class").Select(static entry => entry.Attribute("filename")!.Value);
+        names.ShouldBe(["src/Core/Code.cs", "src/Core/Other.cs", outside]);
     }
 
     [Fact]

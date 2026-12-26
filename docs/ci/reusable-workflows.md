@@ -341,7 +341,7 @@ and the compiled CI tool as a second artifact, so the tool is built once for a r
 
 | Job | Runs | Does |
 | --- | --- | --- |
-| `tests` | Once for each entry of `matrix`, when a build is required: a slice, or one shard of a slice that `slices[].shardSeconds` splits. | Runs `prepare-script`, then `dotnet ci run --slice` with the shard and coverage, and retains the evidence as `validation-<id>-evidence`. |
+| `tests` | Once for each entry of `matrix`, when a build is required: a slice, or one shard of a slice that `slices[].shardSeconds` splits. | Runs `prepare-script`, then `dotnet ci run --slice` with the shard and coverage, and retains the evidence as `validation-<id>-evidence`. The coverage check reads the reports of every job, so a line that only a slice on another runner reaches counts as covered. Its conditions are those of the one report that covers the most: a condition whose halves are reached on different runners stays partly covered. |
 | `build` | When a build is required. | Restores the solution in locked mode and builds it in Release, or the quality or affected build filter of a selective run. Records symbol evidence for a pull request or a merge group, then runs `post-build-script`. |
 | `metrics` | When a build is required and `metrics-script` is set. | Restores the solution in locked mode, builds it or the affected build filter in Release without analyzers, runs `metrics-script` and retains `TestResults/code-metrics`. It runs beside `build`, which reports the diagnostics. |
 | `format` | When a build is required. | Runs `dotnet ci verify-format` on a selective run and `dotnet format --verify-no-changes` on the solution otherwise, without a build: an analyzer that is a project reference does not run here, and the `build` job reports its diagnostics as errors. |
@@ -361,11 +361,12 @@ jobs, such as a package candidate, depend on the selection and start with the te
 
 | Input of `ci-reusable.yml` | Default | Purpose |
 | --- | --- | --- |
-| `runner` | `ubuntu-latest` | Runner label of every job. |
+| `runner` | `ubuntu-latest` | Runner label of every job. A test job of a slice with `slices[].runner` runs on that runner instead. |
+| `slice-runners` | `[]` | JSON array of the runner labels that `slices[].runner` may name. The configuration belongs to the tested revision, so this input of the caller bounds the runners that a change can reach; a slice with another label fails its job. |
 | `source-repository`, `source-ref` | empty | Source of the setup actions, as for PR Metadata. |
 | `stage-candidate` | `false` | Stage the pinned candidate before each restore. |
 | `build-required`, `full-validation`, `matrix`, `base-sha`, `tool-artifact-id` | required | The outputs of the selection with the same names. |
-| `host-capabilities` | empty | `REQUIRE_HOST_CAPABILITIES` of the test jobs. |
+| `host-capabilities` | empty | `REQUIRE_HOST_CAPABILITIES` of the test jobs. A slice with `slices[].runner` gets none. |
 | `require-browser-tests` | `false` | Fail a browser test that cannot start its browser. |
 | `playwright-dependencies` | `true` | Install the operating system dependencies of the Playwright browsers; `false` for a runner image that holds them. |
 | `prepare-script` | empty | Bash script of the calling repository that a test job runs before its slice, with the slice name in `SLICE`. |

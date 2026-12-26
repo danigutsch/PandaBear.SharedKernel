@@ -34,7 +34,7 @@ public sealed class PodmanSshConfigurationTests
         var report = await StepRun.Apply(account.Step());
 
         // Assert
-        report.Steps[0].Observed.Reason.ShouldStartWith(account.Home.PathOf(EngineClientScenario.Configuration) + Renamed, StringComparison.Ordinal);
+        report.Steps[0].Observed.Reason.ShouldStartWith(Path.GetFullPath(account.Home.PathOf(EngineClientScenario.Configuration)) + Renamed, StringComparison.Ordinal);
         account.Runner.Runs.ShouldBeEmpty();
     }
 
