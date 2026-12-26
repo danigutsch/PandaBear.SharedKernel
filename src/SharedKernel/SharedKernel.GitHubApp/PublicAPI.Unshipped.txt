@@ -236,3 +236,5 @@ SharedKernel.GitHubApp.BranchMerger.Branch.get -> string!
 SharedKernel.GitHubApp.LiveVerification.SideBranch.get -> string?
 SharedKernel.GitHubApp.LiveVerification.SideBranch.init -> void
 static SharedKernel.GitHubApp.LiveVerifier.SideBranchName(System.DateTimeOffset now) -> string!
+SharedKernel.GitHubApp.BranchMerger.RequireTips(string! from, string! branchTip, string! fromTip, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static SharedKernel.GitHubApp.LiveVerifier.CleanupTime.get -> System.TimeSpan

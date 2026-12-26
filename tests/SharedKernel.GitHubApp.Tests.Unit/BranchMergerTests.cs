@@ -77,6 +77,25 @@ public sealed class BranchMergerTests
     }
 
     [Fact]
+    public async Task Requiring_the_tips_reads_both_branches_and_sends_no_merge()
+    {
+        // Arrange
+        var scenario = new MergeScenario();
+        using var client = scenario.GitHub.CreateClient();
+        var merger = new BranchMerger(client, FakeGitHub.Secret, BranchTarget.Create("o/r", "upper"));
+
+        // Act
+        await merger.RequireTips("lower", UpperTip, LowerTip, TestContext.Current.CancellationToken);
+        Func<Task> stale = async () => await merger.RequireTips("lower", UpperTip, UpperTip, TestContext.Current.CancellationToken);
+        var exception = await stale.ShouldThrow<GitHubAppException>();
+
+        // Assert
+        exception.Message.ShouldContain("The remote branch lower is not at", StringComparison.Ordinal);
+        scenario.GitHub.Calls(HttpMethod.Get, "/repos/o/r/git/ref/heads/").Count.ShouldBe(4);
+        scenario.GitHub.Calls(HttpMethod.Post, "/repos/o/r/merges").ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task A_branch_that_does_not_exist_sends_no_merge()
     {
         // Arrange

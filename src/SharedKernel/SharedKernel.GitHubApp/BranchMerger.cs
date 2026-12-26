@@ -52,12 +52,8 @@ public sealed class BranchMerger
     /// </exception>
     public async Task<MergedCommit?> Merge(string from, string branchTip, string fromTip, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(from);
-        ArgumentNullException.ThrowIfNull(branchTip);
-        ArgumentNullException.ThrowIfNull(fromTip);
+        await RequireTips(from, branchTip, fromTip, cancellationToken).ConfigureAwait(false);
         var source = BranchTarget.Create(_target.Repository, from).Branch;
-        await RequireTip(_target.Branch, branchTip, cancellationToken).ConfigureAwait(false);
-        await RequireTip(source, fromTip, cancellationToken).ConfigureAwait(false);
         var json = JsonText.Write(writer =>
         {
             writer.WriteStartObject();
@@ -80,6 +76,23 @@ public sealed class BranchMerger
         return Parents(root) is [var first, var second] && first == branchTip && second == fromTip
             ? new MergedCommit(id, tree, JsonText.FindTrue(root, "commit", "verification", "verified"))
             : throw new GitHubAppException($"The merge commit {id} is on the branch {_target.Branch}, and its parents are not the two commits that were read: a branch moved during the merge. Inspect the branch before using it.");
+    }
+
+    /// <summary>Requires both remote branches to be at the commits that the caller read, and sends nothing else.</summary>
+    /// <param name="from">The branch to merge, without <c>refs/heads/</c>.</param>
+    /// <param name="branchTip">The commit that the caller read as the tip of the receiving branch.</param>
+    /// <param name="fromTip">The commit that the caller read as the tip of <paramref name="from"/>.</param>
+    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    /// <exception cref="GitHubAppException"><paramref name="from"/> is no plain branch name, a branch does not exist or is at another commit, or GitHub refuses a request.</exception>
+    public async Task RequireTips(string from, string branchTip, string fromTip, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        ArgumentNullException.ThrowIfNull(branchTip);
+        ArgumentNullException.ThrowIfNull(fromTip);
+        var source = BranchTarget.Create(_target.Repository, from).Branch;
+        await RequireTip(_target.Branch, branchTip, cancellationToken).ConfigureAwait(false);
+        await RequireTip(source, fromTip, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Returns the Git object id at <paramref name="path"/>, or <see langword="null"/> when the value is none, so that no other text of the answer reaches a message.</summary>

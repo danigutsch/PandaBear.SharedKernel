@@ -49,11 +49,29 @@ public sealed class MergeCommandTests
     }
 
     [Fact]
-    public async Task A_branch_that_already_holds_the_other_one_sends_nothing()
+    public async Task A_preview_of_a_branch_that_already_holds_the_other_one_sends_nothing()
     {
         // Arrange
         using var scenario = await MergeScenario.Create();
         await scenario.Fetched("feature/upper", scenario.LowerTip);
+
+        // Act
+        var result = await scenario.Merge();
+
+        // Assert
+        result.ExitCode.ShouldBe(0);
+        result.Output.ShouldContain("Nothing to merge: feature/upper", StringComparison.Ordinal);
+        result.Output.ShouldContain("judged from the fetched branches", StringComparison.Ordinal);
+        scenario.Tool.GitHub.Handler.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Force_confirms_both_remote_tips_before_it_reports_nothing_to_merge()
+    {
+        // Arrange
+        using var scenario = await MergeScenario.Create();
+        await scenario.Fetched("feature/upper", scenario.LowerTip);
+        scenario.Tool.GitHub.Heads["feature/upper"] = scenario.LowerTip;
 
         // Act
         var result = await scenario.Merge("--force");
@@ -61,7 +79,27 @@ public sealed class MergeCommandTests
         // Assert
         result.ExitCode.ShouldBe(0);
         result.Output.ShouldContain("Nothing to merge: feature/upper", StringComparison.Ordinal);
-        scenario.Tool.GitHub.Handler.Requests.ShouldBeEmpty();
+        result.Output.ShouldNotContain("judged from the fetched branches", StringComparison.Ordinal);
+        scenario.Tool.GitHub.Calls(HttpMethod.Get, "/repos/o/r/git/ref/heads/feature/").Count.ShouldBe(2);
+        scenario.Tool.GitHub.Calls(HttpMethod.Post, "/repos/o/r/merges").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Force_refuses_to_report_nothing_to_merge_from_a_stale_fetch()
+    {
+        // Arrange
+        using var scenario = await MergeScenario.Create();
+        await scenario.Fetched("feature/upper", scenario.LowerTip);
+        scenario.Tool.GitHub.Heads["feature/upper"] = scenario.LowerTip;
+        scenario.Tool.GitHub.Heads["feature/lower"] = FakeGitHub.BaseOid;
+
+        // Act
+        var result = await scenario.Merge("--force");
+
+        // Assert
+        result.ExitCode.ShouldBe(2);
+        result.Error.ShouldContain($"The remote branch feature/lower is not at {scenario.LowerTip}", StringComparison.Ordinal);
+        result.Output.ShouldNotContain("Nothing to merge", StringComparison.Ordinal);
     }
 
     [Fact]

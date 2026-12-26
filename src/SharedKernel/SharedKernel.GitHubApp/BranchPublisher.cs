@@ -85,7 +85,7 @@ public sealed class BranchPublisher
     internal async Task DeleteBranch(CancellationToken cancellationToken)
     {
         var request = GitHubCall.Request(HttpMethod.Delete, $"repos/{_target.Repository}/git/refs/heads/{_target.Branch}", HttpStatusCode.NoContent) with { Handled = HttpStatusCode.NotFound };
-        _ = await GitHubCall.Send(_client, "branch removal", request, _token, cancellationToken).ConfigureAwait(false);
+        _ = await GitHubCall.Send(_client, $"removal of the branch {_target.Branch}", request, _token, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<string> RemoveCreatedBranch(string baseId)

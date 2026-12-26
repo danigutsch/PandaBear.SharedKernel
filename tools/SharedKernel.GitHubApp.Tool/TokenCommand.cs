@@ -47,8 +47,7 @@ internal static class TokenCommand
         var options = new TokenOptions(directory, permissions, repositories, allRepositories, outputFile, config, refuseUnder);
         command.SetAction(async (parseResult, cancellationToken) => await CommandRun.Execute(
             parseResult,
-            async output => await Run(parseResult, options, environment, output, cancellationToken).ConfigureAwait(false),
-            cancellationToken).ConfigureAwait(false));
+            async output => await Run(parseResult, options, environment, output, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false));
         return command;
     }
 

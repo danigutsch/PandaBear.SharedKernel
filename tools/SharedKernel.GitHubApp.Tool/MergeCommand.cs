@@ -24,8 +24,7 @@ internal static class MergeCommand
         };
         command.SetAction(async (parseResult, cancellationToken) => await CommandRun.Execute(
             parseResult,
-            async output => await Run(parseResult, environment, new MergeOptions(repository, branch, from, remote, new BearerOptions(directory, tokenFile), force), output, cancellationToken).ConfigureAwait(false),
-            cancellationToken).ConfigureAwait(false));
+            async output => await Run(parseResult, environment, new MergeOptions(repository, branch, from, remote, new BearerOptions(directory, tokenFile), force), output, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false));
         return command;
     }
 
@@ -40,8 +39,24 @@ internal static class MergeCommand
         var fromTip = await reader.Resolve($"refs/remotes/{remote}/{from}", cancellationToken).ConfigureAwait(false);
         if (await reader.IsAncestor(fromTip, branchTip, cancellationToken).ConfigureAwait(false))
         {
-            await CommandRun.Line(output, $"Nothing to merge: {target.Branch} at {Short(branchTip)} already holds {from} at {Short(fromTip)}.", cancellationToken).ConfigureAwait(false);
-            return 0;
+            var nothing = $"Nothing to merge: {target.Branch} at {Short(branchTip)} already holds {from} at {Short(fromTip)}";
+            if (!parseResult.GetValue(options.Force))
+            {
+                await CommandRun.Line(output, nothing + ", judged from the fetched branches. Pass --force to confirm both tips on the remote.", cancellationToken).ConfigureAwait(false);
+                return 0;
+            }
+
+            return await options.Bearer.Run(
+                parseResult,
+                environment,
+                target.Repository,
+                async (client, token) =>
+                {
+                    await new BranchMerger(client, token, target).RequireTips(from, branchTip, fromTip, cancellationToken).ConfigureAwait(false);
+                    await CommandRun.Line(output, nothing + ".", cancellationToken).ConfigureAwait(false);
+                    return 0;
+                },
+                cancellationToken).ConfigureAwait(false);
         }
 
         var tree = await reader.MergeTree(branchTip, fromTip, cancellationToken).ConfigureAwait(false)
