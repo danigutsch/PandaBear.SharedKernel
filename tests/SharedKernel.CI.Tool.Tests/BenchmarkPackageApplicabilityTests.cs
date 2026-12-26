@@ -183,7 +183,7 @@ public static class BenchmarkPackageApplicabilityTests
         windowsContracts.ShouldContain("Validate Windows setup and workflow contracts", StringComparison.Ordinal);
         windowsContracts.ShouldContain("needs.selection.outputs.candidate_required != 'false'", StringComparison.Ordinal);
         windows.ShouldContain("consume-candidate --candidate-directory artifacts/candidate --aot", StringComparison.Ordinal);
-        aggregate.ShouldContain("'SharedKernel Validation'", StringComparison.Ordinal);
+        aggregate.ShouldContain("    name: SharedKernel Validation\n", StringComparison.Ordinal);
         aggregate.ShouldContain("CANDIDATE_REQUIRED: ${{ needs.selection.outputs.candidate_required }}", StringComparison.Ordinal);
         aggregate.ShouldContain("FULL_VALIDATION: ${{ needs.selection.outputs.full_validation }}", StringComparison.Ordinal);
         aggregate.ShouldContain("expected_package_result=success", StringComparison.Ordinal);

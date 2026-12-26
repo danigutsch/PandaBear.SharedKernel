@@ -217,9 +217,10 @@ The PR metadata workflow checks the title and breaking-change footers with the C
 same header and footer rules, as the
 [CI tool README](../tools/SharedKernel.CI.Tool/README.md#verify-commit-message) describes.
 
-Ordinary PR title/body edits run only the independent metadata workflow. Add `ci:rerun` to explicitly
-restart source validation; remove and reapply for another attempt using a human or authorized app
-account. Unrelated labels use separate concurrency groups and cannot cancel validation.
+Ordinary PR title/body edits run only the independent metadata workflow. Add `ci:rerun` to rerun the newest
+`PR Metadata` and `SharedKernel validation` runs on the head commit; remove and reapply for another attempt using a human
+or authorized app account. The `CI rerun` workflow does this, and no other label starts a run; see
+[CI rerun](ci/reusable-workflows.md#ci-rerun).
 
 A push of stacked pull requests can start two runs of a workflow on one commit, and the concurrency group can cancel the one
 that the required check reads. The `Rerun cancelled duplicates` workflow reruns that run; see

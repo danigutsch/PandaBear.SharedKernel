@@ -39,7 +39,8 @@ whatever the rehearsal starts; `prune-prereleases` needs HTTPS
 access to `api.github.com` and, to delete, a token in `GH_TOKEN` or `GITHUB_TOKEN` that may write the repository's
 contents, or with `--forgejo`, access to that instance and, to delete, a token in `FORGEJO_TOKEN`;
 `rerun-cancelled-run` needs HTTPS access to `api.github.com` and a token in `GH_TOKEN` or `GITHUB_TOKEN` that may write
-the repository's actions and read its pull requests; `find-green-tree` needs Git, a checkout that holds the parents of its
+the repository's actions and read its pull requests; `rerun-pull-request-runs` needs the same access and a token that may
+write the repository's actions; `find-green-tree` needs Git, a checkout that holds the parents of its
 commit, and HTTPS access to the Forgejo instance, with a token in `FORGEJO_TOKEN` when the repository is not public;
 `verify-commit-message` reads only its event or message file;
 `run-mutation-tests` reads the configuration and, until the configured `dotnet-stryker` is installed, needs a NuGet
@@ -1026,7 +1027,7 @@ The command reads the run named by `--run` and reruns all of its jobs only when 
   cancelled it, and it stays cancelled.
 - Its head commit is still the head of an open pull request. This is read last, right before the rerun.
 
-A run whose jobs were all skipped, such as one for a label that the workflow ignores, counts neither as the newer nor as the
+A run whose jobs were all skipped counts neither as the newer nor as the
 older run. When both runs were cancelled, only the newest is rerun. A run that a person cancels while an older one is alive
 looks like a cancelled duplicate and is rerun; the rerun stays cancelled when it is cancelled after the older run ended. If the older run is still in progress, the
 rerun cancels it, as its result no longer counts.
@@ -1034,6 +1035,30 @@ rerun cancels it, as its result no longer counts.
 Standard output says whether the run was rerun and why. A run that is left alone exits 0; a request that GitHub refuses
 exits 2. The [reusable workflow](../../docs/ci/reusable-workflows.md#rerun-cancelled-duplicates) runs the command for every
 cancelled pull request run.
+
+### rerun-pull-request-runs
+
+```text
+dotnet tool run ci -- rerun-pull-request-runs --repository danigutsch/PandaBear.SharedKernel --sha 0123456789abcdef0123456789abcdef01234567 --workflow "PR Metadata" --workflow "SharedKernel validation"
+```
+
+Runs the required checks of a pull request again on the same commit. A required check
+[reads only the newest run of a workflow](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
+on a commit, and a rerun is a new attempt of the same run, so the rerun run stays the one that the check reads.
+
+The command lists the 100 newest `pull_request` runs whose head commit is `--sha`, and for each `--workflow`, a workflow name
+as its `name` key spells it, takes the run with the highest ID:
+
+- A completed run is rerun with all of its jobs, whatever its conclusion and attempt.
+- A run that is still queued or in progress is left to finish.
+- A workflow without a run is an error: the command reruns the runs of the other workflows, then fails and names every
+  such workflow. Close and reopen the pull request to start their runs.
+
+`--sha` is the head commit of the pull request, 40 lowercase hexadecimal digits, not its merge commit. At least one
+`--workflow` is required, and a name that is given twice counts once. Standard output has one line per run that says whether it was rerun. A run that is left to finish exits
+0; a missing run, a command without `--workflow`, or a request that GitHub refuses exits 2. The
+[reusable workflow](../../docs/ci/reusable-workflows.md#ci-rerun) runs the command when a pull request gets the `ci:rerun`
+label.
 
 ### find-green-tree
 
@@ -1347,7 +1372,7 @@ directory, or, for OpenAPI generation, the dotnet host that runs the tool, or th
 of the solution project that the configuration names, started without a GitHub token in its environment. Slice,
 target, browser, configuration, and MSBuild property values are restricted to names, so none can become an option or
 another property. The pin check of `verify-workflows` starts no process, and its messages escape the workflow text they repeat. `select` and `coverage verify` pass `--base` to Git only when it is a hexadecimal object ID, so Git
-cannot read it as an option, and escapes control characters in the changed paths that its reasons repeat. `verify-commit-message` starts no process. No command but `prune-prereleases`, `rerun-cancelled-run` and `find-green-tree` uses credentials. Every command
+cannot read it as an option, and escapes control characters in the changed paths that its reasons repeat. `verify-commit-message` starts no process. No command but `prune-prereleases`, `rerun-cancelled-run`, `rerun-pull-request-runs` and `find-green-tree` uses credentials. Every command
 runs Git without a prompt, an askpass program, a forge token, or the inherited `GIT_*` variables, which could point it
 at another repository, with bounded output, and stops Git after 30 seconds.
 
@@ -1389,6 +1414,11 @@ times out after a minute. A release list page is at most 16 MiB, and release tag
 token found, sent, and protected as for `prune-prereleases`; it fails before any request without one. The token needs
 `actions: write` and `pull-requests: read`. `--run` is a positive whole number, the branch name is escaped in the request address,
 and the output holds run numbers but no text of the pull request.
+
+`rerun-pull-request-runs` sends one `GET` request and at most one `POST` for each `--workflow` to
+`https://api.github.com/repos/<owner>/<name>`, with a token found, sent, and protected as for `prune-prereleases`; it fails
+before any request without one. The token needs `actions: write`. `--sha` is 40 lowercase hexadecimal digits, and the
+output holds run numbers and the workflow names of the arguments, but no text of the pull request.
 
 With `--forgejo <url>`, which must be an absolute HTTPS address without user information, a query, or a fragment,
 `prune-prereleases` sends requests only to `<url>/api/v1/repos/<owner>/<name>/releases`, 50 releases a page and following

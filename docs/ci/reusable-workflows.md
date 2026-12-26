@@ -5,7 +5,7 @@ references each piece by full commit SHA of this repository, never by branch or 
 dependency: review the diff of the piece, then update every reference together. A reusable piece never receives
 secrets implicitly, and a called workflow cannot widen the permissions its caller grants.
 
-Application policy stays in the caller: triggers, concurrency groups, label handling, the slices and selection rules of
+Application policy stays in the caller: triggers, concurrency groups, the slices and selection rules of
 `.config/sharedkernel-ci.json`, and license allow-list values.
 
 ## PR Metadata
@@ -23,23 +23,25 @@ The job has `contents: read` and receives no secrets. The tool is built from a c
 `src`, and `tools` at the source revision, which needs no list of the libraries the tool references, in locked restore
 mode with the SDK of that checkout's `global.json`.
 
-The caller owns the trigger, the concurrency group, and the `ci:rerun` label rule, because a called workflow cannot
-share the caller's concurrency group without deadlocking. Copy this contract:
+The caller owns the trigger and the concurrency group, because a called workflow cannot share the caller's concurrency
+group without deadlocking. It does not start on `labeled`: a required check
+[reads only the newest run of a workflow](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
+on a commit, so a run that a label starts and skips leaves the check expected. The [CI rerun](#ci-rerun) workflow owns
+the `ci:rerun` label. Copy this contract:
 
 ```yaml
 name: PR Metadata
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened, labeled]
+    types: [opened, edited, synchronize, reopened]
 permissions:
   contents: read
 concurrency:
-  group: pr-metadata-${{ github.event.pull_request.number }}-${{ github.event.action == 'labeled' && github.event.label.name != 'ci:rerun' && github.run_id || 'metadata' }}
+  group: pr-metadata-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 jobs:
   metadata:
-    name: ${{ github.event.action == 'labeled' && github.event.label.name != 'ci:rerun' && 'Ignored label event' || 'PR Metadata' }}
-    if: ${{ github.event.action != 'labeled' || github.event.label.name == 'ci:rerun' }}
+    name: PR Metadata
     permissions:
       contents: read
     uses: danigutsch/PandaBear.SharedKernel/.github/workflows/pr-metadata-reusable.yml@<full-sha>
@@ -54,6 +56,59 @@ header`. A branch ruleset that requires the old `PR Metadata` check name must be
 workflow.
 
 SharedKernel's own `.github/workflows/pr-metadata.yml` is this caller with a local `uses:` path.
+
+## CI rerun
+
+Adding the `ci:rerun` label to a pull request runs its required checks again on the same commit.
+`.github/workflows/ci-rerun-reusable.yml` reruns, as a whole, the newest `pull_request` run of each named workflow on the
+head commit with the CI tool's `rerun-pull-request-runs`, whose
+[README section](../../tools/SharedKernel.CI.Tool/README.md#rerun-pull-request-runs) lists the rules. A rerun is a new attempt
+of the same run, so it stays the newest run of its workflow and the required check reads it.
+
+| Input | Default | Meaning |
+| --- | --- | --- |
+| `workflows` | required | Names of the workflows that own the required checks, one per line, as their `name` keys spell them. The calling workflow is not one of them. |
+| `runner` | `ubuntu-latest` | Runner label of the job. |
+| `source-repository`, `source-ref` | empty | CI tool source, as for PR Metadata. |
+
+Without `source-ref` the job builds the tool from the base commit of the pull request, so the token that may rerun
+runs never reaches code or dependencies that the pull request changes.
+
+The caller starts only on `labeled` and names the workflows:
+
+```yaml
+name: CI rerun
+on:
+  pull_request:
+    types: [labeled]
+permissions: {}
+jobs:
+  rerun:
+    name: Rerun pull request runs
+    permissions:
+      actions: write
+      contents: read
+    uses: danigutsch/PandaBear.SharedKernel/.github/workflows/ci-rerun-reusable.yml@<full-sha>
+    with:
+      runner: ${{ vars.CI_UBUNTU_RUNNER }}
+      source-repository: danigutsch/PandaBear.SharedKernel
+      source-ref: <full-sha>
+      workflows: |
+        PR Metadata
+        <validation workflow name>
+```
+
+The job is skipped, and takes no runner, unless the label is `ci:rerun` and the head branch is in the same repository, so
+any other label, such as the ones Dependabot adds, starts nothing. A pull request of a fork gets a read-only token from the
+`pull_request` event and is excluded; close and reopen it to run its checks again. Remove the label and add it again for
+another attempt. The job fails and names the workflow when a workflow has no `pull_request` run on the head commit; the
+runs it found are rerun first. A run that is still in progress is left to finish.
+
+The validation workflows themselves do not list `labeled` in their `types`, and need no label expression in a job name,
+an `if`, or a concurrency group. Do not require the check of this workflow in a ruleset: it reports only for label
+events.
+
+SharedKernel's own `.github/workflows/ci-rerun.yml` is this caller with a local `uses:` path.
 
 ## Rerun cancelled duplicates
 
@@ -208,7 +263,7 @@ Job `review` (`contents: read`) fails unless `plan-result` is `success` and `sna
 | `verify-license-exceptions` | `false` | Verify the `licenseExceptions` approval and pass its packages as allow-dependencies-licenses. |
 | `source-repository`, `source-ref` | empty | RepoConfig tool source, as for PR Metadata; needed only with `verify-license-exceptions`. |
 
-The caller keeps the triggers, concurrency, the `ci:rerun` label rule, the job `if` and `needs`, the plan job (change
+The caller keeps the triggers, concurrency, the job `if` and `needs`, the plan job (change
 selection), the license values, and any evidence handling. Callers read `needs.<job>.result` and pass it in because a
 called workflow cannot see the caller's jobs. As with PR Metadata, check names become `<caller job> / <called job>`.
 

@@ -342,7 +342,7 @@ flowchart TB
     repository_quality[repository-quality]
     published_candidate_consumption[published-candidate-consumption]
     published_candidate_comparison[published-candidate-comparison]
-    validation_summary[validation-summary]
+    validation_summary[SharedKernel Validation]
     trigger --> selection
     selection --> validate
     selection --> source_build
