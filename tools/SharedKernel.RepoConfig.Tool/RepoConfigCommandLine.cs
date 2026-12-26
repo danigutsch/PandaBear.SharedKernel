@@ -121,9 +121,18 @@ internal static class RepoConfigCommandLine
             HelpName = "commit",
         };
         Option<bool> strict = new("--strict") { Description = "Fail when a lane's tooling is unavailable." };
-        Command command = new("check-tracked", "Run configured check lanes on nonempty tracked file selections.") { configuration, baseCommit, strict, root };
-        SetGuardedAction(command, async (parseResult, output, error, ct) => await TrackedCheckRunner.Run(root.GetExistingDirectory(parseResult),
-            parseResult.GetRequiredValue(configuration), parseResult.GetValue(baseCommit), parseResult.GetValue(strict), output, error, ct).ConfigureAwait(false));
+        Option<bool> isolated = new("--isolated")
+        {
+            Description = "Check the commit in a scratch checkout: apply the baseline there, fail when it differs, and start each lane with a reduced environment.",
+        };
+        Command command = new("check-tracked", "Run configured check lanes on nonempty tracked file selections.") { configuration, baseCommit, strict, isolated, root };
+        SetGuardedAction(command, async (parseResult, output, error, ct) =>
+        {
+            Func<string, string, string?, bool, TextWriter, TextWriter, CancellationToken, Task<int>> run =
+                parseResult.GetValue(isolated) ? TrackedCheckRunner.RunIsolated : TrackedCheckRunner.Run;
+            return await run(root.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(configuration), parseResult.GetValue(baseCommit),
+                parseResult.GetValue(strict), output, error, ct).ConfigureAwait(false);
+        });
         return command;
     }
 

@@ -8,6 +8,7 @@ namespace SharedKernel.RepoConfig.Tool.Tests.Component;
 internal sealed class TrackedCheckScenario : IDisposable
 {
     private readonly Testing.TemporaryGitRepository _repository = new();
+    private readonly Dictionary<string, string?> _environmentBefore = new(StringComparer.Ordinal);
 
     private TrackedCheckScenario()
     {
@@ -31,6 +32,31 @@ internal sealed class TrackedCheckScenario : IDisposable
             scenario._repository.WriteText("src/app.txt", "app");
             await scenario.CommitLanes(lanes);
             scenario.Base = await scenario.Resolve("HEAD");
+            return scenario;
+        }
+        catch
+        {
+            scenario.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Commits the scaffolded repository baseline with its managed files, and a configuration with <paramref name="lanes"/>.</summary>
+    /// <param name="lanes">The lanes as JSON objects.</param>
+    public static async Task<TrackedCheckScenario> WithBaseline(params string[] lanes)
+    {
+        var scenario = await WithLanes(lanes);
+        try
+        {
+            var scaffold = await NewTestOperations.RunAt(scenario.Root, "--force");
+            if (scaffold.ExitCode != 0)
+            {
+                throw new InvalidOperationException($"The scaffold failed: {scaffold.Output}{scaffold.Error}");
+            }
+
+            scenario._repository.WriteText(TrackedCheckRunner.ConfigurationPath, $$"""{ "lanes": [{{string.Join(", ", lanes)}}] }""");
+            await scenario._repository.RunGit(["add", "--all"], Token);
+            await scenario._repository.RunGit(["commit", "--quiet", "--no-verify", "--message", "Baseline"], Token);
             return scenario;
         }
         catch
@@ -66,6 +92,24 @@ internal sealed class TrackedCheckScenario : IDisposable
         await _repository.RunGit(["commit", "--quiet", "--message", "Change"], Token);
     }
 
+    /// <summary>Commits a managed baseline file as edited, or its removal.</summary>
+    /// <param name="path">The path relative to the root.</param>
+    /// <param name="edited">Whether to edit the file instead of removing it.</param>
+    public async Task CommitBaselineDrift(string path, bool edited)
+    {
+        if (edited)
+        {
+            _repository.WriteText(path, "edited by the owner\n");
+            await _repository.RunGit(["add", "--", path], Token);
+        }
+        else
+        {
+            await _repository.RunGit(["rm", "--quiet", "--", path], Token);
+        }
+
+        await _repository.RunGit(["commit", "--quiet", "--no-verify", "--message", "Drift"], Token);
+    }
+
     /// <summary>Commits the removal of a file.</summary>
     /// <param name="path">The path relative to the root.</param>
     public async Task CommitRemoval(string path)
@@ -90,13 +134,52 @@ internal sealed class TrackedCheckScenario : IDisposable
         TemporaryRepositoryDirectory.DeleteFile(Path.Combine(_repository.RootPath, ".git", "objects", tree[..2], tree[2..]));
     }
 
+    /// <summary>Gets the root of the work tree.</summary>
+    public string Root => _repository.RootPath;
+
+    /// <summary>Returns a lane over <c>src/*</c> that runs <paramref name="script"/> with <c>sh</c>.</summary>
+    /// <param name="script">The shell script.</param>
+    public static string ShellLane(string script) =>
+        $$"""{ "name": "shell", "pathspec": "src/*", "command": {{JsonSerializer.Serialize((string[])["git", "-c", $"alias.lane=!{script}", "lane"])}} }""";
+
+    /// <summary>Sets an environment variable of the test process until the scenario is disposed.</summary>
+    /// <param name="name">The variable name.</param>
+    /// <param name="value">The value.</param>
+    public void SetEnvironment(string name, string value)
+    {
+        _environmentBefore.TryAdd(name, Environment.GetEnvironmentVariable(name));
+        Environment.SetEnvironmentVariable(name, value);
+    }
+
+    /// <summary>Reads a file of the work tree.</summary>
+    /// <param name="path">The path relative to the root.</param>
+    /// <returns>The content, or <see langword="null"/> when the file does not exist.</returns>
+    public async Task<string?> ReadWorkTree(string path)
+    {
+        var file = Path.Combine(_repository.RootPath, path);
+        return File.Exists(file) ? await File.ReadAllTextAsync(file, Token) : null;
+    }
+
+    /// <summary>Writes a file without committing it.</summary>
+    /// <param name="path">The path relative to the root.</param>
+    /// <param name="content">The content.</param>
+    public void WriteUncommitted(string path, string content) => _repository.WriteText(path, content);
+
     /// <summary>Runs <c>check-tracked</c> in the repository.</summary>
     /// <param name="options">The options after <c>--root</c>.</param>
     public async Task<CommandRun> CheckTracked(params string[] options) =>
         await RepoConfigToolRunner.Capture(["check-tracked", "--root", _repository.RootPath, .. options], Path.GetTempPath(), httpClient: null, Token);
 
-    /// <summary>Deletes the repository.</summary>
-    public void Dispose() => _repository.Dispose();
+    /// <summary>Restores the environment and deletes the repository.</summary>
+    public void Dispose()
+    {
+        foreach (var (name, value) in _environmentBefore)
+        {
+            Environment.SetEnvironmentVariable(name, value);
+        }
+
+        _repository.Dispose();
+    }
 
     private async Task<string> Resolve(string revision)
     {

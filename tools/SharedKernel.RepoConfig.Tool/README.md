@@ -926,6 +926,23 @@ forge checks out for a pull request:
     run: dotnet repo check-tracked --strict --base "$BASE_SHA"
   ```
 
+With `--isolated` the command checks the commit that is checked out and not the files of the work tree, which is what a
+job wants that must not trust what an earlier step left behind:
+
+```sh
+repo check-tracked --isolated --strict --base "$BASE_SHA"
+```
+
+- It fetches `HEAD`, and the base when the checkout holds it, into a scratch repository and runs there. Uncommitted
+  changes are not checked, a lane cannot change the work tree, and the scratch repository is deleted afterwards.
+- When the commit holds `.config/sharedkernel-repo.json`, it applies the baseline in the scratch repository first. The
+  run fails before any lane when the baseline cannot be applied, changes a tracked file or creates a file: every managed
+  file is then accounted for by the commit.
+- A lane starts with these environment variables of the caller and no other: `PATH`, `HOME`, `TMPDIR`, `DOTNET_ROOT`,
+  `DOTNET_CLI_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `LANG` and `LC_ALL`. A forge token of the job does not reach a
+  lane. A lane that needs another variable sets it in its command, for example `["env", "CI=true", "dotnet", "build"]`.
+- An executable without a directory is found on `PATH`, never in the commit.
+
 ### Verifying signed commits
 
 Select `--with signature-verifier` to create a write-once `.config/allowed_signers` template.
