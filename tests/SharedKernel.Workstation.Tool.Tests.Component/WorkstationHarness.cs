@@ -148,7 +148,7 @@ internal sealed class WorkstationHarness : IDisposable
         Replace = (launch, argumentCount) => Replacements.Add((launch, argumentCount)),
         LocalData = Home ?? _root.Path,
         FindPodman = static () => "/example/podman.exe",
-        EngineEnvironment = new WindowsEngineClientEnvironment(),
+        EngineEnvironment = new EmptyEngineEnvironment(),
         NotificationHandler = NotificationHandler,
         AssignedAddresses = static () => [IPAddress.Parse("198.51.100.7")],
         SystemRoot = _root.Path,
