@@ -113,13 +113,14 @@ public sealed class EngineCommandTests
     public async Task A_server_outside_linux_exits_2()
     {
         // Arrange
-        using WorkstationHarness harness = new(Section) { IsWindows = true };
+        // WHY: An identity file without a drive is not absolute on Windows, so the configuration would be refused before the platform.
+        using WorkstationHarness harness = new(Section.Replace("/example/id_example", "~/id_example", StringComparison.Ordinal)) { IsWindows = true };
 
         // Act
         var run = await harness.Run("engine", "server", "plan");
 
         // Assert
-        run.ExitCode.ShouldBe(ToolExitCodes.NoResult);
+        run.ShouldFail(ToolExitCodes.NoResult, "This command needs Linux.");
         harness.Commands.ShouldBeEmpty();
     }
 }
