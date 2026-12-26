@@ -1,8 +1,5 @@
-using System.Formats.Tar;
 using System.Globalization;
 using System.Net.Http.Headers;
-using System.Security.Cryptography;
-using SharedKernel.InputNormalization;
 
 namespace SharedKernel.CI;
 
@@ -14,7 +11,6 @@ namespace SharedKernel.CI;
 /// <param name="userAgent">Names the caller in the request.</param>
 public sealed class ImageInputsArchive(Func<HttpMessageHandler> createHttpHandler, ProductInfoHeaderValue userAgent)
 {
-    private const int BufferSize = 81_920;
     private const string Scratch = "archive.tar";
     private const string Files = "files";
 
@@ -52,7 +48,7 @@ public sealed class ImageInputsArchive(Func<HttpMessageHandler> createHttpHandle
         string hash;
         try
         {
-            (bytes, hash) = await Write(listed, inputs, temporary, ct).ConfigureAwait(false);
+            (bytes, hash) = await ImageInputsPacker.Write(listed, inputs, temporary, ct).ConfigureAwait(false);
             File.Move(temporary, target, overwrite: true);
         }
         finally
@@ -61,7 +57,7 @@ public sealed class ImageInputsArchive(Func<HttpMessageHandler> createHttpHandle
         }
 
         await output.WriteLineAsync(
-            string.Create(CultureInfo.InvariantCulture, $"Wrote {target}: {Count(listed.Count)}, {bytes} bytes, SHA-256 {hash}.").AsMemory(),
+            string.Create(CultureInfo.InvariantCulture, $"Wrote {target}: {ImageInputList.Count(listed.Count)}, {bytes} bytes, SHA-256 {hash}.").AsMemory(),
             CancellationToken.None).ConfigureAwait(false);
     }
 
@@ -104,137 +100,17 @@ public sealed class ImageInputsArchive(Func<HttpMessageHandler> createHttpHandle
         StagingScratch.SweepStale(target, timeProvider);
         using var scratch = StagingScratch.Create(target);
         var archive = Path.Combine(scratch.FullPath, Scratch);
-        await Download(request, archive, timeProvider, ct).ConfigureAwait(false);
+        using (var client = new HttpClient(createHttpHandler(), disposeHandler: true) { Timeout = Timeout.InfiniteTimeSpan })
+        {
+            client.DefaultRequestHeaders.UserAgent.Add(userAgent);
+            await ImageInputsUnpacker.Download(new ReleaseAssetClient(client, timeProvider, Limits), request, archive, ct).ConfigureAwait(false);
+        }
+
         var files = Directory.CreateDirectory(Path.Combine(scratch.FullPath, Files)).FullName;
-        await Unpack(archive, listed, files, ct).ConfigureAwait(false);
+        await ImageInputsUnpacker.Unpack(archive, listed, files, ct).ConfigureAwait(false);
 
         // WHY: The files appear under their final name only once every one is verified.
         Directory.Move(files, target);
-        await output.WriteLineAsync($"Fetched {Count(listed.Count)} into {target}.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
-    }
-
-    private static string Count(int files) => files == 1 ? "1 file" : files.ToString(CultureInfo.InvariantCulture) + " files";
-
-    private static async Task<(long Bytes, string Hash)> Write(SortedDictionary<string, string> listed, string inputs, string path, CancellationToken ct)
-    {
-        var file = new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, BufferSize, useAsync: true);
-        await using (file.ConfigureAwait(false))
-        {
-            var writer = new TarWriter(file, TarEntryFormat.Gnu, leaveOpen: true);
-            await using (writer.ConfigureAwait(false))
-            {
-                foreach (var (name, hash) in listed)
-                {
-                    await WriteInput(writer, inputs, name, hash, ct).ConfigureAwait(false);
-                }
-            }
-
-            await file.FlushAsync(ct).ConfigureAwait(false);
-            file.Position = 0;
-            return (file.Length, Convert.ToHexStringLower(await SHA256.HashDataAsync(file, ct).ConfigureAwait(false)));
-        }
-    }
-
-    // The list has validated the name as a relative path without parent segments, so it stays in the directory.
-    private static async Task WriteInput(TarWriter writer, string inputs, string name, string hash, CancellationToken ct)
-    {
-        var path = Path.Join(inputs, name);
-        if (!File.Exists(path))
-        {
-            throw new InvalidOperationException($"{ControlCharacters.Escape(name)} is not in the inputs directory.");
-        }
-
-        // WHY: The file is hashed and written through one handle that refuses writers, so the archive holds the verified bytes.
-        var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize, useAsync: true);
-        await using (input.ConfigureAwait(false))
-        {
-            if (!string.Equals(Convert.ToHexStringLower(await SHA256.HashDataAsync(input, ct).ConfigureAwait(false)), hash, StringComparison.Ordinal))
-            {
-                throw new InvalidOperationException($"{ControlCharacters.Escape(name)} does not match its SHA-256 in {ImageInputList.FileName}.");
-            }
-
-            input.Position = 0;
-            await ReproducibleTar.WriteFile(writer, name, input, ct).ConfigureAwait(false);
-        }
-    }
-
-    private async Task Download(ImageInputsRequest request, string archive, TimeProvider timeProvider, CancellationToken ct)
-    {
-        using var client = new HttpClient(createHttpHandler(), disposeHandler: true) { Timeout = Timeout.InfiniteTimeSpan };
-        client.DefaultRequestHeaders.UserAgent.Add(userAgent);
-        var assets = new ReleaseAssetClient(client, timeProvider, Limits);
-        var file = new FileStream(archive, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, BufferSize, useAsync: true);
-        await using (file.ConfigureAwait(false))
-        {
-            await assets.Copy(request.Address, file, request.MaxBytes, "the archive limit of " + DataSize.Format(request.MaxBytes), ct).ConfigureAwait(false);
-            await file.FlushAsync(ct).ConfigureAwait(false);
-            file.Position = 0;
-            if (!string.Equals(Convert.ToHexStringLower(await SHA256.HashDataAsync(file, ct).ConfigureAwait(false)), request.Sha256, StringComparison.Ordinal))
-            {
-                throw new InvalidDataException($"The archive at {request.Address} does not match the given SHA-256.");
-            }
-        }
-    }
-
-    private static async Task Unpack(string archive, SortedDictionary<string, string> listed, string files, CancellationToken ct)
-    {
-        var remaining = listed.Keys.ToHashSet(StringComparer.Ordinal);
-        var stream = new FileStream(archive, FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize, useAsync: true);
-        await using (stream.ConfigureAwait(false))
-        {
-            var reader = new TarReader(stream, leaveOpen: true);
-            await using (reader.ConfigureAwait(false))
-            {
-                while (await Next(reader, ct).ConfigureAwait(false) is { } entry)
-                {
-                    // WHY: Only an exact listed name passes, and the list holds no path that leaves the directory.
-                    if (entry.EntryType is not (TarEntryType.RegularFile or TarEntryType.V7RegularFile) || !remaining.Remove(entry.Name))
-                    {
-                        throw new InvalidDataException(
-                            $"The archive holds {ControlCharacters.Escape(entry.Name)}, which is not a regular file that {ImageInputList.FileName} lists once.");
-                    }
-
-                    await WriteVerified(entry, Path.Join(files, entry.Name), listed[entry.Name], ct).ConfigureAwait(false);
-                }
-            }
-        }
-
-        if (remaining.Order(StringComparer.Ordinal).FirstOrDefault() is { } missing)
-        {
-            throw new InvalidDataException($"The archive lacks {ControlCharacters.Escape(missing)}, which {ImageInputList.FileName} lists.");
-        }
-    }
-
-    private static async ValueTask<TarEntry?> Next(TarReader reader, CancellationToken ct)
-    {
-        try
-        {
-            return await reader.GetNextEntryAsync(copyData: false, ct).ConfigureAwait(false);
-        }
-        catch (Exception exception) when (exception is FormatException or EndOfStreamException or NotSupportedException or InvalidDataException)
-        {
-            throw new InvalidDataException("The archive is not a valid tar archive.", exception);
-        }
-    }
-
-    private static async Task WriteVerified(TarEntry entry, string path, string hash, CancellationToken ct)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        var file = new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, BufferSize, useAsync: true);
-        await using (file.ConfigureAwait(false))
-        {
-            if (entry.DataStream is { } data)
-            {
-                await data.CopyToAsync(file, ct).ConfigureAwait(false);
-            }
-
-            // WHY: The written file is hashed, so the bytes that were checked are the bytes that a build reads.
-            await file.FlushAsync(ct).ConfigureAwait(false);
-            file.Position = 0;
-            if (!string.Equals(Convert.ToHexStringLower(await SHA256.HashDataAsync(file, ct).ConfigureAwait(false)), hash, StringComparison.Ordinal))
-            {
-                throw new InvalidDataException($"{ControlCharacters.Escape(entry.Name)} in the archive does not match its SHA-256 in {ImageInputList.FileName}.");
-            }
-        }
+        await output.WriteLineAsync($"Fetched {ImageInputList.Count(listed.Count)} into {target}.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
     }
 }

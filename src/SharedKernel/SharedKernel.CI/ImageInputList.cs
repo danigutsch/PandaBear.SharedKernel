@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using SharedKernel.InputNormalization;
 using SharedKernel.IO;
@@ -38,6 +39,9 @@ internal static partial class ImageInputList
 
         return inputs;
     }
+
+    /// <summary>Returns <paramref name="files"/> as a count with its noun.</summary>
+    public static string Count(int files) => files == 1 ? "1 file" : files.ToString(CultureInfo.InvariantCulture) + " files";
 
     /// <summary>Matches a lowercase SHA-256.</summary>
     [GeneratedRegex(@"\A[0-9a-f]{64}\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
