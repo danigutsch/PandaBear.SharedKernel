@@ -81,6 +81,7 @@ public sealed class SshListenerStep : IConvergenceStep
     {
         var source = await TrustedSource.Read(_root, RepositoryPath.Parse(_declaration.Hardening), cancellationToken).ConfigureAwait(false);
         var rendered = SshListenerFiles.Render(_declaration, TemplateText.Decode(source.Span), _home);
+        SystemFile.RequireDirectories(SystemRoot, SshListenerFiles.Accepted);
         List<SshSystemFile> files = [];
         foreach (var (path, content) in rendered)
         {

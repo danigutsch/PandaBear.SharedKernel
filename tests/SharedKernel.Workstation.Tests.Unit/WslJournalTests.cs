@@ -188,6 +188,24 @@ public sealed class WslJournalTests
         system.Commands.ShouldBeEmpty();
     }
 
+    [LinuxTheory]
+    [InlineData("var/lib")]
+    [InlineData("var/lib/sharedkernel-workstation")]
+    public async Task A_directory_of_the_receipt_that_another_account_can_change_blocks_the_step(string directory)
+    {
+        // Arrange
+        using SystemScenario system = new();
+        system.Write(Receipt, string.Empty);
+        File.SetUnixFileMode(system.PathOf(directory), HomeFileModes.OwnerOnlyDirectory | UnixFileMode.GroupWrite);
+
+        // Act
+        var report = await StepRun.Apply(system.Journal());
+
+        // Assert
+        report.Steps[0].Observed.Reason.ShouldBe($"/{directory} must be a directory of root, not a link, and neither its group nor others may write to it.");
+        system.Commands.ShouldBeEmpty();
+    }
+
     [Fact]
     public void A_declaration_without_limits_is_refused()
     {

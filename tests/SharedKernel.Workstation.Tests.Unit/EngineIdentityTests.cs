@@ -99,6 +99,25 @@ public sealed class EngineIdentityTests
         exception.Message.ShouldBe("The keys of the authority and the certificate must be RSA keys of at least 2048 bits or EC keys on P-256, P-384, or P-521.");
     }
 
+    // WHY: OpenSSL accepts an identifier with one part of 200 bytes, which is above the limit of the .NET reader. It refuses a malformed one itself.
+    [LinuxTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_curve_identifier_that_cannot_be_read_is_refused_without_quoting_it(bool isAuthority)
+    {
+        // Arrange
+        byte[] curve = [0x06, 0x81, 0xC9, 0x2A, .. Enumerable.Repeat((byte)0xFF, 199), 0x7F];
+        var pem = (new EngineCertificates(EngineRole.Client) { EncodedCurves = isAuthority ? (curve, null) : (null, curve) }).Issue();
+        Action parse = () => _ = EngineIdentity.ParseDocument(EngineCertificates.Document("client", pem), EngineCertificates.Declaration, EngineRole.Client);
+
+        // Act
+        var exception = parse.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe("A certificate or the private key cannot be read, or the key does not belong to the certificate.");
+        exception.ToString().ShouldQuoteNoneOf(pem.Certificate, pem.PrivateKey);
+    }
+
     [Fact]
     public void A_server_certificate_for_another_address_is_refused()
     {

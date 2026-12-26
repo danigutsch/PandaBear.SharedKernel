@@ -223,13 +223,14 @@ public sealed class NixDaemonSetupTests
         // Arrange
         using var scenario = new NixScenario(""" "archiveDirectory":"linked" """);
         scenario.LinkArchiveDirectory("linked");
+        Func<Task> apply = async () => _ = await scenario.Apply();
 
         // Act
-        var report = await scenario.Apply();
+        var exception = await apply.ShouldThrow<InvalidOperationException>();
 
         // Assert
-        report.ShouldHaveFailedStep("Symbolic links are not followed");
-        scenario.Host.Changes.ShouldBeEmpty();
+        exception.Message.ShouldContain("Symbolic links are not followed", StringComparison.Ordinal);
+        scenario.Host.Commands.ShouldBeEmpty();
         scenario.Downloads.Requests.ShouldBeEmpty();
     }
 

@@ -255,7 +255,9 @@ public sealed class SshListenerRecoveryTests
     [InlineData("etc/ssh")]
     [InlineData("etc/ssh/sshd_config.d")]
     [InlineData("etc/systemd/system/ssh.socket.d")]
-    public async Task A_directory_of_a_settings_file_that_another_account_can_change_blocks_the_step(string directory)
+    [InlineData("var/lib")]
+    [InlineData("var/lib/sharedkernel-workstation")]
+    public async Task A_directory_of_a_settings_file_or_the_receipt_that_another_account_can_change_blocks_the_step(string directory)
     {
         // Arrange
         using SshListenerScenario scenario = new();

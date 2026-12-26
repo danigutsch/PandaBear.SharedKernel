@@ -75,12 +75,7 @@ internal sealed class NixScenario : IDisposable
     }
 
     /// <summary>Writes a file of the repository.</summary>
-    public void WriteRepositoryFile(string path, byte[]? content = null)
-    {
-        var file = Path.Combine(_repository.Path, path);
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        File.WriteAllBytes(file, content ?? ArchiveContent);
-    }
+    public void WriteRepositoryFile(string path, byte[]? content = null) => ConfigurationRepository.Write(_repository, path, content ?? ArchiveContent);
 
     /// <summary>Plans the setup without changing anything.</summary>
     public async Task<PackageSetupPlan> Plan()

@@ -70,6 +70,7 @@ public sealed class WslJournalStep : IConvergenceStep
         }
 
         var differences = await Differences(cancellationToken).ConfigureAwait(false);
+        SystemFile.RequireDirectories(SystemRoot, Receipt);
         var accepted = await InstalledFile.ReadSystem(Path.Join(SystemRoot, Receipt), cancellationToken).ConfigureAwait(false);
         var isAccepted = accepted is not null && accepted.Content.Span.SequenceEqual(receipt);
         if (differences.Length == 0 && (file.Previous is null || (file.IsInstalled && isAccepted)))

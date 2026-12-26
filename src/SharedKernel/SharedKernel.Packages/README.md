@@ -38,16 +38,17 @@ var updates = await inventory.CheckUpdates(
     NetworkAccess.Allowed, UpdateSources.CreateDefault, ct);
 ```
 
-- `PackagesConfiguration.Read` reads `.config/sharedkernel-packages.json` under a root through
-  `PandaBear.SharedKernel.ConfigurationFiles` (at most 1 MiB, no symbolic links, strict source-generated JSON) and
+- `PackagesConfiguration.Read` reads `.config/sharedkernel-packages.json` under a root (at most 1 MiB, no symbolic links) through
+  `PandaBear.SharedKernel.ConfigurationFiles` (strict source-generated JSON). On Linux and macOS it refuses a file that
+  [another account can change](#who-may-change-the-repository). It
   validates it: version 1, known manager IDs, `name` or `name=version` entries, one owner per package, and an optional
   `minimumReleaseAgeDays` from 0 to 3650, and the optional sections that `PackageSetup` applies. Any problem throws `InvalidOperationException` whose message names the file
   and the JSON path.
-- `PackageConfigurationEdit.Open` reads the same file and keeps its exact bytes. `EntriesFor` lists one manager's entries,
+- `PackageConfigurationEdit.Open` reads the same file under the same rule and keeps its exact bytes. `EntriesFor` lists one manager's entries,
   `Prepare` validates a replacement list for that manager and returns the new file, or `null` when nothing changes, and
   `Save` writes it only while the file still matches the opened bytes, under a lock, through a temporary file that keeps
   the file mode. A file changed in the meantime throws `InvalidOperationException`; open the edit again.
-- `ExternalsConfiguration.Read` reads `.config/sharedkernel-externals.json` the same way and returns a `Result`. Every problem is an
+- `ExternalsConfiguration.Read` reads `.config/sharedkernel-externals.json` with the same limits, without a check of owners and permissions, and returns a `Result`. Every problem is an
   `invalid` error whose detail names the file, the JSON path, and the target of the entry. The
   [tool README](../../../tools/SharedKernel.Packages.Tool/README.md#external-asset-configuration) describes the format.
 - `ExternalAssetInstaller` takes an `HttpClient`, an `IExecutableResolver`, the home directory, and the repository root. `Plan`
@@ -221,6 +222,19 @@ use it as the resolver and `Wrap` the runners of both the inventory and the inst
 `mise exec`. `PackageSetup` does this for a declaration and adds its search paths. `PackagesConfiguration.Installation` carries the declaration's choices.
 
 The CLI offers `plan`, `apply`, `updates`, and a terminal `review` view with confirmed changes to the package declaration.
+
+### Who may change the repository
+
+The settings, the apt key files, and a Nix archive of the repository decide what runs through `sudo`. On Linux and macOS each of them, and
+every directory from `/` down to it, must belong to the running account or root and must not be writable by the group or others. Above the root
+of the repository a sticky directory, such as `/tmp`, is accepted when the running account owns the root. `PackagesConfiguration.Read` and
+`PackageConfigurationEdit.Open` throw `InvalidOperationException` for the settings. `PackageSetup.Plan` and `Apply` do so for the other files,
+before they start a program, and each step reads its file under the rule again. A checkout made with a umask of 002 is refused: run
+`chmod g-w` on the named file or directory, and use a umask of 022.
+
+On Linux the directories stay open during the read. On macOS they are checked by path, so an exchange between the check and the opening of the
+file is not excluded, and only the file is checked again after it is opened. Access control lists are not read. On Windows only links are
+refused, because nothing there uses `sudo`. The [tool README](../../../tools/SharedKernel.Packages.Tool/README.md#who-may-change-the-repository) has the details.
 
 ## Limits to know
 
