@@ -20,7 +20,9 @@ dotnet test --project tests/SharedKernel.HttpClients.Tests.Unit/SharedKernel.Htt
 ```
 
 `tests/testconfig.json` defines the coverage filters and is copied beside test executables. It excludes test assemblies, migrations, intermediate and
-generated source files, and explicitly marked generated/excluded code. Compiler-generated async and iterator code remains measurable. Coverlet
+generated source files, and explicitly marked generated/excluded code. Compiler-generated async and iterator code remains measurable. It records
+one hit for each location (`singleHit`): the coverage gate only asks whether a line was hit, and counting every hit made the tests that run
+managed cryptography about ten times slower. Coverlet
 measures instrumented managed modules in the test process; separate application/container processes are not covered automatically. Selected-project
 reports are evidence for those projects, not whole-repository coverage trends. Pull requests must cover at least 90% of their changed executable lines and conditions in `src` and `tools`; this is not a whole-repository threshold. `dotnet ci coverage verify` enforces it in the `coverage-gate` job of `ci.yml` from the `coverage` section of `.config/sharedkernel-ci.json`.
 
