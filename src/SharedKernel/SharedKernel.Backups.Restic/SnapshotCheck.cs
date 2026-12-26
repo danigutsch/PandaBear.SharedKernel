@@ -1,0 +1,83 @@
+using System.Globalization;
+using System.Runtime.Versioning;
+
+namespace SharedKernel.Backups.Restic;
+
+/// <summary>Checks the snapshots of one repository without a write to it.</summary>
+/// <param name="host">The host.</param>
+[SupportedOSPlatform("linux")]
+internal sealed class SnapshotCheck(BackupHost host)
+{
+    private const int MissingRepository = 10;
+
+    /// <summary>Checks the age of the latest snapshot.</summary>
+    public async Task<IReadOnlyList<BackupFinding>> Check(PinnedRestic restic, BackupTarget target, CancellationToken cancellationToken)
+    {
+        var (finding, _) = await Inspect(restic, target, null, cancellationToken).ConfigureAwait(false);
+        return [finding];
+    }
+
+    private async Task<(BackupFinding Finding, Snapshot? Snapshot)> Inspect(PinnedRestic restic, BackupTarget target, string? snapshotId, CancellationToken cancellationToken)
+    {
+        var output = await restic.Run(target.Credentials, ["snapshots", "--json"], cancellationToken).ConfigureAwait(false);
+        if (output.ExitCode != 0)
+        {
+            return output.ExitCode == MissingRepository
+                ? Found(BackupVerdict.Failed, "The server has no repository at the address.")
+                : Found(BackupVerdict.Refused, string.Create(CultureInfo.InvariantCulture, $"restic could not read the repository and ended with exit code {output.ExitCode}."));
+        }
+
+        if (Snapshot.Latest(output.StandardOutput, target.Root, snapshotId) is not { } snapshot)
+        {
+            return Found(BackupVerdict.Failed, snapshotId is null ? "No snapshot holds the root of the backup." : "The requested snapshot does not exist or does not hold the root of the backup.");
+        }
+
+        var description = Describe(snapshot);
+        var age = host.Time.GetUtcNow() - snapshot.Time;
+        return snapshot switch
+        {
+            { IsProof: true } => Found(BackupVerdict.Failed, $"The repository holds only proof snapshots. {description}"),
+            _ when age < TimeSpan.Zero => Found(BackupVerdict.Refused, $"The latest snapshot is from the future. {description}"),
+            _ when age > TimeSpan.FromDays(target.MaxAgeDays) =>
+                (new BackupFinding(target.Name, BackupVerdict.Failed, string.Create(CultureInfo.InvariantCulture, $"The snapshot is older than {target.MaxAgeDays} days. {description}")), snapshot),
+            _ => (new BackupFinding(target.Name, BackupVerdict.Passed, $"The snapshot is current. {description}"), snapshot),
+        };
+
+        (BackupFinding Finding, Snapshot? Snapshot) Found(BackupVerdict verdict, string message) => (new BackupFinding(target.Name, verdict, message), null);
+    }
+
+    private static string Describe(Snapshot snapshot) =>
+        string.Create(CultureInfo.InvariantCulture, $"Snapshot {snapshot.Id} of {snapshot.Time:O}.");
+
+    /// <summary>Restores files of a snapshot into a new private directory, compares them, and removes the directory.</summary>
+    public async Task<IReadOnlyList<BackupFinding>> Prove(
+        PinnedRestic restic, BackupTarget target, IReadOnlyList<RestoreProofDeclaration> proofs, string? snapshotId, CancellationToken cancellationToken)
+    {
+        if (snapshotId is not null && !BackupRules.IsSha256(snapshotId))
+        {
+            return [new BackupFinding(target.Name, BackupVerdict.Refused, "The snapshot must be a full ID of 64 hexadecimal digits.")];
+        }
+
+        var (finding, snapshot) = await Inspect(restic, target, snapshotId, cancellationToken).ConfigureAwait(false);
+        if (snapshot is null)
+        {
+            return [finding];
+        }
+
+        using var destination = RestoreDestination.Create(host.Home);
+        var output = await restic.Run(
+            target.Credentials, RestoreProof.Arguments(snapshot.Id, target.Root!, destination.Path, proofs), cancellationToken).ConfigureAwait(false);
+        if (output.ExitCode != 0)
+        {
+            return [finding, new BackupFinding(target.Name, BackupVerdict.Refused, string.Create(CultureInfo.InvariantCulture, $"The restore failed with exit code {output.ExitCode}."))];
+        }
+
+        List<BackupFinding> findings = [finding];
+        foreach (var proof in proofs)
+        {
+            findings.Add(await RestoreProof.Check(destination.Path, proof, cancellationToken).ConfigureAwait(false));
+        }
+
+        return findings;
+    }
+}

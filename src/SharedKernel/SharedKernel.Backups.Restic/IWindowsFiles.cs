@@ -1,0 +1,24 @@
+namespace SharedKernel.Backups.Restic;
+
+/// <summary>The files of the scheduled backup, with the checks of their access rules.</summary>
+internal interface IWindowsFiles
+{
+    /// <summary>Reports whether a file is installed with its digest.</summary>
+    /// <exception cref="InvalidOperationException">Another account than the administrators and the system can change the file or its directory.</exception>
+    Task<bool> IsInstalled(ApprovedFile file, CancellationToken cancellationToken);
+
+    /// <summary>Writes a file to its directory so that only administrators and the system can change it.</summary>
+    /// <exception cref="InvalidOperationException">Another account can change the directory.</exception>
+    void Publish(ApprovedFile file, ReadOnlySpan<byte> content);
+
+    /// <summary>Opens an installed file after the checks of <see cref="IsInstalled"/>. Until the stream is disposed, nobody can replace the file.</summary>
+    /// <exception cref="InvalidOperationException">The file is missing, has another digest, or can be changed by another account.</exception>
+    Task<Stream> Hold(ApprovedFile file, CancellationToken cancellationToken);
+
+    /// <summary>Opens a file that belongs to the current account and that no other account may read.</summary>
+    /// <exception cref="InvalidOperationException">Another account has access to the file.</exception>
+    Stream OpenPrivate(string path);
+
+    /// <summary>Reports whether a path is on a local drive, of which Windows can make a snapshot.</summary>
+    bool IsOnLocalDrive(string path);
+}

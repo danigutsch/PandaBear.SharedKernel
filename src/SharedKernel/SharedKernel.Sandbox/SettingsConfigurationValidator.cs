@@ -31,12 +31,26 @@ internal static partial class SettingsConfigurationValidator
             throw Error("$.settings", "writeNuGetFolders, writeDotnetHome, and allowSdkDownload need \"profile\": \"dotnet\"");
         }
 
+        if (settings.ProtectRepositoriesBelow is { } folder && (folder.StartsWith("./", StringComparison.Ordinal) || folder.Any(char.IsControl) || !IsSandboxPath(folder)))
+        {
+            throw Error("$.settings.protectRepositoriesBelow", "must be an absolute path or start with '~/'");
+        }
+
+        CheckGitConfiguration(settings.GitConfiguration);
         CheckList("allowWrite", settings.AllowWrite, IsSandboxPath, "an absolute path or start with '~/' or './'", rejectBroad: true);
         CheckList("denyWrite", settings.DenyWrite, IsSandboxPath, "an absolute path or start with '~/' or './'", rejectBroad: false);
         CheckList("denyRead", settings.DenyRead, IsSandboxPath, "an absolute path or start with '~/' or './'", rejectBroad: false);
         CheckList("removeDenyRead", settings.RemoveDenyRead, IsSandboxPath, "an absolute path or start with '~/' or './'", rejectBroad: false);
         CheckList("allowedDomains", settings.AllowedDomains, IsDomain, "a host name with an optional '*.' prefix and ':port' suffix", rejectBroad: false);
         CheckList("excludedCommands", settings.ExcludedCommands, static _ => true, "a command pattern", rejectBroad: false);
+    }
+
+    private static void CheckGitConfiguration(IReadOnlyDictionary<string, string>? values)
+    {
+        if (values is not null && (values.Count > MaxEntries || !values.All(static pair => GitKey().IsMatch(pair.Key) && pair.Value is { Length: <= MaxEntryLength } value && !value.Any(char.IsControl))))
+        {
+            throw Error("$.settings.gitConfiguration", $"must map at most {MaxEntries} names such as gpg.format to text of at most {MaxEntryLength} characters without control characters");
+        }
     }
 
     private static void CheckList(string name, IReadOnlyList<string>? entries, Func<string, bool> isValid, string expectation, bool rejectBroad)
@@ -100,6 +114,9 @@ internal static partial class SettingsConfigurationValidator
     private static bool IsSandboxPath(string entry) =>
         (entry.StartsWith('/', StringComparison.Ordinal) || entry.StartsWith("~/", StringComparison.Ordinal) || entry.StartsWith("./", StringComparison.Ordinal))
         && !entry.Split('/').Contains("..");
+
+    [GeneratedRegex(@"\A[A-Za-z][A-Za-z0-9-]*(?:\.[^\x00-\x1F\x7F]+)?\.[A-Za-z][A-Za-z0-9-]*\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex GitKey();
 
     private static InvalidOperationException Error(string jsonPath, string message) =>
         new($"{SandboxConfigurationFile.RelativePath}: {jsonPath} {message}.");

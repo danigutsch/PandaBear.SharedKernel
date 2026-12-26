@@ -1,0 +1,67 @@
+using SharedKernel.Backups.Restic;
+
+namespace SharedKernel.Backups.Tool.Tests.Component;
+
+/// <summary>Tests the commands of the scheduled task without a Task Scheduler.</summary>
+[Trait(TestTraitNames.CapabilityName, "BackupsCommands")]
+public sealed class TaskCommandTests
+{
+    private static readonly string Configuration = $$"""
+        { "version": 1, "windowsTask": { "name": "Example backup", "source": "Example.Backup", "directory": "C:\\Tools\\Backup",
+          "workerSha256": "{{new string('a', 64)}}", "resticSha256": "{{new string('b', 64)}}", "repository": "https://backup.example.invalid/laptop/files",
+          "account": "laptop", "credentialFile": "C:\\Users\\example\\restic.env", "root": "C:\\Users\\example" } }
+        """;
+
+    [Theory]
+    [InlineData("plan", "Passed", 0, "passed ")]
+    [InlineData("plan", "Pending", 1, "pending")]
+    [InlineData("apply", "Refused", 2, "refused")]
+    public async Task The_result_decides_the_exit_code(string command, string verdict, int exitCode, string label)
+    {
+        // Arrange
+        using BackupsHarness harness = new() { TaskVerdict = Enum.Parse<BackupVerdict>(verdict) };
+        harness.WriteConfiguration(Configuration);
+
+        // Act
+        var run = await harness.Run("task", command, "--worker", "worker.exe");
+
+        // Assert
+        run.ExitCode.ShouldBe(exitCode);
+        run.Output.ShouldStartWith(label + "  Example backup  The result.", StringComparison.Ordinal);
+        var request = harness.TaskRequests.ShouldHaveSingleItem();
+        request.IsApply.ShouldBe(command == "apply");
+        request.Worker.ShouldBe(Path.Join(harness.Root, "worker.exe"));
+        request.Restic.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_configuration_without_the_section_is_refused()
+    {
+        // Arrange
+        using BackupsHarness harness = new();
+
+        // Act
+        var run = await harness.Run("task", "plan");
+
+        // Assert
+        run.ShouldFail(2, "no windowsTask section");
+        harness.TaskRequests.ShouldBeEmpty();
+    }
+
+    [LinuxFact]
+    public async Task The_task_commands_are_refused_on_another_platform()
+    {
+        // Arrange
+        using BackupsHarness harness = new();
+        harness.WriteConfiguration(Configuration);
+        var configuration = await BackupsConfiguration.Read(harness.Root, TestContext.Current.CancellationToken);
+        TaskRequest request = new(configuration.WindowsTask!, null, null, false);
+        Func<Task> run = async () => await BackupsHost.Current().RunTask(request, TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await run.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe("This command needs Windows.");
+    }
+}

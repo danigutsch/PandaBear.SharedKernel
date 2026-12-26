@@ -52,7 +52,7 @@ the consuming repository supplies them, as [Consumer configuration](#consumer-co
 - Each action returns an `int` exit code. A command tree is either synchronous or asynchronous, never mixed.
 - Parse errors exit with code 1, write the errors to standard error, and write help to standard output, except in
   `SharedKernel.CodeMetrics.Tool`. The README documents every other exit code.
-- The GitHub App tool and the operator tools (inventory, secrets, service recovery, Umami retention, vault and workstation) share `ToolExitCodes` of SharedKernel.Processes:
+- The GitHub App tool and the operator tools (backups, inventory, secrets, service recovery, Umami retention, vault and workstation) share `ToolExitCodes` of SharedKernel.Processes:
 
   | Code | Meaning |
   | --- | --- |
@@ -178,11 +178,14 @@ non-interactive commands and to how they start a UI.
   `plan` changes nothing and `apply` changes the machine; nothing runs through `sudo` without
   `--allow-elevation`, and `podman prune` previews without `--force`. The
   [workstation tool README](../tools/SharedKernel.Workstation.Tool/README.md#configuration) describes the format.
+- `backups` reads `.config/sharedkernel-backups.json`: the pinned restic, the sources of the current machine, the fleet with its encrypted
+  inventory, and the scheduled task of Windows. Only `task apply` changes the machine. The
+  [backups tool README](../tools/SharedKernel.Backups.Tool/README.md#configuration) describes the format.
 - Paths in the file are relative to the root and use `/`. They are never rooted, have no empty, `.`, or `..`
   segments, and resolve under the root without following symbolic links.
-  Two settings name places outside the repository, so each entry is absolute or starts with `~/`: `deniedReadPaths` of
-  `dotnet sandbox`, which the tool only probes, and the programs that `workstation` starts.
-  The targets of its `homeFiles` section are relative to the home directory instead.
+  Three groups of settings name places outside the repository, so each entry is absolute or starts with `~/`: `deniedReadPaths` of
+  `dotnet sandbox`, which the tool only probes, the programs that `workstation` starts, and the programs, credential files, and roots of `backups`.
+  The targets of the `homeFiles` section of `workstation` are relative to the home directory instead.
 - Path patterns match with `FileSystemName.MatchesSimpleExpression(pattern, path, ignoreCase: false)`. Regular
   expressions from configuration compile with `RegexOptions.NonBacktracking` and a match timeout.
 
@@ -348,6 +351,8 @@ incrementally. Each wrapped tool and the libraries it wraps:
   providers, which run the local `age`, `age-keygen`, and `sops` programs.
 - `SharedKernel.UmamiRetention.Tool`: the `SharedKernel.UmamiRetention` engine.
 - `SharedKernel.Workstation.Tool`: the `SharedKernel.Workstation` engine, over `SharedKernel.Convergence`.
+- `SharedKernel.Backups.Tool`: the `SharedKernel.Backups.Restic` engine. `SharedKernel.Backups.Worker` is the program of its Windows task: it is
+  published with NativeAOT for one machine, so it is neither a package nor a .NET tool.
 
 ## Secrets
 

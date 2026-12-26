@@ -1,0 +1,70 @@
+using System.Globalization;
+using System.Text.Json.Serialization;
+
+namespace SharedKernel.Backups.Restic;
+
+/// <summary>The <c>windowsTask</c> section: a daily elevated backup of a directory with a snapshot of the volume.</summary>
+/// <param name="Name">The name of the task in the root folder of Task Scheduler.</param>
+/// <param name="Source">The text in the source field of the task, which marks a task that this declaration may change.</param>
+/// <param name="Directory">The directory for the worker, restic, and the settings of the job, to which only administrators can write.</param>
+/// <param name="WorkerSha256">The SHA-256 of the approved worker.</param>
+/// <param name="ResticSha256">The SHA-256 of the approved restic.</param>
+/// <param name="Repository">The HTTPS address of the repository.</param>
+/// <param name="Account">The account on the REST server.</param>
+/// <param name="CredentialFile">The file with the restic variables, which only the account of the task may read.</param>
+/// <param name="Root">The directory to back up, on a local drive.</param>
+/// <param name="Excludes">The patterns of what restic leaves out, without regard to case. The credential file is always left out.</param>
+/// <param name="StartTime">The local time of the backup, as <c>HH:mm</c>.</param>
+/// <param name="RandomDelayMinutes">The largest random delay in minutes.</param>
+public sealed record WindowsTaskDeclaration(
+    string Name,
+    string Source,
+    string Directory,
+    string WorkerSha256,
+    string ResticSha256,
+    string Repository,
+    string Account,
+    string CredentialFile,
+    string Root,
+    IReadOnlyList<string>? Excludes = null,
+    string StartTime = "12:00",
+    int RandomDelayMinutes = 60)
+{
+    /// <summary>Gets the parsed start time.</summary>
+    [JsonIgnore]
+    internal TimeOnly Start => TimeOnly.ParseExact(StartTime, "HH:mm", CultureInfo.InvariantCulture);
+
+    /// <summary>Gets the first problem of the section, or <see langword="null"/>.</summary>
+    internal string? Problem => TaskProblem() ?? JobProblem();
+
+    /// <summary>Reports whether an address names a repository below an account.</summary>
+    internal static bool IsRepository(string? address) =>
+        BackupRules.Endpoint(address) is { } endpoint && endpoint.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries).Length > 1;
+
+    /// <summary>Reports whether a text is a time of day. The parser also takes 24:00, which is another day.</summary>
+    private static bool IsTime(string text) =>
+        TimeOnly.TryParseExact(text, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)
+        && time.ToString("HH:mm", CultureInfo.InvariantCulture) == text;
+
+    private string? TaskProblem() => this switch
+    {
+        _ when !BackupRules.IsText(Name, 200) || !WindowsPath.IsName(Name) || Name.Contains('\\', StringComparison.Ordinal) => "name must be the name of a task without a folder.",
+        _ when !BackupRules.IsText(Source, 200) => "source must be one line of text.",
+        _ when !WindowsPath.IsAbsolute(Directory) => "directory must be an absolute Windows path.",
+        _ when !BackupRules.IsSha256(WorkerSha256) => "workerSha256 must be 64 hexadecimal digits.",
+        _ when !BackupRules.IsSha256(ResticSha256) => "resticSha256 must be 64 hexadecimal digits.",
+        _ when !IsTime(StartTime) => "startTime must be a time such as 12:00.",
+        { RandomDelayMinutes: < 0 or > 1440 } => "randomDelayMinutes must be from 0 to 1440.",
+        _ => null,
+    };
+
+    private string? JobProblem() => this switch
+    {
+        _ when !IsRepository(Repository) => "repository must be an HTTPS address with an account and a repository, without user information.",
+        _ when !BackupRules.IsSegment(Account) => "account must have 1 to 128 letters, digits, or -_. characters.",
+        _ when !WindowsPath.IsAbsolute(CredentialFile) => "credentialFile must be an absolute Windows path.",
+        _ when !WindowsPath.IsAbsolute(Root) => "root must be an absolute Windows path.",
+        _ when Excludes?.Any(static exclude => !BackupRules.IsText(exclude, 1024)) == true => "excludes must hold patterns of one line.",
+        _ => null,
+    };
+}

@@ -32,6 +32,7 @@
     {"path":"src/SharedKernel/SharedKernel.Aspire.Hosting.Keycloak/SharedKernel.Aspire.Hosting.Keycloak.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"src/SharedKernel/SharedKernel.Aspire.Hosting.LiteLlm/SharedKernel.Aspire.Hosting.LiteLlm.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"src/SharedKernel/SharedKernel.Aspire.Hosting.SeaweedFs/SharedKernel.Aspire.Hosting.SeaweedFs.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
+    {"path":"src/SharedKernel/SharedKernel.Backups.Restic/SharedKernel.Backups.Restic.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.SiteAppHost/SharedKernel.SiteAppHost.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component","Integration"]},
     {"path":"src/SharedKernel/SharedKernel.ServiceRecovery/SharedKernel.ServiceRecovery.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.Aspire.Hosting.Sqlite/SharedKernel.Aspire.Hosting.Sqlite.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
@@ -195,6 +196,8 @@
     {"path":"src/SharedKernel/SharedKernel.Versioning/SharedKernel.Versioning.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.VictoriaMetrics/SharedKernel.VictoriaMetrics.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Workstation/SharedKernel.Workstation.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"tools/SharedKernel.Backups.Tool/SharedKernel.Backups.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
+    {"path":"tools/SharedKernel.Backups.Worker/SharedKernel.Backups.Worker.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.CI.Tool/SharedKernel.CI.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Architecture","Component"]},
     {"path":"tools/SharedKernel.CodeMetrics.Tool/SharedKernel.CodeMetrics.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"tools/SharedKernel.Documentation.Tool/SharedKernel.Documentation.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
@@ -305,6 +308,21 @@
       "register": "tests/README.md",
       "seams": [
         {"sut":"src/SharedKernel/SharedKernel.AspNetCore/SharedKernel.AspNetCore.csproj","type":"Component","dependency":"in-process-aspnet","capabilities":["DefaultPublicCaching","ForwardedClientIp"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.Backups.Restic.Tests.Unit/SharedKernel.Backups.Restic.Tests.Unit.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.Backups.Restic/SharedKernel.Backups.Restic.csproj","type":"Unit","dependency":"temporary-files-and-in-process","capabilities":["BackupsConfiguration","BackupStatus","ResticInvocation","FleetStatus","RestoreProof","WindowsBackupTask","WindowsBackupWorker"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.Backups.Tool.Tests.Component/SharedKernel.Backups.Tool.Tests.Component.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"tools/SharedKernel.Backups.Tool/SharedKernel.Backups.Tool.csproj","type":"Component","dependency":"temporary-files-and-in-process","capabilities":["BackupsCommands","DocumentedCommandLines"],"lane":"library"},
+        {"sut":"tools/SharedKernel.Backups.Worker/SharedKernel.Backups.Worker.csproj","type":"Component","dependency":"temporary-files-and-in-process","capabilities":["WindowsBackupWorkerProcess"],"lane":"library"}
       ]
     },
     {
