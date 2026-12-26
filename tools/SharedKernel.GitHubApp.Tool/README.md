@@ -257,6 +257,10 @@ with an installation token of `contents=write,metadata=read` that it mints for t
   accepts such a commit only from a token with the `workflows` permission. The token that `publish` mints carries
   `contents=write,metadata=read`, so such a commit needs `--token-file` with a token of `workflows=write`. A rejection
   of such a commit names the permission.
+- The same permission decides where a branch can start. GitHub answers HTTP 403 to the creation of a branch at a base
+  commit whose workflow files differ from those of the default branch, when the token has no `workflows` permission.
+  Use a base that holds the workflow files of the default branch: the default branch itself, or a published branch
+  that was updated with it.
 - After those warnings it prints the [`add-commit`](#add-commit) command line that previews adding the workflow commits with
   a maintainer's own credentials, such as `dotnet github-app add-commit --branch feat/example --commit <id>`. When such a
   commit also changes files outside `.github/`, a line before it names the commit and `--allow-outside-github`, which the
