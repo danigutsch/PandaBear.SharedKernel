@@ -19,17 +19,17 @@ public sealed class CpuPackagesTests
         var report = await StepRun.Apply(host.Step());
 
         // Assert
-        plan.Descriptions().ShouldBe(["install the package example-microcode for the processor of ExampleVendor"]);
+        plan.Descriptions().ShouldBe(["install the package intel-microcode for the processor of GenuineIntel"]);
         planned.ShouldBeEmpty();
         report.IsComplete.ShouldBeTrue(report.Failure());
         host.System.Commands.ShouldBe(
-            ["env DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get --assume-yes --no-install-recommends --no-remove install -- example-microcode"]);
+            ["apt-get --assume-yes --no-install-recommends --no-remove install -- intel-microcode"]);
         await StepRun.ShouldBeSatisfied(host.Step());
     }
 
     [LinuxTheory]
-    [InlineData("kvm\n", "ExampleVendor")]
-    [InlineData("wsl\n", "ExampleVendor")]
+    [InlineData("kvm\n", "GenuineIntel")]
+    [InlineData("wsl\n", "GenuineIntel")]
     [InlineData("none\n", "OtherVendor")]
     [InlineData("none\n", null)]
     public async Task Another_host_needs_no_package(string virtualization, string? vendor)
@@ -72,7 +72,7 @@ public sealed class CpuPackagesTests
         var observation = await StepRun.Plan(host.Step());
 
         // Assert
-        observation.Reason.ShouldBe("dpkg-query example-microcode failed with exit code 2. Locked.");
+        observation.Reason.ShouldBe("dpkg-query intel-microcode failed with exit code 2. Locked.");
     }
 
     [LinuxFact]
@@ -90,27 +90,23 @@ public sealed class CpuPackagesTests
     }
 
     [Theory]
-    [InlineData("example-")]
-    [InlineData("example+")]
-    [InlineData("example/unstable")]
-    [InlineData("example=1")]
-    [InlineData("example^")]
-    [InlineData("exam.ple")]
-    [InlineData("-o")]
-    [InlineData("Example")]
-    [InlineData("a b")]
+    [InlineData("openssh-server")]
+    [InlineData("example")]
+    [InlineData("intel-microcode-")]
+    [InlineData("intel-microcode/unstable")]
+    [InlineData("Intel-microcode")]
     [InlineData("")]
     [InlineData(null)]
-    public void A_word_that_apt_reads_as_more_than_a_name_is_refused(string? package)
+    public void A_package_that_is_not_microcode_is_refused(string? package)
     {
         // Arrange
-        Action create = () => _ = IdleStep.Of(new CpuPackagesDeclaration(new Dictionary<string, string> { ["ExampleVendor"] = package! }));
+        Action create = () => _ = IdleStep.Of(new CpuPackagesDeclaration(new Dictionary<string, string> { ["GenuineIntel"] = package! }));
 
         // Act
         var exception = create.ShouldThrow<ArgumentException>();
 
         // Assert
-        exception.Message.ShouldStartWith("vendors.ExampleVendor must be the name of an apt package", StringComparison.Ordinal);
+        exception.Message.ShouldStartWith("vendors.GenuineIntel must be intel-microcode or amd64-microcode.", StringComparison.Ordinal);
     }
 
     [Fact]

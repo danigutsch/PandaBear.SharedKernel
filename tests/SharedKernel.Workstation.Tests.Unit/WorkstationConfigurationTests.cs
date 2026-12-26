@@ -49,11 +49,10 @@ public sealed class WorkstationConfigurationTests
               },
               "systemFiles": { "files": [{ "source": "policy.json", "target": "/etc/example/policy.json" }], "updateDconf": true, "otherTargets": ["/etc/example/policy.json"] },
               "dconf": { "settings": { "/org/example/theme": "'dark'" } },
-              "account": { "loginShell": "/usr/bin/example-shell", "groups": ["docker"], "allowPrivilegedGroups": ["docker"] },
-              "systemdDropIns": { "files": [{ "unit": "a.service", "name": "a.conf", "settings": { "Service": { "MemoryMax": "1G" } } }] },
+              "account": { "loginShell": "/usr/bin/example-shell", "groups": ["docker"], "acknowledgedGroups": ["docker"] },
+              "systemdDropIns": { "files": [{ "unit": "a.slice", "name": "a.conf", "settings": { "Slice": { "MemoryMax": "1G" } } }], "acknowledgedUnits": ["a.slice"] },
               "markerFiles": { "paths": ["/etc/containers/nodocker"] },
-              "cpuPackages": { "vendors": { "ExampleVendor": "example-microcode" } },
-              "podmanMachine": { "program": "/opt/example/bin/podman" },
+              "cpuPackages": { "vendors": { "GenuineIntel": "intel-microcode" } },
               "privateFiles": {
                 "receipt": "receipt",
                 "files": [
@@ -90,11 +89,11 @@ public sealed class WorkstationConfigurationTests
         configuration.HomeFiles.Git.SigningKeys.ShouldBe(["~/.ssh/id_example.pub"]);
         configuration.PrivateFiles!.Files[1].Name.ShouldBe("token");
         configuration.Dconf!.Settings["/org/example/theme"].ShouldBe("'dark'");
-        configuration.Account!.AllowPrivilegedGroups.ShouldBe(["docker"]);
-        configuration.SystemdDropIns!.Files.ShouldHaveSingleItem().Settings["Service"]["MemoryMax"].ShouldBe("1G");
+        configuration.Account!.AcknowledgedGroups.ShouldBe(["docker"]);
+        configuration.SystemdDropIns!.Files.ShouldHaveSingleItem().Settings["Slice"]["MemoryMax"].ShouldBe("1G");
+        configuration.SystemdDropIns.AcknowledgedUnits.ShouldBe(["a.slice"]);
         configuration.MarkerFiles!.Paths.ShouldBe(["/etc/containers/nodocker"]);
-        configuration.CpuPackages!.Vendors["ExampleVendor"].ShouldBe("example-microcode");
-        configuration.PodmanMachine!.Program.ShouldBe("/opt/example/bin/podman");
+        configuration.CpuPackages!.Vendors["GenuineIntel"].ShouldBe("intel-microcode");
     }
 
     [LinuxTheory]
@@ -221,7 +220,7 @@ public sealed class WorkstationConfigurationTests
     [InlineData("""{ "version": 1, "systemdDropIns": { "files": [{ "unit": "a.service", "name": "a.conf", "settings": { "Service": null } }] } }""", "$.systemdDropIns.files[0].settings must have")]
     [InlineData("""{ "version": 1, "markerFiles": { "paths": ["/etc/a"] } }""", "$.markerFiles.paths[0] must be")]
     [InlineData("""{ "version": 1, "cpuPackages": { "vendors": { "A": null } } }""", "$.cpuPackages.vendors.A must be")]
-    [InlineData("""{ "version": 1, "podmanMachine": { "program": "podman" } }""", "$.podmanMachine.program must be")]
+    [InlineData("""{ "version": 1, "podmanMachine": { "program": "/opt/example/bin/podman" } }""", "podmanMachine")]
     [InlineData("""{ "version": 1, "unknown": {} }""", "unknown")]
     [InlineData("""{ "version": 1, "podmanPrune": { "olderThanHours": 1, "resources": [], "all": true } }""", "all")]
     public async Task A_file_that_is_not_valid_names_the_file_and_the_problem(string content, string problem)

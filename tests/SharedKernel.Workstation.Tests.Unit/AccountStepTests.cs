@@ -44,7 +44,7 @@ public sealed class AccountStepTests
         host.Groups["own"] = "1000";
 
         // Act
-        var report = await StepRun.Apply(host.Step(Shell, ["own"]));
+        var report = await StepRun.Apply(host.Step(Shell, ["own"], ["own"]));
 
         // Assert
         report.IsComplete.ShouldBeTrue(report.Failure());
@@ -96,7 +96,7 @@ public sealed class AccountStepTests
         using AccountScenario host = new();
 
         // Act
-        var report = await StepRun.Apply(host.Step(groups: ["render", group]));
+        var report = await StepRun.Apply(host.Step(groups: ["render", group], acknowledged: [group]));
 
         // Assert
         report.Steps[0].Observed.Reason.ShouldBe(expected);
@@ -136,39 +136,33 @@ public sealed class AccountStepTests
     }
 
     [Theory]
-    [InlineData("root")]
-    [InlineData("sudo")]
-    [InlineData("wheel")]
-    [InlineData("admin")]
-    [InlineData("docker")]
-    [InlineData("lxd")]
-    [InlineData("incus")]
-    [InlineData("incus-admin")]
-    [InlineData("microk8s")]
-    [InlineData("libvirt")]
-    [InlineData("disk")]
-    [InlineData("kmem")]
-    [InlineData("shadow")]
-    [InlineData("adm")]
-    [InlineData("systemd-journal")]
-    [InlineData("staff")]
-    [InlineData("input")]
-    public void A_privileged_group_needs_its_own_permission(string group)
+    [InlineData("-o", null, "loginShell must be the absolute path of a shell")]
+    [InlineData(null, "-o", "groups[0] must be the name of a group.")]
+    public void A_shell_or_a_group_that_usermod_reads_as_an_option_is_refused(string? shell, string? group, string expected)
     {
         // Arrange
-        Action create = () => _ = IdleStep.Of(new AccountDeclaration(groups: ["docker", "sudo", group == "docker" ? "sudo" : group], allowPrivilegedGroups: ["docker", "sudo"]));
-        Action refused = () => _ = IdleStep.Of(new AccountDeclaration(groups: [group]));
-        var permitted = IdleStep.Of(new AccountDeclaration(groups: [group], allowPrivilegedGroups: [group]));
+        string[] groups = group is null ? [] : [group];
+        Action create = () => _ = IdleStep.Of(new AccountDeclaration(shell, groups, groups));
 
         // Act
-        var other = create.ShouldThrow<ArgumentException>();
-        var exception = refused.ShouldThrow<ArgumentException>();
+        var exception = create.ShouldThrow<ArgumentException>();
 
         // Assert
-        other.Message.ShouldStartWith("groups ", StringComparison.Ordinal);
-        exception.Message.ShouldStartWith($"groups names {group}, which ", StringComparison.Ordinal);
-        exception.Message.ShouldContain("Name it in allowPrivilegedGroups, too.", StringComparison.Ordinal);
-        permitted.Name.ShouldBe("account");
+        exception.Message.ShouldStartWith(expected, StringComparison.Ordinal);
+    }
+
+    [LinuxFact]
+    public async Task An_account_name_that_usermod_reads_as_an_option_never_reaches_it()
+    {
+        // Arrange
+        using AccountScenario host = new() { Row = "-o:x:1000:1000::/home/example:/bin/bash\n" };
+
+        // Act
+        var report = await StepRun.Apply(host.Step(groups: ["render"]));
+
+        // Assert
+        report.Steps[0].Observed.Reason.ShouldBe("getent does not report the account 1000.");
+        host.System.Commands.ShouldBeEmpty();
     }
 
     [Theory]
@@ -211,21 +205,15 @@ public sealed class AccountStepTests
     }
 
     [Fact]
-    public void An_empty_declaration_and_a_permission_without_use_are_refused()
+    public void An_empty_declaration_is_refused()
     {
         // Arrange
         Action empty = static () => _ = IdleStep.Of(new AccountDeclaration());
-        Action unused = static () => _ = IdleStep.Of(new AccountDeclaration(groups: ["render"], allowPrivilegedGroups: ["docker"]));
-        Action ordinary = static () => _ = IdleStep.Of(new AccountDeclaration(groups: ["render"], allowPrivilegedGroups: ["render"]));
 
         // Act
-        var first = empty.ShouldThrow<ArgumentException>();
-        var second = unused.ShouldThrow<ArgumentException>();
-        var third = ordinary.ShouldThrow<ArgumentException>();
+        var exception = empty.ShouldThrow<ArgumentException>();
 
         // Assert
-        first.Message.ShouldStartWith("groups must have at least one name when loginShell is missing.", StringComparison.Ordinal);
-        second.Message.ShouldStartWith("allowPrivilegedGroups[0] must be a privileged group that groups names.", StringComparison.Ordinal);
-        third.Message.ShouldStartWith("allowPrivilegedGroups[0] must be a privileged group that groups names.", StringComparison.Ordinal);
+        exception.Message.ShouldStartWith("groups must have at least one name when loginShell is missing.", StringComparison.Ordinal);
     }
 }

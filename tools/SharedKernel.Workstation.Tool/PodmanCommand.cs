@@ -43,18 +43,6 @@ internal static class PodmanCommand
                 _ => ToolExitCodes.Success,
             };
         }).ConfigureAwait(false));
-        return new Command("podman", "Clean the local rootless Podman, or create its virtual machine.") { prune, Machine(workingDirectory, host) };
+        return new Command("podman", "Clean the local rootless Podman.") { prune };
     }
-
-    private static Command Machine(string workingDirectory, WorkstationHost host) => StepCommand.Create(
-        new Command("machine", "Create and start the default virtual machine of Podman when your account has none."),
-        workingDirectory,
-        [],
-        async (request, cancellationToken) =>
-        {
-            var declaration = WorkstationCommandLine.Required(request.Configuration.PodmanMachine, "podmanMachine");
-            WorkstationCommandLine.RequireAccount(host);
-            PodmanMachineStep step = new(declaration, request.Apply ? host.Changer : host.Observer);
-            return await StepCommand.Run(step, request, mayElevate: false, cancellationToken).ConfigureAwait(false);
-        });
 }

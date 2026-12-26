@@ -34,8 +34,8 @@ internal sealed class AccountScenario : IDisposable
     public string? Row { get; set; }
 
     /// <summary>Creates the step.</summary>
-    public AccountStep Step(string? shell = null, string[]? groups = null, string[]? privileged = null) =>
-        new(new AccountDeclaration(shell, groups, privileged), System.Observer, System.Privileged) { SystemRoot = System.Root };
+    public AccountStep Step(string? shell = null, string[]? groups = null, string[]? acknowledged = null) =>
+        new(new AccountDeclaration(shell, groups, acknowledged), System.Observer, System.Privileged) { SystemRoot = System.Root };
 
     /// <inheritdoc />
     public void Dispose() => System.Dispose();

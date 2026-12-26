@@ -62,16 +62,20 @@ public sealed class AccountStep : IConvergenceStep
             var number = await GroupId(group, cancellationToken).ConfigureAwait(false);
             if (!numbers.Contains(number))
             {
-                var warning = PrivilegedGroups.Reasons.TryGetValue(group, out var reason) ? $", which {reason}" : string.Empty;
-                changes.Add(Change($"add {name} to the group {group}{warning}", "-aG", group, name));
+                changes.Add(Change($"add {name} to the group {group}{Warning(group)}", "-aG", group, name));
             }
         }
 
         return StepGuard.Planned(changes);
     }
 
+    private static string Warning(string group) => PrivilegedGroups.IsHarmless(group)
+        ? string.Empty
+        : PrivilegedGroups.Reason(group) is { } reason ? $", which {reason}" : ", whose rights this command does not know";
+
     private PlannedChange Change(string description, string option, string value, string name)
     {
+        // WHY: usermod reads a word that starts with - as an option. The checks of the shell, the group, and the account name refuse one.
         SshListenerPrograms programs = new(_observer, _privileged, SshListenerPrograms.DefaultLimit);
         return StepGuard.Change(
             description, ChangePrivilege.Elevated, async token => await programs.Run(["/usr/sbin/usermod", option, value, name], token).ConfigureAwait(false));

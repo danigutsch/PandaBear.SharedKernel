@@ -1,13 +1,17 @@
 namespace SharedKernel.Workstation;
 
-/// <summary>The groups whose members are root or can come close to it on common distributions. The list cannot be complete.</summary>
+/// <summary>
+/// What the members of common groups can do. No list of dangerous groups can be complete, so every group counts as one that needs an
+/// acknowledgement, except for the few that are harmless.
+/// </summary>
 internal static class PrivilegedGroups
 {
     /// <summary>The group with the number 0.</summary>
     public const string Root = "root";
 
-    /// <summary>Gets what each group gives.</summary>
-    public static IReadOnlyDictionary<string, string> Reasons { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
+    private static readonly string[] Harmless = ["users", "render", "kvm", "games"];
+
+    private static readonly Dictionary<string, string> Reasons = new(StringComparer.Ordinal)
     {
         [Root] = "is the group of root and of most system files",
         ["sudo"] = "may run every program as root",
@@ -27,4 +31,10 @@ internal static class PrivilegedGroups
         ["staff"] = "can replace programs below /usr/local, which root also runs",
         ["input"] = "can read every key that is pressed, also a password",
     };
+
+    /// <summary>Reports whether a group needs no acknowledgement. The comparison is exact, as the names of groups are.</summary>
+    public static bool IsHarmless(string group) => Harmless.Contains(group, StringComparer.Ordinal);
+
+    /// <summary>Returns what a member of a group can do as the end of a sentence, or <see langword="null"/> when that is not known.</summary>
+    public static string? Reason(string group) => Reasons.GetValueOrDefault(group);
 }
