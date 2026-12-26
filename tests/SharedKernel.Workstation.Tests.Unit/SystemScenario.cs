@@ -94,7 +94,7 @@ internal sealed class SystemScenario : IDisposable
     /// <summary>Creates the step for system files.</summary>
     public SystemFilesStep Files(bool updateDconf, params (string Source, string Target)[] files) =>
         new(
-            new SystemFilesDeclaration([.. files.Select(static file => new SystemFileEntry(file.Source, file.Target))], updateDconf),
+            new SystemFilesDeclaration([.. files.Select(static file => new SystemFileEntry(file.Source, file.Target))], updateDconf, allowOtherTargets: true),
             Home.Assets,
             RuntimeDirectory,
             Observer,
@@ -134,7 +134,8 @@ internal sealed class SystemScenario : IDisposable
 
         run.FileName.ShouldBe("/usr/bin/systemd-analyze");
         run.Arguments.ShouldBe([$"--root={Root}", "--no-pager", "cat-config", "systemd/journald.conf"]);
-        var directory = Directory.CreateDirectory(PathOf("etc/systemd/journald.conf.d")).FullName;
+        CreateParent("etc/systemd/journald.conf.d/any");
+        var directory = PathOf("etc/systemd/journald.conf.d");
         var files = Directory.GetFiles(directory).Order(StringComparer.Ordinal).Select(static file => $"# {file}\n{File.ReadAllText(file)}\n");
         return new ProcessOutput(0, "# /etc/systemd/journald.conf\n[Journal]\n#SystemMaxUse=\n" + string.Concat(files));
     }

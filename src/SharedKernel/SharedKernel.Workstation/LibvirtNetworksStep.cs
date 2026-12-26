@@ -16,7 +16,9 @@ public sealed class LibvirtNetworksStep : IConvergenceStep
     private readonly LibvirtClient _client;
 
     /// <summary>Creates the step.</summary>
-    /// <param name="declaration">The connection and the networks.</param>
+    /// <param name="declaration">
+    /// The connection and the networks. From a file they must come from <see cref="WorkstationConfiguration.ReadTrusted"/>, because root acts on them.
+    /// </param>
     /// <param name="privileged">
     /// Runs <c>virsh</c>. An apply needs administrator rights, also to read, because the access rules of libvirt can hide a guest from an
     /// account: a <see cref="SudoProcessRunner"/>, whose elevation the caller ends. A preview can run as the account.

@@ -36,7 +36,7 @@ public sealed class SudoStepCommandTests
         // Assert
         plan.ExitCode.ShouldBe(ToolExitCodes.NoResult);
         apply.ExitCode.ShouldBe(ToolExitCodes.NoResult);
-        plan.Error.ShouldStartWith("Root acts on .config/sharedkernel-workstation.json, so ", StringComparison.Ordinal);
+        plan.Error.ShouldStartWith(".config/sharedkernel-workstation.json decides what an elevated command does or where a secret goes, so ", StringComparison.Ordinal);
         apply.Error.ShouldBe(plan.Error);
         harness.Commands.ShouldBeEmpty();
     }

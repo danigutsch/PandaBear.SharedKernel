@@ -92,11 +92,21 @@ networks or guests from the account. A plan runs `sudo -n`, which fails instead 
 for one. Each run that starts `sudo` ends with `sudo -k`, also after a failure or a cancellation, so no later program can elevate
 with the cached credentials. This also drops credentials that `sudo` already had in the session.
 
-The configuration decides what root does. These commands therefore refuse it, for a plan and an apply, unless
-`.config/sharedkernel-workstation.json`, `.config`, and the root belong to your account or root, are not writable by the group or
-others, and are not links; only the path that `--root` names may lead through links. The directories above the root are not
-checked, so keep the checkout where no other account can move it. A checkout made with a umask of 002 is refused: run `chmod g-w` on
-the file and the directories, and use a umask of 022 when you update that checkout.
+The configuration decides what root does. These commands, for a plan and an apply, and `wsl health --notify`, whose secret goes to an
+address of the configuration, therefore refuse it unless all of this is true:
+
+- `.config/sharedkernel-workstation.json`, `.config`, and the root belong to your account or root, are not writable by the group or
+  others, and are not links. Only the path that `--root` names may lead through links.
+- Every directory above the root, up to `/`, belongs to your account or root and is not writable by the group or others. A sticky one,
+  such as `/tmp`, is accepted when the root belongs to your account.
+
+A checkout made with a umask of 002 is refused: run `chmod g-w` on the file and the directories, and use a umask of 022 when you update
+that checkout. In a user namespace where `/` belongs to `nobody`, the configuration is refused too.
+
+On Windows, `power` and `hyperv-firewall` have this rule in an elevated terminal: only your account, the administrators, and the system
+may be able to change the file, `.config`, and the root, and none of them may be a link. The directories above the root are not checked
+there, because Windows lets every account create directories on a drive. Keep the checkout below your user profile. Without an elevated
+terminal both commands change nothing and check nothing of this. The tests of this rule run only on Windows.
 
 ## GitHub CLI bridge
 
@@ -237,8 +247,8 @@ error. Every section is optional, and a command fails when its section is missin
     }
   },
   "systemFiles": {
-    "files": [{ "source": "etc/example-policy.json", "target": "/etc/example/policy.json" }],
-    "updateDconf": false
+    "files": [{ "source": "etc/example-greeter", "target": "/etc/dconf/db/example.d/50-greeter" }],
+    "updateDconf": true
   }
 }
 ```
@@ -266,9 +276,10 @@ error. Every section is optional, and a command fails when its section is missin
 | `engine` | `connection` is the name of the Podman connection on Windows, `port` a TCP port from 1024 to 65535 at `127.0.0.1`, `clientName` the only name that the certificate of the client may have, and `distribution` the WSL distribution. `testcontainersUserId` is the numeric account of the engine; with it the client also gets the settings of Testcontainers for a rootless engine. |
 | `wsl.conf` | Keys of `/etc/wsl.conf` by section. Every value is text. |
 | `wsl.allowBootCommand` | `true` permits `boot.command`, which WSL runs as root at every start, and keys of `boot` that this command does not know. Without it they are refused. |
+| `wsl.allowRootUser` | `true` permits root as `user.default`. Without it that is refused. |
 | `wsl.journal` | `SystemMaxUse`, `SystemKeepFree`, `SystemMaxFileSize`, `SystemMaxFiles`, the same four with `Runtime`, `MaxRetentionSec`, and `MaxFileSec`. A size ends in `K`, `M`, `G`, or `T`, and a time in `s`, `min`, `h`, `d`, or `w`. |
-| `wsl.health` | `processors` is the exact number, and the memory is compared with `MemTotal` of `/proc/meminfo`. `notifyAddress` is an `https` address without user information, query, and fragment. It must not name `localhost` or an address of a loopback, private, shared, or link-local range. With `notifyUser` the secret is the password of that user, and otherwise a bearer token. |
-| `systemFiles` | `source` is a path below the root, and `target` a path below `/etc`. `updateDconf` runs `dconf update` after a change, which keyfiles below `/etc/dconf/db` need. |
+| `wsl.health` | `processors` is the exact number, and the memory is compared with `MemTotal` of `/proc/meminfo`. `notifyAddress` is an `https` address without user information, query, and fragment. It must not name an address of a loopback, private, shared, or link-local range, or one that NAT64 or 6to4 translates. A name must have a dot and must not end in `.localhost`, `.local`, `.internal`, or `.home.arpa`. With `notifyUser` the secret is the password of that user, and otherwise a bearer token. |
+| `systemFiles` | `source` is a path below the root, and `target` a path below `/etc`. `updateDconf` runs `dconf update` after a change, which keyfiles below `/etc/dconf/db` need. `allowOtherTargets` permits targets that do not belong to dconf. |
 
 ## Home files
 
@@ -365,10 +376,10 @@ only the files.
 - `/var/lib/sharedkernel-workstation/ssh-listener.accepted` belongs to root and holds the digest of the files that `sshd -t` accepted and
   the socket last started with. While it is missing or differs, `plan` reports a change.
 - Root installs the `hardening` file, so this file and each directory from the root down to it must belong to your account or root,
-  must not be links, and must not be writable by the group or others. The directories above the root are not checked, so keep the checkout
-  where no other account can move it. The limit is 64 KiB. The plan prints the SHA-256 of each file that it installs.
-- A checkout made with a umask of 002 is refused, because its files are writable by the group. Run `chmod g-w` on the file and on the
-  directories, and use a umask of 022 when you update that checkout.
+  must not be links, and must not be writable by the group or others. The directories above the root have the rule of the
+  [configuration](#usage). The limit is 64 KiB. The plan prints the SHA-256 of each file that it installs.
+- The present directories from `/etc` down to each installed file must belong to root, must not be links, and must not be writable by the
+  group or others.
 - A file of the same name that another program wrote is kept beside the new one as `*.before-workstation`, which only root can read. When that name is taken too, the command stops.
 - A present file must belong to root and its group. The command stops at any other one, because a restore would lose that owner or group.
   A restore also does not bring access control lists and extended attributes back.
@@ -414,7 +425,7 @@ does not issue certificates. It accepts only these:
 - The certificate has only the key usage `digitalSignature` and only the extended usage of its end.
 - The server has the alternative name `127.0.0.1`. The client has `clientName` as an alternative name and as its only common name.
 - The private key belongs to the certificate.
-- The keys of the authority and the certificate are RSA keys of at least 2048 bits or EC keys of at least 256 bits, and both are signed
+- The keys of the authority and the certificate are RSA keys of at least 2048 bits or EC keys on P-256, P-384, or P-521, and both are signed
   with RSA PKCS #1 or ECDSA and SHA-256, SHA-384, or SHA-512.
 
 Nothing checks a revocation. To withdraw a certificate, issue both ends from a new authority, run `engine identity apply` at both ends,
@@ -454,11 +465,20 @@ distribution starts, so restart the distribution yourself after a change. The co
 WSL runs `boot.command` as root at every start of the distribution. `wsl conf` refuses it, and every key of `boot` other than `systemd`,
 `protectBinfmt`, and `initTimeout`, unless the section also has `"allowBootCommand": true`. The plan shows the whole command.
 
+With root as `user.default`, every program that Windows starts in the distribution without another user runs as root. `wsl conf` refuses
+that value, also as `0`, unless the section has `"allowRootUser": true`. The keys of the other sections pass without a permission:
+
+- `interop.enabled` lets Linux programs start Windows programs with the rights of your Windows account, and `interop.appendWindowsPath` adds
+  the Windows `PATH`.
+- `automount.enabled` mounts the Windows drives, `automount.root` names their directory, `automount.options` sets their owner and
+  permissions, and `automount.mountFsTab` mounts what `/etc/fstab` names.
+
 `wsl journal` writes `/etc/systemd/journald.conf.d/90-sharedkernel-workstation.conf` and restarts `systemd-journald.service`. When the limits are already in effect
 through other files, it changes nothing. When a file that systemd reads later sets another value, or the restart fails, the previous state comes
 back.
 
-Both commands stop when a present file of that name does not belong to root and its group, as `ssh-listener` does.
+Both commands have the rules of `ssh-listener` for a present file, which must belong to root and its group, and for the directories from
+`/etc` down to it.
 
 `wsl health` prints every condition that is not met, and one that it cannot observe counts as not met. It never starts `sudo`. With `--notify` it
 reads the secret from standard input, also when there is no problem, so a missing or malformed secret is found early:
@@ -478,10 +498,12 @@ still lead to a private address. No test sends to a real server, and no test run
 `system-files` copies files of the repository below `/etc`, owned by root with the permissions `0644`. Do not put a secret there. For a source
 the rules of the `hardening` file of `ssh-listener` apply: only your account or root may be able to change it.
 
-- These targets are refused, because they can give root access or belong to another command: names directly below `/etc` that start with
+- A target is `/etc/dconf/db/<name>.d/<file>`, `/etc/dconf/db/<name>.d/locks/<file>`, or `/etc/dconf/profile/<name>`. Any other one needs
+  `"allowOtherTargets": true` in the section. Other programs also read files below `/etc` that make them run something as root, so review
+  each such target before you permit it.
+- These targets are refused also with that permission, because they can give root access or belong to another command: names directly below `/etc` that start with
   `sudo`, `passwd`, `shadow`, `group`, `gshadow`, `pam.`, `cron`, `ld.so.`, `profile`, or `environment`, everything below them, and
   `anacrontab`, `init.d`, `modprobe.d`, `polkit-1`, `rc.local`, `ssh`, `systemd`, `udev`, `ufw`, `default/ufw`, and `wsl.conf`. A path with `..`, `.`, or `//` is refused too.
-- The list is not complete: other programs also read files below `/etc` that make them run something as root. Review each target.
 - The present directories from `/etc` down to a target must belong to root, must not be links, and must not be writable by the group or others.
 - A present file must belong to root and its group. The command stops at any other one, because a restore would lose that owner or group.
   A restore also does not bring access control lists and extended attributes back.

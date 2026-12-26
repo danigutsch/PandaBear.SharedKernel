@@ -81,8 +81,18 @@ read ufw; a preview of `LibvirtNetworksStep` can run as the account. Call `Forge
 even a preview extends credentials that `sudo` still has.
 `SshListenerStep`, `WslConfStep`, `WslJournalStep`, and `SystemFilesStep` read as the account through their own runner, and use the elevated one only for changes.
 Each is one change that is undone as a whole when a part fails, and it needs the private runtime directory of the account to stage files.
-Read the declarations of these six steps with `WorkstationConfiguration.ReadTrusted`, which refuses a configuration that another
-account could change. `WorkstationConfiguration.Read` does not check that.
+
+Root acts on the declarations of these six steps. A host that builds the steps itself and reads the declarations from the file must use
+`ReadTrusted`, which refuses a configuration that another account could change. `WorkstationConfiguration.Read` does not check that, and
+the steps cannot tell where a declaration comes from:
+
+```csharp
+var configuration = await WorkstationConfiguration.ReadTrusted(FilePaths.ResolveLinks(root), cancellationToken);
+```
+
+Use it also for a declaration whose `WslHealthNotifier` gets a secret, and in an elevated process on Windows. `FilePaths` is in
+`SharedKernel.IO`.
+
 The changes of `AcPowerStep` and `HyperVFirewallStep` need a process that is already elevated. All of these changes have the
 privilege `Elevated`, so a `ConvergenceRun` denies them until its caller authorizes elevation.
 

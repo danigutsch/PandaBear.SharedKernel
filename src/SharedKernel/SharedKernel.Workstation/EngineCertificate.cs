@@ -1,3 +1,4 @@
+using System.Formats.Asn1;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
@@ -9,6 +10,10 @@ internal static class EngineCertificate
     private const string ServerUsage = "1.3.6.1.5.5.7.3.1";
     private const string ClientUsage = "1.3.6.1.5.5.7.3.2";
     private const string CommonName = "2.5.4.3";
+    private const string EcPublicKey = "1.2.840.10045.2.1";
+
+    /// <summary>P-256, P-384, and P-521.</summary>
+    private static readonly string[] Curves = ["1.2.840.10045.3.1.7", "1.3.132.0.34", "1.3.132.0.35"];
 
     /// <summary>RSA PKCS #1 and ECDSA, each with SHA-256, SHA-384, and SHA-512.</summary>
     private static readonly string[] Signatures =
@@ -34,7 +39,7 @@ internal static class EngineCertificate
             using var leaf = X509Certificate2.CreateFromPem(certificate, privateKey);
             var usage = role == EngineRole.Server ? ServerUsage : ClientUsage;
             Require(IsAuthority(root), "The authority must be self-issued, may only sign certificates, and must allow no further authority (path length 0).");
-            Require(IsStrong(root) && IsStrong(leaf), "The keys of the authority and the certificate must be RSA keys of at least 2048 bits or EC keys of at least 256 bits.");
+            Require(IsStrong(root) && IsStrong(leaf), "The keys of the authority and the certificate must be RSA keys of at least 2048 bits or EC keys on P-256, P-384, or P-521.");
             Require(IsSignedStrongly(root) && IsSignedStrongly(leaf), "The authority and the certificate must be signed with RSA PKCS #1 or ECDSA, and SHA-256, SHA-384, or SHA-512.");
             Require(IsLeaf(leaf, usage), "The certificate must be for a digital signature and only for its end of the connection, and must fit the private key.");
             Require(leaf.MatchesHostname(role == EngineRole.Server ? "127.0.0.1" : clientName, allowWildcards: false, allowCommonName: false),
@@ -66,8 +71,16 @@ internal static class EngineCertificate
     private static bool IsStrong(X509Certificate2 certificate)
     {
         using var rsa = certificate.GetRSAPublicKey();
-        using var ec = certificate.GetECDsaPublicKey();
-        return rsa?.KeySize >= 2048 || ec?.KeySize >= 256;
+        return rsa is not null ? rsa.KeySize >= 2048 : certificate.PublicKey.Oid.Value == EcPublicKey && Curves.Contains(Curve(certificate), StringComparer.Ordinal);
+    }
+
+    /// <summary>Returns the object identifier of the curve, or <see langword="null"/> when the certificate describes the curve itself.</summary>
+    private static string? Curve(X509Certificate2 certificate)
+    {
+        var parameters = certificate.PublicKey.EncodedParameters?.RawData ?? [];
+        return AsnDecoder.TryReadEncodedValue(parameters, AsnEncodingRules.DER, out var tag, out _, out _, out _) && tag == Asn1Tag.ObjectIdentifier
+            ? AsnDecoder.ReadObjectIdentifier(parameters, AsnEncodingRules.DER, out _)
+            : null;
     }
 
     private static bool IsSignedStrongly(X509Certificate2 certificate) => Signatures.Contains(certificate.SignatureAlgorithm.Value, StringComparer.Ordinal);

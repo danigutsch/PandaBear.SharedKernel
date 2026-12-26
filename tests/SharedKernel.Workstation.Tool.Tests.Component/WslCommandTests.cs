@@ -1,4 +1,5 @@
 using System.Net;
+using System.Runtime.Versioning;
 
 namespace SharedKernel.Workstation.Tool.Tests.Component;
 
@@ -12,7 +13,7 @@ public sealed class WslCommandTests
           "journal": { "SystemMaxUse": "1G" },
           "health": { "processors": 8, "notifyAddress": "https://notify.example.invalid/topic" }
         },
-        "systemFiles": { "files": [{ "source": "policy.json", "target": "/etc/example/policy.json" }] }
+        "systemFiles": { "files": [{ "source": "policy.json", "target": "/etc/example/policy.json" }], "allowOtherTargets": true }
         """;
 
     private const string Kernel = "proc/sys/kernel/osrelease";
@@ -100,6 +101,32 @@ public sealed class WslCommandTests
         run.Error.ShouldBe(error);
         server.Requests.ShouldHaveSingleItem().ShouldStartWith("Bearer example-secret: The distribution has 4 processors", StringComparison.Ordinal);
         harness.Commands.Append(run.Output).ShouldNotContain(static text => text.Contains("example-secret", StringComparison.Ordinal));
+    }
+
+    [LinuxTheory]
+    [InlineData(".config/sharedkernel-workstation.json")]
+    [InlineData(".config")]
+    [InlineData("")]
+    [SupportedOSPlatform("linux")]
+    public async Task A_configuration_that_another_account_can_change_never_gets_the_secret(string path)
+    {
+        // Arrange
+        using RefusingServer server = new(HttpStatusCode.OK);
+        using WorkstationHarness harness = new(Section, static _ => new ProcessOutput(0, "4\n"));
+        harness.Write(Kernel, "6.6.0-microsoft-standard-WSL2\n");
+        harness.NotificationHandler = server;
+        harness.Input = "example-secret\n";
+        File.SetUnixFileMode(Path.Join(harness.Root, path), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupWrite);
+
+        // Act
+        var notify = await harness.Run("wsl", "health", "--notify");
+        var local = await harness.Run("wsl", "health");
+
+        // Assert
+        notify.ExitCode.ShouldBe(ToolExitCodes.NoResult);
+        notify.Error.ShouldContain("decides what an elevated command does or where a secret goes", StringComparison.Ordinal);
+        server.Requests.ShouldBeEmpty();
+        local.ExitCode.ShouldBe(ToolExitCodes.Failed);
     }
 
     [LinuxFact]

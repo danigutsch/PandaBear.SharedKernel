@@ -40,7 +40,7 @@ public sealed class WorkstationConfigurationTests
                 "journal": { "SystemMaxUse": "1G" },
                 "health": { "processors": 8, "minMemoryKiB": 1, "maxMemoryKiB": 2, "notifyAddress": "https://notify.example.invalid/topic", "notifyUser": "example" }
               },
-              "systemFiles": { "files": [{ "source": "policy.json", "target": "/etc/example/policy.json" }], "updateDconf": true }
+              "systemFiles": { "files": [{ "source": "policy.json", "target": "/etc/example/policy.json" }], "updateDconf": true, "allowOtherTargets": true }
             }
             """);
 
@@ -87,7 +87,7 @@ public sealed class WorkstationConfigurationTests
         // Assert
         before.Ufw.ShouldBeNull();
         exception.Message.ShouldBe(
-            $"Root acts on .config/sharedkernel-workstation.json, so {reason} to the running account or root, and neither its group nor others may write to it.");
+            $".config/sharedkernel-workstation.json decides what an elevated command does or where a secret goes, so {reason} to the running account or root, and neither its group nor others may write to it.");
     }
 
     [LinuxFact]
@@ -133,6 +133,21 @@ public sealed class WorkstationConfigurationTests
     {
         // Arrange
         using var root = ConfiguredRoot.Create($$"""{ "version": 1, "wsl": { "conf": { "boot": { "command": "example" } }{{permission}} } }""");
+
+        // Act
+        var problem = await ConfiguredRoot.Problem(root.Path);
+
+        // Assert
+        problem.ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData("", ".config/sharedkernel-workstation.json: $.wsl.conf.user.default makes root the default user of the distribution, which needs allowRootUser.")]
+    [InlineData(""", "allowRootUser": true""", null)]
+    public async Task Root_as_the_default_user_needs_the_named_permission(string permission, string? expected)
+    {
+        // Arrange
+        using var root = ConfiguredRoot.Create($$"""{ "version": 1, "wsl": { "conf": { "user": { "default": "root" } }{{permission}} } }""");
 
         // Act
         var problem = await ConfiguredRoot.Problem(root.Path);

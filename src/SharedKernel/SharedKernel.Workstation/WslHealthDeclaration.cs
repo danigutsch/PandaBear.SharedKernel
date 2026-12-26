@@ -18,8 +18,14 @@ public sealed class WslHealthDeclaration(
     [
         IPNetwork.Parse("0.0.0.0/8"), IPNetwork.Parse("127.0.0.0/8"), IPNetwork.Parse("10.0.0.0/8"), IPNetwork.Parse("172.16.0.0/12"),
         IPNetwork.Parse("192.168.0.0/16"), IPNetwork.Parse("100.64.0.0/10"), IPNetwork.Parse("169.254.0.0/16"),
-        IPNetwork.Parse("::/127"), IPNetwork.Parse("fc00::/7"), IPNetwork.Parse("fe80::/10"),
+        IPNetwork.Parse("::/96"), IPNetwork.Parse("fc00::/7"), IPNetwork.Parse("fe80::/10"), IPNetwork.Parse("fec0::/10"),
+
+        // WHY: NAT64 and 6to4 addresses contain an IPv4 address, which can be a private one.
+        IPNetwork.Parse("64:ff9b::/96"), IPNetwork.Parse("64:ff9b:1::/48"), IPNetwork.Parse("2002::/16"),
     ];
+
+    /// <summary>The names that only a local network or this host resolves.</summary>
+    private static readonly string[] LocalNames = ["localhost", "internal", "local", "home.arpa"];
 
     /// <summary>Gets the exact number of processors, or <see langword="null"/>.</summary>
     public int? Processors { get; } = processors;
@@ -45,7 +51,7 @@ public sealed class WslHealthDeclaration(
         _ when NotifyAddress is not null && !IsPlainAddress(NotifyAddress) =>
             "notifyAddress must be an https address of at most 2048 characters without user information, query, fragment, and spaces.",
         _ when NotifyAddress is not null && IsLocal(new Uri(NotifyAddress)) =>
-            "notifyAddress must not name this host or an address of a private, link-local, or loopback range.",
+            "notifyAddress must not name this host, a local name, or an address of a private, link-local, loopback, or translated range.",
         _ when NotifyUser is not null && NotifyAddress is null => "notifyUser needs notifyAddress.",
 
         // WHY: Basic authentication ends the name at the first colon, so another part would become the password.
@@ -53,13 +59,14 @@ public sealed class WslHealthDeclaration(
         _ => null,
     };
 
-    /// <summary>Reports whether the host is this one or a literal address of a range that is not public. A name is not resolved.</summary>
+    /// <summary>Reports whether the host is this one, a local name, or a literal address of a range that is not public. A name is not resolved.</summary>
     private static bool IsLocal(Uri address)
     {
         var host = address.IdnHost.TrimEnd('.');
         if (!IPAddress.TryParse(host, out var literal))
         {
-            return string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase) || host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase);
+            return !host.Contains('.', StringComparison.Ordinal)
+                || LocalNames.Any(name => $".{host}".EndsWith($".{name}", StringComparison.OrdinalIgnoreCase));
         }
 
         literal = literal.IsIPv4MappedToIPv6 ? literal.MapToIPv4() : literal;

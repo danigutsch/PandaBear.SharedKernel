@@ -4,7 +4,7 @@ namespace SharedKernel.Workstation;
 /// <param name="source">The path of the source below the root of the repository, with <c>/</c> separators.</param>
 /// <param name="target">
 /// The absolute path below <c>/etc</c>. Places that give root access by themselves, such as <c>/etc/sudoers.d</c>, and those of other steps are
-/// not accepted.
+/// not accepted. Another file than one of dconf needs <see cref="SystemFilesDeclaration.AllowOtherTargets"/>.
 /// </param>
 /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
 public sealed class SystemFileEntry(string source, string target)
@@ -21,6 +21,15 @@ public sealed class SystemFileEntry(string source, string target)
     /// <summary>Gets the absolute path below <c>/etc</c>.</summary>
     public string Target { get; } = target ?? throw new ArgumentNullException(nameof(target));
 
+    /// <summary>Gets whether the target is a keyfile, a lock, or a profile of dconf, which only holds settings of desktop programs.</summary>
+    internal bool IsForDconf => Target.Split('/') switch
+    {
+        ["", "etc", "dconf", "profile", _] => true,
+        ["", "etc", "dconf", "db", var database, var file] => IsDatabase(database) && file != "locks",
+        ["", "etc", "dconf", "db", var database, "locks", _] => IsDatabase(database),
+        _ => false,
+    };
+
     /// <summary>Gets why the entry is invalid, or <see langword="null"/>.</summary>
     internal string? Problem => this switch
     {
@@ -29,6 +38,8 @@ public sealed class SystemFileEntry(string source, string target)
         _ when IsGuarded(Target["/etc/".Length..]) => $"target must not be {Target}, which can give root access or belongs to another command.",
         _ => null,
     };
+
+    private static bool IsDatabase(string directory) => directory.Length > ".d".Length && directory.EndsWith(".d", StringComparison.Ordinal);
 
     /// <summary>Reports whether a path below <c>/etc</c> can give root access by itself, or another step of this library checks its content.</summary>
     private static bool IsGuarded(string path) =>

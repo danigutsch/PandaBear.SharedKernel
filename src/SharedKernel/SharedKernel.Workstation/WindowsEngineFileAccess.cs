@@ -43,6 +43,24 @@ internal sealed class WindowsEngineFileAccess : EngineFileAccess
         return Checked(file, file.Create(mode, FileSystemRights.FullControl, FileShare.None, 4096, FileOptions.None, Private(new FileSecurity(), InheritanceFlags.None)));
     }
 
+    /// <summary>Opens a file that others may read, but only the account, the administrators, and the system can change.</summary>
+    /// <exception cref="InvalidOperationException">Another account can change the file, or it is a link.</exception>
+    public FileStream OpenTrusted(string path)
+    {
+        FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 0);
+        try
+        {
+            return Describe(stream.GetAccessControl(), File.GetAttributes(path)).IsTrustedAncestor(_account.Value)
+                ? stream
+                : throw new InvalidOperationException($"{path} must be a file that only the account, administrators, and the system can change.");
+        }
+        catch
+        {
+            stream.Dispose();
+            throw;
+        }
+    }
+
     /// <inheritdoc />
     protected override FileStream OpenForReading(string path, bool isPublic) =>
         Checked(new FileInfo(path), new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, bufferSize: 0));

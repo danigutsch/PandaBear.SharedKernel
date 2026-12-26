@@ -64,6 +64,41 @@ public sealed class EngineIdentityTests
         identity.Role.ShouldBe(EngineRole.Client);
     }
 
+    [Theory]
+    [InlineData(EngineCertificates.P256)]
+    [InlineData("1.3.132.0.34")]
+    [InlineData("1.3.132.0.35")]
+    public void The_curves_p_256_p_384_and_p_521_are_accepted(string curve)
+    {
+        // Arrange
+        var pem = (new EngineCertificates(EngineRole.Client) { Curves = (curve, curve) }).Issue();
+
+        // Act
+        var identity = EngineIdentity.ParseDocument(EngineCertificates.Document("client", pem), EngineCertificates.Declaration, EngineRole.Client);
+
+        // Assert
+        identity.Role.ShouldBe(EngineRole.Client);
+    }
+
+    // WHY: macOS has neither secp256k1 nor brainpoolP256r1, so the certificates cannot be made there.
+    [LinuxTheory]
+    [InlineData("1.3.132.0.10", EngineCertificates.P256)]
+    [InlineData(EngineCertificates.P256, "1.3.132.0.10")]
+    [InlineData("1.3.36.3.3.2.8.1.1.7", EngineCertificates.P256)]
+    [InlineData(EngineCertificates.P256, "1.3.36.3.3.2.8.1.1.7")]
+    public void Another_curve_of_the_same_size_is_refused(string authority, string leaf)
+    {
+        // Arrange
+        var pem = (new EngineCertificates(EngineRole.Client) { Curves = (authority, leaf) }).Issue();
+        Action parse = () => _ = EngineIdentity.ParseDocument(EngineCertificates.Document("client", pem), EngineCertificates.Declaration, EngineRole.Client);
+
+        // Act
+        var exception = parse.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe("The keys of the authority and the certificate must be RSA keys of at least 2048 bits or EC keys on P-256, P-384, or P-521.");
+    }
+
     [Fact]
     public void A_server_certificate_for_another_address_is_refused()
     {

@@ -78,13 +78,15 @@ internal sealed record SystemFile(string Path, ReadOnlyMemory<byte> Content, Ins
     /// <param name="content">Returns the content that the file should have from the present one, or from <see langword="null"/>.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">
-    /// The name belongs to a link, a directory, or another entry that is not a regular file, or the file does not belong to root and its group.
+    /// The name belongs to a link, a directory, or another entry that is not a regular file, the file does not belong to root and its group, or
+    /// another account can change a directory above it.
     /// </exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
     [UnsupportedOSPlatform("windows")]
     public static async Task<SystemFile> Read(
         IProcessRunner observer, string systemRoot, string path, Func<InstalledFile?, ReadOnlyMemory<byte>> content, CancellationToken cancellationToken)
     {
+        RequireDirectories(systemRoot, path);
         var installed = System.IO.Path.Join(systemRoot, path);
         var previous = await InstalledFile.ReadSystem(installed, cancellationToken).ConfigureAwait(false);
         if (previous is not null)
