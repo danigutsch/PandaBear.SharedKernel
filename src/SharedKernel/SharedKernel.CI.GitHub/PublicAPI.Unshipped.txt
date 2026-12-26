@@ -26,8 +26,25 @@ SharedKernel.CI.GitHub.GitHubWorkflowRuns
 SharedKernel.CI.GitHub.GitHubWorkflowRuns.Dispose() -> void
 SharedKernel.CI.GitHub.GitHubWorkflowRuns.GitHubWorkflowRuns(System.Net.Http.HttpMessageHandler! handler, string! repository, System.Net.Http.Headers.ProductInfoHeaderValue! userAgent, string! token) -> void
 SharedKernel.CI.GitHub.GitHubWorkflowRuns.RerunCancelledDuplicate(long runId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.CI.GitHub.CancelledRunOutcome!>!
+SharedKernel.CI.GitHub.GitHubWorkflowRuns.RerunPullRequestRuns(string! headSha, System.Collections.Generic.IReadOnlyList<string!>! workflows, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.CI.GitHub.PullRequestRunOutcome!>!>!
+SharedKernel.CI.GitHub.PullRequestRunOutcome
+SharedKernel.CI.GitHub.PullRequestRunOutcome.<Clone>$() -> SharedKernel.CI.GitHub.PullRequestRunOutcome!
+SharedKernel.CI.GitHub.PullRequestRunOutcome.Deconstruct(out string! Workflow, out long? RunId, out bool Rerun) -> void
+SharedKernel.CI.GitHub.PullRequestRunOutcome.Equals(SharedKernel.CI.GitHub.PullRequestRunOutcome? other) -> bool
+SharedKernel.CI.GitHub.PullRequestRunOutcome.PullRequestRunOutcome(string! Workflow, long? RunId, bool Rerun) -> void
+SharedKernel.CI.GitHub.PullRequestRunOutcome.Rerun.get -> bool
+SharedKernel.CI.GitHub.PullRequestRunOutcome.Rerun.init -> void
+SharedKernel.CI.GitHub.PullRequestRunOutcome.RunId.get -> long?
+SharedKernel.CI.GitHub.PullRequestRunOutcome.RunId.init -> void
+SharedKernel.CI.GitHub.PullRequestRunOutcome.Workflow.get -> string!
+SharedKernel.CI.GitHub.PullRequestRunOutcome.Workflow.init -> void
 override SharedKernel.CI.GitHub.CancelledRunOutcome.Equals(object? obj) -> bool
 override SharedKernel.CI.GitHub.CancelledRunOutcome.GetHashCode() -> int
 override SharedKernel.CI.GitHub.CancelledRunOutcome.ToString() -> string!
 static SharedKernel.CI.GitHub.CancelledRunOutcome.operator !=(SharedKernel.CI.GitHub.CancelledRunOutcome? left, SharedKernel.CI.GitHub.CancelledRunOutcome? right) -> bool
 static SharedKernel.CI.GitHub.CancelledRunOutcome.operator ==(SharedKernel.CI.GitHub.CancelledRunOutcome? left, SharedKernel.CI.GitHub.CancelledRunOutcome? right) -> bool
+override SharedKernel.CI.GitHub.PullRequestRunOutcome.Equals(object? obj) -> bool
+override SharedKernel.CI.GitHub.PullRequestRunOutcome.GetHashCode() -> int
+override SharedKernel.CI.GitHub.PullRequestRunOutcome.ToString() -> string!
+static SharedKernel.CI.GitHub.PullRequestRunOutcome.operator !=(SharedKernel.CI.GitHub.PullRequestRunOutcome? left, SharedKernel.CI.GitHub.PullRequestRunOutcome? right) -> bool
+static SharedKernel.CI.GitHub.PullRequestRunOutcome.operator ==(SharedKernel.CI.GitHub.PullRequestRunOutcome? left, SharedKernel.CI.GitHub.PullRequestRunOutcome? right) -> bool

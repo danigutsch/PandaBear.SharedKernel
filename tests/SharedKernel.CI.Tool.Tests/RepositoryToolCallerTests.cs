@@ -96,6 +96,8 @@ public sealed class RepositoryToolCallerTests
                 "prune-prereleases --repository danigutsch/PandaBear.SharedKernel --keep 3 --protect 0.1.0-alpha.530.1",
                 "prune-prereleases --repository danigutsch/PandaBear.SharedKernel --keep 3 --protect 0.1.0-alpha.530.1 --force",
                 "rerun-cancelled-run --repository danigutsch/PandaBear.SharedKernel --run 12345678901",
+                "rerun-pull-request-runs --repository danigutsch/PandaBear.SharedKernel --sha 0123456789abcdef0123456789abcdef01234567"
+                    + " --workflow PR Metadata --workflow SharedKernel validation",
                 "find-green-tree --forgejo https://codeberg.org --repository owner/name --event push --sha 0123456789abcdef0123456789abcdef01234567"
                     + " --context-prefix check / test ( --github-output $GITHUB_OUTPUT",
                 "verify-restore-warnings --log restore.log --report restore-warnings.json",
@@ -115,6 +117,7 @@ public sealed class RepositoryToolCallerTests
     [InlineData(".github/workflows/ci-reusable.yml", "run")]
     [InlineData(".github/workflows/ci-reusable.yml", "record-symbols")]
     [InlineData(".github/workflows/ci-reusable.yml", "verify")]
+    [InlineData(".github/workflows/ci-rerun-reusable.yml", "rerun-pull-request-runs")]
     [InlineData(".github/workflows/ci.yml", "stage-candidate")]
     [InlineData(".github/workflows/pr-metadata-reusable.yml", "verify-commit-message")]
     [InlineData(".github/workflows/prune-prereleases.yml", "prune-prereleases")]
@@ -126,6 +129,7 @@ public sealed class RepositoryToolCallerTests
     [InlineData("tools/SharedKernel.CI.Tool/README.md", "stage-candidate")]
     [InlineData("tools/SharedKernel.CI.Tool/README.md", "pack-candidate-archive")]
     [InlineData("tools/SharedKernel.CI.Tool/README.md", "prune-prereleases")]
+    [InlineData("tools/SharedKernel.CI.Tool/README.md", "rerun-pull-request-runs")]
     [InlineData("tools/SharedKernel.CI.Tool/README.md", "verify-commit-message")]
     [InlineData("tools/SharedKernel.CI.Tool/README.md", "run-mutation-tests")]
     public void Callers_invoke_the_repository_tool_command(string file, string commandName)
