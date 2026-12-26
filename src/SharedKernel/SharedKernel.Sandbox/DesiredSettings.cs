@@ -29,6 +29,21 @@ public sealed record DesiredSettings(
     IReadOnlyDictionary<string, string> Environment,
     IReadOnlyList<string> RiskWarnings)
 {
+    /// <summary>Gets whether <c>sandbox.enabled</c> is to be set to true.</summary>
+    public bool EnableSandbox { get; init; }
+
+    /// <summary>Gets whether <c>sandbox.autoAllowBashIfSandboxed</c> is to be set to true.</summary>
+    public bool AutoAllowSandboxedCommands { get; init; }
+
+    /// <summary>Gets whether allowed domains, excluded commands, and open sockets that are not desired are removed.</summary>
+    public bool RemoveUndeclaredAccess { get; init; }
+
+    /// <summary>Gets the entries for <c>permissions.deny</c>.</summary>
+    public IReadOnlyList<string> DeniedTools { get; init; } = [];
+
+    /// <summary>Gets the Git settings to pass through the environment.</summary>
+    public IReadOnlyDictionary<string, string> GitConfiguration { get; init; } = new Dictionary<string, string>();
+
     /// <summary>Builds the desired entries and refuses what needs a risk flag that is not set.</summary>
     /// <param name="configuration">The configuration with a <c>settings</c> section.</param>
     /// <param name="flags">The accepted risks.</param>
@@ -141,7 +156,7 @@ public sealed record DesiredSettings(
             ? throw new InvalidOperationException(string.Create(
                 CultureInfo.InvariantCulture,
                 $"{SandboxConfigurationFile.RelativePath}: $.settings.removeDenyRead names a path that $.deniedReadPaths or $.settings.denyRead requires."))
-            : new DesiredSettings(
+            : AccessPolicy.Complete(settings, homeDirectories, new DesiredSettings(
                 settings.Target,
                 Distinct(allowWrite),
                 Distinct(settings.DenyWrite),
@@ -151,7 +166,7 @@ public sealed record DesiredSettings(
                 removed,
                 settings.AllowAllUnixSockets,
                 environment,
-                riskWarnings);
+                riskWarnings));
     }
 
     private static string[] Distinct(IEnumerable<string>? values) => [.. (values ?? []).Distinct(StringComparer.Ordinal)];

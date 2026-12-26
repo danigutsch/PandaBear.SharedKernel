@@ -1,0 +1,282 @@
+using System.ComponentModel;
+using System.Text;
+
+namespace SharedKernel.Backups.Restic.Tests.Unit;
+
+/// <summary>Tests one run of the scheduled backup.</summary>
+[Trait(TestTraitNames.CapabilityName, "WindowsBackupWorker")]
+public sealed class WindowsJobTests
+{
+    [Fact]
+    public async Task A_backup_probes_the_repository_and_reads_the_directory_through_a_snapshot()
+    {
+        // Arrange
+        WindowsJobScenario job = new(0, 0);
+
+        // Act
+        var run = await job.Run();
+
+        // Assert
+        run.ShouldSucceed();
+        job.Runner.Runs.Select(static call => call.FileName).Distinct().ShouldBe([job.Restic.Path]);
+        job.Runner.Runs[0].Arguments.ShouldBe(["--no-lock", "--no-cache", "cat", "config"]);
+        job.Runner.Runs[1].Arguments.ShouldBe([
+            "backup", "--quiet", "--use-fs-snapshot", "--exclude-caches", "--iexclude", "*.vhdx", "--iexclude", ".ssh", "--iexclude", "C:/Users/example/restic.env", "--", @"C:\Users\example"]);
+    }
+
+    [Fact]
+    public async Task Passwords_reach_restic_only_through_a_cleared_environment()
+    {
+        // Arrange
+        WindowsJobScenario job = new(0, 0);
+        string[] allowed =
+        [
+            "PATH", "SystemRoot", "SystemDrive", "TEMP", "TMP", "ProgramData", "USERPROFILE", "LOCALAPPDATA",
+            "RESTIC_REPOSITORY", "RESTIC_PASSWORD", "RESTIC_REST_USERNAME", "RESTIC_REST_PASSWORD",
+        ];
+
+        // Act
+        var run = await job.Run();
+
+        // Assert
+        var backup = job.Runner.Runs[1];
+        backup.StartInfo.Environment["RESTIC_PASSWORD"].ShouldBe(WindowsJobScenario.Password);
+        backup.StartInfo.Environment.Keys.Except(allowed, StringComparer.Ordinal).ShouldBeEmpty();
+        string.Join(' ', backup.Arguments).ShouldNotContain("password-value", StringComparison.Ordinal);
+        run.Output.ShouldNotContain("password-value", StringComparison.Ordinal);
+        run.Error.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_missing_repository_is_created()
+    {
+        // Arrange
+        WindowsJobScenario job = new(10, 0, 0);
+
+        // Act
+        var run = await job.Run();
+
+        // Assert
+        run.ShouldSucceed();
+        job.Runner.Runs[1].Arguments.ShouldBe(["init"]);
+    }
+
+    [Fact]
+    public async Task A_repository_that_another_run_created_is_used()
+    {
+        // Arrange
+        WindowsJobScenario job = new(10, 1, 0, 0);
+
+        // Act
+        var run = await job.Run();
+
+        // Assert
+        run.ShouldSucceed();
+        job.Runner.Runs.Count.ShouldBe(4);
+    }
+
+    [Theory]
+    [InlineData(1, 12)]
+    [InlineData(3, 10, 1, 10)]
+    public async Task A_repository_that_does_not_open_gets_no_backup(int runs, params int[] exitCodes)
+    {
+        // Arrange
+        WindowsJobScenario job = new(exitCodes);
+
+        // Act
+        var run = await job.Run();
+
+        // Assert
+        run.ExitCode.ShouldBe(2);
+        job.Runner.Runs.Count.ShouldBe(runs);
+        job.Runner.Runs.ShouldNotContain(static call => call.Arguments[0] == "backup");
+    }
+
+    [Theory]
+    [InlineData(3, 3)]
+    [InlineData(1, 2)]
+    public async Task A_backup_that_restic_does_not_complete_is_not_a_success(int restic, int expected)
+    {
+        // Arrange
+        WindowsJobScenario job = new(0, restic);
+
+        // Act
+        var run = await job.Run();
+
+        // Assert
+        run.ExitCode.ShouldBe(expected);
+    }
+
+    [Fact]
+    public async Task A_diagnostic_of_a_successful_backup_needs_attention()
+    {
+        // Arrange
+        WindowsJobScenario job = new() { Runner = ScriptedProcessRunner.InOrder(new ProcessOutput(0, string.Empty), new ProcessOutput(0, string.Empty, "error: failed to create snapshot")) };
+
+        // Act
+        var run = await job.Run();
+
+        // Assert
+        run.ExitCode.ShouldBe(3);
+        run.Output.ShouldNotContain("failed to create", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("/laptop/files", "/laptop/other")]
+    [InlineData("https://", "http://")]
+    [InlineData("USERNAME=laptop", "USERNAME=desktop")]
+    [InlineData("RESTIC_REST_PASSWORD=account-password-value\r\n", "")]
+    [InlineData("RESTIC_PASSWORD=", "RESTIC_PASSWORD_COMMAND=")]
+    public async Task Credentials_for_something_else_are_refused(string before, string after)
+    {
+        // Arrange
+        WindowsJobScenario job = new();
+        job.EditCredentials(before, after);
+
+        // Act
+        var run = await job.Run();
+
+        // Assert
+        run.ExitCode.ShouldBe(2);
+        run.Error.ShouldNotContain("password-value", StringComparison.Ordinal);
+        job.Runner.Runs.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_directory_on_a_network_drive_is_refused()
+    {
+        // Arrange
+        WindowsJobScenario job = new();
+        job.Files.IsNetworkDrive = true;
+
+        // Act
+        var run = await job.Run();
+
+        // Assert
+        run.ShouldFail(2, "local drive");
+        job.Runner.Runs.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_worker_without_administrator_rights_is_refused()
+    {
+        // Arrange
+        WindowsJobScenario job = new() { IsElevated = false };
+
+        // Act
+        var run = await job.Run();
+
+        // Assert
+        run.ShouldFail(2, "administrator rights");
+    }
+
+    [Fact]
+    public async Task A_replaced_restic_does_not_run()
+    {
+        // Arrange
+        WindowsJobScenario job = new();
+        job.Files.Installed[job.Restic.Path] = Encoding.UTF8.GetBytes("another program");
+
+        // Act
+        var run = await job.Run();
+
+        // Assert
+        run.ShouldFail(2, "not the approved file");
+        job.Runner.Runs.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("secret-text")]
+    [InlineData("null")]
+    [InlineData("""{"version":2,"restic":"a","resticSha256":"b","repository":"c","account":"d","credentialFile":"e","root":"f","excludes":[]}""")]
+    public async Task Settings_that_are_not_understood_are_refused(string settings)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(settings);
+        WindowsJobScenario job = new();
+        job.Install(Encoding.UTF8.GetBytes(settings));
+
+        // Act
+        var run = await job.Run();
+
+        // Assert
+        run.ShouldFail(2, "settings of the job");
+        run.Error.ShouldNotContain("secret-text", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Settings_larger_than_the_limit_are_refused()
+    {
+        // Arrange
+        WindowsJobScenario job = new();
+        job.Install(new byte[(1024 * 1024) + 1]);
+
+        // Act
+        var run = await job.Run();
+
+        // Assert
+        run.ShouldFail(2, "settings of the job");
+    }
+
+    [Theory]
+    [InlineData(typeof(TimeoutException))]
+    [InlineData(typeof(Win32Exception))]
+    public async Task A_restic_that_does_not_run_is_an_error_without_details(Type type)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(type);
+        WindowsJobScenario job = new() { Runner = ScriptedProcessRunner.Throwing((Exception)Activator.CreateInstance(type)!) };
+
+        // Act
+        var run = await job.Run();
+
+        // Assert
+        run.ShouldFail(2, "restic did not start");
+    }
+
+    [Theory]
+    [InlineData]
+    [InlineData("run")]
+    [InlineData("run", "--settings", "job.json", "--sha256", "00")]
+    public async Task Other_arguments_are_refused(params string[] arguments)
+    {
+        // Arrange
+        WindowsJobScenario job = new();
+
+        // Act
+        var run = await job.Run(arguments);
+
+        // Assert
+        run.ShouldFail(2, "Usage:");
+    }
+
+    [Fact]
+    public async Task The_worker_prints_the_identity_that_the_installation_looks_for()
+    {
+        // Arrange
+        WindowsJobScenario job = new();
+
+        // Act
+        var run = await job.Run("--identity");
+
+        // Assert
+        run.ShouldSucceed();
+        run.Output.Trim().ShouldBe(Encoding.ASCII.GetString(WorkerImage.Identity));
+    }
+
+    [LinuxFact]
+    public async Task The_worker_is_refused_on_another_platform()
+    {
+        // Arrange
+        using InvariantStringWriter output = new();
+        using InvariantStringWriter error = new();
+
+        // Act
+        var exitCode = await WindowsBackupWorker.Run(
+            ["run", "--settings", @"C:\Tools\Backup\job.json", "--sha256", new string('0', 64)], output, error, TestContext.Current.CancellationToken);
+
+        // Assert
+        exitCode.ShouldBe(2);
+        error.ToString().ShouldContain("needs Windows", StringComparison.Ordinal);
+    }
+}

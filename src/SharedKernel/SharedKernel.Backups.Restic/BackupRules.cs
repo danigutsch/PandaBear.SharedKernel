@@ -1,0 +1,63 @@
+using System.Globalization;
+
+namespace SharedKernel.Backups.Restic;
+
+/// <summary>The checks that the declarations share. A problem starts with the property that it is about.</summary>
+internal static class BackupRules
+{
+    private const string PunctuationOfSegments = "-_.";
+
+    /// <summary>Reports whether a value is a name of 1 to 128 ASCII letters, digits, and <c>-_.</c>, and not a dot directory.</summary>
+    public static bool IsSegment(string? value) => value is { Length: > 0 and <= 128 } and not ("." or "..")
+        && value.All(static character => char.IsAsciiLetterOrDigit(character) || PunctuationOfSegments.Contains(character, StringComparison.Ordinal));
+
+    /// <summary>Reports whether a value is one line of visible text of a limited length.</summary>
+    public static bool IsText(string? value, int limit) => !string.IsNullOrWhiteSpace(value) && value.Length <= limit && !value.Any(char.IsControl);
+
+    /// <summary>Reports whether a value is a SHA-256 in hexadecimal digits.</summary>
+    public static bool IsSha256(string? value) => value is { Length: 64 } && value.All(char.IsAsciiHexDigit);
+
+    /// <summary>Reports whether a value is an absolute path, or a path below the home directory that starts with <c>~/</c>.</summary>
+    public static bool IsHomePath(string? value) => IsText(value, 4096)
+        && (value == "~" || value![0] == '/' || value.StartsWith("~/", StringComparison.Ordinal))
+        && !value.Split('/').Any(static part => part is "." or "..");
+
+    /// <summary>Returns a path of <see cref="IsHomePath"/> with the home directory in place of <c>~</c>.</summary>
+    public static string ResolveHome(string path, string home) =>
+        path == "~" ? home : path.StartsWith("~/", StringComparison.Ordinal) ? Path.Join(home, path[2..]) : path;
+
+    /// <summary>
+    /// Returns the HTTPS address of a restic REST server, or <see langword="null"/> when the text has white space, an escape, a query, a
+    /// fragment, a dot segment, user information, or a path of other characters than those of <see cref="IsSegment"/>.
+    /// </summary>
+    public static Uri? Endpoint(string? text) =>
+        text is not null
+        && !text.Any(char.IsWhiteSpace)
+        && text.AsSpan().IndexOfAny("%\\?#@") < 0
+        && !text.Split('/').Any(static part => part is "." or "..")
+        && Uri.TryCreate(text, UriKind.Absolute, out var uri)
+        && uri.Scheme == Uri.UriSchemeHttps
+        && uri.UserInfo.Length == 0
+        && uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries).All(IsSegment)
+            ? uri
+            : null;
+
+    /// <summary>Returns the problem of the proofs of a declaration, or <see langword="null"/>.</summary>
+    public static string? ProofsProblem(IReadOnlyList<RestoreProofDeclaration>? proofs)
+    {
+        HashSet<string> paths = new(StringComparer.Ordinal);
+        for (var index = 0; index < (proofs?.Count ?? 0); index++)
+        {
+            // WHY: JSON can hold null entries in spite of the type.
+            var problem = (RestoreProofDeclaration?)proofs![index] is { } proof
+                ? proof.Problem ?? (paths.Add(proof.Path) ? null : "path is declared more than once.")
+                : "value must be an object.";
+            if (problem is not null)
+            {
+                return string.Create(CultureInfo.InvariantCulture, $"proofs[{index}].{problem}");
+            }
+        }
+
+        return null;
+    }
+}

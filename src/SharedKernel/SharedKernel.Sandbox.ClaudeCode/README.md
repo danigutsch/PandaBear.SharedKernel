@@ -28,7 +28,8 @@ if (plan.Changes.Count > 0)
 - `Plan` reads the file as strict UTF-8 JSON of at most 1 MiB (no comments, trailing commas, or repeated properties) and
   maps the managed settings to these keys of the [settings reference](https://code.claude.com/docs/en/settings-reference):
   `sandbox.filesystem.allowWrite`, `sandbox.filesystem.denyWrite`, `sandbox.filesystem.denyRead`,
-  `sandbox.network.allowedDomains`, `sandbox.excludedCommands`, `sandbox.network.allowAllUnixSockets`, and `env`. A
+  `sandbox.network.allowedDomains`, `sandbox.excludedCommands`, `sandbox.network.allowAllUnixSockets`, `sandbox.enabled`, `sandbox.autoAllowBashIfSandboxed`,
+  `permissions.deny`, and `env`. A
   managed key of the wrong type fails with the file name and JSON path; every other key stays as it is, and the
   rewritten text keeps the indentation, line endings, and final newline of the file.
 - `Write` replaces the file atomically after checking that it still has the content the plan was made from, and leaves
@@ -36,7 +37,7 @@ if (plan.Changes.Count > 0)
 
 ## Keys left alone
 
-The settings reference also defines `enabled`, `autoAllowBashIfSandboxed`, `allowUnsandboxedCommands`, `filesystem.allowRead`,
+The settings reference also defines `allowUnsandboxedCommands`, `filesystem.allowRead`,
 `network.allowUnixSockets` (macOS only), `allowLocalBinding`, `enableWeakerNestedSandbox`, and the credentials keys; the package never
 writes them. Two behaviors were not verified and stay out of the package: what a `./` entry means in a user-level settings file
 (documented as relative to `~/.claude`, not to a project), and whether an `env` entry in a project file overrides one set in the shell.

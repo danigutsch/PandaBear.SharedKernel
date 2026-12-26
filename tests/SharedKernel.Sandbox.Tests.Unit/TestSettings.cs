@@ -13,4 +13,11 @@ internal static class TestSettings
         bool sockets = false,
         Dictionary<string, string>? environment = null) =>
         new(null, allowWrite ?? [], [], denyRead ?? [], domains ?? [], excluded ?? [], removeDenyRead ?? [], sockets, environment ?? [], []);
+
+    /// <summary>Returns what the settings ask for in a home folder, with <c>~/.ssh</c> as the one denied path of the configuration.</summary>
+    public static DesiredSettings Build(string home, SettingsConfiguration settings) =>
+        DesiredSettings.Build(new SandboxConfiguration(1, ["~/.ssh"], settings), new SettingsRiskFlags(false, false, false), [home], enforce: true);
+
+    /// <summary>Returns the Git settings that sign with an ssh key.</summary>
+    public static Dictionary<string, string> Signing(string key) => new() { ["gpg.format"] = "ssh", ["user.signingkey"] = key };
 }

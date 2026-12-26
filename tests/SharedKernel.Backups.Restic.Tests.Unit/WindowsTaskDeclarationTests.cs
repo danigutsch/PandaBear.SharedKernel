@@ -1,0 +1,76 @@
+using System.Text.Json;
+
+namespace SharedKernel.Backups.Restic.Tests.Unit;
+
+/// <summary>Tests what the section of the scheduled task accepts.</summary>
+[Trait(TestTraitNames.CapabilityName, "BackupsConfiguration")]
+public sealed class WindowsTaskDeclarationTests : IDisposable
+{
+    private static readonly string Section = $$"""
+        { "name": "Example backup", "source": "Example.Backup", "directory": "C:\\Tools\\Backup", "workerSha256": "{{new string('a', 64)}}", "resticSha256": "{{new string('b', 64)}}",
+          "repository": "https://backup.example.invalid/laptop/files", "account": "laptop", "credentialFile": "C:\\Users\\example\\restic.env", "root": "C:\\Users\\example" }
+        """;
+
+    private readonly ConfigurationRepository _repository = new();
+
+    [Fact]
+    public async Task A_task_has_the_documented_defaults()
+    {
+        // Act
+        var configuration = await _repository.Read($$"""{ "version": 1, "windowsTask": {{Section}} }""");
+
+        // Assert
+        configuration.WindowsTask.ShouldNotBeNull().StartTime.ShouldBe("12:00");
+        configuration.WindowsTask.RandomDelayMinutes.ShouldBe(60);
+    }
+
+    [Theory]
+    [InlineData("name", "folder\\task")]
+    [InlineData("name", " ")]
+    [InlineData("source", "a\nb")]
+    [InlineData("directory", "Tools")]
+    [InlineData("directory", "\\\\server\\share")]
+    [InlineData("directory", "C:\\Tools\\..\\Other")]
+    [InlineData("directory", "C:\\Tools\"\\a")]
+    [InlineData("workerSha256", "00")]
+    [InlineData("resticSha256", "00")]
+    [InlineData("repository", "http://backup.example.invalid/laptop/files")]
+    [InlineData("repository", "https://user:word@backup.example.invalid/laptop/files")]
+    [InlineData("repository", "https://backup.example.invalid/laptop")]
+    [InlineData("account", "a b")]
+    [InlineData("credentialFile", "restic.env")]
+    [InlineData("root", "C:/Users/example")]
+    [InlineData("startTime", "24:00")]
+    public async Task An_unsafe_value_is_refused_by_its_name(string property, string value)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(property);
+        var section = System.Text.Json.Nodes.JsonNode.Parse(Section)!.AsObject();
+        section[property] = value;
+        Func<Task> read = async () => await _repository.Read($$"""{ "version": 1, "windowsTask": {{section.ToJsonString(JsonSerializerOptions.Web)}} }""");
+
+        // Act
+        var exception = await read.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("$.windowsTask." + property, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("randomDelayMinutes", "1441")]
+    [InlineData("excludes", "[\"\"]")]
+    public async Task A_value_out_of_range_is_refused_by_its_name(string property, string value)
+    {
+        // Arrange
+        Func<Task> read = async () => await _repository.Read($$"""{ "version": 1, "windowsTask": {{Section.TrimEnd()[..^1]}}, "{{property}}": {{value}} } }""");
+
+        // Act
+        var exception = await read.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("$.windowsTask." + property, StringComparison.Ordinal);
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => _repository.Dispose();
+}

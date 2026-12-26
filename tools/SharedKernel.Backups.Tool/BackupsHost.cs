@@ -1,0 +1,34 @@
+using SharedKernel.Backups.Restic;
+using SharedKernel.Processes;
+using SharedKernel.Secrets;
+using SharedKernel.Secrets.Sops;
+
+namespace SharedKernel.Backups.Tool;
+
+/// <summary>What the commands use of the host that runs them.</summary>
+internal sealed class BackupsHost
+{
+    /// <summary>Gets what the checks use.</summary>
+    public required BackupHost Checks { get; init; }
+
+    /// <summary>Gets what compares or changes the scheduled task.</summary>
+    public required Func<TaskRequest, CancellationToken, Task<IReadOnlyList<BackupFinding>>> RunTask { get; init; }
+
+    /// <summary>Returns the host that runs this process.</summary>
+    public static BackupsHost Current() => new()
+    {
+        Checks = new BackupHost
+        {
+            Home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            Runner = new BoundedProcessRunner(TimeSpan.FromMinutes(30)),
+            Sops = static () => ProcessSopsTool.Find(new SystemToolRunner(), PathExecutableResolver.Default),
+        },
+        RunTask = RunWindowsTask,
+    };
+
+    private static async Task<IReadOnlyList<BackupFinding>> RunWindowsTask(TaskRequest request, CancellationToken cancellationToken) =>
+        OperatingSystem.IsWindows()
+            ? await WindowsBackupTask.Run(
+                request.Declaration, request.Worker, request.Restic, request.IsApply, new BoundedProcessRunner(), TimeProvider.System, cancellationToken).ConfigureAwait(false)
+            : throw new InvalidOperationException("This command needs Windows.");
+}

@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <RootNamespace>SharedKernel.Backups.Restic.Tests.Unit</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Compile Include="..\SharedKernel.Secrets.Tests.Unit\AgeEnvelopes.cs" Link="Shared\AgeEnvelopes.cs" />
+        <Compile Include="..\SharedKernel.Secrets.Tests.Unit\FakeSopsTool.cs" Link="Shared\FakeSopsTool.cs" />
+        <Compile Include="..\SharedKernel.Secrets.Tests.Unit\SopsSamples.cs" Link="Shared\SopsSamples.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="SharedKernel.Processes" />
+        <Using Include="SharedKernel.Testing" />
+        <Using Include="SharedKernel.Testing.Assertions" />
+        <Using Include="Xunit" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="coverlet.MTP">
+            <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
+        <PackageReference Include="xunit.v3.mtp-v2" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Backups.Restic\SharedKernel.Backups.Restic.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Assertions\SharedKernel.Testing.Assertions.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing\SharedKernel.Testing.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Xunit\SharedKernel.Testing.Xunit.csproj" />
+    </ItemGroup>
+
+</Project>

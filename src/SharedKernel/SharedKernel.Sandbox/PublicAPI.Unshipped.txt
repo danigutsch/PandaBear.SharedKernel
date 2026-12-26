@@ -7,19 +7,29 @@ SharedKernel.Sandbox.DesiredSettings.AllowWrite.get -> System.Collections.Generi
 SharedKernel.Sandbox.DesiredSettings.AllowWrite.init -> void
 SharedKernel.Sandbox.DesiredSettings.AllowedDomains.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Sandbox.DesiredSettings.AllowedDomains.init -> void
+SharedKernel.Sandbox.DesiredSettings.AutoAllowSandboxedCommands.get -> bool
+SharedKernel.Sandbox.DesiredSettings.AutoAllowSandboxedCommands.init -> void
 SharedKernel.Sandbox.DesiredSettings.Deconstruct(out string? Target, out System.Collections.Generic.IReadOnlyList<string!>! AllowWrite, out System.Collections.Generic.IReadOnlyList<string!>! DenyWrite, out System.Collections.Generic.IReadOnlyList<string!>! DenyRead, out System.Collections.Generic.IReadOnlyList<string!>! AllowedDomains, out System.Collections.Generic.IReadOnlyList<string!>! ExcludedCommands, out System.Collections.Generic.IReadOnlyList<string!>! RemoveDenyRead, out bool AllowAllUnixSockets, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Environment, out System.Collections.Generic.IReadOnlyList<string!>! RiskWarnings) -> void
+SharedKernel.Sandbox.DesiredSettings.DeniedTools.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Sandbox.DesiredSettings.DeniedTools.init -> void
 SharedKernel.Sandbox.DesiredSettings.DenyRead.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Sandbox.DesiredSettings.DenyRead.init -> void
 SharedKernel.Sandbox.DesiredSettings.DenyWrite.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Sandbox.DesiredSettings.DenyWrite.init -> void
 SharedKernel.Sandbox.DesiredSettings.DesiredSettings(string? Target, System.Collections.Generic.IReadOnlyList<string!>! AllowWrite, System.Collections.Generic.IReadOnlyList<string!>! DenyWrite, System.Collections.Generic.IReadOnlyList<string!>! DenyRead, System.Collections.Generic.IReadOnlyList<string!>! AllowedDomains, System.Collections.Generic.IReadOnlyList<string!>! ExcludedCommands, System.Collections.Generic.IReadOnlyList<string!>! RemoveDenyRead, bool AllowAllUnixSockets, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Environment, System.Collections.Generic.IReadOnlyList<string!>! RiskWarnings) -> void
+SharedKernel.Sandbox.DesiredSettings.EnableSandbox.get -> bool
+SharedKernel.Sandbox.DesiredSettings.EnableSandbox.init -> void
 SharedKernel.Sandbox.DesiredSettings.Environment.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 SharedKernel.Sandbox.DesiredSettings.Environment.init -> void
 SharedKernel.Sandbox.DesiredSettings.Equals(SharedKernel.Sandbox.DesiredSettings? other) -> bool
 SharedKernel.Sandbox.DesiredSettings.ExcludedCommands.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Sandbox.DesiredSettings.ExcludedCommands.init -> void
+SharedKernel.Sandbox.DesiredSettings.GitConfiguration.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+SharedKernel.Sandbox.DesiredSettings.GitConfiguration.init -> void
 SharedKernel.Sandbox.DesiredSettings.RemoveDenyRead.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Sandbox.DesiredSettings.RemoveDenyRead.init -> void
+SharedKernel.Sandbox.DesiredSettings.RemoveUndeclaredAccess.get -> bool
+SharedKernel.Sandbox.DesiredSettings.RemoveUndeclaredAccess.init -> void
 SharedKernel.Sandbox.DesiredSettings.RiskWarnings.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Sandbox.DesiredSettings.RiskWarnings.init -> void
 SharedKernel.Sandbox.DesiredSettings.Target.get -> string?
@@ -35,6 +45,7 @@ SharedKernel.Sandbox.ISandboxEnvironment.TempDirectory.get -> string!
 SharedKernel.Sandbox.ISandboxEnvironment.WriteFile(string! directory) -> (SharedKernel.Sandbox.ProbeOutcome Outcome, string! Detail)
 SharedKernel.Sandbox.ISandboxSettingsDocument
 SharedKernel.Sandbox.ISandboxSettingsDocument.AddEntry(SharedKernel.Sandbox.SandboxSetting setting, string! entry) -> void
+SharedKernel.Sandbox.ISandboxSettingsDocument.ClearFlag(SharedKernel.Sandbox.SandboxSetting setting) -> void
 SharedKernel.Sandbox.ISandboxSettingsDocument.GetEntries(SharedKernel.Sandbox.SandboxSetting setting) -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Sandbox.ISandboxSettingsDocument.GetFlag(SharedKernel.Sandbox.SandboxSetting setting) -> bool?
 SharedKernel.Sandbox.ISandboxSettingsDocument.LocationOf(SharedKernel.Sandbox.SandboxSetting setting) -> string!
@@ -94,8 +105,11 @@ SharedKernel.Sandbox.SandboxSetting
 SharedKernel.Sandbox.SandboxSetting.AllowAllUnixSockets = 5 -> SharedKernel.Sandbox.SandboxSetting
 SharedKernel.Sandbox.SandboxSetting.AllowWrite = 0 -> SharedKernel.Sandbox.SandboxSetting
 SharedKernel.Sandbox.SandboxSetting.AllowedDomains = 3 -> SharedKernel.Sandbox.SandboxSetting
+SharedKernel.Sandbox.SandboxSetting.AutoAllowSandboxedCommands = 8 -> SharedKernel.Sandbox.SandboxSetting
+SharedKernel.Sandbox.SandboxSetting.DeniedTools = 9 -> SharedKernel.Sandbox.SandboxSetting
 SharedKernel.Sandbox.SandboxSetting.DenyRead = 2 -> SharedKernel.Sandbox.SandboxSetting
 SharedKernel.Sandbox.SandboxSetting.DenyWrite = 1 -> SharedKernel.Sandbox.SandboxSetting
+SharedKernel.Sandbox.SandboxSetting.Enabled = 7 -> SharedKernel.Sandbox.SandboxSetting
 SharedKernel.Sandbox.SandboxSetting.Environment = 6 -> SharedKernel.Sandbox.SandboxSetting
 SharedKernel.Sandbox.SandboxSetting.ExcludedCommands = 4 -> SharedKernel.Sandbox.SandboxSetting
 SharedKernel.Sandbox.SettingsChange
@@ -123,20 +137,32 @@ SharedKernel.Sandbox.SettingsConfiguration.AllowWrite.get -> System.Collections.
 SharedKernel.Sandbox.SettingsConfiguration.AllowWrite.init -> void
 SharedKernel.Sandbox.SettingsConfiguration.AllowedDomains.get -> System.Collections.Generic.IReadOnlyList<string!>?
 SharedKernel.Sandbox.SettingsConfiguration.AllowedDomains.init -> void
+SharedKernel.Sandbox.SettingsConfiguration.AutoAllowSandboxedCommands.get -> bool
+SharedKernel.Sandbox.SettingsConfiguration.AutoAllowSandboxedCommands.init -> void
 SharedKernel.Sandbox.SettingsConfiguration.Deconstruct(out string? Profile, out string? Target, out System.Collections.Generic.IReadOnlyList<string!>? AllowWrite, out System.Collections.Generic.IReadOnlyList<string!>? DenyWrite, out System.Collections.Generic.IReadOnlyList<string!>? DenyRead, out System.Collections.Generic.IReadOnlyList<string!>? AllowedDomains, out System.Collections.Generic.IReadOnlyList<string!>? ExcludedCommands, out System.Collections.Generic.IReadOnlyList<string!>? RemoveDenyRead, out bool AllowAllUnixSockets, out bool WriteNuGetFolders, out bool WriteDotnetHome, out bool AllowSdkDownload, out bool Environment) -> void
 SharedKernel.Sandbox.SettingsConfiguration.DenyRead.get -> System.Collections.Generic.IReadOnlyList<string!>?
 SharedKernel.Sandbox.SettingsConfiguration.DenyRead.init -> void
+SharedKernel.Sandbox.SettingsConfiguration.DenyReadTool.get -> bool
+SharedKernel.Sandbox.SettingsConfiguration.DenyReadTool.init -> void
 SharedKernel.Sandbox.SettingsConfiguration.DenyWrite.get -> System.Collections.Generic.IReadOnlyList<string!>?
 SharedKernel.Sandbox.SettingsConfiguration.DenyWrite.init -> void
+SharedKernel.Sandbox.SettingsConfiguration.EnableSandbox.get -> bool
+SharedKernel.Sandbox.SettingsConfiguration.EnableSandbox.init -> void
 SharedKernel.Sandbox.SettingsConfiguration.Environment.get -> bool
 SharedKernel.Sandbox.SettingsConfiguration.Environment.init -> void
 SharedKernel.Sandbox.SettingsConfiguration.Equals(SharedKernel.Sandbox.SettingsConfiguration? other) -> bool
 SharedKernel.Sandbox.SettingsConfiguration.ExcludedCommands.get -> System.Collections.Generic.IReadOnlyList<string!>?
 SharedKernel.Sandbox.SettingsConfiguration.ExcludedCommands.init -> void
+SharedKernel.Sandbox.SettingsConfiguration.GitConfiguration.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
+SharedKernel.Sandbox.SettingsConfiguration.GitConfiguration.init -> void
 SharedKernel.Sandbox.SettingsConfiguration.Profile.get -> string?
 SharedKernel.Sandbox.SettingsConfiguration.Profile.init -> void
+SharedKernel.Sandbox.SettingsConfiguration.ProtectRepositoriesBelow.get -> string?
+SharedKernel.Sandbox.SettingsConfiguration.ProtectRepositoriesBelow.init -> void
 SharedKernel.Sandbox.SettingsConfiguration.RemoveDenyRead.get -> System.Collections.Generic.IReadOnlyList<string!>?
 SharedKernel.Sandbox.SettingsConfiguration.RemoveDenyRead.init -> void
+SharedKernel.Sandbox.SettingsConfiguration.RemoveUndeclaredAccess.get -> bool
+SharedKernel.Sandbox.SettingsConfiguration.RemoveUndeclaredAccess.init -> void
 SharedKernel.Sandbox.SettingsConfiguration.SettingsConfiguration(string? Profile = null, string? Target = null, System.Collections.Generic.IReadOnlyList<string!>? AllowWrite = null, System.Collections.Generic.IReadOnlyList<string!>? DenyWrite = null, System.Collections.Generic.IReadOnlyList<string!>? DenyRead = null, System.Collections.Generic.IReadOnlyList<string!>? AllowedDomains = null, System.Collections.Generic.IReadOnlyList<string!>? ExcludedCommands = null, System.Collections.Generic.IReadOnlyList<string!>? RemoveDenyRead = null, bool AllowAllUnixSockets = false, bool WriteNuGetFolders = false, bool WriteDotnetHome = false, bool AllowSdkDownload = false, bool Environment = true) -> void
 SharedKernel.Sandbox.SettingsConfiguration.Target.get -> string?
 SharedKernel.Sandbox.SettingsConfiguration.Target.init -> void
