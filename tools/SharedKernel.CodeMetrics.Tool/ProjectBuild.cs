@@ -4,9 +4,12 @@ namespace SharedKernel.CodeMetrics.Tool;
 
 /// <summary>Repeats the compilation of a built project to obtain the compiler arguments and the source of its generators.</summary>
 /// <param name="project">The absolute path of the project.</param>
-/// <param name="arguments">The file that the build wrote: the directory of the compiler, then one compiler argument on each line.</param>
+/// <param name="recorded">
+/// The lines that the build wrote: the project, the framework, the directory of the compiler, then the compiler arguments. Null when the
+/// build of the project failed.
+/// </param>
 /// <param name="work">An empty directory for the outputs of the repeated compilation.</param>
-internal sealed class ProjectBuild(string project, string arguments, string work)
+internal sealed class ProjectBuild(string project, string[]? recorded, string work)
 {
     // Outputs of the repeated compilation go to a temporary directory, and its warnings were already judged by the build.
     private static readonly string[] ReplacedOptions =
@@ -25,14 +28,13 @@ internal sealed class ProjectBuild(string project, string arguments, string work
     /// <returns>1 when the build of the project failed, 2 when the repeated compilation failed, or 0.</returns>
     public int Run()
     {
-        if (!File.Exists(arguments))
+        if (recorded is null)
         {
             return 1;
         }
 
-        var lines = File.ReadAllLines(arguments);
-        CompilerArguments = lines[1..];
-        return Generate(lines[0]);
+        CompilerArguments = recorded[3..];
+        return Generate(recorded[2]);
     }
 
     /// <summary>Starts dotnet in a directory and passes its standard output on as standard error.</summary>
