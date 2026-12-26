@@ -20,6 +20,7 @@ internal sealed class SetupPhases(PackagesConfiguration configuration, PackageSe
             new(PackageSetupPhase.Prerequisites, new AptPrerequisiteSetup(setup.AptPrerequisites, observer, Installer(programs)).Observe, Uses: PackageManagerKind.Apt),
             new(PackageSetupPhase.Remotes, new FlatpakRemoteSetup(setup.FlatpakRemotes, observer, _privileged, host.CreateClient).Observe, Prepares: PackageManagerKind.Flatpak),
             new(PackageSetupPhase.Connections, new SnapConnectionSetup(setup.SnapConnections, observer, _privileged).Observe, Uses: PackageManagerKind.Snap),
+            new(PackageSetupPhase.Nix, new NixDaemonSetup(setup.Nix, host, _privileged).Observe),
             new(PackageSetupPhase.Tools, new MiseToolSetup(
                 setup.MiseTools, programs, programs.Wrap(observer), programs.Wrap(host.Installer), host.HomeDirectory).Observe),
             new(PackageSetupPhase.Homebrew, new HomebrewSetup(
@@ -30,7 +31,7 @@ internal sealed class SetupPhases(PackagesConfiguration configuration, PackageSe
         ];
     }
 
-    /// <summary>Makes <c>sudo</c> forget its cached credentials when a step or a package used them.</summary>
+    /// <summary>Makes <c>sudo</c> forget its cached credentials when a step or a package used them since the last time.</summary>
     public async Task<Result> EndElevation(CancellationToken cancellationToken) => await _privileged.Forget(host.Observer, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Gets the programs of the phases up to <see cref="PackageSetupPhase.Elevation"/>.</summary>

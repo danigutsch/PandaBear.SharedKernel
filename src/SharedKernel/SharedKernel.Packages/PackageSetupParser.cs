@@ -4,7 +4,7 @@ using static SharedKernel.Packages.SetupRules;
 
 namespace SharedKernel.Packages;
 
-/// <summary>Validates the sources, prerequisites, downloads, connections, mise tools, PowerShell modules, and the use of Homebrew. Each message starts with the JSON path of the problem.</summary>
+/// <summary>Validates the sources, prerequisites, downloads, connections, mise tools, PowerShell modules, the use of Homebrew, and the Nix release. Each message starts with the JSON path of the problem.</summary>
 internal static partial class PackageSetupParser
 {
     /// <summary>Returns the validated sections of <paramref name="document"/>.</summary>
@@ -24,7 +24,8 @@ internal static partial class PackageSetupParser
         Each("$.snapConnections", document.SnapConnections, CheckConnection, static connection => $"{connection.PlugReference} {connection.Slot}"),
         Each("$.mise.tools", document.Mise?.Tools, CheckTool, static tool => tool.Name),
         CheckHomebrew(document.Brew, packages.For(PackageManagerKind.Brew)),
-        Each("$.powershellModules", document.PowershellModules, CheckModule, static module => module.Name.ToUpperInvariant()));
+        Each("$.powershellModules", document.PowershellModules, CheckModule, static module => module.Name.ToUpperInvariant()),
+        NixDeclarationParser.Parse(document.Nix));
 
     /// <summary>Returns the directories of <c>installation.searchPaths</c> after checking them.</summary>
     /// <exception cref="InvalidOperationException">A directory is not a relative path below the home directory.</exception>
