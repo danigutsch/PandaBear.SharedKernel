@@ -1,4 +1,6 @@
+using System.Runtime.Versioning;
 using SharedKernel.ConfigurationFiles;
+using SharedKernel.IO;
 
 namespace SharedKernel.Workstation;
 
@@ -72,8 +74,44 @@ public sealed class WorkstationConfiguration
     public static async Task<WorkstationConfiguration> Read(string root, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(root);
-        var document = await JsonConfigurationFile.Read(
-            root, RelativePath, WorkstationJsonContext.Default.WorkstationDocument, cancellationToken).ConfigureAwait(false);
+        return Validated(await JsonConfigurationFile.Read(
+            root, RelativePath, WorkstationJsonContext.Default.WorkstationDocument, cancellationToken).ConfigureAwait(false));
+    }
+
+    /// <summary>
+    /// Reads and validates the configuration like <see cref="Read"/> for a command that lets root act on it. Only the running account or root
+    /// may be able to change the file, its directory, and <paramref name="root"/>. The content comes from the same open file that was checked.
+    /// </summary>
+    /// <param name="root">The absolute repository root directory, with its symbolic links resolved by the caller.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The validated configuration.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="root"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// Another account can change the configuration, or the file is missing, larger than 1 MiB, or not a valid configuration of version 1.
+    /// </exception>
+    /// <exception cref="IOException">The file or a directory is a link or cannot be read.</exception>
+    [SupportedOSPlatform("linux")]
+    public static async Task<WorkstationConfiguration> ReadTrusted(string root, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        byte[]? content;
+        try
+        {
+            content = await TrustedSource.Read(
+                root, RepositoryPath.Parse(RelativePath), "acts on", JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false);
+        }
+        catch (IOException exception) when (!File.Exists(Path.Join(root, RelativePath)))
+        {
+            throw new InvalidOperationException($"{RelativePath} does not exist.", exception);
+        }
+
+        return content is null
+            ? throw new InvalidOperationException($"{RelativePath} is larger than 1 MiB.")
+            : Validated(JsonConfigurationFile.Parse(content, RelativePath, WorkstationJsonContext.Default.WorkstationDocument));
+    }
+
+    private static WorkstationConfiguration Validated(WorkstationDocument document)
+    {
         if (document.Version != 1)
         {
             throw new InvalidOperationException($"{RelativePath}: $.version must be 1.");

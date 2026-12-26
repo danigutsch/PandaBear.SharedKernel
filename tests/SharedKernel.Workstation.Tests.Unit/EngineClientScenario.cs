@@ -44,6 +44,9 @@ internal sealed class EngineClientScenario : IEngineClientEnvironment, IDisposab
     /// <summary>Gets or sets a variable that Windows does not keep.</summary>
     public string? Dropped { get; set; }
 
+    /// <summary>Gets or sets whether the process has administrator rights.</summary>
+    public bool IsElevated { get; set; }
+
     /// <summary>Gets or sets whether Podman loses the private key of a new connection.</summary>
     public bool LosesKey { get; set; }
 
@@ -70,7 +73,10 @@ internal sealed class EngineClientScenario : IEngineClientEnvironment, IDisposab
     };
 
     /// <summary>Creates the step.</summary>
-    public EngineClientStep Step(EngineDeclaration? declaration = null) => new(declaration ?? EngineCertificates.Declaration, Home.Home, Podman, this, Runner);
+    public EngineClientStep Step(EngineDeclaration? declaration = null) => new(declaration ?? EngineCertificates.Declaration, Home.Home, Podman, this, Runner)
+    {
+        IsElevated = IsElevated,
+    };
 
     /// <inheritdoc />
     public string? Persistent(string name) => Values.GetValueOrDefault(name);

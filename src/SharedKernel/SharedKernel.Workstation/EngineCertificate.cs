@@ -10,6 +10,12 @@ internal static class EngineCertificate
     private const string ClientUsage = "1.3.6.1.5.5.7.3.2";
     private const string CommonName = "2.5.4.3";
 
+    /// <summary>RSA PKCS #1 and ECDSA, each with SHA-256, SHA-384, and SHA-512.</summary>
+    private static readonly string[] Signatures =
+    [
+        "1.2.840.113549.1.1.11", "1.2.840.113549.1.1.12", "1.2.840.113549.1.1.13", "1.2.840.10045.4.3.2", "1.2.840.10045.4.3.3", "1.2.840.10045.4.3.4",
+    ];
+
     /// <summary>
     /// Checks a certificate, its private key, and the authority that must have issued it directly, and returns the digests of both
     /// certificates.
@@ -28,6 +34,8 @@ internal static class EngineCertificate
             using var leaf = X509Certificate2.CreateFromPem(certificate, privateKey);
             var usage = role == EngineRole.Server ? ServerUsage : ClientUsage;
             Require(IsAuthority(root), "The authority must be self-issued, may only sign certificates, and must allow no further authority (path length 0).");
+            Require(IsStrong(root) && IsStrong(leaf), "The keys of the authority and the certificate must be RSA keys of at least 2048 bits or EC keys of at least 256 bits.");
+            Require(IsSignedStrongly(root) && IsSignedStrongly(leaf), "The authority and the certificate must be signed with RSA PKCS #1 or ECDSA, and SHA-256, SHA-384, or SHA-512.");
             Require(IsLeaf(leaf, usage), "The certificate must be for a digital signature and only for its end of the connection, and must fit the private key.");
             Require(leaf.MatchesHostname(role == EngineRole.Server ? "127.0.0.1" : clientName, allowWildcards: false, allowCommonName: false),
                 "The certificate must have the alternative name 127.0.0.1 for the server, or the declared name for the client.");
@@ -54,6 +62,15 @@ internal static class EngineCertificate
         Extension<X509BasicConstraintsExtension>(root) is { CertificateAuthority: true, HasPathLengthConstraint: true, PathLengthConstraint: 0 }
         && root.SubjectName.RawData.AsSpan().SequenceEqual(root.IssuerName.RawData)
         && Extension<X509KeyUsageExtension>(root)?.KeyUsages == X509KeyUsageFlags.KeyCertSign;
+
+    private static bool IsStrong(X509Certificate2 certificate)
+    {
+        using var rsa = certificate.GetRSAPublicKey();
+        using var ec = certificate.GetECDsaPublicKey();
+        return rsa?.KeySize >= 2048 || ec?.KeySize >= 256;
+    }
+
+    private static bool IsSignedStrongly(X509Certificate2 certificate) => Signatures.Contains(certificate.SignatureAlgorithm.Value, StringComparer.Ordinal);
 
     private static bool IsLeaf(X509Certificate2 leaf, string usage) =>
         leaf.HasPrivateKey

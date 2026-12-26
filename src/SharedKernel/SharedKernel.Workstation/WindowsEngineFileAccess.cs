@@ -65,6 +65,10 @@ internal sealed class WindowsEngineFileAccess : EngineFileAccess
                 rule.PropagationFlags.HasFlag(PropagationFlags.InheritOnly))),
         ]);
 
+    /// <summary>
+    /// Checks the rights of the opened file. Whether the name is a link is read from the path, not from the handle, so it can change between the
+    /// two. Only the account and administrators can do that, because the directory is private to the account.
+    /// </summary>
     private FileStream Checked(FileInfo file, FileStream stream)
     {
         try

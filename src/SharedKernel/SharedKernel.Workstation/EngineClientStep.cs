@@ -60,6 +60,9 @@ public sealed class EngineClientStep : IConvergenceStep
     /// <inheritdoc />
     public string Name => "engine";
 
+    /// <summary>Gets whether the process has administrator rights, which only a test changes.</summary>
+    internal bool IsElevated { get; init; } = Environment.IsPrivilegedProcess;
+
     /// <inheritdoc />
     public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
     {
@@ -95,6 +98,12 @@ public sealed class EngineClientStep : IConvergenceStep
     /// <summary>Checks everything that must hold before a change.</summary>
     private async Task Check(CancellationToken cancellationToken)
     {
+        // WHY: Every program of the account can add a directory to PATH, and its podman.exe must not get administrator rights.
+        if (IsElevated)
+        {
+            throw new InvalidOperationException("podman.exe comes from PATH, so this command does not run with administrator rights. Use an ordinary terminal.");
+        }
+
         foreach (var name in Locations.Concat(Selections))
         {
             if (!string.Equals(_environment.Session(name) ?? string.Empty, _environment.Persistent(name) ?? string.Empty, StringComparison.Ordinal))

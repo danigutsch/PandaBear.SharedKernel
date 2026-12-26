@@ -92,6 +92,12 @@ networks or guests from the account. A plan runs `sudo -n`, which fails instead 
 for one. Each run that starts `sudo` ends with `sudo -k`, also after a failure or a cancellation, so no later program can elevate
 with the cached credentials. This also drops credentials that `sudo` already had in the session.
 
+The configuration decides what root does. These commands therefore refuse it, for a plan and an apply, unless
+`.config/sharedkernel-workstation.json`, `.config`, and the root belong to your account or root, are not writable by the group or
+others, and are not links; only the path that `--root` names may lead through links. The directories above the root are not
+checked, so keep the checkout where no other account can move it. A checkout made with a umask of 002 is refused: run `chmod g-w` on
+the file and the directories, and use a umask of 022 when you update that checkout.
+
 ## GitHub CLI bridge
 
 `gh-bridge` guards against sending the token to another host by mistake. It is not a boundary against its caller, which runs as
@@ -259,8 +265,9 @@ error. Every section is optional, and a command fails when its section is missin
 | `sshListener` | `port` is the TCP port, and `account` the account that runs the command and may log in. `hardening` is a file of server settings below the root, in which `{account}` and `{port}` get the declared values. |
 | `engine` | `connection` is the name of the Podman connection on Windows, `port` a TCP port from 1024 to 65535 at `127.0.0.1`, `clientName` the only name that the certificate of the client may have, and `distribution` the WSL distribution. `testcontainersUserId` is the numeric account of the engine; with it the client also gets the settings of Testcontainers for a rootless engine. |
 | `wsl.conf` | Keys of `/etc/wsl.conf` by section. Every value is text. |
+| `wsl.allowBootCommand` | `true` permits `boot.command`, which WSL runs as root at every start, and keys of `boot` that this command does not know. Without it they are refused. |
 | `wsl.journal` | `SystemMaxUse`, `SystemKeepFree`, `SystemMaxFileSize`, `SystemMaxFiles`, the same four with `Runtime`, `MaxRetentionSec`, and `MaxFileSec`. A size ends in `K`, `M`, `G`, or `T`, and a time in `s`, `min`, `h`, `d`, or `w`. |
-| `wsl.health` | `processors` is the exact number, and the memory is compared with `MemTotal` of `/proc/meminfo`. `notifyAddress` is an `https` address without user information, query, and fragment. With `notifyUser` the secret is the password of that user, and otherwise a bearer token. |
+| `wsl.health` | `processors` is the exact number, and the memory is compared with `MemTotal` of `/proc/meminfo`. `notifyAddress` is an `https` address without user information, query, and fragment. It must not name `localhost` or an address of a loopback, private, shared, or link-local range. With `notifyUser` the secret is the password of that user, and otherwise a bearer token. |
 | `systemFiles` | `source` is a path below the root, and `target` a path below `/etc`. `updateDconf` runs `dconf update` after a change, which keyfiles below `/etc/dconf/db` need. |
 
 ## Home files
@@ -363,6 +370,8 @@ only the files.
 - A checkout made with a umask of 002 is refused, because its files are writable by the group. Run `chmod g-w` on the file and on the
   directories, and use a umask of 022 when you update that checkout.
 - A file of the same name that another program wrote is kept beside the new one as `*.before-workstation`, which only root can read. When that name is taken too, the command stops.
+- A present file must belong to root and its group. The command stops at any other one, because a restore would lose that owner or group.
+  A restore also does not bring access control lists and extended attributes back.
 - The files wait in `XDG_RUNTIME_DIR` until root copies them. The command stops when it is unset or not a directory of your account
   with the permissions `0700`.
 - Without a key in `.ssh/authorized_keys` the server is turned off. The command knows no other way to log in. When
@@ -405,14 +414,18 @@ does not issue certificates. It accepts only these:
 - The certificate has only the key usage `digitalSignature` and only the extended usage of its end.
 - The server has the alternative name `127.0.0.1`. The client has `clientName` as an alternative name and as its only common name.
 - The private key belongs to the certificate.
+- The keys of the authority and the certificate are RSA keys of at least 2048 bits or EC keys of at least 256 bits, and both are signed
+  with RSA PKCS #1 or ECDSA and SHA-256, SHA-384, or SHA-512.
 
-Nothing checks a revocation. To withdraw a certificate, issue both ends from a new authority. Nothing warns before a certificate
-expires; `plan` reports it afterwards.
+Nothing checks a revocation. To withdraw a certificate, issue both ends from a new authority, run `engine identity apply` at both ends,
+and then `engine apply` on Linux. The running engine trusts the old authority until `engine apply` restarts it, and `engine plan`
+reports that restart as pending. Nothing warns before a certificate expires; `plan` reports it afterwards.
 
 The files are in `~/.config/sharedkernel-workstation/engine` on Linux, where only your account may read the key, and in
 `SharedKernel.Workstation\engine` below the local application data on Windows, where only your account has access. They are replaced
 together, and an interrupted run is completed by the next `engine identity apply`. A file that is not part of an identity, a link, and access for others stop the
-command. Your account and the administrators of the host can read the keys.
+command. Your account and the administrators of the host can read the keys. On Windows a program of your account or of an administrator
+could exchange a file for a link between the check and the use.
 
 On Linux, `engine apply` enables `podman.socket` and the user unit `sharedkernel-engine.service`:
 
@@ -426,7 +439,8 @@ On Linux, `engine apply` enables `podman.socket` and the user unit `sharedkernel
 On Windows, `engine apply` adds the Podman connection as the default, and then sets `DOCKER_CERT_PATH`, `DOCKER_TLS_VERIFY`, the settings of
 Testcontainers, and last `DOCKER_HOST` for the account. Programs that already run do not see them. Another default connection, another
 value of these variables, and `DOCKER_CONTEXT`, `CONTAINER_HOST`, `CONTAINER_CONNECTION`, or `TESTCONTAINERS_HOST_OVERRIDE` for another
-engine stop the command before a change. It removes nothing, and it does not connect to the engine to test the result.
+engine stop the command before a change. It removes nothing, and it does not connect to the engine to test the result. `podman.exe`
+comes from `PATH`, so `engine plan` and `engine apply` refuse to run with administrator rights: use an ordinary terminal.
 
 The tests use fake versions of `systemctl`, `podman`, and `wsl.exe`. No test runs `socat`, a real Podman, or a TLS connection between the
 two ends. The access rules of Windows are tested only where the tests run on Windows.
@@ -437,9 +451,14 @@ two ends. The access rules of Windows are tested only where the tests run on Win
 `/etc/wsl.conf.before-workstation`. A section or a key that is there twice stops the command. WSL reads the file when the
 distribution starts, so restart the distribution yourself after a change. The command does not know which keys WSL supports, and it does not change `.wslconfig` of Windows.
 
+WSL runs `boot.command` as root at every start of the distribution. `wsl conf` refuses it, and every key of `boot` other than `systemd`,
+`protectBinfmt`, and `initTimeout`, unless the section also has `"allowBootCommand": true`. The plan shows the whole command.
+
 `wsl journal` writes `/etc/systemd/journald.conf.d/90-sharedkernel-workstation.conf` and restarts `systemd-journald.service`. When the limits are already in effect
 through other files, it changes nothing. When a file that systemd reads later sets another value, or the restart fails, the previous state comes
 back.
+
+Both commands stop when a present file of that name does not belong to root and its group, as `ssh-listener` does.
 
 `wsl health` prints every condition that is not met, and one that it cannot observe counts as not met. It never starts `sudo`. With `--notify` it
 reads the secret from standard input, also when there is no problem, so a missing or malformed secret is found early:
@@ -450,21 +469,27 @@ decrypt-secret | dotnet workstation wsl health --notify
 
 The secret is never an argument, a variable, or part of a message. The problems are sent as text within 15 seconds, without following a
 redirect. A notification that fails is printed to the error output, and the exit code stays 1. The certificate of the server is also checked for a
-revocation, so an address whose authority offers no such information fails. No test sends to a real server, and no test runs a real
+revocation, so an address whose authority offers no such information fails. A host name in `notifyAddress` is not resolved for a check, so it can
+still lead to a private address. No test sends to a real server, and no test runs a real
 `systemd-analyze` or `systemctl`.
 
 ## System files
 
 `system-files` copies files of the repository below `/etc`, owned by root with the permissions `0644`. Do not put a secret there. For a source
-the rules of the `hardening` file of `ssh-listener` apply: only your account or root may be able to change it. The configuration itself is
-not checked in this way, so protect the whole checkout, because the configuration names the targets.
+the rules of the `hardening` file of `ssh-listener` apply: only your account or root may be able to change it.
 
+- These targets are refused, because they can give root access or belong to another command: names directly below `/etc` that start with
+  `sudo`, `passwd`, `shadow`, `group`, `gshadow`, `pam.`, `cron`, `ld.so.`, `profile`, or `environment`, everything below them, and
+  `anacrontab`, `init.d`, `modprobe.d`, `polkit-1`, `rc.local`, `ssh`, `systemd`, `udev`, `ufw`, `default/ufw`, and `wsl.conf`. A path with `..`, `.`, or `//` is refused too.
+- The list is not complete: other programs also read files below `/etc` that make them run something as root. Review each target.
+- The present directories from `/etc` down to a target must belong to root, must not be links, and must not be writable by the group or others.
+- A present file must belong to root and its group. The command stops at any other one, because a restore would lose that owner or group.
+  A restore also does not bring access control lists and extended attributes back.
 - A present file that this command did not write is kept beside the new one as `*.before-workstation`, which only root can read. When that name is taken too, the
   command stops. A program that reads every file of a directory would also read the kept one.
 - When a part fails or you press Ctrl+C, the files that were there before come back.
 - `/var/lib/sharedkernel-workstation/system-files.accepted` belongs to root and records the digests of what was installed.
-- A file that is no longer declared stays. Files with another owner or other permissions are not supported, and files that `sudo` or `cron` read are your
-  responsibility.
+- A file that is no longer declared stays. Files with another owner or other permissions are not supported.
 - Your account must be able to read the targets. No test installs a file as root.
 
 ## Behavior
@@ -475,7 +500,9 @@ not checked in this way, so protect the whole checkout, because the configuratio
   this again before each write. An existing rule with other settings stops it before the first change.
 - `ufw` adds the missing rules first and enables ufw only when all of them were added. It keeps every other rule. An earlier rule
   that decides the same traffic in another way stops it before the first change. For a rule with `from`, that includes every earlier rule
-  for the port from anywhere or from an overlapping network.
+  for the port from anywhere or from an overlapping network. An earlier rule for a range or list with the port, for one interface, for one
+  address of the host, or for one port of the source counts too, and so does a row that names the port in a way that the command does not
+  understand. An application profile whose name does not contain the port is not recognised unless `aliases` names it.
 - `libvirt-network` changes a network only while libvirt has no guest, running or not, and only when the network has a stored
   definition, which it keeps.
 - `podman prune` refuses an engine that is remote or not rootless, and ignores `CONTAINER_HOST` and `CONTAINER_CONNECTION`.

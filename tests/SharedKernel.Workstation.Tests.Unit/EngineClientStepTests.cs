@@ -45,6 +45,21 @@ public sealed class EngineClientStepTests
     }
 
     [LinuxFact]
+    public async Task An_elevated_process_never_starts_the_podman_of_the_path()
+    {
+        // Arrange
+        using EngineClientScenario account = new() { IsElevated = true };
+
+        // Act
+        var report = await StepRun.Apply(account.Step());
+
+        // Assert
+        report.Steps[0].Observed.Reason.ShouldBe("podman.exe comes from PATH, so this command does not run with administrator rights. Use an ordinary terminal.");
+        account.Runner.Runs.ShouldBeEmpty();
+        account.Writes.ShouldBeEmpty();
+    }
+
+    [LinuxFact]
     public async Task A_plan_changes_nothing()
     {
         // Arrange

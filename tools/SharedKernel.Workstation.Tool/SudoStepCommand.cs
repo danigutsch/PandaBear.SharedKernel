@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.Convergence;
+using SharedKernel.IO;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Workstation.Tool;
@@ -40,8 +41,16 @@ internal static class SudoStepCommand
 
             var reader = accountCanRead ? host.Observer : new ElevationRequiredRunner(name);
             return await StepCommand.Run(createStep(request, reader), request, mayElevate: false, cancellationToken).ConfigureAwait(false);
-        });
+        }, ReadTrusted);
     }
+
+    /// <summary>
+    /// Reads the configuration only when no other account can change it, because it decides what root does. A plan without <c>sudo</c> has the
+    /// same rule, so it reports the problem before an apply.
+    /// </summary>
+    private static async Task<WorkstationConfiguration> ReadTrusted(string root, CancellationToken cancellationToken) => OperatingSystem.IsLinux()
+        ? await WorkstationConfiguration.ReadTrusted(FilePaths.ResolveLinks(root), cancellationToken).ConfigureAwait(false)
+        : await WorkstationConfiguration.Read(root, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Runs the step and then makes <c>sudo</c> forget its credentials, because even <c>sudo -n</c> extends those that it still has.</summary>
     private static async Task<int> RunElevated(

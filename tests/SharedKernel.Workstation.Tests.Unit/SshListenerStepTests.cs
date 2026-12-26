@@ -125,7 +125,7 @@ public sealed class SshListenerStepTests
         report.IsComplete.ShouldBeTrue(report.Failure());
         SshListenerScenario.Parts(report.Steps[0].Observed).Length.ShouldBe(3);
         scenario.Commands.ShouldBeEmpty();
-        scenario.Observer.Runs.ShouldBeEmpty();
+        scenario.Observer.Runs.Where(static run => run.FileName != "/usr/bin/stat").ShouldBeEmpty();
     }
 
     [LinuxFact]

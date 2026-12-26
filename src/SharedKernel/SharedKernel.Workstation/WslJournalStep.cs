@@ -63,7 +63,7 @@ public sealed class WslJournalStep : IConvergenceStep
         var text = Header + "[Journal]\n" + string.Concat(_declaration.Journal.OrderBy(static limit => limit.Key, StringComparer.Ordinal).Select(static limit => $"{limit.Key}={limit.Value}\n"));
         var content = Encoding.UTF8.GetBytes(text);
         var receipt = Encoding.UTF8.GetBytes(AuthorizedKeysText.Digest(content) + "\n");
-        var file = await SystemFile.Read(SystemRoot, FilePath, _ => content, cancellationToken).ConfigureAwait(false);
+        var file = await SystemFile.Read(_observer, SystemRoot, FilePath, _ => content, cancellationToken).ConfigureAwait(false);
         if (file.Previous is { } previous && !previous.Content.Span.StartsWith(Encoding.UTF8.GetBytes(Header)))
         {
             throw new InvalidOperationException($"Another program wrote {FilePath}. Move it away first.");

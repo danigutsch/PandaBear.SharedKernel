@@ -225,7 +225,120 @@ public sealed class SystemFilesStepTests
         observation.Reason.ShouldBe("/usr/bin/dconf is not installed, and updateDconf needs it.");
     }
 
+    [LinuxTheory]
+    [InlineData("0:4\n", 0, "/etc/example/policy.json must belong to root and its group")]
+    [InlineData("1000:0\n", 0, "/etc/example/policy.json must belong to root and its group")]
+    [InlineData("", 1, "stat /etc/example/policy.json failed with exit code 1.")]
+    public async Task A_present_file_whose_owner_or_group_a_restore_would_lose_blocks_the_step(string ownership, int exitCode, string reason)
+    {
+        // Arrange
+        using SystemScenario system = new() { Ownership = new ProcessOutput(exitCode, ownership) };
+        system.Write("etc/example/policy.json", "other\n").WithSource("policy.json", "{}\n");
+
+        // Act
+        var report = await StepRun.Apply(system.Files(false, Policy));
+
+        // Assert
+        report.Steps[0].Observed.Reason!.ShouldContain(reason, StringComparison.Ordinal);
+        system.Commands.ShouldBeEmpty();
+    }
+
+    [LinuxTheory]
+    [InlineData("writable")]
+    [InlineData("link")]
+    [InlineData("file")]
+    public async Task A_target_whose_directory_another_account_can_change_blocks_the_step(string kind)
+    {
+        // Arrange
+        using SystemScenario system = new();
+        system.WithSource("policy.json", "{}\n").Write("etc/other/present", string.Empty);
+        switch (kind)
+        {
+            case "writable":
+                system.Write("etc/example/present", string.Empty);
+                File.SetUnixFileMode(system.PathOf("etc/example"), HomeFileModes.OwnerOnlyDirectory | UnixFileMode.GroupWrite);
+                break;
+            case "link":
+                Directory.CreateSymbolicLink(system.PathOf("etc/example"), system.PathOf("etc/other"));
+                break;
+            default:
+                system.Write("etc/example", string.Empty);
+                break;
+        }
+
+        // Act
+        var report = await StepRun.Apply(system.Files(false, Policy));
+
+        // Assert
+        report.Steps[0].Observed.Reason.ShouldBe("/etc/example must be a directory of root, not a link, and neither its group nor others may write to it.");
+        system.Commands.ShouldBeEmpty();
+    }
+
     [Theory]
+    [InlineData("/etc/sudoers")]
+    [InlineData("/etc/sudoers.d/example")]
+    [InlineData("/etc/passwd")]
+    [InlineData("/etc/passwd-")]
+    [InlineData("/etc/shadow")]
+    [InlineData("/etc/group")]
+    [InlineData("/etc/gshadow")]
+    [InlineData("/etc/pam.d/example")]
+    [InlineData("/etc/crontab")]
+    [InlineData("/etc/cron.d/example")]
+    [InlineData("/etc/cron.daily/example")]
+    [InlineData("/etc/anacrontab")]
+    [InlineData("/etc/pam.conf")]
+    [InlineData("/etc/polkit-1/rules.d/example.rules")]
+    [InlineData("/etc/udev/rules.d/example.rules")]
+    [InlineData("/etc/init.d/example")]
+    [InlineData("/etc/rc.local")]
+    [InlineData("/etc/modprobe.d/example.conf")]
+    [InlineData("/etc/systemd/system/example.service")]
+    [InlineData("/etc/systemd/journald.conf.d/example.conf")]
+    [InlineData("/etc/ssh/sshd_config.d/example.conf")]
+    [InlineData("/etc/ufw/user.rules")]
+    [InlineData("/etc/default/ufw")]
+    [InlineData("/etc/wsl.conf")]
+    [InlineData("/etc/ld.so.preload")]
+    [InlineData("/etc/ld.so.conf")]
+    [InlineData("/etc/ld.so.conf.d/example.conf")]
+    [InlineData("/etc/profile")]
+    [InlineData("/etc/profile.d/example.sh")]
+    [InlineData("/etc/environment")]
+    [InlineData("/etc/environment.d/example.conf")]
+    public void A_target_that_gives_root_or_that_another_step_guards_is_refused(string target)
+    {
+        // Arrange
+        SystemFilesDeclaration declaration = new([new SystemFileEntry("a", target)]);
+        Action create = () => _ = new SystemFilesStep(declaration, "/repository", null, ScriptedProcessRunner.InOrder(), ScriptedProcessRunner.InOrder());
+
+        // Act
+        var exception = create.ShouldThrow<ArgumentException>();
+
+        // Assert
+        exception.Message.ShouldStartWith($"files[0].target must not be {target}, which can give root access or belongs to another command.", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("/etc/dconf/profile/example")]
+    [InlineData("/etc/dconf/db/example.d/50-greeter")]
+    [InlineData("/etc/example/sudoers")]
+    [InlineData("/etc/Shadow")]
+    public void A_target_that_only_resembles_a_guarded_place_is_accepted(string target)
+    {
+        // Arrange
+        SystemFilesDeclaration declaration = new([new SystemFileEntry("a", target)]);
+
+        // Act
+        SystemFilesStep step = new(declaration, "/repository", null, ScriptedProcessRunner.InOrder(), ScriptedProcessRunner.InOrder());
+
+        // Assert
+        step.Name.ShouldBe("system-files");
+    }
+
+    [Theory]
+    [InlineData("policy.json", "/etc//sudoers", "files[0].target must be an absolute path below /etc.")]
+    [InlineData("policy.json", "/etc/./sudoers", "files[0].target must be an absolute path below /etc.")]
     [InlineData("../policy.json", "/etc/example", "files[0].source must be")]
     [InlineData("policy.json", "/usr/bin/example", "files[0].target must be an absolute path below /etc.")]
     [InlineData("policy.json", "/etc/../usr/bin/example", "files[0].target must be an absolute path below /etc.")]

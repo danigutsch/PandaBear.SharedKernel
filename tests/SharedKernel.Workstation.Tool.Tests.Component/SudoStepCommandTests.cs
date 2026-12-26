@@ -1,3 +1,5 @@
+using System.Runtime.Versioning;
+
 namespace SharedKernel.Workstation.Tool.Tests.Component;
 
 /// <summary>Tests when the commands use <c>sudo</c> and that it forgets its credentials afterwards.</summary>
@@ -9,6 +11,35 @@ public sealed class SudoStepCommandTests
     private const string Forget = "/usr/bin/sudo -k";
 
     private static readonly ProcessOutput Active = new(0, "Status: active\n8443/tcp ALLOW Anywhere\n");
+
+    [LinuxTheory]
+    [InlineData("ufw", ".config/sharedkernel-workstation.json")]
+    [InlineData("ufw", ".config")]
+    [InlineData("ufw", "")]
+    [InlineData("libvirt-network", ".config")]
+    [InlineData("ssh-listener", ".config")]
+    [InlineData("wsl conf", ".config")]
+    [InlineData("wsl journal", ".config")]
+    [InlineData("system-files", ".config")]
+    [SupportedOSPlatform("linux")]
+    public async Task A_configuration_that_another_account_can_change_never_reaches_sudo(string command, string path)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(command);
+        using WorkstationHarness harness = new(Ufw + "," + Networks);
+        File.SetUnixFileMode(Path.Join(harness.Root, path), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupWrite);
+
+        // Act
+        var plan = await harness.Run([.. command.Split(' '), "plan", "--allow-elevation"]);
+        var apply = await harness.Run([.. command.Split(' '), "apply", "--allow-elevation"]);
+
+        // Assert
+        plan.ExitCode.ShouldBe(ToolExitCodes.NoResult);
+        apply.ExitCode.ShouldBe(ToolExitCodes.NoResult);
+        plan.Error.ShouldStartWith("Root acts on .config/sharedkernel-workstation.json, so ", StringComparison.Ordinal);
+        apply.Error.ShouldBe(plan.Error);
+        harness.Commands.ShouldBeEmpty();
+    }
 
     [Theory]
     [InlineData("ufw")]

@@ -262,7 +262,9 @@ SharedKernel.Workstation.WslDeclaration
 SharedKernel.Workstation.WslDeclaration.Conf.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyDictionary<string!, string!>!>!
 SharedKernel.Workstation.WslDeclaration.Health.get -> SharedKernel.Workstation.WslHealthDeclaration?
 SharedKernel.Workstation.WslDeclaration.Journal.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
-SharedKernel.Workstation.WslDeclaration.WslDeclaration(System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyDictionary<string!, string!>!>? conf = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? journal = null, SharedKernel.Workstation.WslHealthDeclaration? health = null) -> void
+SharedKernel.Workstation.WslDeclaration.WslDeclaration(System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyDictionary<string!, string!>!>? conf = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? journal = null, SharedKernel.Workstation.WslHealthDeclaration? health = null, bool allowBootCommand = false) -> void
+SharedKernel.Workstation.WslDeclaration.AllowBootCommand.get -> bool
+static SharedKernel.Workstation.WorkstationConfiguration.ReadTrusted(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Workstation.WorkstationConfiguration!>!
 SharedKernel.Workstation.WslHealthCheck
 SharedKernel.Workstation.WslHealthCheck.Run(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
 SharedKernel.Workstation.WslHealthCheck.SystemRoot.get -> string!

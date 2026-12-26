@@ -22,7 +22,7 @@ public sealed class EngineIdentityStepTests
         var observation = await StepRun.Plan(new EngineIdentityStep(_identity, home.Home));
 
         // Assert
-        observation.Descriptions().ShouldBe([$"install the engine identity in {home.PathOf(Active)}"]);
+        observation.Descriptions().ShouldBe([$"install the engine identity in {home.PathOf(Active)}; a running engine keeps the previous one until engine apply restarts it"]);
         Directory.EnumerateFileSystemEntries(home.Home).ShouldBeEmpty();
     }
 
