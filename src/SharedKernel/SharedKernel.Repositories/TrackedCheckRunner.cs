@@ -15,9 +15,8 @@ public static class TrackedCheckRunner
     public const string ConfigurationPath = ".config/sharedkernel-checks.json";
 
     private const int OutputLimit = 8 * 1024 * 1024;
-    private const int ToolUnavailable = 77;
 
-    /// <summary>Runs each configured lane and reports checks, skips, and failures.</summary>
+    /// <summary>Runs each configured lane and reports checks, skips, and failures, each executed lane and the run with its duration.</summary>
     /// <param name="directory">A directory in the Git work tree.</param>
     /// <param name="configuration">The path of the configuration relative to the top level of the work tree.</param>
     /// <param name="baseCommit">
@@ -36,79 +35,47 @@ public static class TrackedCheckRunner
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
         var git = GitProcess.Default;
+        var report = new TrackedCheckReport(output);
         var root = await FindRoot(git, directory, ct).ConfigureAwait(false);
         if (root is null)
         {
-            await output.WriteLineAsync("FAIL: checks require a Git work tree".AsMemory(), ct).ConfigureAwait(false);
-            await output.WriteLineAsync("ran 0, skipped 0".AsMemory(), ct).ConfigureAwait(false);
-            return 1;
+            await report.Fail("checks require a Git work tree", ct).ConfigureAwait(false);
+            return await report.Complete(ct).ConfigureAwait(false);
         }
 
         var path = RepositoryPath.Parse(configuration).ResolveUnder(root);
         var content = await BoundedReader.ReadFile(path, JsonConfigurationFile.MaxBytes, ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException("The tracked-check configuration exceeds 1 MiB.");
         using var document = JsonDocument.Parse(content);
-        var lanes = ReadLanes(document.RootElement);
+        var lanes = TrackedCheckLane.ReadAll(document.RootElement);
         var changes = await TrackedCheckChanges.Read(root, baseCommit, configuration, ct).ConfigureAwait(false);
         await changes.Report(output, ct).ConfigureAwait(false);
         var process = new BoundedProcessRunner(TimeSpan.FromMinutes(30));
-        var ran = 0;
-        var skipped = 0;
-        var unchanged = false;
-        var failed = false;
 
         foreach (var lane in lanes)
         {
-            var name = ControlCharacters.Escape(lane.Command[0]);
-            var files = await SelectFiles(git, root, lane, changes, output, error, ct).ConfigureAwait(false);
+            var name = ControlCharacters.Escape(lane.Name);
+            var files = await SelectFiles(git, root, lane, changes, report, error, ct).ConfigureAwait(false);
             if (files is null)
             {
-                failed = true;
                 continue;
             }
 
             if (files.Length == 0)
             {
-                await output.WriteLineAsync($"skip: {name} (no changed files)".AsMemory(), ct).ConfigureAwait(false);
-                skipped++;
-                unchanged = true;
+                await report.SkipUnchanged(name, ct).ConfigureAwait(false);
                 continue;
             }
 
             var executable = Resolve(lane.Command[0], root);
+            report.StartLane();
             var exitCode = executable is null
-                ? ToolUnavailable
+                ? TrackedCheckReport.ToolUnavailable
                 : await RunLane(process, executable, root, lane.Command, files, output, error, ct).ConfigureAwait(false);
-            switch (exitCode)
-            {
-                case ToolUnavailable when !strict:
-                    await output.WriteLineAsync($"skip: {name} (tool unavailable)".AsMemory(), ct).ConfigureAwait(false);
-                    skipped++;
-                    break;
-                case ToolUnavailable:
-                    await output.WriteLineAsync($"FAIL: {name} (tool unavailable)".AsMemory(), ct).ConfigureAwait(false);
-                    failed = true;
-                    break;
-                case 0:
-                    await output.WriteLineAsync($"ok: {name}".AsMemory(), ct).ConfigureAwait(false);
-                    ran++;
-                    break;
-                default:
-                    await output.WriteLineAsync($"FAIL: {name} (exit {exitCode})".AsMemory(), ct).ConfigureAwait(false);
-                    ran++;
-                    failed = true;
-                    break;
-            }
+            await report.Finish(name, exitCode, strict, ct).ConfigureAwait(false);
         }
 
-        if (ran == 0 && !failed && !unchanged)
-        {
-            await output.WriteLineAsync("FAIL: no checks ran".AsMemory(), ct).ConfigureAwait(false);
-            failed = true;
-        }
-
-        await output.WriteLineAsync($"ran {ran}, skipped {skipped}".AsMemory(), ct).ConfigureAwait(false);
-        return failed ? 1 : 0;
+        return await report.Complete(ct).ConfigureAwait(false);
     }
 
     private static async Task<string?> FindRoot(GitProcess git, string directory, CancellationToken ct)
@@ -119,8 +86,8 @@ public static class TrackedCheckRunner
     }
 
     /// <summary>Returns the tracked files of a lane, none when no input of the lane changed, or <see langword="null"/> after it reports why the lane fails.</summary>
-    private static async Task<string[]?> SelectFiles(GitProcess git, string root, Lane lane, TrackedCheckChanges changes,
-        TextWriter output, TextWriter error, CancellationToken ct)
+    private static async Task<string[]?> SelectFiles(GitProcess git, string root, TrackedCheckLane lane, TrackedCheckChanges changes,
+        TrackedCheckReport report, TextWriter error, CancellationToken ct)
     {
         var problem = "Git index inspection failed";
         try
@@ -140,48 +107,8 @@ public static class TrackedCheckRunner
             await error.WriteLineAsync(ControlCharacters.Escape(exception.Message).AsMemory(), ct).ConfigureAwait(false);
         }
 
-        await output.WriteLineAsync($"FAIL: {ControlCharacters.Escape(lane.Command[0])} ({problem})".AsMemory(), ct).ConfigureAwait(false);
+        await report.Fail($"{ControlCharacters.Escape(lane.Name)} ({problem})", ct).ConfigureAwait(false);
         return null;
-    }
-
-    private static List<Lane> ReadLanes(JsonElement root)
-    {
-        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("lanes", out var array) || array.ValueKind != JsonValueKind.Array)
-        {
-            throw new InvalidOperationException("The tracked-check configuration requires a lanes array.");
-        }
-
-        var lanes = new List<Lane>(array.GetArrayLength());
-        foreach (var lane in array.EnumerateArray())
-        {
-            if (lane.ValueKind != JsonValueKind.Object
-                || !lane.TryGetProperty("pathspec", out var pathspecValue) || pathspecValue.ValueKind != JsonValueKind.String
-                || pathspecValue.GetString() is not { } pathspec || string.IsNullOrWhiteSpace(pathspec) || pathspec.Contains('\0', StringComparison.Ordinal)
-                || !lane.TryGetProperty("command", out var elements) || elements.ValueKind != JsonValueKind.Array || elements.GetArrayLength() == 0)
-            {
-                throw new InvalidOperationException($"Lane {lanes.Count + 1} needs a Git pathspec and a nonempty command array.");
-            }
-
-            var command = new List<string>(elements.GetArrayLength());
-            foreach (var element in elements.EnumerateArray())
-            {
-                if (element.ValueKind != JsonValueKind.String || element.GetString() is not { } argument || argument.Contains('\0', StringComparison.Ordinal))
-                {
-                    throw new InvalidOperationException($"Lane {lanes.Count + 1} command arguments must be strings without null characters.");
-                }
-
-                command.Add(argument);
-            }
-
-            if (string.IsNullOrWhiteSpace(command[0]))
-            {
-                throw new InvalidOperationException($"Lane {lanes.Count + 1} needs an executable name.");
-            }
-
-            lanes.Add(new Lane(pathspec, TrackedCheckChanges.ReadPathspecs(lane, lanes.Count + 1), command));
-        }
-
-        return lanes;
     }
 
     private static string? Resolve(string command, string root)
@@ -228,6 +155,4 @@ public static class TrackedCheckRunner
             return 1;
         }
     }
-
-    private sealed record Lane(string Pathspec, IReadOnlyList<string> Changes, IReadOnlyList<string> Command);
 }
