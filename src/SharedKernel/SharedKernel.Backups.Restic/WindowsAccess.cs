@@ -12,28 +12,40 @@ internal static class WindowsAccess
     private static readonly SecurityIdentifier Administrators = new(WellKnownSidType.BuiltinAdministratorsSid, null);
 
     /// <summary>Returns the owner, the access rules, and the link attribute of an open file or directory.</summary>
+    /// <exception cref="InvalidOperationException">The handle is a file instead of a directory, or the reverse.</exception>
     public static AccessList Read(SafeFileHandle handle, bool isDirectory)
     {
+        var attributes = File.GetAttributes(handle);
+        if (attributes.HasFlag(FileAttributes.Directory) != isDirectory)
+        {
+            throw new InvalidOperationException("A file is in the place of a directory, or a directory in the place of a file.");
+        }
+
         HandleSecurity security = new(handle, isDirectory);
         return new AccessList(
             security.GetOwner(typeof(SecurityIdentifier))?.Value,
             security.AreAccessRulesProtected,
             [.. security.GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier)).Cast<AccessRule<FileSystemRights>>().Select(Read)],
-            File.GetAttributes(handle).HasFlag(FileAttributes.ReparsePoint));
+            attributes.HasFlag(FileAttributes.ReparsePoint));
     }
 
-    /// <summary>Gives full access to the administrators and the system, and read access to the other accounts of the host.</summary>
-    public static T Protect<T>(T security, InheritanceFlags inheritance)
+    /// <summary>Gives full access to the administrators and the system, and to the other accounts of the host read access or none.</summary>
+    public static T Protect<T>(T security, InheritanceFlags inheritance, bool isPrivate)
         where T : FileSystemSecurity
     {
         security.SetOwner(Administrators);
         security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
-        foreach (var (kind, rights) in new[]
-        {
+        List<(WellKnownSidType Kind, FileSystemRights Rights)> entries =
+        [
             (WellKnownSidType.BuiltinAdministratorsSid, FileSystemRights.FullControl),
             (WellKnownSidType.LocalSystemSid, FileSystemRights.FullControl),
-            (WellKnownSidType.BuiltinUsersSid, FileSystemRights.ReadAndExecute),
-        })
+        ];
+        if (!isPrivate)
+        {
+            entries.Add((WellKnownSidType.BuiltinUsersSid, FileSystemRights.ReadAndExecute));
+        }
+
+        foreach (var (kind, rights) in entries)
         {
             security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(kind, null), rights, inheritance, PropagationFlags.None, AccessControlType.Allow));
         }

@@ -12,8 +12,6 @@ SharedKernel.Backups.Restic.BackupFinding.Verdict.get -> SharedKernel.Backups.Re
 SharedKernel.Backups.Restic.BackupFinding.Verdict.init -> void
 SharedKernel.Backups.Restic.BackupHost
 SharedKernel.Backups.Restic.BackupHost.BackupHost() -> void
-SharedKernel.Backups.Restic.BackupHost.Executables.get -> SharedKernel.Processes.IExecutableResolver!
-SharedKernel.Backups.Restic.BackupHost.Executables.init -> void
 SharedKernel.Backups.Restic.BackupHost.Home.get -> string!
 SharedKernel.Backups.Restic.BackupHost.Home.init -> void
 SharedKernel.Backups.Restic.BackupHost.Runner.get -> SharedKernel.Processes.IProcessRunner!

@@ -75,6 +75,9 @@ internal sealed class BackupScenario : IDisposable
     /// <summary>Gets or sets the exit code of the restore.</summary>
     public int RestoreExitCode { get; set; }
 
+    /// <summary>Gets or sets the runtime directory of the account.</summary>
+    public string? RuntimeDirectory { get; set; }
+
     /// <summary>Gets or sets whether the vault answers.</summary>
     public bool VaultIsUnlocked { get; set; } = true;
 
@@ -156,7 +159,7 @@ internal sealed class BackupScenario : IDisposable
                            { "machine": "spare", "root": "/home/example", "proofs": [{ "path": "notes/kept.txt" }] }] } }
             """);
         var configuration = await BackupsConfiguration.Read(Root, TestContext.Current.CancellationToken);
-        return new BackupVerifier(Root, configuration, new BackupHost { Home = Home, Runner = Runner, Sops = () => Sops, Time = new FixedTimeProvider(Now) });
+        return new BackupVerifier(Root, configuration, new BackupHost { Home = Home, Runner = Runner, Sops = () => Sops, RuntimeDirectory = RuntimeDirectory, Time = new FixedTimeProvider(Now) });
     }
 
     /// <summary>Checks the one declared source.</summary>

@@ -75,9 +75,64 @@ public sealed class FleetStatusTests : IDisposable
 
         // Assert
         var environment = _scenario.VaultRuns[0].StartInfo.Environment;
-        environment.Keys.Except(["HOME", "PATH", "XDG_RUNTIME_DIR"], StringComparer.Ordinal).ShouldBeEmpty();
+        environment.Keys.Order(StringComparer.Ordinal).ToArray().ShouldBe(["HOME", "PATH"]);
         environment["HOME"].ShouldBe(_scenario.Home);
         environment["PATH"].ShouldBe("/usr/bin:/bin");
+    }
+
+    [LinuxFact]
+    public async Task The_vault_gets_the_runtime_directory_of_the_account()
+    {
+        // Arrange
+        var path = Path.Join(_scenario.Root, "runtime");
+        Directory.CreateDirectory(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        _scenario.RuntimeDirectory = path;
+
+        // Act
+        await _scenario.CheckFleet();
+
+        // Assert
+        _scenario.VaultRuns[0].StartInfo.Environment["XDG_RUNTIME_DIR"].ShouldBe(path);
+    }
+
+    [LinuxTheory]
+    [InlineData("shared")]
+    [InlineData("link")]
+    [InlineData("link/")]
+    [InlineData("file")]
+    [InlineData("missing")]
+    public async Task A_runtime_directory_that_is_not_private_to_the_account_is_left_out(string name)
+    {
+        // Arrange
+        const UnixFileMode owner = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
+        Directory.CreateDirectory(Path.Join(_scenario.Root, "shared"), owner | UnixFileMode.GroupExecute);
+        var target = Directory.CreateDirectory(Path.Join(_scenario.Root, "target"), owner);
+        Directory.CreateSymbolicLink(Path.Join(_scenario.Root, "link"), target.FullName);
+        _scenario.WriteRepository("file", "content");
+        File.SetUnixFileMode(Path.Join(_scenario.Root, "file"), owner);
+        _scenario.RuntimeDirectory = Path.Join(_scenario.Root, name);
+
+        // Act
+        await _scenario.CheckFleet();
+
+        // Assert
+        _scenario.VaultRuns[0].StartInfo.Environment.Keys.ShouldNotContain("XDG_RUNTIME_DIR");
+    }
+
+    [LinuxTheory]
+    [InlineData("")]
+    [InlineData(".")]
+    [InlineData("/run\0")]
+    public async Task A_runtime_directory_that_is_no_absolute_path_is_left_out(string path)
+    {
+        // Arrange
+        _scenario.RuntimeDirectory = path;
+
+        // Act
+        await _scenario.CheckFleet();
+
+        // Assert
+        _scenario.VaultRuns[0].StartInfo.Environment.Keys.ShouldNotContain("XDG_RUNTIME_DIR");
     }
 
     [LinuxFact]
