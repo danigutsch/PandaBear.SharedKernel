@@ -6,7 +6,7 @@ public sealed class SshListenerCommandTests
 {
     private const string Section = """ "sshListener": { "port": 2222, "account": "example", "hardening": "hardening.conf" } """;
 
-    [UnixFact]
+    [LinuxFact]
     public async Task A_plan_reads_as_the_account_without_sudo()
     {
         // Arrange
@@ -19,11 +19,11 @@ public sealed class SshListenerCommandTests
 
         // Assert
         run.ExitCode.ShouldBe(ToolExitCodes.Failed, run.Error);
-        run.Output.ShouldStartWith("ssh-listener: would install /etc/ssh/sshd_config.d/10-hardening.conf\n", StringComparison.Ordinal);
+        run.Output.ShouldStartWith("ssh-listener: would install /etc/ssh/sshd_config.d/10-hardening.conf (SHA-256 ", StringComparison.Ordinal);
         harness.Commands.ShouldBeEmpty();
     }
 
-    [UnixFact]
+    [LinuxFact]
     public async Task An_apply_installs_through_sudo_and_ends_with_sudo_forgetting_its_credentials()
     {
         // Arrange

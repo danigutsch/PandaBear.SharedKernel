@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.IO;
 
 namespace SharedKernel.Workstation.Tool;
 
@@ -19,7 +20,11 @@ internal static class SshListenerCommand
 
             // WHY: The keys that decide whether the server listens are those of the account that runs the command.
             return declaration.Account == host.Account
-                ? new SshListenerStep(declaration, request.Root, WorkstationCommandLine.Home(host), host.Observer, privileged) { SystemRoot = host.SystemRoot }
+                ? new SshListenerStep(
+                    declaration, FilePaths.ResolveLinks(request.Root), WorkstationCommandLine.Home(host), host.RuntimeDirectory, host.Observer, privileged)
+                {
+                    SystemRoot = host.SystemRoot,
+                }
                 : throw new InvalidOperationException("sshListener.account must be the account that runs the command.");
         });
 }

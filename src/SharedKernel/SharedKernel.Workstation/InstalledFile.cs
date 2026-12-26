@@ -13,9 +13,13 @@ internal sealed record InstalledFile(ReadOnlyMemory<byte> Content, UnixFileMode?
     /// <summary>The largest file that is read, in bytes.</summary>
     public const int MaxBytes = 16 * 1024 * 1024;
 
+    /// <summary>Gets the path of a second name that an interrupted run left, or <see langword="null"/>.</summary>
+    public string? Leftover { get; private init; }
+
     /// <summary>
     /// Reads a file that the account owns, without following a symbolic link in its name. A link, a directory, a device, a file of another
-    /// account, and a file with several names are refused, because replacing or merging one would change something else.
+    /// account, and a file with several names are refused, because replacing or merging one would change something else. A second name that
+    /// an interrupted run left is allowed.
     /// </summary>
     /// <returns>The file, or <see langword="null"/> when nothing has the name.</returns>
     /// <exception cref="IOException">The file cannot be read.</exception>
@@ -36,10 +40,42 @@ internal sealed record InstalledFile(ReadOnlyMemory<byte> Content, UnixFileMode?
 
         using var handle = Open(path);
         var status = UnixFileStatus.Read(handle);
-        return !status.IsOwnedByCurrentUser || status.LinkCount != 1
-            ? throw new InvalidOperationException("The file belongs to another account or has several names (hard links), so it is not read or replaced.")
-            : new InstalledFile(await ReadToEnd(handle, cancellationToken).ConfigureAwait(false), status.Mode, status.Inode);
+        if (!status.IsOwnedByCurrentUser)
+        {
+            throw new InvalidOperationException("The file belongs to another account, so it is not read or replaced.");
+        }
+
+        var leftover = status.LinkCount == 2 ? LeftoverName.Find(path, status) : null;
+        return status.LinkCount != 1 && leftover is null
+            ? throw new InvalidOperationException(
+                "The file has several names (hard links), and the others were not left by an interrupted run, so it is not read or replaced. Remove the other names first.")
+            : new InstalledFile(await ReadToEnd(handle, cancellationToken).ConfigureAwait(false), status.Mode, status.Inode) { Leftover = leftover };
     }
+
+    /// <summary>Reads a file like <see cref="Read"/>, and first removes a second name that an interrupted run left. The caller has the lock.</summary>
+    /// <returns>The file, or <see langword="null"/> when nothing has the name.</returns>
+    /// <exception cref="IOException">The file cannot be read, or the second name cannot be removed.</exception>
+    /// <exception cref="InvalidOperationException">The entry is not such a file, or it is too large.</exception>
+    public static async Task<InstalledFile?> ReadAndTidy(string path, CancellationToken cancellationToken)
+    {
+        var file = await Read(path, cancellationToken).ConfigureAwait(false);
+        if (file?.Leftover is null)
+        {
+            return file;
+        }
+
+        File.Delete(file.Leftover);
+        return file with { Leftover = null };
+    }
+
+    /// <summary>Reads a file of any owner without following a symbolic link in its name.</summary>
+    /// <returns>The file, or <see langword="null"/> when nothing has the name.</returns>
+    /// <exception cref="IOException">The file cannot be read.</exception>
+    /// <exception cref="InvalidOperationException">The entry is not a regular file, or it is too large.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public static async Task<InstalledFile?> ReadSystem(string path, CancellationToken cancellationToken) => Status(path) is { } status
+        ? new InstalledFile(await ReadContent(path, cancellationToken).ConfigureAwait(false), status.Mode, status.Inode)
+        : null;
 
     /// <summary>Reports whether two readings found the same content and the same permissions, or both found nothing.</summary>
     public static bool AreSame(InstalledFile? first, InstalledFile? second) =>

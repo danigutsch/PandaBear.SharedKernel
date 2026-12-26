@@ -13,6 +13,10 @@ public sealed class HomeFilesDeclarationTests
     [InlineData("source", "target", "", false, null, "files[0].kind must be the name")]
     [InlineData("source", "target", "private", true, null, "files[0].executable is only possible")]
     [InlineData("source", "target", "managed", false, "a/b", "files[0].alias must be one file name.")]
+    [InlineData("source", ".ssh/config", "managed", false, null, "files names the target .ssh/config, which belongs")]
+    [InlineData("source", ".ssh/Authorized_Keys2", "example-kind", false, null, "files names the target .ssh/Authorized_Keys2, which belongs")]
+    [InlineData("source", ".ssh", "line", false, null, "files names the target .ssh, which belongs")]
+    [InlineData("source", ".ssh/own", "managed", false, "authorized_keys", "files names the target .ssh/authorized_keys, which belongs")]
     [InlineData("source", "target", "managed", false, "target", "files names the target target more than once")]
     public void A_file_that_is_not_usable_is_refused(string source, string target, string kind, bool isExecutable, string? alias, string expected)
     {
@@ -29,6 +33,7 @@ public sealed class HomeFilesDeclarationTests
     [Theory]
     [InlineData(null, "tool", "/opt/tool", "linkDirectory is missing.")]
     [InlineData("../bin", "tool", "/opt/tool", "linkDirectory must be a path")]
+    [InlineData(".ssh", "config", "/opt/tool", "files names the target .ssh/config, which belongs")]
     [InlineData("bin", "a/b", "/opt/tool", "links[0].name must be one file name.")]
     [InlineData("bin", "tool", "../outside", "links[0].target must be an absolute path")]
     [InlineData("bin", "tool", "/opt/../etc", "links[0].target must be an absolute path")]

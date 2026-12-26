@@ -98,6 +98,11 @@ internal sealed class WorkstationHarness : IDisposable
         var file = Path.Combine(_root.Path, path);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         File.WriteAllText(file, content);
+        if (!OperatingSystem.IsWindows())
+        {
+            // WHY: The umask of a developer can let the group write, and files that root installs are refused then.
+            File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
+        }
     }
 
     /// <summary>Runs a command line.</summary>

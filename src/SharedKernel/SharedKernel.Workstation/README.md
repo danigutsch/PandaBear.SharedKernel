@@ -59,6 +59,7 @@ not prevent.
 read ufw; a preview of `LibvirtNetworksStep` can run as the account. Call `Forget` of the runner when either run ends, because
 even a preview extends credentials that `sudo` still has.
 `SshListenerStep` reads as the account through its own runner, and uses the elevated one only for changes.
+It is one change that is undone as a whole when a part fails, and it needs the private runtime directory of the account to stage files.
 The changes of `AcPowerStep` and `HyperVFirewallStep` need a process that is already elevated. All of these changes have the
 privilege `Elevated`, so a `ConvergenceRun` denies them until its caller authorizes elevation.
 

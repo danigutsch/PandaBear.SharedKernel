@@ -60,6 +60,12 @@ public sealed class HomeFilesDeclaration(
             .. Files.Select(static file => file.AliasTarget).OfType<string>(),
             .. Links.Select(link => $"{LinkDirectory}/{link.Name}"),
         ];
+        var foreign = all.FirstOrDefault(IsOfAnotherStep);
+        if (foreign is not null)
+        {
+            return $"files names the target {foreign}, which belongs to the steps authorized-keys and ssh-client.";
+        }
+
         var repeated = all.FirstOrDefault(target => !targets.Add(target));
         if (repeated is not null)
         {
@@ -72,6 +78,12 @@ public sealed class HomeFilesDeclaration(
             .Select(static pair => $"files names {pair.Directory} as a target and as the directory of {pair.Target}.")
             .FirstOrDefault();
     }
+
+    /// <summary>Reports whether another step writes the target. The comparison ignores case, because the file system of a Mac does.</summary>
+    private static bool IsOfAnotherStep(string target) =>
+        target.Equals(".ssh", StringComparison.OrdinalIgnoreCase)
+        || target.Equals(".ssh/config", StringComparison.OrdinalIgnoreCase)
+        || target.StartsWith(".ssh/authorized_keys", StringComparison.OrdinalIgnoreCase);
 
     private static IEnumerable<string> Directories(string target) =>
         target.Select(static (character, index) => (character, index)).Where(static pair => pair.character == '/').Select(pair => target[..pair.index]);

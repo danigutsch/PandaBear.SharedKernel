@@ -77,7 +77,7 @@ public sealed class HomeCommandTests
         run.ShouldSucceed();
         run.Output.ShouldBe("ssh-client: create .ssh/example_hosts\nssh-client: create .ssh/example.conf\nssh-client: create .ssh/config\n");
         var pins = await File.ReadAllTextAsync(Path.Join(harness.Root, ".ssh/example_hosts"), TestContext.Current.CancellationToken);
-        pins.ShouldBe($"private-alias ssh-ed25519 {Key}\n");
+        pins.ShouldEndWith($"\nprivate-alias ssh-ed25519 {Key}\n", StringComparison.Ordinal);
         harness.Commands.ShouldBeEmpty();
     }
 

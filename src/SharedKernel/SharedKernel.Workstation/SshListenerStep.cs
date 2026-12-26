@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.Versioning;
 using System.Text;
 using SharedKernel.Convergence;
 using SharedKernel.IO;
@@ -8,32 +9,31 @@ namespace SharedKernel.Workstation;
 
 /// <summary>
 /// Makes the OpenSSH server of Debian or Ubuntu listen through a systemd socket on a declared port, with the settings of the repository, and
-/// only while the account has an authorized key. It checks the settings before it starts the socket, and turns the server off when
-/// no key is left. It does not install the server.
+/// only while the account has an authorized key. The server checks the settings before they are installed. A change that fails is undone as a
+/// whole, and a plan reports a change until a server started with the installed files. It does not install the server.
 /// </summary>
 public sealed class SshListenerStep : IConvergenceStep
 {
-    private const string Systemctl = "/usr/bin/systemctl";
-    private const string Install = "/usr/bin/install";
-    private const string Server = "/usr/sbin/sshd";
-    private const string Socket = "ssh.socket";
-    private const string Service = "ssh.service";
-
     private readonly SshListenerDeclaration _declaration;
     private readonly string _root;
     private readonly string _home;
-    private readonly IProcessRunner _observer;
-    private readonly IProcessRunner _privileged;
+    private readonly string? _runtimeDirectory;
+    private readonly SshListenerPrograms _programs;
 
     /// <summary>Creates the step.</summary>
     /// <param name="declaration">The listener.</param>
-    /// <param name="root">The absolute repository root that the hardening file is below.</param>
+    /// <param name="root">The absolute repository root that the hardening file is below. No part of its path may be a symbolic link.</param>
     /// <param name="home">The absolute home directory of the declared account, which runs the step.</param>
+    /// <param name="runtimeDirectory">
+    /// The private runtime directory of the account (<c>XDG_RUNTIME_DIR</c>), where files wait until root copies them. A change is blocked
+    /// without one.
+    /// </param>
     /// <param name="observer">Runs the programs that only read, as the account.</param>
     /// <param name="privileged">Runs the programs that change the host with administrator rights: a <see cref="SudoProcessRunner"/>, whose elevation the caller ends.</param>
-    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="declaration"/> is invalid, or a directory is not absolute.</exception>
-    public SshListenerStep(SshListenerDeclaration declaration, string root, string home, IProcessRunner observer, IProcessRunner privileged)
+    public SshListenerStep(
+        SshListenerDeclaration declaration, string root, string home, string? runtimeDirectory, IProcessRunner observer, IProcessRunner privileged)
     {
         ArgumentNullException.ThrowIfNull(declaration);
         ArgumentNullException.ThrowIfNull(root);
@@ -42,10 +42,10 @@ public sealed class SshListenerStep : IConvergenceStep
         DeclarationRules.ThrowIfInvalid(declaration.Problem, nameof(declaration));
         DeclarationRules.ThrowIfInvalid(Path.IsPathFullyQualified(root) ? null : "The repository root must be an absolute path.", nameof(root));
         _declaration = declaration;
-        _root = root;
+        _root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
         _home = HomeDescent.Normalize(home);
-        _observer = observer;
-        _privileged = privileged;
+        _runtimeDirectory = runtimeDirectory;
+        _programs = new SshListenerPrograms(observer, privileged);
     }
 
     /// <summary>Gets the directory that holds the files of the system, which only a test changes.</summary>
@@ -56,133 +56,98 @@ public sealed class SshListenerStep : IConvergenceStep
 
     /// <inheritdoc />
     public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
+        OperatingSystem.IsLinux() && Directory.Exists(Path.Join(SystemRoot, "run/systemd/system"))
+            ? await ObserveLinux(cancellationToken).ConfigureAwait(false)
+            : StepObservation.Blocked("systemd does not run on this host, and the SSH listener is a systemd socket.")).ConfigureAwait(false);
+
+    [SupportedOSPlatform("linux")]
+    private async Task<StepObservation> ObserveLinux(CancellationToken cancellationToken)
     {
-        if (!Directory.Exists(Path.Join(SystemRoot, "run/systemd/system")))
+        var source = await TrustedSource.Read(_root, RepositoryPath.Parse(_declaration.Hardening), cancellationToken).ConfigureAwait(false);
+        var rendered = SshListenerFiles.Render(_declaration, TemplateText.Decode(source.Span), _home);
+        List<SshSystemFile> files = [];
+        foreach (var (path, content) in rendered)
         {
-            return StepObservation.Blocked("systemd does not run on this host, and the SSH listener is a systemd socket.");
-        }
-
-        var changes = await PlanFiles(cancellationToken).ConfigureAwait(false);
-
-        // WHY: The files come first, so a server that is installed later never runs without them.
-        if (File.Exists(Path.Join(SystemRoot, Server)))
-        {
-            await PlanUnits(changes, cancellationToken).ConfigureAwait(false);
-        }
-
-        return StepGuard.Planned(changes);
-    }).ConfigureAwait(false);
-
-    private async Task<List<PlannedChange>> PlanFiles(CancellationToken cancellationToken)
-    {
-        var source = RepositoryPath.Parse(_declaration.Hardening).ResolveUnder(_root);
-        var settings = await InstalledFile.ReadContent(source, cancellationToken).ConfigureAwait(false);
-        var hardening = TemplateText.Decode(settings.Span);
-        List<PlannedChange> changes = [];
-        foreach (var (path, text) in SshListenerFiles.Render(_declaration, hardening, _home))
-        {
-            var content = Encoding.UTF8.GetBytes(text);
-            if (!await IsInstalled(path, content, cancellationToken).ConfigureAwait(false))
+            var previous = await InstalledFile.ReadSystem(Path.Join(SystemRoot, path), cancellationToken).ConfigureAwait(false);
+            SshSystemFile file = new(path, Encoding.UTF8.GetBytes(content), previous);
+            if (file.IsForeign && InstalledFile.Status(Path.Join(SystemRoot, file.Backup)) is not null)
             {
-                changes.Add(Change($"install {path}", async token => await InstallFile(path, content, token).ConfigureAwait(false)));
+                throw new InvalidOperationException($"Another program wrote {file.Path}, and {file.Backup} already exists. Move one of them away.");
             }
+
+            files.Add(file);
         }
 
-        return changes;
+        var accepted = Encoding.UTF8.GetBytes(SshListenerFiles.Digest(rendered));
+        SshListenerPlan plan = new(files[0].Content, [.. files.Where(static file => !file.IsInstalled)], accepted);
+
+        // WHY: The files are prepared without a server too, so one that is installed later never runs without them.
+        if (File.Exists(Path.Join(SystemRoot, SshListenerPrograms.Server)))
+        {
+            plan = await WithUnits(plan, rendered[0].Content, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (plan is { Files: [], NeedsReload: false, Target: SshListenerTarget.Unchanged })
+        {
+            return StepObservation.Satisfied();
+        }
+
+        SshListenerChange change = new(plan, _programs, SystemRoot, _runtimeDirectory);
+        _ = change.RequirePrivateDirectory();
+        return StepObservation.Changes([StepGuard.Change(Describe(plan), ChangePrivilege.Elevated, change.Apply)]);
     }
 
-    private async Task PlanUnits(List<PlannedChange> changes, CancellationToken cancellationToken)
+    [SupportedOSPlatform("linux")]
+    private async Task<SshListenerPlan> WithUnits(SshListenerPlan plan, string hardening, CancellationToken cancellationToken)
     {
-        var socket = await State(Socket, cancellationToken).ConfigureAwait(false);
-        var service = await State(Service, cancellationToken).ConfigureAwait(false);
+        var socket = await _programs.State(SshListenerPrograms.Socket, cancellationToken).ConfigureAwait(false);
+        var service = await _programs.State(SshListenerPrograms.Service, cancellationToken).ConfigureAwait(false);
         if (!socket.IsLoaded)
         {
-            throw new InvalidOperationException($"systemd has no unit {Socket}. The step needs the OpenSSH server of Debian or Ubuntu.");
+            throw new InvalidOperationException($"systemd has no unit {SshListenerPrograms.Socket}. The step needs the OpenSSH server of Debian or Ubuntu.");
         }
 
-        var needsReload = changes.Count > 0 || socket.NeedsReload || service.NeedsReload;
-        if (needsReload)
+        var needsReload = plan.Files.Length > 0 || socket.NeedsReload || service.NeedsReload;
+        SshLogin login = new(_declaration.Account, _home, SystemRoot);
+        bool isRight;
+        SshListenerTarget target;
+        if (await login.HasKey(cancellationToken).ConfigureAwait(false))
         {
-            changes.Add(Change("reload systemd", async token => await Elevated([Systemctl, "daemon-reload"], token).ConfigureAwait(false)));
+            target = SshListenerTarget.Listening;
+            isRight = !needsReload && socket.IsActive && socket.IsEnabled && await IsAccepted(plan, cancellationToken).ConfigureAwait(false);
+        }
+        else
+        {
+            await login.RequireNoOtherWay(hardening, cancellationToken).ConfigureAwait(false);
+            target = SshListenerTarget.Off;
+            isRight = !socket.IsOn && !service.IsOn;
         }
 
-        if (!await HasKey(cancellationToken).ConfigureAwait(false))
+        return plan with
         {
-            if (socket.IsOn || service.IsOn)
-            {
-                changes.Add(Change(
-                    $"turn the SSH listener off, because {_declaration.Account} has no authorized key",
-                    async token => await Elevated([Systemctl, "disable", "--now", Service, Socket], token).ConfigureAwait(false)));
-            }
-        }
-        else if (needsReload || !socket.IsActive || !socket.IsEnabled)
-        {
-            changes.Add(Change(
-                string.Create(CultureInfo.InvariantCulture, $"check the settings of the SSH server and listen on port {_declaration.Port} for {_declaration.Account}"),
-                Start));
-        }
+            Units = [(SshListenerPrograms.Socket, socket), (SshListenerPrograms.Service, service)],
+            NeedsReload = needsReload,
+            Target = isRight ? SshListenerTarget.Unchanged : target,
+        };
     }
 
-    /// <summary>Starts the socket with its current files. An open session goes on, because only the listening units stop.</summary>
-    private async Task Start(CancellationToken cancellationToken)
+    [SupportedOSPlatform("linux")]
+    private async Task<bool> IsAccepted(SshListenerPlan plan, CancellationToken cancellationToken)
     {
-        // WHY: sshd refuses to check its settings without the directory that its unit otherwise creates.
-        await Elevated([Install, "-d", "-m", "0755", "--", "/run/sshd"], cancellationToken).ConfigureAwait(false);
-        await Elevated([Server, "-t"], cancellationToken).ConfigureAwait(false);
-        await Elevated([Systemctl, "stop", Service, Socket], cancellationToken).ConfigureAwait(false);
-        await Elevated([Systemctl, "enable", "--now", Socket], cancellationToken).ConfigureAwait(false);
+        var recorded = await InstalledFile.ReadSystem(Path.Join(SystemRoot, SshListenerFiles.Accepted), cancellationToken).ConfigureAwait(false);
+        return recorded is not null && recorded.Content.Span.SequenceEqual(plan.Accepted.Span);
     }
 
-    private async Task<bool> IsInstalled(string path, ReadOnlyMemory<byte> content, CancellationToken cancellationToken)
+    private string Describe(SshListenerPlan plan)
     {
-        var actual = Path.Join(SystemRoot, path);
-        if (!File.Exists(actual))
+        var units = plan.Target switch
         {
-            return false;
-        }
-
-        var installed = await InstalledFile.ReadContent(actual, cancellationToken).ConfigureAwait(false);
-        return installed.Span.SequenceEqual(content.Span)
-            && (OperatingSystem.IsWindows() || (File.GetUnixFileMode(actual) & HomeFileModes.WritableByOthers) == 0);
+            SshListenerTarget.Listening => string.Create(
+                CultureInfo.InvariantCulture, $"check the settings of the SSH server and listen on port {_declaration.Port} for {_declaration.Account}"),
+            SshListenerTarget.Off => $"turn the SSH listener off, because {_declaration.Account} has no authorized key",
+            _ => null,
+        };
+        string?[] parts = [.. plan.Files.Select(static file => file.Description), plan.NeedsReload ? "reload systemd" : null, units];
+        return string.Join("; ", parts.OfType<string>());
     }
-
-    private async Task InstallFile(string path, ReadOnlyMemory<byte> content, CancellationToken cancellationToken)
-    {
-        // WHY: Such a directory is for its owner only, so no other account can exchange the file before root copies it.
-        var staging = Directory.CreateTempSubdirectory("workstation-");
-        try
-        {
-            var staged = Path.Join(staging.FullName, "file");
-            await File.WriteAllBytesAsync(staged, content, cancellationToken).ConfigureAwait(false);
-            await Elevated([Install, "-D", "-m", "0644", "--", staged, path], cancellationToken).ConfigureAwait(false);
-        }
-        finally
-        {
-            staging.Delete(recursive: true);
-        }
-    }
-
-    private async Task<bool> HasKey(CancellationToken cancellationToken)
-    {
-        HomeDescent descent = new(_home, RepositoryPath.Parse($".ssh/{AuthorizedKeysText.FileName}"), AllowsGroupWrite: false);
-        var file = await HomeWrite.Observe(descent, cancellationToken).ConfigureAwait(false);
-        return file is not null && AuthorizedKeysText.HasEntry(file.Content.Span);
-    }
-
-    private async Task<SshUnitState> State(string unit, CancellationToken cancellationToken)
-    {
-        var output = await _observer.Run(HostProgram.StartInfo(Systemctl, "show", SshUnitState.Properties, unit), null, cancellationToken).ConfigureAwait(false);
-        return output.ExitCode == 0 || output.StandardOutput.Contains("LoadState=not-found", StringComparison.Ordinal)
-            ? SshUnitState.Parse(unit, output.StandardOutput)
-            : throw HostProgram.Failed($"systemctl show {unit}", output);
-    }
-
-    private async Task Elevated(string[] command, CancellationToken cancellationToken) => await HostProgram.Output(
-        _privileged,
-        HostProgram.StartInfo(command[0], command[1..]),
-        $"{Path.GetFileName(command[0])} {string.Join(' ', command[1..])}",
-        cancellationToken).ConfigureAwait(false);
-
-    private static PlannedChange Change(string description, Func<CancellationToken, Task> apply) =>
-        StepGuard.Change(description, ChangePrivilege.Elevated, apply);
 }

@@ -34,7 +34,7 @@ public sealed class SshClientStepTests
         report.Steps[0].Observed.Descriptions().ShouldBe([$"create {Pins}", $"create {Fragment}", $"update {Config}"]);
         observation.Kind.ShouldBe(ObservationKind.Satisfied, report.Failure() ?? string.Empty);
         home.Installed(Config).ShouldBe("Include example.conf\nHost own\n  User retained\n");
-        home.Installed(Pins).ShouldBe($"trial-key ssh-ed25519 {SshKeys.Ed25519(1)}\ntrial-key ssh-ed25519 {SshKeys.Ed25519(2)}\n");
+        home.Installed(Pins).ShouldBe(SshClientText.Header + $"trial-key ssh-ed25519 {SshKeys.Ed25519(1)}\ntrial-key ssh-ed25519 {SshKeys.Ed25519(2)}\n");
         string[] files = [Config, Fragment, Pins];
         files.Select(home.ModeOf).ShouldAllSatisfy(static mode => mode.ShouldBe(HomeFileModes.OwnerOnly));
     }
@@ -66,8 +66,8 @@ public sealed class SshClientStepTests
         _ = await StepRun.Apply(new SshClientStep(Declaration, [], home.Home));
 
         // Assert
-        home.Installed(Pins).ShouldBeEmpty();
-        home.Installed(Fragment).ShouldBeEmpty();
+        home.Installed(Pins).ShouldBe(SshClientText.Header);
+        home.Installed(Fragment).ShouldBe(SshClientText.Header);
     }
 
     [Fact(Skip = "ssh is not installed.", SkipUnless = nameof(HasSsh))]
@@ -88,6 +88,7 @@ public sealed class SshClientStepTests
         [
             "hostname fixture.example.invalid", "user example", "port 2222", "stricthostkeychecking true", "identitiesonly yes", "checkhostip no",
             "hostkeyalias trial-key", "identityfile ~/.ssh/id_example", "serveraliveinterval 30", "serveralivecountmax 3",
+            "globalknownhostsfile /dev/null", "verifyhostkeydns false",
         ];
         expected.ShouldAllSatisfy(setting => lines.ShouldContain(setting));
     }
@@ -106,6 +107,43 @@ public sealed class SshClientStepTests
         // Assert
         observation.Reason!.ShouldContain("no other account may write to it", StringComparison.Ordinal);
         observation.Reason!.ShouldNotContain("fixture", StringComparison.Ordinal);
+    }
+
+    [UnixTheory]
+    [InlineData(Pins)]
+    [InlineData(Fragment)]
+    public async Task A_file_that_the_step_did_not_write_is_not_replaced(string name)
+    {
+        // Arrange
+        using HomeScenario home = new();
+        home.WithInstalled(name, "synthetic private content\n");
+        File.SetUnixFileMode(home.PathOf(".ssh"), HomeFileModes.OwnerOnlyDirectory);
+
+        // Act
+        var report = await StepRun.Apply(new SshClientStep(Declaration, [TrialSshHost.Create()], home.Home));
+
+        // Assert
+        report.Steps[0].Observed.Reason.ShouldBe($"{name} was not written by this step, so it is not replaced. Move it away, or declare another name.");
+        home.Installed(name).ShouldBe("synthetic private content\n");
+    }
+
+    [UnixFact]
+    public async Task A_second_name_that_an_interrupted_run_left_is_removed()
+    {
+        // Arrange
+        using HomeScenario home = new();
+        SshClientStep step = new(Declaration, [TrialSshHost.Create()], home.Home);
+        _ = await StepRun.Apply(step);
+        var leftover = home.PathOf($".ssh/.example_hosts.{Guid.NewGuid():N}.tmp");
+        File.CreateHardLink(leftover, home.PathOf(Pins));
+
+        // Act
+        var report = await StepRun.Apply(step);
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Failure() ?? string.Empty);
+        report.Steps[0].Observed.Descriptions().ShouldBe([$"remove a leftover name of {Pins}"]);
+        File.Exists(leftover).ShouldBeFalse();
     }
 
     [Theory]

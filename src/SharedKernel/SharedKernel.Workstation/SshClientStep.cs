@@ -46,17 +46,22 @@ public sealed class SshClientStep : IConvergenceStep
         // WHY: The configuration comes last, so an interrupted apply never includes a file that is missing or whose pins are missing.
         PlannedChange?[] changes =
         [
-            await Plan(_declaration.KnownHosts, Fixed(SshClientText.KnownHosts(_hosts)), cancellationToken).ConfigureAwait(false),
-            await Plan(_declaration.Fragment, Fixed(SshClientText.Fragment(_hosts, _declaration.KnownHosts)), cancellationToken).ConfigureAwait(false),
+            await Plan(_declaration.KnownHosts, Fixed(_declaration.KnownHosts, SshClientText.KnownHosts(_hosts)), cancellationToken).ConfigureAwait(false),
+            await Plan(_declaration.Fragment, Fixed(_declaration.Fragment, SshClientText.Fragment(_hosts, _declaration.KnownHosts)), cancellationToken).ConfigureAwait(false),
             await Plan("config", installed => SshClientText.Including(installed, _declaration.Fragment), cancellationToken).ConfigureAwait(false),
         ];
         return StepGuard.Planned([.. changes.OfType<PlannedChange>()]);
     }).ConfigureAwait(false);
 
-    private static Func<ReadOnlyMemory<byte>?, ReadOnlyMemory<byte>> Fixed(string text)
+    private static Func<ReadOnlyMemory<byte>?, ReadOnlyMemory<byte>> Fixed(string name, string text)
     {
+        var header = Encoding.UTF8.GetBytes(SshClientText.Header);
         var content = Encoding.UTF8.GetBytes(text);
-        return _ => content;
+
+        // WHY: A declared name can be that of a private key or of another file of the user. An empty file holds nothing to lose.
+        return installed => installed is not { IsEmpty: false } present || present.Span.StartsWith(header)
+            ? content
+            : throw new InvalidOperationException($".ssh/{name} was not written by this step, so it is not replaced. Move it away, or declare another name.");
     }
 
     private async Task<PlannedChange?> Plan(

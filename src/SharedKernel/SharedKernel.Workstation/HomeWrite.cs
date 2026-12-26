@@ -24,7 +24,7 @@ internal sealed record HomeWrite(HomeDescent Descent, InstalledFile? Observed, R
     /// <summary>Returns the change that the file needs, or <see langword="null"/>.</summary>
     public PlannedChange? Plan()
     {
-        if (IsRight(Observed))
+        if (IsRight(Observed) && Observed?.Leftover is null)
         {
             return null;
         }
@@ -32,6 +32,7 @@ internal sealed record HomeWrite(HomeDescent Descent, InstalledFile? Observed, R
         var verb = Observed switch
         {
             null => "create",
+            _ when IsRight(Observed) => "remove a leftover name of",
             _ when Observed.Content.Span.SequenceEqual(Content.Span) => "correct the permissions of",
             _ => "update",
         };
@@ -46,7 +47,7 @@ internal sealed record HomeWrite(HomeDescent Descent, InstalledFile? Observed, R
     private async Task Apply(CancellationToken cancellationToken)
     {
         using var location = HomeLocation.Create(Descent);
-        var current = await InstalledFile.Read(location.Path, cancellationToken).ConfigureAwait(false);
+        var current = await InstalledFile.ReadAndTidy(location.Path, cancellationToken).ConfigureAwait(false);
         if (IsRight(current))
         {
             return;

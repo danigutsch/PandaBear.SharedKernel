@@ -55,7 +55,7 @@ internal sealed class KeyJournal(LinuxHeldDirectory ssh, LinuxHeldDirectory reco
             return false;
         }
 
-        var (displaced, current) = await Sides(record, cancellationToken).ConfigureAwait(false);
+        var (displaced, current) = await Sides(record, InstalledFile.Read, cancellationToken).ConfigureAwait(false);
         return record.IsNew(displaced) || record.IsNew(current) ? true : throw Unclear;
     }
 
@@ -115,7 +115,7 @@ internal sealed class KeyJournal(LinuxHeldDirectory ssh, LinuxHeldDirectory reco
     private async Task Finish(KeyExchangeRecord record, CancellationToken cancellationToken)
     {
         RequireInPlace();
-        var (displaced, current) = await Sides(record, cancellationToken).ConfigureAwait(false);
+        var (displaced, current) = await Sides(record, InstalledFile.ReadAndTidy, cancellationToken).ConfigureAwait(false);
         if (record.IsNew(displaced))
         {
             // WHY: The interruption came before the exchange, or right after one that was undone. The published file is the right one either way.
@@ -163,13 +163,19 @@ internal sealed class KeyJournal(LinuxHeldDirectory ssh, LinuxHeldDirectory reco
         };
     }
 
-    private async Task<(InstalledFile Displaced, InstalledFile Current)> Sides(KeyExchangeRecord record, CancellationToken cancellationToken)
+    private async Task<(InstalledFile Displaced, InstalledFile Current)> Sides(
+        KeyExchangeRecord record, Func<string, CancellationToken, Task<InstalledFile?>> read, CancellationToken cancellationToken)
     {
         try
         {
-            var displaced = await InstalledFile.Read(recovery.PathOf(record.FileName), cancellationToken).ConfigureAwait(false);
-            var current = await InstalledFile.Read(Active, cancellationToken).ConfigureAwait(false);
-            return (displaced ?? throw Unclear, current ?? throw Unclear);
+            var displaced = await read(recovery.PathOf(record.FileName), cancellationToken).ConfigureAwait(false);
+            var current = await read(Active, cancellationToken).ConfigureAwait(false);
+            return displaced is not null && current is not null ? (displaced, current) : throw new IOException("A side of the exchange is missing.");
+        }
+        catch (InvalidOperationException exception)
+        {
+            throw new InvalidOperationException(
+                $"{exception.Message} It is .ssh/{recoveryName}/{record.FileName} of an interrupted change, or .ssh/{AuthorizedKeysText.FileName}.", exception);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

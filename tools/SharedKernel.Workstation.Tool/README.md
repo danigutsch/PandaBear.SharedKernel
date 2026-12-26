@@ -24,7 +24,7 @@ The programs come from fixed paths, never from `PATH`. Each command needs only i
 | `home-files` | Nothing; links and the kind `private` need Linux or macOS |
 | `ssh-client` | Linux or macOS |
 | `authorized-keys` | Linux with glibc |
-| `ssh-listener` | Linux with systemd, `/usr/bin/sudo`, and the OpenSSH server of Debian or Ubuntu |
+| `ssh-listener` | Linux with systemd, `/usr/bin/sudo`, the OpenSSH server of Debian or Ubuntu, and a private `XDG_RUNTIME_DIR` |
 | `podman prune` | Linux with a rootless `/usr/bin/podman` |
 | `gh-bridge` | Linux with two installations of the GitHub CLI and a private `XDG_RUNTIME_DIR` |
 
@@ -229,6 +229,9 @@ another account, or a file with several names, when a directory on the way is a 
 a directory. It compares a file with what it read right before it replaces it, and keeps a file that changed. A target with the right
 content and wider permissions is corrected. A name that a link needs and that is already taken stays, and stops the command.
 
+The targets `.ssh`, `.ssh/config`, and `.ssh/authorized_keys*` are refused, because they belong to the commands below. A second name
+that an interrupted run left on a file is removed; any other hard link stops the command.
+
 A file that is no longer declared stays. The merge does not keep comments or the formatting of the installed JSON.
 
 ## SSH
@@ -257,10 +260,12 @@ decrypt-hosts | dotnet workstation ssh-client apply
 }
 ```
 
-A host needs only `alias` and `ed25519HostKeys`. `hostKeyAlias`, `serverAliveInterval`, and `serverAliveCountMax` are optional too. The
-client accepts no other host key and offers only the named identity. The document is the complete list: a host that it leaves out
+A host needs only `alias` and `ed25519HostKeys`. `hostKeyAlias`, `serverAliveInterval`, and `serverAliveCountMax` are optional too. For
+these hosts the client ignores the known-hosts files of the system and of the account, and offers only the named identity. A
+`KnownHostsCommand` that you or the system configures can still name another key. The document is the complete list: a host that it leaves out
 loses its block and its pins. `.ssh/config` keeps its content and gets the `Include` as its first line. Names cannot
-hold an IPv6 address or a pattern.
+hold an IPv6 address or a pattern. The declared `fragment` and `knownHosts` start with a header line, and an existing file without it,
+unless it is empty, is not replaced.
 
 ```json
 {
@@ -273,19 +278,38 @@ hold an IPv6 address or a pattern.
 `authorized-keys` accepts 1 to 128 ed25519 keys without login options, and only a document whose `device` equals `--device`. It
 behaves like this:
 
-- The managed entries follow a line with the marker, the device, and their SHA-256. Every other entry stays, so review those
-  yourself: the plan prints their number.
+- The managed entries follow a line with the marker, the device, and their SHA-256. Every other line stays, so review those
+  yourself: the plan prints the number of entries. There are two exceptions: a missing line end after the last line is added, and a
+  line that equals a declared entry is dropped.
 - Managed entries that were changed by hand, are marked for another device, or are there twice stop the command.
 - The new file takes the place of the old one in one exchange, which a record in the recovery directory names first. The next `apply`
   finishes an interrupted one, and a change that another program made at the same moment is put back.
-- Every replaced file stays in the recovery directory. Remove old ones yourself, but no `pending.*` file before you
+- Every replaced file stays in the recovery directory with the permissions `0600`. The directory grows without a limit and
+  shows which keys had access earlier. Remove old files yourself, but no `pending.*` file before you
   compared it with `authorized_keys`.
 - The file system must support an atomic exchange, as ext4, XFS, Btrfs, and tmpfs do.
 
-`ssh-listener` installs the server settings and two systemd drop-ins, checks the settings with `sshd -t`, and then lets the socket
-`ssh.socket` listen. Without an authorized key it turns the server off. When the server is not installed, it installs only
-the files. It needs the OpenSSH packages of Debian or Ubuntu, and it does not install them or open a firewall. When the
-check fails, the new files stay and the socket is not restarted, so correct the settings and run the command again.
+`ssh-listener` installs the server settings and two systemd drop-ins, and then lets the socket `ssh.socket` listen. It needs the
+OpenSSH packages of Debian or Ubuntu, and it does not install them or open a firewall. Without an installed server it installs
+only the files.
+
+- The server checks the new settings with `sshd -t` before a file is installed, and all settings together before the
+  socket restarts. When a part fails, the previous files come back, the units that ran before start again, and the message says whether
+  that worked. Keep a session open while you change the server.
+- `/var/lib/sharedkernel-workstation/ssh-listener.accepted` belongs to root and holds the digest of the files that the socket last started
+  with. While it is missing or differs, `plan` reports a change.
+- Root installs the `hardening` file, so this file and each directory from the root down to it must belong to your account or root,
+  must not be links, and must not be writable by the group or others (`chmod g-w`). The limit is 64 KiB. The plan prints the SHA-256 of
+  each file that it installs.
+- A file of the same name that another program wrote is kept beside the new one as `*.before-workstation`, which only root can read. When that name is taken too, the command stops.
+- The files wait in `XDG_RUNTIME_DIR` until root copies them. The command stops when it is unset or not a directory of your account
+  with the permissions `0700`.
+- Without a key in `.ssh/authorized_keys` the server is turned off. The command knows no other way to log in. When
+  `.ssh/authorized_keys2` has content, or the server settings name another `AuthorizedKeysFile`, an `AuthorizedKeysCommand`, `TrustedUserCAKeys`,
+  or an `Include` from elsewhere, it changes nothing and stops. It does not look for passwords or other methods.
+- systemd checks once, when a unit starts, that `authorized_keys` has content. The units wait for the mount of the home directory. A
+  home directory that is unlocked or mounted by hand after the start keeps the socket off until you start it.
+  A home directory on a network mount is not supported, because the socket starts before the network does.
 
 The files of the home directory are checked without following links. On Linux the directories also stay open during the
 change, and one lock on the home directory keeps two of these commands apart. No part of the path of the home directory may be a

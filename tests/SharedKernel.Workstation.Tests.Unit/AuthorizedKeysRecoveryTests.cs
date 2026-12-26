@@ -36,6 +36,67 @@ public sealed class AuthorizedKeysRecoveryTests
         scenario.Retained("previous").ShouldHaveSingleItem();
     }
 
+    [LinuxTheory]
+    [InlineData(false, "prepare")]
+    [InlineData(false, "proposal")]
+    [InlineData(true, "previous")]
+    public async Task A_second_name_of_an_interrupted_exchange_is_removed(bool isExchanged, string kind)
+    {
+        // Arrange
+        using AuthorizedKeysScenario scenario = new();
+        scenario.WithInstalled(Managed(1));
+        await scenario.Interrupt(2, isExchanged);
+        var pending = scenario.Retained("pending").ShouldHaveSingleItem();
+        var leftover = Path.Join(Path.GetDirectoryName(pending), $"{kind}.{Guid.NewGuid():N}");
+        File.CreateHardLink(leftover, pending);
+
+        // Act
+        var report = await StepRun.Apply(scenario.Step(2));
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Failure());
+        scenario.Published.ShouldBe(Managed(2));
+        File.Exists(leftover).ShouldBeFalse();
+    }
+
+    [LinuxFact]
+    public async Task A_second_name_of_an_interrupted_creation_is_removed()
+    {
+        // Arrange
+        using AuthorizedKeysScenario scenario = new();
+        _ = await StepRun.Apply(scenario.Step(1));
+        var leftover = scenario.Home.PathOf($".ssh/.authorized_keys.{Guid.NewGuid():N}.tmp");
+        File.CreateHardLink(leftover, scenario.Home.PathOf(Active));
+
+        // Act
+        var report = await StepRun.Apply(scenario.Step(1));
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Failure());
+        scenario.Published.ShouldBe(Managed(1));
+        File.Exists(leftover).ShouldBeFalse();
+    }
+
+    [LinuxFact]
+    public async Task Another_second_name_of_the_staged_file_stays_and_is_reported()
+    {
+        // Arrange
+        using AuthorizedKeysScenario scenario = new();
+        scenario.WithInstalled(Managed(1));
+        await scenario.Interrupt(2, isExchanged: false);
+        var pending = scenario.Retained("pending").ShouldHaveSingleItem();
+        var other = scenario.Home.PathOf("other");
+        File.CreateHardLink(other, pending);
+
+        // Act
+        var report = await StepRun.Apply(scenario.Step(2));
+
+        // Assert
+        report.Steps[0].Observed.Reason!.ShouldContain("has several names", StringComparison.Ordinal);
+        report.Steps[0].Observed.Reason!.ShouldContain($"{Path.GetFileName(Path.GetDirectoryName(pending))}/{Path.GetFileName(pending)}", StringComparison.Ordinal);
+        File.Exists(other).ShouldBeTrue();
+    }
+
     [LinuxFact]
     public async Task An_interruption_right_after_a_rollback_keeps_the_restored_file()
     {

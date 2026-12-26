@@ -50,9 +50,10 @@ public sealed class AuthorizedKeysStep : IConvergenceStep
             : throw new InvalidOperationException("The publication of authorized keys needs Linux.")).ConfigureAwait(false);
 
     [SupportedOSPlatform("linux")]
-    private static async Task<InstalledFile?> Read(LinuxHeldDirectory ssh, CancellationToken cancellationToken)
+    private static async Task<InstalledFile?> Read(
+        LinuxHeldDirectory ssh, Func<string, CancellationToken, Task<InstalledFile?>> read, CancellationToken cancellationToken)
     {
-        var file = await InstalledFile.Read(ssh.PathOf(AuthorizedKeysText.FileName), cancellationToken).ConfigureAwait(false);
+        var file = await read(ssh.PathOf(AuthorizedKeysText.FileName), cancellationToken).ConfigureAwait(false);
         return file?.Mode is { } mode && (mode & HomeFileModes.WritableByOthers) != 0
             ? throw new InvalidOperationException($"Other accounts can write to .ssh/{AuthorizedKeysText.FileName}. Check its entries, and limit it to its owner first.")
             : file;
@@ -72,11 +73,11 @@ public sealed class AuthorizedKeysStep : IConvergenceStep
         _descent.Require(status, ".ssh");
         using var journal = KeyJournal.Open(ssh, _declaration.Recovery, _keys.Device, create: false);
         var isInterrupted = journal is not null && await journal.IsInterrupted(cancellationToken).ConfigureAwait(false);
-        var installed = await Read(ssh, cancellationToken).ConfigureAwait(false);
+        var installed = await Read(ssh, InstalledFile.Read, cancellationToken).ConfigureAwait(false);
         var (content, others) = _text.Merge(installed?.Content);
         return this switch
         {
-            _ when isInterrupted => Change("finish an interrupted change of", installed, others),
+            _ when isInterrupted || installed?.Leftover is not null => Change("finish an interrupted change of", installed, others),
             _ when installed is null => Change("create", installed, others),
             _ when !installed.Content.Span.SequenceEqual(content.Span) => Change("update", installed, others),
             _ when installed.Mode != HomeFileModes.OwnerOnly || status.Mode != HomeFileModes.OwnerOnlyDirectory => Change("correct the permissions of .ssh and", installed, others),
@@ -107,7 +108,7 @@ public sealed class AuthorizedKeysStep : IConvergenceStep
             }
         }
 
-        var current = await Read(ssh, cancellationToken).ConfigureAwait(false);
+        var current = await Read(ssh, InstalledFile.ReadAndTidy, cancellationToken).ConfigureAwait(false);
         if (!InstalledFile.AreSame(current, observed) || current?.Inode != observed?.Inode)
         {
             throw Changed();

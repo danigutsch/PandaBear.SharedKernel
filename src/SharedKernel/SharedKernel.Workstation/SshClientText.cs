@@ -6,6 +6,9 @@ namespace SharedKernel.Workstation;
 /// <summary>Writes the files of the SSH client.</summary>
 internal static class SshClientText
 {
+    /// <summary>The first line of the files that the step writes, which tells them from files of the user.</summary>
+    public const string Header = "# Written by the ssh-client step of SharedKernel.Workstation. Changes by hand are replaced.\n";
+
     /// <summary>Returns why the hosts are invalid, or <see langword="null"/>. The problem never quotes a value.</summary>
     public static string? Problem(IReadOnlyList<SshHost> hosts)
     {
@@ -28,7 +31,7 @@ internal static class SshClientText
     }
 
     /// <summary>Returns the known-hosts file: every accepted key under the name that the host block uses.</summary>
-    public static string KnownHosts(IReadOnlyList<SshHost> hosts) => string.Concat(hosts
+    public static string KnownHosts(IReadOnlyList<SshHost> hosts) => Header + string.Concat(hosts
         .DistinctBy(static host => host.KeyName, StringComparer.OrdinalIgnoreCase)
         .OrderBy(static host => host.KeyName, StringComparer.OrdinalIgnoreCase)
         .Select(Pins));
@@ -39,7 +42,7 @@ internal static class SshClientText
     /// </summary>
     public static string Fragment(IReadOnlyList<SshHost> hosts, string knownHosts)
     {
-        StringBuilder text = new();
+        StringBuilder text = new(Header);
         foreach (var host in hosts)
         {
             Append(text, "Host", host.Alias, indent: string.Empty);
@@ -52,6 +55,8 @@ internal static class SshClientText
             Append(text, "CheckHostIP", "no");
             Append(text, "HostKeyAlias", host.KeyName);
             Append(text, "UserKnownHostsFile", $"~/.ssh/{knownHosts}");
+            Append(text, "GlobalKnownHostsFile", "/dev/null");
+            Append(text, "VerifyHostKeyDNS", "no");
             Append(text, "ServerAliveInterval", Number(host.ServerAliveInterval));
             Append(text, "ServerAliveCountMax", Number(host.ServerAliveCountMax));
         }

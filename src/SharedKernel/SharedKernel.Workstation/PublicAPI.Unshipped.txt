@@ -196,7 +196,7 @@ SharedKernel.Workstation.SshListenerDeclaration.SshListenerDeclaration(int port,
 SharedKernel.Workstation.SshListenerStep
 SharedKernel.Workstation.SshListenerStep.Name.get -> string!
 SharedKernel.Workstation.SshListenerStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
-SharedKernel.Workstation.SshListenerStep.SshListenerStep(SharedKernel.Workstation.SshListenerDeclaration! declaration, string! root, string! home, SharedKernel.Processes.IProcessRunner! observer, SharedKernel.Processes.IProcessRunner! privileged) -> void
+SharedKernel.Workstation.SshListenerStep.SshListenerStep(SharedKernel.Workstation.SshListenerDeclaration! declaration, string! root, string! home, string? runtimeDirectory, SharedKernel.Processes.IProcessRunner! observer, SharedKernel.Processes.IProcessRunner! privileged) -> void
 SharedKernel.Workstation.SshListenerStep.SystemRoot.get -> string!
 SharedKernel.Workstation.SshListenerStep.SystemRoot.init -> void
 SharedKernel.Workstation.WorkstationConfiguration.SshListener.get -> SharedKernel.Workstation.SshListenerDeclaration?
