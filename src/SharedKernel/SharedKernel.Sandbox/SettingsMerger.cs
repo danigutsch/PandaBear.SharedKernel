@@ -2,8 +2,8 @@ namespace SharedKernel.Sandbox;
 
 /// <summary>
 /// Merges the desired entries into an agent settings file. Only the entries the tool is asked for are added (or, for
-/// <c>denyRead</c> with a risk flag, removed); every other key and every other list entry stays as it is. Nothing is ever
-/// removed because it is absent from the configuration.
+/// <c>denyRead</c> with a risk flag, removed); every other key and every other list entry stays as it is. Nothing is
+/// removed because it is absent from the configuration, unless <see cref="DesiredSettings.RemoveUndeclaredAccess"/> asks for it.
 /// </summary>
 public static class SettingsMerger
 {
@@ -23,14 +23,24 @@ public static class SettingsMerger
         List<SettingsChange> changes = [];
         List<string> warnings = [];
 
+        TurnOn(document, SandboxSetting.Enabled, desired.EnableSandbox, changes, warnings);
+        TurnOn(document, SandboxSetting.AutoAllowSandboxedCommands, desired.AutoAllowSandboxedCommands, changes, warnings);
+        if (desired.RemoveUndeclaredAccess)
+        {
+            RemoveUndeclared(document, SandboxSetting.AllowedDomains, desired.AllowedDomains, StringComparer.OrdinalIgnoreCase, changes);
+            RemoveUndeclared(document, SandboxSetting.ExcludedCommands, desired.ExcludedCommands, StringComparer.Ordinal, changes);
+        }
+
         AddMissing(document, SandboxSetting.AllowWrite, desired.AllowWrite, PathComparer, changes);
         AddMissing(document, SandboxSetting.DenyWrite, desired.DenyWrite, PathComparer, changes);
         AddMissing(document, SandboxSetting.DenyRead, desired.DenyRead, PathComparer, changes);
         AddMissing(document, SandboxSetting.AllowedDomains, desired.AllowedDomains, StringComparer.OrdinalIgnoreCase, changes);
         AddMissing(document, SandboxSetting.ExcludedCommands, desired.ExcludedCommands, StringComparer.Ordinal, changes);
         RemoveEntries(document, SandboxSetting.DenyRead, desired.RemoveDenyRead, changes);
-        SetSockets(document, desired.AllowAllUnixSockets, changes, warnings);
+        AddMissing(document, SandboxSetting.DeniedTools, desired.DeniedTools, StringComparer.Ordinal, changes);
+        SetSockets(document, desired.AllowAllUnixSockets, desired.RemoveUndeclaredAccess, changes, warnings);
         MergeEnvironment(document, desired.Environment, changes, warnings);
+        GitConfigurationMerger.Merge(document, desired.GitConfiguration, changes, warnings);
 
         var content = changes.Count == 0 ? document.Text ?? string.Empty : document.Serialize();
         return new SettingsPlan(changes, warnings, content, document.Text);
@@ -67,13 +77,58 @@ public static class SettingsMerger
         }
     }
 
-    private static void SetSockets(ISandboxSettingsDocument document, bool wanted, List<SettingsChange> changes, List<string> warnings)
+    private static void RemoveUndeclared(ISandboxSettingsDocument document, SandboxSetting setting, IReadOnlyList<string> declared, IEqualityComparer<string> comparer, List<SettingsChange> changes)
+    {
+        var entries = document.GetEntries(setting);
+        for (var index = entries.Count - 1; index >= 0; index--)
+        {
+            if (!declared.Contains(entries[index], comparer))
+            {
+                document.RemoveEntry(setting, index);
+                changes.Add(new SettingsChange(SettingsChangeKind.Remove, document.LocationOf(setting), entries[index]));
+            }
+        }
+    }
+
+    private static void TurnOn(ISandboxSettingsDocument document, SandboxSetting setting, bool wanted, List<SettingsChange> changes, List<string> warnings)
+    {
+        if (!wanted)
+        {
+            return;
+        }
+
+        var location = document.LocationOf(setting);
+        var enabled = document.GetFlag(setting) ?? throw new InvalidOperationException($"{document.Name}: {location} must be a boolean.");
+        if (enabled)
+        {
+            return;
+        }
+
+        var isExplicit = document.HasFlag(setting);
+        if (isExplicit && setting is not SandboxSetting.Enabled)
+        {
+            warnings.Add($"{location} is explicitly false in the file; the tool leaves it as it is.");
+        }
+        else
+        {
+            if (isExplicit)
+            {
+                // WHY: To keep the value would leave commands outside the sandbox while the check of the file passes.
+                warnings.Add($"{location} is explicitly false in the file; the tool replaces it, because the configuration requires the sandbox.");
+            }
+
+            document.SetFlag(setting);
+            changes.Add(new SettingsChange(SettingsChangeKind.Set, location, "true"));
+        }
+    }
+
+    private static void SetSockets(ISandboxSettingsDocument document, bool wanted, bool isManaged, List<SettingsChange> changes, List<string> warnings)
     {
         var location = document.LocationOf(SandboxSetting.AllowAllUnixSockets);
         if (document.GetFlag(SandboxSetting.AllowAllUnixSockets) is not { } enabled)
         {
             // WHY: Never replace a value of another type silently.
-            if (wanted)
+            if (wanted || isManaged)
             {
                 throw new InvalidOperationException($"{document.Name}: {location} must be a boolean.");
             }
@@ -86,6 +141,11 @@ public static class SettingsMerger
         {
             document.SetFlag(SandboxSetting.AllowAllUnixSockets);
             changes.Add(new SettingsChange(SettingsChangeKind.Set, location, "true"));
+        }
+        else if (!wanted && enabled && isManaged)
+        {
+            document.ClearFlag(SandboxSetting.AllowAllUnixSockets);
+            changes.Add(new SettingsChange(SettingsChangeKind.Set, location, "false"));
         }
         else if (!wanted && enabled)
         {

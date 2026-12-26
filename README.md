@@ -54,6 +54,7 @@ Each package has its own README with requirements and examples.
 | Give agents GitHub-signed commits and narrowed tokens through a GitHub App | [GitHub App](src/SharedKernel/SharedKernel.GitHubApp/README.md) · [GitHub App tool](tools/SharedKernel.GitHubApp.Tool/README.md) |
 | Compare declared packages, their sources, and pinned release assets with a host, and install them on request | [Packages tool](tools/SharedKernel.Packages.Tool/README.md) |
 | Converge user services, power timeouts, firewalls, and libvirt networks of a workstation, prune Podman, and bridge GitHub CLI credentials | [Workstation](src/SharedKernel/SharedKernel.Workstation/README.md) · [Workstation tool](tools/SharedKernel.Workstation.Tool/README.md) |
+| Check the age of restic backups, prove a restore of declared files, and run a scheduled backup on Windows | [Backups](src/SharedKernel/SharedKernel.Backups.Restic/README.md) · [Backups tool](tools/SharedKernel.Backups.Tool/README.md) |
 | Manage age keys and SOPS files, and verify recipients | [Secrets tool](tools/SharedKernel.Secrets.Tool/README.md) |
 | Merge and migrate password vault exports offline | [Vault manager tool](tools/SharedKernel.VaultManager.Tool/README.md) |
 | Keep a command-line tool a thin wrapper over libraries | [Command-line analyzers](src/SharedKernel/SharedKernel.CommandLine.Analyzers/README.md) |

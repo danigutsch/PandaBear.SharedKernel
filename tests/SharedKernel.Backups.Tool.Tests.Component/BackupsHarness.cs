@@ -1,0 +1,102 @@
+using System.CommandLine;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using SharedKernel.Backups.Restic;
+using SharedKernel.Backups.Restic.Tests.Unit;
+
+namespace SharedKernel.Backups.Tool.Tests.Component;
+
+/// <summary>Runs the real command tree over a repository root that is the home directory too, with a script in place of restic.</summary>
+internal sealed class BackupsHarness : IDisposable
+{
+    private const string Program = "restic";
+
+    private static readonly DateTimeOffset Now = new(2026, 11, 20, 12, 0, 0, TimeSpan.Zero);
+
+    private readonly TemporaryDirectory _root = new();
+
+    /// <summary>Creates a home with one source, whose latest snapshot is <paramref name="ageDays"/> days old.</summary>
+    public BackupsHarness(int ageDays = 0)
+    {
+        var time = Now.AddDays(-ageDays).ToString("O", CultureInfo.InvariantCulture);
+        var snapshots = $$"""[{"time":"{{time}}","paths":["{{Root}}"],"id":"{{new string('a', 64)}}"}]""";
+        Runner = ScriptedProcessRunner.Answering(run =>
+        {
+            if (run.Arguments.Contains("restore"))
+            {
+                File.WriteAllText(Path.Join(run.Arguments.SkipWhile(static argument => argument != "--target").ElementAt(1), "kept.txt"), "kept");
+            }
+
+            return new ProcessOutput(0, snapshots);
+        });
+        Write(Program, Program, "700");
+        Write("restic.env", "RESTIC_REPOSITORY=rest:https://backup.example.invalid/a/b\nRESTIC_PASSWORD=secret-text\n", "600");
+        WriteConfiguration($$"""
+            { "version": 1, "restic": { "path": "~/restic", "sha256": "{{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Program)))}}" },
+              "sources": [{ "name": "home", "environmentFile": "~/restic.env", "root": "~", "proofs": [{ "path": "kept.txt" }] }] }
+            """);
+    }
+
+    /// <summary>Gets the runner in place of restic.</summary>
+    public ScriptedProcessRunner Runner { get; }
+
+    /// <summary>Gets what the task commands asked for.</summary>
+    public List<TaskRequest> TaskRequests { get; } = [];
+
+    /// <summary>Gets or sets what the task commands find.</summary>
+    public BackupVerdict TaskVerdict { get; set; }
+
+    /// <summary>Gets or sets what the task commands fail with.</summary>
+    public Exception? TaskFailure { get; set; }
+
+    /// <summary>Gets the repository root and home directory.</summary>
+    public string Root => IO.FilePaths.ResolveLinks(_root.Path);
+
+    /// <summary>Writes the configuration.</summary>
+    public void WriteConfiguration(string json) => Write(BackupsConfiguration.RelativePath, json, "600");
+
+    /// <summary>Runs a command line.</summary>
+    public async Task<CommandRun> Run(params string[] arguments) => await Run(TestContext.Current.CancellationToken, arguments);
+
+    /// <summary>Runs a command line that can be canceled.</summary>
+    public async Task<CommandRun> Run(CancellationToken cancellationToken, params string[] arguments)
+    {
+        using InvariantStringWriter output = new();
+        using InvariantStringWriter error = new();
+        InvocationConfiguration configuration = new() { Output = output, Error = error, EnableDefaultExceptionHandler = false };
+        BackupsHost host = new()
+        {
+            Checks = new BackupHost
+            {
+                Home = Root,
+                Runner = Runner,
+                Sops = static () => throw new InvalidOperationException("The host has no sops."),
+                Time = new FixedTimeProvider(Now),
+            },
+            RunTask = (request, _) =>
+            {
+                TaskRequests.Add(request);
+                return TaskFailure is null
+                    ? Task.FromResult<IReadOnlyList<BackupFinding>>([new BackupFinding(request.Declaration.Name, TaskVerdict, "The result.")])
+                    : throw TaskFailure;
+            },
+        };
+        var exitCode = await BackupsCommandLine.Create(Root, host).Parse(arguments).InvokeAsync(configuration, cancellationToken);
+        return new CommandRun(exitCode, output.ToString(), error.ToString());
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => _root.Dispose();
+
+    private void Write(string path, string content, string mode)
+    {
+        var file = Path.Join(Root, path);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, content);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(file, (UnixFileMode)Convert.ToInt32(mode, 8));
+        }
+    }
+}
