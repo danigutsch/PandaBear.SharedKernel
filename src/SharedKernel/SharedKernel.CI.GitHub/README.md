@@ -42,7 +42,7 @@ await PrereleasePruner.Prune(new PrereleasePruningRequest("owner/name", 20, [], 
   open pull request and an older run on that commit was alive when it started. It returns whether it did and why. The
   [CI tool README](../../../tools/SharedKernel.CI.Tool/README.md#rerun-cancelled-run) lists the conditions. It owns its handler as
   `GitHubReleaseStore` does.
-- `GitHubWorkflowRuns.RerunPullRequestRuns(headSha, workflows, ct)` lists the 100 newest `pull_request` runs of a commit
+- `GitHubPullRequestRuns.RerunPullRequestRuns(runs, headSha, workflows, ct)`, an extension of `GitHubWorkflowRuns`, lists the 100 newest `pull_request` runs of a commit
   with `GET /repos/{owner}/{repo}/actions/runs` and reruns the newest completed run of each named workflow. It returns one
   `PullRequestRunOutcome` per workflow: the run, or none when the workflow has no run, and whether it was rerun. The
   [CI tool README](../../../tools/SharedKernel.CI.Tool/README.md#rerun-pull-request-runs) lists the rules.

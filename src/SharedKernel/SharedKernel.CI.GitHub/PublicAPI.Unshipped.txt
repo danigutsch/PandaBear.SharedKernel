@@ -26,7 +26,8 @@ SharedKernel.CI.GitHub.GitHubWorkflowRuns
 SharedKernel.CI.GitHub.GitHubWorkflowRuns.Dispose() -> void
 SharedKernel.CI.GitHub.GitHubWorkflowRuns.GitHubWorkflowRuns(System.Net.Http.HttpMessageHandler! handler, string! repository, System.Net.Http.Headers.ProductInfoHeaderValue! userAgent, string! token) -> void
 SharedKernel.CI.GitHub.GitHubWorkflowRuns.RerunCancelledDuplicate(long runId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.CI.GitHub.CancelledRunOutcome!>!
-SharedKernel.CI.GitHub.GitHubWorkflowRuns.RerunPullRequestRuns(string! headSha, System.Collections.Generic.IReadOnlyList<string!>! workflows, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.CI.GitHub.PullRequestRunOutcome!>!>!
+SharedKernel.CI.GitHub.GitHubPullRequestRuns
+static SharedKernel.CI.GitHub.GitHubPullRequestRuns.RerunPullRequestRuns(this SharedKernel.CI.GitHub.GitHubWorkflowRuns! runs, string! headSha, System.Collections.Generic.IReadOnlyList<string!>! workflows, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.CI.GitHub.PullRequestRunOutcome!>!>!
 SharedKernel.CI.GitHub.PullRequestRunOutcome
 SharedKernel.CI.GitHub.PullRequestRunOutcome.<Clone>$() -> SharedKernel.CI.GitHub.PullRequestRunOutcome!
 SharedKernel.CI.GitHub.PullRequestRunOutcome.Deconstruct(out string! Workflow, out long? RunId, out bool Rerun) -> void

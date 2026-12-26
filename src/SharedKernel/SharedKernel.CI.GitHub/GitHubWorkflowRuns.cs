@@ -78,42 +78,6 @@ public sealed class GitHubWorkflowRuns : IDisposable
         return new(true, string.Create(CultureInfo.InvariantCulture, $"it is the newest run of its workflow on the pull request head, and an older run on the same commit was still alive when attempt {run.RunAttempt} started"));
     }
 
-    /// <summary>
-    /// Reruns, as a whole, the newest <c>pull_request</c> run of each of <paramref name="workflows"/> on the commit
-    /// <paramref name="headSha"/>, so the required checks of a pull request with that head are decided again. A run that has
-    /// not completed is left to finish, and a workflow without such a run is reported. The newest run is taken from the 100 newest
-    /// <c>pull_request</c> runs of the commit, which one request lists.
-    /// </summary>
-    /// <param name="headSha">The head commit of the pull request.</param>
-    /// <param name="workflows">The names of the workflows, as their <c>name</c> keys spell them. A name that is repeated counts once.</param>
-    /// <param name="ct">Cancels the requests.</param>
-    /// <returns>What was done for each workflow, in the order of <paramref name="workflows"/>.</returns>
-    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    /// <exception cref="HttpRequestException">GitHub refused a request, or the connection failed. Runs of earlier workflows stay rerun.</exception>
-    /// <exception cref="InvalidDataException">GitHub returned an answer that is not valid or too large.</exception>
-    /// <exception cref="TimeoutException">A request took too long.</exception>
-    public async Task<IReadOnlyList<PullRequestRunOutcome>> RerunPullRequestRuns(string headSha, IReadOnlyList<string> workflows, CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(headSha);
-        ArgumentNullException.ThrowIfNull(workflows);
-        var uri = $"{_repositoryUri}/actions/runs?event=pull_request&head_sha={Uri.EscapeDataString(headSha)}&per_page=100";
-        var page = await Get(uri, WorkflowRunJsonContext.Default.WorkflowRunPage, ct).ConfigureAwait(false);
-        var outcomes = new List<PullRequestRunOutcome>();
-        foreach (var workflow in workflows.Distinct(StringComparer.Ordinal))
-        {
-            var newest = page.WorkflowRuns.Where(run => run.Name == workflow).MaxBy(static run => run.Id);
-            if (newest is { Status: "completed" })
-            {
-                var rerunUri = string.Create(CultureInfo.InvariantCulture, $"{_repositoryUri}/actions/runs/{newest.Id}/rerun");
-                await Send(HttpMethod.Post, rerunUri, HttpStatusCode.Created, ct).ConfigureAwait(false);
-            }
-
-            outcomes.Add(new(workflow, newest?.Id, newest is { Status: "completed" }));
-        }
-
-        return outcomes;
-    }
-
     /// <summary>Disposes the client and its handler.</summary>
     public void Dispose() => _client.Dispose();
 
@@ -126,6 +90,22 @@ public sealed class GitHubWorkflowRuns : IDisposable
         var page = await Get(uri, WorkflowRunJsonContext.Default.WorkflowRunPage, ct).ConfigureAwait(false);
         return page.WorkflowRuns;
     }
+
+    /// <summary>Lists the 100 newest <c>pull_request</c> runs on the commit <paramref name="headSha"/>, of every workflow.</summary>
+    internal async Task<IReadOnlyList<WorkflowRun>> ListPullRequestRuns(string headSha, CancellationToken ct)
+    {
+        var uri = $"{_repositoryUri}/actions/runs?event=pull_request&head_sha={Uri.EscapeDataString(headSha)}&per_page=100";
+        var page = await Get(uri, WorkflowRunJsonContext.Default.WorkflowRunPage, ct).ConfigureAwait(false);
+        return page.WorkflowRuns;
+    }
+
+    /// <summary>Reruns the whole workflow run <paramref name="runId"/>.</summary>
+    internal async Task Rerun(long runId, CancellationToken ct) =>
+        await Send(
+            HttpMethod.Post,
+            string.Create(CultureInfo.InvariantCulture, $"{_repositoryUri}/actions/runs/{runId}/rerun"),
+            HttpStatusCode.Created,
+            ct).ConfigureAwait(false);
 
     private async Task<IReadOnlyList<OpenPullRequest>> ListOpenPullRequests(WorkflowRun run, CancellationToken ct) =>
         await Get(
