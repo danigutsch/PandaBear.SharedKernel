@@ -2,7 +2,8 @@ namespace SharedKernel.Packages;
 
 /// <summary>
 /// Brings a host to its whole declaration in the order of <see cref="PackageSetupPhase"/>: first everything that runs elevated,
-/// then, after <c>sudo</c> forgot its cached credentials, everything that the account installs for itself. A plan reads only. An
+/// then, after <c>sudo</c> forgot its cached credentials, everything that the account installs for itself, and last Nix, whose
+/// installation needs <c>sudo</c> again and ends with <c>sudo</c> forgetting the credentials once more. A plan reads only. An
 /// apply run observes each phase when it begins, so a manager that an earlier phase installed is used by a later one.
 /// </summary>
 public sealed class PackageSetup
@@ -60,26 +61,39 @@ public sealed class PackageSetup
     /// Applies the pending steps and package changes of each phase, then plans again. A failed or refused one does not stop
     /// later ones, except that packages wait for the sources of their own manager, and that nothing of the account is started
     /// when <c>sudo</c> does not forget the credentials that the elevated steps used; the remaining plan then covers only the elevated phases.
+    /// A canceled run also makes <c>sudo</c> forget them.
     /// </summary>
     /// <param name="allowElevation">Whether steps and changes may run through <c>sudo</c>; without it they are refused.</param>
     /// <param name="cancellationToken">Cancels the run before the next change.</param>
     /// <returns>The attempts and the remaining plan.</returns>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="InvalidOperationException">The run was canceled or failed, and <c>sudo</c> did not forget the credentials that elevated work used.</exception>
     public async Task<PackageSetupReport> Apply(bool allowElevation, CancellationToken cancellationToken)
     {
         var run = new SetupPhaseRun(allowElevation);
         var system = _phases.SystemPrograms;
-        await ApplyPhases(run, system, PackageSetupPhase.Sources, PackageSetupPhase.Remotes, cancellationToken).ConfigureAwait(false);
         List<PackageChangeExecution> packages = [];
-        packages.AddRange(await Install(run, system, PackageSetupPhase.SystemPackages, allowElevation, cancellationToken).ConfigureAwait(false));
-        await ApplyPhases(run, system, PackageSetupPhase.Connections, PackageSetupPhase.Connections, cancellationToken).ConfigureAwait(false);
-        if (!await run.EndElevation(_phases.EndElevation, cancellationToken).ConfigureAwait(false))
+        var ended = await run.Elevated(
+            async () =>
+            {
+                await ApplyPhases(run, system, PackageSetupPhase.Sources, PackageSetupPhase.Remotes, cancellationToken).ConfigureAwait(false);
+                packages.AddRange(await Install(run, system, PackageSetupPhase.SystemPackages, allowElevation, cancellationToken).ConfigureAwait(false));
+                await ApplyPhases(run, system, PackageSetupPhase.Connections, PackageSetupPhase.Connections, cancellationToken).ConfigureAwait(false);
+            },
+            _phases.EndElevation).ConfigureAwait(false);
+        if (!ended)
         {
-            return new PackageSetupReport(run.Executions, packages.AsReadOnly(), await PlanElevated(cancellationToken).ConfigureAwait(false));
+            return new PackageSetupReport(run.Executions, packages.AsReadOnly(), await PlanElevated(run, cancellationToken).ConfigureAwait(false));
         }
 
         packages.AddRange(await ApplyForAccount(run, cancellationToken).ConfigureAwait(false));
-        return new PackageSetupReport(run.Executions, packages.AsReadOnly(), await Plan(cancellationToken).ConfigureAwait(false));
+
+        // WHY: The last plan starts programs of the account, which must not find the credentials that the Nix phase used.
+        ended = await run.Elevated(
+            async () => await ApplyPhases(run, system, PackageSetupPhase.Nix, PackageSetupPhase.Nix, cancellationToken).ConfigureAwait(false),
+            _phases.EndElevation).ConfigureAwait(false);
+        var remaining = ended ? await Plan(cancellationToken).ConfigureAwait(false) : await PlanElevated(run, cancellationToken).ConfigureAwait(false);
+        return new PackageSetupReport(run.Executions, packages.AsReadOnly(), remaining);
     }
 
     /// <summary>
@@ -97,12 +111,20 @@ public sealed class PackageSetup
     }
 
     /// <summary>Plans only what root installs, because a program of the account must not start while <c>sudo</c> still has its credentials.</summary>
-    private async Task<PackageSetupPlan> PlanElevated(CancellationToken cancellationToken)
+    /// <exception cref="InvalidOperationException">The run was canceled, so no report can say that the credentials stay.</exception>
+    private async Task<PackageSetupPlan> PlanElevated(SetupPhaseRun run, CancellationToken cancellationToken)
     {
-        var plan = await Plan(
-            _phases.SystemPrograms, _configuration.Packages.In(PackageSetupPhase.SystemPackages), static phase => phase.Kind < PackageSetupPhase.Elevation, cancellationToken).ConfigureAwait(false);
-        var unread = new PackageSetupProblem(PackageSetupPhase.Elevation, "the tools and packages of the account were not read, because sudo still has its cached credentials.");
-        return new PackageSetupPlan([.. plan.Steps], [.. plan.Problems, unread], plan.Packages);
+        try
+        {
+            var plan = await Plan(
+                _phases.SystemPrograms, _configuration.Packages.In(PackageSetupPhase.SystemPackages), static phase => phase.Kind < PackageSetupPhase.Elevation, cancellationToken).ConfigureAwait(false);
+            var unread = new PackageSetupProblem(PackageSetupPhase.Elevation, "the tools and packages of the account were not read, because sudo still has its cached credentials.");
+            return new PackageSetupPlan([.. plan.Steps], [.. plan.Problems, unread], plan.Packages);
+        }
+        catch (OperationCanceledException exception)
+        {
+            throw SetupPhaseRun.CredentialsStay(run.Executions[^1].Detail, exception);
+        }
     }
 
     private async Task ApplyPhases(SetupPhaseRun run, PackagePrograms programs, PackageSetupPhase first, PackageSetupPhase last, CancellationToken cancellationToken)

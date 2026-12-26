@@ -363,3 +363,13 @@ SharedKernel.Packages.PackageManagerKind.Winget = 6 -> SharedKernel.Packages.Pac
 SharedKernel.Packages.DeclaredPackages.Only(SharedKernel.Packages.PackageManagerKind manager) -> SharedKernel.Packages.DeclaredPackages!
 SharedKernel.Packages.PackageSetup.Plan(SharedKernel.Packages.PackageManagerKind manager, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackageSetupPlan!>!
 SharedKernel.Packages.PackageInventory.CheckUpdates(SharedKernel.Packages.DeclaredPackages! declared, SharedKernel.Packages.MinimumReleaseAge! minimumAge, SharedKernel.Packages.NetworkAccess access, System.Func<SharedKernel.Packages.UpdateSources!>! createSources, bool includePinned, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackageUpdatesReport!>!
+SharedKernel.Packages.NixDaemonDeclaration
+SharedKernel.Packages.NixDaemonDeclaration.ArchiveDirectory.get -> string?
+SharedKernel.Packages.NixDaemonDeclaration.ArchiveSha256.get -> string!
+SharedKernel.Packages.NixDaemonDeclaration.ExperimentalFeatures.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Packages.NixDaemonDeclaration.InstallerSha256.get -> string!
+SharedKernel.Packages.NixDaemonDeclaration.Release.get -> string!
+SharedKernel.Packages.NixDaemonDeclaration.StateName.get -> string!
+SharedKernel.Packages.PackageSetupPhase.Nix = 10 -> SharedKernel.Packages.PackageSetupPhase
+SharedKernel.Packages.PackagesConfiguration.Nix.get -> SharedKernel.Packages.NixDaemonDeclaration?
+const SharedKernel.Packages.NixDaemonDeclaration.DefaultStateName = "sharedkernel" -> string!

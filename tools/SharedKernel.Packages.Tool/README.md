@@ -17,7 +17,7 @@ only from the absolute directories of `PATH` and from the declared `searchPaths`
 and `snap` always run from `/usr/bin`, and `brew` comes only from its declared prefix. PowerShell modules need `pwsh` 7.4 or later; with a `brew` section it is also
 looked up in `<prefix>/bin`. A manager with no declared package needs no tool. A
 missing tool is reported, and the other managers are still planned. The setup steps read the host with `/usr/bin/stat`, `sha256sum`, `cat`,
-`dpkg-query`, `flatpak` and `snap`, and need Linux; those of Homebrew and PowerShell modules also run on macOS, and WinGet needs Windows. `externals --execute` needs `xz`
+`dpkg-query`, `flatpak` and `snap`, and need Linux; those of Homebrew and PowerShell modules also run on macOS, WinGet needs Windows, and [Nix](#nix) needs Linux x64 with systemd. `externals --execute` needs `xz`
 for a `tar.xz` archive and `bzip2` for a `tar.bz2` archive or a `bz2` executable, and no other program.
 
 ## Installation
@@ -130,6 +130,7 @@ homebrew: turn off the Homebrew analytics (unprivileged)
 cargo: install ripgrep=14.1.0 (unprivileged)
 brew: install wget (unprivileged)
 modules: install the PowerShell module Pester 5.7.1 or later from PSGallery (unprivileged)
+nix: install Nix 2.30.0 in multi-user daemon mode and enable nix-command, flakes (elevated)
 brew: jq is installed and not declared; it is not changed.
 Preview only. Pass --execute to install.
 ```
@@ -141,8 +142,11 @@ declared sources of that manager are not in place, or Homebrew is not as declare
 cached credentials. An installed list that cannot be read stops the package changes on its side of the `elevation` phase. Everything is then read again, so exit code 0 means the declaration is met.
 
 The phases run in this order. Each one is read when it begins, so a manager that an earlier phase installed is used by a later one.
-Everything elevated runs first. The later installers run downloaded code as the account, so `sudo` forgets its cached credentials before the
-first of them starts, and the tool starts nothing elevated after that:
+Everything elevated except Nix runs first. The later installers run downloaded code as the account, so `sudo` forgets its cached credentials
+before the first of them starts. The [Nix](#nix) phase comes last: `sudo` asks for the password again, and forgets its credentials again afterwards.
+Ctrl+C and SIGTERM stop the running program, and `sudo -k` still runs. When that fails, the command
+prints an error with exit code 2; run `sudo -k` yourself. The command has 20 seconds to stop. After that the process ends with exit code 130
+for Ctrl+C or 143 for SIGTERM, and `sudo -k` may not have run, so run it yourself then too.
 
 | Phase | Declared in | What a step does | Privilege |
 | --- | --- | --- | --- |
@@ -151,11 +155,12 @@ first of them starts, and the tool starts nothing elevated after that:
 | `remotes` | `sources.flatpak` | Adds a system remote that does not exist, and reads it back. An address other than the declared one, or no signature verification, fails the step. | Elevated |
 | Packages of root | `packages` | Installs the `apt`, `flatpak`, and `snap` packages. | Elevated |
 | `connections` | `snapConnections` | Connects a snap plug that is not connected. | Elevated |
-| `elevation` | Always | Runs `sudo -k` once when an elevated program ran. It is listed only when it fails, and then no later phase is started or read. | Unprivileged |
+| `elevation` | Always | Runs `sudo -k` when an elevated program ran, and again after the `nix` phase when that used `sudo`. It is listed only when it fails, and then no later phase is started or read. | Unprivileged |
 | `tools` | `mise.tools` | Runs `mise use --global <name>@<version>` when no installed, active version matches. Node downloads are verified. | Unprivileged |
 | `homebrew` | `brew` | Runs `brew analytics off` when `disableAnalytics` is set and the analytics are on, and reads the state again. A forbidden or contradicting package is an error instead, and then nothing of Homebrew is changed. | Unprivileged |
 | Packages of the account | `packages` | Installs the `cargo`, `npm`, `brew`, and `winget` packages. | Unprivileged |
 | `modules` | `powershellModules` | Installs a module for the account when no installed version is at least the minimum. | Unprivileged |
+| `nix` | `nix` | Installs Nix in daemon mode, or enables its daemon socket or its experimental features. | Elevated |
 
 - A signing key is a file of the repository. It is refused when it is larger than 64 KiB, is behind a symbolic link, or differs from
   `keySha256`, and then nothing of its repository is written.
@@ -212,6 +217,41 @@ without removals.
 
 A run that is killed can leave the directory `/var/tmp/apt-bootstrap.<id>`, which belongs to root, and a directory
 `sharedkernel-packages-<id>` under the system temporary directory. Both are safe to delete when no run is active.
+
+### Nix
+
+The `nix` phase installs the upstream [Nix](https://nixos.org) release that the `nix` section pins, in multi-user daemon mode, and keeps its
+daemon and the declared experimental features enabled. It supports only Linux x64 on a host that systemd manages. On any other host a declared `nix` section is an error and changes nothing. The phase reads the
+host with `/usr/bin/stat`, `test`, `tail`, `sha256sum`, and `systemctl`, and unpacks with `tar` and `xz` from the system directories.
+
+- A host has Nix when `/nix/var/nix/profiles/default/bin/nix` or a `nix` on `PATH` exists. Its release is not compared with `release`, and
+  nothing upgrades or removes it. A `/nix` without a usable program is an error.
+- The archive `nix-<release>-x86_64-linux.tar.xz` comes from `https://releases.nixos.org`, up to 256 MiB, or from `archiveDirectory` when it
+  is there. It is unpacked only after it matches `archiveSha256`, and its `install` script starts only after that matches `installerSha256`.
+- The two pins cover exactly the bytes of the archive and the unpacked file `install`. The rest of the unpacked tree, which includes the other
+  scripts of the installer and the store that it copies as root, is not checked again before the installer runs. The tree is in a temporary
+  directory that only the account can enter, so a process of the same account can change it in that time.
+- The installer runs as the account with `--daemon --yes` and a fixed environment. It starts `sudo` itself and writes its progress to the
+  standard output and the standard error of `apply`.
+- An existing `/etc/nix/nix.conf` moves to `/etc/nix/nix.conf.<stateName>-before-install` while the installer runs, and then back with its
+  owner, mode, and content. Up to two lines are appended to it: `build-users-group = nixbld`, unless it already ends with that line, and
+  `extra-experimental-features = <features>`, when a declared feature is not in effect. When the installer fails before it creates `/nix`, the
+  file moves back unchanged.
+- An interrupted installation with a saved configuration is listed as `finish the interrupted Nix installation`, and the next `apply`
+  finishes it. When the configuration, the program, or the socket unit is not what the installer leaves, the step fails and names the saved
+  file, which stays. Only a saved configuration with the declared `stateName` is recognized, so a host on which another tool left an
+  installation in progress needs the name that this tool used.
+- The directory `/run/lock/<stateName>-nix-install` keeps two runs apart. A killed run can leave it, and the error of the next run names it.
+  Delete it when no installation is running.
+- `/etc`, `/etc/nix`, and the configuration files must belong to root, must not be writable for a group or others, and must be readable for
+  the account. Otherwise nothing is changed.
+- On a host with Nix, the pending steps are `enable and start nix-daemon.socket`, when neither the socket nor the service is enabled and
+  active, and `enable <features> in /etc/nix/nix.conf`, which appends a line `extra-experimental-features`. Features that only the
+  configuration of the account enables do not count. A daemon that does not answer is an error.
+- Without `experimentalFeatures`, no feature is checked or enabled. A feature that the installed release does not know never takes effect. The
+  line is then not appended a second time: the step fails with `<feature>: declared but not in effect`.
+- The phase runs after the installers of the account, and `sudo` asks for the password again. While it runs, a program that such an installer
+  left behind could use the cached credentials. The phase ends with `sudo -k`, before anything of the account is started again.
 
 ## External assets
 
@@ -322,7 +362,15 @@ this platform is installed as pinned.
     "disableAnalytics": true,
     "allowSudo": false
   },
-  "powershellModules": [{ "name": "Pester", "minimumVersion": "5.7.1", "repository": "PSGallery" }]
+  "powershellModules": [{ "name": "Pester", "minimumVersion": "5.7.1", "repository": "PSGallery" }],
+  "nix": {
+    "release": "2.30.0",
+    "archiveSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "installerSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "experimentalFeatures": ["nix-command", "flakes"],
+    "stateName": "sharedkernel",
+    "archiveDirectory": ".cache/downloads"
+  }
 }
 ```
 
@@ -378,6 +426,12 @@ holds at most 2048 printable ASCII characters, without spaces, backslashes, and 
 | `powershellModules[].name` | A module name without wildcards. Names are compared without case. |
 | `powershellModules[].minimumVersion` | Two to four numbers. Any installed version from this one satisfies the entry. |
 | `powershellModules[].repository` | The registered PowerShell repository to install from, such as `PSGallery`. |
+| `nix.release` | The upstream release to install, three numbers. |
+| `nix.archiveSha256` | The SHA-256 of `nix-<release>-x86_64-linux.tar.xz`, 64 hexadecimal digits. |
+| `nix.installerSha256` | The SHA-256 of the file `install` in that archive, 64 hexadecimal digits. |
+| `nix.experimentalFeatures` | Optional: names of lower-case letters, digits, and `-` that the system configuration must enable. Without it no feature is checked. |
+| `nix.stateName` | Optional: a plain identifier in the paths of the saved configuration and the lock; `sharedkernel` by default. An interrupted installation is found only under the name that it started with. |
+| `nix.archiveDirectory` | Optional: a directory, relative to the repository root with `/` separators, that is searched for the archive before a download. Nothing is written there, and an archive with another digest is an error. |
 
 ### External asset configuration
 
@@ -434,7 +488,7 @@ Control characters are not allowed in `target`, `url`, `localSource`, `ignoredFi
 | --- | --- |
 | 0 | Every declared package is installed, and no setup step is pending. |
 | 1 | A setup step is pending, or a declared package is missing or at another version. Nothing else is wrong. |
-| 2 | The result cannot be known: a package has more than one owner, the configuration is invalid or missing, a tool is not on `PATH` or cannot be used on this host, WinGet or Homebrew would run elevated, Homebrew is not as declared, a signing key does not match its pin, a Flatpak remote has another address or no signature verification, search paths are declared and the home directory is unknown, `--root` is not an existing directory, or a tool failed, ran too long, wrote too much, or printed something unreadable. |
+| 2 | The result cannot be known: a package has more than one owner, the configuration is invalid or missing, a tool is not on `PATH` or cannot be used on this host, WinGet or Homebrew would run elevated, Homebrew is not as declared, a signing key does not match its pin, a Flatpak remote has another address or no signature verification, a declared Nix cannot be installed or used on this host, search paths are declared and the home directory is unknown, `--root` is not an existing directory, or a tool failed, ran too long, wrote too much, or printed something unreadable. |
 
 For `apply` without `--execute` the codes are those of `plan`. With `--execute`, 0 means the second read found every
 declared package and no pending step, and 2 means a step or change failed, was refused or is unsupported, or something is still

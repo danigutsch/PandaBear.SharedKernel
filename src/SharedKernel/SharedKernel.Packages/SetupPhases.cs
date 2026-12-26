@@ -27,10 +27,11 @@ internal sealed class SetupPhases(PackagesConfiguration configuration, PackageSe
                 Prepares: PackageManagerKind.Brew),
             new(PackageSetupPhase.Modules, new PowerShellModuleSetup(
                 setup.PowerShellModules, programs, programs.Wrap(observer), programs.Wrap(host.Installer), host.HomeDirectory).Observe),
+            new(PackageSetupPhase.Nix, new NixDaemonSetup(setup.Nix, host, _privileged).Observe),
         ];
     }
 
-    /// <summary>Makes <c>sudo</c> forget its cached credentials when a step or a package used them.</summary>
+    /// <summary>Makes <c>sudo</c> forget its cached credentials when a step or a package used them since the last time.</summary>
     public async Task<Result> EndElevation(CancellationToken cancellationToken) => await _privileged.Forget(host.Observer, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Gets the programs of the phases up to <see cref="PackageSetupPhase.Elevation"/>.</summary>

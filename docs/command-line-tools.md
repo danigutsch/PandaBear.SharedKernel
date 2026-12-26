@@ -157,12 +157,13 @@ non-interactive commands and to how they start a UI.
   [packages tool README](../tools/SharedKernel.Packages.Tool/README.md#configuration) describes the format. The optional
   `minimumReleaseAgeDays` (0 to 3650) is the default age for `dotnet syspackages updates`, which makes no network
   request unless `--allow-network` is given and skips pinned packages unless `--include-pinned` is given. `--manager <manager>` limits `updates` and `review` to one package manager. `dotnet syspackages apply` previews the installations and changes the machine
-  only with `--execute`, with `sudo` only when `--allow-elevation` is given too. All elevated work comes first,
-  and `sudo` forgets its cached credentials before an installer of the account starts. Homebrew and WinGet packages
+  only with `--execute`, with `sudo` only when `--allow-elevation` is given too. All elevated work except that of Nix comes first,
+  and `sudo` forgets its cached credentials before an installer of the account starts. Nix, which the optional `nix` section pins, comes last:
+  `sudo` asks again, and forgets its credentials again afterwards. Homebrew and WinGet packages
   install without elevation, and WinGet is refused in an elevated process. The optional sections `sources`,
-  `prerequisites`, `downloads`, `snapConnections`, `mise`, `brew`, and `powershellModules` declare what `apply` prepares around the
+  `prerequisites`, `downloads`, `snapConnections`, `mise`, `brew`, `powershellModules`, and `nix` declare what `apply` prepares around the
   packages: vendor apt repositories, Flatpak remotes, packages that provide package managers, pinned `.deb` files, snap connections,
-  mise tools, the use of Homebrew, and PowerShell modules. `dotnet syspackages externals` reads
+  mise tools, the use of Homebrew, PowerShell modules, and the Nix release. `dotnet syspackages externals` reads
   `.config/sharedkernel-externals.json`: release archives and executables, each with an HTTPS address, the SHA-256 of the
   download, and the digest of the installed content. An archive can list further digests in `acceptedTreeSha256` for a tool that
   rearranges its own installed directory; they never apply to a fresh extraction. It previews by default and downloads and installs only with `--execute`.

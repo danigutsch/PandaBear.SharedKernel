@@ -41,7 +41,7 @@ internal sealed class SudoProcessRunner(IProcessRunner inner) : IProcessRunner
     /// <param name="cancellationToken">Cancels the work.</param>
     public async Task<Result> Forget(IProcessRunner observer, CancellationToken cancellationToken)
     {
-        if (!_hasRun || !await SystemProgram.Exists(observer, "sudo", cancellationToken).ConfigureAwait(false))
+        if (!_hasRun || await IsMissing(observer, cancellationToken).ConfigureAwait(false))
         {
             return Result.Ok();
         }
@@ -49,5 +49,16 @@ internal sealed class SudoProcessRunner(IProcessRunner inner) : IProcessRunner
         var (_, failure) = await PackageReaderSupport.Run(inner, Sudo, "sudo", ["-k"], cancellationToken).ConfigureAwait(false);
         _hasRun = failure is not null;
         return failure is null ? Result.Ok() : Result.Error($"{failure} No program of the account was started, because it could elevate with them.");
+    }
+
+    /// <summary>Reports whether <c>sudo</c> certainly does not exist. Any other failure to read it counts as existing.</summary>
+    private static async Task<bool> IsMissing(IProcessRunner observer, CancellationToken cancellationToken)
+    {
+        var (_, failure) = await PackageReaderSupport.Run(observer, "/usr/bin/stat", "stat", ["--format=%f", "--", Sudo], cancellationToken).ConfigureAwait(false);
+
+        // WHY: The error of a stat that cannot start can end with the same words, and says nothing about sudo.
+        return failure is not null
+            && failure.StartsWith("stat failed", StringComparison.Ordinal)
+            && failure.Contains("No such file or directory", StringComparison.Ordinal);
     }
 }

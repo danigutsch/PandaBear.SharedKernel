@@ -39,8 +39,7 @@ internal static class ExternalsCommand
                 using var client = createClient();
                 return await Run(
                     root, host.Externals(client, home, root), parseResult.GetValue(executeOption), output, error, cancellationToken).ConfigureAwait(false);
-            },
-            cancellationToken).ConfigureAwait(false));
+            }).ConfigureAwait(false));
         return command;
     }
 

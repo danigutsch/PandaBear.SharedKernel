@@ -51,8 +51,7 @@ internal static class UpdatesCommand
                 createSources,
                 output,
                 error,
-                cancellationToken).ConfigureAwait(false),
-            cancellationToken).ConfigureAwait(false));
+                cancellationToken).ConfigureAwait(false)).ConfigureAwait(false));
         return command;
     }
 

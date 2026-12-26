@@ -26,6 +26,19 @@ internal static class PinnedAsset
         }
     }
 
+    /// <summary>Returns the content of a repository file after it passed its SHA-256.</summary>
+    /// <exception cref="InvalidDataException">The content is over the limit or differs from its pin.</exception>
+    /// <exception cref="InvalidOperationException">A symbolic link is on the path.</exception>
+    /// <exception cref="IOException">The file cannot be read.</exception>
+    public static async Task<byte[]> ReadFile(string repositoryRoot, RepositoryPath path, string sha256, int maxBytes, CancellationToken cancellationToken)
+    {
+        var content = await BoundedReader.ReadFile(path.ResolveUnder(repositoryRoot), maxBytes, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidDataException($"The bundled file is larger than {maxBytes} bytes.");
+        return SHA256.HashData(content).AsSpan().SequenceEqual(Convert.FromHexString(sha256))
+            ? content
+            : throw new InvalidDataException("The bundled file does not match its pinned digest.");
+    }
+
     /// <summary>Returns the content of <paramref name="url"/> after it passed its SHA-256.</summary>
     /// <exception cref="HttpRequestException">The download fails.</exception>
     /// <exception cref="InvalidDataException">The content is over the limit or differs from its pin.</exception>
