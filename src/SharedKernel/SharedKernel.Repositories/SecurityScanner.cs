@@ -111,7 +111,10 @@ public static class SecurityScanner
         }
     }
 
-    private static async Task<int> RunProcess(ProcessStartInfo startInfo, CancellationToken cancellationToken)
+    /// <summary>Runs a scanner, discards what it writes, and stops it after ten minutes.</summary>
+    /// <exception cref="InvalidOperationException">The scanner cannot start.</exception>
+    /// <exception cref="TimeoutException">The scanner ran longer than ten minutes.</exception>
+    internal static async Task<int> RunProcess(ProcessStartInfo startInfo, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("Could not start Gitleaks.");

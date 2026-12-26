@@ -1685,6 +1685,29 @@ dotnet repo verify-devcontainer --devcontainer-cli /usr/local/bin/devcontainer -
 `security scan --root <path> --output <directory>` also scans current source with Gitleaks.
 See the [security baseline](../../docs/security-baseline.md) for configuration and exit codes.
 
+`security scan-history` scans commits, not current files, with the `gitleaks` of `PATH`:
+
+```sh
+repo security scan-history full
+repo security scan-history range "$BASE_SHA" "$HEAD_SHA"
+repo security scan-history push "$BEFORE_SHA" "$AFTER_SHA" --config ci/gitleaks.toml
+```
+
+- `full` selects `HEAD` and every fetched branch, remote-tracking branch and tag, for a scheduled scan.
+- `range` selects the commits of a pull request, from its base to its head. `HEAD` must be the head.
+- `push` selects the commits between the previous and the new tip. Forty zeros as the previous tip select the whole
+  ancestry of a new branch. A previous tip that the checkout does not hold, as after a rewrite, selects all fetched
+  history.
+- Commit IDs are full lowercase SHA-1 IDs, and the checkout holds the whole history: fetch with depth 0.
+- The scanner reads an isolated copy of the verified objects with a reduced environment. It compares a merge with each of
+  its parents, so a value that only a merge resolution brings back is found. The `.gitleaksignore` and the
+  `gitleaks:allow` comments of the commits do not apply; exceptions belong in the configuration of `--config`.
+- A `--config` file inside the work tree belongs to the commits that are scanned: a pull request can change it and so
+  allow its own finding. For the job of a pull request, name a file outside the checkout, such as one of the job image,
+  or review every change to that file.
+- Nothing that Git or the scanner writes is printed, because it can quote file names and matched values. Exit 0 means a
+  clean history, 1 a finding, and 2 a selection that names no history or a scan that did not complete.
+
 ## NuGet upgrade trials
 
 Use `dependency trial-upgrade` to test a coordinated package change under the repository's pinned .NET SDK.

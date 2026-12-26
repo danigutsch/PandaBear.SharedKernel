@@ -378,6 +378,7 @@
           "src/SharedKernel/SharedKernel.Repositories/ScaffoldPackageId.cs",
           "src/SharedKernel/SharedKernel.Repositories/ScaffoldToolManifest.cs",
           "src/SharedKernel/SharedKernel.Repositories/SdkVersion.cs",
+          "src/SharedKernel/SharedKernel.Repositories/SecretHistoryScanner.cs",
           "src/SharedKernel/SharedKernel.Repositories/SecurityScanner.cs",
           "src/SharedKernel/SharedKernel.Repositories/TargetFrameworkConfiguration.cs",
           "src/SharedKernel/SharedKernel.Repositories/TargetFrameworkEvaluation.cs",
