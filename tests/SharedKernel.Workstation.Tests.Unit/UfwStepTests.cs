@@ -164,6 +164,176 @@ public sealed class UfwStepTests
     }
 
     [Fact]
+    public async Task A_rule_for_a_network_is_added_once_and_only_for_ipv4()
+    {
+        // Arrange
+        using var host = UfwScenario.Active(ipv6: true);
+        UfwRule local = new("8443/tcp", "allow", from: "192.0.2.0/24");
+
+        // Act
+        var report = await StepRun.Apply(host.Step(local));
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Failure());
+        report.Steps[0].Executions.ShouldHaveSingleItem().Description.ShouldBe("add the ufw rule allow 8443/tcp from 192.0.2.0/24");
+        host.Changes.ShouldBe(["allow from 192.0.2.0/24 to any port 8443 proto tcp"]);
+    }
+
+    [Theory]
+    [InlineData("8443/tcp DENY Anywhere")]
+    [InlineData("8443/tcp ALLOW Anywhere")]
+    [InlineData("8443 ALLOW 192.0.2.0/24")]
+    [InlineData("8443/tcp DENY 192.0.2.7")]
+    [InlineData("8443/tcp ALLOW 192.0.0.0/16")]
+    [InlineData("Anywhere DENY 192.0.2.0/25")]
+    public async Task An_earlier_rule_for_a_part_of_the_network_blocks_the_step(string row)
+    {
+        // Arrange
+        using var host = UfwScenario.Active(ipv6: false, row, "8443/tcp ALLOW 192.0.2.0/24");
+
+        // Act
+        var observation = await StepRun.Plan(host.Step(new UfwRule("8443/tcp", "allow", from: "192.0.2.0/24")));
+
+        // Assert
+        observation.Reason.ShouldStartWith($"The existing ufw rule \"{row}\" conflicts with allow 8443/tcp from 192.0.2.0/24.", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("8443/tcp on eth0 DENY Anywhere")]
+    [InlineData("8443/tcp DENY Anywhere on eth0")]
+    [InlineData("8443/tcp on eth0 ALLOW IN 192.0.2.0/24")]
+    [InlineData("8000:9000/tcp DENY Anywhere")]
+    [InlineData("80,8443/tcp DENY Anywhere")]
+    [InlineData("8000:9000 ALLOW Anywhere")]
+    [InlineData("198.51.100.7 8443/tcp DENY Anywhere")]
+    [InlineData("198.51.100.7 DENY Anywhere")]
+    [InlineData("Anywhere on eth0 DENY Anywhere")]
+    [InlineData("8443/tcp DENY Anywhere 1024/tcp")]
+    [InlineData("Example 8443 DENY Anywhere")]
+    [InlineData("8443/tcp BLOCK Anywhere")]
+    public async Task An_earlier_row_that_covers_the_port_in_any_shape_blocks_both_kinds_of_rules(string row)
+    {
+        // Arrange
+        using var host = UfwScenario.Active(ipv6: false, row, "8443/tcp ALLOW Anywhere");
+        using var local = UfwScenario.Active(ipv6: false, row, "8443/tcp ALLOW 192.0.2.0/24");
+
+        // Act
+        var anywhere = await StepRun.Plan(host.Step(Web));
+        var network = await StepRun.Plan(local.Step(new UfwRule("8443/tcp", "allow", from: "192.0.2.0/24")));
+
+        // Assert
+        anywhere.Reason!.ShouldStartWith($"The existing ufw rule \"{row}\" conflicts with allow 8443/tcp.", StringComparison.Ordinal);
+        network.Reason!.ShouldStartWith($"The existing ufw rule \"{row}\" conflicts with allow 8443/tcp from 192.0.2.0/24.", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("8443/udp on eth0 DENY Anywhere")]
+    [InlineData("8000:8100/tcp DENY Anywhere")]
+    [InlineData("80,443/tcp DENY Anywhere")]
+    [InlineData("8443/tcp DENY OUT Anywhere")]
+    [InlineData("8443/tcp DENY FWD Anywhere")]
+    [InlineData("8443/tcp (v6) DENY Anywhere (v6)")]
+    [InlineData("Example Full DENY Anywhere")]
+    [InlineData("8443/tcp DENY 198.51.100.0/24")]
+    [InlineData("8443/tcp DENY 2001:db8::/32")]
+    public async Task An_earlier_row_for_other_or_narrower_traffic_keeps_the_rule_satisfied(string row)
+    {
+        // Arrange
+        using var host = UfwScenario.Active(ipv6: false, row, "8443/tcp ALLOW Anywhere (log)");
+
+        // Act
+        var observation = await StepRun.Plan(host.Step(Web));
+
+        // Assert
+        observation.Kind.ShouldBe(ObservationKind.Satisfied, observation.Reason ?? string.Empty);
+    }
+
+    [Theory]
+    [InlineData("ufw deny 8000:9000/tcp", false)]
+    [InlineData("ufw deny in on eth0 to any port 8443 proto tcp", false)]
+    [InlineData("ufw deny log from any to any port 80,8443 proto tcp comment 'example'", false)]
+    [InlineData("ufw deny from any port 1024 to 198.51.100.7 port 8443", false)]
+    [InlineData("ufw deny from any to any app 'Example 8443'", false)]
+    [InlineData("ufw block 8443", false)]
+    [InlineData("ufw deny out 8443/tcp", true)]
+    [InlineData("ufw deny out on eth0 to any port 8443", true)]
+    [InlineData("ufw route deny in on eth0 to any port 8443", true)]
+    [InlineData("ufw deny 'Example Full'", true)]
+    [InlineData("ufw deny 8443/udp", true)]
+    public async Task A_stored_rule_that_covers_the_port_in_any_shape_keeps_ufw_disabled(string stored, bool isAccepted)
+    {
+        // Arrange
+        using var host = UfwScenario.Inactive();
+        host.Added = $"Added user rules (see 'ufw status' for running firewall):\n{stored}\n";
+
+        // Act
+        var anywhere = await StepRun.Plan(host.Step(Web));
+        var network = await StepRun.Plan(host.Step(new UfwRule("8443/tcp", "allow", from: "192.0.2.0/24")));
+
+        // Assert
+        var expected = isAccepted ? ObservationKind.Changes : ObservationKind.Blocked;
+        anywhere.Kind.ShouldBe(expected);
+        network.Kind.ShouldBe(expected);
+        host.Changes.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("8443/tcp DENY 198.51.100.0/24")]
+    [InlineData("8443/udp DENY 192.0.2.0/24")]
+    [InlineData("8443/tcp DENY 2001:db8::/32")]
+    public async Task A_rule_for_other_traffic_does_not_matter_to_a_network(string row)
+    {
+        // Arrange
+        using var host = UfwScenario.Active(ipv6: false, row, "8443/tcp ALLOW 192.0.2.0/24");
+
+        // Act
+        var observation = await StepRun.Plan(host.Step(new UfwRule("8443/tcp", "allow", from: "192.0.2.0/24")));
+
+        // Assert
+        observation.Kind.ShouldBe(ObservationKind.Satisfied, observation.Reason ?? string.Empty);
+    }
+
+    [Theory]
+    [InlineData("ufw allow 8443/tcp", false)]
+    [InlineData("ufw deny from 192.0.2.0/25 to any port 8443", false)]
+    [InlineData("ufw deny from 192.0.2.0/24 to any port 8443 proto tcp", false)]
+    [InlineData("ufw allow from 192.0.2.0/24 to any port 8443 proto tcp", true)]
+    [InlineData("ufw deny from 192.0.2.0/24 to any port 8443 proto udp", true)]
+    [InlineData("ufw deny from 198.51.100.0/24 to any port 8443 proto tcp", true)]
+    public async Task A_stored_rule_for_a_part_of_the_network_decides_whether_ufw_may_be_enabled(string stored, bool isAccepted)
+    {
+        // Arrange
+        using var host = UfwScenario.Inactive();
+        host.Added = $"Added user rules (see 'ufw status' for running firewall):\n{stored}\n";
+
+        // Act
+        var observation = await StepRun.Plan(host.Step(new UfwRule("8443/tcp", "allow", from: "192.0.2.0/24")));
+
+        // Assert
+        observation.Reason.ShouldBe(isAccepted
+            ? null
+            : $"The existing ufw rule \"{stored}\" conflicts with allow 8443/tcp from 192.0.2.0/24. Review the rules and their order, and then run again.");
+    }
+
+    [Theory]
+    [InlineData("192.0.2.1/24")]
+    [InlineData("192.0.2.1")]
+    [InlineData("0.0.0.0/0")]
+    [InlineData("2001:db8::/32")]
+    [InlineData("example")]
+    public void A_network_that_ufw_would_print_in_another_way_is_refused(string from)
+    {
+        // Arrange
+        Action create = () => _ = new UfwStep(new UfwDeclaration([new UfwRule("8443/tcp", "allow", from: from)]), ScriptedProcessRunner.InOrder());
+
+        // Act
+        var exception = create.ShouldThrow<ArgumentException>();
+
+        // Assert
+        exception.Message.ShouldStartWith("rules[0].from must be an IPv4 network in CIDR notation", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_declaration_without_rules_is_refused_because_enabling_ufw_could_cut_the_connection()
     {
         // Arrange

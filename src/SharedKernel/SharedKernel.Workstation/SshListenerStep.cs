@@ -22,7 +22,7 @@ public sealed class SshListenerStep : IConvergenceStep
     private readonly IProcessRunner _privileged;
 
     /// <summary>Creates the step.</summary>
-    /// <param name="declaration">The listener.</param>
+    /// <param name="declaration">The listener. From a file it must come from <see cref="WorkstationConfiguration.ReadTrusted"/>, because root acts on it.</param>
     /// <param name="root">
     /// The absolute repository root that the hardening file is below, with its symbolic links resolved by the caller. A path that still has one
     /// blocks the step.
@@ -81,10 +81,17 @@ public sealed class SshListenerStep : IConvergenceStep
     {
         var source = await TrustedSource.Read(_root, RepositoryPath.Parse(_declaration.Hardening), cancellationToken).ConfigureAwait(false);
         var rendered = SshListenerFiles.Render(_declaration, TemplateText.Decode(source.Span), _home);
+        SystemFile.RequireDirectories(SystemRoot, SshListenerFiles.Accepted);
         List<SshSystemFile> files = [];
         foreach (var (path, content) in rendered)
         {
+            SystemFile.RequireDirectories(SystemRoot, path);
             var previous = await InstalledFile.ReadSystem(Path.Join(SystemRoot, path), cancellationToken).ConfigureAwait(false);
+            if (previous is not null)
+            {
+                await SystemFile.RequireRoot(_observer, SystemRoot, path, cancellationToken).ConfigureAwait(false);
+            }
+
             SshSystemFile file = new(path, Encoding.UTF8.GetBytes(content), previous);
             if (file.IsForeign && InstalledFile.Status(Path.Join(SystemRoot, file.Backup)) is not null)
             {

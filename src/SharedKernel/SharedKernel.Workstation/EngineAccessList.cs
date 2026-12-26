@@ -1,0 +1,35 @@
+namespace SharedKernel.Workstation;
+
+/// <summary>The owner and the access control list of a Windows object, and what an engine identity requires of them. Every check fails closed.</summary>
+/// <param name="Owner">The security identifier of the owner, or <see langword="null"/>.</param>
+/// <param name="IsProtected">Whether the list takes no entries from its parent.</param>
+/// <param name="IsLink">Whether the object is a reparse point, such as a junction.</param>
+/// <param name="Rules">The entries.</param>
+internal sealed record EngineAccessList(string? Owner, bool IsProtected, bool IsLink, IReadOnlyList<EngineAccessRule> Rules)
+{
+    private const string Administrators = "S-1-5-32-544";
+    private const string LocalSystem = "S-1-5-18";
+    private const uint ReadData = 0x00000001;
+
+    /// <summary>To write, delete, or replace the object or its content, to change its rules or owner, and the generic rights that include these.</summary>
+    private const uint Change = 0x00000002 | 0x00000004 | 0x00000010 | 0x00000040 | 0x00000100 | 0x00010000 | 0x00040000 | 0x00080000 | 0x10000000 | 0x40000000;
+
+    /// <summary>Reports whether the object belongs to an account and only that account has access. A directory must also not inherit entries.</summary>
+    /// <param name="account">The security identifier of the account.</param>
+    /// <param name="isDirectory">Whether the object is a directory.</param>
+    public bool IsPrivateTo(string account, bool isDirectory) =>
+        !IsLink
+        && Owner == account
+        && (IsProtected || !isDirectory)
+        && Rules.All(rule => rule.IsAllowed && rule.Account == account)
+        && Rules.Any(static rule => !rule.IsForContentOnly && (rule.Rights & (ReadData | 0x10000000 | 0x80000000)) != 0);
+
+    /// <summary>Reports whether only the account, the administrators, and the system can change a directory on the way to the identity.</summary>
+    /// <param name="account">The security identifier of the account.</param>
+    public bool IsTrustedAncestor(string account) =>
+        !IsLink
+        && IsTrusted(Owner, account)
+        && Rules.All(rule => !rule.IsAllowed || rule.IsForContentOnly || (rule.Rights & Change) == 0 || IsTrusted(rule.Account, account));
+
+    private static bool IsTrusted(string? identifier, string account) => identifier is Administrators or LocalSystem || identifier == account;
+}

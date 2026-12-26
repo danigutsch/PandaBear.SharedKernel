@@ -6,9 +6,13 @@ namespace SharedKernel.Packages;
 /// <param name="Forbidden">Optional. The formulae and casks that must be neither declared nor installed.</param>
 /// <param name="DisableAnalytics">Optional. Whether <c>apply</c> turns the Homebrew analytics off.</param>
 /// <param name="AllowSudo">Optional. Whether Homebrew itself may start <c>sudo</c>, which some casks need.</param>
+/// <param name="ServiceOwner">Optional. The account that owns the prefix and as which <c>brew</c> runs.</param>
+/// <param name="ExcludedOwner">Optional. The account whose prefix is left alone: Homebrew is left out while it owns the prefix.</param>
 internal sealed record HomebrewDocument(
     string? Prefix = null,
     string[]? Casks = null,
     string[]? Forbidden = null,
     bool DisableAnalytics = false,
-    bool AllowSudo = false);
+    bool AllowSudo = false,
+    string? ServiceOwner = null,
+    string? ExcludedOwner = null);

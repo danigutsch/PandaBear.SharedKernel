@@ -30,7 +30,7 @@ internal static class ApplyCommand
         command.SetAction(async (parseResult, cancellationToken) => await PackagesCommandLine.Execute(
             parseResult,
             async (output, error) => await Run(
-                rootOption.GetExistingDirectory(parseResult),
+                PackagesCommandLine.Root(rootOption, parseResult),
                 parseResult.GetValue(executeOption),
                 parseResult.GetValue(elevationOption),
                 host,

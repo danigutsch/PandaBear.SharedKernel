@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Text;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Packages;
@@ -5,6 +7,8 @@ namespace SharedKernel.Packages;
 /// <summary>The programs, directories, and downloads of the host that <see cref="PackageSetup"/> prepares.</summary>
 public sealed class PackageSetupHost
 {
+    private const int OutputLimit = 16 * 1024 * 1024;
+
     /// <summary>Creates the description of a host.</summary>
     /// <param name="executables">Finds the unprivileged programs. Elevated programs run from fixed system paths instead.</param>
     /// <param name="observer">Runs the read-only programs; hosts pass <see cref="BoundedProcessRunner"/>.</param>
@@ -14,7 +18,7 @@ public sealed class PackageSetupHost
     /// Give the client a timeout above ten minutes, which is the limit of one download, and let it follow HTTPS redirects.
     /// </param>
     /// <param name="homeDirectory">The absolute home directory, in which the unprivileged programs start and that search paths are relative to. The root of a file system means that it is unknown; search paths are then a problem of the plan and are not used.</param>
-    /// <param name="repositoryRoot">The absolute directory that key files are relative to.</param>
+    /// <param name="repositoryRoot">The absolute directory that key files are relative to. Except on Windows, its path must not lead through a symbolic link.</param>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">A directory is not an absolute path.</exception>
     public PackageSetupHost(
@@ -49,6 +53,12 @@ public sealed class PackageSetupHost
     /// </summary>
     public bool? IsElevated { get; init; }
 
+    /// <summary>
+    /// Gets what runs the changing Homebrew commands of a declared <c>brew.serviceOwner</c>: a process with a standard input, which returns
+    /// its exit code and captured output. The default ends the process after one hour or above 16 MiB of output.
+    /// </summary>
+    public Func<ProcessStartInfo, ReadOnlyMemory<byte>, CancellationToken, Task<ProcessOutput>> RunWithInput { get; init; } = RunBoundedWithInput;
+
     /// <summary>Gets the lookup of unprivileged programs.</summary>
     internal IExecutableResolver Executables { get; }
 
@@ -72,4 +82,12 @@ public sealed class PackageSetupHost
 
     /// <summary>Gets whether the programs would run elevated, after the default.</summary>
     internal bool RunsElevated => IsElevated ?? Environment.IsPrivilegedProcess;
+
+    /// <summary>Runs a real process with <paramref name="standardInput"/> for at most one hour.</summary>
+    internal static async Task<ProcessOutput> RunBoundedWithInput(ProcessStartInfo startInfo, ReadOnlyMemory<byte> standardInput, CancellationToken cancellationToken)
+    {
+        var output = await new BoundedProcessRunner(TimeSpan.FromHours(1))
+            .Capture(startInfo, standardInput, OutputLimit, OutputLimit, cancellationToken).ConfigureAwait(false);
+        return new ProcessOutput(output.ExitCode, Encoding.UTF8.GetString(output.StandardOutput.Span), output.StandardError);
+    }
 }

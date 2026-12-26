@@ -31,6 +31,9 @@ public sealed class DeclaredPackages : ValueObject
     /// <returns>The declaration without the packages of the other managers.</returns>
     public DeclaredPackages Only(PackageManagerKind manager) => new([.. _groups.Where(group => group.Manager == manager)]);
 
+    /// <summary>Returns the declaration without the packages of <paramref name="manager"/>.</summary>
+    internal DeclaredPackages Without(PackageManagerKind manager) => new([.. _groups.Where(group => group.Manager != manager)]);
+
     /// <summary>Returns the declaration of the managers that <paramref name="phase"/> installs.</summary>
     internal DeclaredPackages In(PackageSetupPhase phase) => new([.. _groups.Where(group => PackageSetup.PhaseOf(group.Manager) == phase)]);
 

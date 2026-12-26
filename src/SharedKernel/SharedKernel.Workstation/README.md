@@ -15,6 +15,15 @@ with its own steps in a `ConvergenceRun`. Targets .NET 11.
 | `SshClientStep` | hosts with pinned keys that the SSH client of the account knows |
 | `AuthorizedKeysStep` | public keys that may log in to the account, beside the entries that it does not manage |
 | `SshListenerStep` | the OpenSSH server of Debian or Ubuntu, which listens only while the account has an authorized key |
+| `EngineIdentityStep` | the certificate and the private key of one end of a TLS connection to a container engine |
+| `EngineServerStep` | a systemd user unit that offers rootless Podman at the loopback address, only with TLS and a client certificate |
+| `EngineClientStep` | the Podman connection and the Docker variables of a Windows account for that engine |
+| `WslConfStep` | keys of `/etc/wsl.conf` |
+| `WslJournalStep` | limits of systemd-journald in a WSL distribution |
+| `SystemFilesStep` | files below `/etc` that root installs from the repository |
+
+`WslHealthCheck` compares the processors, the memory, and the journal limits of a WSL distribution with the declaration, and
+`WslHealthNotifier` sends its problems to an HTTPS address. Neither changes the host.
 
 `PodmanPrune` removes unused resources of the local rootless Podman, and `GitHubCliBridge` prepares the GitHub CLI with the
 login that another installation keeps in its keyring. Neither is a step, because neither has a state to compare.
@@ -52,14 +61,38 @@ runs as the same account and can start the program of `credentialCli` itself. Th
 [tool README](../../../tools/SharedKernel.Workstation.Tool/README.md#github-cli-bridge) lists what it refuses and what it does
 not prevent.
 
+## Container engine
+
+`EngineIdentity.ParseDocument` accepts one certificate that a private authority issued directly for exactly one end of the
+connection, and its messages quote nothing of it. `EngineIdentityStep` publishes the files together under a lock that
+`EngineServerStep` and `EngineClientStep` also take. On Linux the directory has the permissions `0700` and each new file `0600`. On
+Windows only the account is in the access control lists. `EngineClientStep` reads and sets variables through
+`IEngineClientEnvironment`. The [tool README](../../../tools/SharedKernel.Workstation.Tool/README.md#container-engine) has the
+document, the checks of the certificates, and the limits.
+
+`WslHealthNotifier` takes the secret as a string, which cannot be cleared from memory. A handler that you pass decides about
+redirects, cookies, and revocation itself; the default one follows no redirect.
+
 ## Elevation
 
 `UfwStep` and `LibvirtNetworksStep` run every program through the runner that they get, also to read. For an apply, pass a
 `SudoProcessRunner` of `SharedKernel.Processes`. A preview of `UfwStep` needs one with `NonInteractive`, because only root can
 read ufw; a preview of `LibvirtNetworksStep` can run as the account. Call `Forget` of the runner when either run ends, because
 even a preview extends credentials that `sudo` still has.
-`SshListenerStep` reads as the account through its own runner, and uses the elevated one only for changes.
-It is one change that is undone as a whole when a part fails, and it needs the private runtime directory of the account to stage files.
+`SshListenerStep`, `WslConfStep`, `WslJournalStep`, and `SystemFilesStep` read as the account through their own runner, and use the elevated one only for changes.
+Each is one change that is undone as a whole when a part fails, and it needs the private runtime directory of the account to stage files.
+
+Root acts on the declarations of these six steps. A host that builds the steps itself and reads the declarations from the file must use
+`ReadTrusted`, which refuses a configuration that another account could change. `WorkstationConfiguration.Read` does not check that, and
+the steps cannot tell where a declaration comes from:
+
+```csharp
+var configuration = await WorkstationConfiguration.ReadTrusted(FilePaths.ResolveLinks(root), cancellationToken);
+```
+
+Use it also for a declaration whose `WslHealthNotifier` gets a secret, and in an elevated process on Windows. `FilePaths` is in
+`SharedKernel.IO`.
+
 The changes of `AcPowerStep` and `HyperVFirewallStep` need a process that is already elevated. All of these changes have the
 privilege `Elevated`, so a `ConvergenceRun` denies them until its caller authorizes elevation.
 
@@ -74,7 +107,7 @@ path instead.
 
 ## Platforms
 
-Every type loads on every platform. `WindowsAcPowerStore` and `HyperVFirewallStep` work on Windows, `HomeFilesStep` everywhere, `SshClientStep` on Linux and macOS, and the others on Linux.
+Every type loads on every platform. `WindowsAcPowerStore`, `HyperVFirewallStep`, and `EngineClientStep` work on Windows, `EngineIdentityStep` on Linux and Windows, `HomeFilesStep` everywhere, `SshClientStep` on Linux and macOS, and the others on Linux.
 `WindowsAcPowerStore` writes its marker below the registry key that the declaration names, and nothing else there.
 
 The library uses source-generated JSON and platform calls, so it supports trimming and NativeAOT.

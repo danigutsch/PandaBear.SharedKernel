@@ -1,3 +1,5 @@
+using System.Runtime.Versioning;
+
 namespace SharedKernel.Workstation.Tool.Tests.Component;
 
 /// <summary>Tests the exit codes and the output of the plan and apply commands.</summary>
@@ -162,6 +164,26 @@ public sealed class StepCommandTests
         // Assert
         run.ExitCode.ShouldBe(exitCode, run.Error);
         store.IsActivated.ShouldBe(isElevated);
+    }
+
+    [LinuxTheory]
+    [InlineData("power", "apply")]
+    [InlineData("hyperv-firewall", "apply", "--distribution", "Example")]
+    [SupportedOSPlatform("linux")]
+    public async Task An_elevated_process_refuses_a_configuration_that_another_account_can_change(params string[] arguments)
+    {
+        // Arrange
+        FakePowerStore store = new();
+        using WorkstationHarness harness = new(Power) { IsWindows = true, IsElevated = true, PowerStore = store };
+        File.SetUnixFileMode(Path.Join(harness.Root, ".config"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupWrite);
+
+        // Act
+        var run = await harness.Run(arguments);
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.NoResult);
+        run.Error.ShouldContain("decides what an elevated command does or where a secret goes, so .config must belong", StringComparison.Ordinal);
+        store.IsActivated.ShouldBeFalse();
     }
 
     [Fact]

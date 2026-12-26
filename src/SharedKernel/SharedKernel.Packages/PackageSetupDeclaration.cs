@@ -1,3 +1,5 @@
+using SharedKernel.IO;
+
 namespace SharedKernel.Packages;
 
 /// <summary>The validated declaration of everything that a host needs besides its packages.</summary>
@@ -19,4 +21,9 @@ internal sealed record PackageSetupDeclaration(
     IReadOnlyList<MiseTool> MiseTools,
     HomebrewDocument? Homebrew,
     IReadOnlyList<PowerShellModule> PowerShellModules,
-    NixDaemonDeclaration? Nix);
+    NixDaemonDeclaration? Nix)
+{
+    /// <summary>Gets the files of the repository that elevated steps install or run. Some of them can be missing.</summary>
+    public IEnumerable<RepositoryPath> RepositoryFiles =>
+        [.. AptSources.Select(static source => RepositoryPath.Parse(source.KeyFile)), .. Nix?.LocalArchive is { } archive ? [archive] : Array.Empty<RepositoryPath>()];
+}

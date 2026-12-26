@@ -65,6 +65,9 @@ internal sealed class SshListenerScenario : IDisposable
     /// <summary>Gets or sets the private runtime directory of the account.</summary>
     public string? RuntimeDirectory { get; set; }
 
+    /// <summary>Gets or sets the owner and the group that <c>stat</c> prints for every installed file.</summary>
+    public string Ownership { get; set; } = "0:0\n";
+
     /// <summary>Gets or sets whether systemd knows the socket.</summary>
     public bool HasSocket { get; set; } = true;
 
@@ -127,7 +130,7 @@ internal sealed class SshListenerScenario : IDisposable
     /// <summary>Writes a file of the system, as another program does.</summary>
     public SshListenerScenario Write(string path, string content)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(PathOf(path))!);
+        CreateParent(path);
         File.WriteAllText(PathOf(path), content);
         SetMode(PathOf(path), HomeFileModes.OwnerOnly | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
         return this;
@@ -170,8 +173,19 @@ internal sealed class SshListenerScenario : IDisposable
 
     private static void SetMode(string path, UnixFileMode mode) => File.SetUnixFileMode(path, mode);
 
+    /// <summary>Creates the directories of a file without write access for others, whatever the umask of the developer is.</summary>
+    private void CreateParent(string path) => Directory.CreateDirectory(
+        Path.GetDirectoryName(PathOf(path))!,
+        HomeFileModes.OwnerOnlyDirectory | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+
     private ProcessOutput Show(RecordedProcessRun run)
     {
+        if (run.FileName == "/usr/bin/stat")
+        {
+            run.Arguments.ToArray()[..2].ShouldBe(["--format=%u:%g", "--"]);
+            return new ProcessOutput(0, Ownership);
+        }
+
         run.FileName.ShouldBe("/usr/bin/systemctl");
         run.Arguments[0].ShouldBe("show");
         var unit = run.Arguments[^1];
@@ -202,7 +216,7 @@ internal sealed class SshListenerScenario : IDisposable
             case var _ when failure is not null:
                 break;
             case ["-D", "-m", var mode, "--", var source, var target]:
-                Directory.CreateDirectory(Path.GetDirectoryName(PathOf(target))!);
+                CreateParent(target);
                 File.Copy(source, PathOf(target), overwrite: true);
                 SetMode(PathOf(target), (UnixFileMode)Convert.ToInt32(mode, 8));
                 break;

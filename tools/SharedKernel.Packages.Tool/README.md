@@ -141,6 +141,41 @@ or refused step or change does not stop the later ones, with two exceptions: apt
 declared sources of that manager are not in place, or Homebrew is not as declared, and nothing of the account is started when `sudo` keeps its
 cached credentials. An installed list that cannot be read stops the package changes on its side of the `elevation` phase. Everything is then read again, so exit code 0 means the declaration is met.
 
+### Who may change the repository
+
+The settings decide what runs through `sudo`. `plan`, `apply`, `updates`, and `review` therefore refuse them on Linux and macOS, with exit
+code 2 and before any program starts, unless all of this is true:
+
+- `.config/sharedkernel-packages.json`, `.config`, and the root belong to your account or root, are not writable by the group or others, and
+  are not links. Only the path that `--root` names may lead through links.
+- Every directory above the root, up to `/`, belongs to your account or root and is not writable by the group or others. A sticky one, such
+  as `/tmp`, is accepted when the root belongs to your account.
+
+`plan`, `apply`, and a `review` that prints a plan have the same rule for every `keyFile` and for a Nix archive in `archiveDirectory`, with the
+directories that lead to them. A missing key file is an error of its phase, and a missing archive is downloaded.
+
+A checkout made with a umask of 002 is refused: run `chmod g-w` on the named file or directory, and use a umask of 022 when you update that
+checkout. In a user namespace where `/` belongs to `nobody`, every checkout is refused.
+
+Two more checkouts are refused because of where they are:
+
+- One that belongs to another account than the one that runs the tool, also when that is root. A container job that runs as root on a mounted
+  checkout of another account is such a case. Run the tool as the owner, let the job make its own checkout, or give the checkout to the
+  account that runs the tool.
+- One on a mount that shows every file as writable by all, such as a Windows drive inside WSL. `chmod` has no effect there. Copy or clone the
+  repository to a file system with real owners and modes, such as the home directory in the distribution.
+
+The links in the path that `--root` names are resolved once, so every read of a run sees the same repository.
+
+- On Linux the directories stay open while the files are read. On macOS they are checked by path, so an exchange of a directory between
+  the check and the opening of the file is not excluded. The file itself is checked again after it is opened.
+- The rule reads owners and permissions. It does not read access control lists, which can give another account more rights.
+- On Windows only links are refused, because no command there uses `sudo`; WinGet runs as your account.
+- `externals` does not have this rule. It reads its own file and never uses `sudo`.
+- No test runs the check of macOS on macOS. Its code by path runs in the tests on Linux.
+
+### Order of the phases
+
 The phases run in this order. Each one is read when it begins, so a manager that an earlier phase installed is used by a later one.
 Everything elevated, which includes [Nix](#nix), runs first. The later installers run downloaded code as the account, so `sudo` forgets its
 cached credentials before the first of them starts.
@@ -162,8 +197,8 @@ for Ctrl+C or 143 for SIGTERM, and `sudo -k` may not have run, so run it yoursel
 | Packages of the account | `packages` | Installs the `cargo`, `npm`, `brew`, and `winget` packages. | Unprivileged |
 | `modules` | `powershellModules` | Installs a module for the account when no installed version is at least the minimum. | Unprivileged |
 
-- A signing key is a file of the repository. It is refused when it is larger than 64 KiB, is behind a symbolic link, or differs from
-  `keySha256`, and then nothing of its repository is written.
+- A signing key is a file of the repository. One that is larger than 64 KiB or differs from `keySha256` is refused, and then nothing of its
+  repository is written. One behind a symbolic link, or that [another account can change](#who-may-change-the-repository), stops the command.
 - A line `configure the apt repository <name> and replace <path>` means that a file with other content, perhaps of another owner, exists at
   that path and is overwritten.
 - Root copies every file that it installs into a private directory of its own, and checks there that the copy is a regular file with the
@@ -194,13 +229,23 @@ for Ctrl+C or 143 for SIGTERM, and `sudo -k` may not have run, so run it yoursel
 | `brew` | `brew install --formula`, or `--cask` for a name in `brew.casks` | A name without a tap. |
 | `winget` | `winget install --exact` from the community source, silent, accepting the source and package agreements | A package identifier. |
 
-apt, snap, and Flatpak changes are elevated; the others are unprivileged and never run through `sudo`. Two managers refuse elevation:
+apt, snap, and Flatpak changes are elevated; the others are unprivileged and never run through `sudo`, except Homebrew with a `serviceOwner`. Two managers refuse elevation:
 
-- **Homebrew** never runs as root. `brew`, its prefix, and the home directory must belong to the current account; otherwise it is an error, and
+- **Homebrew** never runs as root. Without `serviceOwner`, `brew`, its prefix, and the home directory must belong to the current account; otherwise it is an error, and
   `brew` is not started. `brew` reads settings from the home directory. No `HOMEBREW_*` variable of the caller reaches `brew`, so a mirror
   or another `git` or `curl` set there has no effect. The tool sets only those that turn off the update of Homebrew and of other packages,
   the cleanup, and, unless `allowSudo` is set, `sudo`. The `brew.env` files that `brew` reads itself still apply. With `allowSudo`, `brew`
   can ask for the password again and leave new cached credentials to the installers after it.
+    - With `serviceOwner`, that account must own the prefix and `brew`, and the tool never starts `brew` as the current account, unless both are the same.
+      Every command is `/usr/bin/sudo -k -n -H -u <account> -- <prefix>/bin/brew <arguments>` from the directory `/` with only `PATH` and `LC_ALL` set.
+      `sudo` neither asks for a password nor uses cached credentials, so a sudoers rule must let the current account run `<prefix>/bin/brew` as that
+      account without a password. That rule is the permission: `--allow-elevation` is not needed, because nothing runs as root.
+      A formula is installed with `brew bundle install --no-upgrade --file=-`, which reads its name from standard input, within one hour.
+      `brew` can still update itself or clean up, because `sudo` passes no `HOMEBREW_*` variable. Set those in the `brew.env` of that account.
+      A timeout or Ctrl+C can leave the `brew` of the other account running. `pwsh` is not searched in this prefix. Casks are not supported.
+    - With `excludedOwner`, Homebrew is left out while that account owns the prefix and `brew`: one line says so, and the exit code does not
+      change. A prefix of the current account is used as usual, one of a third account is an error, and the excluded account itself cannot use Homebrew.
+    - No test runs a real `sudo` or Homebrew.
 - **WinGet** is refused when the tool itself runs elevated, the opposite of apt: run `apply` for WinGet packages without elevation.
   On a system other than Windows, declared WinGet packages are an error. In both cases the other managers are still planned and applied.
 
@@ -427,6 +472,8 @@ holds at most 2048 printable ASCII characters, without spaces, backslashes, and 
 | `brew.forbidden` | Names that must be neither declared nor installed, also as a dependency. One that is stops every change of Homebrew. |
 | `brew.disableAnalytics` | Whether `apply` turns the Homebrew analytics off; `false` by default. Without it they are not read. |
 | `brew.allowSudo` | Whether Homebrew itself may start `sudo`, which the installer of some casks needs; `false` by default. |
+| `brew.serviceOwner` | Optional: the account that owns the prefix and as which `brew` runs. An account name has at most 64 ASCII letters, digits, `_`, and `-`, and starts with a letter or `_`. `casks` must then be empty, and `allowSudo` false. |
+| `brew.excludedOwner` | Optional: the account whose prefix is left alone. It cannot be combined with `serviceOwner`. |
 | `powershellModules[].name` | A module name without wildcards. Names are compared without case. |
 | `powershellModules[].minimumVersion` | Two to four numbers. Any installed version from this one satisfies the entry. |
 | `powershellModules[].repository` | The registered PowerShell repository to install from, such as `PSGallery`. |
@@ -492,7 +539,7 @@ Control characters are not allowed in `target`, `url`, `localSource`, `ignoredFi
 | --- | --- |
 | 0 | Every declared package is installed, and no setup step is pending. |
 | 1 | A setup step is pending, or a declared package is missing or at another version. Nothing else is wrong. |
-| 2 | The result cannot be known: a package has more than one owner, the configuration is invalid or missing, a tool is not on `PATH` or cannot be used on this host, WinGet or Homebrew would run elevated, Homebrew is not as declared, a signing key does not match its pin, a Flatpak remote has another address or no signature verification, a declared Nix cannot be installed or used on this host, search paths are declared and the home directory is unknown, `--root` is not an existing directory, or a tool failed, ran too long, wrote too much, or printed something unreadable. |
+| 2 | The result cannot be known: a package has more than one owner, the configuration is invalid or missing, another account can change it or a repository file that root installs, a tool is not on `PATH` or cannot be used on this host, WinGet or Homebrew would run elevated, Homebrew is not as declared, a signing key does not match its pin, a Flatpak remote has another address or no signature verification, a declared Nix cannot be installed or used on this host, search paths are declared and the home directory is unknown, `--root` is not an existing directory, or a tool failed, ran too long, wrote too much, or printed something unreadable. |
 
 For `apply` without `--execute` the codes are those of `plan`. With `--execute`, 0 means the second read found every
 declared package and no pending step, and 2 means a step or change failed, was refused or is unsupported, or something is still

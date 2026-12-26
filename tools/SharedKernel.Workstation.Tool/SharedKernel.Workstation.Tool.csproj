@@ -5,10 +5,10 @@
         <PackAsTool>true</PackAsTool>
         <ToolCommandName>workstation</ToolCommandName>
         <PackageId>PandaBear.SharedKernel.Workstation.Tool</PackageId>
-        <Description>Converges the parts of a workstation that .config/sharedkernel-workstation.json declares: systemd user units, Windows AC power timeouts, Hyper-V firewall rules of a WSL distribution, ufw rules, libvirt networks, files of the home directory, SSH client hosts, authorized keys, and the SSH listener. Prunes the local rootless Podman, and runs the GitHub CLI with the login that another installation keeps in its keyring.</Description>
+        <Description>Converges the parts of a workstation that .config/sharedkernel-workstation.json declares: systemd user units, Windows AC power timeouts, Hyper-V firewall rules of a WSL distribution, ufw rules, libvirt networks, files of the home directory, SSH client hosts, authorized keys, the SSH listener, a container engine behind mutual TLS, WSL settings, and files below /etc. Reports the health of a WSL distribution. Prunes the local rootless Podman, and runs the GitHub CLI with the login that another installation keeps in its keyring.</Description>
         <RootNamespace>SharedKernel.Workstation.Tool</RootNamespace>
         <PackageReadmeFile>README.md</PackageReadmeFile>
-        <PackageTags>workstation;systemd;ufw;libvirt;ssh;dotfiles;podman;hyper-v;firewall;gh;dotnet-tool</PackageTags>
+        <PackageTags>workstation;systemd;ufw;libvirt;ssh;dotfiles;podman;hyper-v;wsl;mutual-tls;firewall;gh;dotnet-tool</PackageTags>
         <IsAotCompatible>true</IsAotCompatible>
     </PropertyGroup>
 

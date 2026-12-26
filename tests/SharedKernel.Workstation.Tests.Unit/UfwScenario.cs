@@ -80,6 +80,9 @@ internal sealed class UfwScenario : IDisposable
                 }
 
                 return AddResult;
+            case [var action, "from", var source, "to", "any", "port", var port, "proto", var protocol]:
+                _rows.Add($"{port}/{protocol}   {action.ToUpperInvariant()}   {source}");
+                return AddResult;
             default:
                 throw new InvalidOperationException($"ufw got {string.Join(' ', run.Arguments)}.");
         }

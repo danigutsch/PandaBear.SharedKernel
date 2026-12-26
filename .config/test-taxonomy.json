@@ -1403,7 +1403,7 @@
       "path": "tests/SharedKernel.Workstation.Tests.Unit/SharedKernel.Workstation.Tests.Unit.csproj",
       "register": "tests/README.md",
       "seams": [
-        {"sut":"src/SharedKernel/SharedKernel.Workstation/SharedKernel.Workstation.csproj","type":"Unit","dependency":"in-process","capabilities":["WorkstationConfiguration","UserUnits","AcPower","HyperVFirewall","Ufw","LibvirtNetworks","PodmanPrune","GitHubCliBridge"],"lane":"library"}
+        {"sut":"src/SharedKernel/SharedKernel.Workstation/SharedKernel.Workstation.csproj","type":"Unit","dependency":"in-process","capabilities":["WorkstationConfiguration","UserUnits","AcPower","HyperVFirewall","Ufw","LibvirtNetworks","PodmanPrune","GitHubCliBridge","Engine","Wsl","SystemFiles"],"lane":"library"}
       ]
     },
     {

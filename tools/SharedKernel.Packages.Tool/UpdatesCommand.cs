@@ -41,7 +41,7 @@ internal static class UpdatesCommand
         command.SetAction(async (parseResult, cancellationToken) => await PackagesCommandLine.Execute(
             parseResult,
             async (output, error) => await Run(
-                rootOption.GetExistingDirectory(parseResult),
+                PackagesCommandLine.Root(rootOption, parseResult),
                 new UpdatesOptions(
                     parseResult.GetValue(networkOption) ? NetworkAccess.Allowed : NetworkAccess.Denied,
                     parseResult.GetValue(ageOption),

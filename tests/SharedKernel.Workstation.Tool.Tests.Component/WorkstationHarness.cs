@@ -39,6 +39,9 @@ internal sealed class WorkstationHarness : IDisposable
     /// <summary>Gets or sets the power schemes.</summary>
     public IAcPowerStore? PowerStore { get; set; }
 
+    /// <summary>Gets or sets what sends a notification.</summary>
+    public HttpMessageHandler? NotificationHandler { get; set; }
+
     /// <summary>Gets the programs that took the place of the process, with the count of their arguments.</summary>
     public List<(GitHubCliLaunch Launch, int ArgumentCount)> Replacements { get; } = [];
 
@@ -96,7 +99,16 @@ internal sealed class WorkstationHarness : IDisposable
     public void Write(string path, string content)
     {
         var file = Path.Combine(_root.Path, path);
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        var directory = Path.GetDirectoryName(file)!;
+        if (OperatingSystem.IsWindows())
+        {
+            Directory.CreateDirectory(directory);
+        }
+        else
+        {
+            Directory.CreateDirectory(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
         File.WriteAllText(file, content);
         if (!OperatingSystem.IsWindows())
         {
@@ -134,6 +146,10 @@ internal sealed class WorkstationHarness : IDisposable
         RuntimeDirectory = _root.Path,
         OpenPowerStore = _ => PowerStore ?? throw new InvalidOperationException("The host has no power schemes."),
         Replace = (launch, argumentCount) => Replacements.Add((launch, argumentCount)),
+        LocalData = Home ?? _root.Path,
+        FindPodman = static () => "/example/podman.exe",
+        EngineEnvironment = new EmptyEngineEnvironment(),
+        NotificationHandler = NotificationHandler,
         AssignedAddresses = static () => [IPAddress.Parse("198.51.100.7")],
         SystemRoot = _root.Path,
     };

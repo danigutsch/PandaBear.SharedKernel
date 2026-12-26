@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using static SharedKernel.Packages.Tests.Unit.PackageSetupScenario;
 
 namespace SharedKernel.Packages.Tests.Unit;
@@ -143,27 +144,58 @@ public sealed class AptSourceSetupTests
     }
 
     [LinuxFact]
-    public async Task A_linked_oversized_or_missing_key_file_is_refused()
+    public async Task An_oversized_or_missing_key_file_is_a_problem_of_the_plan()
     {
         // Arrange
         using var scenario = WithVendorSource();
-        var target = Path.Combine(scenario.Home, "key");
-        await File.WriteAllTextAsync(target, Key, TestContext.Current.CancellationToken);
         File.Delete(scenario.KeyFile);
 
         // Act
         var missing = await scenario.Plan();
-        File.CreateSymbolicLink(scenario.KeyFile, target);
-        var linked = await scenario.Plan();
-        File.Delete(scenario.KeyFile);
         scenario.WriteKey(new string('x', (64 * 1024) + 1));
         var oversized = await scenario.Plan();
 
         // Assert
         missing.Problems.ShouldHaveSingleItem().Message.ShouldContain("cannot be read", StringComparison.Ordinal);
-        linked.Problems.ShouldHaveSingleItem().Message.ShouldContain("Symbolic links are not followed", StringComparison.Ordinal);
         oversized.Problems.ShouldHaveSingleItem().Message.ShouldContain("larger than 64 KiB", StringComparison.Ordinal);
-        missing.Steps.Concat(linked.Steps).Concat(oversized.Steps).ShouldBeEmpty();
+        missing.Steps.Concat(oversized.Steps).ShouldBeEmpty();
+    }
+
+    [LinuxTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_linked_key_file_stops_the_run_before_a_program_starts(bool applies)
+    {
+        // Arrange
+        using var scenario = WithVendorSource();
+        var target = Path.Combine(scenario.Home, "key");
+        File.Move(scenario.KeyFile, target);
+        File.CreateSymbolicLink(scenario.KeyFile, target);
+        Func<Task> run = applies ? async () => _ = await scenario.Apply() : async () => _ = await scenario.Plan();
+
+        // Act
+        var exception = await run.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("Symbolic links are not followed", StringComparison.Ordinal);
+        scenario.Host.Commands.ShouldBeEmpty();
+    }
+
+    [LinuxFact]
+    [SupportedOSPlatform("linux")]
+    public async Task A_key_file_that_another_account_can_change_during_the_run_is_not_installed()
+    {
+        // Arrange
+        using var scenario = WithVendorSource();
+        scenario.Host.OnFirstCommand = () => File.SetUnixFileMode(scenario.KeyFile, UnixFileMode.UserRead | UnixFileMode.GroupWrite);
+
+        // Act
+        var report = await scenario.Apply();
+
+        // Assert
+        report.IsComplete.ShouldBeFalse();
+        scenario.Host.Elevated.ShouldBeEmpty();
+        report.Remaining.Problems.ShouldHaveSingleItem().Message.ShouldContain("files/vendor.asc must belong to the running account or root", StringComparison.Ordinal);
     }
 
     [LinuxTheory]

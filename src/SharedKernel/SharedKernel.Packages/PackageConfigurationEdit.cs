@@ -29,29 +29,18 @@ public sealed class PackageConfigurationEdit
     public PackagesConfiguration Configuration { get; }
 
     /// <summary>Opens the repository's package declaration for editing without changing it.</summary>
-    /// <param name="root">The repository root.</param>
+    /// <param name="root">The repository root. Except on Windows, its path must not lead through a symbolic link.</param>
     /// <param name="cancellationToken">Cancels reading the declaration.</param>
     /// <returns>The edit, holding the snapshot that <see cref="Save"/> compares the file with.</returns>
-    /// <exception cref="InvalidOperationException">The path is linked, or the declaration is missing, oversized or invalid.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The path is linked, another account can change the declaration as <see cref="PackagesConfiguration.Read"/> describes, or the declaration is
+    /// missing, oversized or invalid.
+    /// </exception>
+    /// <exception cref="IOException">The declaration or a directory cannot be read.</exception>
     public static async Task<PackageConfigurationEdit> Open(string root, CancellationToken cancellationToken)
     {
-        byte[]? original;
-        try
-        {
-            original = await BoundedReader.ReadFile(ResolvePath(root), JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
-        {
-            throw new InvalidOperationException($"{PackagesConfiguration.RelativePath} does not exist.", exception);
-        }
-
-        if (original is null)
-        {
-            throw new InvalidOperationException($"{PackagesConfiguration.RelativePath} is larger than 1 MiB.");
-        }
-
-        var document = JsonConfigurationFile.Parse(
-            original, PackagesConfiguration.RelativePath, PackagesConfigurationJsonContext.Default.PackagesConfigurationDocument);
+        var original = await PackagesConfiguration.ReadContent(root, cancellationToken).ConfigureAwait(false);
+        var document = PackagesConfiguration.Parse(original);
         return new PackageConfigurationEdit(root, original, document, PackagesConfiguration.Validate(document));
     }
 
@@ -94,7 +83,10 @@ public sealed class PackageConfigurationEdit
     /// <param name="replacement">The replacement returned by <see cref="Prepare"/>.</param>
     /// <param name="cancellationToken">Cancels the save before the file is replaced.</param>
     /// <returns>A task that completes when the file is replaced.</returns>
-    /// <exception cref="InvalidOperationException">The path is linked, another edit holds the lock, or the file changed.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The path is linked, another edit holds the lock, the file changed, or another account can change it as <see cref="PackagesConfiguration.Read"/>
+    /// describes.
+    /// </exception>
     public async Task Save(byte[] replacement, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -170,13 +162,14 @@ public sealed class PackageConfigurationEdit
 
     private async Task VerifyOriginal(CancellationToken cancellationToken)
     {
-        var path = ResolvePath(_root);
         byte[]? current;
         try
         {
-            current = await BoundedReader.ReadFile(path, JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false);
+            // WHY: PackagesConfiguration.ReadContent has the same rule, but reports a missing or larger file, which is a change here.
+            current = await RepositoryFile.Read(
+                _root, RepositoryPath.Parse(PackagesConfiguration.RelativePath), JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+        catch (FileNotFoundException exception)
         {
             throw Changed(exception);
         }

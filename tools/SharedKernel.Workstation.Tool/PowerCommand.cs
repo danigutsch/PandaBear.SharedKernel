@@ -18,5 +18,6 @@ internal static class PowerCommand
             var declaration = WorkstationCommandLine.Required(request.Configuration.AcPower, "acPower");
             AcPowerStep step = new(declaration, host.OpenPowerStore(declaration.MarkerKey));
             return await StepCommand.Run(step, request, host.IsElevated, cancellationToken).ConfigureAwait(false);
-        });
+        },
+        host.IsElevated ? TrustedConfiguration.Read : null);
 }

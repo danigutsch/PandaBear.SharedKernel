@@ -28,7 +28,7 @@ public sealed class PackageReviewEditingTests
 
         // Act
         var result = await Run(repository.Path, runner, terminal, RefuseNetwork, "review");
-        var config = await PackagesConfiguration.Read(repository.Path, TestContext.Current.CancellationToken);
+        var config = await PackagesConfiguration.Read(IO.FilePaths.ResolveLinks(repository.Path), TestContext.Current.CancellationToken);
         var contents = await File.ReadAllTextAsync(configPath, TestContext.Current.CancellationToken);
 
         // Assert
@@ -94,7 +94,7 @@ public sealed class PackageReviewEditingTests
 
         // Act
         var result = await Run(repository.Path, runner, terminal, RefuseNetwork, "review");
-        var config = await PackagesConfiguration.Read(repository.Path, TestContext.Current.CancellationToken);
+        var config = await PackagesConfiguration.Read(IO.FilePaths.ResolveLinks(repository.Path), TestContext.Current.CancellationToken);
 
         // Assert
         result.ExitCode.ShouldBe(0);

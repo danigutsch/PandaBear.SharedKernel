@@ -33,7 +33,8 @@ internal static class HyperVFirewallCommand
                 WorkstationCommandLine.RequirePlatform(host.IsWindows, "Windows");
                 var step = CreateStep(request, request.ParseResult.GetRequiredValue(distribution), host);
                 return await StepCommand.Run(step, request, host.IsElevated, cancellationToken).ConfigureAwait(false);
-            });
+            },
+            host.IsElevated ? TrustedConfiguration.Read : null);
     }
 
     private static HyperVFirewallStep CreateStep(StepRequest request, string distribution, WorkstationHost host)

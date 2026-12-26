@@ -1,3 +1,5 @@
+using System.Runtime.Versioning;
+
 namespace SharedKernel.Workstation.Tests.Unit;
 
 /// <summary>Tests what <see cref="WorkstationConfiguration"/> accepts.</summary>
@@ -31,7 +33,14 @@ public sealed class WorkstationConfigurationTests
               },
               "sshClient": { "fragment": "example.conf", "knownHosts": "example_hosts" },
               "authorizedKeys": { "marker": "# Example authorized_keys v1", "recovery": ".example-recovery" },
-              "sshListener": { "port": 2222, "account": "example", "hardening": "ssh/hardening.conf" }
+              "sshListener": { "port": 2222, "account": "example", "hardening": "ssh/hardening.conf" },
+              "engine": { "connection": "example", "port": 24443, "clientName": "example-client", "distribution": "Example", "testcontainersUserId": 1234 },
+              "wsl": {
+                "conf": { "boot": { "systemd": "true" } },
+                "journal": { "SystemMaxUse": "1G" },
+                "health": { "processors": 8, "minMemoryKiB": 1, "maxMemoryKiB": 2, "notifyAddress": "https://notify.example.invalid/topic", "notifyUser": "example" }
+              },
+              "systemFiles": { "files": [{ "source": "policy.json", "target": "/etc/example/policy.json" }], "updateDconf": true, "allowOtherTargets": true }
             }
             """);
 
@@ -52,6 +61,99 @@ public sealed class WorkstationConfigurationTests
         configuration.SshClient!.KnownHosts.ShouldBe("example_hosts");
         configuration.AuthorizedKeys!.Recovery.ShouldBe(".example-recovery");
         configuration.SshListener!.Port.ShouldBe(2222);
+        configuration.Engine!.TestcontainersUserId.ShouldBe(1234u);
+        configuration.Wsl!.Conf["boot"]["systemd"].ShouldBe("true");
+        configuration.Wsl.Journal["SystemMaxUse"].ShouldBe("1G");
+        configuration.Wsl.Health!.NotifyUser.ShouldBe("example");
+        configuration.SystemFiles!.UpdateDconf.ShouldBeTrue();
+    }
+
+    [LinuxTheory]
+    [InlineData(".config/sharedkernel-workstation.json", ".config/sharedkernel-workstation.json must belong")]
+    [InlineData(".config", ".config must belong")]
+    [InlineData("", "the root of the repository must belong")]
+    [SupportedOSPlatform("linux")]
+    public async Task A_configuration_that_another_account_can_change_is_not_trusted(string path, string reason)
+    {
+        // Arrange
+        using var root = ConfiguredRoot.Create("""{ "version": 1 }""");
+        var before = await WorkstationConfiguration.ReadTrusted(root.Path, TestContext.Current.CancellationToken);
+        File.SetUnixFileMode(Path.Join(root.Path, path), HomeFileModes.OwnerOnlyDirectory | UnixFileMode.GroupWrite);
+        Func<Task> read = async () => await WorkstationConfiguration.ReadTrusted(root.Path, TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await read.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        before.Ufw.ShouldBeNull();
+        exception.Message.ShouldBe(
+            $".config/sharedkernel-workstation.json decides what an elevated command does or where a secret goes, so {reason} to the running account or root, and neither its group nor others may write to it.");
+    }
+
+    [LinuxFact]
+    [SupportedOSPlatform("linux")]
+    public async Task A_trusted_configuration_is_not_reached_through_a_link()
+    {
+        // Arrange
+        using var root = ConfiguredRoot.Create("""{ "version": 1 }""");
+        var file = Path.Join(root.Path, WorkstationConfiguration.RelativePath);
+        File.Move(file, file + ".other");
+        File.CreateSymbolicLink(file, file + ".other");
+        Func<Task> read = async () => await WorkstationConfiguration.ReadTrusted(root.Path, TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await read.ShouldThrowAssignableTo<IOException>();
+
+        // Assert
+        exception.Message.ShouldNotBeEmpty();
+    }
+
+    [LinuxTheory]
+    [InlineData(".config/sharedkernel-workstation.json")]
+    [InlineData(".config")]
+    [SupportedOSPlatform("linux")]
+    public async Task A_trusted_configuration_that_is_missing_is_named(string path)
+    {
+        // Arrange
+        using var root = ConfiguredRoot.Create("""{ "version": 1 }""");
+        Directory.Move(Path.Join(root.Path, path), Path.Join(root.Path, "moved"));
+        Func<Task> read = async () => await WorkstationConfiguration.ReadTrusted(root.Path, TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await read.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe(".config/sharedkernel-workstation.json does not exist.");
+    }
+
+    [Theory]
+    [InlineData("", ".config/sharedkernel-workstation.json: $.wsl.conf.boot.command can run a program as root at every start of the distribution, which needs allowBootCommand.")]
+    [InlineData(""", "allowBootCommand": true""", null)]
+    public async Task A_command_of_the_start_needs_the_named_permission(string permission, string? expected)
+    {
+        // Arrange
+        using var root = ConfiguredRoot.Create($$"""{ "version": 1, "wsl": { "conf": { "boot": { "command": "example" } }{{permission}} } }""");
+
+        // Act
+        var problem = await ConfiguredRoot.Problem(root.Path);
+
+        // Assert
+        problem.ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData("", ".config/sharedkernel-workstation.json: $.wsl.conf.user.default makes root the default user of the distribution, which needs allowRootUser.")]
+    [InlineData(""", "allowRootUser": true""", null)]
+    public async Task Root_as_the_default_user_needs_the_named_permission(string permission, string? expected)
+    {
+        // Arrange
+        using var root = ConfiguredRoot.Create($$"""{ "version": 1, "wsl": { "conf": { "user": { "default": "root" } }{{permission}} } }""");
+
+        // Act
+        var problem = await ConfiguredRoot.Problem(root.Path);
+
+        // Assert
+        problem.ShouldBe(expected);
     }
 
     [Fact]
@@ -79,6 +181,10 @@ public sealed class WorkstationConfigurationTests
     [InlineData("""{ "version": 1, "sshClient": { "fragment": "config", "knownHosts": "a" } }""", "$.sshClient.fragment must be")]
     [InlineData("""{ "version": 1, "authorizedKeys": { "marker": "# a" } }""", "is not valid at $.authorizedKeys")]
     [InlineData("""{ "version": 1, "sshListener": { "port": 0, "account": "a", "hardening": "a" } }""", "$.sshListener.port must be")]
+    [InlineData("""{ "version": 1, "engine": { "connection": "a", "port": 1, "clientName": "a", "distribution": "a" } }""", "$.engine.port must be")]
+    [InlineData("""{ "version": 1, "wsl": { "journal": { "Storage": "none" } } }""", "$.wsl.journal.Storage must be")]
+    [InlineData("""{ "version": 1, "wsl": { "health": { "processors": 0 } } }""", "$.wsl.health.processors must be")]
+    [InlineData("""{ "version": 1, "systemFiles": { "files": [null] } }""", "$.systemFiles.files[0].source is missing.")]
     [InlineData("""{ "version": 1, "unknown": {} }""", "unknown")]
     [InlineData("""{ "version": 1, "podmanPrune": { "olderThanHours": 1, "resources": [], "all": true } }""", "all")]
     public async Task A_file_that_is_not_valid_names_the_file_and_the_problem(string content, string problem)

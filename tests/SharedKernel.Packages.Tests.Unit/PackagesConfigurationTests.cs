@@ -55,6 +55,25 @@ public sealed class PackagesConfigurationTests
         exception.Message.ShouldStartWith(".config/sharedkernel-packages.json: " + expected, StringComparison.Ordinal);
     }
 
+    [LinuxTheory]
+    [InlineData("link")]
+    [InlineData("link/nested")]
+    public async Task A_root_with_a_link_in_its_path_is_refused(string root)
+    {
+        // Arrange
+        using var repository = ConfigurationRepository.Create("""{"version":1,"packages":{}}""");
+        ConfigurationRepository.Write(repository.Path, "nested/" + PackagesConfiguration.RelativePath, """{"version":1,"packages":{}}"""u8.ToArray());
+        using TemporaryDirectory other = new();
+        Directory.CreateSymbolicLink(Path.Combine(other.Path, "link"), repository.Path);
+        Func<Task> read = async () => await PackagesConfiguration.Read(Path.Combine(other.Path, root), Cancel);
+
+        // Act
+        var exception = await read.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe(".config/sharedkernel-packages.json: The path of the root leads through a symbolic link. Resolve it once, and pass the result to every read.");
+    }
+
     [Fact]
     public async Task A_null_root_is_rejected()
     {
