@@ -15,6 +15,14 @@ internal interface IWindowsFiles
     /// <exception cref="InvalidOperationException">The file is missing, has another digest, or can be changed by another account.</exception>
     Task<Stream> Hold(ApprovedFile file, CancellationToken cancellationToken);
 
+    /// <summary>Checks that only administrators and the system can change a file or replace it through a directory above it.</summary>
+    /// <exception cref="InvalidOperationException">The file is missing, a part of its path is a link, or another account can change it.</exception>
+    void RequireProtected(string path);
+
+    /// <summary>Creates a directory in the protected directory when it is missing, and checks it like that one.</summary>
+    /// <exception cref="InvalidOperationException">A part of the path is a link, or another account can change it.</exception>
+    void PrepareDirectory(string path);
+
     /// <summary>Opens a file that belongs to the current account and that no other account may read.</summary>
     /// <exception cref="InvalidOperationException">Another account has access to the file.</exception>
     Stream OpenPrivate(string path);

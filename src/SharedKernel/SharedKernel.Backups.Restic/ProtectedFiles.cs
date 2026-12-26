@@ -11,43 +11,36 @@ internal sealed class ProtectedFiles(IWindowsFileSystem system, string account) 
     public async Task<bool> IsInstalled(ApprovedFile file, CancellationToken cancellationToken)
     {
         var directory = WindowsPath.Directory(file.Path);
+        RequireParents(directory);
         if (!system.DirectoryExists(directory))
         {
             return false;
         }
 
-        RequireProtected(directory);
+        RequireDirectory(directory);
         using var stream = system.Open(file.Path, out var access);
         if (stream is null)
         {
             return false;
         }
 
-        RequireProtected(file, access);
+        RequireFile(file.Path, access);
         return await HasDigest(stream, file, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     public void Publish(ApprovedFile file, ReadOnlySpan<byte> content)
     {
-        var directory = WindowsPath.Directory(file.Path);
-        if (!system.DirectoryExists(directory))
-        {
-            system.CreateDirectory(directory);
-        }
-
-        RequireProtected(directory);
+        PrepareDirectory(WindowsPath.Directory(file.Path));
         system.Write(file.Path, content);
     }
 
     /// <inheritdoc />
     public async Task<Stream> Hold(ApprovedFile file, CancellationToken cancellationToken)
     {
-        RequireProtected(WindowsPath.Directory(file.Path));
-        var stream = system.Open(file.Path, out var access) ?? throw new InvalidOperationException($"{file.Path} is not installed.");
+        var stream = Open(file.Path);
         try
         {
-            RequireProtected(file, access);
             if (!await HasDigest(stream, file, cancellationToken).ConfigureAwait(false))
             {
                 throw new InvalidOperationException($"{file.Path} does not have its approved SHA-256.");
@@ -64,6 +57,30 @@ internal sealed class ProtectedFiles(IWindowsFileSystem system, string account) 
     }
 
     /// <inheritdoc />
+    public void RequireProtected(string path)
+    {
+        if (!WindowsPath.IsAbsolute(path))
+        {
+            throw new InvalidOperationException("The program has no absolute path on a drive.");
+        }
+
+        using var stream = Open(path);
+    }
+
+    /// <inheritdoc />
+    public void PrepareDirectory(string path)
+    {
+        RequireParents(path);
+        if (!system.DirectoryExists(path))
+        {
+            system.CreateDirectory(path);
+        }
+
+        // WHY: This check comes after the creation, because another program can have put something else there in the meantime.
+        RequireDirectory(path);
+    }
+
+    /// <inheritdoc />
     public Stream OpenPrivate(string path)
     {
         var stream = system.Open(path, out var access) ?? throw new InvalidOperationException($"{path} does not exist.");
@@ -73,17 +90,26 @@ internal sealed class ProtectedFiles(IWindowsFileSystem system, string account) 
         }
 
         stream.Dispose();
-        throw new InvalidOperationException($"{path} must belong to the account of the task and give access to no other account.");
+        throw new InvalidOperationException($"{path} must belong to the account of the task, give access to no other account, and not be a link.");
     }
 
     /// <inheritdoc />
     public bool IsOnLocalDrive(string path) => system.IsOnLocalDrive(path);
 
-    private static void RequireProtected(ApprovedFile file, AccessList? access)
+    private static void RequireFile(string path, AccessList? access)
     {
+        RefuseLink(path, access);
         if (access?.IsWritableOnlyByAdministrators != true)
         {
-            throw new InvalidOperationException($"{file.Path} must belong to the administrators, and no other account may change it.");
+            throw new InvalidOperationException($"{path} must belong to the administrators, and no other account may change it.");
+        }
+    }
+
+    private static void RefuseLink(string path, AccessList? access)
+    {
+        if (access?.IsLink == true)
+        {
+            throw new InvalidOperationException($"{path} is a link, so another account can decide where it leads.");
         }
     }
 
@@ -93,17 +119,48 @@ internal sealed class ProtectedFiles(IWindowsFileSystem system, string account) 
         return Convert.ToHexString(digest).Equals(file.Sha256, StringComparison.OrdinalIgnoreCase);
     }
 
-    private void RequireProtected(string directory)
+    /// <summary>Opens a file after the checks of every directory above it and of the file itself.</summary>
+    private Stream Open(string path)
+    {
+        var directory = WindowsPath.Directory(path);
+        RequireParents(directory);
+        RequireDirectory(directory);
+        var stream = system.Open(path, out var access) ?? throw new InvalidOperationException($"{path} is not installed.");
+        try
+        {
+            RequireFile(path, access);
+            return stream;
+        }
+        catch
+        {
+            stream.Dispose();
+            throw;
+        }
+    }
+
+    private void RequireParents(string directory)
     {
         foreach (var parent in WindowsPath.Parents(directory))
         {
-            if (!system.DirectoryAccess(parent).KeepsDirectories)
+            if (!system.DirectoryExists(parent))
+            {
+                throw new InvalidOperationException($"{parent} does not exist. Create it first.");
+            }
+
+            var access = system.DirectoryAccess(parent);
+            RefuseLink(parent, access);
+            if (!access.KeepsDirectories)
             {
                 throw new InvalidOperationException($"Another account than the administrators can move or replace the directories in {parent}.");
             }
         }
+    }
 
-        if (!system.DirectoryAccess(directory).IsWritableOnlyByAdministrators)
+    private void RequireDirectory(string directory)
+    {
+        var access = system.DirectoryAccess(directory);
+        RefuseLink(directory, access);
+        if (!access.IsWritableOnlyByAdministrators)
         {
             throw new InvalidOperationException($"{directory} must belong to the administrators, and no other account may change it.");
         }

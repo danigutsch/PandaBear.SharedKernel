@@ -11,6 +11,9 @@ internal sealed class WindowsJobScenario
     public const string Password = "repository-password-value";
     private const string SettingsPath = @"C:\Tools\Backup\job.json";
 
+    /// <summary>The path of the worker.</summary>
+    public const string WorkerPath = @"C:\Tools\Backup\backup-worker.exe";
+
     /// <summary>Creates a job whose restic ends with these exit codes in turn.</summary>
     public WindowsJobScenario(params int[] exitCodes)
     {
@@ -62,7 +65,7 @@ internal sealed class WindowsJobScenario
         using InvariantStringWriter output = new();
         using InvariantStringWriter error = new();
         var exitCode = await WindowsBackupWorker.Run(
-            arguments, () => new WindowsJob(Files, Runner, IsElevated), output, error, TestContext.Current.CancellationToken);
+            arguments, () => new WindowsJob(Files, Runner, new WorkerHost(WorkerPath, @"C:\Windows\System32", @"C:\ProgramData", IsElevated)), output, error, TestContext.Current.CancellationToken);
         return new CommandRun(exitCode, output.ToString(), error.ToString());
     }
 }

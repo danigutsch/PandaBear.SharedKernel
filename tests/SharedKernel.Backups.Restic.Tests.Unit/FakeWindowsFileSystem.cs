@@ -20,6 +20,9 @@ internal sealed class FakeWindowsFileSystem : IWindowsFileSystem
     /// <summary>Gets the content and the access rules of the files.</summary>
     public Dictionary<string, (byte[] Content, AccessList Access)> Files { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Gets or sets the access rules that a new directory has.</summary>
+    public AccessList CreatedAccess { get; set; } = Protected;
+
     /// <summary>Gets the last opened stream.</summary>
     public Stream? Opened { get; private set; }
 
@@ -30,7 +33,7 @@ internal sealed class FakeWindowsFileSystem : IWindowsFileSystem
     public AccessList DirectoryAccess(string path) => Directories[path];
 
     /// <inheritdoc />
-    public void CreateDirectory(string path) => Directories[path] = Protected;
+    public void CreateDirectory(string path) => Directories[path] = CreatedAccess;
 
     /// <inheritdoc />
     public Stream? Open(string path, out AccessList? access)

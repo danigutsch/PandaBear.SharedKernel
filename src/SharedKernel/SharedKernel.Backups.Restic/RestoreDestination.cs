@@ -32,15 +32,17 @@ internal sealed class RestoreDestination : IDisposable
     }
 
     /// <summary>Checks that nobody else can replace a directory in <paramref name="parent"/>, and that it is not below the home directory.</summary>
+    /// <param name="parent">The directory.</param>
+    /// <param name="home">The home directory, or <see langword="null"/> when the parent can be below it.</param>
     /// <exception cref="InvalidOperationException">The directory is not suitable.</exception>
-    public static void RequireSafeParent(string parent, string home)
+    public static void RequireSafeParent(string parent, string? home)
     {
         var resolved = FilePaths.ResolveLinks(System.IO.Path.TrimEndingDirectorySeparator(System.IO.Path.GetFullPath(parent)));
-        var homeStatus = UnixFileStatus.ReadPath(FilePaths.ResolveLinks(home));
+        UnixFileStatus? homeStatus = home is null ? null : UnixFileStatus.ReadPath(FilePaths.ResolveLinks(home));
         for (var directory = new DirectoryInfo(resolved); directory is not null; directory = directory.Parent)
         {
             var status = UnixFileStatus.ReadPath(directory.FullName);
-            if (IsSame(status, homeStatus))
+            if (homeStatus is { } other && IsSame(status, other))
             {
                 throw new InvalidOperationException("The directory for temporary files is below the home directory. Set TMPDIR to a directory outside it.");
             }
@@ -48,7 +50,7 @@ internal sealed class RestoreDestination : IDisposable
             var isShared = (status.Mode & (UnixFileMode.GroupWrite | UnixFileMode.OtherWrite)) != 0 && !status.Mode.HasFlag(UnixFileMode.StickyBit);
             if (isShared || (status.Owner != 0 && !status.IsOwnedByCurrentUser))
             {
-                throw new InvalidOperationException($"Another account can replace files in {directory.FullName}, so nothing is restored below it.");
+                throw new InvalidOperationException($"Another account can replace files in {directory.FullName}, so nothing is written below it.");
             }
         }
     }

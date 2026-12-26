@@ -54,6 +54,28 @@ internal sealed class FakeWindowsFiles : IWindowsFiles
         ? new MemoryStream(Installed[file.Path], writable: false)
         : throw new InvalidOperationException("not the approved file");
 
+    /// <summary>Gets or sets the path that another account can replace.</summary>
+    public string? ReplaceablePath { get; set; }
+
+    /// <summary>Gets the prepared directories.</summary>
+    public List<string> Prepared { get; } = [];
+
+    /// <inheritdoc />
+    public void RequireProtected(string path)
+    {
+        if (path == ReplaceablePath)
+        {
+            throw new InvalidOperationException("another account can replace the file");
+        }
+    }
+
+    /// <inheritdoc />
+    public void PrepareDirectory(string path)
+    {
+        RequireProtected(path);
+        Prepared.Add(path);
+    }
+
     /// <inheritdoc />
     public Stream OpenPrivate(string path) => new MemoryStream(System.Text.Encoding.UTF8.GetBytes(Private[path]), writable: false);
 

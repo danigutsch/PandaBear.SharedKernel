@@ -100,13 +100,155 @@ public sealed class ProtectedFilesTests
         await hold.ShouldThrow<InvalidOperationException>();
     }
 
+    [Theory]
+    [InlineData(@"C:\")]
+    [InlineData(@"C:\Program Files")]
+    [InlineData(FakeWindowsFileSystem.Directory)]
+    public async Task A_link_at_any_level_is_refused_although_its_target_is_protected(string directory)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(directory);
+        _files.Publish(File, Content);
+        _system.Directories[directory] = _system.Directories[directory] with { IsLink = true };
+        Func<Task> hold = async () => await _files.Hold(File, TestContext.Current.CancellationToken);
+        Func<Task> check = async () => await _files.IsInstalled(File, TestContext.Current.CancellationToken);
+        Action publish = () => _files.Publish(File, Content);
+
+        // Act
+        var exception = await hold.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldStartWith(directory + " is a link", StringComparison.Ordinal);
+        await check.ShouldThrow<InvalidOperationException>();
+        publish.ShouldThrow<InvalidOperationException>();
+    }
+
+    [Fact]
+    public async Task A_link_in_place_of_a_file_is_refused_and_closed()
+    {
+        // Arrange
+        _files.Publish(File, Content);
+        _system.Files[File.Path] = (Content, FakeWindowsFileSystem.Protected with { IsLink = true });
+        Func<Task> hold = async () => await _files.Hold(File, TestContext.Current.CancellationToken);
+        Func<Task> check = async () => await _files.IsInstalled(File, TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await hold.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("is a link", StringComparison.Ordinal);
+        _system.Opened!.CanRead.ShouldBeFalse();
+        await check.ShouldThrow<InvalidOperationException>();
+    }
+
+    [Fact]
+    public async Task A_missing_directory_below_a_link_is_refused_and_not_created()
+    {
+        // Arrange
+        _system.Directories[@"C:\Program Files"] = FakeWindowsFileSystem.Protected with { IsLink = true };
+        Action publish = () => _files.Publish(File, Content);
+        Func<Task> check = async () => await _files.IsInstalled(File, TestContext.Current.CancellationToken);
+
+        // Act
+        publish.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        await check.ShouldThrow<InvalidOperationException>();
+        _system.Directories.ShouldHaveCount(2);
+    }
+
+    [Fact]
+    public void A_directory_that_is_a_link_after_its_creation_gets_no_file()
+    {
+        // Arrange
+        _system.CreatedAccess = FakeWindowsFileSystem.Protected with { IsLink = true };
+        Action publish = () => _files.Publish(File, Content);
+
+        // Act
+        publish.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        _system.Files.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void A_directory_above_the_protected_one_is_not_created()
+    {
+        // Arrange
+        _system.Directories.Remove(@"C:\Program Files");
+        Action publish = () => _files.Publish(File, Content);
+
+        // Act
+        var exception = publish.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("does not exist", StringComparison.Ordinal);
+        _system.Directories.ShouldHaveCount(1);
+    }
+
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("link")]
+    [InlineData("open")]
+    [InlineData("relative")]
+    public void A_program_that_another_account_can_replace_is_refused(string state)
+    {
+        // Arrange
+        _files.Publish(File, Content);
+        _system.Files[File.Path] = (Content, state == "link" ? FakeWindowsFileSystem.Protected with { IsLink = true } : Open);
+        if (state == "missing")
+        {
+            _system.Files.Clear();
+        }
+
+        Action check = () => _files.RequireProtected(state == "relative" ? "worker.exe" : File.Path);
+
+        // Act
+        var exception = check.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldNotBeEmpty();
+    }
+
+    [Fact]
+    public void A_protected_program_is_accepted_and_closed()
+    {
+        // Arrange
+        _files.Publish(File, Content);
+
+        // Act
+        _files.RequireProtected(File.Path);
+
+        // Assert
+        _system.Opened.ShouldNotBeNull().CanRead.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void A_prepared_directory_is_created_once_and_checked()
+    {
+        // Arrange
+        const string path = FakeWindowsFileSystem.Directory + @"\temp";
+        _files.Publish(File, Content);
+        _files.PrepareDirectory(path);
+        _system.Directories[path] = Open;
+        Action prepare = () => _files.PrepareDirectory(path);
+
+        // Act
+        prepare.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        _system.Directories[path].ShouldBe(Open);
+    }
+
     [Fact]
     public void Only_a_private_credential_file_is_opened()
     {
         // Arrange
         _system.Files["own"] = (Content, FakeWindowsFileSystem.Private);
+        _system.Files["linked"] = (Content, FakeWindowsFileSystem.Private with { IsLink = true });
         _system.Files["shared"] = (Content, FakeWindowsFileSystem.Protected);
         Action shared = () => _files.OpenPrivate("shared");
+        Action linked = () => _files.OpenPrivate("linked");
         Action missing = () => _files.OpenPrivate("missing");
 
         // Act
@@ -116,6 +258,7 @@ public sealed class ProtectedFilesTests
         stream.CanRead.ShouldBeTrue();
         shared.ShouldThrow<InvalidOperationException>();
         _system.Opened!.CanRead.ShouldBeFalse();
+        linked.ShouldThrow<InvalidOperationException>();
         missing.ShouldThrow<InvalidOperationException>();
     }
 
