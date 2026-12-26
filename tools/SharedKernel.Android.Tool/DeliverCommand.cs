@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.Globalization;
+using System.Security.Cryptography;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Android.Tool;
@@ -21,10 +22,11 @@ internal static class DeliverCommand
             ObtainiumInputs inputs = new(command, workingDirectory, host);
             Option<string> reviewed = new("--reviewed") { Description = "The reviewed file.", HelpName = "file", Required = true };
             var serial = PhoneOptions.Serial();
+            var deviceId = PhoneOptions.DeviceId();
             var adb = PhoneOptions.Adb();
             Option<bool> offline = new("--offline") { Description = "Only count the links of the reviewed file, without the phone. Needs --kind links." };
             Option<int> timeout = new("--ack-timeout") { Description = "The seconds to wait for the confirmation of one link, from 1 to 600. Needs --kind links.", HelpName = "seconds", DefaultValueFactory = static _ => DefaultTimeout };
-            foreach (var option in (Option[])[reviewed, serial, adb, isApply ? timeout : offline])
+            foreach (var option in (Option[])[reviewed, serial, deviceId, adb, isApply ? timeout : offline])
             {
                 command.Options.Add(option);
             }
@@ -45,29 +47,58 @@ internal static class DeliverCommand
                     throw new InvalidOperationException("--offline and --ack-timeout need --kind links.");
                 }
 
-                var content = await PhoneCommandLine.ReadInput(parseResult.GetRequiredValue(reviewed), workingDirectory, host, ObtainiumImport.MaxBytes, cancellationToken).ConfigureAwait(false);
-                var (rendered, _) = await inputs.Render(parseResult, cancellationToken).ConfigureAwait(false);
-                if (!content.AsSpan().SequenceEqual(rendered))
+                PhoneOptions.CheckHardware(parseResult.GetValue(deviceId));
+                if (!isApply && inputs.IsEncrypted(parseResult))
                 {
-                    throw new InvalidOperationException("The reviewed file differs from a new rendering of the inputs. Render and review it again.");
+                    return await ObtainiumInputs.ReportNotCompared(output).ConfigureAwait(false);
                 }
 
-                var count = isLinks ? ObtainiumDelivery.CountLinks(content) : 0;
-                if (isLinks && (isOffline || count == 0))
+                var content = await ReadReviewed(inputs, parseResult, parseResult.GetRequiredValue(reviewed), workingDirectory, host, cancellationToken).ConfigureAwait(false);
+                try
                 {
-                    await PhoneCommandLine.WriteLines(output, string.Create(CultureInfo.InvariantCulture, $"Reviewed links: {count}. The phone was not read.")).ConfigureAwait(false);
-                    return ToolExitCodes.Success;
-                }
+                    var count = isLinks ? ObtainiumDelivery.CountLinks(content) : 0;
+                    if (isLinks && (isOffline || count == 0))
+                    {
+                        await PhoneCommandLine.WriteLines(output, string.Create(CultureInfo.InvariantCulture, $"Reviewed links: {count}. The phone was not read.")).ConfigureAwait(false);
+                        return ToolExitCodes.Success;
+                    }
 
-                var configuration = await inputs.Configuration(parseResult, cancellationToken).ConfigureAwait(false);
-                var device = await host.Adb(PhoneOptions.FullPath(parseResult.GetValue(adb), workingDirectory))
-                    .Open(PhoneOptions.ToSerial(parseResult.GetRequiredValue(serial), "--serial"), cancellationToken).ConfigureAwait(false);
-                ObtainiumDelivery delivery = new(device, configuration.Obtainium, host.Time);
-                return isLinks
-                    ? await DeliverLinks(delivery, content, isApply ? TimeSpan.FromSeconds(parseResult.GetValue(timeout)) : null, output, cancellationToken).ConfigureAwait(false)
-                    : await DeliverImport(delivery, content, isApply, output, cancellationToken).ConfigureAwait(false);
+                    var configuration = await inputs.Configuration(parseResult, cancellationToken).ConfigureAwait(false);
+                    var device = await host.Adb(PhoneOptions.FullPath(parseResult.GetValue(adb), workingDirectory))
+                        .Open(PhoneOptions.ToSerial(parseResult.GetRequiredValue(serial), "--serial"), cancellationToken).ConfigureAwait(false);
+                    ObtainiumDelivery delivery = new(PhoneOptions.WithHardware(device, parseResult.GetValue(deviceId), configuration.Adb), configuration.Obtainium, host.Time);
+                    return isLinks
+                        ? await DeliverLinks(delivery, content, isApply ? TimeSpan.FromSeconds(parseResult.GetValue(timeout)) : null, output, cancellationToken).ConfigureAwait(false)
+                        : await DeliverImport(delivery, content, isApply, output, cancellationToken).ConfigureAwait(false);
+                }
+                finally
+                {
+                    CryptographicOperations.ZeroMemory(content);
+                }
             });
         });
+
+    /// <summary>Reads the reviewed file after comparing it with a new rendering, which is overwritten.</summary>
+    private static async Task<byte[]> ReadReviewed(ObtainiumInputs inputs, ParseResult parseResult, string path, string workingDirectory, PhoneHost host, CancellationToken cancellationToken)
+    {
+        var content = await PhoneCommandLine.ReadInput(path, workingDirectory, host, ObtainiumImport.MaxBytes, cancellationToken).ConfigureAwait(false);
+        var isEqual = false;
+        try
+        {
+            var (rendered, _) = await inputs.Render(parseResult, cancellationToken).ConfigureAwait(false);
+            isEqual = content.AsSpan().SequenceEqual(rendered);
+            CryptographicOperations.ZeroMemory(rendered);
+        }
+        finally
+        {
+            if (!isEqual)
+            {
+                CryptographicOperations.ZeroMemory(content);
+            }
+        }
+
+        return isEqual ? content : throw new InvalidOperationException("The reviewed file differs from a new rendering of the inputs. Render and review it again.");
+    }
 
     private static async Task<int> DeliverImport(ObtainiumDelivery delivery, byte[] content, bool isApply, TextWriter output, CancellationToken cancellationToken)
     {

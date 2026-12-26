@@ -9,7 +9,7 @@ namespace SharedKernel.Android;
 public sealed class AdbSerial
 {
     /// <summary>The longest serial accepted.</summary>
-    public const int MaxLength = 255;
+    private const int MaxLength = 255;
 
     private AdbSerial(string value) => Value = value;
 

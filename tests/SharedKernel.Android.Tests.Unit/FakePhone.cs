@@ -27,7 +27,7 @@ internal sealed class FakePhone : IDisposable
     /// <summary>Creates a phone that is attached.</summary>
     public FakePhone()
     {
-        Settings = new ObtainiumSettings(MirrorDirectory: Path.Combine(_files.Path, "mirror"), ImportFile: Path.Combine(_files.Path, "download/import.json"));
+        Settings = new ObtainiumSettings { MirrorDirectory = Path.Combine(_files.Path, "mirror"), ImportFile = Path.Combine(_files.Path, "download/import.json") };
         Directory.CreateDirectory(Settings.MirrorDirectory);
         Directory.CreateDirectory(Path.GetDirectoryName(Settings.ImportFile)!);
         Client = new AdbClient(Path.Combine(_files.Path, "adb"), Run);
@@ -65,6 +65,9 @@ internal sealed class FakePhone : IDisposable
 
     /// <summary>Gets or sets the answer of the phone when it opens a link.</summary>
     public string OpenStatus { get; set; } = "ok";
+
+    /// <summary>Gets or sets shell functions that stand in for further commands of the phone.</summary>
+    public string StandIns { get; set; } = string.Empty;
 
     /// <summary>Gets or sets a change of the answer to a script.</summary>
     public Func<string, CapturedProcessOutput, CapturedProcessOutput> Rewrite { get; set; } = static (_, output) => output;
@@ -122,7 +125,7 @@ internal sealed class FakePhone : IDisposable
 
         ProcessStartInfo shell = new("/bin/sh") { UseShellExecute = false };
         shell.ArgumentList.Add("-c");
-        shell.ArgumentList.Add($"opened='{OpenStatus}'\n" + Commands + script);
+        shell.ArgumentList.Add($"opened='{OpenStatus}'\n" + Commands + StandIns + "\n" + script);
         var output = await new BoundedProcessRunner().Capture(shell, input, maxOutputBytes, 4096, cancellationToken);
         if (script.Contains("am start", StringComparison.Ordinal))
         {

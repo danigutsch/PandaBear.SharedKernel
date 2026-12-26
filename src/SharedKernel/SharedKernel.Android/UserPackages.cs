@@ -7,15 +7,14 @@ namespace SharedKernel.Android;
 internal sealed class UserPackages(AdbDevice device, string hardwareSerial, int user)
 {
     private const int MaxOutputBytes = 4 * 1024 * 1024;
-    private const int OtherPhone = 75;
     private const string ListedPrefix = "package:";
 
     private const string Guard = """
         set -eu
         IFS= read -r expected
         IFS= read -r package
-        [ "$(getprop ro.serialno)" = "$expected" ] || exit 75
-        """;
+
+        """ + PhoneHardware.Check;
 
     private readonly string _user = user.ToString(CultureInfo.InvariantCulture);
 
@@ -103,6 +102,6 @@ internal sealed class UserPackages(AdbDevice device, string hardwareSerial, int 
     {
         var input = Encoding.UTF8.GetBytes(hardwareSerial + "\n" + package + "\n");
         var result = await device.Run(Guard + "\n" + command + " \"$package\"", input, MaxOutputBytes, cancellationToken).ConfigureAwait(false);
-        return result.ExitCode == OtherPhone ? throw new InvalidOperationException("Another phone answers now.") : result;
+        return result.ExitCode == PhoneHardware.OtherPhone ? throw PhoneHardware.Replaced() : result;
     }
 }

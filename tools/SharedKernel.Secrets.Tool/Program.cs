@@ -1,3 +1,4 @@
+using System.CommandLine;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Secrets.Tool;
@@ -24,7 +25,11 @@ internal static class Program
                 Environment.GetEnvironmentVariable,
                 static () => !Console.IsInputRedirected && !Console.IsOutputRedirected))
             .Parse(args)
-            .InvokeAsync()
+            .InvokeAsync(new InvocationConfiguration
+            {
+                // WHY: A signal ends run only after its program had the grace period and its process tree was killed.
+                ProcessTerminationTimeout = SystemToolRunner.AttachedGracePeriod + TimeSpan.FromSeconds(10),
+            })
             .ConfigureAwait(false);
     }
 }

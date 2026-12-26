@@ -62,7 +62,7 @@ public sealed class AdbClientTests : IDisposable
     }
 
     [Fact]
-    public async Task Two_transports_of_one_phone_select_the_network_one()
+    public async Task Two_transports_of_one_phone_select_the_usb_one()
     {
         // Arrange
         _phone.Attached.Add($"{Endpoint}\tdevice");
@@ -71,7 +71,40 @@ public sealed class AdbClientTests : IDisposable
         var selection = await _phone.Select(new AdbSettings());
 
         // Assert
-        selection.Device.ShouldNotBeNull().Serial.Value.ShouldBe(Endpoint);
+        selection.Device.ShouldNotBeNull().Serial.Value.ShouldBe(FakePhone.Transport);
+    }
+
+    [Fact]
+    public async Task A_discovered_network_transport_does_not_come_before_the_usb_one()
+    {
+        // Arrange
+        _phone.Attached.Insert(0, "adb-fixture._adb-tls-connect._tcp\tdevice");
+
+        // Act
+        var selection = await _phone.Select(new AdbSettings());
+
+        // Assert
+        selection.Device.ShouldNotBeNull().Serial.Value.ShouldBe(FakePhone.Transport);
+    }
+
+    [Theory]
+    [InlineData("unknown")]
+    [InlineData("0123456789ABCDEF")]
+    [InlineData("0123456789abcdef")]
+    [InlineData("00000000")]
+    public async Task Two_transports_with_a_placeholder_serial_are_not_one_phone(string hardware)
+    {
+        // Arrange
+        _phone.Attached.Add($"{Endpoint}\tdevice");
+        _phone.OtherHardware[Endpoint] = hardware;
+        _phone.OtherHardware[FakePhone.Transport] = hardware;
+
+        // Act
+        Func<Task> act = async () => await _phone.Select(new AdbSettings());
+        var exception = await act.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("Select one with its serial", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -143,7 +176,7 @@ public sealed class AdbClientTests : IDisposable
         _phone.Reachable.Add("phone.example.invalid:4001");
 
         // Act
-        var selection = await _phone.Select(new AdbSettings(MdnsHost: "phone.example.invalid"));
+        var selection = await _phone.Select(new AdbSettings(mdnsHost: "phone.example.invalid"));
 
         // Assert
         selection.Device.ShouldNotBeNull().Serial.Value.ShouldBe("phone.example.invalid:4001");

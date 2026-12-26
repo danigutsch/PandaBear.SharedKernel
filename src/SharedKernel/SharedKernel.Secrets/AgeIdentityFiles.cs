@@ -39,7 +39,7 @@ public sealed class AgeIdentityFiles
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
-        return await SecretsRepository.Guard(error, async () => OperatingSystem.IsWindows() ? throw IdentityLocation.Unsupported() : await IdentityCheckOperation.Run(_age, settings, output, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        return await OperationGuard.Run(error, async () => OperatingSystem.IsWindows() ? throw IdentityLocation.Unsupported() : await IdentityCheckOperation.Run(_age, settings, output, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -62,6 +62,6 @@ public sealed class AgeIdentityFiles
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
-        return await SecretsRepository.Guard(error, async () => OperatingSystem.IsWindows() ? throw IdentityLocation.Unsupported() : await IdentityRestoreOperation.Run(_age, settings, output, error, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        return await OperationGuard.Run(error, async () => OperatingSystem.IsWindows() ? throw IdentityLocation.Unsupported() : await IdentityRestoreOperation.Run(_age, settings, output, error, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
     }
 }

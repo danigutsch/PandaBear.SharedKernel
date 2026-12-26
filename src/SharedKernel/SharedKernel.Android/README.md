@@ -10,13 +10,13 @@ Manages an Android phone through adb and keeps the state of its apps reviewable.
 | Type | Does |
 | --- | --- |
 | `PhoneConfiguration` | reads `.config/sharedkernel-android.json` |
-| `AdbClient`, `AdbDevice` | select one authorized phone and run fixed scripts on it, with data on standard input |
+| `AdbClient`, `AdbDevice` | select one authorized phone, and check that it is the expected one |
 | `PackageChanges` | removes, disables, or restores the preinstalled packages of a list, with an undo receipt |
 | `ObtainiumImport` | merges a declared app list with an export, as an import file or as links |
 | `ObtainiumDelivery` | brings a reviewed file or its links to the phone |
-| `ObtainiumMirror`, `AppExport` | read the apps that Obtainium tracks, and exports that other apps wrote |
+| `ObtainiumMirror`, `AppExport` | read the apps that Obtainium tracks, and exports that other apps wrote (`CapturedExport`) |
 | `ReleaseCheck` | compares recorded and published releases of GitHub and F-Droid with pins |
-| `QrCode`, `QrCodeImages` | draw addresses as SVG images |
+| `QrCodeImages` | draws addresses as SVG images |
 
 The library reads no encrypted file and decides nothing about recipients: the caller supplies and stores the content.
 
@@ -29,8 +29,10 @@ var phone = await adb.Select(configuration.Adb, serial: null, connect: false, ca
 if (phone.Device is { } device)
 {
     var mirror = await ObtainiumMirror.Read(device, configuration.Obtainium, cancellationToken);
-    Console.WriteLine($"{mirror.Count} tracked apps.");
+    Console.WriteLine($"{(mirror.IsEmpty ? "No" : "Some")} tracked apps.");
 }
 ```
+
+`PhoneConfiguration` validates every setting; the settings types have no public constructor.
 
 Exceptions name positions, such as a line of a list, and never an app, a serial, an address, or anything that the phone sent.

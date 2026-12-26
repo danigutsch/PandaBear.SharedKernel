@@ -14,6 +14,12 @@ internal sealed class ReleaseServer(HttpStatusCode status, string body) : HttpMe
     /// <summary>Gets the address that answers, when it is another one.</summary>
     public Uri? Redirected { get; init; }
 
+    /// <summary>Gets the end of the addresses that answer with an outage.</summary>
+    public string? Outage { get; init; }
+
+    /// <summary>Gets a value indicating whether no request ever gets an answer.</summary>
+    public bool IsSilent { get; init; }
+
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         await Task.Yield();
@@ -21,6 +27,16 @@ internal sealed class ReleaseServer(HttpStatusCode status, string body) : HttpMe
         if (Failure is not null)
         {
             throw Failure;
+        }
+
+        if (IsSilent)
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+        }
+
+        if (Outage is not null && request.RequestUri!.AbsoluteUri.EndsWith(Outage, StringComparison.Ordinal))
+        {
+            return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) { RequestMessage = request };
         }
 
         request.RequestUri = Redirected ?? request.RequestUri;

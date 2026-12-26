@@ -14,7 +14,10 @@ public interface IToolRunner
     /// the child, and waits for it to exit without a time limit. Nothing the child prints passes through the caller.
     /// </summary>
     /// <param name="request">The program, arguments, and environment. Its standard input must be empty.</param>
-    /// <param name="cancellationToken">Cancels the wait and ends the process.</param>
-    /// <returns>The exit code.</returns>
+    /// <param name="cancellationToken">
+    /// Cancels the wait and ends the process: at once, or after a grace period when <see cref="ToolRequest.EndsGracefully"/> is set.
+    /// </param>
+    /// <returns>The exit code, also of a canceled process that ended by itself within the grace period.</returns>
+    /// <exception cref="OperationCanceledException">The process was killed.</exception>
     Task<int> RunAttached(ToolRequest request, CancellationToken cancellationToken);
 }

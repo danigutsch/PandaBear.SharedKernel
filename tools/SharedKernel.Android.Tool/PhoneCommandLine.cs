@@ -60,6 +60,7 @@ internal static class PhoneCommandLine
         catch (OperationCanceledException)
         {
             await WriteLines(parseResult.InvocationConfiguration.Error, "The command was canceled.").ConfigureAwait(false);
+            return ToolExitCodes.Failed;
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException or TimeoutException or NotSupportedException or ArgumentException)
         {

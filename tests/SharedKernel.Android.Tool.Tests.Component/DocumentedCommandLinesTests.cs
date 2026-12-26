@@ -42,6 +42,7 @@ public sealed class DocumentedCommandLinesTests
         ObtainiumSettings documented = configuration.Obtainium with { DeclarationDocument = null, ExportDocument = null, ExactRecipients = null, SameAudienceDocuments = null };
         documented.ShouldBe(new ObtainiumSettings());
         configuration.Releases.ShouldBe(new ReleaseSettings());
+        configuration.Packages.Protected.ShouldHaveSingleItem();
         configuration.Captures.ShouldHaveSingleItem();
     }
 }

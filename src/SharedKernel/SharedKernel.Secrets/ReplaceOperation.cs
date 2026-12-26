@@ -1,11 +1,11 @@
 using System.Text;
-using SharedKernel.IO;
+using System.Text.RegularExpressions;
 using SharedKernel.Results;
 
 namespace SharedKernel.Secrets;
 
 /// <summary>Encrypts new content into a file unless a receipt proves that the file already holds it. Nothing is decrypted, so no identity is needed.</summary>
-internal static class ReplaceOperation
+internal static partial class ReplaceOperation
 {
     private const string OtherAudience = "The rules of the files that must have the same recipients differ.";
 
@@ -27,7 +27,8 @@ internal static class ReplaceOperation
         var file = Valid(EncryptedFilePath.Create(settings.File));
         var format = file.Format ?? throw new InvalidOperationException("Only YAML and JSON files can be encrypted.");
         var target = Valid(file.ResolveUnder(root));
-        var receipt = ReplaceReceipt.Create(settings);
+        var receipt = ReplaceReceipt.Create(root, settings);
+        Refuse(UnencryptedNames.Problem(format, settings.Plaintext.Span));
         var rule = await Audience(root, settings, file, cancellationToken).ConfigureAwait(false);
         var existing = Path.Exists(target) ? await Read(root, settings, file, cancellationToken).ConfigureAwait(false) : null;
         if (existing is not null && await receipt.IsRecorded(existing.Ciphertext, cancellationToken).ConfigureAwait(false))
@@ -40,7 +41,7 @@ internal static class ReplaceOperation
             return ReplaceOutcome.Pending;
         }
 
-        var document = Valid(await programs.Sops().Encrypt(format, rule.Recipients, settings.Plaintext, cancellationToken).ConfigureAwait(false));
+        var document = await Encrypt(programs.Sops(), format, rule, settings, cancellationToken).ConfigureAwait(false);
         var ciphertext = Encoding.UTF8.GetBytes(document);
         if (ciphertext.Length > VerifiedSopsDocument.MaxBytes)
         {
@@ -58,18 +59,39 @@ internal static class ReplaceOperation
         {
             await EncryptedFileReplacement.Replace(target, existing.Ciphertext.ToArray(), document, programs.FileReadTimeout, cancellationToken).ConfigureAwait(false);
         }
-        else
+        else if (!NewEncryptedFile.TryCreate(root, file, ciphertext, cancellationToken))
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            if (!await AtomicFile.CreateIfAbsent(target, async (stream, token) => await stream.WriteAsync(ciphertext, token).ConfigureAwait(false), cancellationToken).ConfigureAwait(false))
-            {
-                throw new InvalidOperationException("The file was created while the operation ran; nothing was written. Run it again.");
-            }
+            throw new InvalidOperationException("The file was created while the operation ran; nothing was written. Run it again.");
         }
 
-        receipt.Record(ciphertext, cancellationToken);
+        await receipt.Record(ciphertext, cancellationToken).ConfigureAwait(false);
         return ReplaceOutcome.Replaced;
     }
+
+    private static async Task<string> Encrypt(ISopsTool sops, SopsFormat format, SopsCreationRule rule, ReplaceSettings settings, CancellationToken cancellationToken)
+    {
+        var document = await sops.Encrypt(format, rule.Recipients, settings.Plaintext, cancellationToken).ConfigureAwait(false);
+        if (document.IsFailure)
+        {
+            // WHY: A parse error of sops can quote its input, so only the exit code is reported.
+            var exitCode = ExitCode().Match(document.ErrorDetails.Detail).Groups["code"].Value;
+            throw new InvalidOperationException($"sops could not encrypt the content{(exitCode.Length > 0 ? $" (exit code {exitCode})" : string.Empty)}; nothing was written.");
+        }
+
+        Refuse(UnencryptedNames.EncryptedProblem(format, document.Value));
+        return document.Value;
+    }
+
+    private static void Refuse(string? problem)
+    {
+        if (problem is not null)
+        {
+            throw new InvalidOperationException(problem);
+        }
+    }
+
+    [GeneratedRegex("^sops exited with code (?<code>-?[0-9]{1,10}):", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex ExitCode();
 
     private static T Valid<T>(Result<T> result)
         where T : notnull =>

@@ -16,12 +16,13 @@ public sealed record ReplaceSettings
     public ReadOnlyMemory<byte>? ComparedContent { get; init; }
 
     /// <summary>
-    /// Gets the absolute directory of the receipt that proves an unchanged file without decrypting it. Keep it outside the repository. It is
-    /// created with mode 0700.
+    /// Gets the absolute directory of the receipt that proves an unchanged file without decrypting it, and of the random key that every receipt
+    /// in it is made with. It is created with mode 0700. A directory below the root or <see cref="RulesRoot"/>, of another account, or with
+    /// access for others is refused.
     /// </summary>
     public required string StateDirectory { get; init; }
 
-    /// <summary>Gets the file name of the receipt, one for each encrypted file.</summary>
+    /// <summary>Gets the file name of the receipt, one for each encrypted file. <c>.receipt-key</c> is the name of the key.</summary>
     public required string ReceiptName { get; init; }
 
     /// <summary>

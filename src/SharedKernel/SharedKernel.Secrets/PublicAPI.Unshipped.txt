@@ -45,6 +45,8 @@ SharedKernel.Secrets.RunSettings.PassedVariableNames.get -> System.Collections.G
 SharedKernel.Secrets.RunSettings.PassedVariableNames.init -> void
 SharedKernel.Secrets.RunSettings.Program.get -> string!
 SharedKernel.Secrets.RunSettings.Program.init -> void
+SharedKernel.Secrets.RunSettings.RulesRoot.get -> string?
+SharedKernel.Secrets.RunSettings.RulesRoot.init -> void
 SharedKernel.Secrets.RunSettings.RunSettings() -> void
 SharedKernel.Secrets.RunSettings.Secret.get -> string!
 SharedKernel.Secrets.RunSettings.Secret.init -> void
@@ -291,6 +293,7 @@ SharedKernel.Secrets.SopsEditSession.SopsEditSession() -> void
 SharedKernel.Secrets.SopsEditSession.TerminalEnvironment.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 SharedKernel.Secrets.SopsEditSession.TerminalEnvironment.init -> void
 override SharedKernel.Secrets.SopsEditSession.ToString() -> string!
+static SharedKernel.Secrets.SystemToolRunner.AttachedGracePeriod.get -> System.TimeSpan
 static SharedKernel.Secrets.SopsDocumentReplacement.Replace(string! root, SharedKernel.Secrets.SecretsPrograms! programs, SharedKernel.Secrets.ReplaceSettings! settings, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Secrets.ReplaceOutcome>>!
 static SharedKernel.Secrets.SopsEditSession.operator !=(SharedKernel.Secrets.SopsEditSession? left, SharedKernel.Secrets.SopsEditSession? right) -> bool
 static SharedKernel.Secrets.SopsEditSession.operator ==(SharedKernel.Secrets.SopsEditSession? left, SharedKernel.Secrets.SopsEditSession? right) -> bool
@@ -448,3 +451,10 @@ static SharedKernel.Secrets.VerifiedSopsDocument.Read(string! root, SharedKernel
 static SharedKernel.Secrets.SecretsConfigurationFile.ReadTrusted(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Secrets.SopsCreationRuleSet!>!
 SharedKernel.Secrets.AgeIdentityRef.AccessProblem() -> string?
 static SharedKernel.Secrets.VerifiedSopsDocument.ReadTrusted(string! root, SharedKernel.Secrets.EncryptedFilePath! file, SharedKernel.Secrets.SopsCreationRuleSet! rules, int maxBytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Secrets.VerifiedSopsDocument!>>!
+SharedKernel.Secrets.RunExitCodes
+const SharedKernel.Secrets.RunExitCodes.CannotStart = 126 -> int
+const SharedKernel.Secrets.RunExitCodes.Killed = 137 -> int
+const SharedKernel.Secrets.RunExitCodes.NotFound = 127 -> int
+const SharedKernel.Secrets.RunExitCodes.NotStarted = 125 -> int
+SharedKernel.Secrets.ToolRequest.EndsGracefully.get -> bool
+SharedKernel.Secrets.ToolRequest.EndsGracefully.init -> void

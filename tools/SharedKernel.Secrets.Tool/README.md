@@ -57,6 +57,7 @@ dotnet secrets rotate secrets/app.sops.yaml --identity ~/.config/age/work.txt --
 dotnet secrets edit secrets/app.sops.yaml --identity ~/.config/age/work.txt
 dotnet secrets run --identity ~/.config/age/work.txt --secret secrets/app.sops.yaml#db.password --variable PGPASSWORD -- /usr/bin/psql --host db.example.invalid
 dotnet secrets run --secret secrets/app.sops.yaml#api.key --variable API_KEY --variable CLIENT_API_KEY --pass HTTPS_PROXY -- /usr/local/bin/client
+dotnet secrets run --rules-root /srv/reviewed --secret secrets/app.sops.yaml#api.key --variable API_KEY -- /usr/local/bin/client
 dotnet secrets verify
 dotnet secrets verify --base origin/main
 dotnet secrets verify --base origin/main --allow-changed-recipients
@@ -134,12 +135,21 @@ dotnet secrets --help
   version it displaced is still the one that was read, so another writer's change is never overwritten; the directory is flushed
   afterwards, so the change survives a crash. Elsewhere the file is compared just before a rename. For `edit` a concurrent change
   means the edit is discarded; run it again.
-- `run` decrypts one value and starts the program after `--`, which must be an absolute path, with the terminal of the caller. The value goes
-  into every `--variable`; it never becomes an argument or a file. The file is read once and must carry exactly the recipients of its creation rule before sops
-  decrypts that copy. The value is text of 1 byte to 64 KiB. The program gets no other variable than `HOME`, `USER`, `LOGNAME`, the absolute directories of `PATH`, `SHELL`,
-  `LANG`, `LC_ALL`, `LC_CTYPE`, `TERM`, `COLORTERM`, `TMPDIR`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME`, `XDG_RUNTIME_DIR`,
-  `DISPLAY`, `WAYLAND_DISPLAY`, `DBUS_SESSION_BUS_ADDRESS`, `SSL_CERT_FILE`, `SSL_CERT_DIR`, `DOTNET_ROOT`, and the ones that `--pass` names. A forge token variable and age key
-  material are refused. The exit code is the program's; when the program did not start it is 2. Other processes of your account can read the environment of the program.
+- `run` decrypts one value and starts the program after `--` with the terminal of the caller. **`--` is required**: without it nothing is decrypted or
+  started, because `-h` or `--root` of the program would count as an option of the tool. An `@file` before `--` is read as a response file; after it, it is a word of the program.
+    - The program is an absolute path to a regular file, after links are resolved, that neither its group nor others can change (Linux and macOS).
+    - The value goes into every `--variable`; it never becomes an argument or a file. It is text of 1 byte to 64 KiB. The file is read once and must carry exactly the
+      recipients of its creation rule before sops decrypts that copy. The rules come from `--rules-root`, or from the root of the file: **whoever can change that root can change the
+      recipients together with the rules**, so name a reviewed checkout where that matters.
+    - The program gets no other variable than `HOME`, `USER`, `LOGNAME`, the absolute directories of `PATH`, `SHELL`,
+      `LANG`, `LC_ALL`, `LC_CTYPE`, `TERM`, `COLORTERM`, `TMPDIR`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME`, `XDG_RUNTIME_DIR`,
+      `DISPLAY`, `WAYLAND_DISPLAY`, `DBUS_SESSION_BUS_ADDRESS`, `SSL_CERT_FILE`, `SSL_CERT_DIR`, `DOTNET_ROOT`, and the ones that `--pass` names. A `PATH` without an absolute directory is left out.
+    - `--variable` and `--pass` refuse these names in any letter case: `GH_TOKEN`, `GITHUB_TOKEN`, `FORGEJO_TOKEN`, `GH_ENTERPRISE_TOKEN`, `GITHUB_ENTERPRISE_TOKEN`,
+      `GITEA_TOKEN`, `GITLAB_TOKEN`, `CI_JOB_TOKEN`, `ACTIONS_*`, `SOPS_*`, `LD_PRELOAD`, `LD_LIBRARY_PATH`, `LD_AUDIT`, `DYLD_*`, `DOTNET_STARTUP_HOOKS`, `BASH_ENV`, `ENV`,
+      `NODE_OPTIONS`, `PYTHONSTARTUP`, `PERL5OPT`, and `RUBYOPT`. Age key material is refused as a value.
+    - The exit code is the program's. The tool forwards a termination signal, and leaves Ctrl+C to the terminal, which sends it to the program too. A program that still runs after 10 seconds is killed
+      with its child processes.
+    - Other processes of your account can read the environment of the program. A child process that detaches from the program is not killed and keeps the value.
 - `verify` judges **only files named `*.sops.*`** (any letter case), and it rejects everything else in a rule's scope. This is a structural
   rule with no content inspection: inside the scope of any creation rule (the paths its expression matches), every regular file must be named
   `*.sops.<ext>`, or the run is exit 2 and lists the file as `not judged: name does not mark it as SOPS-encrypted (rename it to *.sops.<ext>, or
@@ -204,6 +214,12 @@ The codes mean the same in every tool (`ToolExitCodes` in SharedKernel.Processes
 | 1 | A check ran and found a file whose recipients are not exactly its rule's recipients, a weakened file, a failed proof, an identity file that is missing, not private, or without the identity of a `--recipient`, an identity to restore that belongs to another recipient, or (for `verify`) a file that no rule covers or a label that changed since `--base`; or a command-line parse error. |
 | 2 | The result cannot be known or the request was refused: invalid or missing configuration, a `--root` that is not an existing directory, no matching rule, a missing program, a failed program, `--output` without `--force` or outside the root, an existing output file, `verify` with nothing to verify, a file, link, or directory that cannot be read, understood, or judged, an unusable `--base`, `--prove-absent-identity` without `--prove-with-identity`, a weakened file or a new version that is not exactly the rule's, a file that changed while it was rewritten, an identity file whose content cannot be judged, input of `identity restore` that is not one native identity, a directory that is not private for `identity restore`, or `edit` without a terminal, an editor, a memory-backed temporary root, or a file that matches its rule. |
 | 3 | `identity restore` only: something already exists at the path. It was not changed. |
+| 125 | `run` only: the program was not started, for example because a name, the file, the recipients, the identity or the program was refused, or the command was canceled. |
+| 126 | `run` only: the program exists but cannot be started. |
+| 127 | `run` only: there is no program at the path. |
+| 137 | `run` only: the program was killed after a signal and the grace period of 10 seconds. |
+
+Any other code of `run` is the program's, and a program can return these codes itself. A missing `--` is a command-line error (1).
 
 ## Limits
 

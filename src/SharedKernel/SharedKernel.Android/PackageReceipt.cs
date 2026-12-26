@@ -114,7 +114,14 @@ internal sealed class PackageReceipt
             throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"{Description} holds more than {MaxChanges} packages."));
         }
 
-        SecureFile.WriteAllBytes(PathOf(FileName), content, overwrite: true, cancellationToken);
+        if (OperatingSystem.IsWindows())
+        {
+            SecureFile.WriteAllBytes(PathOf(FileName), content, overwrite: true, cancellationToken);
+            return;
+        }
+
+        // WHY: The phone changes after this call, so the receipt must be on the disk before, even when this machine then crashes.
+        AtomicFile.Replace(PathOf(FileName), content, UnixFileMode.UserRead | UnixFileMode.UserWrite);
     }
 
     private static PackageChange Change(string package, JsonNode? entry) =>

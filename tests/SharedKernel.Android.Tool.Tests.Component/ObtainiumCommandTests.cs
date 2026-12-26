@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using System.Text.Json.Nodes;
 using SharedKernel.Android.Tests.Unit;
 using SharedKernel.Secrets.Tests.Unit;
 
@@ -12,6 +13,7 @@ public sealed class ObtainiumCommandTests : IDisposable
     private static readonly string[] Documents = ["--secrets-root", "secrets", "--identity", "identity.txt"];
     private static readonly string[] Serial = ["--serial", FakePhone.Transport];
     private static readonly string[] Capture = ["--secrets-root", "secrets", "--state", "state"];
+    private static readonly string[] CaptureApply = [.. Capture, "--rules-from-secrets-root"];
 
     private readonly PhoneHarness _harness = new();
 
@@ -42,7 +44,7 @@ public sealed class ObtainiumCommandTests : IDisposable
     }
 
     [Fact]
-    public async Task Encrypted_documents_render_like_plain_files()
+    public async Task Encrypted_documents_are_decrypted_by_apply_only()
     {
         // Arrange
         _harness.Encrypt("phone/apps.sops.json", PhoneHarness.Declaration);
@@ -50,10 +52,35 @@ public sealed class ObtainiumCommandTests : IDisposable
         _ = await _harness.Run(["obtainium", "render", "apply", "--kind", "links", "--output", "links.json", .. Files]);
 
         // Act
-        var run = await _harness.Run(["obtainium", "render", "plan", "--kind", "links", "--output", "links.json", .. Documents]);
+        var plan = await _harness.Run(["obtainium", "render", "plan", "--kind", "links", "--output", "links.json", .. Documents]);
+        var decryptedByPlan = _harness.Sops.Decryptions;
+        var apply = await _harness.Run(["obtainium", "render", "apply", "--kind", "links", "--output", "links.json", .. Documents]);
 
         // Assert
-        run.ShouldSucceed();
+        plan.ExitCode.ShouldBe(ToolExitCodes.Failed);
+        plan.Output.ShouldContain("Not compared", StringComparison.Ordinal);
+        decryptedByPlan.ShouldBe(0);
+        apply.ShouldSucceed();
+        apply.Output.ShouldContain("The rendered file is current.", StringComparison.Ordinal);
+        _harness.Sops.Decryptions.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task A_delivery_plan_decrypts_nothing()
+    {
+        // Arrange
+        _harness.Encrypt("phone/apps.sops.json", PhoneHarness.Declaration);
+        _harness.Encrypt("phone/export.sops.json", PhoneHarness.Export);
+        _ = await _harness.Run(["obtainium", "render", "apply", "--kind", "import", "--output", "import.json", .. Files]);
+
+        // Act
+        var run = await _harness.Run(["obtainium", "deliver", "plan", "--kind", "import", "--reviewed", "import.json", .. Documents, .. Serial]);
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.Failed);
+        run.Output.ShouldContain("Not compared", StringComparison.Ordinal);
+        _harness.Sops.Decryptions.ShouldBe(0);
+        _harness.Phone.Calls.ShouldBeEmpty();
     }
 
     [Fact]
@@ -76,7 +103,7 @@ public sealed class ObtainiumCommandTests : IDisposable
         _harness.Write("secrets/phone/apps.sops.json", SopsSamples.Json([TestRecipients.First]));
 
         // Act
-        var run = await _harness.Run(["obtainium", "render", "plan", "--kind", "links", "--output", "links.json", .. Documents]);
+        var run = await _harness.Run(["obtainium", "render", "apply", "--kind", "links", "--output", "links.json", .. Documents]);
 
         // Assert
         run.ShouldFail(ToolExitCodes.NoResult, "missing recipient");
@@ -90,7 +117,7 @@ public sealed class ObtainiumCommandTests : IDisposable
         _harness.Configure(static configuration => configuration["obtainium"]!["exactRecipients"] = 3);
 
         // Act
-        var run = await _harness.Run(["obtainium", "render", "plan", "--kind", "links", "--output", "links.json", .. Documents]);
+        var run = await _harness.Run(["obtainium", "render", "apply", "--kind", "links", "--output", "links.json", .. Documents]);
 
         // Assert
         run.ShouldFail(ToolExitCodes.NoResult, "required number of recipients");
@@ -224,8 +251,8 @@ public sealed class ObtainiumCommandTests : IDisposable
 
         // Act
         var before = await _harness.Run(["obtainium", "capture", "plan", .. Capture]);
-        var apply = await _harness.Run(["obtainium", "capture", "apply", .. Capture]);
-        var after = await _harness.Run(["obtainium", "capture", "apply", .. Capture]);
+        var apply = await _harness.Run(["obtainium", "capture", "apply", .. CaptureApply]);
+        var after = await _harness.Run(["obtainium", "capture", "apply", .. CaptureApply]);
 
         // Assert
         before.ExitCode.ShouldBe(ToolExitCodes.Failed);
@@ -242,8 +269,8 @@ public sealed class ObtainiumCommandTests : IDisposable
         _harness.Phone.Attached.Clear();
 
         // Act
-        var strict = await _harness.Run(["obtainium", "capture", "apply", .. Capture]);
-        var allowed = await _harness.Run(["obtainium", "capture", "apply", "--allow-absent", .. Capture]);
+        var strict = await _harness.Run(["obtainium", "capture", "apply", .. CaptureApply]);
+        var allowed = await _harness.Run(["obtainium", "capture", "apply", "--allow-absent", .. CaptureApply]);
 
         // Assert
         strict.ExitCode.ShouldBe(ToolExitCodes.NoResult);
@@ -255,7 +282,7 @@ public sealed class ObtainiumCommandTests : IDisposable
     {
         // Arrange
         _harness.Phone.Attached.Clear();
-        _harness.Configure(static configuration => configuration["adb"] = new System.Text.Json.Nodes.JsonObject { ["endpoints"] = new System.Text.Json.Nodes.JsonArray("phone.example.invalid:5555") });
+        _harness.Configure(static configuration => configuration["adb"] = new JsonObject { ["endpoints"] = new JsonArray("phone.example.invalid:5555") });
 
         // Act
         var run = await _harness.Run(["obtainium", "capture", "plan", "--allow-absent", .. Capture]);
@@ -273,7 +300,7 @@ public sealed class ObtainiumCommandTests : IDisposable
 
         // Act
         var capture = await _harness.Run(["obtainium", "capture", "plan", .. Capture]);
-        var render = await _harness.Run(["obtainium", "render", "plan", "--kind", "links", "--output", "links.json", .. Documents]);
+        var render = await _harness.Run(["obtainium", "render", "apply", "--kind", "links", "--output", "links.json", .. Documents]);
 
         // Assert
         capture.ShouldFail(ToolExitCodes.NoResult, "$.obtainium.exportDocument is required");
@@ -291,7 +318,89 @@ public sealed class ObtainiumCommandTests : IDisposable
         var run = await _harness.Run(source.Token, ["obtainium", "render", "plan", "--kind", "import", "--output", "import.json", .. Files]);
 
         // Assert
-        run.ShouldFail(ToolExitCodes.NoResult, "The command was canceled.");
+        run.ShouldFail(ToolExitCodes.Failed, "The command was canceled.");
+    }
+
+    [LinuxTheory]
+    [InlineData("fixture-hardware", ToolExitCodes.Success)]
+    [InlineData("fixture-other", ToolExitCodes.NoResult)]
+    public async Task A_capture_checks_the_configured_phone(string hardware, int exitCode)
+    {
+        // Arrange
+        _harness.Phone.Track("a", """{"id":"org.example.first"}""");
+        _harness.Configure(configuration => configuration["adb"] = new JsonObject { ["hardwareSerial"] = hardware });
+
+        // Act
+        var run = await _harness.Run(["obtainium", "capture", "apply", .. CaptureApply]);
+
+        // Assert
+        run.ExitCode.ShouldBe(exitCode);
+        run.Error.ShouldNotContain(hardware, StringComparison.Ordinal);
+        _harness.Sops.Plaintexts.Count.ShouldBe(exitCode == ToolExitCodes.Success ? 1 : 0);
+    }
+
+    [LinuxFact]
+    public async Task An_option_replaces_the_configured_phone()
+    {
+        // Arrange
+        _harness.Phone.Track("a", """{"id":"org.example.first"}""");
+        _harness.Configure(static configuration => configuration["adb"] = new JsonObject { ["hardwareSerial"] = "fixture-other" });
+
+        // Act
+        var run = await _harness.Run(["obtainium", "capture", "apply", "--device-id", FakePhone.Hardware, .. CaptureApply]);
+
+        // Assert
+        run.ShouldSucceed();
+    }
+
+    [LinuxTheory]
+    [InlineData("import")]
+    [InlineData("links")]
+    public async Task Another_phone_gets_no_delivery(string kind)
+    {
+        // Arrange
+        _ = await _harness.Run(["obtainium", "render", "apply", "--kind", kind, "--output", "reviewed.json", .. Files]);
+
+        // Act
+        var run = await _harness.Run(["obtainium", "deliver", "apply", "--kind", kind, "--reviewed", "reviewed.json", "--device-id", "fixture-other", .. Files, .. Serial]);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "Another phone answers now.");
+        _harness.Phone.Settings.ImportFile.ShouldNotExistAsFile();
+        _harness.Phone.Links.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("unknown")]
+    [InlineData("0123456789ABCDEF")]
+    public async Task A_placeholder_names_no_phone(string hardware)
+    {
+        // Act
+        var run = await _harness.Run(["obtainium", "capture", "plan", "--device-id", hardware, .. Capture]);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "placeholder");
+        _harness.Phone.Calls.ShouldBeEmpty();
+    }
+
+    [LinuxFact]
+    public async Task A_phone_without_apps_does_not_replace_an_export()
+    {
+        // Arrange
+        _harness.Phone.Track("a", """{"id":"org.example.first"}""");
+        _ = await _harness.Run(["obtainium", "capture", "apply", .. CaptureApply]);
+        File.Delete(Path.Combine(_harness.Phone.Settings.MirrorDirectory, "a.json"));
+
+        // Act
+        var refused = await _harness.Run(["obtainium", "capture", "apply", .. CaptureApply]);
+        var allowed = await _harness.Run(["obtainium", "capture", "apply", "--allow-empty", .. CaptureApply]);
+        var current = await _harness.Run(["obtainium", "capture", "apply", .. CaptureApply]);
+
+        // Assert
+        refused.ShouldFail(ToolExitCodes.NoResult, "--allow-empty");
+        allowed.ShouldSucceed();
+        current.ShouldSucceed();
+        _harness.Sops.Plaintexts.Count.ShouldBe(2);
     }
 
     /// <inheritdoc />

@@ -12,6 +12,9 @@ internal sealed class EncryptingSopsTool : ISopsTool
     /// <summary>Gets the requested values with the encrypted text they were read from.</summary>
     public List<(string Reference, string Document)> Values { get; } = [];
 
+    /// <summary>Gets the decrypted values that this tool returned.</summary>
+    public List<SecretBytes> Returned { get; } = [];
+
     /// <summary>Gets or sets the recipients that the output carries instead of the requested ones.</summary>
     public string[]? OtherRecipients { get; set; }
 
@@ -24,6 +27,12 @@ internal sealed class EncryptingSopsTool : ISopsTool
     /// <summary>Gets the plaintext of each document, by its encrypted text.</summary>
     public Dictionary<string, string> Documents { get; } = [];
 
+    /// <summary>Gets the number of documents that were decrypted.</summary>
+    public int Decryptions { get; private set; }
+
+    /// <summary>Gets or sets the error of a failing call.</summary>
+    public string Failure { get; set; } = "sops failed.";
+
     /// <summary>Gets or sets a value indicating whether every call fails.</summary>
     public bool IsFailing { get; set; }
 
@@ -34,7 +43,7 @@ internal sealed class EncryptingSopsTool : ISopsTool
         Plaintexts.Add(Encoding.UTF8.GetString(plaintext.Span));
         Meanwhile();
         return IsFailing
-            ? Result.Error<string>("sops failed.")
+            ? Result.Error<string>(Failure)
             : Result.Ok(SopsSamples.Json(OtherRecipients ?? [.. recipients.Recipients.Select(static recipient => recipient.Value)]) + new string('\n', Plaintexts.Count));
     }
 
@@ -42,13 +51,21 @@ internal sealed class EncryptingSopsTool : ISopsTool
     public async Task<Result<SecretBytes>> DecryptValue(string root, SecretRef reference, AgeIdentityRef identity, CancellationToken cancellationToken)
     {
         Values.Add((reference.ToString(), await File.ReadAllTextAsync(Path.Combine(root, reference.File.Value), cancellationToken)));
-        return IsFailing ? Result.Error<SecretBytes>("sops failed.") : Result.Ok(SecretBytes.CopyOf(Value));
+        if (IsFailing)
+        {
+            return Result.Error<SecretBytes>("sops failed.");
+        }
+
+        var value = SecretBytes.CopyOf(Value);
+        Returned.Add(value);
+        return Result.Ok(value);
     }
 
     /// <inheritdoc />
     public async Task<Result<SecretBytes>> Decrypt(string absoluteFile, AgeIdentityRef identity, CancellationToken cancellationToken)
     {
         var document = await File.ReadAllTextAsync(absoluteFile, cancellationToken);
+        Decryptions++;
         return IsFailing ? Result.Error<SecretBytes>("sops failed.") : Result.Ok(SecretBytes.CopyOf(Encoding.UTF8.GetBytes(Documents[document])));
     }
 

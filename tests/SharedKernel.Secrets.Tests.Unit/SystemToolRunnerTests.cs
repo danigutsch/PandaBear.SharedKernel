@@ -89,6 +89,65 @@ public sealed class SystemToolRunnerTests
         exitCode.ShouldBe(0);
     }
 
+    [LinuxFact]
+    public async Task A_canceled_attached_child_cleans_up_and_returns_its_exit_code()
+    {
+        // Arrange
+        using var directory = new TemporaryDirectory();
+        using var cancellation = new CancellationTokenSource();
+        var script = $"trap 'echo done > {directory.Path}/cleaned; exit 42' TERM; echo ready > {directory.Path}/ready; while :; do sleep 0.05; done";
+        var run = new SystemToolRunner().RunAttached(AttachedShell.Request(script), cancellation.Token);
+        await AttachedShell.WaitForFile(Path.Combine(directory.Path, "ready"));
+
+        // Act
+        await cancellation.CancelAsync();
+        var exitCode = await run;
+
+        // Assert
+        exitCode.ShouldBe(42);
+        Path.Combine(directory.Path, "cleaned").ShouldExistAsFile();
+    }
+
+    [LinuxFact]
+    public async Task A_canceled_attached_child_that_does_not_end_is_killed_after_the_grace_period()
+    {
+        // Arrange
+        using var directory = new TemporaryDirectory();
+        using var cancellation = new CancellationTokenSource();
+        var ready = Path.Combine(directory.Path, "ready");
+        var run = new SystemToolRunner(TimeSpan.FromMinutes(1), TimeSpan.FromMilliseconds(300))
+            .RunAttached(AttachedShell.Request($"trap '' TERM; echo ready > {ready}; while :; do sleep 0.05; done"), cancellation.Token);
+        await AttachedShell.WaitForFile(ready);
+
+        // Act
+        await cancellation.CancelAsync();
+        Func<Task> act = async () => _ = await run;
+
+        // Assert
+        await act.ShouldThrowAssignableTo<OperationCanceledException>();
+    }
+
+    [LinuxFact]
+    public async Task A_canceled_attached_child_without_a_graceful_end_is_killed_at_once()
+    {
+        // Arrange
+        using var directory = new TemporaryDirectory();
+        using var cancellation = new CancellationTokenSource();
+        var ready = Path.Combine(directory.Path, "ready");
+        var cleaned = Path.Combine(directory.Path, "cleaned");
+        var request = AttachedShell.Request($"trap 'echo done > {cleaned}; exit 42' TERM; echo ready > {ready}; while :; do sleep 0.05; done", endsGracefully: false);
+        var run = new SystemToolRunner().RunAttached(request, cancellation.Token);
+        await AttachedShell.WaitForFile(ready);
+
+        // Act
+        await cancellation.CancelAsync();
+        Func<Task> act = async () => _ = await run;
+
+        // Assert
+        await act.ShouldThrowAssignableTo<OperationCanceledException>();
+        cleaned.ShouldNotExistAsFile();
+    }
+
     [Fact]
     public async Task An_attached_request_with_standard_input_is_refused()
     {

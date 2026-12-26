@@ -1,28 +1,56 @@
+using System.Text.Json.Serialization;
+
 namespace SharedKernel.Android;
 
-/// <summary>Where the Obtainium app keeps its data, and the encrypted documents of a repository that belong to it.</summary>
-/// <param name="Package">The Android package of the app.</param>
-/// <param name="MirrorDirectory">The directory on the phone in which the app keeps one JSON file per tracked app.</param>
-/// <param name="ImportFile">The file on the phone that receives an import.</param>
-/// <param name="LinkLimit">The longest <c>obtainium://</c> link, in characters.</param>
-/// <param name="SnapshotSchemaVersion">The <c>schemaVersion</c> of a captured export.</param>
-/// <param name="DeclarationDocument">The encrypted app declaration, relative to the root of the encrypted files.</param>
-/// <param name="ExportDocument">The encrypted export, relative to the root of the encrypted files. A capture replaces it.</param>
-/// <param name="ExactRecipients">The number of recipients that the rules of both documents must have, or <see langword="null"/>.</param>
-/// <param name="SameAudienceDocuments">Encrypted files whose recipients must equal those of the export.</param>
-public sealed record ObtainiumSettings(
-    string Package = "dev.imranr.obtainium",
-    string MirrorDirectory = "/sdcard/Android/data/dev.imranr.obtainium/files/app_data",
-    string ImportFile = "/sdcard/Download/obtainium-import.json",
-    int LinkLimit = 30000,
-    int SnapshotSchemaVersion = 2,
-    string? DeclarationDocument = null,
-    string? ExportDocument = null,
-    int? ExactRecipients = null,
-    IReadOnlyList<string>? SameAudienceDocuments = null)
+/// <summary>
+/// Where the Obtainium app keeps its data, and the encrypted documents of a repository that belong to it. <see cref="PhoneConfiguration"/> creates only
+/// valid settings.
+/// </summary>
+public sealed record ObtainiumSettings
 {
-    /// <summary>The longest link limit that can be set.</summary>
-    public const int MaxLinkLimit = 120 * 1024;
+    private const int MaxLinkLimit = 120 * 1024;
+
+    /// <summary>Creates settings that <see cref="Problem"/> judges.</summary>
+    [JsonConstructor]
+    internal ObtainiumSettings()
+    {
+    }
+
+    /// <summary>Gets the Android package of the app.</summary>
+    [JsonInclude]
+    public string Package { get; internal init; } = "dev.imranr.obtainium";
+
+    /// <summary>Gets the directory on the phone in which the app keeps one JSON file per tracked app.</summary>
+    [JsonInclude]
+    public string MirrorDirectory { get; internal init; } = "/sdcard/Android/data/dev.imranr.obtainium/files/app_data";
+
+    /// <summary>Gets the file on the phone that receives an import.</summary>
+    [JsonInclude]
+    public string ImportFile { get; internal init; } = "/sdcard/Download/obtainium-import.json";
+
+    /// <summary>Gets the longest <c>obtainium://</c> link, in characters.</summary>
+    [JsonInclude]
+    public int LinkLimit { get; internal init; } = 30000;
+
+    /// <summary>Gets the <c>schemaVersion</c> of a captured export.</summary>
+    [JsonInclude]
+    public int SnapshotSchemaVersion { get; internal init; } = 2;
+
+    /// <summary>Gets the encrypted app declaration, relative to the root of the encrypted files.</summary>
+    [JsonInclude]
+    public string? DeclarationDocument { get; internal init; }
+
+    /// <summary>Gets the encrypted export, relative to the root of the encrypted files. A capture replaces it.</summary>
+    [JsonInclude]
+    public string? ExportDocument { get; internal init; }
+
+    /// <summary>Gets the number of recipients that the rules of both documents must have, or <see langword="null"/>.</summary>
+    [JsonInclude]
+    public int? ExactRecipients { get; internal init; }
+
+    /// <summary>Gets the encrypted files whose recipients must equal those of the export.</summary>
+    [JsonInclude]
+    public IReadOnlyList<string>? SameAudienceDocuments { get; internal init; }
 
     /// <summary>Gets the first problem, which starts with a property name, or <see langword="null"/>.</summary>
     internal string? Problem => this switch

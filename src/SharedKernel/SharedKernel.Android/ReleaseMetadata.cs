@@ -14,10 +14,10 @@ internal static class ReleaseMetadata
 
     /// <summary>Requests one document.</summary>
     /// <returns>The JSON when the answer is OK, comes from the same address and can be read, and the status, or <see langword="null"/> when no answer arrived.</returns>
-    public static async Task<(JsonNode? Body, int? Status)> Read(HttpClient client, Uri address, CancellationToken cancellationToken)
+    public static async Task<(JsonNode? Body, int? Status)> Read(HttpClient client, Uri address, TimeProvider time, CancellationToken cancellationToken)
     {
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        limit.CancelAfter(Timeout);
+        using CancellationTokenSource timeout = new(Timeout, time);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
         using HttpRequestMessage request = new(HttpMethod.Get, address);
         request.Headers.UserAgent.ParseAdd(UserAgent);
         request.Headers.Accept.ParseAdd(address.IdnHost == "api.github.com" ? "application/vnd.github+json" : "application/json");

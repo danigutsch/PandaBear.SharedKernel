@@ -1,6 +1,7 @@
 using System.CommandLine;
+using System.CommandLine.Help;
+using System.CommandLine.Invocation;
 using SharedKernel.CommandLine;
-using SharedKernel.Processes;
 
 namespace SharedKernel.Secrets.Tool;
 
@@ -29,9 +30,14 @@ internal static class RunCommand
             HelpName = "name",
             AllowMultipleArgumentsPerToken = false,
         };
+        Option<string> rulesRoot = new("--rules-root")
+        {
+            Description = "The absolute root with the creation rules, such as a checkout that writers of the encrypted files cannot change. Defaults to the root.",
+            HelpName = "path",
+        };
         Argument<string[]> program = new("program")
         {
-            Description = "The absolute path of the program, then its arguments. Put -- before it.",
+            Description = "The absolute path of the program, then its arguments. They must come after --.",
             Arity = ArgumentArity.OneOrMore,
         };
         Command command = new("run", "Run a program with one decrypted value in its environment. The program gets the terminal and only listed variables. The exit code is the program's.")
@@ -40,34 +46,65 @@ internal static class RunCommand
             rootOption,
             identityOption,
             secret,
+            rulesRoot,
             variable,
             pass,
         };
-        SecretsCommandLine.SetRootAction(command, rootOption, environment, async (parseResult, repository, cancellationToken) =>
+        command.SetAction(async (parseResult, cancellationToken) =>
         {
+            if (ProgramSeparator.IsMissing(parseResult, program))
+            {
+                return ProgramSeparator.Refuse(parseResult);
+            }
+
+            if (await SecretsCommandLine.OpenRepository(parseResult, rootOption, environment, cancellationToken).ConfigureAwait(false) is not { } repository)
+            {
+                return RunExitCodes.NotStarted;
+            }
+
             var identity = await SecretsCommandLine.Identity(parseResult, identityOption, environment, cancellationToken).ConfigureAwait(false);
             if (identity is null)
             {
-                return ToolExitCodes.NoResult;
+                return RunExitCodes.NotStarted;
             }
 
             string[] words = parseResult.GetRequiredValue(program);
             string[] passed = parseResult.GetValue(pass) ?? [];
-            return await repository.Run(
-                new RunSettings
-                {
-                    Secret = parseResult.GetRequiredValue(secret),
-                    IdentityPath = identity,
-                    VariableNames = parseResult.GetRequiredValue(variable),
-                    PassedVariableNames = passed,
-                    HostEnvironment = Held(environment, [.. RunSettings.InheritedVariableNames, .. passed]),
-                    Program = words[0],
-                    Arguments = words[1..],
-                },
-                parseResult.InvocationConfiguration.Error,
-                cancellationToken).ConfigureAwait(false);
+            RunSettings settings = new()
+            {
+                Secret = parseResult.GetRequiredValue(secret),
+                IdentityPath = identity,
+                RulesRoot = parseResult.GetValue(rulesRoot),
+                VariableNames = parseResult.GetRequiredValue(variable),
+                PassedVariableNames = passed,
+                HostEnvironment = Held(environment, [.. RunSettings.InheritedVariableNames, .. passed]),
+                Program = words[0],
+                Arguments = words[1..],
+            };
+            return await Start(repository, settings, parseResult.InvocationConfiguration.Error, cancellationToken).ConfigureAwait(false);
         });
         return command;
+    }
+
+    /// <summary>Makes the help of <paramref name="root"/> refuse a run whose program is not after <c>--</c>, because its <c>-h</c> can belong to the program.</summary>
+    public static void GuardHelp(RootCommand root, Command run)
+    {
+        var help = root.Options.OfType<HelpOption>().First();
+        help.Action = new RunHelpAction((SynchronousCommandLineAction)help.Action!, run);
+    }
+
+    private static async Task<int> Start(SecretsRepository repository, RunSettings settings, TextWriter error, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await repository.Run(settings, error, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // WHY: A started program gives its own exit code or RunExitCodes.Killed, so this cancellation came before the start.
+            await error.WriteLineAsync("The command was canceled. The program was not started.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
+            return RunExitCodes.NotStarted;
+        }
     }
 
     private static Dictionary<string, string> Held(SecretsEnvironment environment, IEnumerable<string> names)

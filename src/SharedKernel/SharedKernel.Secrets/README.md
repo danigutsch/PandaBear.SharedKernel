@@ -71,7 +71,7 @@ value of SharedKernel.Processes: `Success` (0), `Failed` (1) when a check found 
 
 - `CreateIdentity`, `Encrypt`, and `Decrypt` with `OutputPath` preview without `Force`, and never overwrite a file.
 - `ListRecipients` and `CheckRecipients` read metadata; `CheckRecipients` proves identities by a trial decryption.
-- `Run` decrypts one value of a file with exactly its rule's recipients and starts a program that receives it in its environment, with an allow-list for all other variables.
+- `Run` decrypts one value of a file with exactly its rule's recipients and starts a program that receives it in its environment, with an allow-list for all other variables. It returns the exit code of the program, or a code of `RunExitCodes`.
 - `UpdateRecipients` (keep the data key) and `Rotate` (a new data key) make a file's recipients exactly its rule's, and preview
   without `Force`. `Edit` lets a person edit the document through `sops edit` in a new owner-only directory under
   `EditSettings.TemporaryRoot`, which must be on a tmpfs or ramfs, and removes it afterwards. All three refuse a weakened
@@ -86,9 +86,14 @@ value of SharedKernel.Processes: `Success` (0), `Failed` (1) when a check found 
   revision reports each label whose `enc` changed.
 
 `SopsDocumentReplacement.Replace` keeps generated content in an encrypted file for exactly the recipients of its rule and returns `Unchanged`, `Pending`, or
-`Replaced`. An owner-only receipt outside the repository binds a digest of the content to the encrypted bytes, so an unchanged source needs no decryption and
+`Replaced`. An owner-only receipt binds the content to the encrypted bytes, so an unchanged source needs no decryption and
 no new version. An existing file with other recipients is refused, the rules are read again after the encryption, and a concurrent change of the file is never
-overwritten. Settings can require a number of recipients, equal recipients in related files, and rules from another root.
+overwritten. Settings can require a number of recipients, equal recipients in related files, and rules from another root. Content with a member name that ends in `_unencrypted`, at any depth, is refused, because sops would leave it in clear.
+An error of the encryption names the exit code of sops and not its message, which can quote the content.
+
+A receipt is an HMAC-SHA-256 over digests of the content and of the encrypted bytes. Its key is 32 random bytes in `.receipt-key` of the state directory, created once with mode 0600. A receipt of another key counts
+as no receipt, so without the key the next run encrypts once more. The state directory must belong to you, give nobody else a permission, and lie outside the root of the files and the root of the rules.
+A receipt alone shows that a file was kept, and when it last changed. Whoever also holds the key can confirm a guess of the content, so keep neither in a repository or a shared backup.
 
 `SecretsConfigurationFile` reads `.config/sharedkernel-secrets.json` with `SharedKernel.ConfigurationFiles.JsonConfigurationFile`.
 The [tool README](https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/tools/SharedKernel.Secrets.Tool/README.md) describes the
@@ -110,14 +115,15 @@ line without the program's output, and `ToolRuns.CheckFileArgument` checks a pat
 runner:
 
 - the program path is absolute and arguments go one by one, without a shell;
-- plaintext, ciphertext, and documents go on standard input and come back on standard output, never in an argument or an
-  environment variable; a `ToolRequest` that carries `AGE-SECRET-KEY-` or `AGE-PLUGIN-` text in an argument or environment value is refused;
+- plaintext, ciphertext, and documents go on standard input and come back on standard output, never in an argument. `SecretsRepository.Run` alone hands a
+  decrypted value to a program, in the variables of its environment that the settings name; a `ToolRequest` that carries `AGE-SECRET-KEY-` or `AGE-PLUGIN-` text in an argument or environment value is refused;
 - the child inherits **no** environment: it gets `LC_ALL=C` and the variables of the request, except a forge token (`GH_TOKEN`,
   `GITHUB_TOKEN`, `FORGEJO_TOKEN`, and the GitHub Enterprise tokens), which `ProcessEnvironment.RemoveForgeTokens` removes even when a
   request names it;
 - standard output is limited to 16 MiB and standard error to 64 KiB (more ends the process), a run has a two-minute limit, and
   `ProcessTree` ends the whole process tree on a failure or cancellation;
-- `RunAttached` runs a child on the caller's terminal with no time limit and without forcing `LC_ALL`, for the editor;
+- `RunAttached` runs a child on the caller's terminal with no time limit and without forcing `LC_ALL`, for the editor and for `Run`. A cancellation ends it at once, or, with `ToolRequest.EndsGracefully`, sends
+  a termination signal and ends the process tree after `AttachedGracePeriod` (10 seconds). A child that detached itself from the tree keeps running, with the environment it got;
 - nothing is logged. `ToolResult.Describe` is the failure line the providers use: the tool name, the exit code, and the first
   error line, cleaned of control characters and cut at 200 characters.
 

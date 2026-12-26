@@ -107,6 +107,34 @@ public sealed class ObtainiumMirrorTests : IDisposable
         exception.Message.ShouldContain(expected, StringComparison.Ordinal);
     }
 
+    [LinuxFact]
+    public async Task Apps_above_16_mebibytes_stop_the_read()
+    {
+        // Arrange
+        _phone.Track("a", $$"""{"id":"a","name":"{{new string('a', 16 * 1024 * 1024)}}"}""");
+
+        // Act, Assert
+        Func<Task> act = async () => await _phone.ReadMirror();
+        await act.ShouldThrow<InvalidOperationException>();
+    }
+
+    [LinuxFact]
+    public async Task A_path_with_shell_characters_is_only_a_path()
+    {
+        // Arrange
+        using TemporaryDirectory directory = new();
+        var mirror = Path.Combine(directory.Path, "a b;$(touch pwned)`touch pwned`'\"&");
+        Directory.CreateDirectory(mirror);
+        await File.WriteAllTextAsync(Path.Combine(mirror, "a.json"), """{"id":"a"}""", TestContext.Current.CancellationToken);
+
+        // Act
+        var read = await ObtainiumMirror.Read(await _phone.Open(), new ObtainiumSettings { MirrorDirectory = mirror }, TestContext.Current.CancellationToken);
+
+        // Assert
+        read.Count.ShouldBe(1);
+        Directory.GetFileSystemEntries(mirror).ShouldHaveSingleItem();
+    }
+
     /// <inheritdoc />
     public void Dispose() => _phone.Dispose();
 }

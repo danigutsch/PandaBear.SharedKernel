@@ -26,6 +26,9 @@ internal sealed class PhoneHost
     /// <summary>Gets the clock.</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;
 
+    /// <summary>Creates the handler for release metadata. It follows no redirect, so no other address answers for a release.</summary>
+    public static HttpClientHandler CreateHandler() => new() { AllowAutoRedirect = false, UseCookies = false, CheckCertificateRevocationList = true };
+
     /// <summary>Returns the host that runs this process.</summary>
     public static PhoneHost Current()
     {
@@ -42,7 +45,7 @@ internal sealed class PhoneHost
                 Sops = () => ProcessSopsTool.Find(runner, PathExecutableResolver.Default),
             },
             OpenStandardInput = Console.OpenStandardInput,
-            CreateHttpClient = static () => new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, CheckCertificateRevocationList = true }),
+            CreateHttpClient = static () => new HttpClient(CreateHandler()),
         };
     }
 }

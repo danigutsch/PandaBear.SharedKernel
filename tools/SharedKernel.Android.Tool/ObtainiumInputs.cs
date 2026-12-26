@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.Security.Cryptography;
 using SharedKernel.CommandLine;
 using SharedKernel.IO;
+using SharedKernel.Processes;
 using SharedKernel.Secrets;
 
 namespace SharedKernel.Android.Tool;
@@ -48,39 +49,35 @@ internal sealed class ObtainiumInputs
     /// <summary>Reports whether the command works with links.</summary>
     public bool IsLinks(ParseResult parseResult) => parseResult.GetRequiredValue(_kind) == "links";
 
+    /// <summary>Reports whether the inputs are encrypted, so that comparing them needs an identity.</summary>
+    public bool IsEncrypted(ParseResult parseResult) => parseResult.GetValue(_secretsRoot) is not null;
+
+    /// <summary>Says that a plan leaves encrypted inputs alone, and returns the exit code for a result that is not current.</summary>
+    public static async Task<int> ReportNotCompared(TextWriter output)
+    {
+        await PhoneCommandLine.WriteLines(output, "Not compared: the inputs are encrypted, and a plan decrypts nothing. The apply command compares them.").ConfigureAwait(false);
+        return ToolExitCodes.Failed;
+    }
+
     /// <summary>Reads the configuration.</summary>
     public async Task<PhoneConfiguration> Configuration(ParseResult parseResult, CancellationToken cancellationToken) =>
         await PhoneConfiguration.Read(_root.GetExistingDirectory(parseResult), cancellationToken).ConfigureAwait(false);
 
-    /// <summary>Renders the file from the inputs.</summary>
+    /// <summary>Renders the file from the inputs. The caller overwrites the content after use.</summary>
     /// <exception cref="InvalidOperationException">An input is invalid.</exception>
     public async Task<(byte[] Content, int UndiscoveredCount)> Render(ParseResult parseResult, CancellationToken cancellationToken)
     {
         var configuration = await Configuration(parseResult, cancellationToken).ConfigureAwait(false);
         var settings = configuration.Obtainium;
-        byte[]? declaration = null;
-        byte[]? export = null;
-        try
-        {
-            if (parseResult.GetValue(_declaration) is { } file)
-            {
-                declaration = await PhoneCommandLine.ReadInput(file, _workingDirectory, _host, ObtainiumImport.MaxBytes, cancellationToken).ConfigureAwait(false);
-                export = await PhoneCommandLine.ReadInput(parseResult.GetValue(_export)!, _workingDirectory, _host, ObtainiumImport.MaxBytes, cancellationToken).ConfigureAwait(false);
-            }
-            else
-            {
-                declaration = await Decrypt(parseResult, settings, settings.DeclarationDocument, "declarationDocument", cancellationToken).ConfigureAwait(false);
-                export = await Decrypt(parseResult, settings, settings.ExportDocument, "exportDocument", cancellationToken).ConfigureAwait(false);
-            }
-
-            var import = ObtainiumImport.Create(declaration, export);
-            return (IsLinks(parseResult) ? import.ToLinkFile(settings.LinkLimit) : import.ToImportFile(), import.UndiscoveredCount);
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(declaration);
-            CryptographicOperations.ZeroMemory(export);
-        }
+        var isPlain = !IsEncrypted(parseResult);
+        using var declaration = isPlain
+            ? await ReadPlain(parseResult.GetValue(_declaration)!, cancellationToken).ConfigureAwait(false)
+            : await Decrypt(parseResult, settings, settings.DeclarationDocument, "declarationDocument", cancellationToken).ConfigureAwait(false);
+        using var export = isPlain
+            ? await ReadPlain(parseResult.GetValue(_export)!, cancellationToken).ConfigureAwait(false)
+            : await Decrypt(parseResult, settings, settings.ExportDocument, "exportDocument", cancellationToken).ConfigureAwait(false);
+        var import = ObtainiumImport.Create(declaration.AsSpan(), export.AsSpan());
+        return (IsLinks(parseResult) ? import.ToLinkFile(settings.LinkLimit) : import.ToImportFile(), import.UndiscoveredCount);
     }
 
     /// <summary>Refuses an output that would replace an input or lie between the encrypted documents.</summary>
@@ -104,7 +101,15 @@ internal sealed class ObtainiumInputs
         }
     }
 
-    private async Task<byte[]> Decrypt(ParseResult parseResult, ObtainiumSettings settings, string? document, string name, CancellationToken cancellationToken)
+    private async Task<SecretBytes> ReadPlain(string path, CancellationToken cancellationToken)
+    {
+        var content = await PhoneCommandLine.ReadInput(path, _workingDirectory, _host, ObtainiumImport.MaxBytes, cancellationToken).ConfigureAwait(false);
+        var kept = SecretBytes.CopyOf(content);
+        CryptographicOperations.ZeroMemory(content);
+        return kept;
+    }
+
+    private async Task<SecretBytes> Decrypt(ParseResult parseResult, ObtainiumSettings settings, string? document, string name, CancellationToken cancellationToken)
     {
         var file = EncryptedFilePath.Create(document ?? throw new InvalidOperationException($"{PhoneConfiguration.RelativePath}: $.obtainium.{name} is required with --secrets-root."));
         var identity = AgeIdentityRef.Create(Path.GetFullPath(parseResult.GetValue(_identity)!, _workingDirectory));
@@ -127,12 +132,6 @@ internal sealed class ObtainiumInputs
         }
 
         var decrypted = await verified.Value.Decrypt(_host.Secrets.Sops(), identity.Value, cancellationToken).ConfigureAwait(false);
-        if (decrypted.IsFailure)
-        {
-            throw new InvalidOperationException(decrypted.ErrorDetails.Detail);
-        }
-
-        using var plaintext = decrypted.Value;
-        return plaintext.AsSpan().ToArray();
+        return decrypted.IsSuccess ? decrypted.Value : throw new InvalidOperationException(decrypted.ErrorDetails.Detail);
     }
 }

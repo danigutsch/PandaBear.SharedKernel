@@ -1,4 +1,6 @@
-using SharedKernel.Processes;
+using System.ComponentModel;
+using System.Runtime.Versioning;
+using System.Text;
 
 namespace SharedKernel.Secrets.Tests.Unit;
 
@@ -54,7 +56,7 @@ public sealed class RunTests : IDisposable
         var exitCode = await _scenario.Run();
 
         // Assert
-        exitCode.ShouldBe(ToolExitCodes.NoResult);
+        exitCode.ShouldBe(125);
         _scenario.Error.ShouldContain("missing recipient", StringComparison.Ordinal);
         _scenario.Sops.Values.ShouldBeEmpty();
     }
@@ -66,13 +68,29 @@ public sealed class RunTests : IDisposable
     [InlineData("PATH")]
     [InlineData("PASSED")]
     [InlineData("GH_TOKEN")]
+    [InlineData("gitea_token")]
+    [InlineData("GITLAB_TOKEN")]
+    [InlineData("CI_JOB_TOKEN")]
+    [InlineData("ACTIONS_RUNTIME_TOKEN")]
+    [InlineData("LD_PRELOAD")]
+    [InlineData("ld_library_path")]
+    [InlineData("LD_AUDIT")]
+    [InlineData("DYLD_INSERT_LIBRARIES")]
+    [InlineData("DOTNET_STARTUP_HOOKS")]
+    [InlineData("BASH_ENV")]
+    [InlineData("ENV")]
+    [InlineData("NODE_OPTIONS")]
+    [InlineData("PYTHONSTARTUP")]
+    [InlineData("PERL5OPT")]
+    [InlineData("RUBYOPT")]
+    [InlineData("SOPS_AGE_KEY")]
     public async Task A_variable_that_cannot_hold_the_value_is_refused(string name)
     {
         // Act
         var exitCode = await _scenario.Run(settings => settings with { VariableNames = [name], PassedVariableNames = ["PASSED"] });
 
         // Assert
-        exitCode.ShouldBe(ToolExitCodes.NoResult);
+        exitCode.ShouldBe(125);
         _scenario.Runner.Requests.ShouldBeEmpty();
         _scenario.Sops.Values.ShouldBeEmpty();
     }
@@ -84,15 +102,15 @@ public sealed class RunTests : IDisposable
         var exitCode = await _scenario.Run(static settings => settings with { VariableNames = [] });
 
         // Assert
-        exitCode.ShouldBe(ToolExitCodes.NoResult);
+        exitCode.ShouldBe(125);
         _scenario.Error.ShouldContain("at least one variable", StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData(new byte[0])]
-    [InlineData(new byte[] { 0x61, 0x00 })]
-    [InlineData(new byte[] { 0xFF })]
-    public async Task A_value_that_is_not_text_is_refused(byte[] value)
+    [InlineData(new byte[0], "The decrypted value must be text of 1 byte to 64 KiB without null characters.")]
+    [InlineData(new byte[] { 0x61, 0x00 }, "The decrypted value must be text of 1 byte to 64 KiB without null characters.")]
+    [InlineData(new byte[] { 0xFF }, "The decrypted value is not UTF-8 text.")]
+    public async Task A_value_that_is_not_text_is_refused(byte[] value, string expected)
     {
         // Arrange
         _scenario.Sops.Value = value;
@@ -101,7 +119,8 @@ public sealed class RunTests : IDisposable
         var exitCode = await _scenario.Run();
 
         // Assert
-        exitCode.ShouldBe(ToolExitCodes.NoResult);
+        exitCode.ShouldBe(125);
+        _scenario.Error.Trim().ShouldBe(expected);
         _scenario.Runner.Requests.ShouldBeEmpty();
     }
 
@@ -115,7 +134,7 @@ public sealed class RunTests : IDisposable
         var exitCode = await _scenario.Run();
 
         // Assert
-        exitCode.ShouldBe(ToolExitCodes.NoResult);
+        exitCode.ShouldBe(125);
         _scenario.Error.ShouldNotContain("FIXTURE", StringComparison.Ordinal);
     }
 
@@ -130,7 +149,7 @@ public sealed class RunTests : IDisposable
         var exitCode = await _scenario.Run(settings => settings with { Program = program ?? settings.Program, Secret = secret });
 
         // Assert
-        exitCode.ShouldBe(ToolExitCodes.NoResult);
+        exitCode.ShouldBe(125);
         _scenario.Error.ShouldNotBe(string.Empty);
         _scenario.Error.ShouldContain(expected, StringComparison.Ordinal);
         _scenario.Runner.Requests.ShouldBeEmpty();
@@ -146,8 +165,184 @@ public sealed class RunTests : IDisposable
         var exitCode = await _scenario.Run();
 
         // Assert
-        exitCode.ShouldBe(ToolExitCodes.NoResult);
+        exitCode.ShouldBe(125);
         _scenario.Runner.Requests.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("LD_PRELOAD")]
+    [InlineData("SOPS_AGE_KEY_FILE")]
+    [InlineData("ACTIONS_ID_TOKEN_REQUEST_TOKEN")]
+    public async Task A_host_variable_that_the_program_must_not_receive_is_refused(string name)
+    {
+        // Act
+        var exitCode = await _scenario.Run(settings => settings with { PassedVariableNames = [name] });
+
+        // Assert
+        exitCode.ShouldBe(125);
+        _scenario.Error.ShouldContain(name, StringComparison.Ordinal);
+        _scenario.Sops.Values.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(64 * 1024, 7)]
+    [InlineData((64 * 1024) + 1, 125)]
+    public async Task A_value_has_at_most_64_kibibytes(int length, int expected)
+    {
+        // Arrange
+        _scenario.Sops.Value = Encoding.ASCII.GetBytes(new string('a', length));
+
+        // Act
+        var exitCode = await _scenario.Run();
+
+        // Assert
+        exitCode.ShouldBe(expected);
+    }
+
+    [Fact]
+    public async Task A_value_with_line_ends_arrives_unchanged()
+    {
+        // Arrange
+        _scenario.Sops.Value = "first\r\nsecond\n"u8.ToArray();
+
+        // Act
+        _ = await _scenario.Run();
+
+        // Assert
+        _scenario.Runner.Requests.ShouldHaveSingleItem().Environment["CLIENT_KEY"].ShouldBe("first\r\nsecond\n");
+    }
+
+    [Fact]
+    public async Task The_decrypted_bytes_are_gone_when_the_program_starts()
+    {
+        // Arrange
+        var isDisposed = false;
+        _scenario.Runner.Started = () => isDisposed = _scenario.Sops.Returned.ShouldHaveSingleItem().IsDisposed;
+
+        // Act
+        _ = await _scenario.Run();
+
+        // Assert
+        isDisposed.ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("relative")]
+    public async Task A_search_path_without_an_absolute_directory_is_left_out(string path)
+    {
+        // Act
+        _ = await _scenario.Run(settings => settings with { HostEnvironment = new Dictionary<string, string> { ["PATH"] = path } });
+
+        // Assert
+        _scenario.Runner.Requests.ShouldHaveSingleItem().Environment.Keys.ShouldNotContain("PATH");
+    }
+
+    [Fact]
+    public async Task Rules_of_another_root_decide()
+    {
+        // Arrange
+        using var trusted = VerifiedDocumentScenario.WithAddedRecipient();
+
+        // Act
+        var exitCode = await _scenario.Run(settings => settings with { RulesRoot = trusted.Root });
+
+        // Assert
+        exitCode.ShouldBe(125);
+        _scenario.Error.ShouldContain(TestRecipients.Third, StringComparison.Ordinal);
+        _scenario.Sops.Values.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_missing_program_has_its_own_exit_code()
+    {
+        // Arrange
+        File.Delete(_scenario.Program);
+
+        // Act
+        var exitCode = await _scenario.Run();
+
+        // Assert
+        exitCode.ShouldBe(127);
+        _scenario.Sops.Values.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_directory_is_not_a_program()
+    {
+        // Act
+        var exitCode = await _scenario.Run(settings => settings with { Program = _scenario.Files.Root });
+
+        // Assert
+        exitCode.ShouldBe(126);
+        _scenario.Error.ShouldContain("regular file", StringComparison.Ordinal);
+        _scenario.Sops.Values.ShouldBeEmpty();
+    }
+
+    [UnixTheory]
+    [InlineData(UnixFileMode.GroupWrite)]
+    [InlineData(UnixFileMode.OtherWrite)]
+    [UnsupportedOSPlatform("windows")]
+    public async Task A_program_that_others_can_change_is_refused(UnixFileMode extra)
+    {
+        // Arrange
+        File.SetUnixFileMode(_scenario.Program, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | extra);
+        var link = _scenario.Files.PathOf("link");
+        File.CreateSymbolicLink(link, _scenario.Program);
+
+        // Act
+        var direct = await _scenario.Run();
+        var linked = await _scenario.Run(settings => settings with { Program = link });
+
+        // Assert
+        direct.ShouldBe(125);
+        linked.ShouldBe(125);
+        _scenario.Error.ShouldContain("others can change", StringComparison.Ordinal);
+        _scenario.Sops.Values.ShouldBeEmpty();
+    }
+
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task A_program_without_the_execute_permission_is_not_started()
+    {
+        // Arrange
+        File.SetUnixFileMode(_scenario.Program, UnixFileMode.UserRead);
+
+        // Act
+        var exitCode = await _scenario.Run();
+
+        // Assert
+        exitCode.ShouldBe(126);
+        _scenario.Sops.Values.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(2, 127)]
+    [InlineData(13, 126)]
+    public async Task A_failed_start_tells_whether_something_was_missing(int error, int expected)
+    {
+        // Arrange
+        _scenario.Runner.Started = () => throw new InvalidOperationException("Failed to start client.", new Win32Exception(error));
+
+        // Act
+        var exitCode = await _scenario.Run();
+
+        // Assert
+        exitCode.ShouldBe(expected);
+        _scenario.Error.ShouldContain("Failed to start", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_program_that_was_killed_has_its_own_exit_code()
+    {
+        // Arrange
+        _scenario.Runner.Started = static () => throw new OperationCanceledException();
+
+        // Act
+        var exitCode = await _scenario.Run();
+
+        // Assert
+        exitCode.ShouldBe(137);
     }
 
     /// <inheritdoc />

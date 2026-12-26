@@ -29,7 +29,7 @@ internal sealed class ReleasePolicy
         List<ReleaseSource> sources = [];
         for (var index = 0; index < apps.Count; index++)
         {
-            var label = string.Create(CultureInfo.InvariantCulture, $"App {index + 1} of the release policy");
+            var label = Label(index + 1);
             var app = apps[index] as JsonObject ?? throw new InvalidOperationException($"{label} must be an object.");
             var name = StrictJson.RequiredText(app, "name", label);
             var address = StrictJson.RequiredText(app, "source", label);
@@ -45,6 +45,9 @@ internal sealed class ReleasePolicy
             ? new ReleasePolicy(sources)
             : throw new InvalidOperationException($"{description} holds a pin without a GitHub app.");
     }
+
+    /// <summary>Names an app by its position, because its name is private.</summary>
+    public static string Label(int position) => string.Create(CultureInfo.InvariantCulture, $"App {position} of the release policy");
 
     private static ReleaseSource Source(int position, string name, Uri address, JsonObject app, JsonObject? pin, ReleaseSettings settings, string label)
     {
@@ -63,7 +66,7 @@ internal sealed class ReleasePolicy
                     throw new InvalidOperationException($"{label}: a GitHub source needs an owner, a repository, and a pin with releases.");
                 }
 
-                ReleaseSelection selection = new(managed, pin, settings, label);
+                ReleaseSelection selection = new(managed, pin, settings, position);
                 return new ReleaseSource(
                     position, name,
                     new Uri(string.Create(CultureInfo.InvariantCulture, $"https://api.github.com/repos/{owner}/{repository}/releases?per_page={selection.Window}")),

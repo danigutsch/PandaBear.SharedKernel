@@ -37,13 +37,16 @@ dotnet phone obtainium deliver plan --kind import --declaration apps.json --expo
 dotnet phone obtainium deliver plan --kind links --offline --declaration apps.json --export export.json --reviewed links.json --serial fixture-serial
 dotnet phone obtainium deliver apply --kind links --ack-timeout 300 --secrets-root ../secrets --identity ~/.config/age/work.txt --reviewed links.json --serial fixture-serial
 dotnet phone obtainium capture plan --secrets-root ../secrets --state ~/.local/state/phone
-dotnet phone obtainium capture apply --secrets-root ../secrets --rules-root . --state ~/.local/state/phone --allow-absent
+dotnet phone obtainium capture apply --secrets-root ../secrets --rules-root ../reviewed --state ~/.local/state/phone --allow-absent
+dotnet phone obtainium capture apply --secrets-root ../secrets --rules-root ../reviewed --state ~/.local/state/phone --device-id fixture-hardware --allow-empty
 dotnet phone packages remove plan --list packages.list --state ~/.local/state/phone --serial fixture-serial --device-id fixture-hardware
-dotnet phone packages disable apply --list packages.list --state ~/.local/state/phone --serial fixture-serial --device-id fixture-hardware --user 10
+dotnet phone packages disable apply --list packages.list --state ~/.local/state/phone --serial fixture-serial --device-id fixture-hardware --user 10 --force
 dotnet phone packages undo apply --list packages.list --state ~/.local/state/phone --serial fixture-serial --device-id fixture-hardware
 dotnet phone releases check --window 30
 dotnet phone releases check --network --details
-dotnet phone inbox capture apply --name feeds --secrets-root ../secrets --state ~/.local/state/phone
+dotnet phone releases check --network --allow-unproven
+dotnet phone inbox capture apply --name feeds --secrets-root ../secrets --rules-from-secrets-root --state ~/.local/state/phone
+dotnet phone inbox capture apply --name feeds --secrets-root ../secrets --rules-root ../reviewed --state ~/.local/state/phone --delete-captured
 dotnet phone qr apply --output codes
 dotnet phone --help
 ```
@@ -53,8 +56,8 @@ dotnet phone --help
 | Exit code | Meaning |
 | --- | --- |
 | 0 | Everything is current, was changed, or passed. Also `inbox capture` when no export has arrived. |
-| 1 | A `plan` found a difference, or a release failed its check. Also a command line that does not parse. |
-| 2 | The command was refused, failed, or was canceled, or it has no result: no phone is attached (0 with `--allow-absent`), or a release check proved nothing. |
+| 1 | A `plan` found a difference or did not compare encrypted inputs, a release failed its check, or a package change lacks `--force`. Also a canceled command, and a command line that does not parse. |
+| 2 | The command was refused or failed, or it has no result: no phone is attached (0 with `--allow-absent`), or a release check left a source unproven (unless `--allow-unproven`) or proved nothing. |
 
 ## Configuration
 
@@ -67,7 +70,11 @@ the defaults.
   "version": 1,
   "adb": {
     "endpoints": ["phone.example.invalid:5555"],
-    "mdnsHost": "phone.example.invalid"
+    "mdnsHost": "phone.example.invalid",
+    "hardwareSerial": "fixture-hardware"
+  },
+  "packages": {
+    "protected": ["com.example.dialer"]
   },
   "obtainium": {
     "package": "dev.imranr.obtainium",
@@ -99,9 +106,14 @@ the defaults.
 ```
 
 - Documents are encrypted SOPS files relative to `--secrets-root`. A document is read or replaced only when it carries exactly the recipients of its creation
-  rule. `--rules-root` takes the rules from a reviewed checkout instead. `exactRecipients` and `sameAudienceDocuments` make a wrong rule fail.
+  rule. `exactRecipients` and `sameAudienceDocuments` make a wrong rule fail.
+- `capture apply` encrypts new content, so it needs `--rules-root` with a reviewed checkout, or `--rules-from-secrets-root`. With the latter, **whoever can change the repository
+  of the documents can add a recipient, and the next capture is encrypted to it.** The commands that only compare or decrypt use the rules of `--secrets-root` by default.
+- `--state` must be private, belong to you, and lie outside both roots. The [library README](../../src/SharedKernel/SharedKernel.Secrets/README.md#repository-operations) says what its receipts reveal.
 - `endpoints` and `mdnsHost` count only when no phone is attached, and only `capture apply` connects. Of the services that adb discovers, only the port is used, on
   the configured host. adb proves this machine to the phone, not the phone to this machine, so name only addresses that you trust.
+- `hardwareSerial` is what the phone reports with `getprop ro.serialno`; `--device-id` replaces it. Every script of a capture or a delivery then checks it first, in the same shell, and another
+  phone is neither read nor changed. A placeholder that many phones report, such as `unknown` or `0123456789ABCDEF`, is refused. One phone on USB and on the network is used through USB.
 
 ## Obtainium
 
@@ -117,15 +129,29 @@ An app that the phone does not know has no package name yet: it is left out of a
 
 1. `render apply` writes a plain-text file. Review it. It must not lie inside `--secrets-root`.
 2. `deliver apply` renders the inputs again, refuses a file that differs, and then copies the import file or opens the links. The phone checks the digest of
-   a staged copy before it replaces the import file. Other apps with access to shared storage can read that file.
+   a staged copy before it replaces the import file. Another app with access to all files can read that file, and can also replace it between this check and the import, so
+   import it at once.
 3. A person confirms each import on the phone. For links the tool waits until Obtainium shows the result. After a stop, a further run skips what the phone already shows.
-4. `capture apply` stores the tracked apps without the settings of Obtainium, which can hold access tokens.
+4. `capture apply` stores the tracked apps without the settings of Obtainium, which can hold access tokens. When Obtainium tracks no app, as after a new installation, an existing
+   document stays unless you pass `--allow-empty`.
+
+A `plan` decrypts nothing. With `--secrets-root`, `render plan` and `deliver plan` report `Not compared` and exit with 1; with plain files they compare.
 
 ## Preinstalled packages
 
-A list has one package per line. `remove` uninstalls for one user, and disables a package that Android protects. **Android can delete the data of a removed app, and an
+A list has one package per line. `remove apply` and `disable apply` need `--force`; without it they report what they would do and exit with 1. `remove` uninstalls for one user, and disables a package that Android protects. **Android can delete the data of a removed app, and an
 undo restores the app, not its data**; `disable` keeps it. A package that the user installed is refused. Every command compares the hardware serial in the same shell on the phone.
 The receipt in `--state` records the original state before each change, so an interrupted run can be repeated or undone. Keep it until the undo.
+
+A list that names a protected package for `remove` or `disable` is refused by its line before anything changes. `packages.protected` of the configuration adds names to the built-in ones: `android`,
+`com.android.packageinstaller`, `com.android.permissioncontroller`, `com.android.providers.settings`, `com.android.shell`, `com.android.systemui`,
+`com.google.android.packageinstaller`, and `com.google.android.permissioncontroller`.
+
+## Inbox
+
+`inbox capture` encrypts the newest file that matches a capture of the configuration. A file whose write time lies in the future is refused, because it would hide every later export, and so is
+a file whose name is not portable. **The captured file stays in the directory as plain text.** `apply --delete-captured` deletes it once the document holds its content, unless it changed meanwhile;
+older exports stay in any case.
 
 ## Release check
 
@@ -137,7 +163,11 @@ The policy has `version` 1, `apps` as in the declaration, and `pins` by app name
 
 `tag` and `title` are regular expressions, and `asset` must match a whole file name. `releases` is a recorded answer of the GitHub API, `want` the tags that it must select, and
 `reject` the ones that it must not. `--network` applies the same pins to the published releases, and asks F-Droid for a build of each of its apps. A rate limit or an outage is reported as
-not proven. No app is downloaded, and no digest or signature is checked.
+not proven and gives exit code 2, also when another source failed. `--allow-unproven` accepts it when at least one other source passed. The report counts both. A source that is neither GitHub nor
+F-Droid is counted as unsupported and does not change the exit code. No app is downloaded, and no digest or signature is checked.
+
+An expression has at most 4096 characters and is matched without backtracking, so lookarounds, backreferences and atomic groups are refused with the JSON path. A check reads at most 100 releases of
+an app and 256 APK files of a release; a release with more fails.
 
 ## QR codes
 
@@ -149,4 +179,4 @@ Each code becomes `qr-<name>.svg`. An address is https, without user information
 
 ## Output
 
-Messages name positions, such as a line of a list, and never an app, an address or a serial. `releases check --details` names apps and tags, as JSON text without control characters.
+Messages name positions, such as a line of a list, and never an app, an address or a serial. `releases check --details` names apps and tags, as JSON text without control characters, cut after 200 characters.

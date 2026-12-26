@@ -10,7 +10,8 @@ public sealed class PackageList
     public const int MaxBytes = 64 * 1024;
 
     /// <summary>The most packages of one list.</summary>
-    public const int MaxPackages = 512;
+    private const int MaxPackages = 512;
+    private const string FrameworkPackage = "android";
 
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
@@ -44,6 +45,12 @@ public sealed class PackageList
             if (name.Length == 0)
             {
                 continue;
+            }
+
+            // WHY: The framework itself has a name without a dot, so it would look like a typing error.
+            if (name == FrameworkPackage)
+            {
+                throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"Line {number} of the package list names a protected package. Nothing was changed."));
             }
 
             if (!AndroidNames.IsPackage(name) || !names.Add(name))

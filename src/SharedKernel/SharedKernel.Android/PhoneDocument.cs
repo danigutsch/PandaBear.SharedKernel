@@ -5,12 +5,14 @@ namespace SharedKernel.Android;
 /// <summary>The JSON shape of <c>.config/sharedkernel-android.json</c>.</summary>
 /// <param name="Version">Format version; only <c>1</c> is supported.</param>
 /// <param name="Adb">Where a phone may be reached.</param>
+/// <param name="Packages">The packages that stay.</param>
 /// <param name="Obtainium">The Obtainium app.</param>
 /// <param name="Releases">The release check.</param>
 /// <param name="Captures">The app exports to capture.</param>
 internal sealed record PhoneDocument(
     int Version,
     AdbSettings? Adb = null,
+    PackageSettings? Packages = null,
     ObtainiumSettings? Obtainium = null,
     ReleaseSettings? Releases = null,
     IReadOnlyList<CaptureSettings>? Captures = null)
@@ -20,6 +22,7 @@ internal sealed record PhoneDocument(
     {
         { Version: not 1 } => "version must be 1.",
         { Adb.Problem: { } adb } => "adb." + adb,
+        { Packages.Problem: { } packages } => "packages." + packages,
         { Obtainium.Problem: { } obtainium } => "obtainium." + obtainium,
         { Releases.Problem: { } releases } => "releases." + releases,
         _ => CapturesProblem(),

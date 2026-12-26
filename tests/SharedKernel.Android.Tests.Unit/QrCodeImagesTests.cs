@@ -56,6 +56,7 @@ public sealed class QrCodeImagesTests : IDisposable
     [InlineData("""{ "version": 1, "codes": [] }""", "needs version 1")]
     [InlineData("""{ "version": 1, "codes": [null] }""", "Code 1")]
     [InlineData("""{ "version": 1, "codes": [{ "name": "../a", "url": "https://phone.example.invalid/" }] }""", "Code 1")]
+    [InlineData("""{ "version": 1, "codes": [{ "name": "a", "url": "https://phone.example.invalid/\u00e9" }] }""", "Code 1")]
     [InlineData("""{ "version": 1, "codes": [{ "name": "a", "url": "http://phone.example.invalid/" }] }""", "Code 1")]
     [InlineData("""{ "version": 1, "codes": [{ "name": "a", "url": "https://user:secret@phone.example.invalid/" }] }""", "Code 1")]
     [InlineData("""{ "version": 1, "codes": [{ "name": "a", "url": "https://phone.example.invalid/a b" }] }""", "Code 1")]

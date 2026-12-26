@@ -4,7 +4,7 @@ using System.Text;
 namespace SharedKernel.Android;
 
 /// <summary>A QR code (ISO/IEC 18004) of bytes with error correction level M, in the smallest of the versions 1 to 40 that holds them.</summary>
-public sealed class QrCode
+internal sealed class QrCode
 {
     /// <summary>The most bytes that version 40 holds.</summary>
     public const int MaxBytes = 2331;

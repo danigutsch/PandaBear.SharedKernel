@@ -18,6 +18,9 @@ public sealed class PhoneConfiguration
     /// <summary>Gets where a phone may be reached.</summary>
     public AdbSettings Adb => _document.Adb ?? new AdbSettings();
 
+    /// <summary>Gets the packages that are never removed or disabled.</summary>
+    public PackageSettings Packages => _document.Packages ?? new PackageSettings();
+
     /// <summary>Gets the settings of the Obtainium app.</summary>
     public ObtainiumSettings Obtainium => _document.Obtainium ?? new ObtainiumSettings();
 

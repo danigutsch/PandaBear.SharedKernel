@@ -27,8 +27,11 @@ public sealed class ObtainiumMirror
 
     private ObtainiumMirror(SortedDictionary<string, JsonObject> apps) => _apps = apps;
 
+    /// <summary>Gets a value indicating whether Obtainium tracks no app, as after a new installation.</summary>
+    public bool IsEmpty => _apps.Count == 0;
+
     /// <summary>Gets the number of tracked apps.</summary>
-    public int Count => _apps.Count;
+    internal int Count => _apps.Count;
 
     /// <summary>Reads the files.</summary>
     /// <param name="device">The phone.</param>

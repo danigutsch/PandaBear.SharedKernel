@@ -4,7 +4,8 @@ namespace SharedKernel.Android;
 
 /// <summary>
 /// Removes or disables preinstalled packages for one Android user, and undoes that. A receipt in an owner-only directory records the original state
-/// before each change, so an interrupted run can be continued or undone. A package that the user installed is refused.
+/// before each change, so an interrupted run can be continued or undone. A package that the user installed is refused, and so is one that Android itself
+/// needs, such as its shell or its settings.
 /// </summary>
 public sealed class PackageChanges
 {
@@ -21,7 +22,7 @@ public sealed class PackageChanges
         ArgumentNullException.ThrowIfNull(adb);
         ArgumentNullException.ThrowIfNull(request);
         ArgumentOutOfRangeException.ThrowIfNegative(request.User, nameof(request));
-        if (request.HardwareSerial.Value.ToUpperInvariant() is "UNKNOWN" or "NULL")
+        if (PhoneHardware.IsPlaceholder(request.HardwareSerial.Value))
         {
             throw new ArgumentException("The hardware serial is a placeholder and does not identify a phone.", nameof(request));
         }
@@ -40,6 +41,7 @@ public sealed class PackageChanges
     public async Task<int> Run(TextWriter output, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(output);
+        RefuseProtected();
         PackageReceipt receipt = new(_request.StateDirectory, _request.HardwareSerial.Value, _request.User);
         var device = await _adb.Open(_request.Serial, cancellationToken).ConfigureAwait(false);
         if (await device.ReadHardwareSerial(cancellationToken).ConfigureAwait(false) != _request.HardwareSerial.Value)
@@ -63,6 +65,18 @@ public sealed class PackageChanges
 
         await Report(editor, pending, output, cancellationToken).ConfigureAwait(false);
         return pending.Count;
+    }
+
+    /// <summary>Refuses a list with a package that must stay. An undo may name one, because it only restores.</summary>
+    private void RefuseProtected()
+    {
+        foreach (var (line, name) in _request.Action == PackageAction.Undo ? [] : _request.List.Packages)
+        {
+            if (ProtectedPackages.Contains(name) || _request.ProtectedPackages.Contains(name, StringComparer.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"Line {line} of the package list names a protected package. Nothing was changed."));
+            }
+        }
     }
 
     private async Task<List<(int Line, string Name)>> Pending(PackageEditor editor, CancellationToken cancellationToken)

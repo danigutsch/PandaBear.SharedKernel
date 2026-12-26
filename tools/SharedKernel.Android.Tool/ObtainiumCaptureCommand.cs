@@ -18,11 +18,13 @@ internal static class ObtainiumCaptureCommand
         (command, isApply) =>
         {
             RootOption root = new(workingDirectory);
-            EncryptedCapture capture = new(command, workingDirectory, host);
+            EncryptedCapture capture = new(command, isApply, workingDirectory, host);
             Option<string?> serial = new("--serial") { Description = "The phone, as adb devices lists it, or one configured endpoint. Needed when several phones are attached.", HelpName = "serial" };
             var adb = PhoneOptions.Adb();
             Option<bool> allowAbsent = new("--allow-absent") { Description = "Succeed when no phone is attached, for a timer." };
-            foreach (var option in (Option[])[root, serial, adb, allowAbsent])
+            var deviceId = PhoneOptions.DeviceId();
+            Option<bool> allowEmpty = new("--allow-empty") { Description = "Replace an existing document although Obtainium tracks no app, as after a new installation." };
+            foreach (var option in (Option[])[root, serial, deviceId, adb, allowAbsent, allowEmpty])
             {
                 command.Options.Add(option);
             }
@@ -33,13 +35,15 @@ internal static class ObtainiumCaptureCommand
                 var settings = configuration.Obtainium;
                 var document = settings.ExportDocument ?? throw new InvalidOperationException($"{PhoneConfiguration.RelativePath}: $.obtainium.exportDocument is required.");
                 var selected = parseResult.GetValue(serial) is { } value ? PhoneOptions.ToSerial(value, "--serial") : null;
+                PhoneOptions.CheckHardware(parseResult.GetValue(deviceId));
                 var phone = await host.Adb(PhoneOptions.FullPath(parseResult.GetValue(adb), workingDirectory))
                     .Select(configuration.Adb, selected, connect: isApply, cancellationToken).ConfigureAwait(false);
-                if (phone.Device is not { } device)
+                if (phone.Device is not { } attached)
                 {
                     return await ReportMissing(phone.Status, parseResult.GetValue(allowAbsent), output).ConfigureAwait(false);
                 }
 
+                var device = PhoneOptions.WithHardware(attached, parseResult.GetValue(deviceId), configuration.Adb);
                 var mirror = await ObtainiumMirror.Read(device, settings, cancellationToken).ConfigureAwait(false);
                 var stable = mirror.ToSnapshot(settings.SnapshotSchemaVersion, observed: null);
                 var snapshot = mirror.ToSnapshot(settings.SnapshotSchemaVersion, host.Time.GetUtcNow());
@@ -56,6 +60,11 @@ internal static class ObtainiumCaptureCommand
                         SameAudienceFiles = settings.SameAudienceDocuments ?? [],
                         Apply = isApply,
                     };
+                    if (mirror.IsEmpty && !parseResult.GetValue(allowEmpty) && await capture.WouldReplace(parseResult, replacement, cancellationToken).ConfigureAwait(false))
+                    {
+                        throw new InvalidOperationException("Obtainium tracks no app on this phone, so the stored export was kept. Pass --allow-empty to replace it.");
+                    }
+
                     return await capture.Store(parseResult, replacement, output, cancellationToken).ConfigureAwait(false);
                 }
                 finally

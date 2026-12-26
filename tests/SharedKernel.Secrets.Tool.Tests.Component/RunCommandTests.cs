@@ -1,4 +1,5 @@
-using SharedKernel.Processes;
+using System.Diagnostics;
+using System.Runtime.Versioning;
 
 namespace SharedKernel.Secrets.Tool.Tests.Component;
 
@@ -13,7 +14,7 @@ public sealed class RunCommandTests
         using var repository = SecretsToolScenario.WithEncryptedSecret();
         var runner = ScriptedToolRunner.Succeeding("hunter2");
         runner.Attached = static _ => 5;
-        var program = repository.PathOf("client");
+        var program = RunCommandLine.Program(repository);
 
         // Act
         var run = await SecretsToolHarness.Run(
@@ -46,11 +47,25 @@ public sealed class RunCommandTests
         // Act
         var run = await SecretsToolHarness.Run(
             repository.Root, runner, SecretsToolHarness.ResolveAll, standardInput: null, variables: null,
-            "run", "--secret", SecretsToolScenario.SecretFile + "#db.password", "--variable", "CLIENT_KEY", "--", repository.PathOf("client"));
+            "run", "--secret", SecretsToolScenario.SecretFile + "#db.password", "--variable", "CLIENT_KEY", "--", RunCommandLine.Program(repository));
 
         // Assert
-        run.ShouldFail(ToolExitCodes.NoResult, "No identity file");
+        run.ShouldFail(125, "No identity file");
         runner.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_cancellation_before_the_start_says_that_nothing_was_started()
+    {
+        // Arrange
+        using var repository = SecretsToolScenario.WithEncryptedSecret();
+        ScriptedToolRunner runner = new(static _ => throw new OperationCanceledException());
+
+        // Act
+        var run = await RunCommandLine.Run(repository, runner, "--", RunCommandLine.Program(repository));
+
+        // Assert
+        run.ShouldFail(125, "canceled");
     }
 
     [Fact]
@@ -65,6 +80,139 @@ public sealed class RunCommandTests
             "run", "--identity", "/keys/id.txt", "--secret", SecretsToolScenario.SecretFile + "#db.password", "--variable", "CLIENT_KEY", "--", "client");
 
         // Assert
-        run.ShouldFail(ToolExitCodes.NoResult, "absolute path");
+        run.ShouldFail(125, "absolute path");
+    }
+
+    [Theory]
+    [InlineData("-h", "db")]
+    [InlineData("--help")]
+    [InlineData("--variable", "OTHER")]
+    [InlineData("--pass", "HOME")]
+    [InlineData("--", "-h")]
+    [InlineData("plain")]
+    public async Task Words_before_the_separator_start_nothing(params string[] words)
+    {
+        // Arrange
+        using var repository = SecretsToolScenario.WithEncryptedSecret();
+        var runner = ScriptedToolRunner.Unused();
+
+        // Act
+        var run = await RunCommandLine.Run(repository, runner, [RunCommandLine.Program(repository), .. words]);
+
+        // Assert
+        run.ShouldFail(1, "Put -- before the program");
+        run.Output.ShouldBe(string.Empty);
+        runner.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_response_file_with_a_program_before_the_separator_starts_nothing()
+    {
+        // Arrange
+        using var repository = SecretsToolScenario.WithEncryptedSecret();
+        repository.Write("words.txt", $"{RunCommandLine.Program(repository)}\n-h\n");
+        var runner = ScriptedToolRunner.Unused();
+
+        // Act
+        var run = await RunCommandLine.Run(repository, runner, "@" + repository.PathOf("words.txt"));
+
+        // Assert
+        run.ShouldFail(1, "Put -- before the program");
+        runner.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_response_file_after_the_separator_stays_a_word_of_the_program()
+    {
+        // Arrange
+        using var repository = SecretsToolScenario.WithEncryptedSecret();
+        repository.Write("words.txt", "--help\n");
+        var word = "@" + repository.PathOf("words.txt");
+        var runner = ScriptedToolRunner.Succeeding("hunter2");
+        runner.Attached = static _ => 0;
+
+        // Act
+        var run = await RunCommandLine.Run(repository, runner, "--", RunCommandLine.Program(repository), word, "--", "-h");
+
+        // Assert
+        run.ShouldSucceed();
+        runner.Requests[^1].Arguments.ShouldBe([word, "--", "-h"]);
+    }
+
+    [Fact]
+    public async Task Help_decrypts_nothing()
+    {
+        // Arrange
+        using var repository = SecretsToolScenario.WithEncryptedSecret();
+        var runner = ScriptedToolRunner.Unused();
+
+        // Act
+        var run = await RunCommandLine.Run(repository, runner, "--help");
+
+        // Assert
+        run.ShouldSucceed();
+        run.Output.ShouldContain("--variable", StringComparison.Ordinal);
+        runner.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_missing_root_starts_nothing()
+    {
+        // Arrange
+        using var repository = SecretsToolScenario.WithEncryptedSecret();
+
+        // Act
+        var run = await RunCommandLine.Run(repository, ScriptedToolRunner.Unused(), "--root", repository.PathOf("missing"), "--", RunCommandLine.Program(repository));
+
+        // Assert
+        run.ExitCode.ShouldBe(125);
+    }
+
+    [Fact]
+    public async Task Rules_of_another_root_decide()
+    {
+        // Arrange
+        using var repository = SecretsToolScenario.WithEncryptedSecret();
+        using var trusted = SecretsToolScenario.WithOneRecipient();
+        var runner = ScriptedToolRunner.Unused();
+
+        // Act
+        var run = await RunCommandLine.Run(repository, runner, "--rules-root", trusted.Root, "--", RunCommandLine.Program(repository));
+
+        // Assert
+        run.ShouldFail(125, "recipients of its creation rule");
+        runner.Requests.ShouldBeEmpty();
+    }
+
+    [LinuxTheory]
+    [InlineData("TERM", "trap 'exit 42' TERM; echo ready > ready; while :; do sleep 0.05; done", 42)]
+    [InlineData("INT", "trap 'exit 42' TERM; echo ready > ready; while [ ! -e signaled ]; do sleep 0.05; done; sleep 1; exit 9", 9)]
+    [UnsupportedOSPlatform("windows")]
+    public async Task A_signal_to_the_tool_lets_the_program_end_by_itself(string signal, string script, int expected)
+    {
+        // Arrange
+        using var repository = SecretsToolScenario.WithEncryptedSecret();
+        RunCommandLine.Script(repository, "sops", "printf hunter2");
+        ProcessStartInfo start = new(Path.Combine(AppContext.BaseDirectory, "SharedKernel.Secrets.Tool")) { WorkingDirectory = repository.Root };
+        start.Environment["PATH"] = $"{repository.Root}:/usr/bin:/bin";
+        foreach (var word in (string[])["run", .. RunCommandLine.Options, "--root", repository.Root, "--", RunCommandLine.Script(repository, "client", script)])
+        {
+            start.ArgumentList.Add(word);
+        }
+
+        using var tool = Process.Start(start).ShouldNotBeNull();
+        while (!File.Exists(repository.PathOf("ready")) && !tool.HasExited)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(20), TestContext.Current.CancellationToken);
+        }
+
+        // Act
+        using var kill = Process.Start("/bin/kill", ["-s", signal, tool.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
+        await kill.WaitForExitAsync(TestContext.Current.CancellationToken);
+        repository.Write("signaled", string.Empty);
+        await tool.WaitForExitAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        tool.ExitCode.ShouldBe(expected);
     }
 }

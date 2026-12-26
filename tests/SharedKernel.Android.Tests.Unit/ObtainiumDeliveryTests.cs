@@ -62,6 +62,25 @@ public sealed class ObtainiumDeliveryTests : IDisposable
     }
 
     [LinuxFact]
+    public async Task A_staged_copy_with_another_digest_does_not_replace_the_file()
+    {
+        // Arrange
+        var delivery = await _scenario.Delivery();
+        var target = _scenario.Phone.Settings.ImportFile;
+        await File.WriteAllTextAsync(target, "keep", TestContext.Current.CancellationToken);
+        _scenario.Phone.StandIns = "sha256sum() { cat > /dev/null; echo '0000  -'; }";
+
+        // Act
+        Func<Task> act = async () => await delivery.CopyImport(DeliveryScenario.Import, TestContext.Current.CancellationToken);
+        _ = await act.ShouldThrow<IOException>();
+
+        // Assert
+        var kept = await File.ReadAllTextAsync(target, TestContext.Current.CancellationToken);
+        kept.ShouldBe("keep");
+        Directory.GetFileSystemEntries(Path.GetDirectoryName(target)!).ShouldHaveSingleItem();
+    }
+
+    [LinuxFact]
     public async Task An_answer_without_a_digest_is_refused()
     {
         // Arrange

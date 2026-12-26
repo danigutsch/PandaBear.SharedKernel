@@ -20,10 +20,10 @@ internal sealed class ReleaseScenario : IDisposable
         """;
 
     /// <summary>Runs a check, with a network when there is a handler.</summary>
-    public async Task<ReleaseCheckResult> Check(string policy, ReleaseSettings? settings = null, ReleaseServer? handler = null, bool hasDetails = false)
+    public async Task<ReleaseCheckResult> Check(string policy, ReleaseSettings? settings = null, ReleaseServer? handler = null, bool hasDetails = false, TimeProvider? time = null)
     {
         using var client = handler is null ? null : new HttpClient(handler, disposeHandler: false);
-        return await ReleaseCheck.Create(Encoding.UTF8.GetBytes(policy), settings ?? new ReleaseSettings(), hasDetails).Run(client, _output, TestContext.Current.CancellationToken);
+        return await ReleaseCheck.Create(Encoding.UTF8.GetBytes(policy), settings ?? new ReleaseSettings(), hasDetails).Run(client, _output, time ?? TimeProvider.System, TestContext.Current.CancellationToken);
     }
 
     /// <inheritdoc />

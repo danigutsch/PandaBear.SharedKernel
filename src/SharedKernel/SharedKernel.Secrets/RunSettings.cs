@@ -15,6 +15,12 @@ public sealed record RunSettings
     /// <summary>Gets the absolute path of the program.</summary>
     public required string Program { get; init; }
 
+    /// <summary>
+    /// Gets the absolute root whose <see cref="SecretsConfigurationFile.RelativePath"/> holds the creation rules, or <see langword="null"/> for the
+    /// root of the encrypted files. With one root, whoever can change the encrypted file can also change the rule that it is checked against.
+    /// </summary>
+    public string? RulesRoot { get; init; }
+
     /// <summary>Gets the arguments of the program.</summary>
     public IReadOnlyList<string> Arguments { get; init; } = [];
 

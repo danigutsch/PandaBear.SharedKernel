@@ -23,7 +23,7 @@ internal sealed class PhoneHarness : IDisposable
     public PhoneHarness()
     {
         Configure(static _ => { });
-        Write("secrets/.config/sharedkernel-secrets.json", $$"""{"version":1,"creationRules":[{"pathRegex":"^phone/","recipients":["{{TestRecipients.First}}","{{TestRecipients.Second}}"],"minimumRecipients":2}]}""");
+        Write("secrets/.config/sharedkernel-secrets.json", Rules(TestRecipients.First, TestRecipients.Second));
         Write("apps.json", Declaration);
         Write("export.json", Export);
     }
@@ -41,6 +41,10 @@ internal sealed class PhoneHarness : IDisposable
     public ReleaseServer? Server { get; set; }
 
     private string Root => IO.FilePaths.ResolveLinks(_files.Path);
+
+    /// <summary>Returns creation rules that encrypt every document of the phone to two recipients.</summary>
+    public static string Rules(string first, string second) =>
+        $$"""{"version":1,"creationRules":[{"pathRegex":"^phone/","recipients":["{{first}}","{{second}}"],"minimumRecipients":2}]}""";
 
     /// <summary>Returns the path of a file.</summary>
     public string PathOf(string path) => Path.Combine(Root, path);

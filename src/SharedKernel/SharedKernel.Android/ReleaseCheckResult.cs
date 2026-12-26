@@ -1,14 +1,40 @@
 namespace SharedKernel.Android;
 
 /// <summary>What a release check found.</summary>
-/// <param name="PinnedCount">The number of GitHub apps, each with a pin and a recorded release list.</param>
-/// <param name="FailureCount">The number of sources that failed, in the recorded lists or on the network.</param>
-/// <param name="VerifiedCount">The number of sources whose published releases passed.</param>
-/// <param name="UnprovenCount">The number of sources that could not be reached, for example because of a rate limit.</param>
-/// <param name="UnsupportedCount">The number of sources that are neither GitHub nor F-Droid.</param>
-/// <param name="UsedNetwork">Whether published releases were requested.</param>
-public sealed record ReleaseCheckResult(int PinnedCount, int FailureCount, int VerifiedCount, int UnprovenCount, int UnsupportedCount, bool UsedNetwork)
+public sealed record ReleaseCheckResult
 {
-    /// <summary>Gets a value indicating whether at least one source passed: on the network when it was used, else in the recorded lists.</summary>
+    /// <summary>Creates the result of a check.</summary>
+    internal ReleaseCheckResult(int pinnedCount, int failureCount, int verifiedCount, int unprovenCount, int unsupportedCount, bool usedNetwork)
+    {
+        PinnedCount = pinnedCount;
+        FailureCount = failureCount;
+        VerifiedCount = verifiedCount;
+        UnprovenCount = unprovenCount;
+        UnsupportedCount = unsupportedCount;
+        UsedNetwork = usedNetwork;
+    }
+
+    /// <summary>Gets the number of GitHub apps, each with a pin and a recorded release list.</summary>
+    public int PinnedCount { get; }
+
+    /// <summary>Gets the number of sources that failed, in the recorded lists or on the network.</summary>
+    public int FailureCount { get; }
+
+    /// <summary>Gets the number of sources whose published releases passed.</summary>
+    public int VerifiedCount { get; }
+
+    /// <summary>Gets the number of sources that could not be reached, for example because of a rate limit.</summary>
+    public int UnprovenCount { get; }
+
+    /// <summary>Gets the number of sources that are neither GitHub nor F-Droid.</summary>
+    public int UnsupportedCount { get; }
+
+    /// <summary>Gets a value indicating whether published releases were requested.</summary>
+    public bool UsedNetwork { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether at least one source passed: on the network when it was used, else in the recorded lists. Other sources can still be
+    /// unproven; check <see cref="UnprovenCount"/> too.
+    /// </summary>
     public bool ProvedAnything => UsedNetwork ? VerifiedCount > 0 : PinnedCount > 0 && FailureCount == 0;
 }

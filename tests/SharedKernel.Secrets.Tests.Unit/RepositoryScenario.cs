@@ -12,6 +12,16 @@ internal sealed class RepositoryScenario : IDisposable
     private readonly TemporaryDirectory _state = new();
     private readonly InvariantStringWriter _error = new();
 
+    /// <summary>Creates the scenario with a program that only its owner can write.</summary>
+    public RepositoryScenario()
+    {
+        File.WriteAllText(Program, string.Empty);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(Program, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+    }
+
     /// <summary>Gets the files.</summary>
     public VerifiedDocumentScenario Files { get; init; } = VerifiedDocumentScenario.Exact();
 
@@ -26,6 +36,12 @@ internal sealed class RepositoryScenario : IDisposable
 
     /// <summary>Gets the receipt.</summary>
     public string Receipt => Path.Combine(State, "export.receipt");
+
+    /// <summary>Gets the key of the receipts.</summary>
+    public string Key => Path.Combine(State, ".receipt-key");
+
+    /// <summary>Gets the program that a run starts.</summary>
+    public string Program => Path.Combine(IO.FilePaths.ResolveLinks(_state.Path), "client");
 
     /// <summary>Gets the reported failure.</summary>
     public string Error => _error.ToString();
@@ -60,7 +76,7 @@ internal sealed class RepositoryScenario : IDisposable
             Secret = VerifiedDocumentScenario.Document + "#db.password",
             IdentityPath = Files.PathOf("identity.txt"),
             VariableNames = ["CLIENT_KEY"],
-            Program = Files.PathOf("client"),
+            Program = Program,
             Arguments = ["--flag", "a b"],
         };
         return await new SecretsRepository(Files.Root, Programs).Run(change?.Invoke(settings) ?? settings, _error, TestContext.Current.CancellationToken);

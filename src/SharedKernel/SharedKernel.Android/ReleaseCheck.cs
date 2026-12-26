@@ -10,6 +10,8 @@ namespace SharedKernel.Android;
 /// </summary>
 public sealed class ReleaseCheck
 {
+    private const int MaxShownLength = 200;
+
     /// <summary>The largest policy: 16 MiB.</summary>
     public const int MaxBytes = 16 * 1024 * 1024;
 
@@ -45,8 +47,14 @@ public sealed class ReleaseCheck
     /// <param name="cancellationToken">Cancels the check.</param>
     /// <returns>The counts.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="output"/> is <see langword="null"/>.</exception>
-    /// <exception cref="InvalidOperationException">A recorded list is invalid, or an expression takes longer than 200 milliseconds.</exception>
-    public async Task<ReleaseCheckResult> Run(HttpClient? client, TextWriter output, CancellationToken cancellationToken)
+    /// <exception cref="InvalidOperationException">A recorded list is invalid, or an expression takes longer than 200 milliseconds for one name.</exception>
+    public async Task<ReleaseCheckResult> Run(HttpClient? client, TextWriter output, CancellationToken cancellationToken) =>
+        await Run(client, output, TimeProvider.System, cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Checks the releases like the other overload, with a clock for the limit of a request.</summary>
+    /// <exception cref="ArgumentNullException"><paramref name="output"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">A recorded list is invalid.</exception>
+    internal async Task<ReleaseCheckResult> Run(HttpClient? client, TextWriter output, TimeProvider time, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(output);
         var failures = 0;
@@ -61,21 +69,21 @@ public sealed class ReleaseCheck
         if (client is null || failures > 0)
         {
             await Line(output, $"Published releases not proven: no network request was made.", cancellationToken).ConfigureAwait(false);
-            return new ReleaseCheckResult(pinned, failures, VerifiedCount: 0, UnprovenCount: 0, unsupported, UsedNetwork: false);
+            return new ReleaseCheckResult(pinned, failures, verifiedCount: 0, unprovenCount: 0, unsupported, usedNetwork: false);
         }
 
         var verified = 0;
         var unproven = 0;
         foreach (var source in _policy.Sources.Where(static source => source.Endpoint is not null))
         {
-            var isVerified = await CheckPublished(client, source, output, cancellationToken).ConfigureAwait(false);
+            var isVerified = await CheckPublished(client, source, output, time, cancellationToken).ConfigureAwait(false);
             verified += isVerified == true ? 1 : 0;
             failures += isVerified == false ? 1 : 0;
             unproven += isVerified is null ? 1 : 0;
         }
 
         await Line(output, $"Published releases verified: {verified}, failures: {failures}, not reachable and not proven: {unproven}.", cancellationToken).ConfigureAwait(false);
-        return new ReleaseCheckResult(pinned, failures, verified, unproven, unsupported, UsedNetwork: true);
+        return new ReleaseCheckResult(pinned, failures, verified, unproven, unsupported, usedNetwork: true);
     }
 
     private static async Task Line(TextWriter output, FormattableString text, CancellationToken cancellationToken) =>
@@ -114,10 +122,10 @@ public sealed class ReleaseCheck
     }
 
     /// <summary>Returns whether the published releases pass, or <see langword="null"/> when the source could not be reached.</summary>
-    private async Task<bool?> CheckPublished(HttpClient client, ReleaseSource source, TextWriter output, CancellationToken cancellationToken)
+    private async Task<bool?> CheckPublished(HttpClient client, ReleaseSource source, TextWriter output, TimeProvider time, CancellationToken cancellationToken)
     {
         var label = Label(source);
-        var (body, status) = await ReleaseMetadata.Read(client, source.Endpoint!, cancellationToken).ConfigureAwait(false);
+        var (body, status) = await ReleaseMetadata.Read(client, source.Endpoint!, time, cancellationToken).ConfigureAwait(false);
         var answer = status is { } code ? string.Create(CultureInfo.InvariantCulture, $"HTTP {code}") : "no answer";
         if (status is null or 403 or 429 or >= 500)
         {
@@ -182,13 +190,16 @@ public sealed class ReleaseCheck
 
     private static string Describe(ReleaseSelection selection, ReleaseFinding found)
     {
-        var tags = new JsonArray([.. found.Tags.Select(static tag => (JsonNode?)tag)]).ToJsonString();
+        var tags = new JsonArray([.. found.Tags.Select(static tag => (JsonNode?)Shown(tag))]).ToJsonString();
         return selection.IsByDate
             ? string.Create(CultureInfo.InvariantCulture, $"selected tags {tags}, newer eligible releases without an APK: {found.SkippedCount}.")
             : $"eligible tags {tags}.";
     }
 
+    /// <summary>Cuts text that a repository controls, so that one release cannot fill the report.</summary>
+    private static string Shown(string text) => text.Length <= MaxShownLength ? text : text[..MaxShownLength] + "... (cut)";
+
     private string Label(ReleaseSource source) => _hasDetails
-        ? string.Create(CultureInfo.InvariantCulture, $"Source {source.Position} {JsonValue.Create(source.Name).ToJsonString()}")
+        ? string.Create(CultureInfo.InvariantCulture, $"Source {source.Position} {JsonValue.Create(Shown(source.Name)).ToJsonString()}")
         : string.Create(CultureInfo.InvariantCulture, $"Source {source.Position}");
 }

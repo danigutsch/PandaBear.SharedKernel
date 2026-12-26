@@ -240,7 +240,9 @@ internal static class SecretsCommandLine
         root.Subcommands.Add(edit);
         root.Subcommands.Add(recipients);
         root.Subcommands.Add(rotate);
-        root.Subcommands.Add(RunCommand.Create(rootOption, identityOption, environment));
+        var run = RunCommand.Create(rootOption, identityOption, environment);
+        root.Subcommands.Add(run);
+        RunCommand.GuardHelp(root, run);
         root.Subcommands.Add(RepositoryInspectionCommands.Verify(rootOption, environment));
         return root;
     }
@@ -255,20 +257,23 @@ internal static class SecretsCommandLine
         SecretsEnvironment environment,
         Func<ParseResult, SecretsRepository, CancellationToken, Task<int>> action) =>
         command.SetAction(async (parseResult, cancellationToken) =>
-        {
-            string root;
-            try
-            {
-                root = rootOption.GetExistingDirectory(parseResult);
-            }
-            catch (DirectoryNotFoundException exception)
-            {
-                await parseResult.InvocationConfiguration.Error.WriteLineAsync(exception.Message.AsMemory(), cancellationToken).ConfigureAwait(false);
-                return ToolExitCodes.NoResult;
-            }
+            await OpenRepository(parseResult, rootOption, environment, cancellationToken).ConfigureAwait(false) is { } repository
+                ? await action(parseResult, repository, cancellationToken).ConfigureAwait(false)
+                : ToolExitCodes.NoResult);
 
-            return await action(parseResult, Repository(environment, root), cancellationToken).ConfigureAwait(false);
-        });
+    /// <summary>Returns the repository at the existing <c>--root</c>, or writes that the root is not an existing directory and returns <see langword="null"/>.</summary>
+    public static async Task<SecretsRepository?> OpenRepository(ParseResult parseResult, RootOption rootOption, SecretsEnvironment environment, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Repository(environment, rootOption.GetExistingDirectory(parseResult));
+        }
+        catch (DirectoryNotFoundException exception)
+        {
+            await parseResult.InvocationConfiguration.Error.WriteLineAsync(exception.Message.AsMemory(), cancellationToken).ConfigureAwait(false);
+            return null;
+        }
+    }
 
     private static SecretsRepository Repository(SecretsEnvironment environment, string root) => new(
         root,

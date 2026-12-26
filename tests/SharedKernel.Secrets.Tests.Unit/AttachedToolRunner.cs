@@ -6,13 +6,18 @@ internal sealed class AttachedToolRunner(int exitCode) : IToolRunner
     /// <summary>Gets the requests.</summary>
     public List<ToolRequest> Requests { get; } = [];
 
+    /// <summary>Gets or sets what happens when the program starts.</summary>
+    public Action Started { get; set; } = static () => { };
+
     /// <inheritdoc />
     public Task<ToolResult> Run(ToolRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
 
     /// <inheritdoc />
-    public Task<int> RunAttached(ToolRequest request, CancellationToken cancellationToken)
+    public async Task<int> RunAttached(ToolRequest request, CancellationToken cancellationToken)
     {
         Requests.Add(request);
-        return Task.FromResult(exitCode);
+        await Task.Yield();
+        Started();
+        return exitCode;
     }
 }

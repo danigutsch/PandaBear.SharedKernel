@@ -4,4 +4,4 @@ namespace SharedKernel.Android;
 /// <param name="ExitCode">The exit code of the script.</param>
 /// <param name="Output">The standard output.</param>
 /// <param name="Error">The standard error.</param>
-public sealed record AdbShellOutput(int ExitCode, string Output, string Error);
+internal sealed record AdbShellOutput(int ExitCode, string Output, string Error);

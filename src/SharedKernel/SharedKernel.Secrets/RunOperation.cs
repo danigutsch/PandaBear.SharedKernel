@@ -1,5 +1,5 @@
+using System.ComponentModel;
 using System.Text;
-using SharedKernel.Processes;
 
 namespace SharedKernel.Secrets;
 
@@ -7,19 +7,40 @@ namespace SharedKernel.Secrets;
 internal static class RunOperation
 {
     private const int MaxValueBytes = 64 * 1024;
+    private const int NoSuchFile = 2;
 
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
-    /// <summary>Runs the program and returns its exit code.</summary>
-    /// <exception cref="InvalidOperationException">The settings are invalid, the file does not match its creation rule, the value cannot be decrypted or used, or the program cannot be started.</exception>
-    public static async Task<int> Run(string root, SecretsPrograms programs, RunSettings settings, CancellationToken cancellationToken)
+    /// <summary>Runs the program and returns its exit code, or one of <see cref="RunExitCodes"/> with a line in <paramref name="error"/>.</summary>
+    /// <exception cref="InvalidOperationException">The settings are invalid, the file does not match its creation rule, or the value cannot be decrypted or used.</exception>
+    public static async Task<int> Run(string root, SecretsPrograms programs, RunSettings settings, TextWriter error, CancellationToken cancellationToken)
     {
-        CheckNames(settings);
-        if (!Path.IsPathFullyQualified(settings.Program))
+        RunEnvironment.CheckNames(settings);
+        if (RunProgram.Problem(settings.Program) is { } problem)
         {
-            throw new InvalidOperationException("The program must be an absolute path.");
+            _ = await EscapedOutput.Failure(error, problem.Message, cancellationToken).ConfigureAwait(false);
+            return problem.ExitCode;
         }
 
+        var request = Request(settings, await Value(root, programs, settings, cancellationToken).ConfigureAwait(false));
+        cancellationToken.ThrowIfCancellationRequested();
+        try
+        {
+            return await programs.Runner.RunAttached(request, cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException exception) when (exception.InnerException is Win32Exception)
+        {
+            _ = await EscapedOutput.Failure(error, exception.Message, cancellationToken).ConfigureAwait(false);
+            return exception.InnerException is Win32Exception { NativeErrorCode: NoSuchFile } ? RunExitCodes.NotFound : RunExitCodes.CannotStart;
+        }
+        catch (OperationCanceledException)
+        {
+            return RunExitCodes.Killed;
+        }
+    }
+
+    private static async Task<string> Value(string root, SecretsPrograms programs, RunSettings settings, CancellationToken cancellationToken)
+    {
         var identity = AgeIdentityRef.Create(settings.IdentityPath);
         var reference = SecretRef.Create(settings.Secret);
         if (identity.IsFailure || reference.IsFailure)
@@ -27,7 +48,8 @@ internal static class RunOperation
             throw new InvalidOperationException((identity.ErrorDetails ?? reference.ErrorDetails)!.Detail);
         }
 
-        var document = await VerifiedSopsDocument.Read(root, reference.Value.File, VerifiedSopsDocument.MaxBytes, cancellationToken).ConfigureAwait(false);
+        var rules = await SecretsConfigurationFile.Read(settings.RulesRoot ?? root, cancellationToken).ConfigureAwait(false);
+        var document = await VerifiedSopsDocument.Read(root, reference.Value.File, rules, VerifiedSopsDocument.MaxBytes, cancellationToken).ConfigureAwait(false);
         if (document.IsFailure)
         {
             throw new InvalidOperationException(document.ErrorDetails.Detail);
@@ -39,30 +61,10 @@ internal static class RunOperation
             throw new InvalidOperationException(decrypted.ErrorDetails.Detail);
         }
 
+        // WHY: The program can run for days, so the bytes are cleared before it starts. The text itself cannot be cleared.
         using var secret = decrypted.Value;
-        return await programs.Runner.RunAttached(Request(settings, Text(secret)), cancellationToken).ConfigureAwait(false);
+        return Text(secret);
     }
-
-    private static void CheckNames(RunSettings settings)
-    {
-        if (settings.VariableNames.Count == 0 || !settings.VariableNames.Concat(settings.PassedVariableNames).All(IsName))
-        {
-            throw new InvalidOperationException("A variable name needs letters, digits or '_', and does not start with a digit. Name at least one variable for the value.");
-        }
-
-        if (settings.VariableNames.Any(name => RunSettings.InheritedVariableNames.Contains(name, StringComparer.OrdinalIgnoreCase) || settings.PassedVariableNames.Contains(name, StringComparer.OrdinalIgnoreCase)))
-        {
-            throw new InvalidOperationException("A variable cannot hold both the value and the content that the host gives it.");
-        }
-
-        if (settings.VariableNames.Concat(settings.PassedVariableNames).Any(ProcessEnvironment.IsForgeTokenVariable))
-        {
-            throw new InvalidOperationException($"No child process receives a forge token variable ({string.Join(", ", ProcessEnvironment.ForgeTokenVariableNames)}).");
-        }
-    }
-
-    private static bool IsName(string name) =>
-        name.Length is > 0 and <= 256 && !char.IsAsciiDigit(name[0]) && name.All(static character => char.IsAsciiLetterOrDigit(character) || character == '_');
 
     private static string Text(SecretBytes secret)
     {
@@ -82,30 +84,13 @@ internal static class RunOperation
 
     private static ToolRequest Request(RunSettings settings, string value)
     {
-        Dictionary<string, string> environment = new(StringComparer.Ordinal);
-        foreach (var name in RunSettings.InheritedVariableNames.Concat(settings.PassedVariableNames))
-        {
-            if (settings.HostEnvironment.TryGetValue(name, out var held))
-            {
-                environment[name] = name == "PATH" ? AbsoluteDirectories(held) : held;
-            }
-        }
-
-        foreach (var name in settings.VariableNames)
-        {
-            environment[name] = value;
-        }
-
         try
         {
-            return new ToolRequest(settings.Program, settings.Arguments, environment);
+            return new ToolRequest(settings.Program, settings.Arguments, RunEnvironment.Create(settings, value)) { EndsGracefully = true };
         }
         catch (ArgumentException exception)
         {
             throw new InvalidOperationException("The program does not receive age key material, neither as an argument nor in a variable.", exception);
         }
     }
-
-    private static string AbsoluteDirectories(string path) =>
-        string.Join(Path.PathSeparator, path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries).Where(Path.IsPathFullyQualified));
 }

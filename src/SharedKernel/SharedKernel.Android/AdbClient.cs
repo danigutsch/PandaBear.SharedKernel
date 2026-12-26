@@ -71,7 +71,7 @@ public sealed class AdbClient
 
     /// <summary>
     /// Selects the phone to read: the one with <paramref name="serial"/>, else the only attached one. Several attached transports count as one
-    /// phone when they report the same hardware serial; the network transport is then used. When nothing is attached, the endpoints of
+    /// phone when they report the same hardware serial, which must not be a placeholder; the USB transport is then used. When nothing is attached, the endpoints of
     /// <paramref name="settings"/> are tried in order.
     /// </summary>
     /// <param name="settings">The endpoints.</param>
@@ -115,7 +115,7 @@ public sealed class AdbClient
 
         await RequireOnePhone(attached, cancellationToken).ConfigureAwait(false);
         return await Selected(
-            attached.OrderByDescending(static name => name.Contains(':', StringComparison.Ordinal)).ThenBy(static name => name, StringComparer.Ordinal).First(),
+            attached.OrderBy(IsNetwork).ThenBy(static name => name, StringComparer.Ordinal).First(),
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -146,6 +146,10 @@ public sealed class AdbClient
 
     private async Task<PhoneSelection> Selected(string serial, CancellationToken cancellationToken) =>
         new(PhoneSelectionStatus.Attached, await Open(Parse(serial), cancellationToken).ConfigureAwait(false));
+
+    /// <summary>Reports whether adb reaches a transport over the network: by address, or by the name of a discovered service.</summary>
+    private static bool IsNetwork(string serial) =>
+        serial.Contains(':', StringComparison.Ordinal) || serial.Contains("._adb", StringComparison.Ordinal);
 
     private static AdbSerial Parse(string serial)
     {
@@ -191,7 +195,7 @@ public sealed class AdbClient
             hardware.Add(await device.ReadHardwareSerial(cancellationToken).ConfigureAwait(false));
         }
 
-        if (hardware.Count != 1 || hardware.Contains(string.Empty))
+        if (hardware.Count != 1 || hardware.Any(PhoneHardware.IsPlaceholder))
         {
             throw new InvalidOperationException("Several phones are attached. Select one with its serial.");
         }

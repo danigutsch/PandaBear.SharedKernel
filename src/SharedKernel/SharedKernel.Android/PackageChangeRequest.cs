@@ -15,6 +15,9 @@ public sealed record PackageChangeRequest
     /// <summary>Gets the serial that the phone must report for its hardware, before each command and in the same shell.</summary>
     public required AdbSerial HardwareSerial { get; init; }
 
+    /// <summary>Gets packages that are never removed or disabled, besides the ones that Android itself needs.</summary>
+    public IReadOnlyList<string> ProtectedPackages { get; init; } = [];
+
     /// <summary>Gets the owner-only directory with the undo receipt of this phone and user.</summary>
     public required string StateDirectory { get; init; }
 

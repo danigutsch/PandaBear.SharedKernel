@@ -23,7 +23,7 @@ public sealed class ReleaseCheckTests : IDisposable
         var result = await _scenario.Check(ReleaseScenario.Policy($"{Draft},{Beta},{Empty},{Good},{Older}"));
 
         // Assert
-        result.ShouldBe(new ReleaseCheckResult(1, 0, 0, 0, 0, UsedNetwork: false));
+        result.ShouldBe(new ReleaseCheckResult(1, 0, 0, 0, 0, usedNetwork: false));
         result.ProvedAnything.ShouldBeTrue();
         _scenario.Output.ShouldNotContain("PRIVATE", StringComparison.Ordinal);
     }
@@ -60,7 +60,7 @@ public sealed class ReleaseCheckTests : IDisposable
     public async Task A_rejected_tag_counts_only_within_the_capture_window()
     {
         // Act
-        var result = await _scenario.Check(ReleaseScenario.Policy($"{Good},{Older}", reject: "\"v1\""), new ReleaseSettings(CaptureWindow: 1));
+        var result = await _scenario.Check(ReleaseScenario.Policy($"{Good},{Older}", reject: "\"v1\""), new ReleaseSettings(captureWindow: 1));
 
         // Assert
         result.FailureCount.ShouldBe(0);
@@ -104,10 +104,10 @@ public sealed class ReleaseCheckTests : IDisposable
         using ReleaseServer server = new(HttpStatusCode.OK, $"[{Good}]");
 
         // Act
-        var result = await _scenario.Check(ReleaseScenario.Policy(Good), new ReleaseSettings(Window: 7), server);
+        var result = await _scenario.Check(ReleaseScenario.Policy(Good), new ReleaseSettings(window: 7), server);
 
         // Assert
-        result.ShouldBe(new ReleaseCheckResult(1, 0, 1, 0, 0, UsedNetwork: true));
+        result.ShouldBe(new ReleaseCheckResult(1, 0, 1, 0, 0, usedNetwork: true));
         result.ProvedAnything.ShouldBeTrue();
         var request = server.Requests.ShouldHaveSingleItem();
         request.RequestUri!.AbsoluteUri.ShouldBe("https://api.github.com/repos/example/app/releases?per_page=7");
@@ -175,7 +175,7 @@ public sealed class ReleaseCheckTests : IDisposable
         var result = await _scenario.Check(ReleaseScenario.Policy(Good), handler: server);
 
         // Assert
-        result.ShouldBe(new ReleaseCheckResult(1, 0, 0, 1, 0, UsedNetwork: true));
+        result.ShouldBe(new ReleaseCheckResult(1, 0, 0, 1, 0, usedNetwork: true));
         result.ProvedAnything.ShouldBeFalse();
     }
 
@@ -239,19 +239,109 @@ public sealed class ReleaseCheckTests : IDisposable
         result.ProvedAnything.ShouldBeFalse();
     }
 
-    [Fact]
-    public async Task An_expression_that_takes_too_long_is_refused()
+    [Theory]
+    [InlineData("^(?=v)v\\\\d$", "\"includePrereleases\": false", ".tag")]
+    [InlineData("^(v)\\\\1$", "\"includePrereleases\": false", ".tag")]
+    [InlineData("^v", "\"apkFilterRegEx\": \"(?<!x)a\"", "$.apps[0].obtainium.apkFilterRegEx")]
+    [InlineData("^v", "\"filterReleaseTitlesByRegEx\": \"(?>a)\"", "$.apps[0].obtainium.filterReleaseTitlesByRegEx")]
+    public async Task An_expression_that_needs_backtracking_is_refused_with_its_path(string tag, string settings, string path)
     {
-        // Arrange
-        var title = new string('a', 60);
-        var release = $$"""{"tag_name":"v2","name":"{{title}}!","draft":false,"prerelease":false,"assets":[{"name":"app-arm64.apk"}]}""";
-
         // Act
-        Func<Task> act = async () => await _scenario.Check(ReleaseScenario.Policy(release, settings: "\"filterReleaseTitlesByRegEx\": \"^(a+)+$\""));
+        Func<Task> act = async () => await _scenario.Check(ReleaseScenario.Policy(Good, tag: tag, settings: settings));
         var exception = await act.ShouldThrow<InvalidOperationException>();
 
         // Assert
-        exception.Message.ShouldContain("too long", StringComparison.Ordinal);
+        exception.Message.ShouldContain("is not valid", StringComparison.Ordinal);
+        exception.Message.ShouldContain(path, StringComparison.Ordinal);
+        exception.Message.ShouldNotContain("PRIVATE", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_expression_with_nested_repeats_is_matched_without_backtracking()
+    {
+        // Arrange
+        var title = new string('a', 5000);
+        var release = $$"""{"tag_name":"v2","name":"{{title}}!","draft":false,"prerelease":false,"assets":[{"name":"app-arm64.apk"}]}""";
+
+        // Act
+        var result = await _scenario.Check(ReleaseScenario.Policy(release, settings: "\"filterReleaseTitlesByRegEx\": \"^(a+)+$\""));
+
+        // Assert
+        result.FailureCount.ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData(256, 0)]
+    [InlineData(257, 1)]
+    public async Task A_release_has_a_limited_number_of_apk_files(int count, int failures)
+    {
+        // Arrange
+        var assets = string.Join(',', Enumerable.Range(0, count).Select(static index => $$"""{"name":"app-a{{index}}.apk"}"""));
+        using ReleaseServer server = new(HttpStatusCode.OK, $$"""[{"tag_name":"v2","name":"App 2","draft":false,"prerelease":false,"assets":[{{assets}}]}]""");
+
+        // Act
+        var result = await _scenario.Check(ReleaseScenario.Policy(Good), handler: server);
+
+        // Assert
+        result.FailureCount.ShouldBe(failures);
+    }
+
+    [Fact]
+    public async Task Details_cut_a_long_tag()
+    {
+        // Arrange
+        var tag = "v2" + new string('x', 300);
+        using ReleaseServer server = new(HttpStatusCode.OK, $"[{Good.Replace("v2", tag, StringComparison.Ordinal)}]");
+
+        // Act
+        _ = await _scenario.Check(ReleaseScenario.Policy(Good, tag: "^v2"), handler: server, hasDetails: true);
+
+        // Assert
+        _scenario.Output.ShouldContain(tag[..200] + "... (cut)", StringComparison.Ordinal);
+        _scenario.Output.ShouldNotContain(tag[..201], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_request_carries_no_credential()
+    {
+        // Arrange
+        using ReleaseServer server = new(HttpStatusCode.OK, $"[{Good}]");
+
+        // Act
+        _ = await _scenario.Check(ReleaseScenario.Policy(Good), handler: server);
+
+        // Assert
+        var request = server.Requests.ShouldHaveSingleItem();
+        request.Headers.Authorization.ShouldBeNull();
+        request.Headers.Select(static header => header.Key).Order(StringComparer.Ordinal).ToArray().ShouldBe(["Accept", "User-Agent"]);
+    }
+
+    [Fact]
+    public async Task A_request_ends_after_20_seconds_and_proves_nothing()
+    {
+        // Arrange
+        ImmediateTimeProvider time = new();
+        using ReleaseServer server = new(HttpStatusCode.OK, "[]") { IsSilent = true };
+
+        // Act
+        var result = await _scenario.Check(ReleaseScenario.Policy(Good), handler: server, time: time);
+
+        // Assert
+        result.UnprovenCount.ShouldBe(1);
+        time.Limits.ShouldBe([TimeSpan.FromSeconds(20)]);
+    }
+
+    [Fact]
+    public async Task An_answer_above_32_mebibytes_is_a_failure()
+    {
+        // Arrange
+        using ReleaseServer server = new(HttpStatusCode.OK, $"[{Good}]" + new string(' ', 32 * 1024 * 1024));
+
+        // Act
+        var result = await _scenario.Check(ReleaseScenario.Policy(Good), handler: server);
+
+        // Assert
+        result.FailureCount.ShouldBe(1);
     }
 
     [Theory]
@@ -280,7 +370,7 @@ public sealed class ReleaseCheckTests : IDisposable
     public void Invalid_settings_are_refused()
     {
         // Act, Assert
-        Func<object?> act = static () => ReleaseCheck.Create("{}"u8, new ReleaseSettings(Window: 0), hasDetails: false);
+        Func<object?> act = static () => ReleaseCheck.Create("{}"u8, new ReleaseSettings(window: 0), hasDetails: false);
         act.ShouldThrow<InvalidOperationException>();
     }
 

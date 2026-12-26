@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.Globalization;
+using SharedKernel.CommandLine;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Android.Tool;
@@ -22,20 +23,30 @@ internal static class PackagesCommand
         "Change the packages that differ. A receipt in --state records their original state first.",
         (command, isApply) =>
         {
+            RootOption root = new(workingDirectory);
             Option<string> list = new("--list") { Description = "The reviewed list with one package per line. # starts a comment.", HelpName = "file", Required = true };
             var state = PhoneOptions.State("the undo receipt of this phone and user");
             var serial = PhoneOptions.Serial();
             Option<string> deviceId = new("--device-id") { Description = "The serial that the phone reports for its hardware (getprop ro.serialno). A phone with another one is not changed.", HelpName = "serial", Required = true };
             Option<int> user = new("--user") { Description = "The Android user whose packages change.", HelpName = "number", DefaultValueFactory = static _ => 0 };
             var adb = PhoneOptions.Adb();
-            foreach (var option in (Option[])[list, state, serial, deviceId, user, adb])
+            Option<bool> force = new("--force") { Description = "Make the change. Without it the command only reports." };
+            var needsForce = isApply && action != PackageAction.Undo;
+            foreach (var option in (Option[])[root, list, state, serial, deviceId, user, adb])
             {
                 command.Options.Add(option);
+            }
+
+            if (needsForce)
+            {
+                command.Options.Add(force);
             }
 
             PhoneCommandLine.SetAction(command, async (parseResult, output, cancellationToken) =>
             {
                 var content = await PhoneCommandLine.ReadInput(parseResult.GetRequiredValue(list), workingDirectory, host, PackageList.MaxBytes, cancellationToken).ConfigureAwait(false);
+                var configuration = await PhoneConfiguration.Read(root.GetExistingDirectory(parseResult), cancellationToken).ConfigureAwait(false);
+                var makesChange = isApply && (!needsForce || parseResult.GetValue(force));
                 PackageChanges changes = new(
                     host.Adb(PhoneOptions.FullPath(parseResult.GetValue(adb), workingDirectory)),
                     new PackageChangeRequest
@@ -46,11 +57,17 @@ internal static class PackagesCommand
                         HardwareSerial = PhoneOptions.ToSerial(parseResult.GetRequiredValue(deviceId), "--device-id"),
                         StateDirectory = Path.GetFullPath(parseResult.GetRequiredValue(state), workingDirectory),
                         User = parseResult.GetValue(user),
-                        Apply = isApply,
+                        ProtectedPackages = configuration.Packages.Protected,
+                        Apply = makesChange,
                     });
                 var count = await changes.Run(output, cancellationToken).ConfigureAwait(false);
-                await PhoneCommandLine.WriteLines(output, string.Create(CultureInfo.InvariantCulture, $"{(isApply ? "Changed" : "Pending")} packages: {count}.")).ConfigureAwait(false);
-                return isApply || count == 0 ? ToolExitCodes.Success : ToolExitCodes.Failed;
+                await PhoneCommandLine.WriteLines(output, string.Create(CultureInfo.InvariantCulture, $"{(makesChange ? "Changed" : "Pending")} packages: {count}.")).ConfigureAwait(false);
+                if (isApply && !makesChange && count > 0)
+                {
+                    await PhoneCommandLine.WriteLines(output, "Nothing was changed. Run again with --force to change the packages.").ConfigureAwait(false);
+                }
+
+                return makesChange || count == 0 ? ToolExitCodes.Success : ToolExitCodes.Failed;
             });
         });
 }

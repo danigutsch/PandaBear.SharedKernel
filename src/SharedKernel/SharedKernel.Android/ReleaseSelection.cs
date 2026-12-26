@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
@@ -7,6 +8,7 @@ namespace SharedKernel.Android;
 internal sealed class ReleaseSelection
 {
     private const int MaxExpressionLength = 4096;
+    private const int MaxFiles = 256;
     private static readonly TimeSpan MatchTimeout = TimeSpan.FromMilliseconds(200);
 
     private readonly Regex? _title;
@@ -24,17 +26,20 @@ internal sealed class ReleaseSelection
 
     /// <summary>Reads the settings and the pin of an app.</summary>
     /// <exception cref="InvalidOperationException">The pin or an expression is invalid.</exception>
-    public ReleaseSelection(JsonObject managed, JsonObject pin, ReleaseSettings settings, string label)
+    public ReleaseSelection(JsonObject managed, JsonObject pin, ReleaseSettings settings, int position)
     {
-        _title = Expression(StrictJson.Text(managed, "filterReleaseTitlesByRegEx"), label);
-        _asset = Expression(StrictJson.Text(managed, "apkFilterRegEx"), label);
+        var label = ReleasePolicy.Label(position);
+        var app = string.Create(CultureInfo.InvariantCulture, $"$.apps[{position - 1}]");
+        var pinned = $"$.pins[name of {app}]";
+        _title = Expression(StrictJson.Text(managed, "filterReleaseTitlesByRegEx"), label, app + ".obtainium.filterReleaseTitlesByRegEx");
+        _asset = Expression(StrictJson.Text(managed, "apkFilterRegEx"), label, app + ".obtainium.apkFilterRegEx");
         _isAssetInverted = StrictJson.Switch(managed, "invertAPKFilter") == true;
         _hasPrereleases = StrictJson.Switch(managed, "includePrereleases") == true;
         _canUseOlder = StrictJson.Switch(managed, "fallbackToOlderReleases") == true;
         IsByDate = StrictJson.Text(managed, "sortMethodChoice") == "date";
-        _tagPin = Expression(StrictJson.RequiredText(pin, "tag", label), label)!;
-        _assetPin = Expression(@"\A(?:" + StrictJson.RequiredText(pin, "asset", label) + @")\z", label)!;
-        _titlePin = Expression(StrictJson.Text(pin, "title"), label);
+        _tagPin = Expression(StrictJson.RequiredText(pin, "tag", label), label, pinned + ".tag")!;
+        _assetPin = Expression(@"\A(?:" + StrictJson.RequiredText(pin, "asset", label) + @")\z", label, pinned + ".asset")!;
+        _titlePin = Expression(StrictJson.Text(pin, "title"), label, pinned + ".title");
         _expected = Tags(pin, "want", label);
         _rejected = Tags(pin, "reject", label);
 
@@ -148,10 +153,18 @@ internal sealed class ReleaseSelection
         return candidates;
     }
 
-    private string[] Assets(JsonObject release, string description) =>
-        [.. (release["assets"] as JsonArray ?? throw new InvalidOperationException($"{description} needs assets."))
-            .Select(asset => StrictJson.RequiredText(asset as JsonObject ?? [], "name", description))
-            .Where(name => name.EndsWith(".apk", StringComparison.OrdinalIgnoreCase) && (_asset is null || _asset.IsMatch(name) != _isAssetInverted))];
+    private string[] Assets(JsonObject release, string description)
+    {
+        string[] files =
+        [
+            .. (release["assets"] as JsonArray ?? throw new InvalidOperationException($"{description} needs assets."))
+                .Select(asset => StrictJson.RequiredText(asset as JsonObject ?? [], "name", description))
+                .Where(static name => name.EndsWith(".apk", StringComparison.OrdinalIgnoreCase)),
+        ];
+        return files.Length <= MaxFiles
+            ? [.. files.Where(name => _asset is null || _asset.IsMatch(name) != _isAssetInverted)]
+            : throw new InvalidOperationException($"{description} has more than 256 APK files.");
+    }
 
     private static bool Required(JsonObject release, string name) =>
         StrictJson.Switch(release, name) ?? throw new InvalidOperationException($"A release needs {name}.");
@@ -161,23 +174,26 @@ internal sealed class ReleaseSelection
             ? [.. tags.Select(static tag => tag!.GetValue<string>())]
             : throw new InvalidOperationException($"{label}: a pin needs a list of tags in {name}.");
 
-    private static Regex? Expression(string? pattern, string label)
+    private static Regex? Expression(string? pattern, string label, string path)
     {
         if (string.IsNullOrEmpty(pattern))
         {
             return null;
         }
 
+        if (pattern.Length > MaxExpressionLength)
+        {
+            throw new InvalidOperationException($"{label}: the expression at {path} is longer than 4096 characters.");
+        }
+
         try
         {
-            return pattern.Length <= MaxExpressionLength
-                ? new Regex(pattern, RegexOptions.CultureInvariant, MatchTimeout)
-                : throw new InvalidOperationException($"{label}: an expression is longer than 4096 characters.");
+            return new Regex(pattern, RegexOptions.CultureInvariant | RegexOptions.NonBacktracking, MatchTimeout);
         }
-        catch (RegexParseException)
+        catch (Exception exception) when (exception is RegexParseException or NotSupportedException)
         {
             // WHY: The message of the parser repeats the expression.
-            throw new InvalidOperationException($"{label}: an expression is not valid.");
+            throw new InvalidOperationException($"{label}: the expression at {path} is not valid. Lookarounds, backreferences and atomic groups are not supported.");
         }
     }
 }

@@ -19,20 +19,20 @@ public sealed class AppExportTests : IDisposable
         _home.Add("other.json", "{}", new DateTime(2020, 1, 3, 0, 0, 0, DateTimeKind.Utc));
 
         // Act
-        var content = await AppExport.ReadLatest(_home.Path, Feeds, TestContext.Current.CancellationToken);
+        using var export = await AppExport.ReadLatest(_home.Path, Feeds, TestContext.Current.CancellationToken);
 
         // Assert
-        Encoding.UTF8.GetString(content.ShouldNotBeNull()).ReplaceLineEndings("\n").ShouldBe("{\n  \"a\": {\n    \"accounts\": 3\n  },\n  \"b\": 1\n}\n");
+        Encoding.UTF8.GetString(export.ShouldNotBeNull().Content.Span).ReplaceLineEndings("\n").ShouldBe("{\n  \"a\": {\n    \"accounts\": 3\n  },\n  \"b\": 1\n}\n");
     }
 
     [Fact]
     public async Task A_missing_directory_has_no_export()
     {
         // Act
-        var content = await AppExport.ReadLatest(_home.Path, Feeds, TestContext.Current.CancellationToken);
+        using var export = await AppExport.ReadLatest(_home.Path, Feeds, TestContext.Current.CancellationToken);
 
         // Assert
-        content.ShouldBeNull();
+        export.ShouldBeNull();
     }
 
     [SymbolicLinkFact]
@@ -59,6 +59,48 @@ public sealed class AppExportTests : IDisposable
 
         // Assert
         exception.ToString().ShouldNotContain("PRIVATE", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_export_above_16_mebibytes_is_refused()
+    {
+        // Arrange
+        _home.Add("feeds-1.json", "{}" + new string(' ', (16 * 1024 * 1024) - 1), DateTime.UnixEpoch);
+
+        // Act
+        Func<Task> act = async () => await AppExport.ReadLatest(_home.Path, Feeds, TestContext.Current.CancellationToken);
+        var exception = await act.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("larger than 16 MiB", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_export_from_the_future_is_refused()
+    {
+        // Arrange
+        _home.Add("feeds-1.json", "{}", TimeProvider.System.GetUtcNow().UtcDateTime.AddDays(1));
+
+        // Act
+        Func<Task> act = async () => await AppExport.ReadLatest(_home.Path, Feeds, TestContext.Current.CancellationToken);
+        var exception = await act.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("future", StringComparison.Ordinal);
+    }
+
+    [LinuxFact]
+    public async Task A_name_that_cannot_be_used_is_reported()
+    {
+        // Arrange
+        _home.Add("feeds-12:30.json", "{}", DateTime.UnixEpoch);
+
+        // Act
+        Func<Task> act = async () => await AppExport.ReadLatest(_home.Path, Feeds, TestContext.Current.CancellationToken);
+        var exception = await act.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("the name of the newest export", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <inheritdoc />
