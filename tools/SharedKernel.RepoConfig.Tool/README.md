@@ -1477,6 +1477,9 @@ repo security scan-history push "$BEFORE_SHA" "$AFTER_SHA" --config ci/gitleaks.
 - The scanner reads an isolated copy of the verified objects with a reduced environment. It compares a merge with each of
   its parents, so a value that only a merge resolution brings back is found. The `.gitleaksignore` and the
   `gitleaks:allow` comments of the commits do not apply; exceptions belong in the configuration of `--config`.
+- A `--config` file inside the work tree belongs to the commits that are scanned: a pull request can change it and so
+  allow its own finding. For the job of a pull request, name a file outside the checkout, such as one of the job image,
+  or review every change to that file.
 - Nothing that Git or the scanner writes is printed, because it can quote file names and matched values. Exit 0 means a
   clean history, 1 a finding, and 2 a selection that names no history or a scan that did not complete.
 

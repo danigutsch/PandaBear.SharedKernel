@@ -23,7 +23,11 @@ public sealed class SecretHistoryScanner(string? gitleaks, Func<ProcessStartInfo
     public static SecretHistoryScanner CreateInstalled(string? configuration) =>
         new(PathExecutableResolver.Default.Find("gitleaks"), SecurityScanner.RunProcess) { Configuration = configuration };
 
-    /// <summary>Gets the Gitleaks configuration file, relative to the work tree root or absolute. Without it Gitleaks applies its default rules.</summary>
+    /// <summary>
+    /// Gets the Gitleaks configuration file, relative to the work tree root or absolute. Without it Gitleaks applies its
+    /// default rules. A file of the work tree is controlled by the scanned commits; a caller that does not trust them
+    /// names a file outside it.
+    /// </summary>
     public string? Configuration { get; init; }
 
     /// <summary>Scans the selected history.</summary>
