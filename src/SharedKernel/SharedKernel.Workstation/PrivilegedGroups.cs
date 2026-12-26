@@ -9,7 +9,7 @@ internal static class PrivilegedGroups
     /// <summary>The group with the number 0.</summary>
     public const string Root = "root";
 
-    private static readonly string[] Harmless = ["users", "render", "kvm", "games"];
+    private static readonly string[] Harmless = ["render", "kvm"];
 
     private static readonly Dictionary<string, string> Reasons = new(StringComparer.Ordinal)
     {

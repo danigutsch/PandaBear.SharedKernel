@@ -110,6 +110,13 @@ public sealed class SystemdDropInLimitTests
     [InlineData("auditd.service", "Service")]
     [InlineData("apparmor.service", "Service")]
     [InlineData("fail2ban.service", "Service")]
+    [InlineData("serial-getty@ttyS0.service", "Service")]
+    [InlineData("console-getty.service", "Service")]
+    [InlineData("container-getty@1.service", "Service")]
+    [InlineData("user-runtime-dir@1000.service", "Service")]
+    [InlineData("sssd.service", "Service")]
+    [InlineData("ip6tables.service", "Service")]
+    [InlineData("netfilter-persistent.service", "Service")]
     public void A_unit_for_the_login_or_the_protection_must_be_acknowledged(string unit, string section)
     {
         // Arrange

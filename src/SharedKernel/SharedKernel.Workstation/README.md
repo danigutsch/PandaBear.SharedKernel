@@ -35,7 +35,7 @@ with its own steps in a `ConvergenceRun`. Targets .NET 11.
 login that another installation keeps in its keyring. Neither is a step, because neither has a state to compare.
 
 ```csharp
-var configuration = await WorkstationConfiguration.Read(root, cancellationToken);
+var configuration = await WorkstationConfiguration.ReadTrusted(FilePaths.ResolveLinks(root), cancellationToken);
 var run = new ConvergenceRun([new UserUnitsStep(configuration.UserUnits!, new SystemProcessRunner())]);
 var report = await run.Run(apply: true, cancellationToken: cancellationToken);
 ```
@@ -120,9 +120,10 @@ the steps cannot tell where a declaration comes from:
 var configuration = await WorkstationConfiguration.ReadTrusted(FilePaths.ResolveLinks(root), cancellationToken);
 ```
 
-Use it also for `DconfStep`, because a key can hold a program that the session starts, for a declaration whose `WslHealthNotifier` gets a
-secret, and in an elevated process on Windows. `FilePaths` is in
-`SharedKernel.IO`.
+Use it for the other steps too, because the configuration also decides which programs run, such as the one of `localAddressCommand` in
+`HyperVFirewallStep`, those of `GitHubCliBridge`, and what a dconf key starts, and where a secret goes, as for `WslHealthNotifier`. It works on
+Linux, macOS, and Windows. On macOS it checks the directories by path, so an exchange between the check and the opening of the file is not
+excluded. `FilePaths` is in `SharedKernel.IO`.
 
 The changes of `AcPowerStep` and `HyperVFirewallStep` need a process that is already elevated. All of these changes have the
 privilege `Elevated`, so a `ConvergenceRun` denies them until its caller authorizes elevation.

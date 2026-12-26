@@ -36,24 +36,16 @@ internal static class PrivateFilesCommand
 
                 return await StepCommand.Run(step, request, mayElevate: false, cancellationToken).ConfigureAwait(false);
             },
-            ReadConfiguration);
+            checksAccessOnWindows: true);
         command.Subcommands.Add(CreateStatus(workingDirectory, host));
         return command;
     }
 
-    private static async Task<WorkstationConfiguration> ReadConfiguration(string directory, CancellationToken cancellationToken)
+    private static PrivateFilesDeclaration Declaration(WorkstationConfiguration configuration)
     {
-        // WHY: The configuration decides which file gets a secret, and only these systems can check who can change it.
-        if (!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows())
-        {
-            throw new PlatformNotSupportedException("The private-files commands need Linux or Windows.");
-        }
-
-        return await TrustedConfiguration.Read(directory, cancellationToken).ConfigureAwait(false);
+        WorkstationCommandLine.RequirePlatform(OperatingSystem.IsLinux() || OperatingSystem.IsWindows(), "Linux or Windows");
+        return WorkstationCommandLine.Required(configuration.PrivateFiles, "privateFiles");
     }
-
-    private static PrivateFilesDeclaration Declaration(WorkstationConfiguration configuration) =>
-        WorkstationCommandLine.Required(configuration.PrivateFiles, "privateFiles");
 
     private static Command CreateStatus(string workingDirectory, WorkstationHost host)
     {
@@ -62,7 +54,8 @@ internal static class PrivateFilesCommand
         Command command = new("status", "Report without the document whether the last delivery was of this revision and is unchanged. Does not check access control lists on Windows. Changes nothing.") { root, revision };
         command.SetAction(async (parseResult, cancellationToken) => await WorkstationCommandLine.Execute(parseResult, async (output, error) =>
         {
-            var declaration = Declaration(await ReadConfiguration(root.GetExistingDirectory(parseResult), cancellationToken).ConfigureAwait(false));
+            var declaration = Declaration(await WorkstationCommandLine.Configuration(
+                root.GetExistingDirectory(parseResult), checksAccessOnWindows: true, cancellationToken).ConfigureAwait(false));
             bool isDelivered;
             try
             {

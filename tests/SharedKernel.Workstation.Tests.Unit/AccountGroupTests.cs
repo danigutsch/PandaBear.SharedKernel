@@ -45,7 +45,9 @@ public sealed class AccountGroupTests
     [InlineData("backup")]
     [InlineData("operator")]
     [InlineData("example-admins")]
-    [InlineData("Users")]
+    [InlineData("users")]
+    [InlineData("games")]
+    [InlineData("Render")]
     public void A_group_that_is_not_known_to_be_harmless_must_be_acknowledged(string group)
     {
         // Arrange
@@ -65,10 +67,8 @@ public sealed class AccountGroupTests
     }
 
     [Theory]
-    [InlineData("users")]
     [InlineData("render")]
     [InlineData("kvm")]
-    [InlineData("games")]
     public void A_harmless_group_needs_no_acknowledgement(string group)
     {
         // Act

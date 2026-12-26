@@ -1,5 +1,3 @@
-using System.Runtime.Versioning;
-
 namespace SharedKernel.Workstation.Tool.Tests.Component;
 
 /// <summary>Tests the commands for dconf, the account, drop-in files, marker files, and the packages of the processor.</summary>
@@ -65,26 +63,6 @@ public sealed class HostCommandTests
         harness.Commands.ShouldContain(
             "/usr/bin/sudo -- /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C DEBIAN_FRONTEND=noninteractive "
             + "/usr/bin/apt-get --assume-yes --no-install-recommends --no-remove install -- intel-microcode");
-    }
-
-    [LinuxFact]
-    [SupportedOSPlatform("linux")]
-    public async Task A_dconf_configuration_that_another_account_can_change_starts_no_program()
-    {
-        // Arrange
-        using var harness = HostSections.Create();
-        File.SetUnixFileMode(Path.Join(harness.Root, ".config"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupWrite);
-
-        // Act
-        var plan = await harness.Run("dconf", "plan");
-        var apply = await harness.Run("dconf", "apply");
-
-        // Assert
-        plan.ExitCode.ShouldBe(ToolExitCodes.NoResult);
-        plan.Error.ShouldContain(".config must belong to the running account or root", StringComparison.Ordinal);
-        apply.ExitCode.ShouldBe(ToolExitCodes.NoResult);
-        apply.Error.ShouldBe(plan.Error);
-        harness.Commands.ShouldBeEmpty();
     }
 
     [LinuxFact]

@@ -10,6 +10,11 @@
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     </PropertyGroup>
 
+    <!-- WHY: macOS needs the check by path of SharedKernel.Packages, and neither library may depend on the other. -->
+    <ItemGroup>
+        <Compile Include="..\SharedKernel.Packages\UnixTrustedFile.cs" Link="UnixTrustedFile.cs" />
+    </ItemGroup>
+
     <ItemGroup>
         <InternalsVisibleTo Include="SharedKernel.Workstation.Tests.Unit" />
     </ItemGroup>

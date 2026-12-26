@@ -42,11 +42,8 @@ internal static class WslCommand
         {
             WorkstationCommandLine.RequirePlatform(host.IsLinux, "Linux");
             var sendsSecret = parseResult.GetValue(notify);
-
-            // WHY: The configuration names the address that gets the secret.
-            var declaration = Declaration(sendsSecret
-                ? await TrustedConfiguration.Read(root.GetExistingDirectory(parseResult), cancellationToken).ConfigureAwait(false)
-                : await WorkstationCommandLine.Configuration(root, parseResult, cancellationToken).ConfigureAwait(false));
+            var declaration = Declaration(await WorkstationCommandLine.Configuration(
+                root.GetExistingDirectory(parseResult), checksAccessOnWindows: false, cancellationToken).ConfigureAwait(false));
             WslHealthCheck check = new(declaration, host.Observer) { SystemRoot = host.SystemRoot };
             var notifier = sendsSecret ? await Notifier(declaration, host, cancellationToken).ConfigureAwait(false) : null;
             var problems = await check.Run(cancellationToken).ConfigureAwait(false);

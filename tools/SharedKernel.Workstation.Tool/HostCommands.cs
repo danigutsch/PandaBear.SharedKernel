@@ -66,8 +66,5 @@ internal static class HostCommands
             WorkstationCommandLine.RequireAccount(host);
             DconfStep step = new(declaration, request.Apply ? host.Changer : host.Observer) { SystemRoot = host.SystemRoot };
             return await StepCommand.Run(step, request, mayElevate: false, cancellationToken).ConfigureAwait(false);
-        },
-
-        // WHY: A dconf key can hold a program that the session starts, so another account must not be able to choose the values.
-        TrustedConfiguration.Read);
+        });
 }

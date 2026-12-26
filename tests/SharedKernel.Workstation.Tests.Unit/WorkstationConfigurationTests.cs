@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using SharedKernel.IO;
 
 namespace SharedKernel.Workstation.Tests.Unit;
 
@@ -115,7 +116,20 @@ public sealed class WorkstationConfigurationTests
         // Assert
         before.Ufw.ShouldBeNull();
         exception.Message.ShouldBe(
-            $".config/sharedkernel-workstation.json decides what an elevated command does or where a secret goes, so {reason} to the running account or root, and neither its group nor others may write to it.");
+            $".config/sharedkernel-workstation.json decides which programs run, what an elevated command does, or where a secret goes, so {reason} to the running account or root, and neither its group nor others may write to it.");
+    }
+
+    [UnixFact]
+    public async Task A_trusted_configuration_is_read_on_every_unix()
+    {
+        // Arrange
+        using var root = ConfiguredRoot.Create("""{ "version": 1, "podmanPrune": { "olderThanHours": 1, "resources": ["image"] } }""");
+
+        // Act
+        var configuration = await WorkstationConfiguration.ReadTrusted(FilePaths.ResolveLinks(root.Path), TestContext.Current.CancellationToken);
+
+        // Assert
+        configuration.PodmanPrune!.OlderThanHours.ShouldBe(1);
     }
 
     [LinuxFact]

@@ -4,8 +4,8 @@ namespace SharedKernel.Workstation;
 /// <param name="loginShell">The absolute path of the login shell, which <c>/etc/shells</c> must list, or <see langword="null"/> to keep the present one.</param>
 /// <param name="groups">The groups that the account is a member of. Its other groups stay.</param>
 /// <param name="acknowledgedGroups">
-/// The names of <paramref name="groups"/> whose rights you accept. Each must be named here, too, except for <c>users</c>, <c>render</c>,
-/// <c>kvm</c>, and <c>games</c>, because a group can give root access, such as <c>docker</c>.
+/// The names of <paramref name="groups"/> whose rights you accept. Each must be named here, too, except for <c>render</c> and <c>kvm</c>,
+/// because a group can give root access, such as <c>docker</c>.
 /// </param>
 public sealed class AccountDeclaration(string? loginShell = null, IReadOnlyList<string>? groups = null, IReadOnlyList<string>? acknowledgedGroups = null)
 {

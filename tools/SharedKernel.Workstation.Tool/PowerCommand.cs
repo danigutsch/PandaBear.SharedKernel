@@ -19,5 +19,5 @@ internal static class PowerCommand
             AcPowerStep step = new(declaration, host.OpenPowerStore(declaration.MarkerKey));
             return await StepCommand.Run(step, request, host.IsElevated, cancellationToken).ConfigureAwait(false);
         },
-        host.IsElevated ? TrustedConfiguration.Read : null);
+        checksAccessOnWindows: host.IsElevated);
 }
