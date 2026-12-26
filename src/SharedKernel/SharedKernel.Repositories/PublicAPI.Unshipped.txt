@@ -51,7 +51,6 @@ SharedKernel.Repositories.NuGetRestoreGraphComparisonOptions.Equals(SharedKernel
 SharedKernel.Repositories.NuGetRestoreGraphComparisonOptions.NuGetRestoreGraphComparisonOptions(string! BaselineRoot, string! CandidateRoot, string! OutputPath, string? BaselineVerification, string? CandidateVerification) -> void
 SharedKernel.Repositories.NuGetRestoreGraphComparisonOptions.OutputPath.get -> string!
 SharedKernel.Repositories.NuGetRestoreGraphComparisonOptions.OutputPath.init -> void
-const SharedKernel.Repositories.ActionPinVerifier.DefaultManifestPath = ".github/action-pins.json" -> string!
 const SharedKernel.Repositories.ConsumerConfigurationFile.RelativePath = ".config/sharedkernel-repo.json" -> string!
 const SharedKernel.Repositories.GherkinVerifier.MaxFileBytes = 67108864 -> int
 const SharedKernel.Repositories.JsonVerifier.MaxFileBytes = 67108864 -> int
@@ -111,7 +110,6 @@ override SharedKernel.Repositories.RoadmapItemSnapshot.ToString() -> string!
 override SharedKernel.Repositories.VerificationIssue.Equals(object? obj) -> bool
 override SharedKernel.Repositories.VerificationIssue.GetHashCode() -> int
 override SharedKernel.Repositories.VerificationIssue.ToString() -> string!
-SharedKernel.Repositories.ActionPinVerifier
 SharedKernel.Repositories.AtomicFileWrite
 SharedKernel.Repositories.AtomicFileWrite.<Clone>$() -> SharedKernel.Repositories.AtomicFileWrite!
 SharedKernel.Repositories.AtomicFileWrite.AtomicFileWrite(string! Path, string! Content, string? ExpectedContent) -> void
@@ -382,7 +380,6 @@ SharedKernel.Repositories.VerificationIssue.Message.init -> void
 SharedKernel.Repositories.VerificationIssue.Path.get -> string!
 SharedKernel.Repositories.VerificationIssue.Path.init -> void
 SharedKernel.Repositories.VerificationIssue.VerificationIssue(string! Path, string! Message) -> void
-static SharedKernel.Repositories.ActionPinVerifier.Verify(string! rootPath, string? manifestPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
 static SharedKernel.Repositories.TestTaxonomyVerifier.Verify(string! rootPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
 static SharedKernel.Repositories.AtomicFileWrite.operator !=(SharedKernel.Repositories.AtomicFileWrite? left, SharedKernel.Repositories.AtomicFileWrite? right) -> bool
 static SharedKernel.Repositories.AtomicFileWrite.operator ==(SharedKernel.Repositories.AtomicFileWrite? left, SharedKernel.Repositories.AtomicFileWrite? right) -> bool

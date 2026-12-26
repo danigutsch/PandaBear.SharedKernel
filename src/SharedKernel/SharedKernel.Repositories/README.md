@@ -26,7 +26,7 @@ foreach (var issue in links.Issues)
 - **Configuration:** `ConsumerConfigurationFile` names the file and parses its `lockExemptProjects`; the verifiers and
   `RepositoryBaseline` read their own sections and throw `InvalidOperationException` for a missing or invalid one.
 - **Verifiers** return `VerificationIssue` lists in path order: `LinkVerifier` (with the scanned file count),
-  `GherkinVerifier`, `JsonVerifier`, `TextEncodingVerifier`, `LineEndingVerifier`, `ActionPinVerifier`,
+  `GherkinVerifier`, `JsonVerifier`, `TextEncodingVerifier`, `LineEndingVerifier`,
   `DependabotIgnoreVerifier`, and `LicenseExceptionVerifier` (with the approved package URLs).
 - **Baseline and new repositories:** `RepositoryBaseline.Verify` and `Apply` plan the managed files and Git settings
   and write them in one rollback batch; `RepositoryScaffold.Run` writes a new repository's baseline, configuration, and

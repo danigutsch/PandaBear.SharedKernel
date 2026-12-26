@@ -50,12 +50,16 @@ internal static partial class WorkflowPinRules
             }
 
             document.RefuseMergeKey(job);
-            VerifyImages(document, job);
-            if (forgejo)
+            if (document.GitHub is null)
+            {
+                VerifyImages(document, job);
+            }
+
+            if (forgejo || document.GitHub is not null)
             {
                 if (document.Field(job, "uses") is { } reusable)
                 {
-                    VerifyAction(document, reusable.Value, step: false);
+                    VerifyAction(document, reusable.Value, owner: null, earlier: null);
                 }
 
                 VerifySteps(document, job);
@@ -269,18 +273,27 @@ internal static partial class WorkflowPinRules
             return;
         }
 
-        foreach (var step in sequence.Children.Cast<YamlMappingNode>())
+        var all = sequence.Children.Cast<YamlMappingNode>().ToList();
+        for (var index = 0; index < all.Count; index++)
         {
-            document.RefuseMergeKey(step);
-            if (document.Field(step, "uses") is { } action)
+            document.RefuseMergeKey(all[index]);
+            if (document.Field(all[index], "uses") is { } action)
             {
-                VerifyAction(document, action.Value, step: true);
+                VerifyAction(document, action.Value, all[index], all[..index]);
             }
         }
     }
 
-    private static void VerifyAction(WorkflowPinDocument document, YamlNode action, bool step)
+    /// <summary>Checks the reference of the step <paramref name="owner"/> that follows <paramref name="earlier"/>, or of a job when both are <see langword="null"/>.</summary>
+    private static void VerifyAction(WorkflowPinDocument document, YamlNode action, YamlMappingNode? owner, List<YamlMappingNode>? earlier)
     {
+        if (document.GitHub is { } rule)
+        {
+            rule.Verify(document, action, owner, earlier);
+            return;
+        }
+
+        var step = owner is not null;
         var value = (action as YamlScalarNode)?.Value ?? string.Empty;
         if (value.StartsWith("./", StringComparison.Ordinal))
         {

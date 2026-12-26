@@ -181,7 +181,8 @@ local tool restore, `NUGET_PACKAGES`, and developer certificate trust stay in th
 
 `.github/action-pins.json` is the one manifest of approved third-party Actions. Each entry names the
 `owner/repository`, the full 40-character commit SHA, and the release that SHA belongs to. `firstParty` lists
-repositories, such as this one, that need a full SHA but no manifest entry or version comment.
+repositories, such as this one, that need a full SHA but no manifest entry or version comment. The optional
+`checkoutPaths` lists the directories that a job may fill with a second checkout and then run actions from.
 
 ```json
 { "repository": "actions/checkout", "sha": "de0fac2e4500dabe0009e67214ff5f5447ce83dd", "version": "v6.0.2" }
@@ -198,7 +199,38 @@ dotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release -- verify-act
 
 A consumer builds the tool from its pinned SharedKernel revision and passes `--manifest` with the manifest of that
 same revision (add `.github` to the `src` and `tools` cone of that checkout, because cone mode takes directories, not single files), so both
-repositories fail on the same drift. The check lists the file, line, and reason for each violation. A `uses:` it cannot parse (value on the next line, flow mapping) is a violation, and a root without `.github/workflows` is an error.
+repositories fail on the same drift. The check lists the file, line, and reason for each violation. It reads each file as YAML, so a reference is checked
+however the step writes it, and a file that is not valid YAML is a violation. The version comment must follow the
+reference on the same line. A root without `.github/workflows` is an error.
+
+The same check covers the two other ways a job reaches code:
+
+- A local reference names a file that the check read: for a step, a directory under `./.github/actions/` with an
+  `action.yml` or `action.yaml`; for a job, a workflow file under `./.github/workflows/`. Such a step reference is
+  refused when an earlier `actions/checkout` step of the job can put other content there: one with a `path` at, above
+  or below the action, with a `path` given by an expression, or without `path` but with `repository`. A checkout of
+  the workspace root with only a `ref` is not judged. A step may also name an action
+  below a second checkout, such as `./tool-source/.github/actions/<name>`, when all of this holds:
+    - the manifest lists the directory in `checkoutPaths`;
+    - an earlier step of the same job is an `actions/checkout` with that directory as its literal `with.path`;
+    - that step has no `continue-on-error`, and no `if` or the same `if` as the step that uses the action;
+    - no later checkout before the use fills the workspace root, that directory, the directory of the action, a
+      directory above or below it, or a directory given by an expression;
+    - the step that uses the action has no `if` that calls a status function (`always()`, `failure()`,
+      `cancelled()`, `success()`), so it does not run when the checkout failed;
+    - the reference has no empty, `.` or `..` segment.
+
+  A `checkoutPaths` entry is a relative directory outside `.github` and `.git`. It must not be a directory that the
+  repository itself tracks. The check does not read the second checkout and does not judge its `repository` or `ref`,
+  it compares an `if` as text, and it does not follow what a `run` step, another action or a symbolic link in a
+  checked-out tree does to the directory: whoever adds a directory to `checkoutPaths` reviews which revision the
+  workflows check out there, that a shared condition cannot change between the two steps, and that nothing else
+  writes into the directory.
+- A Docker action under `.github/actions` names its image as `docker://<registry>/<name>:<tag>@sha256:<64 hex>`. A
+  `Dockerfile` fails, because it is built when the job runs and nothing pins its base image.
+
+[`ci verify-workflows`](../../tools/SharedKernel.CI.Tool/README.md#verify-job-image-and-action-pins) checks the job
+images of the same files and the actions of Forgejo workflows.
 
 An action that only a consumer uses must be added to this repository's manifest first; a consumer has no manifest of its own, so an unlisted action fails its check until then.
 

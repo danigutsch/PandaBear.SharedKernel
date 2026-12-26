@@ -1,4 +1,4 @@
-namespace SharedKernel.Repositories;
+namespace SharedKernel.CI;
 
 /// <summary>
 /// One approved third-party GitHub Action.
