@@ -56,6 +56,7 @@ dotnet repo github verify-environment-protection --repository owner/repository -
 dotnet repo github sync-labels --repository owner/repository
 dotnet repo github sync-labels --repository owner/repository --force
 dotnet repo github sync-labels --repository owner/repository --forgejo https://codeberg.org --force
+dotnet repo verify-closing-issue --forgejo https://codeberg.org --repository owner/repository --pull-request 12 --head 0123456789abcdef0123456789abcdef01234567
 dotnet repo baseline verify
 dotnet repo baseline apply
 dotnet repo baseline apply --force
@@ -105,6 +106,7 @@ dotnet repo verify-devcontainer --exec "dotnet --version" --exec "git --version"
 | `signing create-key`, `signing verify-key`, `signing import-web-flow-key` | Create an SSH signing key for an agent, check that a GitHub account lists it, and import the keys that GitHub signs website commits with. See [Managing signing keys](#managing-signing-keys). |
 | `verify-retired-signer --allowed-signers <path> --public-key <path>` | With `--lost-before <yyyyMMdd>` or `--compromised`, verifies that a retired SSH signing key is no longer trusted. See [Verifying a retired signing key](#verifying-a-retired-signing-key). |
 | `verify-signer-labels --file <path> --pattern <pattern>` | Verifies that the key comments of an allowed signers file follow a naming pattern. See [Verifying signer labels](#verifying-signer-labels). |
+| `verify-closing-issue --forgejo <url> --repository <owner>/<name> --pull-request <number> --head <sha>` | Verifies that a pull request names an open issue that merging it closes. See [Requiring a closing issue](#requiring-a-closing-issue). |
 | `verify-publication` | Checks a staged policy, Git paths, and index blobs before publication. See [Publication guard](#publication-guard). |
 | `automation <step>` | Runs the integrity-bound GitHub Actions steps `plan-github`, `validate-plan`, `apply-plan`, `seal-result`, `verify-result`, and `publish-result`. `publish-result --force` opens the sealed result as a draft pull request; see [Roadmap publication](#roadmap-publication). |
 | `verify-text-encoding` | Fails when a text blob in the Git index is not valid UTF-8 or contains NUL. |
@@ -134,7 +136,7 @@ dotnet repo verify-devcontainer --exec "dotnet --version" --exec "git --version"
 `signing import-web-flow-key` preview their changes unless `--force` is given. Lines that describe previewed changes start with `preview:`. The `publish-result`
 preview names the repository, base SHA, branch, and changed paths; the `dependency submit` preview names
 the snapshot, its size, and the endpoint. Every command except `verify-podman-dns`, `run-isolated-podman`,
-`run-with-budget`, `github link-subissue`, `github verify-environment-protection`, `signing create-key`,
+`run-with-budget`, `verify-closing-issue`, `github link-subissue`, `github verify-environment-protection`, `signing create-key`,
 `signing verify-key`, and `signing import-web-flow-key` takes `--root <path>`,
 which defaults to the current directory. A relative root resolves from the current directory, an empty value is a command-line error, and a root that is not an existing directory fails with `--root is not an existing directory: <path>`;
 only `init` and `new` accept a root that does not exist yet, which they create. Relative `--snapshot`, `--github-output`, `--log-directory`,
@@ -1182,6 +1184,86 @@ dotnet repo verify-signer-labels --file .config/allowed_signers --pattern 'agent
 - Exit code 0 means every selected record follows the pattern, 1 a failing record, no selected record, or a pattern
   without `{name}`, and 2 that the file cannot be read. A command-line error exits 1.
 
+### Requiring a closing issue
+
+`verify-closing-issue` checks that a pull request names an open issue that merging it closes, so that a merged pull
+request does not leave its issue open. A workflow runs it for each pull request event and requires its status.
+
+```sh
+dotnet repo verify-closing-issue --forgejo https://codeberg.org --repository owner/repository --pull-request 12 --head 0123456789abcdef0123456789abcdef01234567 --linked-label "type: epic"
+```
+
+```text
+Closes #12
+Fixed: owner/name#12
+Refs #12
+Part of #12
+```
+
+The first two lines are closing references, and the last two are links, which count only with `--linked-label`.
+
+- The command reads the pull request from the forge, so an edited description or a run that is started again uses the
+  current text. The pull request must be open and its head commit must be `--head`, the full commit ID of the event.
+- A closing reference is `close`, `closes`, `closed`, `fix`, `fixes`, `fixed`, `resolve`, `resolves` or `resolved` in any
+  case, an optional colon, white space, and `#<number>`, or `owner/name#<number>` for another repository of the same
+  forge. The title, the description and the branch name are read. A mention, such as the number alone, after `See`, or
+  without white space after the verb, is not one.
+- In the description, fenced code blocks, block quotes, HTML comments and code spans do not count, and a verb does not
+  reach its number across them or across a blank line. A line directly below a quoted line belongs to the quote, and a
+  fence or a comment that never ends removes the rest. The title and the branch name are plain text.
+- Each referenced issue is read. One that is open and not a pull request satisfies the check, also beside references
+  to closed, missing or private issues. The issue API of a forge also answers for the number of a pull request, which
+  does not count.
+- `--linked-label <label>` also accepts a link, `Ref`, `Refs` or `Part of` in place of the closing verb, to an issue
+  that is closed or has that label, for work that finishes nothing by itself: a later change for a closed issue, or one step of a larger
+  issue. Links are read only when no closing reference is usable, and a link to an open issue without the label does
+  not count. Without the option a link is a mention.
+- `--forgejo` names the instance. `FORGEJO_TOKEN` is sent only with requests for `--repository`, compared exactly;
+  issues of other repositories are read anonymously, because the text of the pull request chooses them. The token is
+  optional for a public repository.
+- The title, the description and the branch name may hold 256 KiB together and 32 distinct references. An answer may
+  hold 512 KiB, a request takes at most 30 seconds, and the check ends after 60 seconds. The command follows no
+  redirect and uses no proxy.
+- Standard output gets a line for each reference that was read, the reference and `open issue`, `closed issue`,
+  `pull request` or `not readable`, and the result of a passed check. Standard error says why a check did not
+  pass and names each reference with its reason.
+- Exit code 0 means that a reference satisfies the check, and 1 that there are references and none does. 2 means that
+  there is no reference, that `--pull-request` or `--head` is invalid, that the pull request is closed or has another
+  head commit, or that an answer of the forge cannot be verified: a redirect, a timeout, content that is not the
+  requested item, or a status other than 200. For an issue, 401, 403, 404 and 410 only mean that it is not readable.
+  A command-line error, such as a missing option or an invalid `--forgejo` or `--repository`, exits 1.
+
+A Forgejo workflow runs the check from the base branch with `pull_request_target`, so the pull request cannot change
+it. It checks out no code. The event values reach the command through `env`, never through an expression inside `run`:
+
+```yaml
+name: pr-policy
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited]
+
+concurrency:
+  group: pr-policy-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  issue-link:
+    name: issue-link
+    runs-on: docker
+    timeout-minutes: 5
+    steps:
+      - name: Verify the closing issue
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          FORGEJO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: dotnet repo verify-closing-issue --forgejo "$GITHUB_SERVER_URL" --repository "$GITHUB_REPOSITORY" --pull-request "$PR_NUMBER" --head "$PR_HEAD_SHA"
+```
+
+`edited` starts the check again when the description changes, and the concurrency group cancels the run of an older
+event for the same pull request. The job image must hold the tool, because the job restores nothing from the pull
+request.
+
 ### Publication guard
 
 Select `dotnet repo new --with publication-guard --force` to seed an owner-editable
@@ -1346,7 +1428,7 @@ default-branch commit moved while it was read.
 | Variable | Read by |
 | --- | --- |
 | `GH_TOKEN`, then `GITHUB_TOKEN` | `github` commands and `dependency submit --force`. |
-| `FORGEJO_TOKEN` | `github sync-labels --forgejo <url>`; required with `--force`. |
+| `FORGEJO_TOKEN` | `github sync-labels --forgejo <url>`, which requires it with `--force`, and `verify-closing-issue`, which sends it only to `--repository`. |
 | `GITHUB_TOKEN` | `automation` steps that call GitHub. |
 | `GITHUB_REPOSITORY` | `automation` steps. |
 | `GITHUB_RUN_ID` | `automation plan-github`. |
@@ -1569,8 +1651,8 @@ unverified engine teardown retains the rendezvous for diagnosis.
 | Code | Meaning |
 | --- | --- |
 | 0 | Success, including previews and a healthy or inapplicable Podman state. |
-| 1 | Verification failure or drift, a remaining grant for `verify-retired-signer`, a step that `signing` has left, invalid text encoding or JSON, a line-ending, link, Gherkin, or target framework finding, a license exception finding, baseline drift or a baseline conflict (also in a preview), stale or unverifiable Podman DNS state, invalid configuration, a file, Git, or GitHub error, a rejected dependency submission, a failed dev container start, command, or CLI bootstrap, a command-line error, or cancellation. |
-| 2 | `verify-retired-signer` cannot verify an input, `verify-signer-labels` cannot read its file, or a `signing` command refused to run; see [its exit codes](#exit-codes-of-the-signing-commands). |
+| 1 | Verification failure or drift, a remaining grant for `verify-retired-signer`, a step that `signing` has left, invalid text encoding or JSON, a line-ending, link, Gherkin, or target framework finding, a license exception finding, baseline drift or a baseline conflict (also in a preview), stale or unverifiable Podman DNS state, invalid configuration, a file, Git, or GitHub error, a pull request whose references name no usable issue, a rejected dependency submission, a failed dev container start, command, or CLI bootstrap, a command-line error, or cancellation. |
+| 2 | `verify-retired-signer` cannot verify an input, `verify-signer-labels` cannot read its file, `verify-closing-issue` finds no reference or cannot verify the pull request, or a `signing` command refused to run; see [its exit codes](#exit-codes-of-the-signing-commands). |
 | 130, 143 | Ctrl+C or SIGTERM during start-up, or the command did not stop within its shutdown window. |
 
 `run-isolated-podman` also returns any nonzero child exit code.
@@ -1602,6 +1684,8 @@ unverified engine teardown retains the rendezvous for diagnosis.
 - `verify-devcontainer` checks each downloaded archive against the hash pinned in the tool before reading it,
   and extracts only regular files to fixed paths: `bin/node` and the entries under `package/`. Links and
   entries with empty, `.`, or `..` segments fail the bootstrap.
+- `verify-closing-issue` sends `FORGEJO_TOKEN` only with requests for `--repository`, follows no redirect, uses no
+  proxy, and writes neither the token nor an answer of the forge.
 - Without `--force`, `github` commands and `automation publish-result` only read and change nothing in
   GitHub or the checkout; `--force` never skips validation.
 - `dependency submit` sends no request and reads no token without `--force`. With it, the command sends

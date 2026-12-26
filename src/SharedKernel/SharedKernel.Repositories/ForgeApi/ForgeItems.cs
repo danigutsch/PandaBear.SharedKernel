@@ -65,6 +65,42 @@ internal sealed class ForgeItems(string operation)
     public (long Number, bool IsDraft) DraftState(byte[] content) => Read(content, static root =>
         (root.GetProperty("number").GetInt64(), root.TryGetProperty("draft", out var draft) && draft.ValueKind == JsonValueKind.True));
 
+    /// <summary>Reads what a pull request says about itself. An answer with a repeated property is invalid.</summary>
+    public PullRequestDescription Description(byte[] content) => Read(
+        content,
+        static item => new PullRequestDescription(
+            item.GetProperty("number").GetInt64(),
+            IsOpen(item),
+            Text(item.GetProperty("head"), "sha"),
+            Text(item.GetProperty("head"), "ref"),
+            Text(item, "title"),
+            item.GetProperty("body").GetString() ?? string.Empty),
+        allowDuplicateProperties: false);
+
+    /// <summary>Reads what an issue number stands for. An answer with a repeated property, or that does not say whether it is a pull request, is invalid.</summary>
+    public ReferencedIssue Reference(byte[] content) => Read(
+        content,
+        static item => new ReferencedIssue(
+            item.GetProperty("number").GetInt64(),
+            IsOpen(item),
+            item.GetProperty("pull_request").ValueKind switch
+            {
+                JsonValueKind.Null => false,
+                JsonValueKind.Object => true,
+                _ => throw new FormatException("pull_request"),
+            },
+            item.TryGetProperty("labels", out var labels) && labels.ValueKind != JsonValueKind.Null
+                ? [.. labels.EnumerateArray().Select(static label => Text(label, "name"))]
+                : []),
+        allowDuplicateProperties: false);
+
+    private static bool IsOpen(JsonElement item) => Text(item, "state") switch
+    {
+        "open" => true,
+        "closed" => false,
+        _ => throw new FormatException("state"),
+    };
+
     private static RepositoryIssue? Issue(JsonElement item) =>
         item.TryGetProperty("pull_request", out var pullRequest) && pullRequest.ValueKind != JsonValueKind.Null
             ? null
@@ -91,11 +127,11 @@ internal sealed class ForgeItems(string operation)
     private static string Text(JsonElement item, string property) =>
         item.GetProperty(property).GetString() ?? throw new FormatException(property);
 
-    private T Read<T>(byte[] content, Func<JsonElement, T> read)
+    private T Read<T>(byte[] content, Func<JsonElement, T> read, bool allowDuplicateProperties = true)
     {
         try
         {
-            using var document = JsonDocument.Parse(content);
+            using var document = JsonDocument.Parse(content, new JsonDocumentOptions { AllowDuplicateProperties = allowDuplicateProperties });
             return read(document.RootElement);
         }
         catch (Exception exception) when (exception is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
