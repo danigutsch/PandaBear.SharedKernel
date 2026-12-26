@@ -48,3 +48,13 @@ SharedKernel.Processes.ToolExitCodes
 const SharedKernel.Processes.ToolExitCodes.Failed = 1 -> int
 const SharedKernel.Processes.ToolExitCodes.NoResult = 2 -> int
 const SharedKernel.Processes.ToolExitCodes.Success = 0 -> int
+SharedKernel.Processes.ProcessReplacement
+SharedKernel.Processes.SudoProcessRunner
+SharedKernel.Processes.SudoProcessRunner.Forget(SharedKernel.Processes.IProcessRunner! observer, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string?>!
+SharedKernel.Processes.SudoProcessRunner.MayHaveCredentials.get -> bool
+SharedKernel.Processes.SudoProcessRunner.NonInteractive.get -> bool
+SharedKernel.Processes.SudoProcessRunner.NonInteractive.init -> void
+SharedKernel.Processes.SudoProcessRunner.Run(System.Diagnostics.ProcessStartInfo! startInfo, System.IO.TextWriter? forward, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Processes.ProcessOutput!>!
+SharedKernel.Processes.SudoProcessRunner.SudoProcessRunner(SharedKernel.Processes.IProcessRunner! inner) -> void
+SharedKernel.Processes.SudoProcessRunner.SudoProcessRunner(SharedKernel.Processes.IProcessRunner! inner, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! environment) -> void
+static SharedKernel.Processes.ProcessReplacement.ForwardArguments(string! program, int argumentCount, System.Collections.Generic.IReadOnlyDictionary<string!, string?>! environment, bool ownerOnlyFiles = false) -> void
