@@ -216,8 +216,8 @@ The same check covers the two other ways a job reaches code:
     - that step has no `continue-on-error`, and no `if` or the same `if` as the step that uses the action;
     - no later checkout before the use fills the workspace root, that directory, the directory of the action, a
       directory above or below it, or a directory given by an expression;
-    - the step that uses the action has no `if` that calls `always()`, `failure()` or `cancelled()`, so it does not
-      run when the checkout failed;
+    - the step that uses the action has no `if` that calls a status function (`always()`, `failure()`,
+      `cancelled()`, `success()`), so it does not run when the checkout failed;
     - the reference has no empty, `.` or `..` segment.
 
   A `checkoutPaths` entry is a relative directory outside `.github` and `.git`. It must not be a directory that the

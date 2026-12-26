@@ -12,7 +12,7 @@ internal sealed partial class GitHubActionRule(ActionPinManifest manifest)
 {
     private const string Actions = ".github/actions/";
     private const string Workflows = ".github/workflows/";
-    private const string Checkout = "actions/checkout@";
+    private const string Checkout = "actions/checkout";
 
     private readonly Dictionary<string, ActionPin> _approved = manifest.Actions.ToDictionary(static pin => pin.Repository, StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _firstParty = new(manifest.FirstParty, StringComparer.OrdinalIgnoreCase);
@@ -72,8 +72,8 @@ internal sealed partial class GitHubActionRule(ActionPinManifest manifest)
     }
 
     /// <summary>
-    /// Checks whether the step has a condition that lets it run after an earlier step failed, or one that is no
-    /// scalar and so cannot be read.
+    /// Checks whether the step has a condition that can let it run after an earlier step failed, which is any that
+    /// calls a status function, or one that is no scalar and so cannot be read.
     /// </summary>
     private static bool RunsAfterFailure(WorkflowPinDocument document, YamlMappingNode step) =>
         document.Field(step, "if") is { } condition
@@ -123,7 +123,8 @@ internal sealed partial class GitHubActionRule(ActionPinManifest manifest)
         mapping.Children.Keys.Any(static key => key is YamlScalarNode { Value: "<<" });
 
     private static bool IsCheckout(WorkflowPinDocument document, YamlMappingNode step) =>
-        document.Field(step, "uses") is { Value: YamlScalarNode { Value: { } uses } } && uses.StartsWith(Checkout, StringComparison.OrdinalIgnoreCase);
+        document.Field(step, "uses") is { Value: YamlScalarNode { Value: { } uses } }
+        && (uses.StartsWith(Checkout + "@", StringComparison.OrdinalIgnoreCase) || uses.StartsWith(Checkout + "/", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Returns the literal plain directory that the checkout step fills, or <see langword="null"/> when it names none
@@ -185,7 +186,7 @@ internal sealed partial class GitHubActionRule(ActionPinManifest manifest)
         return Comment().Match(line, Math.Min(line.Length, Math.Max(0, (int)action.End.Column - 1))).Groups["comment"].Value;
     }
 
-    [GeneratedRegex(@"\b(?:always|failure|cancelled)\s*\(", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(@"\b(?:always|failure|cancelled|success)\s*\(", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
     private static partial Regex StatusFunction();
 
     [GeneratedRegex(@"\G['""]?\s+#\s*(?<comment>.*?)\s*\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
