@@ -102,6 +102,12 @@ public static class ClosingIssueVerifier
         var links = IssueLinkReferences.Read(source.Repository, pullRequest.Title, pullRequest.Body, pullRequest.HeadBranch, withLinks: request.LinkedLabel is not null);
         if (links.Closing.Count == 0 && links.Linking.Count == 0)
         {
+            if (request.AllowNoReference)
+            {
+                await output.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"Pull request {number} names no issue.").AsMemory(), ct).ConfigureAwait(false);
+                return 0;
+            }
+
             return await Stop(error, ClosingIssueFindings.NoReference(request.LinkedLabel), ct).ConfigureAwait(false);
         }
 

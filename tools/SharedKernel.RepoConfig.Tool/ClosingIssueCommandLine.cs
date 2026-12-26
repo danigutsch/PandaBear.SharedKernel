@@ -38,15 +38,22 @@ internal static class ClosingIssueCommandLine
             Description = "Also accept Refs #n, Ref #n or Part of #n, when no closing reference is usable, for an issue that is closed or has this label.",
             HelpName = "label",
         };
+        Option<bool> allowNoReference = new("--allow-no-reference")
+        {
+            Description = "Pass a pull request that names no issue. A reference that it does write must still be usable.",
+        };
         Command command = new("verify-closing-issue", "Verify that a pull request names an open issue that it closes.")
         {
-            forgejo, repository, pullRequest, head, linkedLabel
+            forgejo, repository, pullRequest, head, linkedLabel, allowNoReference
         };
         RepoConfigCommandLine.SetGuardedAction(command, async (parseResult, output, error, ct) => await Run(
             environment.ForgejoHandler,
             parseResult.GetRequiredValue(forgejo),
             parseResult.GetRequiredValue(repository),
-            new ClosingIssueRequest(parseResult.GetRequiredValue(pullRequest), parseResult.GetRequiredValue(head), parseResult.GetValue(linkedLabel)),
+            new ClosingIssueRequest(parseResult.GetRequiredValue(pullRequest), parseResult.GetRequiredValue(head), parseResult.GetValue(linkedLabel))
+            {
+                AllowNoReference = parseResult.GetValue(allowNoReference),
+            },
             output,
             error,
             ct).ConfigureAwait(false));

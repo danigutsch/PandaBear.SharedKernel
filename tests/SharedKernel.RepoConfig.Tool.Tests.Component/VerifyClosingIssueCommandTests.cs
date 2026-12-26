@@ -459,4 +459,35 @@ public sealed class VerifyClosingIssueCommandTests
         run.Error.ShouldContain("Option '--head' is required.", StringComparison.Ordinal);
         pullRequest.Requests.ShouldBeEmpty();
     }
+
+    [Fact]
+    public async Task A_pull_request_without_a_reference_passes_where_that_is_allowed()
+    {
+        // Arrange
+        using var pullRequest = ClosingIssueScenario.OpenPullRequest();
+        pullRequest.Body("Tidies the build. No issue tracks it.");
+
+        // Act
+        var run = await pullRequest.Verify("--allow-no-reference");
+
+        // Assert
+        run.ShouldSucceed("The repository lets a pull request name no issue.");
+        run.Output.ShouldContain("Pull request 2 names no issue.", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_reference_to_a_closed_issue_fails_even_where_no_reference_is_allowed()
+    {
+        // Arrange
+        using var pullRequest = ClosingIssueScenario.OpenPullRequest();
+        pullRequest.Body("Closes #7");
+        pullRequest.ClosedIssue(7);
+
+        // Act
+        var run = await pullRequest.Verify("--allow-no-reference");
+
+        // Assert
+        run.ExitCode.ShouldBe(1, run.Error);
+        run.Error.ShouldContain("#7", StringComparison.Ordinal);
+    }
 }
