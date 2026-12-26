@@ -61,7 +61,7 @@ public sealed class SigningKeyProvisionerTests
 
         // Assert
         runs.ShouldAllSatisfy(static run => run.ShouldSucceedQuietly());
-        runs.Select(static run => run.Output.Split('\n')[^2]).Distinct(StringComparer.Ordinal).ShouldHaveSingleItem();
+        runs.Select(static run => run.Output.Split('\n')[^3]).Distinct(StringComparer.Ordinal).ShouldHaveSingleItem();
         SigningKeyDirectory.Names(key).ShouldBe(["agent", "agent.pub"]);
     }
 
@@ -158,5 +158,94 @@ public sealed class SigningKeyProvisionerTests
         run.ExitCode.ShouldBe(ToolExitCodes.NoResult);
         run.Error.ShouldNotBe(string.Empty);
         Directory.Exists("/nonexistent").ShouldBeFalse();
+    }
+
+    [UnixFact]
+    public async Task A_run_says_that_the_key_has_no_passphrase()
+    {
+        // Arrange
+        using var directory = new SigningKeyDirectory();
+
+        // Act
+        var run = await SigningKeyDirectory.Create(directory.At("agent"));
+
+        // Assert
+        run.Output.ShouldContain("The key has no passphrase: whoever can read the file can sign with it.\n", StringComparison.Ordinal);
+    }
+
+    [UnixTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_link_is_no_private_key(bool targetExists)
+    {
+        // Arrange
+        using var directory = new SigningKeyDirectory();
+        var target = directory.At("target");
+        if (targetExists)
+        {
+            await SigningKeyDirectory.Create(target);
+        }
+
+        var key = directory.At("agent");
+        File.CreateSymbolicLink(key, target);
+
+        // Act
+        var run = await SigningKeyDirectory.Create(key);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "regular file");
+        run.Output.ShouldBe(string.Empty);
+        File.Exists(target).ShouldBe(targetExists);
+    }
+
+    [LinuxFact]
+    public async Task A_named_pipe_is_no_private_key()
+    {
+        // Arrange
+        using var directory = new SigningKeyDirectory();
+        var key = directory.At("agent");
+        var created = await TestProcess.Run(
+            PathExecutableResolver.Default.Resolve("mkfifo"), directory.Root, ["-m", "600", key], TestContext.Current.CancellationToken);
+        created.ExitCode.ShouldBe(0, created.StandardError);
+
+        // Act
+        var run = await SigningKeyDirectory.Create(key);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "regular file");
+    }
+
+    [UnixTheory]
+    [InlineData(UnixFileMode.GroupWrite, false)]
+    [InlineData(UnixFileMode.OtherWrite, false)]
+    [InlineData(UnixFileMode.GroupWrite, true)]
+    public async Task A_directory_that_others_can_write_holds_no_key(UnixFileMode extra, bool keyExists)
+    {
+        // Arrange
+        using var directory = new SigningKeyDirectory();
+        var key = directory.At("agent");
+        if (keyExists)
+        {
+            await SigningKeyDirectory.Create(key);
+        }
+
+        File.SetUnixFileMode(directory.Root, OwnerOnly | UnixFileMode.UserExecute | extra);
+
+        // Act
+        var run = await SigningKeyDirectory.Create(key);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "group or others can write to the directory");
+        File.Exists(key).ShouldBe(keyExists);
+    }
+
+    [UnprivilegedUnixFact]
+    public async Task A_directory_of_another_user_holds_no_key()
+    {
+        // Act
+        var run = await SigningKeyDirectory.Create("/usr/synthetic-agent-key");
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "does not belong to you");
     }
 }

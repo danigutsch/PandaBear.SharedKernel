@@ -33,11 +33,11 @@ internal sealed class SigningHost(
     public static SigningHost Default { get; } = new(
         PathExecutableResolver.Default, new Dictionary<string, string?>(StringComparer.Ordinal), GitStartInfo.Timeout, TimeSpan.FromMinutes(5));
 
-    /// <summary>Describes a run of <paramref name="command"/> in <paramref name="directory"/>.</summary>
+    /// <summary>Describes a run of <paramref name="command"/>, a name or a fully qualified path, in <paramref name="directory"/>.</summary>
     /// <exception cref="InvalidOperationException">No absolute <c>PATH</c> directory contains the command.</exception>
     public ProcessStartInfo Describe(string command, string directory, IEnumerable<string> arguments)
     {
-        var executable = resolver.Find(command);
+        var executable = Path.IsPathFullyQualified(command) ? command : resolver.Find(command);
         if (executable is null || !Path.IsPathFullyQualified(executable))
         {
             throw new InvalidOperationException($"No absolute PATH directory contains {command}.");

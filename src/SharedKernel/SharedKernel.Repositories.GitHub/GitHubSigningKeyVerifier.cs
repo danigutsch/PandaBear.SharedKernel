@@ -8,7 +8,11 @@ using SharedKernel.Processes;
 
 namespace SharedKernel.Repositories.GitHub;
 
-/// <summary>Verifies that a GitHub account lists an SSH key as a signing key, so that GitHub shows its commits as verified.</summary>
+/// <summary>
+/// Verifies that a GitHub account lists an SSH key as a signing key. That alone does not make a commit verified: its committer
+/// address must also be a <see href="https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification">verified
+/// address of the account</see>, which this check cannot see.
+/// </summary>
 public static partial class GitHubSigningKeyVerifier
 {
     private const int PageSize = 100;
@@ -23,7 +27,7 @@ public static partial class GitHubSigningKeyVerifier
     /// </summary>
     /// <param name="client">A caller-owned client with the GitHub headers that refuses redirects.</param>
     /// <param name="account">The GitHub account.</param>
-    /// <param name="publicKeyPath">The path of the OpenSSH public key.</param>
+    /// <param name="publicKeyPath">The path of the OpenSSH public key file, which holds one key on one line.</param>
     /// <param name="output">Receives the answer.</param>
     /// <param name="error">Receives why there is no answer.</param>
     /// <param name="cancellationToken">Cancels the check.</param>
@@ -46,11 +50,11 @@ public static partial class GitHubSigningKeyVerifier
             }
 
             var bytes = await BoundedReader.ReadFile(publicKeyPath, MaxKeyBytes, cancellationToken).ConfigureAwait(false);
-            var key = Parse(bytes is null ? null : Encoding.UTF8.GetString(bytes))
+            var key = ParseFile(bytes ?? [])
                 ?? throw new InvalidDataException("The file is not one OpenSSH public key.");
             var isListed = await IsListed(client, account, key, cancellationToken).ConfigureAwait(false);
             var answer = isListed
-                ? $"GitHub lists the signing key for {account}."
+                ? $"GitHub lists the signing key for {account}. A commit shows as verified only when its committer address is also a verified address of that account."
                 : $"GitHub does not list the signing key for {account}. Add the public key as a signing key in the settings of the account.";
             await output.WriteLineAsync(answer.AsMemory(), cancellationToken).ConfigureAwait(false);
             return isListed ? ToolExitCodes.Success : ToolExitCodes.Failed;
@@ -131,6 +135,12 @@ public static partial class GitHubSigningKeyVerifier
     }
 
     private static InvalidDataException Malformed() => new("GitHub returned an invalid list of signing keys.");
+
+    private static (string Type, string Key)? ParseFile(byte[] content)
+    {
+        var lines = Encoding.UTF8.GetString(content).Split('\n').Where(static line => !string.IsNullOrWhiteSpace(line)).ToArray();
+        return lines is [var line] ? Parse(line) : null;
+    }
 
     private static (string Type, string Key)? Parse(string? text)
     {

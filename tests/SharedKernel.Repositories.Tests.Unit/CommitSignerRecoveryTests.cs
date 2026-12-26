@@ -135,4 +135,66 @@ public sealed class CommitSignerRecoveryTests
         var head = await repository.Id("HEAD");
         tip.ShouldBe(head);
     }
+
+    [Theory]
+    [InlineData("feat: another message", null, null, null)]
+    [InlineData(null, "Another Author", null, null)]
+    [InlineData(null, null, "another@example.invalid", null)]
+    [InlineData(null, null, null, "2001-02-03T04:05:06Z")]
+    public async Task A_planted_commit_of_the_same_key_with_other_content_is_refused(string? message, string? name, string? email, string? date)
+    {
+        // Arrange
+        var (repository, _) = await SigningRepository.WithRefusedPublication();
+        using var disposal = repository;
+        var original = await repository.Id("HEAD");
+        await repository.PlantCandidate(message, name, email, date);
+        await repository.AcceptRewrites();
+
+        // Act
+        var run = await repository.SignBranch(apply: true);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "saved signed commit does not match");
+        var tip = await repository.OriginTip();
+        tip.ShouldBe(original);
+    }
+
+    [Fact]
+    public async Task A_saved_commit_with_the_reviewed_content_is_published()
+    {
+        // Arrange
+        var (repository, _) = await SigningRepository.WithRefusedPublication();
+        using var disposal = repository;
+        var saved = await repository.PlantCandidate();
+        await repository.AcceptRewrites();
+
+        // Act
+        var run = await repository.SignBranch(apply: true);
+
+        // Assert
+        run.ShouldSucceedQuietly();
+        var tip = await repository.OriginTip();
+        tip.ShouldBe(saved);
+    }
+
+    [Fact]
+    public async Task A_saved_commit_of_another_committer_is_signed_again()
+    {
+        // Arrange
+        var (repository, candidate) = await SigningRepository.WithRefusedPublication();
+        using var disposal = repository;
+        await repository.Configure("user.name", "Renamed Operator");
+        await repository.AcceptRewrites();
+
+        // Act
+        var run = await repository.SignBranch(apply: true);
+
+        // Assert
+        run.ShouldSucceedQuietly();
+        run.Output.ShouldContain("\ncommitter: Renamed Operator <operator@example.invalid>\n", StringComparison.Ordinal);
+        var tip = await repository.OriginTip();
+        tip.ShouldNotBe(candidate);
+        var committer = await repository.Git("log", "-1", "--format=%cn", tip);
+        committer.ShouldBe("Renamed Operator", "The commit carries the committer that the run printed.");
+    }
 }

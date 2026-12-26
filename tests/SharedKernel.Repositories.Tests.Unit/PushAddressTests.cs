@@ -1,6 +1,6 @@
 namespace SharedKernel.Repositories.Tests.Unit;
 
-/// <summary>Tests which push addresses can hold no credentials.</summary>
+/// <summary>Tests which push addresses are used.</summary>
 public sealed class PushAddressTests
 {
     [Theory]
@@ -10,17 +10,15 @@ public sealed class PushAddressTests
     [InlineData("git@example.invalid:owner/name.git")]
     [InlineData("git@[2001:db8::1]:owner/name.git")]
     [InlineData("example.invalid:owner/name.git")]
-    [InlineData("file:///srv/git/name.git")]
-    [InlineData("/srv/git/my name.git")]
-    [InlineData("../name.git")]
-    [InlineData("C:\\git\\name.git")]
-    public void An_address_without_credentials_is_accepted(string address)
+    [InlineData("ssh://git@[2001:db8::1]:2222/owner/name.git")]
+    [InlineData("example.invalid:my name.git")]
+    public void An_https_or_ssh_address_without_credentials_is_accepted(string address)
     {
         // Act
-        var isSafe = PushAddress.IsWithoutCredentials(address);
+        var isAccepted = PushAddress.IsAccepted(address);
 
         // Assert
-        isSafe.ShouldBeTrue();
+        isAccepted.ShouldBeTrue();
     }
 
     [Theory]
@@ -35,16 +33,39 @@ public sealed class PushAddressTests
     [InlineData("ssh://git:password@example.invalid/name.git")]
     [InlineData("ssh://git%3Apassword@example.invalid/name.git")]
     [InlineData("git:password@example.invalid:name.git")]
+    [InlineData("http://example.invalid/name.git")]
+    [InlineData("git://example.invalid/name.git")]
+    [InlineData("file:///srv/git/name.git")]
+    [InlineData("/srv/git/my name.git")]
+    [InlineData("/srv/git:name.git")]
+    [InlineData("../name.git")]
+    [InlineData("name.git")]
+    [InlineData("C:\\git\\name.git")]
+    [InlineData("C:/git/name.git")]
+    [InlineData("ssh://-oProxyCommand=x/")]
+    [InlineData("ssh://-oProxyCommand=x/name.git")]
+    [InlineData("ssh://git@-oProxyCommand=x/name.git")]
+    [InlineData("ssh://-git@example.invalid/name.git")]
+    [InlineData("-oProxyCommand=x:name.git")]
+    [InlineData("git@-oProxyCommand=x:name.git")]
+    [InlineData("ssh://example.invalid")]
+    [InlineData("https:///name.git")]
+    [InlineData("https:/token@example.invalid/name.git")]
+    [InlineData("example.invalid:")]
+    [InlineData("SSH://example.invalid/name.git")]
+    [InlineData("EXT::sh -c command")]
+    [InlineData("ext::")]
+    [InlineData("fd::17")]
     [InlineData("ftp://example.invalid/name.git")]
     [InlineData("ext::sh -c command")]
     [InlineData("https::https://token@example.invalid/name.git")]
     [InlineData("https://example.invalid/first.git\nhttps://example.invalid/second.git")]
-    public void An_address_that_could_hold_credentials_or_a_command_is_refused(string address)
+    public void Any_other_address_is_refused(string address)
     {
         // Act
-        var isSafe = PushAddress.IsWithoutCredentials(address);
+        var isAccepted = PushAddress.IsAccepted(address);
 
         // Assert
-        isSafe.ShouldBeFalse();
+        isAccepted.ShouldBeFalse();
     }
 }

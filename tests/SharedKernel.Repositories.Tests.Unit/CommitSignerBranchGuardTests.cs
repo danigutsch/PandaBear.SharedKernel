@@ -66,7 +66,11 @@ public sealed class CommitSignerBranchGuardTests
     }
 
     [Theory]
-    [InlineData("HEAD", "no commits beyond its base")]
+    [InlineData("HEAD", "remote-tracking branch")]
+    [InlineData("topic", "remote-tracking branch")]
+    [InlineData("main", "remote-tracking branch")]
+    [InlineData("refs/heads/main", "remote-tracking branch")]
+    [InlineData("origin/main^{commit}", "remote-tracking branch")]
     [InlineData("missing", "Git rev-parse failed")]
     [InlineData("", "base revision")]
     [InlineData("--all", "base revision")]
@@ -82,6 +86,66 @@ public sealed class CommitSignerBranchGuardTests
         // Assert
         run.ShouldFail(ToolExitCodes.NoResult, expected);
         await repository.ShouldHaveUnchangedTopic();
+    }
+
+    [Theory]
+    [InlineData("branch")]
+    [InlineData("tag")]
+    public async Task A_base_name_that_a_local_reference_shadows_is_refused(string kind)
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        await repository.Git(kind, "origin/main", "HEAD^");
+
+        // Act
+        var run = await repository.SignBranch();
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "remote-tracking branch");
+        run.Output.ShouldBe(string.Empty, "Nothing is proposed for another base.");
+    }
+
+    [Fact]
+    public async Task A_base_that_is_a_full_commit_ID_is_used()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        var mergeBase = await repository.Id("main");
+
+        // Act
+        var run = await repository.SignBranch(baseRevision: mergeBase);
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.Failed, run.Error);
+        run.Output.ShouldContain($"\nparent: {mergeBase}\n", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_base_that_contains_the_branch_is_refused()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+
+        // Act
+        var run = await repository.SignBranch(apply: true, baseRevision: await repository.Id("HEAD"));
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "no commits beyond its base");
+        await repository.ShouldHaveUnchangedTopic();
+    }
+
+    [Fact]
+    public async Task A_shortened_commit_ID_is_no_base()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        var mergeBase = await repository.Id("main");
+
+        // Act
+        var run = await repository.SignBranch(baseRevision: mergeBase[..12]);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "remote-tracking branch");
     }
 
     [Fact]
@@ -114,6 +178,52 @@ public sealed class CommitSignerBranchGuardTests
     }
 
     [Fact]
+    public async Task Staged_changes_are_refused()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        await repository.WriteTracked("staged");
+        await repository.Git("add", "tracked");
+
+        // Act
+        var run = await repository.SignBranch(apply: true);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "Commit or set aside tracked changes");
+        await repository.ShouldHaveUnchangedTopic();
+    }
+
+    [Fact]
+    public async Task Untracked_files_are_no_obstacle()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        await File.WriteAllTextAsync(Path.Join(repository.Checkout, "untracked"), "text", TestContext.Current.CancellationToken);
+
+        // Act
+        var run = await repository.SignBranch(apply: true);
+
+        // Assert
+        run.ShouldSucceedQuietly();
+    }
+
+    [Fact]
+    public async Task A_key_that_is_not_in_an_agent_changes_nothing_and_explains_itself()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        await repository.Configure("user.signingkey", "key::" + await SigningRepository.PublicKey(repository.Key));
+
+        // Act
+        var run = await repository.SignBranch(apply: true);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "could not sign");
+        run.Error.ShouldContain("\n  | error: ", StringComparison.Ordinal);
+        await repository.ShouldHaveUnchangedTopic();
+    }
+
+    [Fact]
     public async Task A_key_that_cannot_sign_changes_nothing()
     {
         // Arrange
@@ -140,6 +250,7 @@ public sealed class CommitSignerBranchGuardTests
 
         // Assert
         run.ShouldFail(ToolExitCodes.NoResult, "trust check");
+        run.Error.ShouldContain("\n  | ", StringComparison.Ordinal, "The answer of Git explains the refusal.");
         await repository.ShouldHaveUnchangedTopic();
     }
 

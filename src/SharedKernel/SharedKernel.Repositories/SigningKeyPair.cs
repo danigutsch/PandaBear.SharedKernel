@@ -17,18 +17,26 @@ internal sealed class SigningKeyPair(SigningHost host, string path)
 
     private string PublicPath => path + ".pub";
 
-    /// <summary>Creates the private key when it is absent.</summary>
+    /// <summary>Creates the private key when it is absent, in a directory that only the user can change.</summary>
     /// <returns>The new name of a public key whose private key was lost, or <see langword="null"/>.</returns>
-    /// <exception cref="InvalidOperationException"><c>ssh-keygen</c> failed.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The path names a link or a directory, someone else can change the directory of the key, or <c>ssh-keygen</c> failed.
+    /// </exception>
     /// <exception cref="IOException">The key cannot be written.</exception>
     public async Task<string?> CreatePrivateKey(string comment, CancellationToken cancellationToken)
     {
+        if (new FileInfo(path).LinkTarget is not null || Directory.Exists(path))
+        {
+            throw NotRegular();
+        }
+
+        Directory.CreateDirectory(_directory, OwnerOnly | UnixFileMode.UserExecute);
+        RequireOwnDirectory();
         if (File.Exists(path))
         {
             return null;
         }
 
-        Directory.CreateDirectory(_directory, OwnerOnly | UnixFileMode.UserExecute);
         var staging = Directory.CreateDirectory(Path.Join(_directory, $".signing-key-{Guid.NewGuid():N}"), OwnerOnly | UnixFileMode.UserExecute);
         try
         {
@@ -45,7 +53,9 @@ internal sealed class SigningKeyPair(SigningHost host, string path)
     }
 
     /// <summary>Checks the pair, after it derived the public key when that is absent, and returns the public key.</summary>
-    /// <exception cref="InvalidOperationException">Others can read the private key, or it is not an Ed25519 key without a passphrase.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The private key is not a regular file of the user, others can read it, or it is not an Ed25519 key without a passphrase.
+    /// </exception>
     /// <exception cref="InvalidDataException">The public key belongs to another private key.</exception>
     public async Task<string> ReadPublicKey(CancellationToken cancellationToken)
     {
@@ -54,6 +64,7 @@ internal sealed class SigningKeyPair(SigningHost host, string path)
             throw new InvalidOperationException("The private key exists, but it is not readable and writable by only its owner (mode 0600). Check who could read it before you use it.");
         }
 
+        RequireOwnFile();
         var derived = await Keygen(["-y", "-P", "", "-f", path], cancellationToken).ConfigureAwait(false);
         await AtomicFile.CreateIfAbsent(
             PublicPath, async (stream, ct) => await stream.WriteAsync(Encoding.UTF8.GetBytes(derived + "\n"), ct).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
@@ -61,6 +72,50 @@ internal sealed class SigningKeyPair(SigningHost host, string path)
         return Fields(derived) is ["ssh-ed25519", var expected, ..] && Fields(Encoding.UTF8.GetString(saved)) is ["ssh-ed25519", var actual, ..] && actual == expected
             ? derived
             : throw new InvalidDataException("The public key file does not match an Ed25519 private key.");
+    }
+
+    private static InvalidOperationException NotRegular() =>
+        new("The private key must be a regular file that belongs to you, not a link or a file with another name.");
+
+    private void RequireOwnFile()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            RequireOwner(path);
+            return;
+        }
+
+        try
+        {
+            LinuxRegularFile.OpenRead(path, requireOwnerOnly: true).Dispose();
+        }
+        catch (IOException)
+        {
+            throw NotRegular();
+        }
+    }
+
+    private void RequireOwnDirectory()
+    {
+        if ((File.GetUnixFileMode(_directory) & (UnixFileMode.GroupWrite | UnixFileMode.OtherWrite)) != 0)
+        {
+            throw new InvalidOperationException("The group or others can write to the directory of the private key, so they could replace it. Use a directory of your own.");
+        }
+
+        RequireOwner(_directory);
+    }
+
+    /// <summary>Sets the mode that the entry already has, which the system allows only to its owner and to root.</summary>
+    private static void RequireOwner(string entry)
+    {
+        try
+        {
+            File.SetUnixFileMode(entry, File.GetUnixFileMode(entry));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new InvalidOperationException($"{entry} does not belong to you, or it is read-only.");
+        }
     }
 
     private static string[] Fields(string key) => key.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);

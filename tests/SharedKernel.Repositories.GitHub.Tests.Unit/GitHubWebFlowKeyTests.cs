@@ -7,7 +7,8 @@ namespace SharedKernel.Repositories.GitHub.Tests.Unit;
 [UnsupportedOSPlatform("windows")]
 public sealed class GitHubWebFlowKeyTests
 {
-    private const string OtherFingerprint = "5DE3E0509C47EA3CF04A42D34AEE18F83AFDEB23";
+    private const string OlderFingerprint = "5DE3E0509C47EA3CF04A42D34AEE18F83AFDEB23";
+    private const string UnknownFingerprint = "0000000000000000000000000000000000000000";
     private const string CertifyCommand = "gpg --quick-lsign-key " + GitHubWebFlowKey.Fingerprint;
 
     [UnixFact]
@@ -43,12 +44,31 @@ public sealed class GitHubWebFlowKeyTests
     }
 
     [UnixTheory]
-    [InlineData(OtherFingerprint)]
-    [InlineData("0000000000000000000000000000000000000000")]
+    [InlineData(GitHubWebFlowKey.Fingerprint)]
+    [InlineData(OlderFingerprint, GitHubWebFlowKey.Fingerprint)]
+    [InlineData(GitHubWebFlowKey.Fingerprint, OlderFingerprint)]
+    public async Task A_file_with_the_current_key_and_no_unknown_one_is_imported(params string[] fingerprints)
+    {
+        // Arrange
+        using var keyring = new WebFlowKeyring(fingerprints);
+
+        // Act
+        var run = await keyring.Import(apply: true);
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.Failed, run.Error);
+        run.Output.ShouldContain(CertifyCommand, StringComparison.Ordinal);
+        keyring.ImportedTheCheckedBytes.ShouldBeTrue();
+    }
+
+    [UnixTheory]
+    [InlineData(OlderFingerprint)]
+    [InlineData(UnknownFingerprint)]
     [InlineData("B5690EEEBB952194")]
-    [InlineData(GitHubWebFlowKey.Fingerprint, OtherFingerprint)]
+    [InlineData(GitHubWebFlowKey.Fingerprint, UnknownFingerprint)]
+    [InlineData(OlderFingerprint, GitHubWebFlowKey.Fingerprint, UnknownFingerprint)]
     [InlineData]
-    public async Task A_file_that_does_not_hold_exactly_the_key_is_refused(params string[] fingerprints)
+    public async Task A_file_without_the_current_key_or_with_an_unknown_one_is_refused(params string[] fingerprints)
     {
         // Arrange
         using var keyring = new WebFlowKeyring(fingerprints);
@@ -88,9 +108,22 @@ public sealed class GitHubWebFlowKeyTests
         var listing = WebFlowKeyring.Listing("-", GitHubWebFlowKey.Fingerprint) + "sec:-:255:22:B5690EEEBB952194:1:2:\n";
 
         // Act
-        var isTheKey = GitHubWebFlowKey.HoldsOnlyTheKey(listing);
+        var isAccepted = GitHubWebFlowKey.HoldsOnlyPinnedKeys(listing);
 
         // Assert
-        isTheKey.ShouldBeFalse();
+        isAccepted.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void A_primary_key_without_a_fingerprint_is_not_judged_by_the_next_one()
+    {
+        // Arrange
+        var listing = "pub:-:255:22:0000000000000000:1:2:::-:::sc::::::23::0:\n" + WebFlowKeyring.Listing("-", GitHubWebFlowKey.Fingerprint);
+
+        // Act
+        var isAccepted = GitHubWebFlowKey.HoldsOnlyPinnedKeys(listing);
+
+        // Assert
+        isAccepted.ShouldBeFalse();
     }
 }

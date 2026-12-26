@@ -23,8 +23,9 @@ internal static class SigningCommandLine
     {
         Option<bool> force = new("--force") { Description = "Add the signed commit. Without it, sign-head only previews." };
         Command command = new("sign-head", "Add an empty commit with your signature on top of an unsigned HEAD.") { force, root };
+        var expectedHead = AddExpectedHead(command, force);
         RepoConfigCommandLine.SetGuardedAction(command, async (parseResult, output, error, ct) => await CommitSigner.SignHead(
-            root.GetExistingDirectory(parseResult), parseResult.GetValue(force), output, error, ct).ConfigureAwait(false));
+            root.GetExistingDirectory(parseResult), parseResult.GetValue(force), parseResult.GetValue(expectedHead), output, error, ct).ConfigureAwait(false));
         return command;
     }
 
@@ -32,7 +33,7 @@ internal static class SigningCommandLine
     {
         Option<string> baseRevision = new("--base")
         {
-            Description = "Revision that the branch starts from.",
+            Description = "What the branch starts from: a remote-tracking branch or a full commit id.",
             HelpName = "revision",
             DefaultValueFactory = static _ => "origin/main",
         };
@@ -41,8 +42,9 @@ internal static class SigningCommandLine
         {
             baseRevision, force, root
         };
+        var expectedHead = AddExpectedHead(command, force);
         RepoConfigCommandLine.SetGuardedAction(command, async (parseResult, output, error, ct) => await CommitSigner.SignBranch(
-            root.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(baseRevision), parseResult.GetValue(force), output, error, ct).ConfigureAwait(false));
+            root.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(baseRevision), parseResult.GetValue(force), parseResult.GetValue(expectedHead), output, error, ct).ConfigureAwait(false));
         return command;
     }
 
@@ -65,7 +67,7 @@ internal static class SigningCommandLine
     {
         Option<string> account = new("--account") { Required = true, Description = "GitHub account whose public signing keys are read.", HelpName = "name" };
         var publicKey = CreatePathOption("--public-key", "Path of the OpenSSH public key.");
-        Command command = new("verify-key", "Verify that a GitHub account lists an SSH key as a signing key.") { account, publicKey };
+        Command command = new("verify-key", "Verify that a GitHub account lists an SSH key as a signing key. This does not check the committer address of a commit.") { account, publicKey };
         RepoConfigCommandLine.SetGuardedAction(command, async (parseResult, output, error, ct) =>
         {
             using var owned = environment.HttpClient is null ? GitHubConnections.CreateAnonymousClient() : null;
@@ -78,14 +80,32 @@ internal static class SigningCommandLine
     private static Command CreateImportWebFlowKeyCommand(RepoConfigToolEnvironment environment)
     {
         var file = CreatePathOption("--file", "Path of the key file, such as a reviewed copy of https://github.com/web-flow.gpg.");
-        Option<bool> force = new("--force") { Description = "Import the key when it is missing. Without it, import-web-flow-key only previews." };
-        Command command = new("import-web-flow-key", "Import the key that GitHub signs website commits with into your GPG keyring, after a check of its full fingerprint.")
+        Option<bool> force = new("--force") { Description = "Import the file when the current key is missing. Without it, import-web-flow-key only reads the file and the keyring." };
+        Command command = new("import-web-flow-key", "Import the keys that GitHub signs website commits with into your GPG keyring, after a check of their full fingerprints.")
         {
             file, force
         };
         RepoConfigCommandLine.SetGuardedAction(command, async (parseResult, output, error, ct) => await GitHubWebFlowKey.Import(
             Resolve(environment, parseResult.GetRequiredValue(file)), parseResult.GetValue(force), output, error, ct).ConfigureAwait(false));
         return command;
+    }
+
+    private static Option<string> AddExpectedHead(Command command, Option<bool> force)
+    {
+        Option<string> option = new("--expected-head")
+        {
+            Description = "Full id of the commit that the preview showed. --force requires it, and another tip is refused.",
+            HelpName = "commit",
+        };
+        command.Add(option);
+        command.Validators.Add(result =>
+        {
+            if (result.GetValue(force) && string.IsNullOrWhiteSpace(result.GetValue(option)))
+            {
+                result.AddError("--force requires --expected-head with the commit id that the preview showed.");
+            }
+        });
+        return option;
     }
 
     private static Option<string> CreatePathOption(string name, string description)

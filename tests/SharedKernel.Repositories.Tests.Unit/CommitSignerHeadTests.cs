@@ -150,7 +150,8 @@ public sealed class CommitSignerHeadTests
         var run = await repository.SignHead(directory: directory);
 
         // Assert
-        run.ShouldFail(ToolExitCodes.NoResult, "Git rev-parse failed");
+        run.ShouldFail(ToolExitCodes.NoResult, "Git config failed");
+        run.Error.ShouldContain("\n  | fatal: not a git repository", StringComparison.Ordinal);
     }
 
     [UnixFact]
@@ -205,5 +206,46 @@ public sealed class CommitSignerHeadTests
 
         // Assert
         run.ShouldFail(ToolExitCodes.NoResult, "limit");
+    }
+
+    [UnixToolsFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task What_a_failed_git_writes_is_escaped_and_bounded()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithUnsignedHead();
+        var program = repository.At("failing-git");
+        FakeExecutable.WriteScript(program, "printf '\\033[31mred\\n' >&2; yes noise | head -n 20000 >&2; exit 1\n");
+        repository.Executables.Set("git", program);
+
+        // Act
+        var run = await repository.SignHead();
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "\n  | \\u001B[31mred\n");
+        run.Error.Length.ShouldBeLessThan(4000);
+    }
+
+    [UnixTheory]
+    [UnsupportedOSPlatform("windows")]
+    [InlineData("2147483647")]
+    [InlineData("1000")]
+    [InlineData("-1")]
+    [InlineData("two")]
+    public async Task An_inherited_setting_count_out_of_range_is_refused_before_git_starts(string count)
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithUnsignedHead();
+        repository.Inherit("GIT_CONFIG_COUNT", count);
+        var marker = repository.At("git-ran");
+        FakeExecutable.WriteMarker(repository.At("marking-git"), marker);
+        repository.Executables.Set("git", repository.At("marking-git"));
+
+        // Act
+        var run = await repository.SignHead();
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "GIT_CONFIG_COUNT");
+        marker.ShouldNotExistAsFile();
     }
 }

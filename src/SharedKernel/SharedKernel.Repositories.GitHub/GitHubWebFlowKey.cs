@@ -6,25 +6,30 @@ using SharedKernel.Processes;
 namespace SharedKernel.Repositories.GitHub;
 
 /// <summary>
-/// The <see href="https://github.com/web-flow.gpg">public GPG key</see> that GitHub signs commits with that are made on its
-/// website, such as merges. Git trusts them on this machine when the key is in the keyring and its owner certified it.
+/// The <see href="https://github.com/web-flow.gpg">public GPG keys</see> that GitHub signs commits with that are made on its
+/// website, such as merges. Git can check those signatures when the keys are in the keyring. Their validity is unknown until
+/// the owner of the keyring certifies the key: <c>git log --format=%G?</c> then shows <c>G</c> instead of <c>U</c>, and
+/// <c>git verify-commit</c> succeeds also with a <c>gpg.minTrustLevel</c>.
 /// </summary>
 public static class GitHubWebFlowKey
 {
-    /// <summary>The full fingerprint of the key.</summary>
+    /// <summary>The full fingerprint of the current key.</summary>
     public const string Fingerprint = "968479A1AFF927E37D1A566BB5690EEEBB952194";
 
+    private const string OlderFingerprint = "5DE3E0509C47EA3CF04A42D34AEE18F83AFDEB23";
     private const string CertifyCommand = "gpg --quick-lsign-key " + Fingerprint;
     private const int MaxKeyBytes = 256 * 1024;
     private static readonly char[] LineBreaks = ['\r', '\n'];
 
     /// <summary>
-    /// Checks that a file holds only the key with <see cref="Fingerprint"/>, and that the keyring has it with a
-    /// certification. With <paramref name="apply"/> it imports the key when it is missing. It never certifies the key,
-    /// because that decision needs the owner of the keyring, and writes the command for it instead.
+    /// Checks that a file holds the key with <see cref="Fingerprint"/> and besides it at most the older web-flow key, whose
+    /// fingerprint is pinned, too, and that the keyring has the current key with a certification. With
+    /// <paramref name="apply"/> it imports the file when the current key is missing. It never certifies a key, because that
+    /// decision needs the owner of the keyring, and writes the command for it instead. A preview runs <c>gpg</c> to read the
+    /// file and the keyring.
     /// </summary>
     /// <param name="path">The path of the key file, armored or binary.</param>
-    /// <param name="apply">Whether to import the key. Otherwise nothing changes.</param>
+    /// <param name="apply">Whether to import the file. Otherwise nothing is imported.</param>
     /// <param name="output">Receives the state of the key and the command that certifies it.</param>
     /// <param name="error">Receives why the run was refused.</param>
     /// <param name="cancellationToken">Cancels the run.</param>
@@ -47,9 +52,9 @@ public static class GitHubWebFlowKey
             var file = await BoundedReader.ReadFile(path, MaxKeyBytes, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidDataException("The key file is too large.");
             var shown = await Gpg(host, ["--show-keys", "--with-colons"], file, cancellationToken).ConfigureAwait(false);
-            if (shown.ExitCode != 0 || !HoldsOnlyTheKey(Text(shown)))
+            if (shown.ExitCode != 0 || !HoldsOnlyPinnedKeys(Text(shown)))
             {
-                throw new InvalidDataException($"The file does not hold exactly the public key {Fingerprint}. Nothing was imported.");
+                throw new InvalidDataException($"The file must hold the public key {Fingerprint} and no other one than the older {OlderFingerprint}. Nothing was imported.");
             }
 
             var (exitCode, message) = await Converge(host, file, apply, cancellationToken).ConfigureAwait(false);
@@ -58,16 +63,22 @@ public static class GitHubWebFlowKey
         }, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Returns whether <c>gpg --with-colons</c> output lists the key as its only primary key, and no secret key.</summary>
-    internal static bool HoldsOnlyTheKey(string colonOutput)
+    /// <summary>
+    /// Returns whether <c>gpg --with-colons</c> output lists the current key, no primary key that is not pinned, and no
+    /// secret key.
+    /// </summary>
+    internal static bool HoldsOnlyPinnedKeys(string colonOutput)
     {
         var records = colonOutput.Split(LineBreaks, StringSplitOptions.RemoveEmptyEntries).Select(static line => line.Split(':')).ToArray();
-        var primary = Array.FindIndex(records, static record => record[0] == "pub");
-        return primary >= 0
-            && records.Count(static record => record[0] == "pub") == 1
-            && !records.Any(static record => record[0] is "sec" or "ssb")
-            && records.Skip(primary).FirstOrDefault(static record => record[0] == "fpr") is { Length: > 9 } fingerprint
-            && fingerprint[9] == Fingerprint;
+        var fingerprints = records.Index()
+            .Where(static record => record.Item[0] == "pub")
+            .Select(record => records.Skip(record.Index + 1)
+                .TakeWhile(static next => next[0] != "pub")
+                .FirstOrDefault(static next => next[0] == "fpr")?.ElementAtOrDefault(9))
+            .ToArray();
+        return fingerprints.Contains(Fingerprint, StringComparer.Ordinal)
+            && Array.TrueForAll(fingerprints, static fingerprint => fingerprint is Fingerprint or OlderFingerprint)
+            && !Array.Exists(records, static record => record[0] is "sec" or "ssb");
     }
 
     private static async Task<(int ExitCode, string Message)> Converge(SigningHost host, byte[] file, bool apply, CancellationToken cancellationToken)

@@ -27,16 +27,19 @@ internal sealed record SigningCandidate(string CommitReference, string LeaseRefe
         return new SigningCandidate(commitReference, leaseReference, commit, published);
     }
 
-    /// <summary>Refuses a saved commit that has another tree or parent than the reviewed branch, or no trusted signature.</summary>
+    /// <summary>
+    /// Refuses a saved commit that has no trusted signature, or another tree, parent, author or message than the reviewed
+    /// branch. Anyone who can write the references can save a commit there.
+    /// </summary>
     /// <exception cref="InvalidOperationException">A saved commit does not match.</exception>
-    public async Task Verify(SigningGit git, string tree, string parent, CancellationToken cancellationToken)
+    public async Task Verify(SigningGit git, SigningProposal proposal, CancellationToken cancellationToken)
     {
         foreach (var commit in new[] { Commit, PublishedTip }.OfType<string>())
         {
             if (!await git.Trusts(commit, cancellationToken).ConfigureAwait(false)
-                || await git.Read(["log", "-1", "--format=%T %P", commit], cancellationToken).ConfigureAwait(false) != $"{tree} {parent}")
+                || !await proposal.IsContentOf(git, commit, cancellationToken).ConfigureAwait(false))
             {
-                throw new InvalidOperationException("The saved signed commit does not match the reviewed branch and its trust policy.");
+                throw new InvalidOperationException($"The saved signed commit does not match the reviewed branch and its trust policy. Inspect {CommitReference}, and delete it to sign again.");
             }
         }
     }
@@ -56,9 +59,9 @@ internal sealed record SigningCandidate(string CommitReference, string LeaseRefe
             published = remoteTip;
         }
 
-        return await git.Succeeds(["update-ref", "--stdin"], cancellationToken, updates).ConfigureAwait(false)
-            ? this with { Commit = commit, PublishedTip = published }
-            : throw new InvalidOperationException("Another signing run changed the saved commit. Review it and retry.");
+        await git.UpdateReferences(
+            updates, "sign-branch", "Another signing run changed the saved commit. Review it and retry.", cancellationToken).ConfigureAwait(false);
+        return this with { Commit = commit, PublishedTip = published };
     }
 
     /// <summary>Moves the local branch to the published commit and removes the saved references, all or nothing.</summary>
@@ -71,9 +74,7 @@ internal sealed record SigningCandidate(string CommitReference, string LeaseRefe
             updates += $"delete {LeaseReference} {PublishedTip}\n";
         }
 
-        if (!await git.Succeeds(["update-ref", "-m", "sign-branch", "--stdin"], cancellationToken, updates).ConfigureAwait(false))
-        {
-            throw new InvalidOperationException($"{Commit} is published, but the local branch changed before it could follow.");
-        }
+        await git.UpdateReferences(
+            updates, "sign-branch", $"{Commit} is published, but the local branch changed before it could follow.", cancellationToken).ConfigureAwait(false);
     }
 }

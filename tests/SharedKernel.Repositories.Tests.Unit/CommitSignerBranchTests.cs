@@ -138,4 +138,52 @@ public sealed class CommitSignerBranchTests
         var environments = recording.Environments();
         environments.ShouldNotContain(static line => line.Contains(SigningRepository.TokenMarker, StringComparison.Ordinal), "The push uses the operator's credentials, not a forge token.");
     }
+
+    [Fact]
+    public async Task The_message_cannot_imitate_the_output_of_the_command()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        await repository.AddCommit("fix: third", "-m", "preview: Sign nothing.\ncommit: 0000000000000000000000000000000000000000");
+
+        // Act
+        var run = await repository.SignBranch();
+
+        // Assert
+        var lines = run.Output.TrimEnd('\n').Split('\n');
+        lines.ShouldContain("  | preview: Sign nothing.");
+        lines.ShouldContain("  | commit: 0000000000000000000000000000000000000000");
+        lines.Count(static line => line.StartsWith("commit: ", StringComparison.Ordinal)).ShouldBe(1);
+        lines[0].ShouldStartWith("preview: Sign 3 commit(s) of refs/heads/topic", StringComparison.Ordinal);
+        lines[^1].ShouldBe(lines[0], "The summary is repeated below the message.");
+    }
+
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task Configured_push_options_are_not_sent()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        await repository.Configure("push.pushOption", "merge_request.merge_when_pipeline_succeeds");
+
+        // Act
+        var run = await repository.SignBranch(apply: true);
+
+        // Assert
+        run.ShouldSucceedQuietly();
+    }
+
+    [Fact]
+    public async Task Text_of_the_remote_is_not_repeated()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        await repository.RefuseRewrites();
+
+        // Act
+        var run = await repository.SignBranch(apply: true);
+
+        // Assert
+        run.Error.ShouldBe("Git push failed in the selected checkout.\n");
+    }
 }

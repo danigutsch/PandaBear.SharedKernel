@@ -45,10 +45,15 @@ foreach (var issue in links.Issues)
   and 30 seconds per call. `TextEncodingVerifier` reads blobs through one `git cat-file --batch` session, which gets 30
   seconds for each blob.
 - **Signing for an agent:** `CommitSigner.SignHead` and `SignBranch` sign with the key of the person who runs them, and
-  `SigningKeyProvisioner.Create` creates a signing key for an agent. They deliberately start Git with the configuration,
-  signing agent and credential helper of the user instead of the isolated start above, but without forge tokens and
-  without `GIT_*` variables that select another repository. Output is limited to 1 MiB for each stream, a local call to
-  30 seconds, and signing or a call to the remote to five minutes.
+  `SigningKeyProvisioner.Create` creates a signing key for an agent. A run that applies needs the full id of the commit that
+  a preview showed. The signing calls deliberately start Git with the configuration, signing agent and credential helper of
+  the person instead of the isolated start above, but without forge tokens and without `GIT_*` variables that select another
+  repository. They treat the checkout as untrusted: a key, trust, program, credential, include or address rewrite in the
+  configuration of the repository is refused, and so is a trusted keys file or an SSH key inside it. Hook files, a file
+  system monitor and push options are turned off, also those of the person. What remains is the person's own configuration,
+  such as the signing program, the credential helper and the SSH command. A signature counts only when its key is trusted
+  with a known validity, and the push goes only to an `https` or SSH address. Output is limited to 1 MiB for each stream, a
+  local call to 30 seconds, and signing or a call to the remote to five minutes.
 - `GitIndexFile.List` snapshots the regular staged files matching a set of Git pathspecs. It rejects a selected symbolic link, submodule or unresolved merge. A pre-commit hook can pass its active `GIT_INDEX_FILE` explicitly, including the temporary index of a partial commit. Call `Read` with a byte limit to obtain the captured blob after concurrent changes to the index or working tree. Git reads the object locally with replacement objects disabled.
 - `GitHistorySnapshot` prepares a disposable working directory for a local history scanner. Supply a trusted absolute Git executable and a complete local SHA-1 checkout. Select all fetched branches and tags, an event's commit range, or a push with a previous tip that may be missing. The snapshot verifies object connectivity and reports the revision and commit count. Keep the checkout's objects available while using the snapshot and dispose it after the scan.
 - **Forge seams:** `IRepositoryLabelStore` is a repository's labels on a forge, and `RepositoryLabelSync` creates and

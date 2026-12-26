@@ -12,10 +12,11 @@ public sealed class SigningCommandTests
     {
         // Arrange
         using var repository = await OperatorRepository.WithUnsignedHead();
+        var head = await repository.Git("rev-parse", "HEAD");
 
         // Act
         var preview = await repository.Run("signing", "sign-head");
-        var applied = await repository.Run("signing", "sign-head", "--force");
+        var applied = await repository.Run("signing", "sign-head", "--force", "--expected-head", head);
         var repeated = await repository.Run("signing", "sign-head");
 
         // Assert
@@ -25,7 +26,39 @@ public sealed class SigningCommandTests
         repeated.ShouldSucceedQuietly();
         await repository.Git("verify-commit", "HEAD");
         var commits = await repository.Git("rev-list", "--count", "HEAD");
-        commits.Trim().ShouldBe("2");
+        commits.ShouldBe("2");
+    }
+
+    [Theory]
+    [InlineData("sign-head")]
+    [InlineData("sign-branch")]
+    public async Task Applying_refuses_another_commit_than_the_reviewed_one(string command)
+    {
+        // Arrange
+        using var repository = await OperatorRepository.WithUnsignedHead();
+        var head = await repository.Git("rev-parse", "HEAD");
+
+        // Act
+        var run = await repository.Run("signing", command, "--force", "--expected-head", new string('1', 40));
+
+        // Assert
+        run.ShouldFail(2, "is not the reviewed commit");
+        var current = await repository.Git("rev-parse", "HEAD");
+        current.ShouldBe(head);
+    }
+
+    [Fact]
+    public async Task A_key_setting_of_the_repository_is_refused()
+    {
+        // Arrange
+        using var repository = await OperatorRepository.WithUnsignedHead();
+        await repository.Git("config", "--local", "gpg.ssh.program", "program");
+
+        // Act
+        var run = await repository.Run("signing", "sign-head");
+
+        // Assert
+        run.ShouldFail(2, "The configuration of this repository sets gpg.*.program.");
     }
 
     [Fact]
@@ -33,9 +66,10 @@ public sealed class SigningCommandTests
     {
         // Arrange
         using var repository = await OperatorRepository.WithUnsignedHead();
+        var head = await repository.Git("rev-parse", "HEAD");
 
         // Act
-        var run = await repository.Run("signing", "sign-branch", "--base", "HEAD", "--force");
+        var run = await repository.Run("signing", "sign-branch", "--base", head, "--force", "--expected-head", head);
 
         // Assert
         run.ShouldFail(2, "no commits beyond its base");
@@ -107,6 +141,9 @@ public sealed class SigningCommandTests
 
     [Theory]
     [InlineData("sign-tag")]
+    [InlineData("sign-head", "--force")]
+    [InlineData("sign-head", "--force", "--expected-head", "")]
+    [InlineData("sign-branch", "--force")]
     [InlineData("create-key")]
     [InlineData("create-key", "--path", "")]
     [InlineData("verify-key", "--account", "octo-agent")]

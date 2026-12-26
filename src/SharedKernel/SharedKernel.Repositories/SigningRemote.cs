@@ -23,7 +23,7 @@ internal sealed class SigningRemote
 
     /// <summary>Reads the push address of a configured remote.</summary>
     /// <exception cref="InvalidOperationException">
-    /// There is not exactly one address, it could hold credentials, or Git would rewrite it to another one.
+    /// There is not exactly one address, it is not an accepted one, or Git would rewrite it to another one.
     /// </exception>
     public static async Task<SigningRemote> Open(SigningGit git, string name, CancellationToken cancellationToken)
     {
@@ -33,17 +33,16 @@ internal sealed class SigningRemote
             throw new InvalidOperationException("The upstream needs exactly one push address.");
         }
 
-        if (!PushAddress.IsWithoutCredentials(address))
+        if (!PushAddress.IsAccepted(address))
         {
             throw new InvalidOperationException(
-                "The push address of the upstream is refused, because it could hold credentials or is not a path, host:path, ssh, https, http, git or file address. "
-                + "Remove the user name, password and query, and use a credential helper.");
+                "The push address of the upstream is refused. Use an https://, ssh:// or host:path address without a password or query, "
+                + "and for https also without a user name, and keep credentials in a credential helper.");
         }
 
         var remote = new SigningRemote(git, address);
-        return await remote.Ask(["ls-remote", "--get-url", remote._name], cancellationToken).ConfigureAwait(false) == address
-            ? remote
-            : throw new InvalidOperationException("The Git configuration rewrites the push address more than once. Set the final address as the push address of the remote.");
+        await remote.RequireFinalAddress(cancellationToken).ConfigureAwait(false);
+        return remote;
     }
 
     /// <summary>Returns the tip of a branch.</summary>
@@ -65,30 +64,40 @@ internal sealed class SigningRemote
             : throw new InvalidOperationException("The selected remote branch no longer exists.");
     }
 
-    /// <summary>Replaces the branch with a commit when its tip is still the reviewed one.</summary>
+    /// <summary>
+    /// Replaces the branch with a commit when its tip is still the reviewed one. It first repeats the checks of the
+    /// configuration, which can have changed while the key signed.
+    /// </summary>
     /// <param name="target">The complete name of the branch.</param>
     /// <param name="commit">The new tip.</param>
     /// <param name="reviewedTip">The tip that the push may replace.</param>
     /// <param name="cancellationToken">Cancels the run.</param>
-    /// <exception cref="InvalidOperationException">The remote did not take the commit.</exception>
-    public async Task Push(string target, string commit, string reviewedTip, CancellationToken cancellationToken) =>
+    /// <exception cref="InvalidOperationException">The configuration changed, or the remote did not take the commit.</exception>
+    public async Task Push(string target, string commit, string reviewedTip, CancellationToken cancellationToken)
+    {
+        await SigningConfiguration.RequireOperatorSettings(_git, cancellationToken).ConfigureAwait(false);
+        await RequireFinalAddress(cancellationToken).ConfigureAwait(false);
         await Ask(
             ["push", "--no-follow-tags", "--recurse-submodules=no", $"--force-with-lease={target}:{reviewedTip}", "--", _name, $"{commit}:{target}"],
             cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task RequireFinalAddress(CancellationToken cancellationToken)
+    {
+        if (await Ask(["ls-remote", "--get-url", _name], cancellationToken).ConfigureAwait(false) != Address)
+        {
+            throw new InvalidOperationException("The Git configuration rewrites the push address again. Set the final address as the push address of the remote.");
+        }
+    }
 
     private async Task<string> Ask(string[] arguments, CancellationToken cancellationToken) =>
         await _git.ReadInteractive(arguments, string.Empty, Configure, cancellationToken).ConfigureAwait(false);
 
     private void Configure(ProcessStartInfo start)
     {
-        const string countName = "GIT_CONFIG_COUNT";
-        var count = 0;
-        if (start.Environment.TryGetValue(countName, out var text) && !string.IsNullOrEmpty(text)
-            && !int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out count))
-        {
-            throw new InvalidOperationException($"{countName} is not a number.");
-        }
-
+        var count = start.Environment.TryGetValue(SigningGit.SettingCount, out var text) && !string.IsNullOrEmpty(text)
+            ? int.Parse(text, NumberStyles.None, CultureInfo.InvariantCulture)
+            : 0;
         foreach (var setting in (string[])["url", "pushurl"])
         {
             start.Environment[string.Create(CultureInfo.InvariantCulture, $"GIT_CONFIG_KEY_{count}")] = $"remote.{_name}.{setting}";
@@ -96,6 +105,6 @@ internal sealed class SigningRemote
             count++;
         }
 
-        start.Environment[countName] = count.ToString(CultureInfo.InvariantCulture);
+        start.Environment[SigningGit.SettingCount] = count.ToString(CultureInfo.InvariantCulture);
     }
 }

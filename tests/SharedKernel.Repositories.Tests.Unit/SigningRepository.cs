@@ -3,7 +3,7 @@ using SharedKernel.Processes;
 namespace SharedKernel.Repositories.Tests.Unit;
 
 /// <summary>
-/// A checkout, a bare remote and throwaway SSH keys of an operator whose identity and signing key are only in a private
+/// A checkout, a bare remote behind an SSH address and throwaway SSH keys of an operator whose identity and signing key are only in a private
 /// global Git configuration. The signer starts with the variables of a Git hook and with forge tokens, and never sees the
 /// configuration, keys or agents of this machine.
 /// </summary>
@@ -17,10 +17,14 @@ internal sealed class SigningRepository : IDisposable
 
     /// <summary>The value of every forge token variable that the signer inherits.</summary>
     public const string TokenMarker = "credential-marker";
+
+    /// <summary>Stands for the commit that is at the tip when the signer starts.</summary>
+    public const string CurrentHead = "current";
     private const string DenyNonFastForwards = "receive.denyNonFastForwards";
 
     private readonly TemporaryDirectory _root = new();
     private readonly Dictionary<string, string?> _environment;
+    private readonly Dictionary<string, string?> _inherited = new(StringComparer.Ordinal);
 
     private SigningRepository()
     {
@@ -34,8 +38,11 @@ internal sealed class SigningRepository : IDisposable
             ["SSH_ASKPASS"] = null,
             ["GIT_ASKPASS"] = null,
             ["GIT_CONFIG_PARAMETERS"] = null,
-            ["GIT_CONFIG_GLOBAL"] = At("operator-configuration"),
+            ["GIT_CONFIG_GLOBAL"] = OperatorConfiguration,
+            ["GIT_SSH_COMMAND"] = "sh " + FakeExecutable.Quote(At("ssh").Replace('\\', '/')),
+            ["GIT_SSH_VARIANT"] = "ssh",
         };
+        File.WriteAllText(At("ssh"), "for command; do :; done\nexec sh -c \"git ${command#git-}\"\n");
         Directory.CreateDirectory(Checkout);
     }
 
@@ -47,6 +54,12 @@ internal sealed class SigningRepository : IDisposable
 
     /// <summary>Gets the bare remote.</summary>
     public string Origin => At("synthetic.git");
+
+    /// <summary>Gets the push address of the bare remote, whose host is a program that runs the command on this machine.</summary>
+    public string Address => "ssh://git@example.invalid/" + Origin.Replace('\\', '/').TrimStart('/');
+
+    /// <summary>Gets the global Git configuration of the operator.</summary>
+    public string OperatorConfiguration => At("operator-configuration");
 
     /// <summary>Gets the private key of the operator.</summary>
     public string Key => At("synthetic-key");
@@ -86,7 +99,7 @@ internal sealed class SigningRepository : IDisposable
     {
         var repository = await WithUnsignedHead();
         await TestGit.Run(repository._root.Path, ["init", "--quiet", "--bare", "-b", "main", repository.Origin], Cancellation);
-        await repository.Git("remote", "add", "origin", repository.Origin);
+        await repository.Git("remote", "add", "origin", repository.Address);
         await repository.Git("push", "--quiet", "-u", "origin", "main");
         await repository.Git("switch", "--quiet", "-c", "topic");
         await repository.WriteTracked("topic");
@@ -203,6 +216,70 @@ internal sealed class SigningRepository : IDisposable
         await Git("config", "--global", "gpg.ssh.program", signer);
     }
 
+    /// <summary>Sets a variable that only the signer inherits.</summary>
+    public void Inherit(string name, string value) => _inherited[name] = value;
+
+    /// <summary>Sets a value in the global configuration of the operator.</summary>
+    public async Task Configure(string name, string value) => await Git("config", "--global", name, value);
+
+    /// <summary>Writes a hook that leaves a file when it runs, and returns the path of that file.</summary>
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    public string AddHook(string name, string? directory = null)
+    {
+        var marker = At("ran-" + name);
+        FakeExecutable.WriteScript(Path.Join(directory ?? Path.Join(Checkout, ".git", "hooks"), name), ": > " + FakeExecutable.Quote(marker) + "\n");
+        return marker;
+    }
+
+    /// <summary>Appends text to a configuration file after the signer checked it: when the key signs.</summary>
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    public void ConfigureDuringSignature(string file, string text)
+    {
+        var program = At("configuring-git");
+        FakeExecutable.WriteScript(program,
+            $"""
+            case "$*" in *" commit-tree "*) printf '%s' {FakeExecutable.Quote(text)} >> {FakeExecutable.Quote(file)} ;; esac
+            exec {FakeExecutable.Quote(PathExecutableResolver.Default.Resolve("git"))} "$@"
+
+            """);
+        Executables.Set("git", program);
+    }
+
+    /// <summary>
+    /// Replaces the saved commit with one that the operator's key signed. It has the same tree and parent, and the same
+    /// content where no other one is given.
+    /// </summary>
+    public async Task<string> PlantCandidate(string? message = null, string? authorName = null, string? authorEmail = null, string? authorDate = null)
+    {
+        var saved = await Candidate();
+        var body = await Git("log", "-1", "--format=%B", saved);
+        await File.WriteAllTextAsync(At("message"), (message ?? body) + "\n", Cancellation);
+        var environment = new Dictionary<string, string?>(_environment, StringComparer.Ordinal)
+        {
+            ["GIT_AUTHOR_NAME"] = authorName ?? await Git("log", "-1", "--format=%an", saved),
+            ["GIT_AUTHOR_EMAIL"] = authorEmail ?? await Git("log", "-1", "--format=%ae", saved),
+            ["GIT_AUTHOR_DATE"] = authorDate ?? await Git("log", "-1", "--format=%aI", saved),
+            ["GIT_COMMITTER_DATE"] = "2020-01-01T00:00:00Z",
+        };
+        var planted = await TestGit.TryRun(
+            Checkout, ["commit-tree", saved + "^{tree}", "-p", saved + "^", "-S", "-F", At("message")], Cancellation, environment);
+        planted.ExitCode.ShouldBe(0, planted.StandardError);
+        var commit = planted.StandardOutput.Trim();
+        await Git("update-ref", await Git("for-each-ref", "--format=%(refname)", CandidateRefs), commit);
+        return commit;
+    }
+
+    /// <summary>Lets the operator sign with GPG keys of a program that stands for <c>gpg</c>.</summary>
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    public async Task<FakeGpg> UseGpg()
+    {
+        var gpg = new FakeGpg(At("gpg-files"));
+        await Git("config", "--global", "--unset", "gpg.format");
+        await Configure("gpg.program", gpg.Program);
+        await Configure("user.signingkey", FakeGpg.KeyName);
+        return gpg;
+    }
+
     /// <summary>Records the arguments and environment of every Git that the signer starts.</summary>
     [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
     public GitRecording RecordGit()
@@ -232,26 +309,29 @@ internal sealed class SigningRepository : IDisposable
         return concurrent;
     }
 
-    /// <summary>Signs the head.</summary>
-    public async Task<CommandRun> SignHead(bool apply = false, string? directory = null)
+    /// <summary>Signs the head. Applying names <paramref name="expectedHead"/> as the commit that was reviewed.</summary>
+    public async Task<CommandRun> SignHead(bool apply = false, string? directory = null, string? expectedHead = CurrentHead)
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var exitCode = await CommitSigner.SignHead(directory ?? Checkout, Host(), apply, output, error, Cancellation);
+        var exitCode = await CommitSigner.SignHead(directory ?? Checkout, Host(), apply, await Reviewed(apply, expectedHead), output, error, Cancellation);
         return new CommandRun(exitCode, output.ToString(), error.ToString());
     }
 
-    /// <summary>Signs the branch.</summary>
-    public async Task<CommandRun> SignBranch(bool apply = false, string baseRevision = "origin/main")
+    /// <summary>Signs the branch. Applying names <paramref name="expectedHead"/> as the tip that was reviewed.</summary>
+    public async Task<CommandRun> SignBranch(bool apply = false, string baseRevision = "origin/main", string? expectedHead = CurrentHead)
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var exitCode = await CommitSigner.SignBranch(Checkout, baseRevision, Host(), apply, output, error, Cancellation);
+        var exitCode = await CommitSigner.SignBranch(Checkout, baseRevision, Host(), apply, await Reviewed(apply, expectedHead), output, error, Cancellation);
         return new CommandRun(exitCode, output.ToString(), error.ToString());
     }
 
     /// <inheritdoc />
     public void Dispose() => _root.Dispose();
+
+    private async Task<string?> Reviewed(bool apply, string? expectedHead) =>
+        expectedHead != CurrentHead ? expectedHead : apply ? await Id("HEAD") : null;
 
     private SigningHost Host()
     {
@@ -264,6 +344,11 @@ internal sealed class SigningRepository : IDisposable
         foreach (var name in ProcessEnvironment.ForgeTokenVariableNames)
         {
             inherited[name] = TokenMarker;
+        }
+
+        foreach (var (name, value) in _inherited)
+        {
+            inherited[name] = value;
         }
 
         return new SigningHost(Executables, inherited, Timeout, Timeout);

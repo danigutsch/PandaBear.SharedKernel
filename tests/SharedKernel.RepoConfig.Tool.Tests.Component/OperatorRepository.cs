@@ -4,7 +4,7 @@ using SharedKernel.Processes;
 namespace SharedKernel.RepoConfig.Tool.Tests.Component;
 
 /// <summary>
-/// A repository of an operator with a throwaway SSH signing key. The tool runs as a process of its own, because it uses the
+/// A repository of an operator with a throwaway SSH signing key, which a private global configuration selects. The tool runs as a process of its own, because it uses the
 /// Git configuration of its environment, and that must never be the one of this machine.
 /// </summary>
 internal sealed class OperatorRepository : IDisposable
@@ -19,6 +19,7 @@ internal sealed class OperatorRepository : IDisposable
         ["GNUPGHOME"] = At("gnupg"),
         ["SSH_AUTH_SOCK"] = null,
         ["GIT_CONFIG_PARAMETERS"] = null,
+        ["GIT_CONFIG_GLOBAL"] = At("operator-configuration"),
     };
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -33,9 +34,9 @@ internal sealed class OperatorRepository : IDisposable
         var created = await TestProcess.Run(keygen, repository._files.Path, ["-q", "-t", "ed25519", "-N", "", "-f", key], Cancellation);
         created.ExitCode.ShouldBe(0, created.StandardError);
         await File.WriteAllTextAsync(repository.At("allowed"), await SignatureProfileTestRepository.SignerEntry(key), Cancellation);
-        await repository.Git("config", "gpg.format", "ssh");
-        await repository.Git("config", "user.signingkey", key);
-        await repository.Git("config", "gpg.ssh.allowedSignersFile", repository.At("allowed"));
+        await repository.Git("config", "--global", "gpg.format", "ssh");
+        await repository.Git("config", "--global", "user.signingkey", key);
+        await repository.Git("config", "--global", "gpg.ssh.allowedSignersFile", repository.At("allowed"));
         await repository._repository.Commit("tracked", "text\n", "feat: unsigned change", Cancellation);
         return repository;
     }
@@ -44,7 +45,12 @@ internal sealed class OperatorRepository : IDisposable
     public string At(string name) => Path.Join(_files.Path, name);
 
     /// <summary>Runs Git in the checkout.</summary>
-    public async Task<string> Git(params string[] arguments) => await _repository.RunGit(arguments, Cancellation);
+    public async Task<string> Git(params string[] arguments)
+    {
+        var result = await TestGit.TryRun(_repository.RootPath, arguments, Cancellation, _environment);
+        result.ExitCode.ShouldBe(0, result.StandardError);
+        return result.StandardOutput.Trim();
+    }
 
     /// <summary>Puts a recording program before the programs of this machine.</summary>
     [UnsupportedOSPlatform("windows")]

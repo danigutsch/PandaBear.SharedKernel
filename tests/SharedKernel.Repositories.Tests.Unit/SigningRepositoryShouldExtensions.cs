@@ -14,6 +14,14 @@ internal static class SigningRepositoryShouldExtensions
         await repository.ShouldHaveNoRecoveryReference();
     }
 
+    /// <summary>Checks that a refused run signed and moved nothing.</summary>
+    public static async Task ShouldStillBeAt(this SigningRepository repository, string commit)
+    {
+        var head = await repository.Id("HEAD");
+        head.ShouldBe(commit, "The local branch keeps its commits.");
+        await repository.ShouldHaveNoRecoveryReference();
+    }
+
     /// <summary>Checks that no signed commit waits for its publication.</summary>
     public static async Task ShouldHaveNoRecoveryReference(this SigningRepository repository)
     {

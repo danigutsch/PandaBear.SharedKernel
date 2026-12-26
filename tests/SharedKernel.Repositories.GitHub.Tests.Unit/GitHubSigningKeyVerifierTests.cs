@@ -19,8 +19,26 @@ public sealed class GitHubSigningKeyVerifierTests
 
         // Assert
         run.ShouldSucceedQuietly();
+        run.Output.ShouldBe(
+            "GitHub lists the signing key for octo-agent. A commit shows as verified only when its committer address is also a verified address of that account.\n");
         var request = check.Handler.Requests.ShouldHaveSingleItem();
         request.Message.RequestUri.ShouldBe(new Uri("https://api.github.com/users/octo-agent/ssh_signing_keys?per_page=100&page=1"));
+    }
+
+    [Theory]
+    [InlineData("\nssh-ed25519 AAAAAgentKey agent@example.invalid")]
+    [InlineData("ssh-ed25519 AAAAAgentKey agent@example.invalid\r\n\r\n")]
+    public async Task Empty_lines_around_the_key_do_not_count(string content)
+    {
+        // Arrange
+        using var check = new SigningKeyCheck(content);
+        check.Answer("""[{"key":"ssh-ed25519 AAAAAgentKey"}]""");
+
+        // Act
+        var run = await check.Run();
+
+        // Assert
+        run.ShouldSucceedQuietly();
     }
 
     [Theory]
@@ -97,6 +115,8 @@ public sealed class GitHubSigningKeyVerifierTests
     [InlineData("")]
     [InlineData("garbage")]
     [InlineData("ssh-ed25519")]
+    [InlineData("ssh-ed25519 AAAAAgentKey first\nssh-ed25519 AAAAOther second\n")]
+    [InlineData("ssh-ed25519\nAAAAAgentKey\n")]
     [InlineData("-----BEGIN OPENSSH PRIVATE KEY----- secret-marker")]
     public async Task A_file_that_is_no_public_key_is_refused_without_its_content_or_a_request(string content)
     {

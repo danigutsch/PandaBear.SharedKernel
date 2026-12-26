@@ -1,61 +1,25 @@
-using System.Buffers;
+using System.Text.RegularExpressions;
 
 namespace SharedKernel.Repositories;
 
-/// <summary>Decides whether the address of a remote can be used without a risk that it holds credentials.</summary>
-internal static class PushAddress
+/// <summary>Decides whether a branch may be pushed to the address of a remote.</summary>
+internal static partial class PushAddress
 {
-    private const string SchemeEnd = "://";
-    private static readonly SearchValues<char> HelperNames =
-        SearchValues.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-.");
-
     /// <summary>
-    /// Returns whether Git can receive an address: a local path, <c>host:path</c>, or a URL of a known scheme, without a
-    /// password, without any user name for HTTP, and without a query, fragment, control character or remote helper.
+    /// Returns whether an address is an <c>https://</c> URL without a user name, or an <c>ssh://</c> URL or
+    /// <c>host:path</c> without a password. Every other form is refused: a local path, an unencrypted protocol, a remote
+    /// helper such as <c>ext::</c>, a query, a control character, and a user or host that SSH could read as an option.
     /// </summary>
-    public static bool IsWithoutCredentials(string address)
-    {
-        if (string.IsNullOrWhiteSpace(address) || address.StartsWith('-', StringComparison.Ordinal) || address.Any(char.IsControl) || NamesHelper(address))
-        {
-            return false;
-        }
+    public static bool IsAccepted(string address) =>
+        !address.Any(static character => char.IsControl(character) || character == '\\')
+        && (Https().IsMatch(address) || Ssh().IsMatch(address) || HostAndPath().IsMatch(address));
 
-        var end = address.IndexOf(SchemeEnd, StringComparison.Ordinal);
-        return end >= 0
-            ? IsUrlWithoutCredentials(address[..end], address[(end + SchemeEnd.Length)..])
-            : IsPathWithoutCredentials(address);
-    }
+    [GeneratedRegex(@"^https://(?:[A-Za-z0-9_][A-Za-z0-9._-]*|\[[0-9A-Fa-f:.]+\])(?::[0-9]{1,5})?/[^?#]+\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex Https();
 
-    private static bool NamesHelper(string address)
-    {
-        var end = address.AsSpan().IndexOfAnyExcept(HelperNames);
-        return end > 0 && address.AsSpan(end).StartsWith("::", StringComparison.Ordinal);
-    }
+    [GeneratedRegex(@"^ssh://(?:[A-Za-z0-9_][A-Za-z0-9._-]*@)?(?:[A-Za-z0-9_][A-Za-z0-9._-]*|\[[0-9A-Fa-f:.]+\])(?::[0-9]{1,5})?/[^?#]+\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex Ssh();
 
-    private static bool IsUrlWithoutCredentials(string scheme, string rest)
-    {
-        if (rest.AsSpan().ContainsAny('?', '#', '\\'))
-        {
-            return false;
-        }
-
-        var authority = rest.Split('/', 2)[0];
-        var userEnd = authority.LastIndexOf('@', StringComparison.Ordinal);
-        return scheme.ToUpperInvariant() switch
-        {
-            "SSH" => userEnd < 0 || !authority.AsSpan(0, userEnd).ContainsAny(':', '%'),
-            "HTTPS" or "HTTP" or "GIT" or "FILE" => userEnd < 0,
-            _ => false,
-        };
-    }
-
-    private static bool IsPathWithoutCredentials(string address)
-    {
-        var host = address.Split('/', 2)[0];
-        var userEnd = host.LastIndexOf('@', StringComparison.Ordinal);
-        return !NamesHttp(host) && (userEnd < 0 || !host.AsSpan(0, userEnd).Contains(':'));
-    }
-
-    private static bool NamesHttp(string host) =>
-        host.StartsWith("https:", StringComparison.OrdinalIgnoreCase) || host.StartsWith("http:", StringComparison.OrdinalIgnoreCase);
+    [GeneratedRegex(@"^(?!(?i:https?|ssh|git|file|ftps?):)(?:[A-Za-z0-9_][A-Za-z0-9._-]*@)?(?:[A-Za-z0-9_][A-Za-z0-9._-]+|\[[0-9A-Fa-f:.]+\]):(?!:|//)[^?#]+\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex HostAndPath();
 }
