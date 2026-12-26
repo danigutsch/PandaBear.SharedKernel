@@ -141,6 +141,10 @@ non-interactive commands and to how they start a UI.
   and digest-pinned image, and the scenarios with their script, base URL variable, forwarded environment variables,
   and optional host process. The [k6 tool README](../tools/SharedKernel.K6.Tool/README.md#configuration) describes
   the format.
+- `dotnet forge train` and `stack` read `.config/sharedkernel-forge.json`: the Git remote and the trunk, the prefix of
+  candidate branches, the batch size and wait, the Conventional Commits types that go first, the merge styles, whether a
+  pull request must be up to date with its base, and whether pull requests without a branch are landed. The
+  [forge tool README](../tools/SharedKernel.Forge.Tool/README.md#configuration) describes the format.
 - `dotnet sandbox doctor` optionally reads `.config/sharedkernel-sandbox.json`: the paths that the sandbox must
   not let a command read. Without the file it skips that check. The
   [sandbox tool README](../tools/SharedKernel.Sandbox.Tool/README.md#configuration) describes the format.
@@ -351,6 +355,8 @@ incrementally. Each wrapped tool and the libraries it wraps:
   `SharedKernel.Repositories.GitHub` and `SharedKernel.Repositories.Forgejo` providers, and `SharedKernel.DevContainers`,
   which holds the dev container and rootless Podman host checks.
 - `SharedKernel.GitHubApp.Tool`: the `SharedKernel.GitHubApp` engine, over the `SharedKernel.GitHub` platform base.
+- `SharedKernel.Forge.Tool`: the forge-neutral `SharedKernel.Forge` engine and its `SharedKernel.Forge.Forgejo` provider, over
+  the `SharedKernel.Forgejo` platform base.
 - `SharedKernel.VaultManager.Tool`: `SharedKernel.Vault` and its `SharedKernel.Vault.Bitwarden` and
   `SharedKernel.Vault.Keeper` providers.
 - `SharedKernel.Secrets.Tool`: the `SharedKernel.Secrets` core and its `SharedKernel.Secrets.Age` and `SharedKernel.Secrets.Sops`

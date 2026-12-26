@@ -265,6 +265,12 @@
   <Project Path="tools/SharedKernel.Sandbox.Tool/SharedKernel.Sandbox.Tool.csproj" />
   <Project Path="tools/SharedKernel.GitHubApp.Tool/SharedKernel.GitHubApp.Tool.csproj" />
   <Project Path="tests/SharedKernel.GitHubApp.Tool.Tests.Component/SharedKernel.GitHubApp.Tool.Tests.Component.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.Forge/SharedKernel.Forge.csproj" />
+  <Project Path="tests/SharedKernel.Forge.Tests.Unit/SharedKernel.Forge.Tests.Unit.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.Forge.Forgejo/SharedKernel.Forge.Forgejo.csproj" />
+  <Project Path="tests/SharedKernel.Forge.Forgejo.Tests.Unit/SharedKernel.Forge.Forgejo.Tests.Unit.csproj" />
+  <Project Path="tools/SharedKernel.Forge.Tool/SharedKernel.Forge.Tool.csproj" />
+  <Project Path="tests/SharedKernel.Forge.Tool.Tests.Component/SharedKernel.Forge.Tool.Tests.Component.csproj" />
   <Project Path="tools/SharedKernel.Packages.Tool/SharedKernel.Packages.Tool.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.PlaywrightMcp/SharedKernel.PlaywrightMcp.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Sandbox.Containers/SharedKernel.Sandbox.Containers.csproj" />

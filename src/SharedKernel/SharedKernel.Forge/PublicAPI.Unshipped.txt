@@ -1,0 +1,245 @@
+#nullable enable
+SharedKernel.Forge.ActionTask
+SharedKernel.Forge.ActionTask.<Clone>$() -> SharedKernel.Forge.ActionTask!
+SharedKernel.Forge.ActionTask.ActionTask(long RunNumber, string! HeadSha, string! Status) -> void
+SharedKernel.Forge.ActionTask.Deconstruct(out long RunNumber, out string! HeadSha, out string! Status) -> void
+SharedKernel.Forge.ActionTask.Equals(SharedKernel.Forge.ActionTask? other) -> bool
+SharedKernel.Forge.ActionTask.HeadSha.get -> string!
+SharedKernel.Forge.ActionTask.HeadSha.init -> void
+SharedKernel.Forge.ActionTask.RunNumber.get -> long
+SharedKernel.Forge.ActionTask.RunNumber.init -> void
+SharedKernel.Forge.ActionTask.Status.get -> string!
+SharedKernel.Forge.ActionTask.Status.init -> void
+SharedKernel.Forge.CheckState
+SharedKernel.Forge.CheckState.Cancelled = 4 -> SharedKernel.Forge.CheckState
+SharedKernel.Forge.CheckState.Contradicted = 5 -> SharedKernel.Forge.CheckState
+SharedKernel.Forge.CheckState.Failure = 3 -> SharedKernel.Forge.CheckState
+SharedKernel.Forge.CheckState.None = 0 -> SharedKernel.Forge.CheckState
+SharedKernel.Forge.CheckState.Pending = 1 -> SharedKernel.Forge.CheckState
+SharedKernel.Forge.CheckState.Success = 2 -> SharedKernel.Forge.CheckState
+SharedKernel.Forge.CommitCheck
+SharedKernel.Forge.CommitCheck.<Clone>$() -> SharedKernel.Forge.CommitCheck!
+SharedKernel.Forge.CommitCheck.CommitCheck(string! Context, string! State, string? TargetAddress) -> void
+SharedKernel.Forge.CommitCheck.Context.get -> string!
+SharedKernel.Forge.CommitCheck.Context.init -> void
+SharedKernel.Forge.CommitCheck.Deconstruct(out string! Context, out string! State, out string? TargetAddress) -> void
+SharedKernel.Forge.CommitCheck.Equals(SharedKernel.Forge.CommitCheck? other) -> bool
+SharedKernel.Forge.CommitCheck.State.get -> string!
+SharedKernel.Forge.CommitCheck.State.init -> void
+SharedKernel.Forge.CommitCheck.TargetAddress.get -> string?
+SharedKernel.Forge.CommitCheck.TargetAddress.init -> void
+SharedKernel.Forge.ForgeBranch
+SharedKernel.Forge.ForgeBranch.<Clone>$() -> SharedKernel.Forge.ForgeBranch!
+SharedKernel.Forge.ForgeBranch.CommitId.get -> string!
+SharedKernel.Forge.ForgeBranch.CommitId.init -> void
+SharedKernel.Forge.ForgeBranch.Deconstruct(out string! CommitId, out System.Collections.Generic.IReadOnlyList<string!>! RequiredContexts) -> void
+SharedKernel.Forge.ForgeBranch.Equals(SharedKernel.Forge.ForgeBranch? other) -> bool
+SharedKernel.Forge.ForgeBranch.ForgeBranch(string! CommitId, System.Collections.Generic.IReadOnlyList<string!>! RequiredContexts) -> void
+SharedKernel.Forge.ForgeBranch.RequiredContexts.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Forge.ForgeBranch.RequiredContexts.init -> void
+SharedKernel.Forge.ForgeException
+SharedKernel.Forge.ForgeException.ForgeException() -> void
+SharedKernel.Forge.ForgeException.ForgeException(string! message) -> void
+SharedKernel.Forge.ForgeException.ForgeException(string! message, System.Exception! innerException) -> void
+SharedKernel.Forge.ForgeException.ForgeException(string! message, int status) -> void
+SharedKernel.Forge.ForgeException.IsTransient.get -> bool
+SharedKernel.Forge.ForgeException.Status.get -> int?
+SharedKernel.Forge.IPullRequestForge
+SharedKernel.Forge.IPullRequestForge.Close(long number, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Forge.IPullRequestForge.Comment(long number, string! body, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Forge.IPullRequestForge.CountBehind(string! headSha, string! baseSha, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+SharedKernel.Forge.IPullRequestForge.DeleteBranch(string! name, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Forge.IPullRequestForge.FindBranch(string! name, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Forge.ForgeBranch?>!
+SharedKernel.Forge.IPullRequestForge.ListOpen(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Forge.OpenPullRequest!>!>!
+SharedKernel.Forge.IPullRequestForge.ListTasks(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Forge.ActionTask!>!>!
+SharedKernel.Forge.IPullRequestForge.Merge(long number, SharedKernel.Forge.MergeRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Forge.IPullRequestForge.Open(SharedKernel.Forge.NewPullRequest! pullRequest, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<long>!
+SharedKernel.Forge.IPullRequestForge.Read(long number, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Forge.PullRequestOutcome!>!
+SharedKernel.Forge.IPullRequestForge.ReadChecks(string! sha, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Forge.CommitCheck!>!>!
+SharedKernel.Forge.IPullRequestForge.Repository.get -> string!
+SharedKernel.Forge.MergeRequest
+SharedKernel.Forge.MergeRequest.<Clone>$() -> SharedKernel.Forge.MergeRequest!
+SharedKernel.Forge.MergeRequest.Deconstruct(out string! HeadSha, out SharedKernel.Forge.MergeStyle Style, out bool DeleteBranch) -> void
+SharedKernel.Forge.MergeRequest.DeleteBranch.get -> bool
+SharedKernel.Forge.MergeRequest.DeleteBranch.init -> void
+SharedKernel.Forge.MergeRequest.Equals(SharedKernel.Forge.MergeRequest? other) -> bool
+SharedKernel.Forge.MergeRequest.HeadSha.get -> string!
+SharedKernel.Forge.MergeRequest.HeadSha.init -> void
+SharedKernel.Forge.MergeRequest.MergeRequest(string! HeadSha, SharedKernel.Forge.MergeStyle Style, bool DeleteBranch) -> void
+SharedKernel.Forge.MergeRequest.Style.get -> SharedKernel.Forge.MergeStyle
+SharedKernel.Forge.MergeRequest.Style.init -> void
+SharedKernel.Forge.MergeStyle
+SharedKernel.Forge.MergeStyle.FastForwardOnly = 2 -> SharedKernel.Forge.MergeStyle
+SharedKernel.Forge.MergeStyle.Merge = 0 -> SharedKernel.Forge.MergeStyle
+SharedKernel.Forge.MergeStyle.Squash = 1 -> SharedKernel.Forge.MergeStyle
+SharedKernel.Forge.NewPullRequest
+SharedKernel.Forge.NewPullRequest.<Clone>$() -> SharedKernel.Forge.NewPullRequest!
+SharedKernel.Forge.NewPullRequest.Base.get -> string!
+SharedKernel.Forge.NewPullRequest.Base.init -> void
+SharedKernel.Forge.NewPullRequest.Body.get -> string!
+SharedKernel.Forge.NewPullRequest.Body.init -> void
+SharedKernel.Forge.NewPullRequest.Deconstruct(out string! Title, out string! Body, out string! Head, out string! Base) -> void
+SharedKernel.Forge.NewPullRequest.Equals(SharedKernel.Forge.NewPullRequest? other) -> bool
+SharedKernel.Forge.NewPullRequest.Head.get -> string!
+SharedKernel.Forge.NewPullRequest.Head.init -> void
+SharedKernel.Forge.NewPullRequest.NewPullRequest(string! Title, string! Body, string! Head, string! Base) -> void
+SharedKernel.Forge.NewPullRequest.Title.get -> string!
+SharedKernel.Forge.NewPullRequest.Title.init -> void
+SharedKernel.Forge.OpenPullRequest
+SharedKernel.Forge.PullRequestOutcome
+SharedKernel.Forge.PullRequestOutcome.<Clone>$() -> SharedKernel.Forge.PullRequestOutcome!
+SharedKernel.Forge.PullRequestOutcome.Deconstruct(out bool IsOpen, out bool IsMerged, out string! HeadSha) -> void
+SharedKernel.Forge.PullRequestOutcome.Equals(SharedKernel.Forge.PullRequestOutcome? other) -> bool
+SharedKernel.Forge.PullRequestOutcome.HeadSha.get -> string!
+SharedKernel.Forge.PullRequestOutcome.HeadSha.init -> void
+SharedKernel.Forge.PullRequestOutcome.IsMerged.get -> bool
+SharedKernel.Forge.PullRequestOutcome.IsMerged.init -> void
+SharedKernel.Forge.PullRequestOutcome.IsOpen.get -> bool
+SharedKernel.Forge.PullRequestOutcome.IsOpen.init -> void
+SharedKernel.Forge.PullRequestOutcome.PullRequestOutcome(bool IsOpen, bool IsMerged, string! HeadSha) -> void
+override SharedKernel.Forge.ActionTask.Equals(object? obj) -> bool
+override SharedKernel.Forge.ActionTask.GetHashCode() -> int
+override SharedKernel.Forge.ActionTask.ToString() -> string!
+override SharedKernel.Forge.CommitCheck.Equals(object? obj) -> bool
+override SharedKernel.Forge.CommitCheck.GetHashCode() -> int
+override SharedKernel.Forge.CommitCheck.ToString() -> string!
+override SharedKernel.Forge.ForgeBranch.Equals(object? obj) -> bool
+override SharedKernel.Forge.ForgeBranch.GetHashCode() -> int
+override SharedKernel.Forge.ForgeBranch.ToString() -> string!
+override SharedKernel.Forge.MergeRequest.Equals(object? obj) -> bool
+override SharedKernel.Forge.MergeRequest.GetHashCode() -> int
+override SharedKernel.Forge.MergeRequest.ToString() -> string!
+override SharedKernel.Forge.NewPullRequest.Equals(object? obj) -> bool
+override SharedKernel.Forge.NewPullRequest.GetHashCode() -> int
+override SharedKernel.Forge.NewPullRequest.ToString() -> string!
+override SharedKernel.Forge.PullRequestOutcome.Equals(object? obj) -> bool
+override SharedKernel.Forge.PullRequestOutcome.GetHashCode() -> int
+override SharedKernel.Forge.PullRequestOutcome.ToString() -> string!
+static SharedKernel.Forge.ActionTask.operator !=(SharedKernel.Forge.ActionTask? left, SharedKernel.Forge.ActionTask? right) -> bool
+static SharedKernel.Forge.ActionTask.operator ==(SharedKernel.Forge.ActionTask? left, SharedKernel.Forge.ActionTask? right) -> bool
+static SharedKernel.Forge.CommitCheck.operator !=(SharedKernel.Forge.CommitCheck? left, SharedKernel.Forge.CommitCheck? right) -> bool
+static SharedKernel.Forge.CommitCheck.operator ==(SharedKernel.Forge.CommitCheck? left, SharedKernel.Forge.CommitCheck? right) -> bool
+static SharedKernel.Forge.ForgeBranch.operator !=(SharedKernel.Forge.ForgeBranch? left, SharedKernel.Forge.ForgeBranch? right) -> bool
+static SharedKernel.Forge.ForgeBranch.operator ==(SharedKernel.Forge.ForgeBranch? left, SharedKernel.Forge.ForgeBranch? right) -> bool
+static SharedKernel.Forge.MergeRequest.operator !=(SharedKernel.Forge.MergeRequest? left, SharedKernel.Forge.MergeRequest? right) -> bool
+static SharedKernel.Forge.MergeRequest.operator ==(SharedKernel.Forge.MergeRequest? left, SharedKernel.Forge.MergeRequest? right) -> bool
+static SharedKernel.Forge.NewPullRequest.operator !=(SharedKernel.Forge.NewPullRequest? left, SharedKernel.Forge.NewPullRequest? right) -> bool
+static SharedKernel.Forge.NewPullRequest.operator ==(SharedKernel.Forge.NewPullRequest? left, SharedKernel.Forge.NewPullRequest? right) -> bool
+static SharedKernel.Forge.PullRequestOutcome.operator !=(SharedKernel.Forge.PullRequestOutcome? left, SharedKernel.Forge.PullRequestOutcome? right) -> bool
+static SharedKernel.Forge.PullRequestOutcome.operator ==(SharedKernel.Forge.PullRequestOutcome? left, SharedKernel.Forge.PullRequestOutcome? right) -> bool
+SharedKernel.Forge.TrainPolicy
+SharedKernel.Forge.TrainPolicyFile
+const SharedKernel.Forge.TrainPolicyFile.RelativePath = ".config/sharedkernel-forge.json" -> string!
+static SharedKernel.Forge.TrainPolicyFile.Read(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Forge.TrainPolicy!>!
+SharedKernel.Forge.GitCommandException
+SharedKernel.Forge.GitCommandException.GitCommandException() -> void
+SharedKernel.Forge.GitCommandException.GitCommandException(string! message) -> void
+SharedKernel.Forge.GitCommandException.GitCommandException(string! message, System.Exception! innerException) -> void
+SharedKernel.Forge.TrainOptions
+SharedKernel.Forge.TrainOptions.<Clone>$() -> SharedKernel.Forge.TrainOptions!
+SharedKernel.Forge.TrainOptions.Deconstruct(out System.TimeSpan Duration, out System.TimeSpan Interval, out bool Watch) -> void
+SharedKernel.Forge.TrainOptions.Duration.get -> System.TimeSpan
+SharedKernel.Forge.TrainOptions.Duration.init -> void
+SharedKernel.Forge.TrainOptions.Equals(SharedKernel.Forge.TrainOptions? other) -> bool
+SharedKernel.Forge.TrainOptions.Interval.get -> System.TimeSpan
+SharedKernel.Forge.TrainOptions.Interval.init -> void
+SharedKernel.Forge.TrainOptions.TrainOptions(System.TimeSpan Duration, System.TimeSpan Interval, bool Watch) -> void
+SharedKernel.Forge.TrainOptions.Watch.get -> bool
+SharedKernel.Forge.TrainOptions.Watch.init -> void
+SharedKernel.Forge.TrainResult
+SharedKernel.Forge.TrainResult.<Clone>$() -> SharedKernel.Forge.TrainResult!
+SharedKernel.Forge.TrainResult.Deconstruct(out bool QueueEmptied, out System.Collections.Generic.IReadOnlyDictionary<long, string!>! Parked, out System.Collections.Generic.IReadOnlyDictionary<long, string!>! Stranded) -> void
+SharedKernel.Forge.TrainResult.Equals(SharedKernel.Forge.TrainResult? other) -> bool
+SharedKernel.Forge.TrainResult.Joined.get -> bool
+SharedKernel.Forge.TrainResult.Joined.init -> void
+SharedKernel.Forge.TrainResult.OwesWork.get -> bool
+SharedKernel.Forge.TrainResult.OwesWork.init -> void
+SharedKernel.Forge.TrainResult.Parked.get -> System.Collections.Generic.IReadOnlyDictionary<long, string!>!
+SharedKernel.Forge.TrainResult.Parked.init -> void
+SharedKernel.Forge.TrainResult.QueueEmptied.get -> bool
+SharedKernel.Forge.TrainResult.QueueEmptied.init -> void
+SharedKernel.Forge.TrainResult.Stranded.get -> System.Collections.Generic.IReadOnlyDictionary<long, string!>!
+SharedKernel.Forge.TrainResult.Stranded.init -> void
+SharedKernel.Forge.TrainResult.Succeeded.get -> bool
+SharedKernel.Forge.TrainResult.TrainResult(bool QueueEmptied, System.Collections.Generic.IReadOnlyDictionary<long, string!>! Parked, System.Collections.Generic.IReadOnlyDictionary<long, string!>! Stranded) -> void
+override SharedKernel.Forge.TrainOptions.Equals(object? obj) -> bool
+override SharedKernel.Forge.TrainOptions.GetHashCode() -> int
+override SharedKernel.Forge.TrainOptions.ToString() -> string!
+override SharedKernel.Forge.TrainResult.Equals(object? obj) -> bool
+override SharedKernel.Forge.TrainResult.GetHashCode() -> int
+override SharedKernel.Forge.TrainResult.ToString() -> string!
+static SharedKernel.Forge.TrainOptions.operator !=(SharedKernel.Forge.TrainOptions? left, SharedKernel.Forge.TrainOptions? right) -> bool
+static SharedKernel.Forge.TrainOptions.operator ==(SharedKernel.Forge.TrainOptions? left, SharedKernel.Forge.TrainOptions? right) -> bool
+static SharedKernel.Forge.TrainResult.operator !=(SharedKernel.Forge.TrainResult? left, SharedKernel.Forge.TrainResult? right) -> bool
+static SharedKernel.Forge.TrainResult.operator ==(SharedKernel.Forge.TrainResult? left, SharedKernel.Forge.TrainResult? right) -> bool
+SharedKernel.Forge.MergeTrain
+SharedKernel.Forge.MergeTrain.LogPath(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
+SharedKernel.Forge.MergeTrain.MergeTrain(SharedKernel.Forge.IPullRequestForge! forge, string! root, SharedKernel.Forge.TrainPolicy! policy) -> void
+SharedKernel.Forge.MergeTrain.Preview(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+SharedKernel.Forge.MergeTrain.Run(SharedKernel.Forge.TrainOptions! options, System.Action<string!>! say, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Forge.TrainResult!>!
+SharedKernel.Forge.StackedPullRequests
+SharedKernel.Forge.StackedPullRequests.Land(long top, SharedKernel.Forge.TrainOptions! options, bool force, System.Action<string!>! say, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+SharedKernel.Forge.StackedPullRequests.StackedPullRequests(SharedKernel.Forge.IPullRequestForge! forge, string! root, SharedKernel.Forge.TrainPolicy! policy) -> void
+SharedKernel.Forge.StackedPullRequests.Restack(long top, string? oldBase, bool force, System.Action<string!>! say, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+SharedKernel.Forge.StackedPullRequests.Submit(System.Collections.Generic.IReadOnlyList<string!>! branches, bool force, System.Action<string!>! say, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+SharedKernel.Forge.StackedPullRequests.View(long top, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+SharedKernel.Forge.MergeTrain.IsRunning(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+SharedKernel.Forge.MergeTrain.LandOne(long number, bool ignoreChecks, bool force, System.Action<string!>! say, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+SharedKernel.Forge.TrainPolicy.<Clone>$() -> SharedKernel.Forge.TrainPolicy!
+SharedKernel.Forge.TrainPolicy.AcceptBranchless.get -> bool
+SharedKernel.Forge.TrainPolicy.AcceptBranchless.init -> void
+SharedKernel.Forge.TrainPolicy.BatchSize.get -> int
+SharedKernel.Forge.TrainPolicy.BatchSize.init -> void
+SharedKernel.Forge.TrainPolicy.BatchWait.get -> System.TimeSpan
+SharedKernel.Forge.TrainPolicy.BatchWait.init -> void
+SharedKernel.Forge.TrainPolicy.CandidateMergeStyle.get -> SharedKernel.Forge.MergeStyle
+SharedKernel.Forge.TrainPolicy.CandidateMergeStyle.init -> void
+SharedKernel.Forge.TrainPolicy.CandidatePrefix.get -> string!
+SharedKernel.Forge.TrainPolicy.CandidatePrefix.init -> void
+SharedKernel.Forge.TrainPolicy.Deconstruct(out string! Remote, out string! Trunk, out string! CandidatePrefix, out int BatchSize, out System.TimeSpan BatchWait, out System.Collections.Generic.IReadOnlyList<string!>! FirstTypes, out SharedKernel.Forge.MergeStyle MergeStyle, out SharedKernel.Forge.MergeStyle CandidateMergeStyle, out bool RequireUpToDate, out bool AcceptBranchless) -> void
+SharedKernel.Forge.TrainPolicy.Equals(SharedKernel.Forge.TrainPolicy? other) -> bool
+SharedKernel.Forge.TrainPolicy.FirstTypes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Forge.TrainPolicy.FirstTypes.init -> void
+SharedKernel.Forge.TrainPolicy.MergeStyle.get -> SharedKernel.Forge.MergeStyle
+SharedKernel.Forge.TrainPolicy.MergeStyle.init -> void
+SharedKernel.Forge.TrainPolicy.Remote.get -> string!
+SharedKernel.Forge.TrainPolicy.Remote.init -> void
+SharedKernel.Forge.TrainPolicy.RequireUpToDate.get -> bool
+SharedKernel.Forge.TrainPolicy.RequireUpToDate.init -> void
+SharedKernel.Forge.TrainPolicy.TrainPolicy(string! Remote, string! Trunk, string! CandidatePrefix, int BatchSize, System.TimeSpan BatchWait, System.Collections.Generic.IReadOnlyList<string!>! FirstTypes, SharedKernel.Forge.MergeStyle MergeStyle, SharedKernel.Forge.MergeStyle CandidateMergeStyle, bool RequireUpToDate, bool AcceptBranchless) -> void
+SharedKernel.Forge.TrainPolicy.Trunk.get -> string!
+SharedKernel.Forge.TrainPolicy.Trunk.init -> void
+override SharedKernel.Forge.TrainPolicy.Equals(object? obj) -> bool
+override SharedKernel.Forge.TrainPolicy.GetHashCode() -> int
+override SharedKernel.Forge.TrainPolicy.ToString() -> string!
+static SharedKernel.Forge.TrainPolicy.operator !=(SharedKernel.Forge.TrainPolicy? left, SharedKernel.Forge.TrainPolicy? right) -> bool
+static SharedKernel.Forge.TrainPolicy.operator ==(SharedKernel.Forge.TrainPolicy? left, SharedKernel.Forge.TrainPolicy? right) -> bool
+SharedKernel.Forge.OpenPullRequest.<Clone>$() -> SharedKernel.Forge.OpenPullRequest!
+SharedKernel.Forge.OpenPullRequest.Base.get -> string!
+SharedKernel.Forge.OpenPullRequest.Base.init -> void
+SharedKernel.Forge.OpenPullRequest.Body.get -> string!
+SharedKernel.Forge.OpenPullRequest.Body.init -> void
+SharedKernel.Forge.OpenPullRequest.Deconstruct(out long Number, out string! Title, out string! Body, out string! Head, out string! HeadSha, out string! Base, out bool Mergeable, out bool FromFork, out bool Draft, out string? Topic) -> void
+SharedKernel.Forge.OpenPullRequest.Draft.get -> bool
+SharedKernel.Forge.OpenPullRequest.Draft.init -> void
+SharedKernel.Forge.OpenPullRequest.Equals(SharedKernel.Forge.OpenPullRequest? other) -> bool
+SharedKernel.Forge.OpenPullRequest.FromFork.get -> bool
+SharedKernel.Forge.OpenPullRequest.FromFork.init -> void
+SharedKernel.Forge.OpenPullRequest.Head.get -> string!
+SharedKernel.Forge.OpenPullRequest.Head.init -> void
+SharedKernel.Forge.OpenPullRequest.HeadSha.get -> string!
+SharedKernel.Forge.OpenPullRequest.HeadSha.init -> void
+SharedKernel.Forge.OpenPullRequest.Mergeable.get -> bool
+SharedKernel.Forge.OpenPullRequest.Mergeable.init -> void
+SharedKernel.Forge.OpenPullRequest.Number.get -> long
+SharedKernel.Forge.OpenPullRequest.Number.init -> void
+SharedKernel.Forge.OpenPullRequest.OpenPullRequest(long Number, string! Title, string! Body, string! Head, string! HeadSha, string! Base, bool Mergeable, bool FromFork, bool Draft, string? Topic) -> void
+SharedKernel.Forge.OpenPullRequest.Title.get -> string!
+SharedKernel.Forge.OpenPullRequest.Title.init -> void
+SharedKernel.Forge.OpenPullRequest.Topic.get -> string?
+SharedKernel.Forge.OpenPullRequest.Topic.init -> void
+override SharedKernel.Forge.OpenPullRequest.Equals(object? obj) -> bool
+override SharedKernel.Forge.OpenPullRequest.GetHashCode() -> int
+override SharedKernel.Forge.OpenPullRequest.ToString() -> string!
+static SharedKernel.Forge.OpenPullRequest.operator !=(SharedKernel.Forge.OpenPullRequest? left, SharedKernel.Forge.OpenPullRequest? right) -> bool
+static SharedKernel.Forge.OpenPullRequest.operator ==(SharedKernel.Forge.OpenPullRequest? left, SharedKernel.Forge.OpenPullRequest? right) -> bool
