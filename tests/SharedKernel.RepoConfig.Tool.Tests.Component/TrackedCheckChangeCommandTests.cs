@@ -57,7 +57,7 @@ public sealed class TrackedCheckChangeCommandTests
 
         // Assert
         run.ShouldSucceed("A skipped lane is a result under --base, also with --strict.");
-        run.Output.ShouldBe("skip: git (no changed files)\nskip: git (no changed files)\nran 0, skipped 2\n");
+        run.Output.ShouldMatch(@"^skip: git \(no changed files\)\nskip: git \(no changed files\)\nran 0, skipped 2 in \d+\.\d s\n$");
     }
 
     [Fact]

@@ -861,7 +861,21 @@ dotnet repo check-tracked --strict
 
 A lane returns zero on success, 77 for tooling unavailable, or another code for a failed check.
 Tool absence is a skip by default and a failure with `--strict`. The runner reports every lane
-and prints the executed and skipped counts. No executed lane is a failure. Use `--config` to
+and prints the executed and skipped counts. An executed lane is reported with its duration, as `ok: <name> (12.3 s)` or
+`FAIL: <name> (exit 1, 12.3 s)`, and the last line with that of the run, as `ran 2, skipped 1 in 40.1 s`. The name of a
+lane is its executable. Give lanes that share an executable the optional `name`:
+
+```json
+{
+  "lanes": [
+    { "name": "build", "pathspec": "*.slnx", "command": ["dotnet", "build", "-c", "Release", "--no-restore"] },
+    { "name": "installer fixture", "pathspec": "tests/Installer/Verify.cs", "command": ["dotnet", "run", "--file", "tests/Installer/Verify.cs"] }
+  ]
+}
+```
+
+Lanes run in the order of the file and know nothing of each other. A lane that reads what an earlier lane wrote, such as
+a fixture that starts a built program, names the inputs of that lane in its own `changes`, so `--base` selects both. No executed lane is a failure. Use `--config` to
 select another repository-relative configuration. Run these commands only with check files and
 executables you trust.
 
@@ -881,7 +895,7 @@ on, such as the shared build files of a build. An exclusion in `changes` does no
 - A selected lane reads all of its tracked files on standard input, not only the changed ones.
 - A removed file counts as a change, and a renamed file counts under its old and its new path. Changes that are not
   committed do not count.
-- Any other lane is reported as `skip: <command> (no changed files)` and counts as skipped, also with `--strict`. A run in
+- Any other lane is reported as `skip: <name> (no changed files)` and counts as skipped, also with `--strict`. A run in
   which every lane is skipped for this reason succeeds.
 - A `pathspec` that matches no tracked file fails the lane, whether or not an input changed.
 - Every lane runs, and a `run every lane: <reason>` line says why, when the value is empty, the commit is not in the
