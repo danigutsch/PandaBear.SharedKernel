@@ -5,7 +5,7 @@ namespace SharedKernel.CI.Tool;
 
 internal static partial class RepositoryCommandLine
 {
-    /// <summary>Adds the commands that check, move and publish the job images of workflow files, and that pack and fetch their inputs.</summary>
+    /// <summary>Adds the commands that check, move and publish the job images of workflow files, and that pack, fetch and upload their inputs.</summary>
     private static class JobImageCommands
     {
         public static void Add(RootCommand root, string workingDirectory, CiToolServices services)
@@ -16,6 +16,7 @@ internal static partial class RepositoryCommandLine
             root.Subcommands.Add(ImagePublishCommand.Create(workingDirectory, machine));
             root.Subcommands.Add(ImageInputsCommands.CreatePack(workingDirectory));
             root.Subcommands.Add(ImageInputsCommands.CreateFetch(workingDirectory, services));
+            root.Subcommands.Add(PackageUploadCommand.Create(workingDirectory, services));
         }
 
         /// <summary>Creates a required option whose value <paramref name="valid"/> accepts; another value is a command-line error that names <paramref name="form"/>.</summary>

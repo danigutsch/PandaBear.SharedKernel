@@ -1,4 +1,11 @@
 #nullable enable
+SharedKernel.CI.AnonymousDownload
+SharedKernel.CI.AnonymousDownload.AnonymousDownload(System.Func<System.Net.Http.HttpMessageHandler!>! createHttpHandler, System.Net.Http.Headers.ProductInfoHeaderValue! userAgent) -> void
+SharedKernel.CI.AnonymousDownload.Limits.get -> SharedKernel.CI.CandidateDownloadLimits!
+SharedKernel.CI.AnonymousDownload.Limits.init -> void
+SharedKernel.CI.AnonymousDownload.Sha256(System.Uri! address, long maxBytes, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
+SharedKernel.CI.AnonymousDownload.TimeProvider.get -> System.TimeProvider?
+SharedKernel.CI.AnonymousDownload.TimeProvider.init -> void
 SharedKernel.CI.CandidateAdopter
 SharedKernel.CI.CandidateAdopter.Adopt(SharedKernel.CI.CandidateAdoptionRequest! request, SharedKernel.CI.IReleaseAssets! release, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.CI.CandidateAdopter.CandidateAdopter(SharedKernel.CI.CiMachine! machine, System.Func<System.Net.Http.HttpMessageHandler!>! createHttpHandler, System.Net.Http.Headers.ProductInfoHeaderValue! userAgent) -> void
