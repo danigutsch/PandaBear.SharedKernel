@@ -5,9 +5,12 @@ using SharedKernel.Repositories;
 
 namespace SharedKernel.RepoConfig.Tool;
 
-/// <summary>Builds the commands that check what a repository trusts and publishes.</summary>
+/// <summary>Builds the commands that check what a repository trusts, publishes and requires of a pull request.</summary>
 internal static class TrustCommandLine
 {
+    /// <summary>Creates <c>verify-closing-issue</c>.</summary>
+    internal static Command CreateClosingIssueCommand(RepoConfigToolEnvironment environment) => ClosingIssueCommandLine.Create(environment);
+
     /// <summary>Creates <c>verify-commit-signatures</c>.</summary>
     internal static Command CreateCommitSignatureCommand(RootOption root)
     {

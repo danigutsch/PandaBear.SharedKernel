@@ -14,6 +14,9 @@ internal sealed record ForgeRequest(HttpMethod Method, Uri Address, HttpStatusCo
     /// <summary>Gets another status that the caller handles, or <see langword="null"/>.</summary>
     public HttpStatusCode? Handled { get; init; }
 
+    /// <summary>Gets the statuses with which the forge refuses to show an item, which the caller handles as a missing one.</summary>
+    public IReadOnlyList<HttpStatusCode> Hidden { get; init; } = [];
+
     /// <summary>Gets the entity tag of the answer that the caller still has, or <see langword="null"/>.</summary>
     public string? EntityTag { get; init; }
 

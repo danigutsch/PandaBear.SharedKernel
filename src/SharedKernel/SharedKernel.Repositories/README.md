@@ -136,6 +136,13 @@ await git.Push(remote, commit, "agent/csv-export", ct);
 `dotnet repo verify-signer-labels` does; see the
 [tool README](../../../tools/SharedKernel.RepoConfig.Tool/README.md#verifying-signer-labels).
 
+### Closing issues of pull requests
+
+`ClosingIssueVerifier.Run` checks that a pull request names an open issue that merging it closes, as
+`dotnet repo verify-closing-issue` does; see the
+[tool README](../../../tools/SharedKernel.RepoConfig.Tool/README.md#requiring-a-closing-issue). It reads the pull
+request and the referenced issues through `IPullRequestIssueSource`, which a provider package implements for its forge.
+
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.Repositories`. C# namespace: `SharedKernel.Repositories`. Assembly/project identity: `SharedKernel.Repositories`.
