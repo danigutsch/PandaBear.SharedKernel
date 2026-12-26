@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <PackAsTool>true</PackAsTool>
+        <ToolCommandName>backups</ToolCommandName>
+        <PackageId>PandaBear.SharedKernel.Backups.Tool</PackageId>
+        <Description>Checks the restic backups that .config/sharedkernel-backups.json declares: the age of the latest snapshots of this machine and of a fleet, a restore proof of declared files, and the scheduled backup task of Windows.</Description>
+        <RootNamespace>SharedKernel.Backups.Tool</RootNamespace>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageTags>backup;restic;restore;verification;windows-task;dotnet-tool</PackageTags>
+        <IsAotCompatible>true</IsAotCompatible>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="SharedKernel.Backups.Tool.Tests.Component" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="System.CommandLine" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Backups.Restic\SharedKernel.Backups.Restic.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.CommandLine\SharedKernel.CommandLine.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.InputNormalization\SharedKernel.InputNormalization.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Processes\SharedKernel.Processes.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Secrets.Sops\SharedKernel.Secrets.Sops.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>

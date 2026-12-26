@@ -6,6 +6,9 @@ internal sealed class FakeSettingsDocument : ISandboxSettingsDocument
     private readonly Dictionary<SandboxSetting, List<string>> _lists = [];
     private readonly Dictionary<string, string?> _environment = new(StringComparer.Ordinal);
 
+    /// <summary>Gets the values of the flags other than <see cref="Flag"/>, which stands for the open sockets.</summary>
+    public Dictionary<SandboxSetting, bool?> Flags { get; } = [];
+
     /// <summary>Gets or sets the flag value; <see langword="null"/> stands for a value that is not a boolean.</summary>
     public bool? Flag { get; set; } = false;
 
@@ -51,10 +54,17 @@ internal sealed class FakeSettingsDocument : ISandboxSettingsDocument
     public void RemoveEntry(SandboxSetting setting, int index) => List(setting).RemoveAt(index);
 
     /// <inheritdoc />
-    public bool? GetFlag(SandboxSetting setting) => Flag;
+    public bool? GetFlag(SandboxSetting setting) =>
+        setting is SandboxSetting.AllowAllUnixSockets ? Flag : Flags.GetValueOrDefault(setting, false);
 
     /// <inheritdoc />
-    public void SetFlag(SandboxSetting setting) => Flag = true;
+    public bool HasFlag(SandboxSetting setting) => Flags.ContainsKey(setting);
+
+    /// <inheritdoc />
+    public void SetFlag(SandboxSetting setting) => Set(setting, true);
+
+    /// <inheritdoc />
+    public void ClearFlag(SandboxSetting setting) => Set(setting, false);
 
     /// <inheritdoc />
     public bool TryGetEnvironmentVariable(string name, out string? value) => _environment.TryGetValue(name, out value);
@@ -67,6 +77,17 @@ internal sealed class FakeSettingsDocument : ISandboxSettingsDocument
     {
         Serializations++;
         return "serialized";
+    }
+
+    private void Set(SandboxSetting setting, bool value)
+    {
+        if (setting is SandboxSetting.AllowAllUnixSockets)
+        {
+            Flag = value;
+            return;
+        }
+
+        Flags[setting] = value;
     }
 
     private List<string> List(SandboxSetting setting)

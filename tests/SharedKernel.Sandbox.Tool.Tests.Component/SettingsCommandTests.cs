@@ -217,6 +217,7 @@ public sealed class SettingsCommandTests
     [InlineData("""{ "allowAllUnixSockets": true }""", "container engine", "--accept-risk-allow-all-unix-sockets")]
     [InlineData("""{ "excludedCommands": ["docker *"] }""", "outside the sandbox", "--accept-risk-excluded-commands")]
     [InlineData("""{ "removeDenyRead": ["~/.ssh"] }""", "credential folders", "--accept-risk-remove-deny-read")]
+    [InlineData("""{ "gitConfiguration": { "core.hooksPath": "/srv/hooks" } }""", "run a program", "--accept-risk-git-configuration")]
     public async Task A_risky_request_is_refused_only_when_forced_and_names_the_exposure(string settings, string exposure, string flag)
     {
         // Arrange

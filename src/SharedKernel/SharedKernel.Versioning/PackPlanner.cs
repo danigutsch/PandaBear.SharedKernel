@@ -25,6 +25,7 @@ public static class PackPlanner
         "SharedKernel.ServiceRecovery.Tool",
         "SharedKernel.UmamiRetention.Tool",
         "SharedKernel.Workstation.Tool",
+        "SharedKernel.Backups.Tool",
     ];
     /// <summary>
     /// Resolves the package directory for a package version.

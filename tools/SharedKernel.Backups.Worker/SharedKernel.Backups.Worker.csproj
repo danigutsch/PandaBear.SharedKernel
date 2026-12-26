@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <IsPackable>false</IsPackable>
+        <Description>The program of the scheduled backup task of Windows: one restic backup with a snapshot of the volume.</Description>
+        <RootNamespace>SharedKernel.Backups.Worker</RootNamespace>
+        <IsAotCompatible>true</IsAotCompatible>
+        <InvariantGlobalization>true</InvariantGlobalization>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Backups.Restic\SharedKernel.Backups.Restic.csproj" />
+    </ItemGroup>
+
+</Project>

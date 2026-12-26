@@ -33,7 +33,8 @@ var exitCode = await new SandboxDoctor(new SystemSandboxEnvironment()).Run(confi
   unless its flag is set, or only warned about when the refusal is not enforced.
 - `SettingsMerger.Plan` compares the desired entries with an `ISandboxSettingsDocument`, which a format library
   implements, and returns a `SettingsPlan`: the `SettingsChange` list, the warnings, and the new content. It only adds
-  entries, and removes only the denied reads it is asked to; every other key stays as it is.
+  entries, removes only the denied reads it is asked to, and with `RemoveUndeclaredAccess` also domains and excluded commands
+  that the configuration lacks; every other key stays as it is.
 
 The built-in `dotnet` profile lives here rather than in a separate library, because its options are part of the
 version 1 configuration format and the doctor's NuGet folder probe and socket advice are written for .NET tools.

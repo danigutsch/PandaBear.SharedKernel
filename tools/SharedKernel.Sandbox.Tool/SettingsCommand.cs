@@ -49,6 +49,10 @@ internal static class SettingsCommand
         {
             Description = "Accept an allowWrite entry for shell startup files, ssh and gpg folders, autostart, or git hooks and configuration.",
         };
+        var gitConfiguration = new Option<bool>("--accept-risk-git-configuration")
+        {
+            Description = "Accept gitConfiguration keys that can make Git run a program or read another file.",
+        };
         var denyRead = new Option<bool>("--accept-risk-remove-deny-read")
         {
             Description = "Accept removing denyRead entries, which makes the paths readable to sandboxed commands.",
@@ -57,7 +61,7 @@ internal static class SettingsCommand
         {
             Description = "Write the settings file. Without it, apply only previews.",
         };
-        var command = new Command(name, description) { rootOption, sockets, excluded, denyRead, broadWrite, sensitiveWrite };
+        var command = new Command(name, description) { rootOption, sockets, excluded, denyRead, broadWrite, sensitiveWrite, gitConfiguration };
         if (mode is SettingsMode.Apply)
         {
             command.Options.Add(force);
@@ -70,7 +74,7 @@ internal static class SettingsCommand
             {
                 var root = rootOption.GetExistingDirectory(parseResult);
 
-                var flags = new SettingsRiskFlags(parseResult.GetValue(sockets), parseResult.GetValue(excluded), parseResult.GetValue(denyRead), parseResult.GetValue(broadWrite), parseResult.GetValue(sensitiveWrite));
+                var flags = new SettingsRiskFlags(parseResult.GetValue(sockets), parseResult.GetValue(excluded), parseResult.GetValue(denyRead), parseResult.GetValue(broadWrite), parseResult.GetValue(sensitiveWrite), parseResult.GetValue(gitConfiguration));
                 return await Run(root, mode, parseResult.GetValue(force), flags, environment, parseResult.InvocationConfiguration.Output, beforeCommit, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)

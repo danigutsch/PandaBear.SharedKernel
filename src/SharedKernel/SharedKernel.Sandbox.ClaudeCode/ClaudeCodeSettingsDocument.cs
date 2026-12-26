@@ -20,6 +20,9 @@ internal sealed class ClaudeCodeSettingsDocument : ISandboxSettingsDocument
     private static readonly string[] DomainsPath = ["sandbox", "network", "allowedDomains"];
     private static readonly string[] ExcludedPath = ["sandbox", "excludedCommands"];
     private static readonly string[] SocketsPath = ["sandbox", "network", "allowAllUnixSockets"];
+    private static readonly string[] EnabledPath = ["sandbox", "enabled"];
+    private static readonly string[] AutoAllowPath = ["sandbox", "autoAllowBashIfSandboxed"];
+    private static readonly string[] DeniedToolsPath = ["permissions", "deny"];
     private static readonly string[] EnvironmentPath = [EnvironmentKey];
 
     private readonly JsonObject _root;
@@ -111,11 +114,17 @@ internal sealed class ClaudeCodeSettingsDocument : ISandboxSettingsDocument
     }
 
     /// <inheritdoc />
-    public void SetFlag(SandboxSetting setting)
+    public bool HasFlag(SandboxSetting setting)
     {
         var path = PathOf(setting);
-        GetOrCreateParent(path)[path[^1]] = JsonValue.Create(true);
+        return FindParent(path)?[path[^1]] is not null;
     }
+
+    /// <inheritdoc />
+    public void SetFlag(SandboxSetting setting) => WriteFlag(setting, true);
+
+    /// <inheritdoc />
+    public void ClearFlag(SandboxSetting setting) => WriteFlag(setting, false);
 
     /// <inheritdoc />
     public bool TryGetEnvironmentVariable(string name, out string? value)
@@ -160,8 +169,17 @@ internal sealed class ClaudeCodeSettingsDocument : ISandboxSettingsDocument
         SandboxSetting.ExcludedCommands => ExcludedPath,
         SandboxSetting.AllowAllUnixSockets => SocketsPath,
         SandboxSetting.Environment => EnvironmentPath,
+        SandboxSetting.Enabled => EnabledPath,
+        SandboxSetting.AutoAllowSandboxedCommands => AutoAllowPath,
+        SandboxSetting.DeniedTools => DeniedToolsPath,
         _ => throw new ArgumentOutOfRangeException(nameof(setting), setting, "Not a sandbox setting."),
     };
+
+    private void WriteFlag(SandboxSetting setting, bool value)
+    {
+        var path = PathOf(setting);
+        GetOrCreateParent(path)[path[^1]] = JsonValue.Create(value);
+    }
 
     private static string JsonPathOf(string[] path) => "$." + string.Join('.', path);
 

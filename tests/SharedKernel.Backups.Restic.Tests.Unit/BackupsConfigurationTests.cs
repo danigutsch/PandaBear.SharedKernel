@@ -1,0 +1,88 @@
+namespace SharedKernel.Backups.Restic.Tests.Unit;
+
+/// <summary>Tests what the configuration accepts.</summary>
+[Trait(TestTraitNames.CapabilityName, "BackupsConfiguration")]
+public sealed class BackupsConfigurationTests : IDisposable
+{
+    private const string Restic = """ "restic": { "path": "~/bin/restic", "sha256": "0000000000000000000000000000000000000000000000000000000000000000" } """;
+    private const string Source = """ "name": "home", "environmentFile": "~/restic.env", "root": "~" """;
+    private const string Vault = """ "vault": { "program": "/usr/bin/vault" } """;
+
+    private readonly ConfigurationRepository _repository = new();
+
+    [Fact]
+    public async Task A_minimal_configuration_has_the_documented_defaults()
+    {
+        // Act
+        var configuration = await _repository.Read($$"""{ "version": 1, {{Restic}}, "sources": [{ {{Source}} }], "fleet": { "inventory": "a/b.sops.json", "ageIdentityFile": "/keys/age.txt", {{Vault}} } }""");
+
+        // Assert
+        configuration.MaxAgeDays.ShouldBe(3);
+        configuration.Sources.ShouldHaveSingleItem().ShouldBe(new BackupSourceDeclaration("home", "~/restic.env", "~"));
+        configuration.Fleet.ShouldBe(new FleetDeclaration("a/b.sops.json", "/keys/age.txt", new VaultDeclaration("/usr/bin/vault", "password", "password")));
+    }
+
+    [Fact]
+    public async Task A_configuration_without_sections_is_valid()
+    {
+        // Act
+        var configuration = await _repository.Read("""{ "version": 1 }""");
+
+        // Assert
+        configuration.Restic.ShouldBeNull();
+        configuration.Sources.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("""{ "version": 2 }""", "$.version")]
+    [InlineData("""{ "version": 1, "maxAgeDays": 0 }""", "$.maxAgeDays")]
+    [InlineData("""{ "version": 1, "maxAgeDays": 36501 }""", "$.maxAgeDays")]
+    [InlineData("""{ "version": 1, "sources": [{ SOURCE }] }""", "$.restic is required")]
+    [InlineData("""{ "version": 1, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", VAULT } }""", "$.restic is required")]
+    [InlineData("""{ "version": 1, "restic": { "path": "bin/restic", "sha256": "00" } }""", "$.restic.path")]
+    [InlineData("""{ "version": 1, "restic": { "path": "~/../restic", "sha256": "00" } }""", "$.restic.path")]
+    [InlineData("""{ "version": 1, "restic": { "path": "~/restic", "sha256": "00" } }""", "$.restic.sha256")]
+    [InlineData("""{ "version": 1, "restic": { "path": "~/restic", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "certificateAuthority": "a" } }""", "$.restic.certificateAuthority")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [null] }""", "$.sources[0].value")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE }, { SOURCE }] }""", "$.sources[1].name")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ "name": "a b", "environmentFile": "~/a", "root": "~" }] }""", "$.sources[0].name")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ "name": "a", "environmentFile": "a", "root": "~" }] }""", "$.sources[0].environmentFile")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ "name": "a", "environmentFile": "~/a", "root": "~/a*" }] }""", "$.sources[0].root")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "maxAgeDays": 0 }] }""", "$.sources[0].maxAgeDays")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [null] }] }""", "$.sources[0].proofs[0].value")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "../a" }] }] }""", "$.sources[0].proofs[0].path")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a[b]" }] }] }""", "$.sources[0].proofs[0].path")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a" }, { "path": "a" }] }] }""", "$.sources[0].proofs[1].path")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "sha256": "00" }] }] }""", "$.sources[0].proofs[0].sha256")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "syncthingDevice": "AAAAAAA" }] }] }""", "$.sources[0].proofs[0].syncthingDevice")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "sha256": "00", "syncthingDevice": "A" }] }] }""", "exclude each other")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.yaml", "ageIdentityFile": "~/a", VAULT } }""", "$.fleet.inventory")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "a", VAULT } }""", "$.fleet.ageIdentityFile")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", "vault": { "program": "bin/vault" } } }""", "$.fleet.vault.program")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", "vault": { "program": "vault" } } }""", "$.fleet.vault.program must be an absolute path")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", "vault": { "program": "~/bin/vault" } } }""", "$.fleet.vault.program")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", "vault": { "program": "/usr/bin/vault", "accountPasswordField": "-f" } } }""", "$.fleet.vault.accountPasswordField")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", "vault": { "program": "/usr/bin/vault", "repositoryPasswordField": "" } } }""", "$.fleet.vault.repositoryPasswordField")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", VAULT, "proofs": [null] } }""", "$.fleet.proofs[0].value")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", VAULT, "proofs": [{ "machine": "", "root": "/a", "proofs": [{ "path": "a" }] }] } }""", "$.fleet.proofs[0].machine")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", VAULT, "proofs": [{ "machine": "a", "root": "a", "proofs": [{ "path": "a" }] }] } }""", "$.fleet.proofs[0].root")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", VAULT, "proofs": [{ "machine": "a", "root": "/a", "proofs": [] }] } }""", "$.fleet.proofs[0].proofs")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", VAULT, "proofs": [{ "machine": "a", "root": "/a", "proofs": [{ "path": "a" }] }, { "machine": "a", "root": "/a", "proofs": [{ "path": "a" }] }] } }""", "$.fleet.proofs[1].machine")]
+    [InlineData("""{ "version": 1, "unknown": 1 }""", "sharedkernel-backups.json")]
+    public async Task An_invalid_configuration_names_the_problem(string json, string expected)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(json);
+        var content = json.Replace("RESTIC", Restic, StringComparison.Ordinal).Replace("SOURCE", Source, StringComparison.Ordinal).Replace("VAULT", Vault, StringComparison.Ordinal);
+
+        // Act
+        var read = async () => await _repository.Read(content);
+
+        // Assert
+        var exception = await read.ShouldThrow<InvalidOperationException>();
+        exception.Message.ShouldContain(expected, StringComparison.Ordinal);
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => _repository.Dispose();
+}

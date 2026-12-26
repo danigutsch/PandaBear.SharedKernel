@@ -111,6 +111,12 @@ section) of a coding agent's settings file, in the Claude Code format (`.claude/
 | `allowWrite`, `denyWrite`, `denyRead` | Entries of `sandbox.filesystem.*`: absolute, or starting with `~/` or `./`, without `..`. `allowWrite` refuses the root, the home folder, and any spelling of them (`/.`, `~/.`, `//`). |
 | `allowedDomains` | Entries of `sandbox.network.allowedDomains`: a host name, optionally `*.`-prefixed and with a `:port` suffix. A wildcard needs two labels below it; `*.com` and `*.co.uk` are refused (a heuristic, not the public suffix list). |
 | `writeNuGetFolders`, `writeDotnetHome`, `allowSdkDownload`, `environment` | Profile `dotnet` options, see below. |
+| `enableSandbox` | `true` sets `sandbox.enabled`, and replaces an explicit `false` with a warning. |
+| `autoAllowSandboxedCommands` | `true` sets `sandbox.autoAllowBashIfSandboxed`, so a sandboxed command needs no approval. An explicit `false` in the file stays, with a warning. |
+| `denyReadTool` | `true` adds `Read(...)` rules for every denied read path to `permissions.deny`, because the sandbox covers only shell commands. |
+| `protectRepositoriesBelow` | A folder whose repositories, up to two levels below it, get their `.git/hooks` and `.git/config` in `denyWrite`. Hidden folders, links, and linked worktrees are skipped, and a new repository needs a new `apply`. |
+| `gitConfiguration` | Git settings such as `"gpg.format": "ssh"`, merged into the `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_n`, and `GIT_CONFIG_VALUE_n` entries of `env`. The file is shared, so do not put a secret here. A key that the file already sets keeps its value, with a warning. |
+| `removeUndeclaredAccess` | `true` removes every allowed domain and excluded command that this configuration lacks, and sets `allowAllUnixSockets` to `false` unless it is declared. |
 | `excludedCommands`, `removeDenyRead`, `allowAllUnixSockets` | Widen the sandbox; refused unless a risk flag is passed, see below. |
 
 `deniedReadPaths` is always added to `sandbox.filesystem.denyRead`, so the paths the sandbox must hide are in the settings.
@@ -121,10 +127,10 @@ section) of a coding agent's settings file, in the Claude Code format (`.claude/
 default: `writeNuGetFolders` (write access to `~/.nuget/packages` and `~/.local/share/NuGet`), `writeDotnetHome` (write
 access to `~/.dotnet`), and `allowSdkDownload` (the host `builds.dotnet.microsoft.com`).
 
-**Merge, never replace.** The tool only appends missing entries. Every other key, every entry a person added by hand, and
+**Merge, never replace.** Without `removeUndeclaredAccess`, the tool only appends missing entries and sets declared values. Every other key, every entry a person added by hand, and
 the order of keys and entries stay as they are. It never removes an entry because the configuration no longer lists it,
 and it does not record which entries it added: a record could go stale, and removal is the operation that once overwrote a
-hand-written `allowWrite`. The one removal, `removeDenyRead`, takes out exactly the entries it lists. An existing `env`
+hand-written `allowWrite`. `removeDenyRead` takes out exactly the entries it lists. An existing `env`
 value that differs from the profile is kept and reported as a warning.
 
 **Refused unless accepted.** `apply --force` exits 2 with a message that names the exposure unless the flag is passed. `plan`, `verify`, and `apply` without `--force` write nothing, so they do not refuse: they report as if the flag were passed and print `warning: would require --accept-risk-...`.
@@ -132,6 +138,7 @@ value that differs from the profile is kept and reported as a warning.
 | Request | Flag | Exposure |
 | --- | --- | --- |
 | `allowAllUnixSockets: true` | `--accept-risk-allow-all-unix-sockets` | Every command can reach the container engine socket, the ssh and gpg agents, and the user session bus. |
+| `gitConfiguration` keys other than `user.name`, `user.email`, `user.signingKey`, `author.*` and `committer.*` names and addresses, `gpg.format`, and `commit.gpgSign` and `tag.gpgSign` with `true`, `yes`, `on`, or `1` | `--accept-risk-git-configuration` | Keys such as `core.hooksPath`, `alias.*`, or `include.path` make Git run a program or read another file, also outside the sandbox. Another value of the two signing keys can leave commits and tags unsigned. |
 | `excludedCommands` entries | `--accept-risk-excluded-commands` | Those commands run outside the sandbox with full access. |
 | `removeDenyRead` entries | `--accept-risk-remove-deny-read` | Hidden paths, such as credential folders, become readable. |
 | `allowWrite` of the home folder, any folder above it, or a path at most one level below `/` (`/home`, `/etc`, `/usr`) | `--accept-risk-broad-write` | Commands can rewrite shell startup files, ssh and gpg configuration, and other tools' state. |
