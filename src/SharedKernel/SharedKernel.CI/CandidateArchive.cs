@@ -15,10 +15,6 @@ public static class CandidateArchive
 
     private const string ManifestName = "candidate.json";
     private const int BufferSize = 81_920;
-    private const UnixFileMode EntryMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead;
-
-    // Every entry carries this time instead of the file's, so the same packages always give the same archive bytes.
-    private static readonly DateTimeOffset EntryTime = new(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     /// <summary>
     /// Writes an archive of exactly the packages that <c>candidate.json</c> in <paramref name="candidateDirectory"/> lists in
@@ -106,19 +102,7 @@ public static class CandidateArchive
             }
 
             package.Position = 0;
-            var entry = new GnuTarEntry(TarEntryType.RegularFile, name)
-            {
-                Mode = EntryMode,
-                Uid = 0,
-                Gid = 0,
-                UserName = string.Empty,
-                GroupName = string.Empty,
-                ModificationTime = EntryTime,
-                AccessTime = EntryTime,
-                ChangeTime = EntryTime,
-                DataStream = package,
-            };
-            await writer.WriteEntryAsync(entry, ct).ConfigureAwait(false);
+            await ReproducibleTar.WriteFile(writer, name, package, ct).ConfigureAwait(false);
         }
     }
 }
