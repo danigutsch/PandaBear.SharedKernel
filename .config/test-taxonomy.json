@@ -86,6 +86,8 @@
     {"path":"src/SharedKernel/SharedKernel.EventSourcing.Npgsql/SharedKernel.EventSourcing.Npgsql.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Integration"]},
     {"path":"src/SharedKernel/SharedKernel.EventSourcing/SharedKernel.EventSourcing.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Forgejo/SharedKernel.Forgejo.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.Forge/SharedKernel.Forge.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.Forge.Forgejo/SharedKernel.Forge.Forgejo.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Galleries/SharedKernel.Galleries.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.GitHub/SharedKernel.GitHub.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.GitHubApp/SharedKernel.GitHubApp.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
@@ -209,6 +211,7 @@
     {"path":"tools/SharedKernel.RepoConfig.Tool/SharedKernel.RepoConfig.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.Sandbox.Tool/SharedKernel.Sandbox.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.GitHubApp.Tool/SharedKernel.GitHubApp.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
+    {"path":"tools/SharedKernel.Forge.Tool/SharedKernel.Forge.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.Secrets.Tool/SharedKernel.Secrets.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.Testing.CodeFixRunner/SharedKernel.Testing.CodeFixRunner.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.UmamiRetention.Tool/SharedKernel.UmamiRetention.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Integration"]},
@@ -747,6 +750,27 @@
       "register": "tests/README.md",
       "seams": [
         {"sut":"src/SharedKernel/SharedKernel.GitHub/SharedKernel.GitHub.csproj","type":"Unit","dependency":"in-process","capabilities":["GitHubApiClient","GitHubToken"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.Forge.Tests.Unit/SharedKernel.Forge.Tests.Unit.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.Forge/SharedKernel.Forge.csproj","type":"Unit","dependency":"in-process","capabilities":["Forge"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.Forge.Forgejo.Tests.Unit/SharedKernel.Forge.Forgejo.Tests.Unit.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.Forge.Forgejo/SharedKernel.Forge.Forgejo.csproj","type":"Unit","dependency":"in-process","capabilities":["Forge"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.Forge.Tool.Tests.Component/SharedKernel.Forge.Tool.Tests.Component.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"tools/SharedKernel.Forge.Tool/SharedKernel.Forge.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["Forge"],"lane":"library"}
       ]
     },
     {
