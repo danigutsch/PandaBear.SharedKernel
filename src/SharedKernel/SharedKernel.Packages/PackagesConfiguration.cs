@@ -31,7 +31,10 @@ public sealed class PackagesConfiguration
     /// <summary>Gets the configured <c>installation</c> choices, or the defaults when the file sets none.</summary>
     public PackageInstallationPolicy Installation { get; }
 
-    /// <summary>Gets the sources, prerequisites, downloads, connections, mise tools, PowerShell modules, and the use of Homebrew, which <see cref="PackageSetup"/> installs.</summary>
+    /// <summary>Gets the declared Nix release, or <see langword="null"/> when the file has no <c>nix</c> section.</summary>
+    public NixDaemonDeclaration? Nix => Setup.Nix;
+
+    /// <summary>Gets the sources, prerequisites, downloads, connections, mise tools, PowerShell modules, the use of Homebrew, and the Nix release, which <see cref="PackageSetup"/> installs.</summary>
     internal PackageSetupDeclaration Setup { get; }
 
     /// <summary>Reads and validates the configuration under <paramref name="root"/> without following symbolic links.</summary>

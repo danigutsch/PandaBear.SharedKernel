@@ -72,6 +72,33 @@ public sealed class CodeMetricsCliTests
     }
 
     [Fact]
+    public async Task Measures_the_other_projects_when_one_does_not_build()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var scope = new TemporaryDirectory();
+        var framework = FormattableString.Invariant($"net{Environment.Version.Major}.0");
+        foreach (var (name, body) in new[] { ("broken", "missing"), ("good", "n") })
+        {
+            var directory = Directory.CreateDirectory(Path.Combine(scope.Path, name)).FullName;
+            await File.WriteAllTextAsync(Path.Combine(directory, "Sample.csproj"),
+                $"<Project Sdk='Microsoft.NET.Sdk'><PropertyGroup><TargetFramework>{framework}</TargetFramework></PropertyGroup></Project>", ct);
+            await File.WriteAllTextAsync(Path.Combine(directory, "Sample.cs"), "public class Counter { public int Read(int n) => " + body + "; }", ct);
+            var restore = await CodeMetricsProcess.Run(scope.Path, "restore", Path.Combine(name, "Sample.csproj"));
+            restore.ShouldSucceed();
+        }
+
+        // Act
+        var measured = await CodeMetricsProcess.RunTool(
+            scope.Path, "broken/Sample.csproj", framework, "broken.json", "good/Sample.csproj", framework, "good.json");
+
+        // Assert
+        measured.ExitCode.ShouldBe(1, measured.Error);
+        File.Exists(Path.Combine(scope.Path, "good.json")).ShouldBeTrue("One build measures every project, so a project that fails must not stop the others.");
+        File.Exists(Path.Combine(scope.Path, "broken.json")).ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Check_preserves_policy_when_output_resolves_to_input()
     {
         // Arrange

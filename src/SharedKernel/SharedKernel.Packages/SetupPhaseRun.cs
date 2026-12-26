@@ -34,13 +34,39 @@ internal sealed class SetupPhaseRun(bool allowElevation)
         }
     }
 
-    /// <summary>Ends the elevated part of the run. A failure is recorded, and the rest of the run must then not start.</summary>
+    /// <summary>Creates the error of a run that stopped while <c>sudo</c> still has its cached credentials.</summary>
+    /// <param name="detail">Why <c>sudo</c> did not forget them.</param>
+    /// <param name="cause">Why the run stopped.</param>
+    public static InvalidOperationException CredentialsStay(string? detail, Exception cause) =>
+        new($"The run stopped, and sudo did not forget its cached credentials: {detail} Run sudo -k. The run stopped because of this: {cause.Message}", cause);
+
+    /// <summary>
+    /// Runs elevated work and then removes the cached credentials, also when the work is canceled or fails. When they stay after work
+    /// that ended, that is recorded, and the rest of the run must not start.
+    /// </summary>
+    /// <param name="work">The elevated work.</param>
     /// <param name="end">Removes the cached credentials.</param>
-    /// <param name="cancellationToken">Cancels the work.</param>
     /// <returns>Whether the rest of the run can start.</returns>
-    public async Task<bool> EndElevation(Func<CancellationToken, Task<Result>> end, CancellationToken cancellationToken)
+    /// <exception cref="InvalidOperationException">The work was canceled or failed, and the credentials stay.</exception>
+    public async Task<bool> Elevated(Func<Task> work, Func<CancellationToken, Task<Result>> end)
     {
-        var ended = await end(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await work().ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            // WHY: The canceled token of the run would stop sudo -k too, and the credentials would stay for any later program.
+            var forgotten = await end(CancellationToken.None).ConfigureAwait(false);
+            if (forgotten.IsSuccess)
+            {
+                throw;
+            }
+
+            throw CredentialsStay(forgotten.ErrorDetails.Detail, exception);
+        }
+
+        var ended = await end(CancellationToken.None).ConfigureAwait(false);
         if (ended.IsFailure)
         {
             var step = new PackageSetupStep(PackageSetupPhase.Elevation, "make sudo forget its cached credentials", PackageChangePrivilege.Unprivileged);

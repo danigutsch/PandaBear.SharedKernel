@@ -101,6 +101,8 @@ dotnet repo verify-devcontainer --exec "dotnet --version" --exec "git --version"
 | `seed-drift` | Compares selected write-once files with the current catalog. See [Comparing write-once files](#comparing-write-once-files). |
 | `check-tracked` | Runs configured check lanes against nonempty Git-index selections. See [Repository checks](#repository-checks). |
 | `verify-commit-signatures --base <ref> --head <ref>` | Verifies the submitted commits with the protected base's SSH signers. See [Verifying signed commits](#verifying-signed-commits). |
+| `signing sign-head`, `signing sign-branch` | Sign the commits of an agent with your own key; preview unless `--force` is given. See [Signing the commits of an agent](#signing-the-commits-of-an-agent). |
+| `signing create-key`, `signing verify-key`, `signing import-web-flow-key` | Create an SSH signing key for an agent, check that a GitHub account lists it, and import the keys that GitHub signs website commits with. See [Managing signing keys](#managing-signing-keys). |
 | `verify-retired-signer --allowed-signers <path> --public-key <path>` | With `--lost-before <yyyyMMdd>` or `--compromised`, verifies that a retired SSH signing key is no longer trusted. See [Verifying a retired signing key](#verifying-a-retired-signing-key). |
 | `verify-signer-labels --file <path> --pattern <pattern>` | Verifies that the key comments of an allowed signers file follow a naming pattern. See [Verifying signer labels](#verifying-signer-labels). |
 | `verify-publication` | Checks a staged policy, Git paths, and index blobs before publication. See [Publication guard](#publication-guard). |
@@ -128,11 +130,12 @@ dotnet repo verify-devcontainer --exec "dotnet --version" --exec "git --version"
 | `verify-devcontainer` | Starts the dev container of the root, runs each `--exec` command in it, and removes it; see [Dev container validation](#dev-container-validation). |
 
 `github` commands other than the read-only `verify-environment-protection`, `baseline apply`,
-`automation publish-result`, and `dependency submit` preview their changes unless
-`--force` is given. Lines that describe previewed changes start with `preview:`. The `publish-result`
+`automation publish-result`, `dependency submit`, `signing sign-head`, `signing sign-branch`, and
+`signing import-web-flow-key` preview their changes unless `--force` is given. Lines that describe previewed changes start with `preview:`. The `publish-result`
 preview names the repository, base SHA, branch, and changed paths; the `dependency submit` preview names
 the snapshot, its size, and the endpoint. Every command except `verify-podman-dns`, `run-isolated-podman`,
-`run-with-budget`, `github link-subissue`, and `github verify-environment-protection` takes `--root <path>`,
+`run-with-budget`, `github link-subissue`, `github verify-environment-protection`, `signing create-key`,
+`signing verify-key`, and `signing import-web-flow-key` takes `--root <path>`,
 which defaults to the current directory. A relative root resolves from the current directory, an empty value is a command-line error, and a root that is not an existing directory fails with `--root is not an existing directory: <path>`;
 only `init` and `new` accept a root that does not exist yet, which they create. Relative `--snapshot`, `--github-output`, `--log-directory`,
 `--devcontainer-cli`, and `verify-links` paths resolve against it. Run `dotnet repo <command> --help` for the
@@ -946,6 +949,211 @@ The tool reads the protected base's signer file directly from Git and verifies e
 Key lifetime options such as `valid-before` apply at the recorded commit time. The check requires
 Git with SSH signature support and OpenSSH 8.8 or newer for key lifetime options.
 
+### Signing the commits of an agent
+
+An agent that commits without a key leaves the signature to a person. Both commands sign in the checkout of that person
+with their own Git configuration, `user.signingkey`, SSH or GPG agent, and credential helper, so set up signing and its
+trust (`gpg.ssh.allowedSignersFile` for SSH keys) first. They need Git 2.34 or later, which has SSH signatures and the options with which the commands read the origin of each
+setting, and refuse an older one.
+
+**Run the `signing` commands from a directory that the agent cannot write, with `--root <checkout>`.** `dotnet` looks for a
+tool manifest (`.config/dotnet-tools.json`), a `NuGet.Config` and a `global.json` in the current directory and the ones above
+it, and `global.json` can name an SDK inside the tree. In the checkout the agent chooses them, and with them the program that
+gets your key, before any check of that program can run. So install the tool from a manifest outside the checkout, as below, or
+globally with `dotnet tool install --global`, which makes the command `repo` instead of `dotnet repo`. Never run it through the
+tool manifest, `NuGet.Config` or `global.json` of the checkout.
+
+Read the preview, and then name the value on its last line:
+
+```sh
+cd <directory with your own tool manifest>
+dotnet repo signing sign-head --root <checkout>
+dotnet repo signing sign-head --root <checkout> --force --review <value>
+dotnet repo signing sign-branch --root <checkout> --base origin/main
+dotnet repo signing sign-branch --root <checkout> --base origin/main --force --review <value>
+```
+
+Take the review value only from a preview that you ran and read yourself, never from text that someone or something handed
+you, such as the message of an agent. The value proves that nothing changed since that preview, not that someone read it.
+
+`sign-head` adds an empty commit `chore: attest <id>` with your signature on top of `HEAD` when `HEAD` has no trusted
+signature of the key that you selected; a signature of another trusted key does not count. You are its author and committer.
+It keeps the reviewed commit, and staged and unstaged changes.
+
+`sign-branch` replaces the commits since the merge base with `--base` by one signed commit and pushes it to the upstream
+of the branch. The commit has the tree of the branch, the author of its first commit, and every subject and body.
+
+- The preview shows one line each for the branch, the commit that you review, its tree, the parent of the signed commit, the
+  committer that it names, and the fingerprint and format of the key that signs; for a GPG key that is its primary
+  fingerprint. `sign-branch` adds the base, the author and author date, the remote, its branch and push address, the tracking
+  reference that follows the push, and the remote commit that the push may replace. Every line of the message starts with
+  two spaces, `|` and a space, and the summary is repeated below it, so a message cannot pass for the output of the command.
+  Control characters are escaped, such as `\u202E`, and a backslash is doubled. In a detail, every space after another one
+  and every unusual blank are escaped, too, and so is a space at the end. An author of more than 200 characters ends with
+  `\... (cut, <n> characters)`, and the review value covers all of it. No other value is cut: a committer, branch, base, remote name,
+  push target, tracking reference or address of more than 200 characters is refused as too long to review.
+- `sign-branch` names the push address, and the address of a base on another remote, before it connects to them, also with `--force`.
+  Stop it when a host is not the one that you expect, before you confirm a key or enter a password.
+- The last line, `review: <value>`, is a SHA-256 of everything that the preview shows. `--force` requires the complete value
+  with `--review`. Before it signs, changes a reference or pushes, the run reads everything again and is refused when anything
+  differs, such as a commit that was added, another push target, tracking reference or address, another base, committer or key, or a newer remote
+  commit. Preview and review again then. When nothing is left to sign, the run names the commit that has your signature
+  and changes nothing, whichever value it got.
+- `--base` takes a full commit id or a remote-tracking branch, such as `origin/main`. A local branch is refused, and so is a
+  name that a local branch or a tag shares with the remote-tracking branch.
+- The checkout can move a remote-tracking branch, so `sign-branch` asks the remote for the branch of that name and
+  refuses the base when the parent of the signed commit is not in it. When the remote has a newer commit that you did not
+  fetch, fetch it first. A base on the remote that receives the push is checked at the push address. A base on another remote is
+  checked at the address that this remote fetches from, which follows the same rules as a push address and is shown as
+  `base address`. The name must belong to exactly one configured remote.
+- With a base on another remote, `sign-branch` also asks the push address for its default branch and for the branch with the
+  name of the base. When neither of them nor the upstream branch has the parent of the signed commit, the preview shows a
+  line `warning:` right above the review line, because the push may publish commits before the base that the push remote does
+  not have. A fork that is behind gets this warning, too.
+- When a remote pushes to a fork through `pushurl`, the fork must have the base. Otherwise update the branch of the fork, or add
+  the original repository as a remote of its own and use its branch, such as `--base upstream/main`.
+- A commit id as the base cannot be checked: the preview shows a line `warning:` right above the review line. Everything before
+  such a base is published without being shown.
+- A preview of `sign-branch` contacts the remote to read its branch, and that of the base. Neither preview signs, pushes or changes a reference.
+- `sign-branch` refuses a branch or upstream named `main` or `master`, the base branch, the default branch of the remote, a
+  branch without a remote-tracking upstream, and staged changes. Unstaged changes and untracked files are no obstacle
+  and stay as they are: the signed commit has the tree of the reviewed one, and the run neither compares nor changes a file of the working tree.
+- The upstream branch does not have to exist: the preview then shows `remote commit: none (the branch is created)`, and the push
+  succeeds only while the remote still has no branch of that name. A branch that appeared since is refused. The upstream
+  branch must have the name of the local branch then. A remote without a default branch is refused, because a first branch
+  would become the default: publish the default branch first. Configure the
+  upstream of a branch that was never pushed with `git config branch.<name>.remote <remote>` and
+  `git config branch.<name>.merge refs/heads/<name>`, because `git branch --set-upstream-to` needs a fetched branch. There is no
+  option for the remote, so the destination always comes from one place. When a fetched branch is gone from the remote, remove
+  its tracking reference first, for example with `git fetch --prune`.
+- A shallow repository is refused, because it hides commits. Fetch the full history with `git fetch --unshallow`.
+- A remote branch that exists must be at the commit that you fetched, and your branch must contain it. The push has a lease on that
+  commit, so a commit that someone else pushes is never replaced: fetch and review it, then run the command again.
+- The signed commit is kept under `refs/signing/` until the push is confirmed. After a refused push, or an answer that was
+  lost, preview and run the command again: it continues with the same commit when your selected key signed it, and its tree, parent,
+  author and message are those of the preview. After a change of the key or of your name it signs again. When the branch
+  gets new commits first, the reference of the earlier attempt stays; list such references with
+  `git for-each-ref refs/signing`.
+- The upstream needs exactly one push address: an `https://` URL without a user name, or an `ssh://` URL or `host:path`
+  without a password and with a user name of at most 64 characters. Every other address is refused, such as `http://`, `git://`, `file://`, a local path or a remote
+  helper like `ext::`. Set `remote.<name>.pushurl` to the final address when several `insteadOf` rules apply to it.
+- With a GPG key, `user.signingkey` can be a fingerprint, a key ID or an address, but it must select exactly one secret key.
+  The key must be certified in your keyring: a good signature of a key with unknown validity is not trusted. Your own
+  `gpg.minTrustLevel` applies when it is stricter. Keys of `gpg.format=x509` are not supported.
+
+#### What the repository cannot decide
+
+Whoever made the commits can also write the working tree and `.git`. Both commands list the configuration first and refuse
+the run when the configuration of the repository or of its worktree has one of these settings. Keep them in your global or
+system configuration, or in `GIT_CONFIG_*` variables. A setting for one repository can stay in your global configuration in a
+file that `[includeIf "gitdir:<path>/"]` includes:
+
+- `alias.*`, because Git runs `alias.credential-<name>` for a credential helper `<name>` that is not installed
+- `credential.*`, `filter.*`, `gpg.*`, `hook.*`, `http.*`, `include.*`, `includeIf.*`, `protocol.*` and `url.*`
+- `lfs.*`, except `lfs.repositoryformatversion` and `lfs.<url>.access`, which Git LFS writes itself
+- `core.alternateRefsCommand`, `core.askPass`, `core.gitProxy` and `core.sshCommand`
+- `extensions.partialClone`, `push.gpgSign`, `ssh.variant` and `user.signingkey`
+- `remote.*.receivepack`, `remote.*.uploadpack`, `remote.*.vcs`, `remote.*.proxy`, `remote.*.promisor` and
+  `remote.*.partialCloneFilter`, so a partial clone is refused
+
+The message shows a subsection as `*`, because it can hold a credential; `git config --local --name-only --list` shows the
+names, and with `--worktree` instead of `--local` those of the worktree. The own values of `core.fsmonitor` and
+`push.pushOption` have no effect. A `core.hooksPath` of the repository, such as the one the baseline sets when it manages
+[hooks](#repository-baseline), is no obstacle: the commands run no hook file, whichever directory is configured.
+
+Your global or system configuration, and every file that it includes, must be outside of the working tree and the Git
+directory, also when only a link leads there. That matters for a repository with your dotfiles: an agent that can write it can
+write your configuration, so its commits cannot be signed with a configuration that is linked into it.
+
+A file of `gpg.ssh.allowedSignersFile`, `gpg.ssh.revocationFile` or an SSH `user.signingkey` inside the working tree or the
+Git directory is refused, too, also when only a link leads there.
+
+A program inside the working tree or the Git directory is refused as well, also when your own configuration names it or only
+a link leads there. This covers `gpg.program`, `gpg.*.program`, `core.sshCommand`, `core.askPass`, `core.gitProxy`,
+`core.editor`, `credential.helper`, `credential.*.helper` and `hook.*.command` of your configuration, and the variables
+`GIT_SSH`, `GIT_SSH_COMMAND`, `GIT_ASKPASS`, `SSH_ASKPASS`, `GIT_EDITOR` and `GIT_PROXY_COMMAND`. The programs `gpg`,
+`gpgsm`, `ssh` and `ssh-keygen`, which Git starts when no setting names another one, are looked up in the `PATH` as well:
+
+- A name without a directory is looked up in the `PATH` that Git gets, and refused when it is a link into the repository. A
+  credential helper without `!` is looked up as `git-credential-<name>`. A name that is not in the `PATH` is accepted, also when
+  Git finds it in its own program directory.
+- A relative path starts at the top directory of the working tree, so it is refused. That holds for a credential helper
+  without `!` that is not an absolute path, too.
+- `~/` stands for your home directory, and `~name/` is refused as a relative path. `~/` counts where Git or a shell expands it: in `gpg.program`, `gpg.*.program`, `core.sshCommand`,
+  `core.editor`, `hook.*.command`, a credential helper with `!`, `GIT_SSH_COMMAND` and `GIT_EDITOR`. Git before 2.51 does not
+  expand it in the `gpg` settings, so a file under a directory `~` of the working tree is refused there. In the other settings
+  and variables, and in quotes, `~/` is a relative path.
+- In a shell command, which is the value of `core.sshCommand`, `core.editor`, `hook.*.command`, `GIT_SSH_COMMAND`, `GIT_EDITOR`
+  or a credential helper with `!` or an absolute path, words such as `NAME=value` before the program are skipped. After `env`,
+  `exec`, `command` or `nohup`, every later word that is neither an option nor `NAME=value` is checked as well, because an
+  option such as `env -u NAME` takes the word after it. The first `sh`, `bash`, `zsh` or `dash` ends these words. After it,
+  only the script is checked, which is the first word that is neither an option nor `NAME=value`: its name is a relative
+  path.
+
+Nothing else of a shell command is followed: not the text after `sh -c` or after another option of one dash with a `c`, such
+as `bash -norc`, a value that is attached to an option, such as `env -S<command>` or `env --split-string=<command>`, the
+script after an option of a shell that takes a value, such as `bash --rcfile <file> <script>`, a word after an option value
+that has the name of a shell, such as `env -u sh`, what
+comes after an operator such as `;`, `&&` or `|`, a function such as `!f() { ...; }; f`, or what another program starts. A path
+with a shell variable is refused. Other arguments are not checked: do not configure one that names a file of the repository
+to run.
+
+No program is looked up in the repository: the commands and everything that they start get a `PATH` without relative directories and
+without those inside the working tree or the Git directory, such as an activated `.venv/bin` or `node_modules/.bin`. Every
+step uses the repository that was checked, also when `core.worktree` leads to another one, and a run stops when the files of a
+linked worktree lead to another repository by the time that it changes a reference. A run is refused when its directory
+is not in the working tree that the repository names.
+
+#### Exit codes of the signing commands
+
+| Command | 0 | 1 | 2 |
+| --- | --- | --- | --- |
+| `sign-head` | `HEAD` has a trusted signature of your selected key, or got it. | The preview found a commit to sign. | The run was refused or a step failed; the branch is as before. |
+| `sign-branch` | The branch is one commit with your signature on the remote. | The preview found commits to sign. | The run was refused or a step failed. The message says when the commit is published and only the local branch did not follow. |
+| `create-key` | The key pair exists, matches and belongs only to you. | Not used. | No key is ready. |
+| `verify-key` | The account lists the key. | The account does not list the key. | An input is invalid, or GitHub gave no complete answer. |
+| `import-web-flow-key` | The keyring has the current key with a certification. | A step is left: the import, or after it the certification, also with `--force`. | The file or the key in the keyring was refused, or `gpg` failed. |
+
+A command-line error, such as `--force` without `--review`, a missing `--root` directory, and a cancellation also exit
+with 1, as in every command of the tool.
+
+A local Git call has 30 seconds; signing and each call to the remote have five minutes, so that you can confirm a key. A
+refusal quotes at most 20 lines that a failed local Git command wrote. It names a failed call to the remote without its text.
+
+### Managing signing keys
+
+Run these commands from a directory outside the checkout, too, as described in
+[Signing the commits of an agent](#signing-the-commits-of-an-agent). They take no `--root`: a relative path resolves from the
+current directory.
+
+```sh
+cd <directory with your own tool manifest>
+dotnet repo signing create-key --path ~/.config/agent/signing --comment agent@example.com
+dotnet repo signing verify-key --account example-agent --public-key ~/.config/agent/signing.pub
+dotnet repo signing import-web-flow-key --file web-flow.gpg
+dotnet repo signing import-web-flow-key --file web-flow.gpg --force
+```
+
+- `create-key` writes an Ed25519 key without a passphrase, readable and writable by only its owner, and its `.pub` file,
+  and prints the public key. Whoever can read the file can sign with it. The command never replaces a private key: a run
+  with an existing key checks it and its `.pub` file, which it derives when it is missing. A `.pub` file whose private key
+  is gone is kept under another name. The key must be a regular file of yours with mode 0600, not a link, in a directory of
+  yours that neither the group nor others can write. On macOS, root passes the check of the directory's owner. The command needs Unix
+  file permissions.
+- `create-key` and `import-web-flow-key` start no program of a checkout around the current directory or the path that you name.
+- `verify-key` compares the public key with the
+  [public signing keys](https://docs.github.com/en/rest/users/ssh-signing-keys) of a GitHub account and sends no token. The
+  file must hold one key on one line. A listed key is not enough for a verified commit: its committer address must also be a
+  [verified address](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification)
+  of the account.
+- `import-web-flow-key` lets Git check the signatures of the commits that GitHub makes on its website. The file, a copy of
+  <https://github.com/web-flow.gpg>, must hold the current key `968479A1AFF927E37D1A566BB5690EEEBB952194`, and the only other
+  key that it may hold is the older `5DE3E0509C47EA3CF04A42D34AEE18F83AFDEB23`. The tool contains both fingerprints. A
+  preview runs `gpg` to read the file and the keyring, and `--force` imports the file. The command prints the `gpg` command
+  that certifies the current key and never runs it, because that is your decision. Without a certification the signature is
+  good but the validity of the key unknown: `git log --format=%G?` shows `U`, and `git verify-commit` accepts it unless
+  `gpg.minTrustLevel` is `marginal` or higher.
+
 ### Verifying a retired signing key
 
 `verify-retired-signer` checks an [allowed signers file](https://man.openbsd.org/ssh-keygen#ALLOWED_SIGNERS) after a
@@ -1375,8 +1583,8 @@ unverified engine teardown retains the rendezvous for diagnosis.
 | Code | Meaning |
 | --- | --- |
 | 0 | Success, including previews and a healthy or inapplicable Podman state. |
-| 1 | Verification failure or drift, a remaining grant for `verify-retired-signer`, invalid text encoding or JSON, a line-ending, link, Gherkin, or target framework finding, a license exception finding, baseline drift or a baseline conflict (also in a preview), stale or unverifiable Podman DNS state, invalid configuration, a file, Git, or GitHub error, a rejected dependency submission, a failed dev container start, command, or CLI bootstrap, a command-line error, or cancellation. |
-| 2 | `verify-retired-signer` cannot verify an input, or `verify-signer-labels` cannot read its file. |
+| 1 | Verification failure or drift, a remaining grant for `verify-retired-signer`, a step that `signing` has left, invalid text encoding or JSON, a line-ending, link, Gherkin, or target framework finding, a license exception finding, baseline drift or a baseline conflict (also in a preview), stale or unverifiable Podman DNS state, invalid configuration, a file, Git, or GitHub error, a rejected dependency submission, a failed dev container start, command, or CLI bootstrap, a command-line error, or cancellation. |
+| 2 | `verify-retired-signer` cannot verify an input, `verify-signer-labels` cannot read its file, or a `signing` command refused to run; see [its exit codes](#exit-codes-of-the-signing-commands). |
 | 130, 143 | Ctrl+C or SIGTERM during start-up, or the command did not stop within its shutdown window. |
 
 `run-isolated-podman` also returns any nonzero child exit code.
@@ -1388,8 +1596,23 @@ unverified engine teardown retains the rendezvous for diagnosis.
   `FORGEJO_TOKEN`, `GH_ENTERPRISE_TOKEN`, and `GITHUB_ENTERPRISE_TOKEN`.
 - Git and Docker start from the first absolute `PATH` entry that holds them, never from the current directory
   or a relative or empty `PATH` entry.
-- Git starts with `GIT_TERMINAL_PROMPT=0`, without `SSH_ASKPASS` or any inherited `GIT_*` variable, with bounded
+- Except for `signing`, Git starts with `GIT_TERMINAL_PROMPT=0`, without `SSH_ASKPASS` or any inherited `GIT_*` variable, with bounded
   output, and with 30 seconds for each call.
+- `signing sign-head` and `signing sign-branch` deliberately use your own Git configuration, signing key, agent and credential
+  helper, including settings in `GIT_CONFIG_*` variables. They refuse the settings of the repository that could choose a key,
+  trust, a program or the destination, see [What the repository cannot decide](#what-the-repository-cannot-decide), and
+  repeat the check before they sign and before they push.
+    - Not used, whoever configured it: hook files, also those of your own `core.hooksPath`, a file system monitor, push
+      options, replacement objects, grafts, the commit graph, and the fetch of missing objects from a promisor remote. A Git LFS `pre-push` hook does not run either, so push new LFS objects before you sign.
+    - Used as you configured it: the signing program, trusted keys, credential helper, SSH command, proxy, `insteadOf` rules,
+      and `hook.<name>.command` hooks of Git versions that have them. No filter driver runs.
+    - Printed for your review, because the repository can choose them: the push address, the base and its address, the tracking reference, and the committer when the
+      repository sets `user.name` or `user.email`. The value of `--review` covers them.
+    - Not covered: how `dotnet` finds this tool, so run it from outside the checkout; a message line that is so wide that the terminal
+      wraps it; and a process that changes the repository while a run is active, between a check and the step after it.
+    - The token variables above are removed also for the push: a credential helper needs a stored login. Other inherited
+      `GIT_*` variables, such as `GIT_DIR` of a hook, are removed, and a `GIT_CONFIG_COUNT` of 1000 or more is refused. The push
+    address reaches Git in its environment and is never an argument.
 - `verify-devcontainer` checks each downloaded archive against the hash pinned in the tool before reading it,
   and extracts only regular files to fixed paths: `bin/node` and the entries under `package/`. Links and
   entries with empty, `.`, or `..` segments fail the bootstrap.

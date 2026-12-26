@@ -390,6 +390,8 @@ jobs:
           sparse-checkout-cone-mode: true
       - name: Set up the SDK
         uses: ./tool-source/.github/actions/setup-dotnet-tool
+        with:
+          cache: false
       - name: Download the selection CI tool
         uses: ./tool-source/.github/actions/download-selection-tool
         with:

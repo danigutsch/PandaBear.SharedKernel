@@ -3,9 +3,11 @@
     <PropertyGroup>
         <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
         <PackageId>PandaBear.SharedKernel.Processes</PackageId>
-        <Description>Child process execution and PATH-only executable resolution: a process runner abstraction, a runner that kills the process tree on cancellation, and a bounded runner with time and output limits.</Description>
-        <PackageTags>processes;command-line;executables;shared-kernel;dotnet</PackageTags>
+        <Description>Child process execution and PATH-only executable resolution: a process runner abstraction, a runner that kills the process tree on cancellation, a bounded runner with time and output limits, a sudo runner with a fixed environment, and the replacement of a Linux process.</Description>
+        <PackageTags>processes;command-line;executables;sudo;shared-kernel;dotnet</PackageTags>
         <PackageReadmeFile>README.md</PackageReadmeFile>
+        <!-- execv takes a vector of raw argument pointers. -->
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     </PropertyGroup>
 
     <ItemGroup>

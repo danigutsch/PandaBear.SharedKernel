@@ -67,11 +67,22 @@ var output = await runner.Run(startInfo, forward: null, cancellationToken);
   `DisableBuildServers` sets the variables of `BuildServerOptOut` (`UseSharedCompilation=false`,
   `MSBUILDDISABLENODEREUSE=1`, and `DOTNET_CLI_USE_MSBUILD_SERVER=false`) over inherited values, so a child that builds
   .NET code leaves no compiler server, MSBuild node or MSBuild server running after it exits.
+- `SudoProcessRunner` runs each program through `/usr/bin/sudo` and `env -i` with a fixed `PATH`, `LC_ALL=C`, and the
+  variables that the caller gives it, such as `DEBIAN_FRONTEND`, so nothing in the caller's environment selects or changes
+  what runs elevated. It refuses a program whose path is not absolute or contains `=`, which `env` would read as a variable.
+  With `NonInteractive` it passes `-n`, so a preview fails instead of asking for a password. The caller
+  decides whether elevation is allowed, and calls `Forget` when its elevated work ends, also after a failure or a
+  cancellation: it runs `sudo -k`, so no later program can elevate with the cached credentials, and returns why they may
+  stay, or `null`. `MayHaveCredentials` says whether they may still be cached. Pass `CancellationToken.None` there, because a canceled token would leave the credentials in place.
+- `ProcessReplacement.ForwardArguments` replaces a Linux process with another program (`execv`), for a wrapper that
+  prepares the environment of one program and then becomes it. The program keeps the process ID, the terminal, and the
+  standard streams, gets the last arguments of the wrapper as their original bytes, and starts with the default action for
+  `SIGPIPE`. It returns only by throwing.
 - `ToolExitCodes` names the exit codes that the command-line tools share: `Success` (0), `Failed` (1) when the answer is no,
   and `NoResult` (2) when the request was refused or the result cannot be known.
 
-The runners pass arguments one by one without a shell. They set no environment; a caller that parses a tool's output
-sets the locale on the start information, as `PandaBear.SharedKernel.Packages` does.
+The runners pass arguments one by one without a shell. Except for `SudoProcessRunner` they set no environment; a caller that
+parses a tool's output sets the locale on the start information, as `PandaBear.SharedKernel.Packages` does.
 
 ## Package identity and availability
 
