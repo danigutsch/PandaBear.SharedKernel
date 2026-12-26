@@ -18,6 +18,7 @@ public sealed class CommitSignerConfigurationTests
     [InlineData("core.askPass", "core.askpass")]
     [InlineData("core.alternateRefsCommand", "core.alternaterefscommand")]
     [InlineData("credential.helper", "credential.helper")]
+    [InlineData("alias.credential-synthetic", "alias.credential-synthetic")]
     [InlineData("credential.https://user:secret-marker@example.invalid.helper", "credential.*.helper")]
     [InlineData("url.https://user:secret-marker@example.invalid/.insteadOf", "url.*.insteadof")]
     [InlineData("url.ssh://git@example.invalid/.pushInsteadOf", "url.*.pushinsteadof")]

@@ -27,6 +27,9 @@ public sealed class CommitSignerProgramTests
     [InlineData("core.sshCommand", "nohup \"", "\"", "core.sshcommand")]
     [InlineData("core.sshCommand", "sh \"", "\" -v", "core.sshcommand")]
     [InlineData("core.sshCommand", "A=b exec env C=d /bin/bash -e \"", "\"", "core.sshcommand")]
+    [InlineData("core.sshCommand", "env -u NAME \"", "\"", "core.sshcommand")]
+    [InlineData("core.sshCommand", "env -C /tmp -u NAME sh \"", "\"", "core.sshcommand")]
+    [InlineData("core.sshCommand", "exec -a name \"", "\"", "core.sshcommand")]
     [InlineData("credential.helper", "!A=b zsh \"", "\"", "credential.helper")]
     [InlineData("credential.helper", "!dash \"", "\"", "credential.helper")]
     [InlineData("hook.secret-marker.command", "A=b \"", "\" --option", "hook.*.command")]
@@ -92,6 +95,9 @@ public sealed class CommitSignerProgramTests
     [InlineData("credential.helper", "!sh -ec tools/program")]
     [InlineData("credential.helper", "!A=b")]
     [InlineData("core.sshCommand", "env")]
+    [InlineData("core.sshCommand", "env -u NAME program")]
+    [InlineData("core.sshCommand", "sh ~/program")]
+    [InlineData("core.sshCommand", "env A=b sh -c 'exec tools/program \"$@\"' -")]
     public async Task A_program_name_without_a_directory_is_accepted(string name, string value)
     {
         // Arrange
@@ -113,6 +119,10 @@ public sealed class CommitSignerProgramTests
     [InlineData("credential.helper", "\"/tools/program\"")]
     [InlineData("credential.helper", "~/program")]
     [InlineData("credential.helper", "!sh program")]
+    [InlineData("core.sshCommand", "env -u NAME sh program")]
+    [InlineData("core.sshCommand", "env -u NAME tools/program")]
+    [InlineData("gpg.ssh.program", "~synthetic/program")]
+    [InlineData("core.sshCommand", "~synthetic/program")]
     [InlineData("core.sshCommand", "\"~/program\"")]
     [InlineData("core.sshCommand", "\\~/program")]
     [InlineData("core.askPass", "~/program")]
@@ -264,5 +274,24 @@ public sealed class CommitSignerProgramTests
 
         // Assert
         run.ShouldFail(ToolExitCodes.NoResult, "GIT_ASKPASS: " + Refusal);
+    }
+
+    [UnixTheory]
+    [InlineData("gpg")]
+    [InlineData("gpgsm")]
+    [InlineData("ssh")]
+    [InlineData("ssh-keygen")]
+    [UnsupportedOSPlatform("windows")]
+    public async Task A_program_that_no_setting_names_is_refused_when_the_search_path_leads_into_the_repository(string program)
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithUnsignedHead();
+        repository.LinkIntoCheckout(repository.AddProgramDirectory(program));
+
+        // Act
+        var run = await repository.SignHead();
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, $"{program}: {Refusal}");
     }
 }

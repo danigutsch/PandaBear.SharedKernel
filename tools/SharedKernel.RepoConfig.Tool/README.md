@@ -1034,6 +1034,7 @@ the run when the configuration of the repository or of its worktree has one of t
 system configuration, or in `GIT_CONFIG_*` variables. A setting for one repository can stay in your global configuration in a
 file that `[includeIf "gitdir:<path>/"]` includes:
 
+- `alias.*`, because Git runs `alias.credential-<name>` for a credential helper `<name>` that is not installed
 - `credential.*`, `filter.*`, `gpg.*`, `hook.*`, `http.*`, `include.*`, `includeIf.*`, `protocol.*` and `url.*`
 - `lfs.*`, except `lfs.repositoryformatversion` and `lfs.<url>.access`, which Git LFS writes itself
 - `core.alternateRefsCommand`, `core.askPass`, `core.gitProxy` and `core.sshCommand`
@@ -1056,23 +1057,29 @@ Git directory is refused, too, also when only a link leads there.
 A program inside the working tree or the Git directory is refused as well, also when your own configuration names it or only
 a link leads there. This covers `gpg.program`, `gpg.*.program`, `core.sshCommand`, `core.askPass`, `core.gitProxy`,
 `core.editor`, `credential.helper`, `credential.*.helper` and `hook.*.command` of your configuration, and the variables
-`GIT_SSH`, `GIT_SSH_COMMAND`, `GIT_ASKPASS`, `SSH_ASKPASS`, `GIT_EDITOR` and `GIT_PROXY_COMMAND`:
+`GIT_SSH`, `GIT_SSH_COMMAND`, `GIT_ASKPASS`, `SSH_ASKPASS`, `GIT_EDITOR` and `GIT_PROXY_COMMAND`. The programs `gpg`,
+`gpgsm`, `ssh` and `ssh-keygen`, which Git starts when no setting names another one, are looked up in the `PATH` as well:
 
 - A name without a directory is looked up in the `PATH` that Git gets, and refused when it is a link into the repository. A
   credential helper without `!` is looked up as `git-credential-<name>`. A name that is not in the `PATH` is accepted, also when
   Git finds it in its own program directory.
 - A relative path starts at the top directory of the working tree, so it is refused. That holds for a credential helper
   without `!` that is not an absolute path, too.
-- `~/` stands for your home directory where Git or a shell expands it: in `gpg.program`, `gpg.*.program`, `core.sshCommand`,
+- `~/` stands for your home directory, and `~name/` is refused as a relative path. `~/` counts where Git or a shell expands it: in `gpg.program`, `gpg.*.program`, `core.sshCommand`,
   `core.editor`, `hook.*.command`, a credential helper with `!`, `GIT_SSH_COMMAND` and `GIT_EDITOR`. Git before 2.51 does not
   expand it in the `gpg` settings, so a file under a directory `~` of the working tree is refused there. In the other settings
   and variables, and in quotes, `~/` is a relative path.
 - In a shell command, which is the value of `core.sshCommand`, `core.editor`, `hook.*.command`, `GIT_SSH_COMMAND`, `GIT_EDITOR`
   or a credential helper with `!` or an absolute path, words such as `NAME=value` before the program are skipped. After `env`,
-  `exec`, `command`, `nohup`, `sh`, `bash`, `zsh` or `dash`, the next word that is neither an option nor `NAME=value` is
-  checked as well, and so on while it is one of these. A script name after a shell is a relative path.
+  `exec`, `command` or `nohup`, every later word that is neither an option nor `NAME=value` is checked as well, because an
+  option such as `env -u NAME` takes the word after it. The first `sh`, `bash`, `zsh` or `dash` ends these words. After it,
+  only the script is checked, which is the first word that is neither an option nor `NAME=value`: its name is a relative
+  path.
 
-Nothing else of a shell command is followed: not the text after `sh -c`, the value of an option such as `env -u NAME`, what
+Nothing else of a shell command is followed: not the text after `sh -c` or after another option of one dash with a `c`, such
+as `bash -norc`, a value that is attached to an option, such as `env -S<command>` or `env --split-string=<command>`, the
+script after an option of a shell that takes a value, such as `bash --rcfile <file> <script>`, a word after an option value
+that has the name of a shell, such as `env -u sh`, what
 comes after an operator such as `;`, `&&` or `|`, a function such as `!f() { ...; }; f`, or what another program starts. A path
 with a shell variable is refused. Other arguments are not checked: do not configure one that names a file of the repository
 to run.

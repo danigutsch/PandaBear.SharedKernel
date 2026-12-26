@@ -7,7 +7,8 @@ namespace SharedKernel.Repositories;
 /// Checks the programs that the person configured. Whoever wrote the commits can replace a program inside the repository, also
 /// when the setting itself is outside of it. A name without a directory is looked up in the filtered <c>PATH</c>, and a name
 /// that is not there is accepted. A shell command is not interpreted: only the program that it starts with is checked, after
-/// assignments, and what a launcher such as <c>env</c> or <c>sh</c> starts.
+/// assignments, every word after a launcher such as <c>env</c>, and the script of a shell. The programs that Git starts when
+/// no setting names one are looked up as well.
 /// </summary>
 internal static class SigningPrograms
 {
@@ -27,6 +28,7 @@ internal static class SigningPrograms
     private static readonly string[] CommandVariables = ["GIT_EDITOR", "GIT_SSH_COMMAND"];
     private static readonly string[] Launchers = ["command", "env", "exec", "nohup"];
     private static readonly string[] Shells = ["bash", "dash", "sh", "zsh"];
+    private static readonly string[] DefaultPrograms = ["gpg", "gpgsm", "ssh", "ssh-keygen"];
     private static readonly SearchValues<char> NameCharacters = SearchValues.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz0123456789");
 
     /// <summary>Refuses a program inside the repository that a setting or a variable of the person names.</summary>
@@ -44,6 +46,11 @@ internal static class SigningPrograms
         foreach (var name in PathVariables)
         {
             RequireOutside(git, name, [git.Host.FindVariable(name) ?? string.Empty]);
+        }
+
+        foreach (var name in DefaultPrograms)
+        {
+            RequireOutside(git, name, [name]);
         }
 
         foreach (var name in CommandVariables)
@@ -84,35 +91,51 @@ internal static class SigningPrograms
     private static IEnumerable<string> FindGpgPrograms(SigningGit git, string value) =>
         File.Exists(Path.Join(git.Directory, value)) ? [value, ExpandHome(git, value)] : [ExpandHome(git, value)];
 
-    /// <summary>Returns the program of a shell command and, while that is a launcher, the one that it starts.</summary>
+    /// <summary>
+    /// Returns the program of a shell command. After a launcher, every later word that is neither an option nor an assignment
+    /// can be the program that it starts, because an option such as <c>env -u NAME</c> takes the word after it. The words end
+    /// with the first name of a shell, whose script is the last program. A value that is attached to an option is not read.
+    /// </summary>
     private static IEnumerable<string> FindPrograms(SigningGit git, IEnumerable<string> words)
     {
         var rest = SkipAssignments(words);
-        while (rest is [var program, ..])
+        var isLaunched = true;
+        for (var index = 0; isLaunched && index < rest.Length; index++)
         {
-            yield return ExpandHome(git, program);
-            rest = FindStarted(Path.GetFileName(program), rest[1..]);
+            var word = rest[index];
+            if (index > 0 && (IsOption(word) || IsAssignment(word)))
+            {
+                continue;
+            }
+
+            yield return ExpandHome(git, word);
+            var name = Path.GetFileName(word);
+            if (Shells.Contains(name, StringComparer.Ordinal))
+            {
+                if (FindScript(rest[(index + 1)..]) is { } script)
+                {
+                    yield return ExpandHome(git, script);
+                }
+
+                yield break;
+            }
+
+            isLaunched = index > 0 || Launchers.Contains(name, StringComparer.Ordinal);
         }
     }
 
     /// <summary>
-    /// Returns what a launcher starts, with its arguments. A shell looks for a script in the current directory first, and the
-    /// text after its option <c>-c</c> is not a program.
+    /// Returns the script that a shell runs, or <see langword="null"/>. A shell looks for a script in the current directory
+    /// first, and the text after its option <c>-c</c> is not a program. The first word after the options counts as the
+    /// script, also when it is the value of an option, and every option of one dash with a <c>c</c> counts as <c>-c</c>.
     /// </summary>
-    private static string[] FindStarted(string launcher, string[] arguments)
+    private static string? FindScript(string[] arguments)
     {
-        var isShell = Shells.Contains(launcher, StringComparer.Ordinal);
-        if (!isShell && !Launchers.Contains(launcher, StringComparer.Ordinal))
-        {
-            return [];
-        }
-
         var options = arguments.TakeWhile(static word => IsOption(word) || IsAssignment(word)).ToArray();
-        var started = arguments[options.Length..];
-        return !isShell ? started
-            : Array.Exists(options, static word => !word.StartsWith("--", StringComparison.Ordinal) && IsOption(word) && word.Contains('c', StringComparison.Ordinal)) ? []
-            : started is [var script, .. var rest] && !HasDirectory(script) ? [Here + script, .. rest]
-            : started;
+        return Array.Exists(options, static word => IsOption(word) && !word.StartsWith("--", StringComparison.Ordinal) && word.Contains('c', StringComparison.Ordinal))
+            || arguments.Length == options.Length ? null
+            : HasDirectory(arguments[options.Length]) ? arguments[options.Length]
+            : Here + arguments[options.Length];
     }
 
     private static string[] SkipAssignments(IEnumerable<string> words) => [.. words.SkipWhile(IsAssignment)];

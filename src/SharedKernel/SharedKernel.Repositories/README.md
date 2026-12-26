@@ -49,7 +49,7 @@ foreach (var issue in links.Issues)
   preview, a SHA-256 of everything that it showed, and is refused when anything differs. The signing calls deliberately
   start Git with the configuration, signing agent and credential helper of the person instead of the isolated start above,
   but without forge tokens and without `GIT_*` variables that select another repository. They treat the checkout as
-  untrusted: a key, trust, program, credential, include, Git LFS setting or address rewrite in the configuration of the
+  untrusted: a key, trust, program, alias, credential, include, Git LFS setting or address rewrite in the configuration of the
   repository is refused, and so is a trusted keys file, an SSH key, a file of the person's own configuration or a program that this configuration names inside it,
   directly, through a link or after a launcher such as `env` or `sh`. The rest of a shell command is not checked.
   Start the calling program from outside the checkout. Git 2.34 or later is needed, and a shallow repository is refused. Programs are not looked up in the repository, and no

@@ -2,8 +2,9 @@ namespace SharedKernel.Repositories;
 
 /// <summary>
 /// Keeps the configuration of a repository away from the decisions of the person who signs. Whoever wrote the commits can
-/// also write <c>.git/config</c>, so a setting there must not choose a key, trust, a program or the destination of a push. The
-/// same holds for a file of the person's own configuration that is inside the repository.
+/// also write <c>.git/config</c>, so a setting there must not choose a key, trust, a program or the destination of a push. An
+/// alias counts as a program: Git runs <c>alias.credential-name</c> for a credential helper <c>name</c> that is not installed.
+/// The same holds for a file of the person's own configuration that is inside the repository.
 /// </summary>
 internal static class SigningConfiguration
 {
@@ -11,7 +12,7 @@ internal static class SigningConfiguration
     private const string FileOrigin = "file:";
 
     private static readonly string[] RefusedSections =
-        ["credential.", "filter.", "gpg.", "hook.", "http.", "include.", "includeif.", "protocol.", "url."];
+        ["alias.", "credential.", "filter.", "gpg.", "hook.", "http.", "include.", "includeif.", "protocol.", "url."];
 
     private static readonly string[] RefusedKeys =
     [
