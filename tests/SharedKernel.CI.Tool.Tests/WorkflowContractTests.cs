@@ -767,6 +767,28 @@ public sealed class WorkflowContractTests
     }
 
     [Fact]
+    public void The_coverage_job_restores_nothing_and_keeps_no_package_cache()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var action = File.ReadAllText(Path.Combine(root, ".github", "actions", "setup-dotnet-tool", "action.yml")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        var reusable = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci-reusable.yml")).Replace("\r\n", "\n", StringComparison.Ordinal);
+
+        // Act
+        var coverage = WorkflowJobs.Read(reusable, "coverage");
+
+        // Assert
+        coverage.ShouldNotContain("dotnet restore", StringComparison.Ordinal);
+        coverage.ShouldNotContain("stage-candidate", StringComparison.Ordinal);
+        coverage.ShouldContain(
+            "        uses: ./tool-source/.github/actions/setup-dotnet-tool\n        with:\n          cache: false\n",
+            StringComparison.Ordinal,
+            "Without a restore the packages folder does not exist, and on a cache miss the post step of actions/setup-dotnet fails the job when it saves that folder.");
+        action.ShouldContain("        cache: ${{ inputs.cache }}\n", StringComparison.Ordinal);
+        action.ShouldContain("  cache:\n", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_preview_workflow_is_manual_and_scheduled_and_not_required()
     {
         // Arrange
