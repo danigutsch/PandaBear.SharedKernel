@@ -44,12 +44,15 @@ public sealed class PackagesConfiguration
     /// above it, up to the root of the file system. Above <paramref name="root"/> a sticky directory, such as <c>/tmp</c>, is accepted when the
     /// running account owns <paramref name="root"/>.
     /// </summary>
-    /// <param name="root">The repository root directory.</param>
+    /// <param name="root">
+    /// The repository root directory. Except on Windows, its path must not lead through a symbolic link: resolve it once and pass the result to
+    /// every read of a run and to <see cref="PackageSetupHost"/>, so all of them see the same repository.
+    /// </param>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The validated configuration.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="root"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
-    /// Another account can change the file or a directory above it, the file is missing, larger than 1 MiB, or not a valid configuration of
+    /// Another account can change the file or a directory above it, a symbolic link is on the path, the file is missing, larger than 1 MiB, or not a valid configuration of
     /// version 1, a manager ID or an entry is invalid, a package has more than one owner, <c>minimumReleaseAgeDays</c> is outside 0 to 3650, or
     /// an optional section is invalid.
     /// </exception>

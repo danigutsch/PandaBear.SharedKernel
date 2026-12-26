@@ -21,7 +21,7 @@ internal sealed class NixScenario : IDisposable
     public const string InstallerConfiguration = "include " + Saved + "\nbuild-users-group = nixbld\n";
 
     private static readonly byte[] ArchiveContent = "synthetic archive"u8.ToArray();
-    private readonly TemporaryDirectory _repository;
+    private readonly ConfigurationRepository _repository;
     private readonly TemporaryDirectory _home = new();
 
     /// <summary>Declares the release with the pins of the synthetic archive, any further <paramref name="members"/>, and the <paramref name="others"/> beside it.</summary>
@@ -75,7 +75,7 @@ internal sealed class NixScenario : IDisposable
     }
 
     /// <summary>Writes a file of the repository.</summary>
-    public void WriteRepositoryFile(string path, byte[]? content = null) => ConfigurationRepository.Write(_repository, path, content ?? ArchiveContent);
+    public void WriteRepositoryFile(string path, byte[]? content = null) => ConfigurationRepository.Write(_repository.Path, path, content ?? ArchiveContent);
 
     /// <summary>Plans the setup without changing anything.</summary>
     public async Task<PackageSetupPlan> Plan()

@@ -40,7 +40,7 @@ internal static class ReviewToolHarness
         string root, IProcessRunner runner, bool includeUpdates, Func<string, string?>? resolve = null)
     {
         var token = TestContext.Current.CancellationToken;
-        var declaration = await PackagesConfiguration.Read(root, token);
+        var declaration = await PackagesConfiguration.Read(IO.FilePaths.ResolveLinks(root), token);
         var inventory = new PackageInventory(runner, new ExecutableMap(resolve ?? PackagesToolHarness.ResolveAll));
         var plan = await inventory.Plan(declaration.Packages, token);
         var updates = includeUpdates

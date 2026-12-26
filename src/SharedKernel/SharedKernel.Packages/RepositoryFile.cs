@@ -11,8 +11,8 @@ internal static class RepositoryFile
 {
     private const string Use = "This command can run programs through sudo";
 
-    /// <summary>Reads a file. Only the path of the root may lead through links.</summary>
-    /// <param name="root">The root of the repository.</param>
+    /// <summary>Reads a file.</summary>
+    /// <param name="root">The root of the repository. Except on Windows, its path must not lead through a link.</param>
     /// <param name="file">The file below the root.</param>
     /// <param name="maxBytes">The largest size in bytes.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
@@ -34,13 +34,23 @@ internal static class RepositoryFile
             return OperatingSystem.IsWindows()
                 ? await BoundedReader.ReadFile(path, maxBytes, cancellationToken).ConfigureAwait(false)
                 : OperatingSystem.IsLinux()
-                    ? await TrustedSource.Read(FilePaths.ResolveLinks(root), file, Use, maxBytes, cancellationToken).ConfigureAwait(false)
-                    : await UnixTrustedFile.Read(FilePaths.ResolveLinks(root), file, Use, maxBytes, cancellationToken).ConfigureAwait(false);
+                    ? await TrustedSource.Read(WithoutLinks(root), file, Use, maxBytes, cancellationToken).ConfigureAwait(false)
+                    : await UnixTrustedFile.Read(WithoutLinks(root), file, Use, maxBytes, cancellationToken).ConfigureAwait(false);
         }
         catch (InvalidOperationException exception)
         {
             throw new InvalidOperationException($"{file.Value}: {exception.Message}", exception);
         }
+    }
+
+    /// <summary>Returns the absolute root, which must have no link in its path.</summary>
+    /// <remarks>If each read resolved the links itself, a link that changes between two reads would mix the files of two repositories.</remarks>
+    private static string WithoutLinks(string root)
+    {
+        var path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
+        return Path.TrimEndingDirectorySeparator(FilePaths.ResolveLinks(path)) == path
+            ? path
+            : throw new InvalidOperationException("The path of the root leads through a symbolic link. Resolve it once, and pass the result to every read.");
     }
 
     /// <summary>Requires what <see cref="Read"/> requires of a file, without reading it. A missing file is accepted.</summary>

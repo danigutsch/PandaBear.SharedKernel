@@ -157,6 +157,16 @@ directories that lead to them. A missing key file is an error of its phase, and 
 A checkout made with a umask of 002 is refused: run `chmod g-w` on the named file or directory, and use a umask of 022 when you update that
 checkout. In a user namespace where `/` belongs to `nobody`, every checkout is refused.
 
+Two more checkouts are refused because of where they are:
+
+- One that belongs to another account than the one that runs the tool, also when that is root. A container job that runs as root on a mounted
+  checkout of another account is such a case. Run the tool as the owner, let the job make its own checkout, or give the checkout to the
+  account that runs the tool.
+- One on a mount that shows every file as writable by all, such as a Windows drive inside WSL. `chmod` has no effect there. Copy or clone the
+  repository to a file system with real owners and modes, such as the home directory in the distribution.
+
+The links in the path that `--root` names are resolved once, so every read of a run sees the same repository.
+
 - On Linux the directories stay open while the files are read. On macOS they are checked by path, so an exchange of a directory between
   the check and the opening of the file is not excluded. The file itself is checked again after it is opened.
 - The rule reads owners and permissions. It does not read access control lists, which can give another account more rights.

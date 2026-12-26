@@ -109,4 +109,33 @@ public sealed class UntrustedRepositoryTests
         error.ShouldBe(string.Empty);
         exitCode.ShouldBe(0);
     }
+
+    [LinuxTheory]
+    [InlineData("plan")]
+    [InlineData("apply")]
+    [InlineData("apply --execute --allow-elevation")]
+    public async Task A_linked_root_that_changes_during_the_run_does_not_exchange_the_repository(string command)
+    {
+        // Arrange
+        using SourceRepository repository = new();
+        using TemporaryDirectory other = new();
+        var link = Path.Combine(other.Path, "link");
+        Directory.CreateSymbolicLink(link, repository.Root);
+        var runner = ScriptedProcessRunner.Answering(_ =>
+        {
+            File.Delete(link);
+            Directory.CreateSymbolicLink(link, other.Path);
+            return new ProcessOutput(0, "");
+        });
+
+        // Act
+        var (_, output, error) = await PackagesToolHarness.RunOn(
+            link, new PackageHost(new ExecutableMap(PackagesToolHarness.ResolveAll), runner, runner, repository.Root), command?.Split(' ') ?? []);
+
+        // Assert
+        var printed = output + error;
+        runner.Runs.ShouldNotBeEmpty();
+        printed.ShouldContain($"the key file {Key} does not match keySha256", StringComparison.Ordinal);
+        printed.ShouldNotContain($"{Key} cannot be read", StringComparison.Ordinal);
+    }
 }

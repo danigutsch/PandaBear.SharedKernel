@@ -81,6 +81,22 @@ public sealed class UnixTrustedFileTests
     }
 
     [LinuxFact]
+    public async Task A_linked_root_is_refused()
+    {
+        // Arrange
+        using UnixTrustedFileScenario scenario = new();
+        Directory.CreateSymbolicLink(scenario.PathOf("link"), scenario.PathOf("one"));
+        Func<Task> read = async () =>
+            _ = await UnixTrustedFile.Read(scenario.PathOf("link"), RepositoryPath.Parse("two/file"), Use, 7, TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await read.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe("the root of the repository must be a directory, not a link.");
+    }
+
+    [LinuxFact]
     public void A_file_that_was_exchanged_after_its_check_is_refused()
     {
         // Arrange

@@ -48,5 +48,6 @@ internal static class StepGuard
         or UnauthorizedAccessException
         or TimeoutException
         or SecurityException
+        or PlatformNotSupportedException
         or Win32Exception;
 }

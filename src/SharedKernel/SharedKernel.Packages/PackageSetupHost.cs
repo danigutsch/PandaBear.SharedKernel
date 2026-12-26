@@ -18,7 +18,7 @@ public sealed class PackageSetupHost
     /// Give the client a timeout above ten minutes, which is the limit of one download, and let it follow HTTPS redirects.
     /// </param>
     /// <param name="homeDirectory">The absolute home directory, in which the unprivileged programs start and that search paths are relative to. The root of a file system means that it is unknown; search paths are then a problem of the plan and are not used.</param>
-    /// <param name="repositoryRoot">The absolute directory that key files are relative to.</param>
+    /// <param name="repositoryRoot">The absolute directory that key files are relative to. Except on Windows, its path must not lead through a symbolic link.</param>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">A directory is not an absolute path.</exception>
     public PackageSetupHost(

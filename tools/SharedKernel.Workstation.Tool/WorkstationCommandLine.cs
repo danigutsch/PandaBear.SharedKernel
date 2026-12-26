@@ -55,7 +55,7 @@ internal static class WorkstationCommandLine
         {
             return await action(parseResult.InvocationConfiguration.Output, error).ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException or Win32Exception)
+        catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException or Win32Exception or PlatformNotSupportedException)
         {
             await WriteLines(error, exception.Message).ConfigureAwait(false);
             return ToolExitCodes.NoResult;
