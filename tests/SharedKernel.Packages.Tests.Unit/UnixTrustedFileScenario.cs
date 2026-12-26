@@ -18,7 +18,7 @@ internal sealed class UnixTrustedFileScenario : IDisposable
     /// <summary>Writes the file.</summary>
     public UnixTrustedFileScenario()
     {
-        ConfigurationRepository.Write(_repository, Name, "content"u8.ToArray());
+        ConfigurationRepository.Write(_repository.Path, Name, "content"u8.ToArray());
     }
 
     /// <summary>Gets the root of the repository.</summary>

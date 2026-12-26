@@ -28,7 +28,7 @@ internal static class PackageReviewCommand
             parseResult,
             async (output, error) =>
             {
-                var root = rootOption.GetExistingDirectory(parseResult);
+                var root = PackagesCommandLine.Root(rootOption, parseResult);
                 var options = new UpdatesOptions(
                     parseResult.GetValue(networkOption) ? NetworkAccess.Allowed : NetworkAccess.Denied,
                     parseResult.GetValue(ageOption),

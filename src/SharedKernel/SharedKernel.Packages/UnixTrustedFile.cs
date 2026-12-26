@@ -22,8 +22,10 @@ internal static class UnixTrustedFile
     /// <exception cref="IOException">The file or a directory does not exist or cannot be read.</exception>
     public static async Task<byte[]?> Read(string root, RepositoryPath file, string use, int limit, CancellationToken cancellationToken)
     {
+        const string rootName = "the root of the repository";
         var status = UnixFileStatus.ReadPath(root);
-        TrustedStatus.Require(status, "the root of the repository", use);
+        RequireType(status, UnixFileType.Directory, rootName, "directory");
+        TrustedStatus.Require(status, rootName, use);
         TrustedStatus.RequireAncestors(root, status.IsOwnedByCurrentUser, use);
         var names = file.Value.Split('/');
         for (var count = 1; count < names.Length; count++)

@@ -6,7 +6,7 @@ internal sealed class DesktopScenario : IDisposable
     /// <summary>The native prefix of Homebrew on the platform of a new scenario.</summary>
     public const string Prefix = "/opt/homebrew";
 
-    private readonly TemporaryDirectory _repository;
+    private readonly ConfigurationRepository _repository;
     private readonly TemporaryDirectory _home = new();
 
     /// <summary>Writes a declaration of <paramref name="packages"/> and any further <paramref name="sections"/>, for macOS with Homebrew.</summary>

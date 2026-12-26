@@ -29,7 +29,7 @@ public sealed class PackageConfigurationEdit
     public PackagesConfiguration Configuration { get; }
 
     /// <summary>Opens the repository's package declaration for editing without changing it.</summary>
-    /// <param name="root">The repository root.</param>
+    /// <param name="root">The repository root. Except on Windows, its path must not lead through a symbolic link.</param>
     /// <param name="cancellationToken">Cancels reading the declaration.</param>
     /// <returns>The edit, holding the snapshot that <see cref="Save"/> compares the file with.</returns>
     /// <exception cref="InvalidOperationException">
@@ -83,7 +83,10 @@ public sealed class PackageConfigurationEdit
     /// <param name="replacement">The replacement returned by <see cref="Prepare"/>.</param>
     /// <param name="cancellationToken">Cancels the save before the file is replaced.</param>
     /// <returns>A task that completes when the file is replaced.</returns>
-    /// <exception cref="InvalidOperationException">The path is linked, another edit holds the lock, or the file changed.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The path is linked, another edit holds the lock, the file changed, or another account can change it as <see cref="PackagesConfiguration.Read"/>
+    /// describes.
+    /// </exception>
     public async Task Save(byte[] replacement, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -159,13 +162,14 @@ public sealed class PackageConfigurationEdit
 
     private async Task VerifyOriginal(CancellationToken cancellationToken)
     {
-        var path = ResolvePath(_root);
         byte[]? current;
         try
         {
-            current = await BoundedReader.ReadFile(path, JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false);
+            // WHY: PackagesConfiguration.ReadContent has the same rule, but reports a missing or larger file, which is a change here.
+            current = await RepositoryFile.Read(
+                _root, RepositoryPath.Parse(PackagesConfiguration.RelativePath), JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+        catch (FileNotFoundException exception)
         {
             throw Changed(exception);
         }

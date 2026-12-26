@@ -232,6 +232,10 @@ of the repository a sticky directory, such as `/tmp`, is accepted when the runni
 before they start a program, and each step reads its file under the rule again. A checkout made with a umask of 002 is refused: run
 `chmod g-w` on the named file or directory, and use a umask of 022.
 
+The path of the root must not lead through a symbolic link. Resolve it once, for example with `FilePaths.ResolveLinks` of
+`PandaBear.SharedKernel.IO`, and pass the result to `PackagesConfiguration.Read` or `PackageConfigurationEdit.Open` and to `PackageSetupHost`, so
+every read of a run sees the same repository. `PackageConfigurationEdit.Save` reads the settings under the rule again before it writes.
+
 On Linux the directories stay open during the read. On macOS they are checked by path, so an exchange between the check and the opening of the
 file is not excluded, and only the file is checked again after it is opened. Access control lists are not read. On Windows only links are
 refused, because nothing there uses `sudo`. The [tool README](../../../tools/SharedKernel.Packages.Tool/README.md#who-may-change-the-repository) has the details.
