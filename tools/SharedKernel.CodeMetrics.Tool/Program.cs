@@ -98,17 +98,17 @@ if (args.Length == 0 || args.Length % 3 != 0)
 }
 
 // WHY: Loading the compiler costs more than measuring a small project, so a scan gives one process many projects.
-return args.Chunk(3).Select(static measured => Measure(measured[0], measured[1], measured[2])).Max();
+using var builds = new BuildBatch([.. args.Chunk(3).Select(static measured => (Path.GetFullPath(measured[0]), measured[1]))]);
+return args.Chunk(3).Select(measured => Measure(builds, measured[0], measured[1], measured[2])).Max();
 
-static int Measure(string measuredProject, string measuredFramework, string reportFile)
+static int Measure(BuildBatch builds, string measuredProject, string measuredFramework, string reportFile)
 {
     if (OutputOverlaps(reportFile, measuredProject))
     {
         return 2;
     }
 
-    var project = Path.GetFullPath(measuredProject);
-    using var build = new ProjectBuild(project, measuredFramework);
+    var build = builds.For(Path.GetFullPath(measuredProject), measuredFramework);
     var buildStatus = build.Run();
     if (buildStatus != 0)
     {

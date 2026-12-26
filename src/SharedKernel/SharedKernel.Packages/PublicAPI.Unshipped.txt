@@ -325,11 +325,12 @@ SharedKernel.Packages.PackageSetupPhase.Prerequisites = 1 -> SharedKernel.Packag
 SharedKernel.Packages.PackageSetupPhase.Remotes = 2 -> SharedKernel.Packages.PackageSetupPhase
 SharedKernel.Packages.PackageSetupPhase.SystemPackages = 3 -> SharedKernel.Packages.PackageSetupPhase
 SharedKernel.Packages.PackageSetupPhase.Connections = 4 -> SharedKernel.Packages.PackageSetupPhase
-SharedKernel.Packages.PackageSetupPhase.Elevation = 5 -> SharedKernel.Packages.PackageSetupPhase
-SharedKernel.Packages.PackageSetupPhase.Tools = 6 -> SharedKernel.Packages.PackageSetupPhase
-SharedKernel.Packages.PackageSetupPhase.Homebrew = 7 -> SharedKernel.Packages.PackageSetupPhase
-SharedKernel.Packages.PackageSetupPhase.AccountPackages = 8 -> SharedKernel.Packages.PackageSetupPhase
-SharedKernel.Packages.PackageSetupPhase.Modules = 9 -> SharedKernel.Packages.PackageSetupPhase
+SharedKernel.Packages.PackageSetupPhase.Nix = 5 -> SharedKernel.Packages.PackageSetupPhase
+SharedKernel.Packages.PackageSetupPhase.Elevation = 6 -> SharedKernel.Packages.PackageSetupPhase
+SharedKernel.Packages.PackageSetupPhase.Tools = 7 -> SharedKernel.Packages.PackageSetupPhase
+SharedKernel.Packages.PackageSetupPhase.Homebrew = 8 -> SharedKernel.Packages.PackageSetupPhase
+SharedKernel.Packages.PackageSetupPhase.AccountPackages = 9 -> SharedKernel.Packages.PackageSetupPhase
+SharedKernel.Packages.PackageSetupPhase.Modules = 10 -> SharedKernel.Packages.PackageSetupPhase
 SharedKernel.Packages.PackageSetupPlan
 SharedKernel.Packages.PackageSetupPlan.IsComplete.get -> bool
 SharedKernel.Packages.PackageSetupPlan.Packages.get -> SharedKernel.Packages.PackagePlanReport!
@@ -363,3 +364,12 @@ SharedKernel.Packages.PackageManagerKind.Winget = 6 -> SharedKernel.Packages.Pac
 SharedKernel.Packages.DeclaredPackages.Only(SharedKernel.Packages.PackageManagerKind manager) -> SharedKernel.Packages.DeclaredPackages!
 SharedKernel.Packages.PackageSetup.Plan(SharedKernel.Packages.PackageManagerKind manager, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackageSetupPlan!>!
 SharedKernel.Packages.PackageInventory.CheckUpdates(SharedKernel.Packages.DeclaredPackages! declared, SharedKernel.Packages.MinimumReleaseAge! minimumAge, SharedKernel.Packages.NetworkAccess access, System.Func<SharedKernel.Packages.UpdateSources!>! createSources, bool includePinned, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackageUpdatesReport!>!
+SharedKernel.Packages.NixDaemonDeclaration
+SharedKernel.Packages.NixDaemonDeclaration.ArchiveDirectory.get -> string?
+SharedKernel.Packages.NixDaemonDeclaration.ArchiveSha256.get -> string!
+SharedKernel.Packages.NixDaemonDeclaration.ExperimentalFeatures.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Packages.NixDaemonDeclaration.InstallerSha256.get -> string!
+SharedKernel.Packages.NixDaemonDeclaration.Release.get -> string!
+SharedKernel.Packages.NixDaemonDeclaration.StateName.get -> string!
+SharedKernel.Packages.PackagesConfiguration.Nix.get -> SharedKernel.Packages.NixDaemonDeclaration?
+const SharedKernel.Packages.NixDaemonDeclaration.DefaultStateName = "sharedkernel" -> string!

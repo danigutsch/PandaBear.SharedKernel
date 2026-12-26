@@ -32,9 +32,13 @@ internal static class GitHubConnections
             $"Set GITHUB_TOKEN before running authenticated GitHub {operation}.");
 
     /// <summary>Creates an owned GitHub client for reads that can use the public API without a token.</summary>
-    public static HttpClient CreateReadClient()
+    public static HttpClient CreateReadClient() => CreateClient(GitHubToken.Find(Environment.GetEnvironmentVariable));
+
+    /// <summary>Creates an owned GitHub client that never sends a token, for public data.</summary>
+    public static HttpClient CreateAnonymousClient() => CreateClient(token: null);
+
+    private static HttpClient CreateClient(string? token)
     {
-        var token = GitHubToken.Find(Environment.GetEnvironmentVariable);
         var handler = CreateHandler();
         try
         {

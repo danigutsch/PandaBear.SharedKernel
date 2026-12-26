@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <PackAsTool>true</PackAsTool>
+        <ToolCommandName>workstation</ToolCommandName>
+        <PackageId>PandaBear.SharedKernel.Workstation.Tool</PackageId>
+        <Description>Converges the parts of a workstation that .config/sharedkernel-workstation.json declares: systemd user units, Windows AC power timeouts, Hyper-V firewall rules of a WSL distribution, ufw rules, libvirt networks, files of the home directory, SSH client hosts, authorized keys, and the SSH listener. Prunes the local rootless Podman, and runs the GitHub CLI with the login that another installation keeps in its keyring.</Description>
+        <RootNamespace>SharedKernel.Workstation.Tool</RootNamespace>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageTags>workstation;systemd;ufw;libvirt;ssh;dotfiles;podman;hyper-v;firewall;gh;dotnet-tool</PackageTags>
+        <IsAotCompatible>true</IsAotCompatible>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="SharedKernel.Workstation.Tool.Tests.Component" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="System.CommandLine" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.CommandLine\SharedKernel.CommandLine.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Convergence\SharedKernel.Convergence.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.InputNormalization\SharedKernel.InputNormalization.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.IO\SharedKernel.IO.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Processes\SharedKernel.Processes.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Workstation\SharedKernel.Workstation.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>

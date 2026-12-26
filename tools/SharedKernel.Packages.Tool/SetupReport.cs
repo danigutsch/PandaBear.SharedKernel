@@ -79,6 +79,7 @@ internal static class SetupReport
         PackageSetupPhase.Tools => "tools",
         PackageSetupPhase.Homebrew => "homebrew",
         PackageSetupPhase.Modules => "modules",
+        PackageSetupPhase.Nix => "nix",
         _ => throw new ArgumentOutOfRangeException(nameof(phase)),
     };
 

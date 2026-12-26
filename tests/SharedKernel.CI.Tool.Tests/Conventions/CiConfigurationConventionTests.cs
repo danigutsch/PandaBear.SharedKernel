@@ -311,4 +311,20 @@ public sealed class CiConfigurationConventionTests
         graph.Tests.ShouldNotBeEmpty();
         uncollected.ShouldBeEmpty("run --coverage fails when a selected test project writes no Cobertura report.");
     }
+
+    [Fact]
+    public void Coverage_records_one_hit_for_each_location()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+
+        // Act
+        using var settings = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "tests", "testconfig.json")));
+        var coverlet = settings.RootElement.GetProperty("platformOptions").GetProperty("Coverlet");
+        var singleHit = coverlet.TryGetProperty("singleHit", out var value) && value.GetBoolean();
+
+        // Assert
+        singleHit.ShouldBeTrue(
+            "Counting every hit is an interlocked increment at each sequence point, which made the tests that run managed cryptography about ten times slower. The coverage gate only asks whether a line was hit.");
+    }
 }

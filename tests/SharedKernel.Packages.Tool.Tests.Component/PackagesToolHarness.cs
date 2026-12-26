@@ -44,7 +44,16 @@ internal static class PackagesToolHarness
     }
 
     /// <summary>Runs the command line with exactly <paramref name="arguments"/> on <paramref name="host"/>, without a terminal.</summary>
-    public static async Task<(int ExitCode, string Output, string Error)> RunOn(string root, PackageHost host, params string[] arguments)
+    public static async Task<(int ExitCode, string Output, string Error)> RunOn(string root, PackageHost host, params string[] arguments) =>
+        await RunUntil(root, host, arguments, TestContext.Current.CancellationToken);
+
+    /// <summary>Runs the command line like <see cref="RunOn"/> until <paramref name="cancellation"/> is canceled.</summary>
+    public static async Task<(int ExitCode, string Output, string Error)> RunUntil(
+        CancellationTokenSource cancellation, string root, PackageHost host, params string[] arguments) =>
+        await RunUntil(root, host, arguments, cancellation.Token);
+
+    private static async Task<(int ExitCode, string Output, string Error)> RunUntil(
+        string root, PackageHost host, string[] arguments, CancellationToken cancellationToken)
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
@@ -52,7 +61,7 @@ internal static class PackagesToolHarness
         var exitCode = await PackagesCommandLine
             .Create(root, host, ReviewToolHarness.RefuseNetwork, terminal)
             .Parse(arguments)
-            .InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
+            .InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, cancellationToken);
         return (exitCode, output.ToString(), error.ToString());
     }
 

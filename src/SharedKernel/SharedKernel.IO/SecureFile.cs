@@ -69,6 +69,33 @@ public static class SecureFile
     public static void WriteAllBytes(string path, ReadOnlySpan<byte> contents, bool overwrite, CancellationToken ct) =>
         Write(path, contents, overwrite, static (bytes, stream) => stream.Write(bytes), ct);
 
+    /// <summary>
+    /// Creates a file with owner-only permissions on Unix from the supplied bytes, unless something already exists at the path. The bytes
+    /// are flushed to disk before the file appears, so that a crash leaves no file or a complete one.
+    /// </summary>
+    /// <param name="path">Destination file in an existing directory.</param>
+    /// <param name="contents">Bytes to write verbatim.</param>
+    /// <param name="ct">Observed before opening the temporary file and before publication.</param>
+    /// <returns>
+    /// Whether this call created the file; <see langword="false"/> when the operating system refused the name because a file, a
+    /// directory or a symbolic link, also a dangling one, has it. That entry is kept and not followed.
+    /// </returns>
+    /// <remarks>On Unix, the filesystem must support hard links. If subsequent temporary-file cleanup
+    /// fails, the exception says whether the destination was published and names the temporary file to remove.</remarks>
+    /// <exception cref="ArgumentException"><paramref name="path"/> is null or empty.</exception>
+    /// <exception cref="IOException">The file cannot be written for a reason other than an existing entry, or temporary-file cleanup failed.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> is canceled.</exception>
+    public static bool TryCreate(string path, ReadOnlySpan<byte> contents, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        ct.ThrowIfCancellationRequested();
+        return Publish(Path.GetFullPath(path), contents, overwrite: false, static (bytes, stream) =>
+        {
+            stream.Write(bytes);
+            stream.Flush(flushToDisk: true);
+        }, ct);
+    }
+
     private static void Write<T>(string path, ReadOnlySpan<T> contents, bool overwrite, ReadOnlySpanAction<T, FileStream> write,
         CancellationToken ct)
     {
@@ -78,29 +105,44 @@ public static class SecureFile
         string fullPath = Path.GetFullPath(path);
         if (!overwrite && File.Exists(fullPath))
         {
-            throw new IOException($"Output file '{fullPath}' already exists. Choose another path or allow overwriting.");
+            throw Exists(fullPath);
         }
 
+        if (!Publish(fullPath, contents, overwrite, write, ct))
+        {
+            throw Exists(fullPath);
+        }
+    }
+
+    private static IOException Exists(string fullPath) =>
+        new($"Output file '{fullPath}' already exists. Choose another path or allow overwriting.");
+
+    /// <summary>Stages the content beside the destination and publishes it. Returns false when an entry has the name and must stay.</summary>
+    private static bool Publish<T>(string fullPath, ReadOnlySpan<T> contents, bool overwrite, ReadOnlySpanAction<T, FileStream> write,
+        CancellationToken ct)
+    {
         string directory = Path.GetDirectoryName(fullPath)!;
         string temporaryPath = Path.Combine(directory, $".{Path.GetFileName(fullPath)}.{Guid.NewGuid():N}.tmp");
         bool created = false;
         try
         {
-            using (FileStream stream = CreateOwnerOnly(temporaryPath))
+            using (FileStream stream = new(temporaryPath, OwnerOnlyOptions()))
             {
                 created = true;
                 write(contents, stream);
             }
 
             ct.ThrowIfCancellationRequested();
-            if (!overwrite && !OperatingSystem.IsWindows())
+            if (overwrite)
             {
-                UnixHardLink.Create(fullPath, temporaryPath);
+                File.Move(temporaryPath, fullPath, overwrite: true);
+                return true;
             }
-            else
+
+            if (!TryPublishNew(temporaryPath, fullPath))
             {
-                File.Move(temporaryPath, fullPath, overwrite);
-                return;
+                DeleteTemporary(temporaryPath, fullPath, Exists(fullPath), File.Delete, published: false);
+                return false;
             }
         }
         catch (Exception exception)
@@ -119,7 +161,32 @@ public static class SecureFile
             throw;
         }
 
-        DeletePublishedTemporary(temporaryPath, fullPath, File.Delete);
+        if (!OperatingSystem.IsWindows())
+        {
+            DeletePublishedTemporary(temporaryPath, fullPath, File.Delete);
+        }
+
+        return true;
+    }
+
+    private static bool TryPublishNew(string temporaryPath, string fullPath)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return UnixHardLink.TryCreate(fullPath, temporaryPath);
+        }
+
+        const int fileExists = unchecked((int)0x80070050);
+        const int alreadyExists = unchecked((int)0x800700B7);
+        try
+        {
+            File.Move(temporaryPath, fullPath);
+            return true;
+        }
+        catch (IOException exception) when (exception.HResult is fileExists or alreadyExists)
+        {
+            return false;
+        }
     }
 
     /// <summary>Removes the temporary name after publication, retrying once before reporting both paths.</summary>
@@ -135,20 +202,24 @@ public static class SecureFile
         }
     }
 
-    private static FileStream CreateOwnerOnly(string path)
+    /// <summary>Returns how the temporary file is created.</summary>
+    internal static FileStreamOptions OwnerOnlyOptions()
     {
         var options = new FileStreamOptions
         {
             Mode = FileMode.CreateNew,
             Access = FileAccess.Write,
             Share = FileShare.None,
+
+            // WHY: A stream buffer would keep a copy of the secret that nobody overwrites.
+            BufferSize = 0,
         };
         if (!OperatingSystem.IsWindows())
         {
             options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
         }
 
-        return new FileStream(path, options);
+        return options;
     }
 
     // A temporary file that cannot be deleted is reported rather than left behind silently: it can hold the whole vault.

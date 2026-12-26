@@ -15,14 +15,22 @@ internal static partial class LinuxFileEntry
     public const uint Type = 1;
     /// <summary>Requests the Linux statx inode number.</summary>
     public const uint Inode = 0x100;
-    private const uint ModeLinksOwner = 2 | 4 | 8;
+    /// <summary>Requests the Linux statx numeric owner.</summary>
+    public const uint Owner = 8;
+    /// <summary>Stands for the working directory in place of a retained directory descriptor.</summary>
+    public const int WorkingDirectory = -100;
+    private const int PathOnly = 0x200000;
+    private const uint ModeLinksOwner = 2 | 4 | Owner;
 
-    /// <summary>Opens an entry relative to a retained directory and verifies its requested type and ownership.</summary>
+    /// <summary>
+    /// Opens an entry relative to a retained directory and verifies its requested type and ownership. With
+    /// <paramref name="pathOnly"/> the descriptor serves only to read metadata and needs no permission on the entry.
+    /// </summary>
     /// <exception cref="IOException">The entry cannot be opened or fails its requested attribute checks.</exception>
-    public static SafeFileHandle OpenAt(int directoryDescriptor, string path, bool directory, bool requireOwnerOnly = false, bool requireInode = false)
+    public static SafeFileHandle OpenAt(int directoryDescriptor, string path, bool directory, bool requireOwnerOnly = false, bool requireInode = false, bool pathOnly = false)
     {
         // WHY: Linux UAPI asm/fcntl.h overrides O_DIRECTORY and O_NOFOLLOW on ARM and PowerPC.
-        var flags = OpenFlags(RuntimeInformation.ProcessArchitecture, directory);
+        var flags = OpenFlags(RuntimeInformation.ProcessArchitecture, directory) | (pathOnly ? PathOnly : 0);
         var handle = Open(directoryDescriptor, path, flags);
         try
         {
@@ -68,15 +76,31 @@ internal static partial class LinuxFileEntry
 
     /// <summary>Reads the requested inode metadata through the open descriptor and verifies all requested fields are available.</summary>
     /// <exception cref="IOException">The filesystem did not return every requested field.</exception>
+    /// <exception cref="PlatformNotSupportedException">The C library has no <c>statx</c>.</exception>
     public static LinuxFileStatus ReadStatus(SafeFileHandle file, uint fields)
     {
         const int emptyPath = 0x1000;
-        if (Statx(file, "", emptyPath, fields, out var status) != 0 || (status.Mask & fields) != fields)
+        LinuxFileStatus status = default;
+        if (WithStatx(() => Statx(file, "", emptyPath, fields, out status)) != 0 || (status.Mask & fields) != fields)
         {
             throw new IOException("The requested metadata of the held filesystem entry could not be read.");
         }
 
         return status;
+    }
+
+    /// <summary>Runs a call of <c>statx</c> and reports a C library that lacks it as an unsupported platform.</summary>
+    /// <exception cref="PlatformNotSupportedException">The C library has no <c>statx</c>.</exception>
+    public static int WithStatx(Func<int> call)
+    {
+        try
+        {
+            return call();
+        }
+        catch (EntryPointNotFoundException exception)
+        {
+            throw new PlatformNotSupportedException("The C library of this system has no statx, which reading the status of a file needs.", exception);
+        }
     }
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -87,7 +111,8 @@ internal static partial class LinuxFileEntry
     [LibraryImport("libc", EntryPoint = "statx", StringMarshalling = StringMarshalling.Utf8)]
     private static partial int Statx(SafeFileHandle file, string path, int flags, uint fields, out LinuxFileStatus status);
 
+    /// <summary>Returns the numeric effective user of the process.</summary>
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [LibraryImport("libc", EntryPoint = "geteuid")]
-    private static partial uint EffectiveUser();
+    public static partial uint EffectiveUser();
 }

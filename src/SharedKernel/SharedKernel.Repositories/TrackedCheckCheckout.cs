@@ -56,9 +56,9 @@ internal sealed class TrackedCheckCheckout : IDisposable
 
     /// <summary>Gets the names of the environment variables that a check in the scratch repository inherits.</summary>
     public static IReadOnlyList<string> InheritedEnvironment { get; } =
-        ["PATH", "HOME", "TMPDIR", "DOTNET_ROOT", "DOTNET_CLI_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "LANG", "LC_ALL"];
+        ["PATH", "HOME", "TMPDIR", "DOTNET_ROOT", "DOTNET_CLI_HOME", "DOTNET_CLI_TELEMETRY_OPTOUT", "XDG_DATA_HOME", "XDG_CACHE_HOME", "LANG", "LC_ALL", "CI"];
 
-    /// <summary>Leaves a process only the variables of <see cref="InheritedEnvironment"/> that this process has.</summary>
+    /// <summary>Leaves a process only the variables of <see cref="InheritedEnvironment"/> that this process has, and stops Git from prompting.</summary>
     /// <param name="start">The process to start.</param>
     public static void ReduceEnvironment(ProcessStartInfo start)
     {
@@ -70,6 +70,9 @@ internal sealed class TrackedCheckCheckout : IDisposable
                 start.Environment[name] = value;
             }
         }
+
+        // WHY: A lane has no terminal, so a Git that asks for a credential would wait until the lane times out.
+        start.Environment["GIT_TERMINAL_PROMPT"] = "0";
     }
 
     /// <summary>Applies the baseline and returns what it changed in a checkout of a commit, or <see langword="null"/> when the commit already matches it.</summary>

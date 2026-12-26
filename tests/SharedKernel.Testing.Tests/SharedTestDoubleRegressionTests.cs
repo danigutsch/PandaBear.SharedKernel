@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using System.Runtime.Versioning;
+using System.Text;
 using SharedKernel.Testing.Http;
 using SharedKernel.Testing.Logging;
 
@@ -65,6 +66,40 @@ public sealed class SharedTestDoubleRegressionTests
 
         // Assert
         exists.ShouldBeTrue();
+    }
+
+    [UnsupportedOSPlatform("windows")]
+    [UnixFact]
+    public static void Fake_executable_writes_the_body_after_the_shebang_line_for_its_owner_only()
+    {
+        // Arrange
+        using var directory = new TemporaryDirectory();
+        var script = Path.Join(directory.Path, "nested", "tool");
+
+        // Act
+        FakeExecutable.WriteScript(script, "printf '%s' 'süß $HOME'\n");
+
+        // Assert
+        File.ReadAllBytes(script).ShouldBe(Encoding.UTF8.GetBytes("#!/bin/sh\nprintf '%s' 'süß $HOME'\n"));
+        File.GetUnixFileMode(script).ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+    }
+
+    [UnsupportedOSPlatform("windows")]
+    [UnixFact]
+    public static void Fake_executable_reports_a_script_that_cannot_be_written()
+    {
+        // Arrange
+        using var directory = new TemporaryDirectory();
+        var script = Path.Join(directory.Path, "occupied");
+        Directory.CreateDirectory(script);
+
+        Action write = () => FakeExecutable.WriteScript(script, "exit 0\n");
+
+        // Act
+        var exception = write.ShouldThrow<IOException>();
+
+        // Assert
+        exception.Message.ShouldContain(script, StringComparison.Ordinal);
     }
 
     [Fact]

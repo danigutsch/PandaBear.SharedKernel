@@ -1,0 +1,205 @@
+namespace SharedKernel.Workstation.Tool.Tests.Component;
+
+/// <summary>Tests the exit codes and the output of the plan and apply commands.</summary>
+[Trait(TestTraitNames.CapabilityName, "WorkstationCommands")]
+public sealed class StepCommandTests
+{
+    private const string Units = "\"userUnits\": { \"units\": [\"example.timer\"] }";
+    private const string Power = """ "acPower": { "standbySeconds": 0, "hibernateSeconds": 0, "markerKey": "SOFTWARE\\Example\\Marker" } """;
+    private const string Firewall = """
+        "hyperVFirewall": { "vmCreatorId": "aaaaaaaa-1111-2222-3333-444444444444", "remoteAddresses": ["198.51.100.0/24"],
+          "rules": [{ "name": "example-web", "displayName": "Example web", "protocol": "TCP", "port": "8443" }], "localAddressCommand": ["C:\\Example\\overlay.exe"] }
+        """;
+
+    private static readonly ProcessOutput Running = new(0, "UnitFileState=enabled\nActiveState=active\nNeedDaemonReload=no");
+    private static readonly ProcessOutput Stopped = new(0, "UnitFileState=disabled\nActiveState=inactive\nNeedDaemonReload=no");
+
+    [Fact]
+    public async Task A_plan_of_a_host_that_matches_succeeds()
+    {
+        // Arrange
+        using WorkstationHarness harness = new(Units, static _ => Running);
+
+        // Act
+        var run = await harness.Run("units", "plan");
+
+        // Assert
+        run.ShouldSucceed();
+        run.Output.ShouldBe("units: nothing to change\n");
+    }
+
+    [Fact]
+    public async Task A_plan_with_pending_changes_exits_1_and_changes_nothing()
+    {
+        // Arrange
+        using WorkstationHarness harness = new(Units, static _ => Stopped);
+
+        // Act
+        var run = await harness.Run("units", "plan");
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.Failed);
+        run.Output.ShouldBe("units: would reload the user manager\nunits: would enable and start example.timer\n");
+        run.Error.ShouldBeEmpty();
+        harness.Commands.ShouldAllSatisfy(static command => command.ShouldContain(" show ", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task An_apply_that_converges_succeeds()
+    {
+        // Arrange
+        var isStarted = false;
+        using WorkstationHarness harness = new(Units, run =>
+        {
+            isStarted |= run.Arguments.Contains("enable");
+            return isStarted ? Running : Stopped;
+        });
+
+        // Act
+        var run = await harness.Run("units", "apply");
+
+        // Assert
+        run.ShouldSucceed();
+        run.Output.ShouldBe("units: reload the user manager\nunits: enable and start example.timer\n");
+    }
+
+    [Fact]
+    public async Task An_apply_after_which_the_host_still_differs_exits_1()
+    {
+        // Arrange
+        using WorkstationHarness harness = new(Units, static _ => Stopped);
+
+        // Act
+        var run = await harness.Run("units", "apply");
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.Failed);
+        run.Error.ShouldContain("units: still needs to enable and start example.timer", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_state_that_cannot_be_read_exits_2_with_escaped_control_characters()
+    {
+        // Arrange
+        using WorkstationHarness harness = new(Units, static _ => throw new InvalidOperationException("no \u001b bus"));
+
+        // Act
+        var run = await harness.Run("units", "plan");
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.NoResult);
+        run.Error.ShouldStartWith("units: no ", StringComparison.Ordinal);
+        run.Error.ShouldNotContain("\u001b", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("units", "userUnits", false)]
+    [InlineData("power", "acPower", true)]
+    [InlineData("hyperv-firewall", "hyperVFirewall", true)]
+    [InlineData("ufw", "ufw", false)]
+    [InlineData("libvirt-network", "libvirtNetworks", false)]
+    [InlineData("home-files", "homeFiles", false)]
+    [InlineData("ssh-client", "sshClient", false)]
+    [InlineData("authorized-keys", "authorizedKeys", false)]
+    [InlineData("ssh-listener", "sshListener", false)]
+    public async Task A_missing_section_exits_2(string command, string section, bool isWindows)
+    {
+        // Arrange
+        using WorkstationHarness harness = new(string.Empty) { IsWindows = isWindows };
+        string[] options = command switch
+        {
+            "hyperv-firewall" => ["--distribution", "Example"],
+            "authorized-keys" => ["--device", "desk"],
+            _ => [],
+        };
+
+        // Act
+        var run = await harness.Run([command, "plan", .. options]);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, $".config/sharedkernel-workstation.json has no {section} section, which this command needs.");
+    }
+
+    [Theory]
+    [InlineData("units", true, "This command needs Linux.")]
+    [InlineData("ufw", true, "This command needs Linux.")]
+    [InlineData("libvirt-network", true, "This command needs Linux.")]
+    [InlineData("ssh-client", true, "This command needs Linux or macOS.")]
+    [InlineData("authorized-keys", true, "This command needs Linux.")]
+    [InlineData("ssh-listener", true, "This command needs Linux.")]
+    [InlineData("power", false, "This command needs Windows.")]
+    [InlineData("hyperv-firewall", false, "This command needs Windows.")]
+    public async Task Another_operating_system_exits_2(string command, bool isWindows, string message)
+    {
+        // Arrange
+        using WorkstationHarness harness = new(string.Empty) { IsWindows = isWindows };
+        string[] options = command switch
+        {
+            "hyperv-firewall" => ["--distribution", "Example"],
+            "authorized-keys" => ["--device", "desk"],
+            _ => [],
+        };
+
+        // Act
+        var run = await harness.Run([command, "apply", .. options]);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, message);
+    }
+
+    [Theory]
+    [InlineData(true, ToolExitCodes.Success)]
+    [InlineData(false, ToolExitCodes.NoResult)]
+    public async Task A_power_apply_changes_the_scheme_only_in_an_elevated_process(bool isElevated, int exitCode)
+    {
+        // Arrange
+        FakePowerStore store = new();
+        using WorkstationHarness harness = new(Power) { IsWindows = true, IsElevated = isElevated, PowerStore = store };
+
+        // Act
+        var run = await harness.Run("power", "apply");
+
+        // Assert
+        run.ExitCode.ShouldBe(exitCode, run.Error);
+        store.IsActivated.ShouldBe(isElevated);
+    }
+
+    [Fact]
+    public async Task A_firewall_plan_reports_the_missing_rule()
+    {
+        // Arrange
+        using WorkstationHarness harness = new(Firewall, static run => run.FileName switch
+        {
+            var program when program.EndsWith("wsl.exe", StringComparison.Ordinal) => new ProcessOutput(0, "Example\r\n"),
+            @"C:\Example\overlay.exe" => new ProcessOutput(0, "198.51.100.7\r\n"),
+            _ => new ProcessOutput(0, "[]"),
+        })
+        {
+            IsWindows = true,
+        };
+
+        // Act
+        var run = await harness.Run("hyperv-firewall", "plan", "--distribution", "Example");
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.Failed, run.Error);
+        run.Output.ShouldBe("hyperv-firewall: would create the rule example-web for TCP 8443 at 198.51.100.7\n");
+    }
+
+    [Theory]
+    [InlineData("hyperv-firewall plan")]
+    [InlineData("hyperv-firewall plan --distribution=")]
+    public async Task A_firewall_command_without_a_distribution_does_not_run(string commandLine)
+    {
+        // Arrange
+        using WorkstationHarness harness = new(Firewall) { IsWindows = true };
+
+        // Act
+        var run = await harness.Run(ToolReadme.Arguments(commandLine));
+
+        // Assert
+        run.ExitCode.ShouldNotBe(ToolExitCodes.Success);
+        run.Error.ShouldContain("--distribution", StringComparison.Ordinal);
+        harness.Commands.ShouldBeEmpty();
+    }
+}

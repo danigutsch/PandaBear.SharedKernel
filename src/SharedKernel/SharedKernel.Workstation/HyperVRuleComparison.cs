@@ -1,0 +1,128 @@
+using System.Net;
+
+namespace SharedKernel.Workstation;
+
+/// <summary>Compares the rules of the policy stores with the declared ones.</summary>
+/// <param name="declaration">The declaration.</param>
+internal sealed class HyperVRuleComparison(HyperVFirewallDeclaration declaration)
+{
+    /// <summary>The direction of every rule.</summary>
+    public const string Direction = "Inbound";
+
+    /// <summary>The action of every rule.</summary>
+    public const string Action = "Allow";
+
+    /// <summary>Whether every rule is enabled.</summary>
+    public const string Enabled = "True";
+
+    /// <summary>The profiles of every rule.</summary>
+    public const string Profiles = "Any";
+
+    /// <summary>The priority of an allow rule.</summary>
+    public const int Priority = 2;
+
+    /// <summary>Returns the declared rules that must be created or given other addresses.</summary>
+    /// <param name="persistent">The rules of the persistent store.</param>
+    /// <param name="active">The rules of the active store.</param>
+    /// <param name="addresses">The addresses of the host.</param>
+    /// <exception cref="InvalidOperationException">An existing rule is not the declared one, so it is not changed.</exception>
+    public List<(HyperVFirewallRule Rule, bool Create)> Pending(StoredHyperVRule[] persistent, StoredHyperVRule[] active, string[] addresses)
+    {
+        List<(HyperVFirewallRule, bool)> pending = [];
+        foreach (var rule in declaration.Rules)
+        {
+            var saved = Find(persistent, rule.Name);
+            var effective = Find(active, rule.Name);
+            if (saved is null && effective is null)
+            {
+                pending.Add((rule, true));
+                continue;
+            }
+
+            if (saved is null || effective is null || !IsConsistent(rule, saved, effective))
+            {
+                throw new InvalidOperationException(
+                    $"The Hyper-V firewall rule {rule.Name} exists with other settings, in only one policy store, or from a group policy. Resolve it before an apply.");
+            }
+
+            if (NeedsScope(rule, saved, addresses))
+            {
+                pending.Add((rule, false));
+            }
+        }
+
+        return pending;
+    }
+
+    private bool IsConsistent(HyperVFirewallRule rule, StoredHyperVRule saved, StoredHyperVRule effective) =>
+        Matches(rule, saved)
+        && Matches(rule, effective)
+        && saved.IsSavedLocally
+        && effective is { IsLocal: true, IsEnforced: true }
+        && saved.DisplayName == effective.DisplayName
+        && IsSameScope(saved.LocalAddresses, effective.LocalAddresses)
+        && IsSameScope(saved.RemoteAddresses, effective.RemoteAddresses);
+
+    private bool Matches(HyperVFirewallRule rule, StoredHyperVRule stored) =>
+        stored.Name == rule.Name
+        && (stored.DisplayName == rule.DisplayName || rule.AcceptedDisplayNames.Contains(stored.DisplayName, StringComparer.Ordinal))
+        && Guid.TryParse(stored.VmCreatorId, out var creator)
+        && creator == declaration.VmCreatorId
+        && (stored.Protocol == rule.Protocol || stored.Protocol == (rule.Protocol == "TCP" ? "6" : "17"))
+        && stored.LocalPorts.SequenceEqual([rule.Port], StringComparer.Ordinal)
+        && IsAny(stored.RemotePorts)
+        && AllowsIncoming(stored);
+
+    private static bool AllowsIncoming(StoredHyperVRule stored) =>
+        stored.Direction is Direction or "1"
+        && stored.Action is Action or "2"
+        && stored.Enabled is Enabled or "1"
+        && stored.Priority is 0 or Priority
+        && stored.Profiles is Profiles or "0";
+
+    private bool NeedsScope(HyperVFirewallRule rule, StoredHyperVRule stored, string[] addresses)
+    {
+        if (rule.AcceptedDisplayNames.Contains(stored.DisplayName, StringComparer.Ordinal) && IsAny(stored.LocalAddresses) && IsAny(stored.RemoteAddresses))
+        {
+            return true;
+        }
+
+        var isOwnScope = stored.DisplayName == rule.DisplayName
+            && IsSameScope(stored.RemoteAddresses, declaration.RemoteAddresses)
+            && stored.LocalAddresses.Length > 0
+            && stored.LocalAddresses.All(value => IPAddress.TryParse(Canonical(value), out var address) && declaration.Contains(address));
+        return isOwnScope
+            ? !IsSameScope(stored.LocalAddresses, addresses)
+            : throw new InvalidOperationException($"The Hyper-V firewall rule {rule.Name} has an address scope of its own. Resolve it before an apply.");
+    }
+
+    private static StoredHyperVRule? Find(StoredHyperVRule[] rules, string name)
+    {
+        var found = rules.Where(rule => rule.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).ToArray();
+        return found.Length <= 1
+            ? found.FirstOrDefault()
+            : throw new InvalidOperationException($"More than one Hyper-V firewall rule is named {name}.");
+    }
+
+    private static bool IsAny(string[] values) => values is [] or ["Any" or "*"];
+
+    private static bool IsSameScope(string[] stored, IReadOnlyCollection<string> other) =>
+        (IsAny(stored) && IsAny([.. other]))
+        || stored.Select(Canonical).ToHashSet(StringComparer.Ordinal).SetEquals(other.Select(Canonical));
+
+    /// <summary>Writes an address and the range that holds only it in the same way.</summary>
+    private static string Canonical(string value)
+    {
+        if (IPAddress.TryParse(value, out var address))
+        {
+            return address.ToString();
+        }
+
+        if (!IPNetwork.TryParse(value, out var network))
+        {
+            return value;
+        }
+
+        return network.PrefixLength == network.BaseAddress.GetAddressBytes().Length * 8 ? network.BaseAddress.ToString() : network.ToString();
+    }
+}

@@ -1,0 +1,191 @@
+namespace SharedKernel.Workstation.Tests.Unit;
+
+/// <summary>Tests how <see cref="HyperVFirewallStep"/> converges rules and which hosts it refuses.</summary>
+[Trait(TestTraitNames.CapabilityName, "HyperVFirewall")]
+public sealed class HyperVFirewallStepTests
+{
+    [Fact]
+    public async Task A_rule_for_the_current_address_needs_no_change()
+    {
+        // Arrange
+        var host = new HyperVScenario().With(HyperVScenario.Stored with { LocalAddresses = ["198.51.100.7/32"], Protocol = "6", Enabled = "1", Source = "1", Status = "1" });
+
+        // Act
+        var observation = await StepRun.Plan(host.Step());
+
+        // Assert
+        observation.Kind.ShouldBe(ObservationKind.Satisfied, observation.Reason ?? string.Empty);
+    }
+
+    [Fact]
+    public async Task A_missing_rule_is_created_for_the_current_address()
+    {
+        // Arrange
+        HyperVScenario host = new();
+
+        // Act
+        var report = await StepRun.Apply(host.Step());
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Failure());
+        report.Steps[0].Observed.Descriptions().ShouldBe(["create the rule example-web for TCP 8443 at 198.51.100.7"]);
+        host.Writes.ShouldBe(["create example-web 198.51.100.7"]);
+    }
+
+    [Fact]
+    public async Task A_rule_with_an_accepted_name_and_no_scope_is_taken_over()
+    {
+        // Arrange
+        var host = new HyperVScenario().With(HyperVScenario.Stored with { DisplayName = "Old example web", LocalAddresses = [], RemoteAddresses = ["Any"] });
+
+        // Act
+        var report = await StepRun.Apply(host.Step());
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Failure());
+        host.Writes.ShouldBe(["limit example-web 198.51.100.7"]);
+    }
+
+    [Fact]
+    public async Task A_rule_for_an_earlier_address_gets_the_current_one()
+    {
+        // Arrange
+        var host = new HyperVScenario().With(HyperVScenario.Stored with { LocalAddresses = ["198.51.100.9"] });
+
+        // Act
+        var observation = await StepRun.Plan(host.Step());
+
+        // Assert
+        observation.Descriptions().ShouldBe(["limit the rule example-web for TCP 8443 at 198.51.100.7"]);
+        host.Writes.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("port")]
+    [InlineData("action")]
+    [InlineData("creator")]
+    [InlineData("policy")]
+    [InlineData("enforcement")]
+    [InlineData("priority")]
+    [InlineData("scope")]
+    [InlineData("display")]
+    public async Task A_rule_that_is_not_the_declared_one_blocks_the_step(string difference)
+    {
+        // Arrange
+        var stored = HyperVScenario.Stored;
+        var host = new HyperVScenario().With(difference switch
+        {
+            "port" => stored with { LocalPorts = ["9443"] },
+            "action" => stored with { Action = "Block" },
+            "creator" => stored with { VmCreatorId = Guid.Empty.ToString("B") },
+            "policy" => stored with { Source = "GroupPolicy" },
+            "enforcement" => stored with { Status = "Inactive" },
+            "priority" => stored with { Priority = 1 },
+            "scope" => stored with { RemoteAddresses = ["203.0.113.0/24"] },
+            _ => stored with { DisplayName = "Someone else" },
+        });
+
+        // Act
+        var report = await StepRun.Apply(host.Step());
+
+        // Assert
+        report.IsBlocked.ShouldBeTrue();
+        report.Steps[0].Observed.Reason.ShouldContain("Resolve it before an apply.", StringComparison.Ordinal);
+        host.Writes.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_rule_in_only_one_store_blocks_the_step()
+    {
+        // Arrange
+        HyperVScenario host = new();
+        host.Persistent.Add(HyperVScenario.Stored);
+
+        // Act
+        var observation = await StepRun.Plan(host.Step());
+
+        // Assert
+        observation.Reason.ShouldContain("in only one policy store", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Two_rules_with_the_same_name_block_the_step()
+    {
+        // Arrange
+        var host = new HyperVScenario().With(HyperVScenario.Stored).With(HyperVScenario.Stored with { Name = "EXAMPLE-WEB" });
+
+        // Act
+        var observation = await StepRun.Plan(host.Step());
+
+        // Assert
+        observation.Reason.ShouldBe("More than one Hyper-V firewall rule is named example-web.");
+    }
+
+    [Fact]
+    public async Task An_address_that_changes_during_the_apply_stops_the_write()
+    {
+        // Arrange
+        HyperVScenario host = new();
+        host.AfterRead = () =>
+        {
+            host.Reported = "198.51.100.8\n";
+            host.Assigned = ["198.51.100.8"];
+        };
+
+        // Act
+        var report = await StepRun.Apply(host.Step());
+
+        // Assert
+        report.Failure().ShouldBe("error: The addresses of the host changed. Plan again before an apply.");
+        host.Writes.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("", "printed no address")]
+    [InlineData("203.0.113.5\n", "must print only addresses in the declared ranges")]
+    [InlineData("198.51.100.99\n", "must print only addresses in the declared ranges")]
+    [InlineData("198.51.100.7\nnot an address\n", "must print only addresses in the declared ranges")]
+    public async Task An_address_that_cannot_be_confirmed_blocks_the_step(string reported, string message)
+    {
+        // Arrange
+        HyperVScenario host = new() { Reported = reported };
+
+        // Act
+        var observation = await StepRun.Plan(host.Step());
+
+        // Assert
+        observation.Reason.ShouldContain(message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_distribution_that_is_not_registered_blocks_the_step()
+    {
+        // Arrange
+        HyperVScenario host = new();
+
+        // Act
+        var observation = await StepRun.Plan(host.Step("Missing"));
+
+        // Assert
+        observation.Reason.ShouldBe("The WSL distribution Missing is not registered for this account.");
+    }
+
+    [Theory]
+    [InlineData("198.51.100.0", "8443", AbsoluteProgram, "remoteAddresses[0] must be")]
+    [InlineData("198.51.100.0/24", "8010-8000", AbsoluteProgram, "rules[0].port must be")]
+    [InlineData("198.51.100.0/24", "8443", "overlay.exe", "localAddressCommand must be")]
+    public void An_invalid_declaration_is_refused(string range, string port, string program, string message)
+    {
+        // Arrange
+        HyperVFirewallDeclaration declaration = new(Guid.NewGuid(), [range], [new HyperVFirewallRule("example-web", "Example web", "TCP", port)], [program]);
+        Action create = () => _ = new HyperVFirewallStep(declaration, "Example", ScriptedProcessRunner.InOrder());
+
+        // Act
+        var exception = create.ShouldThrow<ArgumentException>();
+
+        // Assert
+        exception.Message.ShouldStartWith(message, StringComparison.Ordinal);
+    }
+
+    private const string AbsoluteProgram = HyperVScenario.AddressProgram;
+}

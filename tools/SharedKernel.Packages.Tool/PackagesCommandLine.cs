@@ -54,8 +54,7 @@ internal static class PackagesCommandLine
                 host,
                 output,
                 error,
-                cancellationToken).ConfigureAwait(false),
-            cancellationToken).ConfigureAwait(false));
+                cancellationToken).ConfigureAwait(false)).ConfigureAwait(false));
 
         var root = new RootCommand("Compares the packages that .config/sharedkernel-packages.json declares per package manager with the installed packages, prepares their sources and package managers, and refuses a package with more than one owner. Installs the pinned release assets that .config/sharedkernel-externals.json declares.");
 
@@ -73,7 +72,7 @@ internal static class PackagesCommandLine
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) is { Length: > 0 } home ? home : null;
 
     /// <summary>Runs <paramref name="action"/> and prints the message of a configuration or file error instead of failing.</summary>
-    public static async Task<int> Execute(ParseResult parseResult, Func<TextWriter, TextWriter, Task<int>> action, CancellationToken cancellationToken)
+    public static async Task<int> Execute(ParseResult parseResult, Func<TextWriter, TextWriter, Task<int>> action)
     {
         var error = parseResult.InvocationConfiguration.Error;
         try
@@ -82,9 +81,10 @@ internal static class PackagesCommandLine
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
+            // WHY: A canceled run can fail too, for example when sudo keeps its credentials, and its canceled token would drop the message.
             foreach (var line in ControlCharacters.EscapeLines(exception.Message))
             {
-                await error.WriteLineAsync(line.AsMemory(), cancellationToken).ConfigureAwait(false);
+                await error.WriteLineAsync(line.AsMemory(), CancellationToken.None).ConfigureAwait(false);
             }
 
             return PlanCommand.FailureExitCode;
